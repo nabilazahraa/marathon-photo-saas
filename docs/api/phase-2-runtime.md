@@ -81,3 +81,43 @@ The organizer event response adds `publishedAt`, `brandPrimaryColor`, `hasLogo` 
 and tests only. Production refuses that setting, and S3 arrives with Phase 3. Replaced
 images are left in place, because object deletion falls under the retention/deletion
 gate (S10).
+
+## Roster import (P2-010)
+
+These routes are owner/admin only: photographers get 403 and other tenants get 404. They
+follow SRS §6.2 and decision S7.
+
+| Route | Behaviour |
+|---|---|
+| `POST /v1/organizer/events/{eventId}/registrations/imports` | Raw `text/csv` body, up to 5 MB and 20,000 rows (415 or 413 otherwise). Validates the whole file and returns 201 with the batch. A clean file is `uploaded`, with a 50-row preview. Any error makes it `failed`, with a code-only error report and nothing committed |
+| `GET …/imports/{importId}` | The batch's status, counts, error report and (while `uploaded`) preview |
+| `POST …/imports/{importId}/commit` | Inserts every row in one transaction (`completed`). Bibs are re-checked against the live roster: any conflict fails the whole batch and returns 409 |
+| `POST …/imports/{importId}/discard` | `uploaded → failed` |
+| `GET /v1/organizer/events/{eventId}/registrations` | The roster: 100 per page with an opaque UUID cursor |
+
+**CSV columns:** headers are matched case-insensitively, with spaces treated as
+underscores.
+- Required: `bib`/`bib_number`, `email`/`registered_email`, `status`/`registration_status`
+  (`active` or `withdrawn`).
+- Optional: `display_name`/`participant_name`, `race_category`/`category`, and
+  `event_id`, which must match the selected event.
+- Accepted and ignored: `registration_id`, `guardian_reference`, `voucher_code` and
+  any `consent*` column. A roster never records consent.
+- Any other header fails the file.
+
+**Validation rules:**
+- Bibs are trimmed text of 1–32 letters, digits or hyphens. Leading zeros and letters
+  are preserved.
+- Emails are trimmed and lowercased.
+- A bib repeated in the file, or already in the event, is a row error.
+- When the event has active races, `race_category` must be one of their codes and is
+  normalized to it.
+
+**Error report:**
+- Row numbers are spreadsheet lines, so the header is row 1 and file-level problems
+  appear there.
+- Errors are `field.reason` codes and never contain cell values.
+- After commit, failure or discard, the staged rows' personal fields are set to NULL.
+  Row numbers, statuses and codes remain.
+
+The import and its commit, discard and failure are audited with counts only.

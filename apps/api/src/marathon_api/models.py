@@ -5,7 +5,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import DateTime, ForeignKeyConstraint, LargeBinary, MetaData, Text, text
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -245,3 +245,30 @@ class EventCheckpoint(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
+
+
+class RegistrationImportRow(Base):
+    """Migrations 0004 and 0006 (S7). Personal fields are purged after commit/failure."""
+
+    __tablename__ = "registration_import_rows"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id", "import_batch_id"],
+            [
+                "registration_import_batches.organization_id",
+                "registration_import_batches.event_id",
+                "registration_import_batches.id",
+            ],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    import_batch_id: Mapped[UUID] = mapped_column(primary_key=True)
+    row_number: Mapped[int] = mapped_column(primary_key=True)
+    bib_number: Mapped[str | None] = mapped_column(Text)
+    email_normalized: Mapped[str | None] = mapped_column(Text)
+    display_name: Mapped[str | None] = mapped_column(Text)
+    race_category: Mapped[str | None] = mapped_column(Text)
+    error_codes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    registration_status: Mapped[str | None] = mapped_column(Text)

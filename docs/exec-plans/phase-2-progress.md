@@ -18,7 +18,8 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-007 | Platform-admin API and contract v0.4 (admin routes) | Implemented; independent security/schema review and full QA pending |
 | P2-008 | Staff invitations, membership roles and event assignments | Implemented; independent security review and full QA pending |
 | P2-009 | Event workspace: events, publication, branding, races, checkpoints | Implemented; independent review and focused QA pending |
-| P2-010 to P2-012 | API slices | Planned |
+| P2-010 | Roster CSV import (preview, errors, commit) and roster list; migration 0006 | Implemented; independent security/schema review and full QA pending |
+| P2-011 to P2-012 | API slices | Planned |
 | P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
 | P2-014 to P2-017 | Web views | Planned |
 | P2-018 | Acceptance evidence and API contract v0.4 | Planned |
@@ -309,3 +310,34 @@ The tests:
   but not writing, no key in responses, and exactly one file stored.
 - Check races and checkpoints: duplicate and invalid codes, the immutable code,
   cross-event paths returning 404, and archived races refusing new checkpoints.
+
+### P2-010 (17 November 2026)
+**Routes:** five roster routes, documented in
+[phase-2-runtime.md](../api/phase-2-runtime.md#roster-import-p2-010). Their v0.4 schema
+entries are deferred to P2-018.
+
+**Migration 0006 (new, protected):** migration 0004's staging table had nowhere to hold
+registration status, which SRS §6.2 lists as a minimum field. Migration 0006 adds a
+nullable, CHECK-constrained `registration_status` column. Status is not personal data,
+so it survives the purge. 0004 was not edited, and `db/tests/60_import_row_status.sql`
+covers the new column.
+
+**Phase acceptance items demonstrated:**
+- "An invalid CSV is reported without partial corruption."
+- "A duplicate bib within an event is rejected", both within a file and against the
+  live roster at upload and at commit.
+
+**Verification:** the full harness passed (exit 0; **110 Python tests**, with 4 parser
+unit tests and 5 integration tests new, and 72 subtests). The SQL suites passed,
+including test 60, and a debug run reported no hidden database errors. Formatting, lint
+and `mypy --strict` passed.
+
+The tests cover:
+- Photographer and other-tenant refusals, and 415/413 limits, with nothing stored.
+- Preview then commit, with leading zeros, withdrawn status and email normalization.
+- Personal data purged after commit, a repeat commit or discard returning 409, and audit
+  rows that hold no emails or bibs.
+- A failed batch: codes only, no personal values stored, commit refused, empty roster.
+- File-level errors reported on row 1.
+- Two clean previews sharing a bib, where the second commit fails as a whole.
+- Race-code validation and normalization, and discard.

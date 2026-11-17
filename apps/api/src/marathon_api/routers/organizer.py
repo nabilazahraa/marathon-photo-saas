@@ -65,12 +65,6 @@ def event(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventView:
 
 
 # Permission checks remain real even where later-phase capabilities are unavailable.
-@router.post("/events/{event_id}/registrations/imports")
-def roster(event_id: UUID, actor: StaffDep, context: ContextDep) -> None:
-    event_scope(context, actor, event_id, "roster")
-    raise unavailable()
-
-
 @router.get("/events/{event_id}/orders")
 def orders(event_id: UUID, actor: StaffDep, context: ContextDep) -> None:
     event_scope(context, actor, event_id, "billing")

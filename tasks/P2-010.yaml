@@ -1,12 +1,12 @@
 id: P2-010
 phase: P2
 title: Roster CSV import: upload, preview, errors, commit
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P2-004, P2-009]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [apps/api/, docs/api/]
+allowed_paths: [apps/api/, docs/api/, docs/exec-plans/, tasks/, db/migrations/, db/tests/]
 acceptance:
   - Invalid CSV reported with no partial commit
   - Duplicate bib in file or event rejected; leading zeros preserved

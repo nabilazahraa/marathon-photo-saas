@@ -286,3 +286,42 @@ class RaceView(ResponseModel):
 
 class RaceList(ResponseModel):
     items: list[RaceView]
+
+
+# Roster import (P2-010).
+class ImportRowError(ResponseModel):
+    row_number: int
+    codes: list[str]
+
+
+class ImportPreviewRow(ResponseModel):
+    row_number: int
+    bib_number: str | None
+    email: str | None
+    display_name: str | None
+    race_category: str | None
+    status: str | None
+
+
+class ImportView(ResponseModel):
+    id: UUID
+    event_id: UUID
+    status: str
+    accepted_count: int
+    rejected_count: int
+    errors: list[ImportRowError]
+    preview: list[ImportPreviewRow]
+
+
+class RegistrationView(ResponseModel):
+    id: UUID
+    bib_number: str
+    email: str
+    display_name: str | None
+    race_category: str | None
+    status: str
+
+
+class RegistrationList(ResponseModel):
+    items: list[RegistrationView]
+    next_cursor: str | None = None
