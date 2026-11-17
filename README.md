@@ -88,7 +88,8 @@ required status is `checks`. Independent review and a green hosted CI run are st
 ## Migrations and project layout
 
 ```text
-apps/api/src/marathon_api/  settings, explicit ORM mappings, auth and HTTP API
+apps/api/src/marathon_api/  app factory (main), settings, ORM mappings, auth, scoping (deps),
+                           problem/log handling (http), audit writer, routers/ by route group
 apps/api/tests/            unit and real-PostgreSQL behavior/security tests
 db/migrations/            reviewed SQL + forward-only Alembic revisions
 db/tests/                 migration-specific database tests

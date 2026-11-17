@@ -1,7 +1,7 @@
 id: P2-006
 phase: P2
 title: Split the API into routers and services with a shared audit writer
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-002]
