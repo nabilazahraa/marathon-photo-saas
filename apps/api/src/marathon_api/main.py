@@ -16,6 +16,7 @@ from marathon_api.routers import (
     organizer,
     participant,
     pricing,
+    public,
     roster,
     staff,
 )
@@ -62,6 +63,7 @@ def create_app(
     app.include_router(events.router)
     app.include_router(roster.router)
     app.include_router(pricing.router)
+    app.include_router(public.router)
     app.include_router(staff.router)
     app.include_router(admin.router)
     return app

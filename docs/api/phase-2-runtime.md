@@ -137,3 +137,24 @@ gain no roster access.
 Organizers keep all photo sales. The platform fee comes only from the fee contract a
 platform admin manages, and no rate is defaulted in code. The usage ledger stays empty
 until Phase 3 ingestion writes to it.
+
+## Public event directory (P2-012)
+
+No authentication. These routes connect as the separate public LOGIN principal
+(`MARATHON_PUBLIC_DSN`) and call only migration 0005's functions, so they never set a
+tenant context or read a table directly. Without that DSN they return 503.
+
+| Route | Behaviour |
+|---|---|
+| `GET /v1/events` | Published events of **active** organizations, newest start first. Filters: `name` (literal, case-insensitive substring), `startsFrom` (inclusive) and `startsBefore` (exclusive). Pagination: `limit` (1–50, default 50) and an opaque `cursor`. Returns v0.3's `EventPage` |
+| `GET /v1/events/{eventId}` | One published event, or 404 |
+
+**Organizer name (S4):** each card adds `organizerName` and `organizerSlug`, which v0.3
+had deferred, plus `publishedAt` and `brandPrimaryColor`. It never includes the
+organization id, branding object keys, the roster or any staff data.
+
+**Not public (S5):** draft and archived events, and every event of a pending, suspended
+or closed organization, return 404 and are absent from lists.
+
+**Readiness:** when the DSN is set, readiness checks that the public principal has
+exactly its group, can run the directory functions and cannot read `organizations`.

@@ -20,7 +20,7 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-009 | Event workspace: events, publication, branding, races, checkpoints | Implemented; independent review and focused QA pending |
 | P2-010 | Roster CSV import (preview, errors, commit) and roster list; migration 0006 | Implemented; independent security/schema review and full QA pending |
 | P2-011 | Pricing and usage/allowance API | Implemented; independent review and focused QA pending |
-| P2-012 | Public directory API | Planned |
+| P2-012 | Public event directory API over the public LOGIN principal | Implemented; independent review and focused QA pending |
 | P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
 | P2-014 to P2-017 | Web views | Planned |
 | P2-018 | Acceptance evidence and API contract v0.4 | Planned |
@@ -366,3 +366,33 @@ errors. Formatting, lint and `mypy --strict` passed. The tests:
 **Two test-only defects fixed during verification:** a token missing from the test
 verifier, because a scripted edit missed a reformatted line; and an audit count that
 included a previous test's change.
+
+### P2-012 (17 November 2026)
+**Routes:** two anonymous routes, documented in
+[phase-2-runtime.md](../api/phase-2-runtime.md#public-event-directory-p2-012). They use
+a separate public LOGIN principal and only migration 0005's functions. Their v0.4
+additions (`organizerName`, `organizerSlug`, `publishedAt`, `brandPrimaryColor` and the
+`limit` parameter) are deferred to P2-018.
+
+**Public DSN wiring:**
+- `MARATHON_PUBLIC_DSN` is optional: without it, public routes return 503.
+- An empty value, as Compose passes when the variable is unset, counts as unset.
+- The DSN must differ from the app and identity DSNs and is checked for privileged
+  users the same way they are.
+- The harness, `init_env.py`, `.env.example` and Compose now pass it.
+- Readiness checks the principal's group, its execute rights on the directory functions
+  and that it cannot read `organizations`.
+
+**Phase acceptance item demonstrated:** "the public directory shows published events
+only". Events are published through the real organizer API, then read anonymously.
+
+**Verification:** the full harness passed (exit 0; **117 Python tests**, 4 of them new
+in `test_public.py`, and 72 subtests), and a debug run reported no hidden database
+errors. Formatting, lint and `mypy --strict` passed. The tests cover:
+- Published-only listing, newest first, with draft, archived and seeded draft events
+  hidden; the organizer name and slug; no private fields; 404 for hidden events.
+- A suspended organization disappearing from the directory.
+- The literal name filter (`%` and `_` are not wildcards) and date bounds.
+- Walking every cursor page with `limit=1`, and 422 for a bad cursor, limit or date.
+- Payloads validating against v0.4's `EventPage` and `PublicEvent`.
+- 503 without the public principal, with readiness still passing.

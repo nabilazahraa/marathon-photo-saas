@@ -47,6 +47,9 @@ class Database:
     def __init__(self, settings: Settings):
         self.app = make_engine(settings.app_dsn.get_secret_value())
         self.identity = make_engine(settings.identity_dsn.get_secret_value())
+        self.public = (
+            make_engine(settings.public_dsn.get_secret_value()) if settings.public_dsn else None
+        )
 
     def verify(self) -> None:
         check_role(self.app, "marathon_app_role")
@@ -67,6 +70,18 @@ class Database:
                   'SELECT')""")
             ):
                 raise RuntimeError("Platform admin migration is missing or unsafe")
+        if self.public is not None:
+            check_role(self.public, "marathon_public_role")
+            with self.public.connect() as conn:
+                # Migration 0005 (S4/S5): directory functions only; no organizations grant.
+                if not conn.scalar(
+                    text("""SELECT to_regprocedure('marathon.public_get_event(uuid)') IS NOT NULL
+                      AND has_function_privilege(current_user,
+                      'marathon.public_get_event(uuid)', 'EXECUTE')
+                      AND NOT has_table_privilege(current_user, 'marathon.organizations',
+                      'SELECT')""")
+                ):
+                    raise RuntimeError("Public directory migration is missing or unsafe")
 
     @contextmanager
     def tenant(self, organization_id: UUID) -> Iterator[Session]:
@@ -80,3 +95,5 @@ class Database:
     def close(self) -> None:
         self.app.dispose()
         self.identity.dispose()
+        if self.public is not None:
+            self.public.dispose()

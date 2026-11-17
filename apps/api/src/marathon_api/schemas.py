@@ -370,3 +370,24 @@ class UsageView(ResponseModel):
     included_photos_remaining: int | None
     overage_photo_count: int | None
     estimated_overage_minor: int | None
+
+
+# Public directory (P2-012). Published events of active organizations only (S4/S5).
+class PublicEventView(ResponseModel):
+    id: UUID
+    slug: str
+    name: str
+    starts_at: datetime | None
+    timezone_name: str
+    location_label: str | None
+    gallery_mode: str
+    status: Literal["published"] = "published"
+    published_at: datetime | None
+    brand_primary_color: str | None
+    organizer_name: str
+    organizer_slug: str
+
+
+class PublicEventPage(ResponseModel):
+    items: list[PublicEventView]
+    next_cursor: str | None = None

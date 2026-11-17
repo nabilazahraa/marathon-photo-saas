@@ -28,6 +28,8 @@ services:
       # Set the two container DSNs in .env; these use hostname db, not localhost.
       MARATHON_APP_DSN: ${MARATHON_CONTAINER_APP_DSN:?Set a scoped app DSN with host db}
       MARATHON_IDENTITY_DSN: ${MARATHON_CONTAINER_IDENTITY_DSN:?Set an identity DSN with host db}
+      # Optional public directory principal; public routes return 503 when unset.
+      MARATHON_PUBLIC_DSN: ${MARATHON_CONTAINER_PUBLIC_DSN:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

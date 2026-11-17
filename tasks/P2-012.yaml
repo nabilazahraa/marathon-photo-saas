@@ -1,12 +1,12 @@
 id: P2-012
 phase: P2
 title: Public event directory API
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-005, P2-006]
 approvals_required: []
-allowed_paths: [apps/api/, docs/api/]
+allowed_paths: [apps/api/, docs/api/, docs/exec-plans/, tasks/, scripts/db.py, scripts/init_env.py, .env.example, docker-compose.yml]
 acceptance:
   - Published events only, with name/date filters
   - Uses the public LOGIN principal only

@@ -126,6 +126,7 @@ def main() -> int:
                 "MARATHON_ENVIRONMENT": "test",
                 "MARATHON_APP_DSN": urls["app"],
                 "MARATHON_IDENTITY_DSN": urls["identity"],
+                "MARATHON_PUBLIC_DSN": urls["public"],
                 "MARATHON_LOCATOR_KEYS": '{"local":"' + secrets.token_urlsafe(48) + '"}',
                 "MARATHON_LOCATOR_ACTIVE_KID": "local",
             }
