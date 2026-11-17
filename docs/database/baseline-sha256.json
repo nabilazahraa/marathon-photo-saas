@@ -1,0 +1,12 @@
+{
+  "docs/database/marathon_photo_schema_v0_2.sql": "d2ffee958fe966e15e9e8051156009a1c2d36d5e7b1fbf5f2c41f4e1a0f056f7",
+  "docs/database/tests/20_rls.sql": "facf72acd93026d68788d5830b2ca51802e53ff4f3582075dca95e7d27d5f4d3",
+  "docs/database/tests/run_tests.py": "d7a65ea742285f253114c275e3becde0680a50dfdfc8e8b16e2351026eb56400",
+  "docs/database/tests/40_financial.sql": "d6e0a4eadf89c5c00bf5603754fe9ee181856a73f275ea37798485f6e1829278",
+  "docs/database/tests/README.md": "847bbb3739c4f9117023e1b56611f36bac74790d9455fc5c1b173a69e82100ea",
+  "docs/database/tests/30_biometrics.sql": "f1704788f394f9a73b99922cd3752d783968d34353891f5ef9246eecb483d176",
+  "docs/database/tests/_fixtures.sql": "cf2e221e9f28a2d0132b32bbe4e557165e43e6da22f91fa215739a1df262bf2a",
+  "docs/database/tests/10_constraints.sql": "1a674164c6c7c50460847e39680772f74def1dddd1e6f02e237752481e0f206a",
+  "docs/database/tests/50_photo_processing.sql": "cfa272a68ac0174a8173a2f6db44d3fd2fa61f94ccdab5c1e55b2cddd300055f",
+  "docs/database/tests/00_schema_smoke.sql": "88cfd46ee9a6a89bc95eed1aa9ff4afc8bb0c9dae6dddfe736b57175a406fae1"
+}

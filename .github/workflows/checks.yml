@@ -1,0 +1,54 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  api-and-database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: marathon_bootstrap
+          POSTGRES_PASSWORD: ci-disposable-only
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U marathon_bootstrap -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      MARATHON_BOOTSTRAP_DSN: postgresql://marathon_bootstrap:ci-disposable-only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: uv sync --locked --project apps/api
+      - run: python scripts/check_repo.py
+      - run: uv run --project apps/api ruff format --check apps/api scripts db/migrations
+      - run: uv run --project apps/api ruff check apps/api scripts db/migrations
+      - run: uv run --project apps/api mypy --strict apps/api/src
+      - run: uv run --project apps/api python scripts/db.py test
+      - run: uv run --project apps/api pip-audit --skip-editable
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  checks:
+    if: always()
+    needs: [api-and-database, secrets]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.api-and-database.result }}" = success && test "${{ needs.secrets.result }}" = success

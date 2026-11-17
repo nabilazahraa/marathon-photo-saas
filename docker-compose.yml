@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: marathon_bootstrap
+      POSTGRES_PASSWORD: ${MARATHON_BOOTSTRAP_PASSWORD:?Set a local bootstrap password in .env}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:${MARATHON_DB_PORT:-55433}:5432"
+    volumes:
+      - marathon_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marathon_bootstrap -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      MARATHON_ENVIRONMENT: development
+      MARATHON_LOCATOR_KEYS: ${MARATHON_LOCATOR_KEYS:?Set locator keys}
+      MARATHON_LOCATOR_ACTIVE_KID: ${MARATHON_LOCATOR_ACTIVE_KID:-local}
+      MARATHON_COGNITO_ISSUER: ${MARATHON_COGNITO_ISSUER:-}
+      MARATHON_COGNITO_CLIENT_ID: ${MARATHON_COGNITO_CLIENT_ID:-}
+      MARATHON_ALLOWED_ORIGIN: ${MARATHON_ALLOWED_ORIGIN:-http://localhost:3000}
+      # Set the two container DSNs in .env; these use hostname db, not localhost.
+      MARATHON_APP_DSN: ${MARATHON_CONTAINER_APP_DSN:?Set a scoped app DSN with host db}
+      MARATHON_IDENTITY_DSN: ${MARATHON_CONTAINER_IDENTITY_DSN:?Set an identity DSN with host db}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  marathon_pg:

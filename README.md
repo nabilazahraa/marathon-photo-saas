@@ -1,0 +1,112 @@
+# Marathon Photo SaaS
+
+A multi-organizer sports photography platform. Organizers manage events and photographers;
+verified participants will discover watermarked photos and buy originals. The backend uses
+FastAPI, PostgreSQL tenant isolation and Cognito staff identity. Next.js begins in Phase 2.
+
+**Phase 0 is complete**, as confirmed by the project owner on 17 November 2026.
+Phase 1 foundation is implemented locally; see [verification and remaining release gates](docs/exec-plans/phase-1-progress.md).
+Production infrastructure, participant email login, media processing, biometrics and payments
+are later phases.
+
+Read [AGENTS.md](AGENTS.md), [the docs index](docs/README.md),
+[architecture](docs/architecture/current-architecture.md), and
+[the phase delivery plan](docs/exec-plans/phase-delivery-plan.md).
+[CLAUDE.md](CLAUDE.md) imports the same project instructions for Claude Code.
+
+## Local setup
+
+Requires Python 3.13, uv **0.9.10**, PostgreSQL client (`psql`), and Docker Compose
+for PostgreSQL 17. Alternatively use a dedicated local PostgreSQL 17 instance.
+
+```bash
+python3.13 -m venv .venv
+. .venv/bin/activate
+python -m pip install uv==0.9.10
+uv sync --locked --project apps/api
+python3 scripts/init_env.py
+```
+
+In this prepared checkout, `.venv`, `.env` and the development database already exist;
+activate `.venv` to use the installed `uv`. The commands above are for a new clone.
+
+The initializer creates a private `.env` with random credentials and refuses to overwrite an
+existing file. Alternatively copy `.env.example` and replace every password/key placeholder. Keep each
+role's DSN password consistent with its corresponding `MARATHON_*_PASSWORD`. Set the
+container DSNs with hostname `db` on port 5432, and host DSNs with `127.0.0.1`
+on port 55433. Compose uses host port 55433 to coexist with other local PostgreSQL
+instances; set `MARATHON_DB_PORT` and host DSNs together to change it. Percent-encode any
+reserved characters in DSN passwords; `secrets.token_urlsafe(32)` produces suitable values.
+The local `.env` is ignored by Git; production uses a secret manager.
+
+```bash
+docker compose up -d db
+uv run --project apps/api python scripts/db.py bootstrap
+uv run --project apps/api uvicorn marathon_api.main:create_app --factory --app-dir apps/api/src --reload --no-access-log
+```
+
+Run commands from the repository root so settings load the root `.env`. Bootstrap creates
+`marathon_photo_dev`, loads frozen schema v0.2, applies migration 0001, and creates separate
+LOGIN roles for the API, identity adapter, worker and public discovery. It refuses to overwrite
+an existing development database or reuse existing LOGIN roles. Privileged credentials are
+used only by bootstrap, migrations and the disposable test harness. The API receives only its
+two scoped DSNs; the container explicitly excludes bootstrap credentials.
+
+The API serves [liveness](http://localhost:8000/health/live),
+[readiness](http://localhost:8000/health/ready), and [interactive docs](http://localhost:8000/docs).
+To run the API in Docker after bootstrap, stop the host API and run `docker compose up --build api`.
+
+Health checks work without AWS. Staff endpoints require a configured Cognito issuer/client
+and an active app_users row linked to an organization membership. There is no development
+login bypass and no automatic staff enrollment. Test fixtures provide synthetic staff and
+participant identities exclusively in disposable test databases.
+
+## Verify
+
+```bash
+python3 scripts/check_repo.py
+uv run --project apps/api ruff format --check apps/api scripts db/migrations
+uv run --project apps/api ruff check apps/api scripts db/migrations
+uv run --project apps/api mypy --strict apps/api/src
+uv run --project apps/api python scripts/db.py test
+uv run --project apps/api pip-audit --skip-editable
+```
+
+The full harness creates a fresh `marathon_photo_test_<random>` database, runs **all six
+unchanged v0.2 SQL suites**, applies Alembic migrations, runs migration-specific SQL checks,
+and runs Python API/security/contract tests through real least-privilege LOGIN roles.
+It drops only the database it created and its generated LOGIN roles in a `finally` block.
+Development data is untouched. Running `pytest` directly without harness settings runs unit
+checks and explicitly skips integration checks; this alone is insufficient for phase acceptance.
+The original schema runner remains available at `docs/database/tests/run_tests.py`.
+
+CI is defined in `.github/workflows/checks.yml`: repository conventions, formatting, lint,
+strict types, PostgreSQL-backed tests, dependency audit and secret scanning. The aggregate
+required status is `checks`. Independent review and a green hosted CI run are still release gates.
+
+## Migrations and project layout
+
+```text
+apps/api/src/marathon_api/  settings, explicit ORM mappings, auth and HTTP API
+apps/api/tests/            unit and real-PostgreSQL behavior/security tests
+db/migrations/            reviewed SQL + forward-only Alembic revisions
+db/tests/                 migration-specific database tests
+docs/                     requirements, contracts, frozen baseline and delivery plans
+scripts/                  bootstrap/test harness and repository checks
+tasks/                    Phase 1 implementation and verification records
+```
+
+Schema v0.2 and its baseline SQL suites are frozen and hash-checked. Do not edit them.
+Add reviewed, numbered SQL in `db/migrations/` and an explicit Alembic revision. Autogeneration,
+ORM schema creation and downgrades are disabled. Migration bookkeeping is in `public`, outside
+`marathon`. For an already initialized development database, apply approved migrations with:
+
+```bash
+# Set MARATHON_MIGRATION_DSN separately to the local migration/admin connection.
+uv run --project apps/api alembic -c alembic.ini upgrade head
+```
+
+See [the Phase 1 runtime contract](docs/api/phase-1-runtime.md) for the implemented endpoints.
+The full [v0.3 product contract](docs/api/marathon_photo_openapi_v0_3.yaml) also describes future
+phases; it does not claim those features exist. The [SRS](docs/requirements/Marathon_Photo_SaaS_SRS_v1_0.pdf)
+and [schema decisions](docs/database/schema-decisions.md) retain the deferred product gates.

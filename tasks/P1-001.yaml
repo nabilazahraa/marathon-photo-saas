@@ -1,0 +1,16 @@
+id: P1-001
+phase: P1
+title: Deliver approved S2 membership resolver
+status: implemented
+human_owner: nabilazahraa
+risk: protected
+depends_on: []
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [db/migrations/, db/tests/, alembic.ini, docs/api/]
+acceptance:
+  - Active memberships in active organizations only
+  - Fixed search_path, narrow NOLOGIN owner, no PUBLIC execution
+  - Existing v0.2 schema and baseline SQL suites preserved
+verification:
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_review, hosted_ci, human_merge_approval]

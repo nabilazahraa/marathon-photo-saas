@@ -1,0 +1,164 @@
+"""Explicit mappings to existing v0.2 core tables. This module never creates DDL."""
+
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import DateTime, ForeignKeyConstraint, LargeBinary, MetaData, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(schema="marathon")
+
+
+class Organization(Base):
+    __tablename__ = "organizations"
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    slug: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AppUser(Base):
+    __tablename__ = "app_users"
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    auth_subject: Mapped[str] = mapped_column(Text)
+    email_normalized: Mapped[str] = mapped_column(Text)
+    display_name: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Membership(Base):
+    __tablename__ = "organization_memberships"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id"], ["organizations.id"]),
+        ForeignKeyConstraint(["user_id"], ["app_users.id"]),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    user_id: Mapped[UUID]
+    role: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Event(Base):
+    __tablename__ = "events"
+    __table_args__ = (ForeignKeyConstraint(["organization_id"], ["organizations.id"]),)
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    slug: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    timezone_name: Mapped[str] = mapped_column(Text)
+    location_label: Mapped[str | None] = mapped_column(Text)
+    gallery_mode: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Assignment(Base):
+    __tablename__ = "event_staff_assignments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "membership_id"],
+            ["organization_memberships.organization_id", "organization_memberships.id"],
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    membership_id: Mapped[UUID]
+    event_role: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+
+
+class Registration(Base):
+    __tablename__ = "registrations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "event_id", "import_batch_id"],
+            [
+                "registration_import_batches.organization_id",
+                "registration_import_batches.event_id",
+                "registration_import_batches.id",
+            ],
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    bib_number: Mapped[str] = mapped_column(Text)
+    email_normalized: Mapped[str] = mapped_column(Text)
+    display_name: Mapped[str | None] = mapped_column(Text)
+    race_category: Mapped[str | None] = mapped_column(Text)
+    import_batch_id: Mapped[UUID | None]
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RegistrationImportBatch(Base):
+    __tablename__ = "registration_import_batches"
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    uploaded_by_membership_id: Mapped[UUID]
+    private_source_object_key: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    accepted_count: Mapped[int]
+    rejected_count: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ParticipantChallenge(Base):
+    __tablename__ = "participant_auth_challenges"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id", "registration_id", "sent_to_email_normalized"],
+            [
+                "registrations.organization_id",
+                "registrations.event_id",
+                "registrations.id",
+                "registrations.email_normalized",
+            ],
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    registration_id: Mapped[UUID]
+    purpose: Mapped[str] = mapped_column(Text)
+    token_hash: Mapped[bytes] = mapped_column(LargeBinary)
+    sent_to_email_normalized: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_attempt_count: Mapped[int]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ParticipantSession(Base):
+    __tablename__ = "participant_sessions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id", "registration_id"],
+            ["registrations.organization_id", "registrations.event_id", "registrations.id"],
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    registration_id: Mapped[UUID]
+    session_token_hash: Mapped[bytes] = mapped_column(LargeBinary)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

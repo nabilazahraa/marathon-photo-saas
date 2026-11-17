@@ -1,0 +1,3084 @@
+openapi: 3.0.3
+info:
+  title: Marathon Photo SaaS API
+  version: 0.2.0
+  description: Proposed schema-v0.2-aligned contract (P0-002); no endpoint is implemented. The accompanying
+    openapi-v0.2-reconciliation.md records every gap and deferral. Paths carrying x-gated are unavailable
+    placeholders with no success response. A client selector is never authorization. Authenticated staff
+    require verified identity, active organization and membership, and event assignment where specified.
+    Participant scope comes exclusively from a live server-verified session. Set transaction-local marathon.organization_id
+    in the same transaction as protected queries; missing context fails closed. Use least-privilege LOGIN
+    roles; never owner, superuser, migration or BYPASSRLS credentials. No private object keys, provider
+    references, SQL text or tokens appear in responses, logs or errors. Signed upload URLs are restricted,
+    short-lived write capabilities, never public originals; derivative URLs require authorization. Phase
+    1 authentication adapters are synthetic stubs only until Phase 4 auth requirements are resolved.
+servers:
+- url: https://api.example.com/v1
+  description: Placeholder domain; production hostname is not approved.
+tags:
+- name: Public
+- name: ParticipantAuth
+- name: ParticipantGallery
+- name: Organizer
+- name: PlatformAdmin
+- name: Integrations
+paths:
+  /events:
+    get:
+      tags:
+      - Public
+      summary: List published public events
+      operationId: listPublicEvents
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      - name: name
+        in: query
+        schema:
+          type: string
+        description: Case-insensitive event-name filter.
+      - name: startsFrom
+        in: query
+        schema:
+          type: string
+          format: date-time
+        description: Filter published events only; dates form an inclusive lower and exclusive upper bound.
+      - name: startsBefore
+        in: query
+        schema:
+          type: string
+          format: date-time
+        description: Filter published events only; dates form an inclusive lower and exclusive upper bound.
+      responses:
+        '200':
+          description: Paginated public event cards without personal data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+      description: Published events only. organizerName and archived public discovery are deferred to
+        Phase 2 decisions S4/S5; UUID event URLs avoid assuming globally unique slugs.
+  /events/{eventId}:
+    get:
+      tags:
+      - Public
+      summary: Read published event information
+      operationId: getPublicEvent
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Event details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      description: Published events only. organizerName and archived public discovery are deferred to
+        Phase 2 decisions S4/S5; UUID event URLs avoid assuming globally unique slugs.
+  /participant/auth/challenges:
+    post:
+      tags:
+      - ParticipantAuth
+      summary: Request a Magic Link with event, bib and registered email
+      operationId: requestMagicLink
+      description: For any syntactically valid request use the same 202 response without revealing registration
+        existence. Resolve the published event using the public role; use the trusted resolver procedure,
+        never a caller organization value. Deliver only to the roster-bound address. Production implementation
+        is blocked on S6 keyed verifier and S11 abuse-control storage (Phase 4); Phase 1 adapters are
+        synthetic stubs. Login purpose only. Apply per-registration attempt checks and non-enumerating
+        resend/rate controls.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MagicLinkRequest'
+      responses:
+        '202':
+          description: Generic acknowledgement; does not enumerate participants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      x-depends-on:
+      - S6
+      - S11
+  /participant/auth/consume:
+    post:
+      tags:
+      - ParticipantAuth
+      summary: Redeem a one-time, short-lived email token
+      operationId: consumeMagicLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - token
+              properties:
+                token:
+                  type: string
+                  minLength: 16
+                  description: Opaque S1 server-signed credential, including authenticated locator and
+                    secret; never log it.
+      responses:
+        '204':
+          description: Verified session established in a Secure, HttpOnly cookie scoped to the event and
+            registration. No registration secret in the body.
+          headers:
+            Set-Cookie:
+              description: participant_session=<S1 signed opaque credential>; Secure; HttpOnly; SameSite.
+                Event/registration bound; no secret in body.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      description: Follow P0-007 S1 signed-locator verification before tenant context. Lock challenge
+        and atomically consume it once under RLS, checking login purpose, active registration, expiry
+        and attempt controls. Never return token hashes. Generic invalid/expired/used token response.
+        No session until email challenge succeeds.
+  /participant/auth/logout:
+    post:
+      tags:
+      - ParticipantAuth
+      summary: Revoke participant session
+      operationId: logoutParticipant
+      security:
+      - ParticipantSession: []
+      responses:
+        '204':
+          description: Session invalidated and cookie cleared.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Revoke the current server-side session under RLS and clear the cookie; enforce CSRF
+        protection.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/me:
+    get:
+      tags:
+      - ParticipantAuth
+      summary: Get verified event/registration identity
+      operationId: getParticipantSession
+      security:
+      - ParticipantSession: []
+      responses:
+        '200':
+          description: Verified participant scope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantContext'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/photos:
+    get:
+      tags:
+      - ParticipantGallery
+      summary: Paginate approved, published matches for the verified registration
+      operationId: listMyPhotos
+      security:
+      - ParticipantSession: []
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Watermarked preview metadata only; never original S3 keys.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Deduplicate by photoId across approved bib/face/manual matches. Return only published
+        photos approved for the session registration and event, using thumbnail and watermarked_preview
+        variants. No unreviewed candidate or original. A preview never grants download entitlement.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/face-search/uploads:
+    post:
+      tags:
+      - ParticipantGallery
+      summary: Prepare a temporary selfie upload
+      operationId: createFaceSearchUpload
+      description: 'Disabled until consent and trusted identity binding are approved. A random selfie
+        may not reveal results for another registration. Unavailable placeholder: do not implement its
+        success path until the named decisions/approvals and a reviewed contract revision exist. Require
+        applicable event authorization, explicit latest face_search consent, identity-bound active enrollment,
+        live session, enabled event AI and approved retention/deletion controls. A flag is only an extra
+        gate; database triggers remain authoritative. Future uploadId must equal face_search_requests.id:
+        create authorized request before issuing a private query upload, record query_object_delete_after
+        before provider use. No deadline is selected here.'
+      security:
+      - ParticipantSession: []
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - biometric_policy
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 4
+        reason: Require applicable event authorization, explicit latest face_search consent, identity-bound
+          active enrollment, live session, enabled event AI and approved retention/deletion controls.
+          A flag is only an extra gate; database triggers remain authoritative.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/face-search/queries:
+    post:
+      tags:
+      - ParticipantGallery
+      summary: Search from an enrolled, consented and verified face
+      operationId: executeVerifiedFaceSearch
+      security:
+      - ParticipantSession: []
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - biometric_policy
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 4
+        reason: Require applicable event authorization, explicit latest face_search consent, identity-bound
+          active enrollment, live session, enabled event AI and approved retention/deletion controls.
+          A flag is only an extra gate; database triggers remain authoritative.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Require applicable event authorization, explicit latest
+        face_search consent, identity-bound active enrollment, live session, enabled event AI and approved
+        retention/deletion controls. A flag is only an extra gate; database triggers remain authoritative.
+        Future processing moves the same request to processing, rechecking consent immediately before
+        the provider call. Results become face match candidates and enter personal galleries only after
+        approval.'
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/orders:
+    post:
+      tags:
+      - ParticipantGallery
+      summary: Create a pending single-photo or all-event package order
+      operationId: createParticipantOrder
+      security:
+      - ParticipantSession: []
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - payment
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Provider, merchant onboarding, refund rules and/or download-validity
+        policy remain owner decisions. Browser redirects never grant entitlements. No live payment or
+        signed-original capability is described by this stub. P0-007 S3: the future reviewed request supplies
+        client UUIDv4 order ID. Compare existing same-registration canonical line items under lock for
+        exact retries (200) or 409 for changed/invisible conflicts; server sets merchant, reference, currency
+        and immutable prices. No Idempotency-Key header.'
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/orders/{orderId}:
+    get:
+      tags:
+      - ParticipantGallery
+      summary: Read own order and entitlement status
+      operationId: getParticipantOrder
+      security:
+      - ParticipantSession: []
+      parameters:
+      - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Order owned by the current participant session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Scope to session event AND registration. Include immutable line items and scoped entitlements,
+        orderReference and paidAt, never merchant/provider references.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/orders/{orderId}/checkout:
+    post:
+      tags:
+      - ParticipantGallery
+      summary: Initiate organizer merchant checkout
+      operationId: createCheckout
+      description: 'Payment provider is TBD. Returned flow is illustrative and must match an approved
+        merchant''s provider integration. Browser return does not grant access; verified provider webhook
+        does. Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Provider, merchant onboarding, refund rules and/or download-validity
+        policy remain owner decisions. Browser redirects never grant entitlements. No live payment or
+        signed-original capability is described by this stub. P0-007 S3: lock the order before finding/reusing
+        any initiated/pending payment attempt; otherwise create once under that lock. The trigger order
+        lock alone is not a replay lookup. Successful capture remains unique.'
+      security:
+      - ParticipantSession: []
+      parameters:
+      - $ref: '#/components/parameters/OrderId'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - payment
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/photos/{photoId}/download:
+    post:
+      tags:
+      - ParticipantGallery
+      summary: Authorize original HD download for purchased photo
+      operationId: createAuthorizedDownload
+      description: 'Recheck active order entitlement, verified registration, approved photo match, photo
+        publication and download expiry before signing. Unavailable placeholder: do not implement its
+        success path until the named decisions/approvals and a reviewed contract revision exist. Provider,
+        merchant onboarding, refund rules and/or download-validity policy remain owner decisions. Browser
+        redirects never grant entitlements. No live payment or signed-original capability is described
+        by this stub. Future flow rechecks live session, active registration, approved published personal
+        match and current photo/event_all entitlement valid_from/valid_until/revoked_at, and records download_events
+        before issuing short-lived private original delivery. Free/manual grants and access periods remain
+        deferred.'
+      security:
+      - ParticipantSession: []
+      parameters:
+      - $ref: '#/components/parameters/PhotoId'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - payment
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /organizer/organizations:
+    get:
+      tags:
+      - Organizer
+      summary: List organizations available to current staff member
+      operationId: listMyOrganizations
+      security:
+      - StaffJwt: []
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - P1-001
+        owner: nabilazahraa
+        phase: 1
+        reason: S2 resolver function is not in schema v0.2. Keep this unavailable until separately approved
+          P1-001 supplies the narrow resolver. Call only with the user ID mapped from a verified Cognito
+          subject; never accept user_id from a client. Resolver output grants no tenant access until membership
+          is rechecked under RLS.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. S2 resolver function is not in schema v0.2. Keep this
+        unavailable until separately approved P1-001 supplies the narrow resolver. Call only with the
+        user ID mapped from a verified Cognito subject; never accept user_id from a client. Resolver output
+        grants no tenant access until membership is rechecked under RLS.'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        - photographer
+        - viewer
+        event: []
+        verifiedIdentityOnlyUntilResolver: true
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events:
+    get:
+      tags:
+      - Organizer
+      summary: List events for an authorized organizer membership
+      operationId: listOrganizerEvents
+      security:
+      - StaffJwt: []
+      parameters:
+      - name: organizationId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: 'Selection hint only: verify active membership from server identity, then derive
+          organization context from that server-owned membership. Never authorize or set context directly
+          from this value.'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Paginated events for the authorized organization.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrganizerEvent'
+                  nextCursor:
+                    type: string
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        - photographer
+        - viewer
+        event:
+        - manager
+        - editor
+        - photographer
+        - viewer
+        assignmentRequiredFor:
+        - billing
+        - photographer
+        - viewer
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    post:
+      tags:
+      - Organizer
+      summary: Create event under a verified staff organization
+      operationId: createOrganizerEvent
+      security:
+      - StaffJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEvent'
+      responses:
+        '201':
+          description: Draft event created for verified organization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}:
+    get:
+      tags:
+      - Organizer
+      summary: View own organizer event
+      operationId: getOrganizerEvent
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Event data scoped to active membership.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        - photographer
+        - viewer
+        event:
+        - manager
+        - editor
+        - photographer
+        - viewer
+        assignmentRequiredFor:
+        - billing
+        - photographer
+        - viewer
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    patch:
+      tags:
+      - Organizer
+      summary: Update basic event details
+      operationId: updateOrganizerEvent
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                startsAt:
+                  type: string
+                  format: date-time
+                  nullable: true
+                timezoneName:
+                  type: string
+                locationLabel:
+                  type: string
+                  nullable: true
+              minProperties: 1
+      responses:
+        '200':
+          description: Updated event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Status transitions and galleryMode changes after creation are not accepted here; Phase
+        2 must approve lifecycle rules, including server-owned published_at and behavior after orders.
+        Branding/races/checkpoints remain S9. Unknown fields are rejected.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/registrations/imports:
+    post:
+      tags:
+      - Organizer
+      summary: Create roster CSV import with private upload instruction
+      operationId: createRosterImport
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - S7
+        owner: nabilazahraa
+        phase: 2
+        reason: Roster upload, validation preview, private row errors and atomic commit need S7 storage/flow
+          decision; never partially commit an invalid CSV.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Roster upload, validation preview, private row errors
+        and atomic commit need S7 storage/flow decision; never partially commit an invalid CSV.'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/registrations/imports/{importId}/finalize:
+    post:
+      tags:
+      - Organizer
+      summary: Validate roster and produce a row-level error report
+      operationId: finalizeRosterImport
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/ImportId'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - S7
+        owner: nabilazahraa
+        phase: 2
+        reason: Roster upload, validation preview, private row errors and atomic commit need S7 storage/flow
+          decision; never partially commit an invalid CSV.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Roster upload, validation preview, private row errors
+        and atomic commit need S7 storage/flow decision; never partially commit an invalid CSV.'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/registrations/imports/{importId}:
+    get:
+      tags:
+      - Organizer
+      summary: Read existing roster import counts and state
+      operationId: getRosterImportStatus
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Import result and row-level rejection counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Counts/state only from registration_import_batches. Error-report URL and preview/commit
+        workflow remain S7; no nonexistent report is promised.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/upload-batches:
+    post:
+      tags:
+      - Organizer
+      summary: Request upload keys for an assigned event
+      operationId: createPhotoUploadBatch
+      description: 'Photographers may call this route for assigned events. Upload bytes go directly to
+        S3. Use bounded batches of filenames, not 50,000 instructions in one request. S3 retry decision:
+        require client UUIDv4 batchId. On conflict authorize existing batch in same tenant/event/uploader,
+        compare the complete canonical file manifest, then return 200 for identical retry or generic 409
+        otherwise (including invisible UUID collision). Persist/compare the manifest using existing private
+        upload object keys and the storage adapter; durable manifest layout is deferred to Phase 3 and
+        must be specified before enabling retries. Never create duplicate sessions or return another uploader
+        capabilities. New batch returns 201. Expired/completed/aborted sessions are returned as status,
+        never regenerated as active upload instructions. Unfinished sessions do not count toward accepted
+        originals or usage.'
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUploadBatch'
+      responses:
+        '201':
+          description: Upload batch and presigned upload instructions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoUploadBatch'
+        '200':
+          description: Identical authorized replay of client batchId; existing session IDs/status, with
+            new short-lived write URLs only for still-live sessions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoUploadBatch'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-depends-on:
+      - Phase 3 durable canonical upload manifest design
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - photographer
+        event:
+        - photographer
+        assignmentRequiredFor:
+        - photographer
+        uploaderScope: Photographers may access only their own batches/sessions/outcomes. Owners/admins
+          may manage authorized event batches.
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/upload-batches/{batchId}/complete:
+    post:
+      tags:
+      - Organizer
+      summary: Reconcile uploaded originals and enqueue processing
+      operationId: completePhotoUploadBatch
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/BatchId'
+      responses:
+        '202':
+          description: Per-file asynchronous reconciliation snapshot; pending outcomes can be read again
+            via batch GET.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchReconciliation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Authorize batch/event/uploader. Verify bytes, dimensions, MIME and worker SHA-256.
+        Each unique accepted photo changes original_count and appends accepted_original usage once, atomically;
+        duplicates/rejections and unfinished sessions never count. Replayed completion never duplicates
+        work or charges. Reconciliation outcomes are derived from sessions, accepted photos and processing
+        jobs, not invented SQL columns. Do not disclose a duplicate photo owned by an inaccessible batch.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - photographer
+        event:
+        - photographer
+        assignmentRequiredFor:
+        - photographer
+        uploaderScope: Photographers may access only their own batches/sessions/outcomes. Owners/admins
+          may manage authorized event batches.
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/photos:
+    get:
+      tags:
+      - Organizer
+      summary: Paginate uploaded photo statuses and previews
+      operationId: listOrganizerPhotos
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Authorized organizer event photo processing/publication metadata; no original object
+            keys.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerPhotoPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/photos/{photoId}:
+    patch:
+      tags:
+      - Organizer
+      summary: Publish, review, or hide a photo
+      operationId: updatePhotoPublication
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/PhotoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - publicationStatus
+              properties:
+                publicationStatus:
+                  type: string
+                  enum:
+                  - hidden
+                  - review
+                  - published
+              additionalProperties: false
+      responses:
+        '204':
+          description: Status updated and audited.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Set published_at on the server when publishing. Audit action. This is hide/review/publish
+        only; it is not deletion or retention enforcement (S10).
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/matches:
+    get:
+      tags:
+      - Organizer
+      summary: Review event photo-to-registration candidate matches
+      operationId: listPhotoMatches
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/Cursor'
+      - name: decision
+        in: query
+        schema:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - rejected
+      responses:
+        '200':
+          description: Redacted review queue visible only to authorized organizer staff.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MatchCandidate'
+                  nextCursor:
+                    type: string
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    post:
+      tags:
+      - Organizer
+      summary: Create an audited manual match
+      operationId: createManualPhotoMatch
+      security:
+      - StaffJwt: []
+      description: Verify photo and registration in the same server-authorized organization/event. Force
+        source_kind=manual, set reviewer/time from active membership and record reason; raw detections
+        cannot be supplied. Existing (photo,registration,manual) returns 409. Manual match does not verify
+        participant identity.
+      responses:
+        '201':
+          description: Create an audited manual match
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchCandidate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualMatch'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/matches/{matchId}:
+    patch:
+      tags:
+      - Organizer
+      summary: Review or return a match to candidate state
+      operationId: reviewPhotoMatch
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/MatchId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewMatch'
+      responses:
+        '204':
+          description: Review persisted with actor audit.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Lock the match row, recompute the opaque reviewToken under that lock, reject mismatches
+        with 409 stale_review, then update decision/reason and server-derived reviewer/time atomically.
+        Include the append-only history high-water mark to detect intervening decisions even if state
+        reverted. DB trigger appends history. Reject contradictory approved bib evidence as 409 bib_evidence_conflict;
+        face approval requires current enrollment/consent, otherwise 409 face_authorization_required.
+        A role or flag never bypasses those guards.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/pricing:
+    put:
+      tags:
+      - Organizer
+      summary: Configure organizer-owned single-photo and all-photos prices
+      operationId: setEventPhotoPricing
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoPricing'
+      responses:
+        '200':
+          description: Active prices returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoPricing'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Deactivate existing active photo_products rows and insert replacements transactionally;
+        never rewrite historical order-item snapshots. Currency must match verified event_payment_settings
+        or return 409. Missing verified settings means dependency_unavailable; selecting/onboarding a
+        merchant is deferred under the payment gate. This interface sets organizer prices, not provider,
+        refund policy or platform rates.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/usage:
+    get:
+      tags:
+      - Organizer
+      summary: Show accepted unique photos, contract allowance, and overages
+      operationId: getEventUsage
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Organizer-facing usage ledger summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventUsage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/orders:
+    get:
+      tags:
+      - Organizer
+      summary: Paginate own organizer photo sales and payment statuses
+      operationId: listOrganizerOrders
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Organizer-only event order page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  nextCursor:
+                    type: string
+                    nullable: true
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /admin/organizations:
+    post:
+      tags:
+      - PlatformAdmin
+      summary: Approve and onboard a new organizer tenant
+      operationId: createPlatformOrganization
+      security:
+      - StaffJwt: []
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - S8
+        - S12
+        owner: nabilazahraa
+        phase: 2
+        reason: Platform admin database access across tenants needs a separate approved schema/access
+          task; never use owner credentials or arbitrary tenant context. Organization approval/initial
+          owner onboarding and fee-contract acceptance are deferred. Successful organization creation
+          must not return an administrator membership that does not exist. Record platform_audit_events
+          through its dedicated service.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Platform admin database access across tenants needs a
+        separate approved schema/access task; never use owner credentials or arbitrary tenant context.
+        Organization approval/initial owner onboarding and fee-contract acceptance are deferred. Successful
+        organization creation must not return an administrator membership that does not exist. Record
+        platform_audit_events through its dedicated service.'
+      x-required-roles:
+        platformAdmin: true
+        organization: []
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /admin/events/{eventId}/fee-contract:
+    put:
+      tags:
+      - PlatformAdmin
+      summary: Set fixed participant tier and unique-photo processing allowance
+      operationId: setEventFeeContract
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - S12
+        owner: nabilazahraa
+        phase: 2
+        reason: Platform admin database access across tenants needs a separate approved schema/access
+          task; never use owner credentials or arbitrary tenant context. Organization approval/initial
+          owner onboarding and fee-contract acceptance are deferred. Successful organization creation
+          must not return an administrator membership that does not exist. Record platform_audit_events
+          through its dedicated service.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Platform admin database access across tenants needs a
+        separate approved schema/access task; never use owner credentials or arbitrary tenant context.
+        Organization approval/initial owner onboarding and fee-contract acceptance are deferred. Successful
+        organization creation must not return an administrator membership that does not exist. Record
+        platform_audit_events through its dedicated service.'
+      x-required-roles:
+        platformAdmin: true
+        organization: []
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/uploads/{uploadId}:
+    get:
+      tags:
+      - Organizer
+      summary: Read own authorized upload session status
+      operationId: getPhotoUploadSession
+      security:
+      - StaffJwt: []
+      description: ''
+      responses:
+        '200':
+          description: Read own authorized upload session status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/UploadId'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - photographer
+        event:
+        - photographer
+        assignmentRequiredFor:
+        - photographer
+        uploaderScope: Photographers may access only their own batches/sessions/outcomes. Owners/admins
+          may manage authorized event batches.
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/uploads/{uploadId}/complete:
+    post:
+      tags:
+      - Organizer
+      summary: Complete single or multipart upload session
+      operationId: completePhotoUploadSession
+      security:
+      - StaffJwt: []
+      description: Resolve session via its batch and authorized uploader/event. Verify expiry and object
+        metadata; complete multipart with validated ETags. Replay of a completed operation returns its
+        status; aborted/expired state conflicts. Completion is not a billable accepted photo; bytes and
+        SHA-256 still need worker validation.
+      responses:
+        '200':
+          description: Complete single or multipart upload session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/UploadId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteUpload'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - photographer
+        event:
+        - photographer
+        assignmentRequiredFor:
+        - photographer
+        uploaderScope: Photographers may access only their own batches/sessions/outcomes. Owners/admins
+          may manage authorized event batches.
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/uploads/{uploadId}/abort:
+    post:
+      tags:
+      - Organizer
+      summary: Abort own upload session
+      operationId: abortPhotoUploadSession
+      security:
+      - StaffJwt: []
+      description: Resolve session via authorized batch/event/uploader. Abort private multipart state.
+        Already-aborted returns same status, completed conflicts, expired returns terminal status. No
+        accepted photo or usage event is created.
+      responses:
+        '200':
+          description: Abort own upload session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/UploadId'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - photographer
+        event:
+        - photographer
+        assignmentRequiredFor:
+        - photographer
+        uploaderScope: Photographers may access only their own batches/sessions/outcomes. Owners/admins
+          may manage authorized event batches.
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/upload-batches/{batchId}:
+    get:
+      tags:
+      - Organizer
+      summary: Read per-file reconciliation outcomes
+      operationId: getPhotoUploadBatch
+      security:
+      - StaffJwt: []
+      description: Same batch/event/uploader authorization as completion. Derive per-file status from
+        private session/object verification and accepted photos/jobs. Durable rejected/duplicate outcome
+        details are deferred to the Phase 3 storage-adapter design, not new database columns.
+      responses:
+        '200':
+          description: Read per-file reconciliation outcomes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchReconciliation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/BatchId'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - photographer
+        event:
+        - photographer
+        assignmentRequiredFor:
+        - photographer
+        uploaderScope: Photographers may access only their own batches/sessions/outcomes. Owners/admins
+          may manage authorized event batches.
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/matches/{matchId}/reviews:
+    get:
+      tags:
+      - Organizer
+      summary: Read append-only match review history
+      operationId: listPhotoMatchReviews
+      security:
+      - StaffJwt: []
+      description: Read photo_match_reviews scoped to the verified event and match, including initial
+        insertion. History is created by the database trigger; clients cannot supply actor or timestamps.
+        Never rewrite history.
+      responses:
+        '200':
+          description: Read append-only match review history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchReviewPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/MatchId'
+      - $ref: '#/components/parameters/Cursor'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/bib-detections/{detectionId}:
+    get:
+      tags:
+      - Organizer
+      summary: Read immutable OCR evidence and correction state
+      operationId: getBibDetection
+      security:
+      - StaffJwt: []
+      description: Authorized event evidence only. Token digests current corrected fields and server actor/time;
+        raw evidence stays immutable.
+      responses:
+        '200':
+          description: Read immutable OCR evidence and correction state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BibDetection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/DetectionId'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    patch:
+      tags:
+      - Organizer
+      summary: Correct a bib without rewriting raw OCR
+      operationId: correctDetectedBib
+      security:
+      - StaffJwt: []
+      description: Lock detection and related matches in a consistent order; compare expectedCorrectionToken
+        to current correction state. Server supplies corrected_by_membership_id/corrected_at. Preserve
+        raw OCR, candidate, box and confidence. Correction contradicting any approved bib match returns
+        409 bib_evidence_conflict; review those matches first. Audit the correction without roster/contact
+        data.
+      responses:
+        '200':
+          description: Correct a bib without rewriting raw OCR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BibDetection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/DetectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectBib'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /participant/entitlements:
+    get:
+      tags:
+      - ParticipantGallery
+      summary: Read own photo/package entitlement scopes
+      operationId: listMyEntitlements
+      security:
+      - ParticipantSession: []
+      description: Only the server-bound event/registration. Exposes scope and existing valid/revoked
+        timestamps, not a newly chosen access period. A row or preview alone never authorizes download;
+        all guards must be checked again.
+      responses:
+        '200':
+          description: Read own photo/package entitlement scopes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntitlementPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/consents:
+    post:
+      tags:
+      - ParticipantGallery
+      summary: Consent grant or withdrawal placeholder
+      operationId: recordParticipantConsent
+      security:
+      - ParticipantSession: []
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Schema consent/enrollment/request/config tables exist;
+        policy version, guardian checks, authorization evidence, retention and provider deletion behavior
+        require approved contracts before use. Communications consent is never face authorization. Consent
+        withdrawal must remain available through the approved operational process once consent exists;
+        do not activate enrollment/search before that flow is implemented.'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - biometric_policy
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 4
+        reason: Schema consent/enrollment/request/config tables exist; policy version, guardian checks,
+          authorization evidence, retention and provider deletion behavior require approved contracts
+          before use. Communications consent is never face authorization. Consent withdrawal must remain
+          available through the approved operational process once consent exists; do not activate enrollment/search
+          before that flow is implemented.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/face-enrollments:
+    post:
+      tags:
+      - ParticipantGallery
+      summary: Identity-bound enrollment placeholder
+      operationId: createFaceEnrollment
+      security:
+      - ParticipantSession: []
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Schema consent/enrollment/request/config tables exist;
+        policy version, guardian checks, authorization evidence, retention and provider deletion behavior
+        require approved contracts before use. Communications consent is never face authorization. Consent
+        withdrawal must remain available through the approved operational process once consent exists;
+        do not activate enrollment/search before that flow is implemented.'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      x-gated:
+        requires:
+        - biometric_policy
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 4
+        reason: Schema consent/enrollment/request/config tables exist; policy version, guardian checks,
+          authorization evidence, retention and provider deletion behavior require approved contracts
+          before use. Communications consent is never face authorization. Consent withdrawal must remain
+          available through the approved operational process once consent exists; do not activate enrollment/search
+          before that flow is implemented.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /participant/face-search/requests/{uploadId}:
+    get:
+      tags:
+      - ParticipantGallery
+      summary: Face search status/results placeholder
+      operationId: getFaceSearchRequest
+      security:
+      - ParticipantSession: []
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Schema consent/enrollment/request/config tables exist;
+        policy version, guardian checks, authorization evidence, retention and provider deletion behavior
+        require approved contracts before use. Communications consent is never face authorization. Consent
+        withdrawal must remain available through the approved operational process once consent exists;
+        do not activate enrollment/search before that flow is implemented.'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - $ref: '#/components/parameters/UploadId'
+      x-gated:
+        requires:
+        - biometric_policy
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 4
+        reason: Schema consent/enrollment/request/config tables exist; policy version, guardian checks,
+          authorization evidence, retention and provider deletion behavior require approved contracts
+          before use. Communications consent is never face authorization. Consent withdrawal must remain
+          available through the approved operational process once consent exists; do not activate enrollment/search
+          before that flow is implemented.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /organizer/events/{eventId}/ai-config:
+    put:
+      tags:
+      - Organizer
+      summary: Event AI authorization/configuration placeholder
+      operationId: setEventAiConfiguration
+      security:
+      - StaffJwt: []
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Schema consent/enrollment/request/config tables exist;
+        policy version, guardian checks, authorization evidence, retention and provider deletion behavior
+        require approved contracts before use. Communications consent is never face authorization. Consent
+        withdrawal must remain available through the approved operational process once consent exists;
+        do not activate enrollment/search before that flow is implemented.'
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      x-gated:
+        requires:
+        - biometric_policy
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 3
+        reason: Schema consent/enrollment/request/config tables exist; policy version, guardian checks,
+          authorization evidence, retention and provider deletion behavior require approved contracts
+          before use. Communications consent is never face authorization. Consent withdrawal must remain
+          available through the approved operational process once consent exists; do not activate enrollment/search
+          before that flow is implemented.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /webhooks/payments/{provider}/{merchantLocator}:
+    post:
+      tags:
+      - Integrations
+      summary: Receive signed organizer merchant payment events
+      operationId: receivePaymentWebhook
+      description: 'Provider-specific signature header/payload not yet selected. Must verify authenticity,
+        merchant, amount, currency and event reference before any entitlement is created. No Cognito or
+        participant session. Duplicate provider event IDs are idempotent. Unavailable placeholder: do
+        not implement its success path until the named decisions/approvals and a reviewed contract revision
+        exist. Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+        decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+        is described by this stub. S1 merchant locator carries organization_id and merchant_account_id,
+        NOT the participant event/record layout. After locator verification set local context, verify
+        provider signature, then resolve payment/event under merchant context. Reject any merchant/order/amount/currency
+        mismatch. Append payment_webhook_events once per merchant/provider/event reference. Signature_verified
+        is server-owned. Provider contract remains unselected.'
+      parameters:
+      - name: provider
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: merchantLocator
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Server-issued HMAC envelope for organization and merchant; verify before tenant context,
+          never log it. Not a caller-authorized organization selector.
+      responses:
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-gated:
+        requires:
+        - payment
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
+  /health/live:
+    get:
+      tags:
+      - Operations
+      summary: Check process liveness
+      operationId: getLiveness
+      security: []
+      description: Phase 1 health endpoint. No tenant data or credentials; no internal topology, exception
+        text, dependency versions or environment settings in the response.
+      responses:
+        '204':
+          description: Healthy; no response body.
+  /health/ready:
+    get:
+      tags:
+      - Operations
+      summary: Check readiness without exposing configuration
+      operationId: getReadiness
+      security: []
+      description: Phase 1 health endpoint. No tenant data or credentials; no internal topology, exception
+        text, dependency versions or environment settings in the response.
+      responses:
+        '204':
+          description: Healthy; no response body.
+        '503':
+          description: Unavailable; generic response without dependency details.
+components:
+  securitySchemes:
+    StaffJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito staff JWT plus server-side organization/event-role checks. /admin routes additionally
+        require a dedicated platform-admin group and backend policy, independent of organizer membership.
+    ParticipantSession:
+      type: apiKey
+      in: cookie
+      name: participant_session
+      description: 'S1 signed opaque server cookie: verify HMAC, then hash-lookup under transaction-local
+        RLS; check expiry/revocation and active registration. Secure, HttpOnly, SameSite; never log it.'
+  parameters:
+    EventId:
+      in: path
+      name: eventId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PhotoId:
+      in: path
+      name: photoId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrderId:
+      in: path
+      name: orderId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MatchId:
+      in: path
+      name: matchId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BatchId:
+      in: path
+      name: batchId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ImportId:
+      in: path
+      name: importId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      in: query
+      name: cursor
+      required: false
+      schema:
+        type: string
+    UploadId:
+      in: path
+      name: uploadId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DetectionId:
+      in: path
+      name: detectionId
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    InvalidRequest:
+      description: Invalid or expired request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Session or JWT not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Insufficient authorization or active entitlement.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found or inaccessible to current tenant.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: State conflict, duplicate operation or invalid purchase lifecycle.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: Request or challenge limit exceeded.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    FeatureUnavailable:
+      description: Feature/design unavailable. code=feature_unavailable. No provider call, upload, data
+        mutation or success payload.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unprocessable:
+      description: Semantic input error. Stable code, no database details.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      required:
+      - status
+      - title
+      - code
+      - requestId
+      properties:
+        status:
+          type: integer
+        title:
+          type: string
+        detail:
+          type: string
+          description: Safe generic description; omit SQL, tokens, private keys and participant details.
+        code:
+          type: string
+          description: Stable machine code. Never raw database exception text.
+        requestId:
+          type: string
+    GenericAccepted:
+      type: object
+      required:
+      - message
+      properties:
+        message:
+          type: string
+          example: If the provided registration can be verified, check the registered email.
+    PublicEvent:
+      type: object
+      required:
+      - id
+      - name
+      - status
+      - galleryMode
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        galleryMode:
+          type: string
+          enum:
+          - paid
+          - free
+        status:
+          type: string
+          enum:
+          - published
+        slug:
+          $ref: '#/components/schemas/Slug'
+        timezoneName:
+          type: string
+        locationLabel:
+          type: string
+          nullable: true
+    EventPage:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicEvent'
+        nextCursor:
+          type: string
+          nullable: true
+    MagicLinkRequest:
+      type: object
+      required:
+      - eventId
+      - bibNumber
+      - registeredEmail
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        bibNumber:
+          $ref: '#/components/schemas/BibNumber'
+        registeredEmail:
+          type: string
+          format: email
+        purpose:
+          type: string
+          enum:
+          - login
+          default: login
+          description: This contract requests login only; enrollment/download challenge flows are deferred.
+    ParticipantContext:
+      type: object
+      required:
+      - eventId
+      - bibNumber
+      - hasFaceEnrollment
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        bibNumber:
+          $ref: '#/components/schemas/BibNumber'
+        displayName:
+          type: string
+        hasFaceEnrollment:
+          type: boolean
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConsentState'
+          description: Latest event per consent kind; expired grants are not authorization. Empty list
+            means no consent. Omit proof keys and guardian references.
+    PhotoPreview:
+      type: object
+      required:
+      - photoId
+      - previewUrl
+      - previewExpiresAt
+      - thumbnailUrl
+      - thumbnailExpiresAt
+      properties:
+        photoId:
+          type: string
+          format: uuid
+        previewUrl:
+          type: string
+          format: uri
+          description: Short-lived authorized watermarked_preview variant only; never clean originals
+            or object keys.
+        previewExpiresAt:
+          type: string
+          format: date-time
+        capturedAt:
+          type: string
+          format: date-time
+          nullable: true
+        thumbnailUrl:
+          type: string
+          format: uri
+        thumbnailExpiresAt:
+          type: string
+          format: date-time
+    PhotoPage:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhotoPreview'
+        nextCursor:
+          type: string
+          nullable: true
+    Order:
+      type: object
+      required:
+      - orderId
+      - status
+      - currency
+      - totalMinor
+      - orderReference
+      - items
+      - entitlements
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - pending
+          - paid
+          - failed
+          - cancelled
+          - refunded
+          - partially_refunded
+        currency:
+          $ref: '#/components/schemas/Currency'
+        totalMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        orderReference:
+          type: string
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        entitlements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entitlement'
+    OrganizationMembership:
+      type: object
+      required:
+      - organizationId
+      - organizationName
+      - role
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - billing
+          - photographer
+          - viewer
+    CreateEvent:
+      type: object
+      required:
+      - organizationId
+      - name
+      - slug
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Checked against staff membership; never trusted alone.
+        name:
+          type: string
+        slug:
+          $ref: '#/components/schemas/Slug'
+        startsAt:
+          type: string
+          format: date-time
+        galleryMode:
+          type: string
+          enum:
+          - paid
+          - free
+        timezoneName:
+          type: string
+          default: Asia/Karachi
+          description: Valid IANA timezone; server validates it.
+        locationLabel:
+          type: string
+          nullable: true
+      additionalProperties: false
+    OrganizerEvent:
+      type: object
+      required:
+      - id
+      - organizationId
+      - name
+      - status
+      - galleryMode
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          $ref: '#/components/schemas/Slug'
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum:
+          - draft
+          - ingesting
+          - review
+          - published
+          - archived
+        galleryMode:
+          type: string
+          enum:
+          - paid
+          - free
+        processingStatus:
+          type: string
+        timezoneName:
+          type: string
+          default: Asia/Karachi
+          description: Valid IANA timezone; server validates it.
+        locationLabel:
+          type: string
+          nullable: true
+    UploadInstruction:
+      type: object
+      required:
+      - uploadId
+      - uploadMode
+      - expiresAt
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum:
+          - PUT
+        uploadMode:
+          type: string
+          enum:
+          - single_put
+          - multipart
+          description: Multipart uploads use individual signed part URLs and a finalize operation.
+        uploadUrl:
+          type: string
+          format: uri
+          description: Present for single PUT uploads. For multipart, use parts.
+        parts:
+          type: array
+          items:
+            type: object
+            required:
+            - partNumber
+            - url
+            properties:
+              partNumber:
+                type: integer
+                minimum: 1
+              url:
+                type: string
+                format: uri
+        requiredHeaders:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+    ImportStatus:
+      type: object
+      required:
+      - importId
+      - status
+      properties:
+        importId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - uploaded
+          - validating
+          - completed
+          - failed
+        acceptedCount:
+          type: integer
+          minimum: 0
+        rejectedCount:
+          type: integer
+          minimum: 0
+    CreateUploadBatch:
+      type: object
+      required:
+      - files
+      - batchId
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required:
+            - filename
+            - byteSize
+            - sha256Hex
+            properties:
+              filename:
+                type: string
+              byteSize:
+                type: integer
+                format: int64
+                minimum: 1
+              sha256Hex:
+                type: string
+                minLength: 64
+                maxLength: 64
+                pattern: ^[0-9a-fA-F]{64}$
+                description: Untrusted dedupe hint only. Server/worker must compute SHA-256 from validated
+                  bytes.
+              mimeType:
+                type: string
+                enum:
+                - image/jpeg
+                - image/png
+                - image/webp
+            additionalProperties: false
+        batchId:
+          type: string
+          format: uuid
+          description: Client-generated UUIDv4. Reuse exactly this ID for a retry; not an authorization
+            selector.
+      additionalProperties: false
+    PhotoUploadBatch:
+      type: object
+      required:
+      - batchId
+      - uploads
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        uploads:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadInstruction'
+          description: Only still-live sessions receive upload capabilities; read per-session status for
+            terminal sessions.
+        status:
+          type: string
+          enum:
+          - uploading
+          - processing
+          - completed
+          - failed
+        originalCount:
+          type: integer
+          minimum: 0
+    MatchCandidate:
+      type: object
+      required:
+      - matchId
+      - photoId
+      - bibNumber
+      - sourceKind
+      - decision
+      - reviewToken
+      properties:
+        matchId:
+          type: string
+          format: uuid
+        photoId:
+          type: string
+          format: uuid
+        bibNumber:
+          $ref: '#/components/schemas/BibNumber'
+        sourceKind:
+          type: string
+          enum:
+          - face
+          - bib
+          - manual
+        decision:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - rejected
+        confidence:
+          $ref: '#/components/schemas/Confidence'
+        registrationId:
+          type: string
+          format: uuid
+        reviewedByMembershipId:
+          type: string
+          format: uuid
+          nullable: true
+        reviewedAt:
+          type: string
+          format: date-time
+          nullable: true
+        reviewReason:
+          type: string
+          nullable: true
+        reviewToken:
+          type: string
+          description: Opaque digest of current decision, reason and reviewer identity/time, including
+            a review-history high-water mark. No schema column is implied.
+        evidence:
+          type: object
+          additionalProperties: false
+          properties:
+            detectedBibId:
+              type: string
+              format: uuid
+            rawOcrText:
+              type: string
+            bibCandidate:
+              $ref: '#/components/schemas/BibNumber'
+            correctedBibNumber:
+              $ref: '#/components/schemas/BibNumber'
+            correctionReason:
+              type: string
+            boundingBox:
+              type: object
+              additionalProperties: true
+            detectionConfidence:
+              $ref: '#/components/schemas/Confidence'
+            detectedFaceId:
+              type: string
+              format: uuid
+    PhotoPricing:
+      type: object
+      required:
+      - currency
+      - singlePhotoPriceMinor
+      - allPhotosPriceMinor
+      properties:
+        currency:
+          $ref: '#/components/schemas/Currency'
+        singlePhotoPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        allPhotosPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+    EventUsage:
+      type: object
+      required:
+      - acceptedUniquePhotos
+      - includedUniquePhotos
+      - extraPhotos
+      properties:
+        acceptedUniquePhotos:
+          type: integer
+          minimum: 0
+        includedUniquePhotos:
+          type: integer
+          minimum: 0
+        extraPhotos:
+          type: integer
+          minimum: 0
+        overageAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          $ref: '#/components/schemas/Currency'
+    BibNumber:
+      type: string
+      minLength: 1
+      pattern: ^\S(?:[\s\S]*\S)?$
+      example: '0001'
+      description: Trimmed nonempty text; preserve leading zeros. Unique across an entire event, not a
+        race category.
+    Currency:
+      type: string
+      pattern: ^[A-Z]{3}$
+      example: PKR
+    Slug:
+      type: string
+      pattern: ^[a-z0-9]+(-[a-z0-9]+)*$
+    Confidence:
+      type: number
+      minimum: 0
+      maximum: 100
+      multipleOf: 0.01
+    ConsentState:
+      type: object
+      additionalProperties: false
+      required:
+      - consentKind
+      - action
+      - policyVersion
+      - consentVersion
+      properties:
+        consentKind:
+          type: string
+          enum:
+          - face_enrollment
+          - face_search
+          - communications
+        action:
+          type: string
+          enum:
+          - granted
+          - withdrawn
+        policyVersion:
+          type: string
+        consentVersion:
+          type: integer
+          format: int64
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+    OrganizerPhoto:
+      type: object
+      additionalProperties: false
+      required:
+      - photoId
+      - processingStatus
+      - publicationStatus
+      - uploaderMembershipId
+      - sha256Hex
+      properties:
+        photoId:
+          type: string
+          format: uuid
+        sourceFilename:
+          type: string
+          nullable: true
+        sha256Hex:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        uploaderMembershipId:
+          type: string
+          format: uuid
+        processingStatus:
+          type: string
+          enum:
+          - pending
+          - running
+          - completed
+          - failed
+        publicationStatus:
+          type: string
+          enum:
+          - hidden
+          - review
+          - published
+        preview:
+          $ref: '#/components/schemas/PhotoPreview'
+          description: Present only when both authorized derivatives are ready; never substitutes original
+            metadata.
+    OrganizerPhotoPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrganizerPhoto'
+        nextCursor:
+          type: string
+          nullable: true
+    UploadStatus:
+      type: object
+      additionalProperties: false
+      required:
+      - uploadId
+      - batchId
+      - status
+      - expiresAt
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        batchId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - initiated
+          - uploading
+          - completed
+          - aborted
+          - expired
+        expiresAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+          nullable: true
+    UploadPart:
+      type: object
+      additionalProperties: false
+      required:
+      - partNumber
+      - etag
+      properties:
+        partNumber:
+          type: integer
+          minimum: 1
+        etag:
+          type: string
+          minLength: 1
+    CompleteUpload:
+      type: object
+      additionalProperties: false
+      properties:
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadPart'
+      description: For multipart require nonempty, unique part numbers and matching storage-provider ETags;
+        for single_put omit parts. Server validates object bytes/checksum and expiry; client values never
+        establish acceptance.
+    UploadOutcome:
+      type: object
+      additionalProperties: false
+      required:
+      - uploadId
+      - outcome
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum:
+          - pending
+          - accepted
+          - duplicate
+          - rejected
+        photoId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: Safe outcome/error code; never a private key or another participant identifier.
+    BatchReconciliation:
+      type: object
+      additionalProperties: false
+      required:
+      - batchId
+      - status
+      - originalCount
+      - items
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - uploading
+          - processing
+          - completed
+          - failed
+        originalCount:
+          type: integer
+          minimum: 0
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadOutcome'
+    MatchReview:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewId
+      - fromDecision
+      - toDecision
+      - recordedAt
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        fromDecision:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - rejected
+          - null
+          nullable: true
+        toDecision:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - rejected
+        actorMembershipId:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+        recordedAt:
+          type: string
+          format: date-time
+    MatchReviewPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchReview'
+        nextCursor:
+          type: string
+          nullable: true
+    ReviewMatch:
+      type: object
+      additionalProperties: false
+      required:
+      - decision
+      - reviewReason
+      - expectedReviewToken
+      properties:
+        decision:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - rejected
+        reviewReason:
+          type: string
+          minLength: 1
+        expectedReviewToken:
+          type: string
+          minLength: 1
+    CorrectBib:
+      type: object
+      additionalProperties: false
+      required:
+      - correctedBibNumber
+      - correctionReason
+      - expectedCorrectionToken
+      properties:
+        correctedBibNumber:
+          $ref: '#/components/schemas/BibNumber'
+        correctionReason:
+          type: string
+          minLength: 1
+        expectedCorrectionToken:
+          type: string
+          minLength: 1
+    BibDetection:
+      type: object
+      additionalProperties: false
+      required:
+      - detectionId
+      - rawOcrText
+      - bibCandidate
+      - correctionToken
+      properties:
+        detectionId:
+          type: string
+          format: uuid
+        rawOcrText:
+          type: string
+        bibCandidate:
+          $ref: '#/components/schemas/BibNumber'
+        correctedBibNumber:
+          type: string
+          nullable: true
+        correctionReason:
+          type: string
+          nullable: true
+        boundingBox:
+          type: object
+          additionalProperties: true
+        detectionConfidence:
+          $ref: '#/components/schemas/Confidence'
+        correctionToken:
+          type: string
+    ManualMatch:
+      type: object
+      additionalProperties: false
+      required:
+      - photoId
+      - registrationId
+      - decision
+      - reviewReason
+      properties:
+        photoId:
+          type: string
+          format: uuid
+        registrationId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - candidate
+          - approved
+          - rejected
+        reviewReason:
+          type: string
+          minLength: 1
+    OrderItem:
+      type: object
+      additionalProperties: false
+      required:
+      - itemId
+      - productKind
+      - unitPriceMinor
+      - currency
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        productKind:
+          type: string
+          enum:
+          - single_photo
+          - all_event_photos
+        photoId:
+          type: string
+          format: uuid
+          nullable: true
+        unitPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          $ref: '#/components/schemas/Currency'
+    Entitlement:
+      type: object
+      additionalProperties: false
+      required:
+      - entitlementId
+      - accessKind
+      - grantReason
+      - validFrom
+      - validUntil
+      - revokedAt
+      properties:
+        entitlementId:
+          type: string
+          format: uuid
+        accessKind:
+          type: string
+          enum:
+          - photo
+          - event_all
+        photoId:
+          type: string
+          format: uuid
+          nullable: true
+        grantReason:
+          type: string
+          enum:
+          - purchase
+          - free_event
+          - manual
+        sourceOrderItemId:
+          type: string
+          format: uuid
+          nullable: true
+        validFrom:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date-time
+          nullable: true
+        revokedAt:
+          type: string
+          format: date-time
+          nullable: true
+    EntitlementPage:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entitlement'
+        nextCursor:
+          type: string
+          nullable: true
+security: []
+x-source-of-truth:
+- ../database/marathon_photo_schema_v0_2.sql
+- ../database/database_security.md
+- ../database/schema-decisions.md
+x-authorization-rules:
+  staff: Verify Cognito subject and active app_user first. Resolve membership from server records. Organization/event
+    selectors only select candidates to authorize; never copy them directly into tenant context. Event
+    IDs are resolved within verified memberships. Check resource event and organization on every lookup/write.
+    Return 404 for an inaccessible resource without disclosing another tenant.
+  roles: x-required-roles.organization lists allowed active organization roles. If assignmentRequiredFor
+    is present and contains that organization role, require an active same-event assignment whose event_role
+    is in x-required-roles.event. These are cumulative checks, not alternatives. Organization owner/admin
+    privileges do not grant platform administration.
+  participants: Verify S1 signed cookie before trusting its locator. Resolve participant_sessions by id,
+    event and session_token_hash=sha256(secret) under RLS, then require unexpired, unrevoked session and
+    active registration. Recheck that every order/photo/match/entitlement belongs to its server-bound
+    event/registration. Never accept registration_id as identity.
+  signed_locators: 'P0-007 S1: verify v1/kid/HMAC-SHA256 envelope in constant time before setting transaction-local
+    context from authenticated locator; then hash-lookup and check expiry, consumed/revoked state and
+    attempts. Magic-link record_id identifies participant_auth_challenges; session record_id identifies
+    participant_sessions. Invalid locators and wrong secrets receive generic failures. Keep signing keys
+    and envelopes out of logs; support kid rotation.'
+  public: Use marathon_public_role, only its granted columns on published events. Public eventId is a
+    discovery selector, not tenant authorization. No public registration/photo/payment access.
+  csrf: Cookie-authenticated writes require same-origin/Origin validation and CSRF protection as well
+    as Secure, HttpOnly, SameSite session cookies. Logout revokes the server session and clears the cookie.
+x-error-codes:
+  '400':
+  - invalid_request
+  - invalid_challenge
+  '401':
+  - invalid_session
+  - invalid_identity
+  '403':
+  - insufficient_permission
+  - entitlement_required
+  '404':
+  - resource_not_found
+  '409':
+  - resource_conflict
+  - stale_review
+  - bib_evidence_conflict
+  - face_authorization_required
+  - immutable_evidence
+  - order_state_conflict
+  - payment_state_conflict
+  - refund_limit_exceeded
+  - entitlement_conflict
+  '422':
+  - invalid_bib
+  - invalid_currency
+  - invalid_slug
+  - invalid_confidence
+  - invalid_upload
+  - invalid_price_snapshot
+  '429':
+  - rate_limited
+  '503':
+  - feature_unavailable
+  - dependency_unavailable

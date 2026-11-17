@@ -1,0 +1,74 @@
+digraph MarathonAWS {
+  graph [rankdir=LR, bgcolor="#FFFFFF", pad="0.35", nodesep="0.36", ranksep="1.0",
+         splines=spline, compound=true,
+         label="MARATHON PHOTO SaaS | AWS Architecture v0.1 (Fargate + Django amendment)",
+         labelloc=t, fontname="DejaVu Sans", fontsize=24, fontcolor="#132941"];
+  node [shape=box, style="rounded,filled", fillcolor="#F5F8FC", color="#BAC8D6",
+        penwidth=1.1, fontname="DejaVu Sans", fontsize=11, margin="0.13,0.12"];
+  edge [color="#607E99", arrowsize=0.65, penwidth=1.25, fontname="DejaVu Sans", fontsize=9];
+
+  subgraph cluster_web {
+    label="Public and staff web"; fontname="DejaVu Sans"; fontsize=14;
+    color="#B5D7EB"; bgcolor="#EFF8FE"; style="rounded";
+    runner [label="Participants", fillcolor="#CFE9F9"];
+    staff [label="Organizer + Photographer", fillcolor="#CFE9F9"];
+    site [label="Amplify Hosting\nNext.js website", fillcolor="#CFE9F9"];
+    runner -> site;
+    staff -> site;
+  }
+
+  subgraph cluster_edge {
+    label="API and delivery boundary"; fontname="DejaVu Sans"; fontsize=14;
+    color="#D7C9F0"; bgcolor="#F8F4FE"; style="rounded";
+    waf [label="AWS WAF", fillcolor="#E9DFFA"];
+    alb [label="Application Load Balancer\nHTTPS /v1", fillcolor="#E9DFFA"];
+    cdn [label="CloudFront\nsigned photo URLs", fillcolor="#E9DFFA"];
+    waf -> alb;
+  }
+
+  subgraph cluster_app {
+    label="Application + queue workers"; fontname="DejaVu Sans"; fontsize=14;
+    color="#BDD9C8"; bgcolor="#F2FAF4"; style="rounded";
+    api [label="ECS Fargate\nDjango + DRF + authorization", fillcolor="#D9F0DF"];
+    queue [label="Amazon SQS\n+ dead-letter queue", fillcolor="#D9F0DF"];
+    worker [label="Python Lambda\nphoto worker", fillcolor="#D9F0DF"];
+    webhook [label="Payment webhook\nsignature verification", fillcolor="#D9F0DF"];
+    queue -> worker;
+  }
+
+  subgraph cluster_data {
+    label="Private data + AI"; fontname="DejaVu Sans"; fontsize=14;
+    color="#F0D7AA"; bgcolor="#FFFAF0"; style="rounded";
+    pg [label="Amazon RDS\nPostgreSQL", fillcolor="#FFF0CA"];
+    originals [label="Amazon S3\noriginal HD files", fillcolor="#FFF0CA"];
+    previews [label="Amazon S3\nwatermarked previews", fillcolor="#FFF0CA"];
+    rek [label="Amazon Rekognition\nIndexFaces + DetectText", fillcolor="#FFF0CA"];
+  }
+
+  subgraph cluster_aux {
+    label="Identity, notifications and commerce"; fontname="DejaVu Sans"; fontsize=14;
+    color="#D4DAE2"; bgcolor="#F6F8FB"; style="rounded";
+    cognito [label="Amazon Cognito\nstaff sign-in"];
+    ses [label="Amazon SES\nMagic Links"];
+    merchant [label="External organizer\npayment provider"];
+  }
+
+  site -> waf [label="API calls"];
+  site -> originals [label="presigned direct upload"];
+  alb -> api;
+  api -> pg [label="tenant-scoped transactions"];
+  cognito -> api [style=dashed, label="verify staff JWT + DB role"];
+  api -> ses [label="send email"];
+  api -> merchant [label="create checkout"];
+  merchant -> waf [label="signed callback to /v1 webhook"];
+  api -> webhook [label="validate provider signature"];
+  webhook -> pg [label="orders + entitlements"];
+  originals -> queue [label="ObjectCreated"];
+  worker -> originals [label="validate source"];
+  worker -> previews [label="write watermark"];
+  worker -> rek [label="face + bib requests"];
+  worker -> pg [label="matches + usage"];
+  api -> cdn [label="authorize signed URL"];
+  cdn -> originals [label="paid HD, private origin"];
+  cdn -> previews [label="verified previews"];
+}
