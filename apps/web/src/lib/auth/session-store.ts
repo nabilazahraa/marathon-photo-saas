@@ -5,8 +5,8 @@ import { createHash, randomBytes } from "node:crypto";
  * cookie; access tokens stay in this store. Ids are stored hashed so a store dump cannot
  * be replayed as cookies.
  *
- * This in-memory store suits a single server process. A shared store is part of the real
- * identity-provider adapter work (see tasks/P2-013.yaml).
+ * Local single-process development only. Deployed sign-in stays disabled until a shared
+ * store supports TTLs, atomic consume, revocation and server-side token protection.
  */
 
 export interface StaffTokens {
@@ -93,7 +93,7 @@ export class SessionStore {
   /** Returns the opaque cookie value and its lifetime, or null for unusable tokens. */
   create(tokens: StaffTokens): { id: string; maxAgeSeconds: number } | null {
     const now = this.#now();
-    if (!tokens.accessToken || tokens.expiresAt <= now) return null;
+    if (!tokens.accessToken || !Number.isFinite(tokens.expiresAt) || tokens.expiresAt - now < 1000) return null;
     const expiresAt = Math.min(tokens.expiresAt, now + SESSION_MAX_AGE_MS);
     const id = this.#store.put({ ...tokens, createdAt: now }, expiresAt);
     return { id, maxAgeSeconds: Math.floor((expiresAt - now) / 1000) };

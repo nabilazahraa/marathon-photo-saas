@@ -1,7 +1,7 @@
 """Identity-provider provisioning (S13).
 
-The dashboard login mechanism is undecided, so no real provisioner exists yet. Without
-one, inviting an email that has no app_users row returns 503. Tests inject a fake.
+Dashboard login uses Cognito; invitation provisioning remains a separate pending adapter.
+Without one, inviting an email that has no app_users row returns 503. Tests inject a fake.
 A provisioner must never send messages unless outbound delivery is explicitly authorized.
 """
 

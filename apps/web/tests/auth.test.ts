@@ -14,8 +14,8 @@ function clock(start = 1_800_000_000_000) {
 
 describe("auth adapter registry", () => {
   it("has no adapter by default, so sign-in is unavailable", async () => {
-    assert.equal(getAuthAdapter(), null);
-    const result = await beginSignIn(getAuthAdapter(), new ExpiringStore(), CALLBACK);
+    assert.equal(getAuthAdapter({ NODE_ENV: "test" }), null);
+    const result = await beginSignIn(getAuthAdapter({ NODE_ENV: "test" }), new ExpiringStore(), CALLBACK);
     assert.deepEqual(result, { ok: false, reason: "signin_unavailable" });
   });
 
@@ -23,9 +23,9 @@ describe("auth adapter registry", () => {
     for (const NODE_ENV of ["production", "development", undefined]) {
       assert.throws(() => installTestAuthAdapter(new FakeAuthAdapter(), { NODE_ENV }), /test-only/);
     }
-    assert.equal(getAuthAdapter(), null);
+    assert.equal(getAuthAdapter({ NODE_ENV: "test" }), null);
     installTestAuthAdapter(new FakeAuthAdapter(), { NODE_ENV: "test" });
-    assert.equal(getAuthAdapter()?.name, "fake");
+    assert.equal(getAuthAdapter({ NODE_ENV: "test" })?.name, "fake");
     installTestAuthAdapter(null, { NODE_ENV: "test" });
   });
 });
@@ -45,7 +45,7 @@ describe("sign-in flow with the synthetic adapter", () => {
   it("creates a server-side session; the cookie value is not the token", async () => {
     const { adapter, pending, sessions, begun, state } = await start();
     const done = await finishSignIn(adapter, pending, sessions, begun.pendingId,
-      new URLSearchParams({ state, code: "ok" }), CALLBACK);
+      new URLSearchParams({ state, code: "ok" }), CALLBACK, async () => true);
     assert.ok(done.ok);
     assert.match(done.sessionId, /^[A-Za-z0-9_-]{43}$/);
     const token = adapter.issued.get(state)?.accessToken ?? "";
@@ -57,18 +57,18 @@ describe("sign-in flow with the synthetic adapter", () => {
   it("is single use: a replayed callback fails", async () => {
     const { adapter, pending, sessions, begun, state } = await start();
     const query = new URLSearchParams({ state, code: "ok" });
-    assert.ok((await finishSignIn(adapter, pending, sessions, begun.pendingId, query, CALLBACK)).ok);
-    const replay = await finishSignIn(adapter, pending, sessions, begun.pendingId, query, CALLBACK);
+    assert.ok((await finishSignIn(adapter, pending, sessions, begun.pendingId, query, CALLBACK, async () => true)).ok);
+    const replay = await finishSignIn(adapter, pending, sessions, begun.pendingId, query, CALLBACK, async () => true);
     assert.deepEqual(replay, { ok: false, reason: "signin_failed" });
   });
 
   it("rejects a mismatched state and consumes the attempt", async () => {
     const { adapter, pending, sessions, begun, state } = await start();
     const bad = await finishSignIn(adapter, pending, sessions, begun.pendingId,
-      new URLSearchParams({ state: "forged", code: "ok" }), CALLBACK);
+      new URLSearchParams({ state: "forged", code: "ok" }), CALLBACK, async () => true);
     assert.equal(bad.ok, false);
     const retry = await finishSignIn(adapter, pending, sessions, begun.pendingId,
-      new URLSearchParams({ state, code: "ok" }), CALLBACK);
+      new URLSearchParams({ state, code: "ok" }), CALLBACK, async () => true);
     assert.equal(retry.ok, false);
   });
 
@@ -76,7 +76,7 @@ describe("sign-in flow with the synthetic adapter", () => {
     const { adapter, pending, sessions, state } = await start();
     const query = new URLSearchParams({ state, code: "ok" });
     for (const id of [undefined, "", "x".repeat(43), "../../etc"]) {
-      assert.equal((await finishSignIn(adapter, pending, sessions, id, query, CALLBACK)).ok, false);
+      assert.equal((await finishSignIn(adapter, pending, sessions, id, query, CALLBACK, async () => true)).ok, false);
     }
   });
 
@@ -84,7 +84,7 @@ describe("sign-in flow with the synthetic adapter", () => {
     const { c, adapter, pending, sessions, begun, state } = await start();
     c.advance(10 * 60 * 1000);
     const late = await finishSignIn(adapter, pending, sessions, begun.pendingId,
-      new URLSearchParams({ state, code: "ok" }), CALLBACK);
+      new URLSearchParams({ state, code: "ok" }), CALLBACK, async () => true);
     assert.equal(late.ok, false);
   });
 
@@ -117,6 +117,9 @@ describe("session store", () => {
     const store = new SessionStore(c.now);
     assert.equal(store.create({ accessToken: "", expiresAt: c.now() + 1000 }), null);
     assert.equal(store.create({ accessToken: "t", expiresAt: c.now() }), null);
+    for (const expiresAt of [NaN, Infinity, -Infinity, c.now() + 999]) {
+      assert.equal(store.create({ accessToken: "t", expiresAt }), null);
+    }
     const s = store.create({ accessToken: "t", expiresAt: c.now() + 1000 });
     store.destroy(s?.id);
     assert.equal(store.get(s?.id), null);

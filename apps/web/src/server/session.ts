@@ -1,10 +1,12 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { authCookiePolicy } from "../lib/auth/cookies.ts";
 import type { PendingSignIn } from "../lib/auth/flow.ts";
 import { ExpiringStore, SessionStore, type StaffSession } from "../lib/auth/session-store.ts";
 
-export const SESSION_COOKIE = "__Host-mp_session";
-export const PENDING_COOKIE = "__Host-mp_signin";
+const policy = authCookiePolicy();
+export const SESSION_COOKIE = policy.sessionName;
+export const PENDING_COOKIE = policy.pendingName;
 
 interface Stores {
   sessions: SessionStore;
@@ -19,10 +21,7 @@ export const stores: Stores = ((globalThis as { __marathonStores?: Stores }).__m
 
 export const cookieOptions = (maxAgeSeconds: number) =>
   ({
-    httpOnly: true,
-    secure: true,
-    sameSite: "lax",
-    path: "/",
+    ...policy.options,
     maxAge: maxAgeSeconds,
   }) as const;
 

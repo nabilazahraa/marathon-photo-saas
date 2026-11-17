@@ -3,18 +3,41 @@
 One section per observable acceptance item in
 [phase-delivery-plan.md](phase-delivery-plan.md#phase-2-organizer-and-event-workspace).
 Each item has automated evidence that runs today, and dashboard steps that can only be
-demonstrated once staff sign-in exists.
+demonstrated once staff sign-in is configured against active database identities.
 
 **Prerequisites**
 - **Automated evidence** runs through the disposable harness:
   `uv run --project apps/api python scripts/db.py test`. It uses synthetic
   `.invalid` identities and never touches `marathon_photo_dev`.
-- **Dashboard steps** need the staff identity-provider adapter. The project owner will
-  supply the Cognito configuration later (see [tasks/P2-013.yaml](../../tasks/P2-013.yaml)).
-  Until then `/login` says that sign-in is not configured, and no dashboard page opens.
+- **Dashboard steps** need the staff identity-provider adapter. The project owner
+  selected the existing Cognito pool/client (see [tasks/P2-013.yaml](../../tasks/P2-013.yaml)).
+  Follow [local Cognito setup](../implementation/cognito-staff-login.md) to configure the
+  adapter and existing active database identities before attempting authenticated demos.
   There is no development bypass.
 - **Public directory steps** need only the API with `MARATHON_PUBLIC_DSN`, and the web app
   with `MARATHON_API_BASE_URL` (see [README.md](../../README.md#web-dashboard)).
+
+## P2-013 authentication acceptance evidence
+
+The owner reported successful live local Cognito login/password change, code exchange
+(200), JWKS retrieval, API JWT/database authorization, organizer/admin endpoints (200),
+the Platform Admin dashboard, an unauthorized second user's refusal (401), logout,
+blank-callback rejection, restart invalidation and fresh-terminal/env setup on
+**17 November 2026**. PostgreSQL 17 worked without Docker; both private env files were
+ignored. These are owner-supplied live results, not an independent replay of the demo.
+
+The [authentication acceptance checklist](../implementation/cognito-staff-login.md#authentication-acceptance-checklist)
+separates those results from the follow-up's 101 web tests and real-PostgreSQL API
+verification (140 Python tests and 72 contract subtests). Successful callback replay,
+concurrent replay, invalid/expired state, exact server/cookie deadlines and API token
+expiry pass under controlled automated clocks. **Live successful-callback replay and
+timed browser/session expiry remain unverified.** A blank callback refusal or server
+restart does not establish those two live cases. No timeout was extended or weakened.
+
+PR #4 remains Draft. The [local review summary](../implementation/P2-013-pr-4-review-summary.md)
+is prepared for independent review; no approval or publication of the uncommitted
+follow-up is implied. These authentication results do not mark the event-workspace
+acceptance items below or Phase 2 as complete.
 
 ## 1. An organizer creates two separate events
 - **Automated:** `test_events.py::test_organizer_creates_two_separate_events` creates two

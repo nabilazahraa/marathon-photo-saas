@@ -1,5 +1,5 @@
 import type { StaffAuthAdapter } from "./adapter.ts";
-import { ExpiringStore, PENDING_MAX_AGE_MS, type SessionStore } from "./session-store.ts";
+import { ExpiringStore, PENDING_MAX_AGE_MS, type SessionStore, type StaffTokens } from "./session-store.ts";
 
 export interface PendingSignIn {
   transaction: string;
@@ -43,6 +43,7 @@ export async function finishSignIn(
   pendingId: string | undefined,
   callback: URLSearchParams,
   callbackUrl: string,
+  authorize: (tokens: StaffTokens) => Promise<boolean>,
 ): Promise<FinishResult> {
   // The pending attempt is single use, even when the callback fails.
   const attempt = pending.take(pendingId);
@@ -51,6 +52,7 @@ export async function finishSignIn(
   let tokens;
   try {
     tokens = await adapter.completeSignIn(callback, attempt.transaction, callbackUrl);
+    if (!tokens || !(await authorize(tokens))) return { ok: false, reason: "signin_failed" };
   } catch {
     return { ok: false, reason: "signin_failed" };
   }

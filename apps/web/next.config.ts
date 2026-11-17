@@ -1,10 +1,19 @@
 import type { NextConfig } from "next";
 
+// Browsers can apply form-action to the Server Action's external 303 redirect.
+// Permit only the configured HTTPS identity-provider origin; never interpolate raw env.
+function signInOrigin(): string {
+  try {
+    const domain = new URL(process.env.MARATHON_COGNITO_DOMAIN ?? "");
+    return domain.protocol === "https:" && !domain.username && !domain.password ? ` ${domain.origin}` : "";
+  } catch { return ""; }
+}
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "same-origin" },
+  { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+  { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}; object-src 'none'` },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
 ];
 
@@ -13,6 +22,8 @@ const config: NextConfig = {
   turbopack: { root: import.meta.dirname },
   reactStrictMode: true,
   typedRoutes: false,
+  // Authorization codes and OAuth state must not appear in request/fetch logs.
+  logging: { incomingRequests: false, fetches: { fullUrl: false }, serverFunctions: false },
   experimental: {
     // Roster CSV (5 MB) and branding images (2 MB) pass through server actions.
     serverActions: { bodySizeLimit: "6mb" },
@@ -21,6 +32,8 @@ const config: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/dashboard/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      { source: "/auth/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      { source: "/login", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];
   },
 };

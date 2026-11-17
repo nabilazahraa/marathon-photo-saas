@@ -31,13 +31,17 @@ email is normalized, used for lookup only, and never echoed, logged or audited.
 admin functions and cannot read `platform_admins` directly.
 
 **Not yet available:**
-- An invited membership grants no access until the activation rule exists. That rule
-  arrives with the staff identity-provider adapter (Cognito; configuration to come from
-  the project owner).
+- An invited membership grants no access until the separately reviewed P2-008 activation
+  rule exists. The Cognito login adapter does not activate invitations or provision users.
 - Accepting a fee contract.
 - Reading a fee contract back. Admins have no cross-tenant event lookup and there is no
   admin read route, so the dashboard (P2-014) can only create or update a draft and show
   the id the API returns. Organizers see the contract through the usage route.
+
+The server-only Cognito dashboard adapter is now implemented for explicit single-process
+local development. See [configuration and initial admin setup](../implementation/cognito-staff-login.md).
+The FastAPI JWT verifier, subject resolution, tenant/event checks and admin functions
+are unchanged. Production shared sessions and live browser acceptance remain pending.
 
 ## Organizer staff management (P2-008)
 

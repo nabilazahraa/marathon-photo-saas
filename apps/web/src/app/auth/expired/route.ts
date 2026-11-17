@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { withFlash } from "../../../lib/notices.ts";
-import { SESSION_COOKIE, stores } from "../../../server/session.ts";
+import { SESSION_COOKIE, cookieOptions, stores } from "../../../server/session.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +9,6 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const jar = await cookies();
   stores.sessions.destroy(jar.get(SESSION_COOKIE)?.value);
-  jar.delete(SESSION_COOKIE);
+  jar.set(SESSION_COOKIE, "", cookieOptions(0));
   return NextResponse.redirect(new URL(withFlash("/login", { notice: "session_ended" }), request.url), 303);
 }

@@ -1,12 +1,14 @@
+import "server-only";
+import { CognitoAuthAdapter } from "./cognito.ts";
+import { readCognitoConfig } from "./cognito-config.ts";
 import type { StaffTokens } from "./session-store.ts";
 
 /**
- * The seam where a staff identity provider plugs in (Cognito, decided later by the
- * project owner). The adapter runs on the server only and returns an API access token;
+ * The seam where the Cognito staff identity provider plugs in.
+ * The adapter runs on the server only and returns an API access token;
  * the dashboard keeps that token server-side.
  *
- * No production adapter exists yet. Without one, sign-in is unavailable: there is no
- * development bypass and no route that accepts a client-chosen identity.
+ * Missing or unsafe configuration disables sign-in; there is no identity bypass.
  */
 export interface SignInStart {
   /** Where to send the browser (the provider's authorization endpoint). */
@@ -24,6 +26,7 @@ export interface StaffAuthAdapter {
     transaction: string,
     callbackUrl: string,
   ): Promise<StaffTokens | null>;
+  signOutUrl?(): string;
 }
 
 interface AdapterSlot {
@@ -33,8 +36,15 @@ interface AdapterSlot {
 const slot: AdapterSlot = ((globalThis as { __marathonAuthAdapter?: AdapterSlot })
   .__marathonAuthAdapter ??= { adapter: null });
 
-export function getAuthAdapter(): StaffAuthAdapter | null {
-  return slot.adapter;
+let configured: { fingerprint: string; adapter: StaffAuthAdapter } | undefined;
+
+export function getAuthAdapter(env: Record<string, string | undefined> = process.env): StaffAuthAdapter | null {
+  if (env.NODE_ENV === "test" && slot.adapter) return slot.adapter;
+  const config = readCognitoConfig(env);
+  if (!config) return null;
+  const fingerprint = JSON.stringify(config);
+  if (configured?.fingerprint !== fingerprint) configured = { fingerprint, adapter: new CognitoAuthAdapter(config) };
+  return configured.adapter;
 }
 
 /** Test-only injection, mirroring the API's refusal of injected identity adapters. */
