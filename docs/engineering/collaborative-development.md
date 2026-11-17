@@ -1,0 +1,24 @@
+# Collaborative development
+
+Codex reads the root [AGENTS.md](../../AGENTS.md); Claude Code imports it through
+[CLAUDE.md](../../CLAUDE.md). Both tools use the same source documents and commands in
+[README.md](../../README.md). Read the task and phase acceptance criteria before editing.
+
+API and interim schema owner: `nabilazahraa`. Project lead: Shaheer Tariq.
+The current checkout was supplied with documents and no Git commits, task tooling,
+custom skills or custom subagent definitions. Do not assume those tools exist.
+
+Use one implementation owner per task. Parallel human sessions must use separate
+branches/worktrees. Create task branches when making commits; never commit to main.
+Prefix task commits with the task ID. The Phase 1 implementation is submitted through a PR at the project owner’s
+request. Independent review and human merge approval remain required.
+
+Task records in `tasks/` describe scope, dependencies, checks and delivery state.
+`implemented` means local code exists; it does not imply independent review, hosted
+CI or human release approval. Record results in the phase progress document.
+Security and schema work requires independent review and full QA before merge.
+The implementing session cannot provide its own independent approval.
+
+Use `python3 scripts/check_repo.py` and the component checks from README.
+The required aggregate CI status is `checks`. Configure branch protection through a
+repository administrator; adding a workflow does not configure remote protection.

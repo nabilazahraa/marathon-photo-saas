@@ -1,0 +1,80 @@
+digraph MarathonPhotoERD {
+  graph [rankdir=LR, bgcolor="white", pad="0.35", nodesep="0.45", ranksep="1.0",
+         label="MARATHON PHOTO SaaS  |  PostgreSQL Logical ERD v0.1",
+         labelloc=t, fontsize=24, fontname="DejaVu Sans", fontcolor="#14283C",
+         compound=true, splines=polyline];
+  node [shape=record, style="filled,rounded", fontname="DejaVu Sans", fontsize=11,
+        color="#CAD3DD", penwidth=1, margin="0.10,0.08", fontcolor="#1D2C3B"];
+  edge [color="#75879A", arrowsize=0.65, penwidth=1.2];
+
+  subgraph cluster_org {
+    label="01  Organization / Event";
+    labelloc=t; fontname="DejaVu Sans"; fontsize=16; fontcolor="#174B70";
+    color="#B9D5E9"; bgcolor="#EFF7FC"; style="rounded";
+    organizations [label="{organizations|id PK\nslug}", fillcolor="#D3E9F9"];
+    app_users [label="{app_users|id PK\nauth_subject}", fillcolor="#D3E9F9"];
+    memberships [label="{organization_memberships|organization_id FK\nuser_id FK\nrole}", fillcolor="#D3E9F9"];
+    events [label="{events|id PK\norganization_id FK}", fillcolor="#D3E9F9"];
+    event_staff [label="{event_staff_assignments|event_id FK\nmembership_id FK}", fillcolor="#D3E9F9"];
+  }
+
+  subgraph cluster_identity {
+    label="02  Participant Identity";
+    labelloc=t; fontname="DejaVu Sans"; fontsize=16; fontcolor="#275E4A";
+    color="#BDDCCC"; bgcolor="#F0FAF3"; style="rounded";
+    registrations [label="{registrations|id PK\nevent_id FK\nbib_number\nemail_normalized}", fillcolor="#D6F0DF"];
+    magic_links [label="{participant_auth_challenges|registration_id FK\ntoken_hash}", fillcolor="#D6F0DF"];
+    consent [label="{participant_consent_events|registration_id FK\nconsent_kind}", fillcolor="#D6F0DF"];
+    face_enrollments [label="{face_enrollments|registration_id FK\nconsent_event_id FK}", fillcolor="#D6F0DF"];
+  }
+
+  subgraph cluster_photo {
+    label="03  Photo / AI Recognition";
+    labelloc=t; fontname="DejaVu Sans"; fontsize=16; fontcolor="#674C93";
+    color="#D2C8E7"; bgcolor="#F7F4FD"; style="rounded";
+    batches [label="{photo_upload_batches|event_id FK}", fillcolor="#E8DFFA"];
+    photos [label="{photos|id PK\nevent_id FK\noriginal_object_key}", fillcolor="#E8DFFA"];
+    variants [label="{photo_variants|photo_id FK\nwatermarked_preview}", fillcolor="#E8DFFA"];
+    detections [label="{detected_faces / detected_bibs|photo_id FK\nAI evidence}", fillcolor="#E8DFFA"];
+    matches [label="{photo_registration_matches|photo_id FK\nregistration_id FK\ndecision}", fillcolor="#E8DFFA"];
+  }
+
+  subgraph cluster_commerce {
+    label="04  Purchases / Access / Billing";
+    labelloc=t; fontname="DejaVu Sans"; fontsize=16; fontcolor="#8E6119";
+    color="#E5D5AD"; bgcolor="#FFF9EB"; style="rounded";
+    products [label="{photo_products|event_id FK\nprice_minor}", fillcolor="#FFF0C7"];
+    orders [label="{orders / order_items|registration_id FK\nproduct_id FK\nprice snapshot}", fillcolor="#FFF0C7"];
+    payments [label="{payment_attempts / webhooks|order_id FK\nverified payment}", fillcolor="#FFF0C7"];
+    entitlements [label="{download_entitlements|registration_id FK\nphoto or all-event}", fillcolor="#FFF0C7"];
+    downloads [label="{download_events|entitlement_id FK\nphoto_id FK}", fillcolor="#FFF0C7"];
+    fees [label="{event_fee_contracts / usage|event_id FK\nphoto allowance}", fillcolor="#FFF0C7"];
+  }
+
+  organizations -> memberships;
+  app_users -> memberships;
+  organizations -> events;
+  memberships -> event_staff;
+  events -> event_staff;
+  events -> registrations;
+  registrations -> magic_links;
+  registrations -> consent;
+  consent -> face_enrollments;
+  registrations -> face_enrollments;
+  events -> batches;
+  batches -> photos;
+  photos -> variants;
+  photos -> detections;
+  photos -> matches;
+  registrations -> matches;
+  detections -> matches;
+  events -> products;
+  registrations -> orders;
+  products -> orders;
+  orders -> payments;
+  payments -> entitlements;
+  registrations -> entitlements;
+  entitlements -> downloads;
+  photos -> downloads;
+  events -> fees;
+}

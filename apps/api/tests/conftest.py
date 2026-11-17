@@ -1,0 +1,89 @@
+import os
+from uuid import UUID
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from marathon_api.errors import denied
+from marathon_api.main import create_app
+from marathon_api.settings import Settings
+
+ORG_A = UUID("10000000-0000-4000-8000-000000000001")
+ORG_B = UUID("10000000-0000-4000-8000-000000000002")
+EVENT_A = UUID("13000000-0000-4000-8000-000000000001")
+EVENT_B = UUID("13000000-0000-4000-8000-000000000002")
+EVENT_OTHER = UUID("13000000-0000-4000-8000-000000000003")
+REG_A = UUID("14000000-0000-4000-8000-000000000001")
+
+
+class TestVerifier:
+    __test__ = False
+
+    def verify(self, token):
+        if token not in {"owner-a", "owner-b", "photographer-a", "stranger"}:
+            raise denied(401)
+        return token
+
+
+@pytest.fixture(scope="session")
+def settings():
+    if not os.environ.get("MARATHON_TEST_DSN"):
+        pytest.skip("Use scripts/db.py test for isolated real PostgreSQL integration tests")
+    return Settings()
+
+
+@pytest.fixture(scope="session")
+def seeded(settings):
+    dsn = os.environ["MARATHON_TEST_DSN"]
+    with psycopg.connect(dsn) as conn:
+        assert (
+            conn.execute("SELECT current_database()")
+            .fetchone()[0]
+            .startswith("marathon_photo_test_")
+        )
+        conn.execute("""
+            INSERT INTO marathon.organizations(id,name,slug) VALUES
+              ('10000000-0000-4000-8000-000000000001','Synthetic A','synthetic-a'),
+              ('10000000-0000-4000-8000-000000000002','Synthetic B','synthetic-b');
+            INSERT INTO marathon.app_users(id,auth_subject,email_normalized) VALUES
+              ('11000000-0000-4000-8000-000000000001','owner-a','a@example.invalid'),
+              ('11000000-0000-4000-8000-000000000002','owner-b','b@example.invalid'),
+              ('11000000-0000-4000-8000-000000000003','photographer-a','photo@example.invalid'),
+              ('11000000-0000-4000-8000-000000000004','stranger','stranger@example.invalid');
+            INSERT INTO marathon.organization_memberships
+              (id,organization_id,user_id,role,status) VALUES
+              ('12000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
+               '11000000-0000-4000-8000-000000000001','owner','active'),
+              ('12000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',
+               '11000000-0000-4000-8000-000000000002','owner','active'),
+              ('12000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001',
+               '11000000-0000-4000-8000-000000000003','photographer','active');
+            INSERT INTO marathon.events(id,organization_id,name,slug) VALUES
+              ('13000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','A','a'),
+              ('13000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','B','b'),
+              ('13000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','Other','other');
+            INSERT INTO marathon.event_staff_assignments
+              (id,organization_id,event_id,membership_id,event_role) VALUES
+              ('19000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
+               '13000000-0000-4000-8000-000000000001','12000000-0000-4000-8000-000000000003','photographer');
+            INSERT INTO marathon.registrations
+              (id,organization_id,event_id,bib_number,email_normalized) VALUES
+              ('14000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',
+               '13000000-0000-4000-8000-000000000001','0001','runner@example.invalid');
+        """)
+    yield
+
+
+@pytest.fixture
+def client(settings, seeded):
+    with TestClient(
+        create_app(settings, verifier=TestVerifier()), base_url="https://testserver"
+    ) as c:
+        yield c
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute("UPDATE marathon.organizations SET status='active'")
+        conn.execute("UPDATE marathon.app_users SET status='active'")
+        conn.execute("UPDATE marathon.organization_memberships SET status='active'")
+        conn.execute("UPDATE marathon.event_staff_assignments SET status='active'")
+        conn.execute("UPDATE marathon.registrations SET status='active'")

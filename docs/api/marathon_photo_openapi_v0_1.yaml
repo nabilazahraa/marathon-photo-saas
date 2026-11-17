@@ -1,0 +1,1293 @@
+openapi: 3.0.3
+info:
+  title: Marathon Photo SaaS API
+  version: 0.1.0
+  description: >-
+    Draft P0 API contract for an independent multi-organizer race photography SaaS.
+    This is a design artifact, not a deployed endpoint. All staff requests verify
+    membership and event assignment; all participant requests use the verified
+    event/registration from the server session, never a supplied registration ID.
+servers:
+  - url: https://api.example.com/v1
+    description: Placeholder domain; production hostname is not approved.
+tags:
+  - name: Public
+  - name: ParticipantAuth
+  - name: ParticipantGallery
+  - name: Organizer
+  - name: PlatformAdmin
+  - name: Integrations
+
+paths:
+  /events:
+    get:
+      tags: [Public]
+      summary: List published public events
+      operationId: listPublicEvents
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Paginated public event cards without personal data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+
+  /events/{eventId}:
+    get:
+      tags: [Public]
+      summary: Read published event information
+      operationId: getPublicEvent
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Event details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /participant/auth/challenges:
+    post:
+      tags: [ParticipantAuth]
+      summary: Request a Magic Link with event, bib and registered email
+      operationId: requestMagicLink
+      description: >-
+        Always return the same generic accepted response for a syntactically
+        valid request, regardless of whether a registration exists. Send only
+        to the address in the official organizer roster. Apply resend limits.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MagicLinkRequest'
+      responses:
+        '202':
+          description: Generic acknowledgement; does not enumerate participants.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /participant/auth/consume:
+    post:
+      tags: [ParticipantAuth]
+      summary: Redeem a one-time, short-lived email token
+      operationId: consumeMagicLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  minLength: 16
+      responses:
+        '204':
+          description: >-
+            Verified session established in a Secure, HttpOnly cookie scoped
+            to the event and registration. No registration secret in the body.
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+
+  /participant/auth/logout:
+    post:
+      tags: [ParticipantAuth]
+      summary: Revoke participant session
+      operationId: logoutParticipant
+      security:
+        - ParticipantSession: []
+      responses:
+        '204':
+          description: Session invalidated and cookie cleared.
+
+  /participant/me:
+    get:
+      tags: [ParticipantAuth]
+      summary: Get verified event/registration identity
+      operationId: getParticipantSession
+      security:
+        - ParticipantSession: []
+      responses:
+        '200':
+          description: Verified participant scope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParticipantContext'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /participant/photos:
+    get:
+      tags: [ParticipantGallery]
+      summary: Paginate approved, published matches for the verified registration
+      operationId: listMyPhotos
+      security:
+        - ParticipantSession: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Watermarked preview metadata only; never original S3 keys.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /participant/face-search/uploads:
+    post:
+      tags: [ParticipantGallery]
+      summary: Prepare a temporary selfie upload
+      operationId: createFaceSearchUpload
+      x-feature-flag: verified_face_search
+      description: >-
+        Disabled until consent and trusted identity binding are approved.
+        A random selfie may not reveal results for another registration.
+      security:
+        - ParticipantSession: []
+      responses:
+        '201':
+          description: Temporary private S3 upload instruction and request ID.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadInstruction'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /participant/face-search/queries:
+    post:
+      tags: [ParticipantGallery]
+      summary: Search from an enrolled, consented and verified face
+      operationId: executeVerifiedFaceSearch
+      x-feature-flag: verified_face_search
+      security:
+        - ParticipantSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [uploadId]
+              properties:
+                uploadId:
+                  type: string
+                  format: uuid
+      responses:
+        '202':
+          description: Search accepted after verified-enrollment checks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /participant/orders:
+    post:
+      tags: [ParticipantGallery]
+      summary: Create a pending single-photo or all-event package order
+      operationId: createParticipantOrder
+      security:
+        - ParticipantSession: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrder'
+      responses:
+        '201':
+          description: Server-priced pending order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /participant/orders/{orderId}:
+    get:
+      tags: [ParticipantGallery]
+      summary: Read own order and entitlement status
+      operationId: getParticipantOrder
+      security:
+        - ParticipantSession: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Order owned by the current participant session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /participant/orders/{orderId}/checkout:
+    post:
+      tags: [ParticipantGallery]
+      summary: Initiate organizer merchant checkout
+      operationId: createCheckout
+      description: >-
+        Payment provider is TBD. Returned flow is illustrative and must match
+        an approved merchant's provider integration. Browser return does not
+        grant access; verified provider webhook does.
+      security:
+        - ParticipantSession: []
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Provider-hosted checkout handoff.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutHandoff'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /participant/photos/{photoId}/download:
+    post:
+      tags: [ParticipantGallery]
+      summary: Authorize original HD download for purchased photo
+      operationId: createAuthorizedDownload
+      description: >-
+        Recheck active order entitlement, verified registration, approved
+        photo match, photo publication and download expiry before signing.
+      security:
+        - ParticipantSession: []
+      parameters:
+        - $ref: '#/components/parameters/PhotoId'
+      responses:
+        '200':
+          description: Short-lived CloudFront signed URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedDownload'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /organizer/organizations:
+    get:
+      tags: [Organizer]
+      summary: List organizations available to current staff member
+      operationId: listMyOrganizations
+      security:
+        - StaffJwt: []
+      responses:
+        '200':
+          description: Active membership organizations and effective roles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrganizationMembership'
+
+  /organizer/events:
+    get:
+      tags: [Organizer]
+      summary: List events for an authorized organizer membership
+      operationId: listOrganizerEvents
+      security:
+        - StaffJwt: []
+      parameters:
+        - name: organizationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Selected organization must belong to the staff member.
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Paginated events for the authorized organization.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrganizerEvent'
+                  nextCursor:
+                    type: string
+                    nullable: true
+    post:
+      tags: [Organizer]
+      summary: Create event under a verified staff organization
+      operationId: createOrganizerEvent
+      security:
+        - StaffJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEvent'
+      responses:
+        '201':
+          description: Draft event created for verified organization.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /organizer/events/{eventId}:
+    get:
+      tags: [Organizer]
+      summary: View own organizer event
+      operationId: getOrganizerEvent
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Event data scoped to active membership.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Organizer]
+      summary: Update event details or gallery status
+      operationId: updateOrganizerEvent
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                status:
+                  type: string
+                  enum: [draft, ingesting, review, published, archived]
+                galleryMode:
+                  type: string
+                  enum: [paid, free]
+      responses:
+        '200':
+          description: Updated event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+
+  /organizer/events/{eventId}/registrations/imports:
+    post:
+      tags: [Organizer]
+      summary: Create roster CSV import with private upload instruction
+      operationId: createRosterImport
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '201':
+          description: Private CSV import upload instruction.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterImportUpload'
+
+  /organizer/events/{eventId}/registrations/imports/{importId}/finalize:
+    post:
+      tags: [Organizer]
+      summary: Validate roster and produce a row-level error report
+      operationId: finalizeRosterImport
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '202':
+          description: Validation scheduled; duplicate event bibs rejected.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
+
+  /organizer/events/{eventId}/registrations/imports/{importId}:
+    get:
+      tags: [Organizer]
+      summary: Read roster import validation results and errors
+      operationId: getRosterImportStatus
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Import result and row-level rejection counts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStatus'
+
+  /organizer/events/{eventId}/upload-batches:
+    post:
+      tags: [Organizer]
+      summary: Request upload keys for an assigned event
+      operationId: createPhotoUploadBatch
+      description: >-
+        Photographers may call this route for assigned events. Upload bytes
+        go directly to S3. Use bounded batches of filenames, not 50,000
+        instructions in one request.
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUploadBatch'
+      responses:
+        '201':
+          description: Upload batch and presigned upload instructions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoUploadBatch'
+
+  /organizer/events/{eventId}/upload-batches/{batchId}/complete:
+    post:
+      tags: [Organizer]
+      summary: Reconcile uploaded originals and enqueue processing
+      operationId: completePhotoUploadBatch
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/BatchId'
+      responses:
+        '202':
+          description: Batch reconciliation accepted. Jobs are idempotent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenericAccepted'
+
+  /organizer/events/{eventId}/photos:
+    get:
+      tags: [Organizer]
+      summary: Paginate uploaded photo statuses and previews
+      operationId: listOrganizerPhotos
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Event-scoped photo status page.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoPage'
+
+  /organizer/events/{eventId}/photos/{photoId}:
+    patch:
+      tags: [Organizer]
+      summary: Publish, review, or hide a photo
+      operationId: updatePhotoPublication
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/PhotoId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [publicationStatus]
+              properties:
+                publicationStatus:
+                  type: string
+                  enum: [hidden, review, published]
+      responses:
+        '204':
+          description: Status updated and audited.
+
+  /organizer/events/{eventId}/matches:
+    get:
+      tags: [Organizer]
+      summary: Review event photo-to-registration candidate matches
+      operationId: listPhotoMatches
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/Cursor'
+        - name: decision
+          in: query
+          schema:
+            type: string
+            enum: [candidate, approved, rejected]
+      responses:
+        '200':
+          description: Redacted review queue visible only to authorized organizer staff.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MatchCandidate'
+                  nextCursor:
+                    type: string
+                    nullable: true
+
+  /organizer/events/{eventId}/matches/{matchId}:
+    patch:
+      tags: [Organizer]
+      summary: Approve or reject a candidate match
+      operationId: reviewPhotoMatch
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/MatchId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision:
+                  type: string
+                  enum: [approved, rejected]
+      responses:
+        '204':
+          description: Review persisted with actor audit.
+
+  /organizer/events/{eventId}/pricing:
+    put:
+      tags: [Organizer]
+      summary: Configure organizer-owned single-photo and all-photos prices
+      operationId: setEventPhotoPricing
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoPricing'
+      responses:
+        '200':
+          description: Active prices returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoPricing'
+
+  /organizer/events/{eventId}/usage:
+    get:
+      tags: [Organizer]
+      summary: Show accepted unique photos, contract allowance, and overages
+      operationId: getEventUsage
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Organizer-facing usage ledger summary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventUsage'
+
+  /organizer/events/{eventId}/orders:
+    get:
+      tags: [Organizer]
+      summary: Paginate own organizer photo sales and payment statuses
+      operationId: listOrganizerOrders
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Organizer-only event order page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  nextCursor:
+                    type: string
+                    nullable: true
+
+  /admin/organizations:
+    post:
+      tags: [PlatformAdmin]
+      summary: Approve and onboard a new organizer tenant
+      operationId: createPlatformOrganization
+      security:
+        - StaffJwt: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, slug]
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+      responses:
+        '201':
+          description: Organization created by platform administrator.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizationMembership'
+
+  /admin/events/{eventId}/fee-contract:
+    put:
+      tags: [PlatformAdmin]
+      summary: Set fixed participant tier and unique-photo processing allowance
+      operationId: setEventFeeContract
+      security:
+        - StaffJwt: []
+      parameters:
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventFeeContract'
+      responses:
+        '200':
+          description: Event contract set; changes are audited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventFeeContract'
+
+  /webhooks/payments/{provider}:
+    post:
+      tags: [Integrations]
+      summary: Receive signed organizer merchant payment events
+      operationId: receivePaymentWebhook
+      description: >-
+        Provider-specific signature header/payload not yet selected. Must
+        verify authenticity, merchant, amount, currency and event reference
+        before any entitlement is created. No Cognito or participant session.
+        Duplicate provider event IDs are idempotent.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Provider-specific payload; adapter contract TBD.
+              additionalProperties: true
+      responses:
+        '200':
+          description: Provider event verified and accepted or recognized duplicate.
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+
+components:
+  securitySchemes:
+    StaffJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Cognito staff JWT plus server-side organization/event-role checks.
+        /admin routes additionally require a dedicated platform-admin group
+        and backend policy, independent of organizer membership.
+    ParticipantSession:
+      type: apiKey
+      in: cookie
+      name: participant_session
+      description: Server-issued, Secure HttpOnly event/registration-bound cookie.
+
+  parameters:
+    EventId:
+      in: path
+      name: eventId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    PhotoId:
+      in: path
+      name: photoId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    OrderId:
+      in: path
+      name: orderId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MatchId:
+      in: path
+      name: matchId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BatchId:
+      in: path
+      name: batchId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ImportId:
+      in: path
+      name: importId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Cursor:
+      in: query
+      name: cursor
+      required: false
+      schema:
+        type: string
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  responses:
+    InvalidRequest:
+      description: Invalid or expired request.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Session or JWT not valid.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Insufficient authorization or active entitlement.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Not found or inaccessible to current tenant.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: State conflict, duplicate operation or invalid purchase lifecycle.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: Request or challenge limit exceeded.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Problem:
+      type: object
+      required: [status, title, requestId]
+      properties:
+        status:
+          type: integer
+        title:
+          type: string
+        detail:
+          type: string
+        code:
+          type: string
+        requestId:
+          type: string
+
+    GenericAccepted:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          example: If the provided registration can be verified, check the registered email.
+
+    PublicEvent:
+      type: object
+      required: [id, name, status, galleryMode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        location:
+          type: string
+        galleryMode:
+          type: string
+          enum: [paid, free]
+        status:
+          type: string
+          enum: [published, archived]
+
+    EventPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicEvent'
+        nextCursor:
+          type: string
+          nullable: true
+
+    MagicLinkRequest:
+      type: object
+      required: [eventId, bibNumber, registeredEmail]
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        bibNumber:
+          type: string
+          example: '0001'
+        registeredEmail:
+          type: string
+          format: email
+
+    ParticipantContext:
+      type: object
+      required: [eventId, bibNumber, hasFaceEnrollment]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        bibNumber:
+          type: string
+        displayName:
+          type: string
+        hasFaceEnrollment:
+          type: boolean
+
+    PhotoPreview:
+      type: object
+      required: [photoId, previewUrl, previewExpiresAt]
+      properties:
+        photoId:
+          type: string
+          format: uuid
+        previewUrl:
+          type: string
+          format: uri
+          description: Private signed low-res watermarked derivative; never clean original.
+        previewExpiresAt:
+          type: string
+          format: date-time
+        capturedAt:
+          type: string
+          format: date-time
+          nullable: true
+        purchased:
+          type: boolean
+
+    PhotoPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhotoPreview'
+        nextCursor:
+          type: string
+          nullable: true
+
+    CreateOrder:
+      type: object
+      required: [productKind]
+      additionalProperties: false
+      properties:
+        productKind:
+          type: string
+          enum: [single_photo, all_event_photos]
+        photoIds:
+          type: array
+          uniqueItems: true
+          maxItems: 100
+          items:
+            type: string
+            format: uuid
+          description: Required and nonempty for single_photo; absent for all_event_photos.
+
+    Order:
+      type: object
+      required: [orderId, status, currency, totalMinor]
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [pending, paid, failed, cancelled, refunded, partially_refunded]
+        currency:
+          type: string
+          example: PKR
+        totalMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        entitlementsActive:
+          type: boolean
+
+    CheckoutHandoff:
+      type: object
+      required: [checkoutUrl, expiresAt]
+      properties:
+        checkoutUrl:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+
+    SignedDownload:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+        filename:
+          type: string
+
+    OrganizationMembership:
+      type: object
+      required: [organizationId, organizationName, role]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        role:
+          type: string
+          enum: [owner, admin, billing, photographer, viewer]
+
+    CreateEvent:
+      type: object
+      required: [organizationId, name, slug]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+          description: Checked against staff membership; never trusted alone.
+        name:
+          type: string
+        slug:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        galleryMode:
+          type: string
+          enum: [paid, free]
+
+    OrganizerEvent:
+      type: object
+      required: [id, organizationId, name, status, galleryMode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [draft, ingesting, review, published, archived]
+        galleryMode:
+          type: string
+          enum: [paid, free]
+        processingStatus:
+          type: string
+
+    UploadInstruction:
+      type: object
+      required: [uploadId, uploadMode, expiresAt]
+      properties:
+        uploadId:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum: [PUT]
+        uploadMode:
+          type: string
+          enum: [single_put, multipart]
+          description: Multipart uploads use individual signed part URLs and a finalize operation.
+        uploadUrl:
+          type: string
+          format: uri
+          description: Present for single PUT uploads. For multipart, use parts.
+        parts:
+          type: array
+          items:
+            type: object
+            required: [partNumber, url]
+            properties:
+              partNumber:
+                type: integer
+                minimum: 1
+              url:
+                type: string
+                format: uri
+        requiredHeaders:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    RosterImportUpload:
+      type: object
+      required: [importId, upload]
+      properties:
+        importId:
+          type: string
+          format: uuid
+        upload:
+          $ref: '#/components/schemas/UploadInstruction'
+
+    ImportStatus:
+      type: object
+      required: [importId, status]
+      properties:
+        importId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [uploaded, validating, completed, failed]
+        acceptedCount:
+          type: integer
+          minimum: 0
+        rejectedCount:
+          type: integer
+          minimum: 0
+
+    CreateUploadBatch:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [filename, byteSize, sha256Hex]
+            properties:
+              filename:
+                type: string
+              byteSize:
+                type: integer
+                format: int64
+                minimum: 1
+              sha256Hex:
+                type: string
+                minLength: 64
+                maxLength: 64
+
+    PhotoUploadBatch:
+      type: object
+      required: [batchId, uploads]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        uploads:
+          type: array
+          items:
+            $ref: '#/components/schemas/UploadInstruction'
+
+    MatchCandidate:
+      type: object
+      required: [matchId, photoId, bibNumber, sourceKind, decision]
+      properties:
+        matchId:
+          type: string
+          format: uuid
+        photoId:
+          type: string
+          format: uuid
+        bibNumber:
+          type: string
+        sourceKind:
+          type: string
+          enum: [face, bib, manual]
+        decision:
+          type: string
+          enum: [candidate, approved, rejected]
+        confidence:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 100
+
+    PhotoPricing:
+      type: object
+      required: [currency, singlePhotoPriceMinor, allPhotosPriceMinor]
+      properties:
+        currency:
+          type: string
+          example: PKR
+        singlePhotoPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        allPhotosPriceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+
+    EventUsage:
+      type: object
+      required: [acceptedUniquePhotos, includedUniquePhotos, extraPhotos]
+      properties:
+        acceptedUniquePhotos:
+          type: integer
+          minimum: 0
+        includedUniquePhotos:
+          type: integer
+          minimum: 0
+        extraPhotos:
+          type: integer
+          minimum: 0
+        overageAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          type: string
+
+    EventFeeContract:
+      type: object
+      required: [participantTierLimit, registeredParticipantCount, fixedFeeMinor,
+                 includedUniquePhotoCount, perExtraPhotoMinor, currency]
+      properties:
+        participantTierLimit:
+          type: integer
+          minimum: 1
+        registeredParticipantCount:
+          type: integer
+          minimum: 0
+        fixedFeeMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        includedUniquePhotoCount:
+          type: integer
+          minimum: 0
+        perExtraPhotoMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          type: string
+          example: PKR
