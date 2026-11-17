@@ -65,6 +65,14 @@ class Event(Base):
     logo_object_key: Mapped[str | None] = mapped_column(Text)
     cover_object_key: Mapped[str | None] = mapped_column(Text)
 
+    @property
+    def has_logo(self) -> bool:
+        return self.logo_object_key is not None
+
+    @property
+    def has_cover(self) -> bool:
+        return self.cover_object_key is not None
+
 
 class Assignment(Base):
     __tablename__ = "event_staff_assignments"
@@ -190,5 +198,50 @@ class AuditEvent(Base):
     resource_id: Mapped[UUID | None]
     safe_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB)
     occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class EventRace(Base):
+    """Migration 0003 (S9)."""
+
+    __tablename__ = "event_races"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    code: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    distance_m: Mapped[int | None]
+    sort_order: Mapped[int]
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class EventCheckpoint(Base):
+    """Migration 0003 (S9)."""
+
+    __tablename__ = "event_checkpoints"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id", "race_id"],
+            ["event_races.organization_id", "event_races.event_id", "event_races.id"],
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    race_id: Mapped[UUID]
+    name: Mapped[str] = mapped_column(Text)
+    distance_m: Mapped[int | None]
+    sort_order: Mapped[int]
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )

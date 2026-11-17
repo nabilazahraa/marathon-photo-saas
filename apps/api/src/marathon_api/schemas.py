@@ -1,8 +1,9 @@
+import zoneinfo
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -20,6 +21,11 @@ class EventView(ResponseModel):
     location_label: str | None
     gallery_mode: str
     status: str
+    # Added in Phase 2 (v0.4); OrganizerEvent allows additional properties.
+    published_at: datetime | None = None
+    brand_primary_color: str | None = None
+    has_logo: bool = False
+    has_cover: bool = False
 
 
 class OrganizationView(ResponseModel):
@@ -186,3 +192,97 @@ class StaffAssignmentView(ResponseModel):
 
 class StaffAssignmentList(ResponseModel):
     items: list[StaffAssignmentView]
+
+
+# Event workspace (P2-009).
+TIMEZONES = frozenset(zoneinfo.available_timezones())
+COLOR = r"^#[0-9A-Fa-f]{6}$"
+
+
+def _check_timezone(value: str | None) -> str | None:
+    if value is not None and value not in TIMEZONES:
+        raise ValueError("unknown timezone")
+    return value
+
+
+class EventCreate(RequestModel):
+    id: UUID
+    organization_id: UUID
+    name: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=1, max_length=63, pattern=SLUG)
+    starts_at: datetime | None = None
+    timezone_name: str = "Asia/Karachi"
+    location_label: str | None = Field(default=None, max_length=200)
+    gallery_mode: Literal["paid", "free"] = "paid"
+
+    _tz = field_validator("timezone_name")(_check_timezone)
+
+
+class EventUpdate(RequestModel):
+    """Only fields present in the request change; nullable fields accept null."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    slug: str | None = Field(default=None, min_length=1, max_length=63, pattern=SLUG)
+    starts_at: datetime | None = None
+    timezone_name: str | None = None
+    location_label: str | None = Field(default=None, max_length=200)
+    gallery_mode: Literal["paid", "free"] | None = None
+    brand_primary_color: str | None = Field(default=None, pattern=COLOR)
+
+    _tz = field_validator("timezone_name")(_check_timezone)
+
+
+class EventStatusChange(RequestModel):
+    status: Literal["draft", "published", "archived"]
+
+
+class CheckpointCreate(RequestModel):
+    name: str = Field(min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, ge=0, le=1_000_000)
+    sort_order: int = Field(default=0, ge=-10_000, le=10_000)
+
+
+class CheckpointUpdate(RequestModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, ge=0, le=1_000_000)
+    sort_order: int | None = Field(default=None, ge=-10_000, le=10_000)
+    status: Literal["active", "archived"] | None = None
+
+
+class CheckpointView(ResponseModel):
+    id: UUID
+    race_id: UUID
+    name: str
+    distance_m: int | None
+    sort_order: int
+    status: str
+
+
+class RaceCreate(RequestModel):
+    code: str = Field(min_length=1, max_length=40, pattern=SLUG)
+    name: str = Field(min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, gt=0, le=1_000_000)
+    sort_order: int = Field(default=0, ge=-10_000, le=10_000)
+
+
+class RaceUpdate(RequestModel):
+    """The race code is immutable: rosters reference it."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, gt=0, le=1_000_000)
+    sort_order: int | None = Field(default=None, ge=-10_000, le=10_000)
+    status: Literal["active", "archived"] | None = None
+
+
+class RaceView(ResponseModel):
+    id: UUID
+    code: str
+    name: str
+    distance_m: int | None
+    sort_order: int
+    status: str
+    checkpoints: list[CheckpointView] = []
+
+
+class RaceList(ResponseModel):
+    items: list[RaceView]

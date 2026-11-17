@@ -55,3 +55,29 @@ other tenants get 403, or 404 for another tenant's event.
 
 Invited memberships grant no access until the dashboard-login decision defines how an
 invitation is accepted.
+
+## Event workspace (P2-009)
+
+Writes need the owner/admin `manage` capability and are audited. Assigned staff may read
+an event and its races, checkpoints and branding images. Other tenants get 404.
+
+| Route | Behaviour |
+|---|---|
+| `POST /v1/organizer/events` | Creates a `draft` event in a selected organization the actor manages, using a client-supplied UUID. Returns 409 for a duplicate id or a slug already used in that organization. The timezone must be an IANA name |
+| `PATCH /v1/organizer/events/{eventId}` | Edits only the fields present: name, slug, start, timezone, location, gallery mode, brand colour (stored uppercase). Nullable fields accept null |
+| `POST /v1/organizer/events/{eventId}/status` | `draft→published` (requires a start time; sets `publishedAt`), `published→draft` (clears it), `published→archived`. Other transitions return 409. `ingesting` and `review` belong to Phase 3 |
+| `PUT /v1/organizer/events/{eventId}/branding/{logo\|cover}` | Raw PNG, JPEG or WebP body up to 2 MB. The declared type must match the file signature (415 for other types, 422 for a mismatch, 413 if too large). The server generates the object key, which is never returned. Returns 503 when storage is not configured |
+| `GET /v1/organizer/events/{eventId}/branding/{logo\|cover}` | The stored image, with `nosniff` and `no-store` headers |
+| `GET /v1/organizer/events/{eventId}/races` | Races, each with its checkpoints |
+| `POST /v1/organizer/events/{eventId}/races` | `{code, name, distanceM?, sortOrder?}`. Returns 409 for a code already used in the event. The code cannot be changed later |
+| `PATCH /v1/organizer/events/{eventId}/races/{raceId}` | Name, distance, sort order and status (`active\|archived`) |
+| `POST /v1/organizer/events/{eventId}/races/{raceId}/checkpoints` | Adds a checkpoint to an active race. Returns 409 for an archived race |
+| `PATCH /v1/organizer/events/{eventId}/checkpoints/{checkpointId}` | Name, distance, sort order and status |
+
+The organizer event response adds `publishedAt`, `brandPrimaryColor`, `hasLogo` and
+`hasCover`. v0.3's `OrganizerEvent` allows additional properties, so this is compatible.
+
+**Storage:** `MARATHON_BRANDING_STORAGE_DIR` enables local-disk storage for development
+and tests only. Production refuses that setting, and S3 arrives with Phase 3. Replaced
+images are left in place, because object deletion falls under the retention/deletion
+gate (S10).

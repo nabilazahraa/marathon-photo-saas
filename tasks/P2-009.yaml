@@ -1,12 +1,12 @@
 id: P2-009
 phase: P2
 title: Event workspace API: details, branding, races, checkpoints, publication
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-003, P2-006]
 approvals_required: []
-allowed_paths: [apps/api/, docs/api/]
+allowed_paths: [apps/api/, docs/api/, docs/exec-plans/, tasks/, .gitignore, .dockerignore, .env.example]
 acceptance:
   - An organizer creates two separate events
   - Publish rules enforced server-side

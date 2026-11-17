@@ -17,7 +17,8 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-006 | API split into routers/services and shared tenant audit writer | Implemented; human review pending |
 | P2-007 | Platform-admin API and contract v0.4 (admin routes) | Implemented; independent security/schema review and full QA pending |
 | P2-008 | Staff invitations, membership roles and event assignments | Implemented; independent security review and full QA pending |
-| P2-009 to P2-012 | API slices | Planned |
+| P2-009 | Event workspace: events, publication, branding, races, checkpoints | Implemented; independent review and focused QA pending |
+| P2-010 to P2-012 | API slices | Planned |
 | P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
 | P2-014 to P2-017 | Web views | Planned |
 | P2-018 | Acceptance evidence and API contract v0.4 | Planned |
@@ -278,3 +279,33 @@ in `test_staff.py`, and 72 subtests). Formatting, lint and `mypy --strict` passe
   other-tenant memberships, final revocation, and the exact audit sequence.
 - Assignments: grant then revoke changes the photographer's event access, the
   photographer-role pairing rule, unknown and other-tenant memberships, and audit counts.
+
+### P2-009 (17 November 2026)
+**Routes:** ten event-workspace routes, documented in
+[phase-2-runtime.md](../api/phase-2-runtime.md#event-workspace-p2-009). Their v0.4
+schema entries are deferred to P2-018.
+
+**New code:**
+- `EventRace` and `EventCheckpoint` ORM mappings, which the ORM-to-database comparison
+  test also covers.
+- `storage.py`: a local-disk adapter that keeps keys inside its root, writes files as
+  0600 and checks file signatures.
+- `branding_storage_dir` setting, which production refuses; `.storage/` is ignored by
+  Git and Docker.
+- 413 and 415 problem codes.
+
+**Phase acceptance item demonstrated:** "an organizer creates two separate events".
+
+**Verification:** the full harness passed (exit 0; **101 Python tests**, 5 of them new
+in `test_events.py`, and 72 subtests). A debug run reported no hidden database errors.
+Formatting, lint and `mypy --strict` passed.
+
+The tests:
+- Delete the events they create, so shared fixtures stay exact.
+- Check permissions for photographers and other tenants.
+- Check validation, duplicate ids and slugs, and slugs being per organization.
+- Check every publication transition, with exact audit rows.
+- Check branding: the 503, 415, 422 and 413 responses, an assigned photographer reading
+  but not writing, no key in responses, and exactly one file stored.
+- Check races and checkpoints: duplicate and invalid codes, the immutable code,
+  cross-event paths returning 404, and archived races refusing new checkpoints.

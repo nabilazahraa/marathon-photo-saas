@@ -20,6 +20,8 @@ CODES = {
     404: "resource_not_found",
     405: "method_not_allowed",
     409: "resource_conflict",
+    413: "payload_too_large",
+    415: "unsupported_media_type",
     422: "invalid_request",
     429: "rate_limited",
     503: "feature_unavailable",

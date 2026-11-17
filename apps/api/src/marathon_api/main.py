@@ -9,8 +9,9 @@ from marathon_api.context import AppContext
 from marathon_api.database import Database
 from marathon_api.identity import IdentityProvisioner
 from marathon_api.participant import Credentials
-from marathon_api.routers import admin, health, organizer, participant, staff
+from marathon_api.routers import admin, events, health, organizer, participant, staff
 from marathon_api.settings import Settings
+from marathon_api.storage import LocalDiskStorage
 
 
 def create_app(
@@ -29,6 +30,9 @@ def create_app(
         staff_verifier=verifier or CognitoVerifier(config.cognito_issuer, config.cognito_client_id),
         credentials=Credentials(config),
         provisioner=provisioner,
+        storage=(
+            LocalDiskStorage(config.branding_storage_dir) if config.branding_storage_dir else None
+        ),
     )
 
     @asynccontextmanager
@@ -46,6 +50,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(organizer.router)
     app.include_router(participant.router)
+    app.include_router(events.router)
     app.include_router(staff.router)
     app.include_router(admin.router)
     return app

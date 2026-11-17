@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     locator_keys: dict[str, SecretStr]
     locator_active_kid: str = "local"
     allowed_origin: str = "http://localhost:3000"
+    # Local-disk branding storage for development and tests only (S9). Empty disables
+    # branding uploads (503). Production object storage arrives with Phase 3.
+    branding_storage_dir: str = ""
 
     @model_validator(mode="after")
     def validate_security(self) -> "Settings":
@@ -41,4 +44,6 @@ class Settings(BaseSettings):
             self.cognito_issuer and self.cognito_client_id
         ):
             raise ValueError("Production requires Cognito configuration")
+        if self.environment == "production" and self.branding_storage_dir:
+            raise ValueError("Local branding storage is not allowed in production")
         return self
