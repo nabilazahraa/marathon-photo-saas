@@ -189,6 +189,9 @@ The audit tests cover the metadata allow-list, rejection of unsafe actions befor
 database call, tenant-scoped writes and reads, a refused cross-tenant write, a refused
 write without tenant context, and a refused `UPDATE` through the app LOGIN role.
 
-**Existing behaviour, left unchanged:** an unknown path returns Starlette's plain JSON
-404 rather than problem+json. This was the same before the refactor. Address it in a
-later task if wanted.
+**Follow-up, done at the owner's request:** routing errors now use the problem format.
+The handler is registered on Starlette's base `HTTPException`, so an unknown path
+returns a `resource_not_found` 404 and a wrong method returns a `method_not_allowed`
+405. Both are `application/problem+json`, and the 405 keeps its `Allow` header.
+`tests/test_http.py` covers both without a database. The full harness passed again
+(exit 0; **83 Python tests** and 72 subtests).

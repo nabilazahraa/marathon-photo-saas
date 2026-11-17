@@ -5,10 +5,11 @@ import logging
 import time
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 
 log = logging.getLogger("marathon.requests")
@@ -17,6 +18,7 @@ CODES = {
     401: "invalid_identity",
     403: "insufficient_permission",
     404: "resource_not_found",
+    405: "method_not_allowed",
     409: "resource_conflict",
     422: "invalid_request",
     429: "rate_limited",
@@ -32,10 +34,11 @@ def configure_logging() -> None:
     log.setLevel(logging.INFO)
 
 
-def problem(request: Request, status: int) -> JSONResponse:
+def problem(request: Request, status: int, headers: dict[str, str] | None = None) -> JSONResponse:
     code = CODES.get(status, "internal_error")
     return JSONResponse(
         status_code=status,
+        headers=headers,
         media_type="application/problem+json",
         content={
             "status": status,
@@ -47,8 +50,11 @@ def problem(request: Request, status: int) -> JSONResponse:
 
 
 async def http_error(request: Request, exc: Exception) -> JSONResponse:
+    # Starlette's base class also covers routing errors (unknown path 404, wrong method 405),
+    # so every error uses the problem format. Only the Allow header is passed through.
     assert isinstance(exc, HTTPException)
-    return problem(request, exc.status_code)
+    allow = (exc.headers or {}).get("Allow")
+    return problem(request, exc.status_code, {"Allow": allow} if allow else None)
 
 
 async def validation_error(request: Request, exc: Exception) -> JSONResponse:
