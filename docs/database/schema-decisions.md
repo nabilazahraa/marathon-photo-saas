@@ -150,12 +150,13 @@ Constraints from v0.2 that shape these designs:
 - An `IdentityProvisioner` adapter creates (or finds) the identity-provider user for an
   email address and returns its subject. The API then inserts `app_users` through the
   identity role and a membership with status `invited`.
-- The dashboard login mechanism, and therefore the real provisioner, is **open**. On
-  17 Nov 2026 the owner withdrew the local OIDC provider option. Phase 2 ships only the
-  adapter interface and a test fake. No invitation email is sent, and no outbound
-  message is sent without explicit authorization.
-- The rule for turning a membership from `invited` to `active` is part of the same open
-  login decision (P2-008).
+- On 17 Nov 2026 the owner withdrew the local OIDC option, then explicitly selected
+  the already configured Cognito pool/client for dashboard login in P2-013. The
+  [Cognito login adapter](../implementation/cognito-staff-login.md) is implemented for
+  local development; it does not provision identities or activate invitations.
+- The real invitation provisioner and the rule for turning `invited` memberships to
+  `active` remain separate P2-008 work requiring review. No invitation email is sent,
+  and no outbound message is sent without explicit authorization.
 
 ### S9: event branding, races and checkpoints (migration 0003)
 - Events get nullable `brand_primary_color` (`#RRGGBB`, uppercase), `logo_object_key` and

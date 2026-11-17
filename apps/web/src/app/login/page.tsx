@@ -21,8 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </form>
       ) : (
         <p className="muted">
-          Staff sign-in is not configured yet. The identity provider will be connected later;
-          until then the dashboard cannot be opened.
+          Staff sign-in is unavailable. Ask the operator to check the authentication configuration.
         </p>
       )}
     </main>

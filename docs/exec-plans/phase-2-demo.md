@@ -3,15 +3,16 @@
 One section per observable acceptance item in
 [phase-delivery-plan.md](phase-delivery-plan.md#phase-2-organizer-and-event-workspace).
 Each item has automated evidence that runs today, and dashboard steps that can only be
-demonstrated once staff sign-in exists.
+demonstrated once staff sign-in is configured against active database identities.
 
 **Prerequisites**
 - **Automated evidence** runs through the disposable harness:
   `uv run --project apps/api python scripts/db.py test`. It uses synthetic
   `.invalid` identities and never touches `marathon_photo_dev`.
-- **Dashboard steps** need the staff identity-provider adapter. The project owner will
-  supply the Cognito configuration later (see [tasks/P2-013.yaml](../../tasks/P2-013.yaml)).
-  Until then `/login` says that sign-in is not configured, and no dashboard page opens.
+- **Dashboard steps** need the staff identity-provider adapter. The project owner
+  selected the existing Cognito pool/client (see [tasks/P2-013.yaml](../../tasks/P2-013.yaml)).
+  Follow [local Cognito setup](../implementation/cognito-staff-login.md) to configure the
+  adapter and existing active database identities before attempting authenticated demos.
   There is no development bypass.
 - **Public directory steps** need only the API with `MARATHON_PUBLIC_DSN`, and the web app
   with `MARATHON_API_BASE_URL` (see [README.md](../../README.md#web-dashboard)).

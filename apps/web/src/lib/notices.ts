@@ -17,7 +17,7 @@ export const NOTICES = {
   discarded: "Import discarded.",
   signed_out: "You are signed out.",
   signin_unavailable:
-    "Staff sign-in is not configured yet. The identity provider will be connected later.",
+    "Staff sign-in is unavailable. Ask the operator to check the authentication configuration.",
   signin_failed: "Sign-in did not complete. Try again.",
   session_ended: "Your session has ended. Sign in again.",
 } as const;

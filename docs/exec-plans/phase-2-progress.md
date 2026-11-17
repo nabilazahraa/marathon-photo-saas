@@ -21,7 +21,7 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-010 | Roster CSV import (preview, errors, commit) and roster list; migration 0006 | Implemented; independent security/schema review and full QA pending |
 | P2-011 | Pricing and usage/allowance API | Implemented; independent review and focused QA pending |
 | P2-012 | Public event directory API over the public LOGIN principal | Implemented; independent review and focused QA pending |
-| P2-013 | Web shell and login | Shell, role navigation and test-only auth seam implemented; **blocked** on real staff sign-in |
+| P2-013 | Web shell and login | Cognito adapter implemented for local sessions; live AWS/browser acceptance, shared deployment sessions and independent review pending |
 | P2-014 | Platform-admin web views | Organization lifecycle and draft contract save implemented; contract viewing missing |
 | P2-015 | Organizer web workspace | Implemented; authenticated browser demo and independent review pending |
 | P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
@@ -29,10 +29,11 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-018 | Acceptance evidence and API contract v0.4 | Automated evidence and demo script implemented; browser demos and release gates pending |
 
 ## Open decisions
-- **Dashboard login.** The local OIDC provider option was withdrawn on 17 November 2026.
-  The dashboard has only a synthetic test adapter. A real provider adapter and its
-  configuration are still needed. This blocks P2-013, authenticated browser demos and
-  the invited-to-active membership rule in P2-008. No new login decision is approved here.
+- **Dashboard acceptance and deployment.** The owner selected the existing Cognito
+  configuration on 17 November 2026. The real adapter now supports local single-process
+  development. Live browser acceptance and reviewed shared sessions before deployment
+  remain outstanding. Invited-to-active membership acceptance/provisioning remains
+  separate P2-008 work; login grants no rights to an invited membership.
 - **Admin fee-contract viewing.** P2-014 requires viewing contracts, but the API only
   exposes draft upsert for platform admins. An admin read route and matching UI still
   need implementation and review; the save acknowledgement does not satisfy viewing.
@@ -512,3 +513,63 @@ only the synthetic test adapter exists. P2-014 cannot yet view fee contracts.
 Independent review, focused QA, hosted CI, and human approval of an exact committed
 head remain pending. Phase 2 is **not complete**. Nothing was committed, pushed,
 published or merged by this continuation.
+
+### P2-013 Cognito integration (17 November 2026)
+
+The owner selected the existing manually configured Cognito pool/client in us-east-1,
+with localhost callback/sign-out URLs, code grant and OpenID/email scopes. The
+implementation preserves the existing dashboard/auth interfaces and FastAPI
+authorization. No AWS resources, production systems, development database contents
+or frozen baseline files were changed.
+
+**Implemented:** server-only code exchange with S256 PKCE, single-use state, nonce,
+RS256 access/ID validation with fixed-issuer JWKS, API-backed permission checks before
+session creation, local HTTP cookie support, secure cookie expiry, Cognito logout,
+generic callback failures and privacy headers/log controls. An operator-only local
+initial-admin tool grants by independently verified subject, with an atomic audit;
+email is metadata only. No automatic user linking or invitation activation occurs.
+
+**Current verification:** Python 3.13.17, Node 24.14.1, PostgreSQL 17.12. The existing
+locked virtualenv and npm installation were used; no dependency was added. Node test
+workers and isolated PostgreSQL setup required execution outside the filesystem
+sandbox. Checks below are implementation-session evidence, not independent approval.
+
+| Check | Result |
+|---|---|
+| Web `npm run typecheck` | Passed |
+| Web `npm test` | **80 passed**, no skips; generated RSA signatures, PKCE/state/nonce, callback/replay/expiry, key-cache behavior, API authorization responses and cookie policy |
+| Web `npm run build` | Passed; production compilation and all routes built |
+| Built-app HTTP smoke | Passed: unconfigured `/login` 200, protected `/dashboard` 307 to login, callback without configuration/attempt 303 to generic notice; no-store/no-referrer headers |
+| Configured built-app HTTP smoke | Passed with synthetic provider settings: actual multipart sign-in Server Action, S256 redirect, nonce/state, CSP origin, httpOnly local pending cookie, wrong state, missing/replayed attempts, provider denial, cookie expiry and no session on failure; no provider/API request |
+| API Ruff lint/format | Passed; 54 Python files formatted |
+| API `mypy --strict` | Passed; 28 source files |
+| Disposable database harness | Passed; **six original SQL suites**, migrations 0001–0006 and all migration SQL checks, **139 Python tests and 72 contract subtests**, no skips |
+| `git diff --check` | Passed |
+| Root `scripts/check_repo.py` | **Fails on pre-existing Windows CRLF checkout of frozen files.** All ten frozen Git HEAD blobs match recorded SHA-256 hashes; worktree differences are only LF→CRLF and no frozen file is in the diff. These files were left byte-for-byte untouched |
+
+The full database run used a new loopback-only temporary PostgreSQL cluster and fresh
+generated credentials. The harness created/dropped its own `marathon_photo_test_*`
+database and LOGIN roles, then the temporary cluster was stopped and removed. The
+installed PostgreSQL service and development database were not used. An initial
+Windows subprocess-output hang was resolved before the successful run. The existing
+Starlette test-client deprecation warning remains. Earlier direct pytest runs skipped
+database tests without a DSN; the final full harness supersedes those partial results.
+
+The new database cases exercise real Cognito RS256 verification/key parsing followed
+by real subject resolution and API authorization, unknown/disabled users, wrong
+clients/token types/expired tokens, and same-email identities receiving no rights.
+Bootstrap tests verify local guards, exact subject grants, disabled identities,
+one-time behavior, duplicate-email separation and audit writes in real PostgreSQL.
+The web authorization-response tests use synthetic HTTP responses and are not SQL
+integration evidence. No test contacts Cognito or uses real staff credentials.
+
+**Remaining:** live Cognito login/logout, first-password challenge, browser cookie/CSP
+behavior, role-navigation and expiry acceptance using the actual configuration;
+reviewed shared session storage before deployment; invitation provisioning/activation
+in P2-008; independent security/product review, required independent QA, hosted CI on
+the pinned CI runtimes and human approval of the exact eventual head. Local sessions
+are process-local, explicitly opt-in and rejected for deployed origins/production
+Marathon environments. Refresh and global JWT revocation are not implemented.
+See [the setup/runbook](../implementation/cognito-staff-login.md) for exact PowerShell
+commands and acceptance steps. Phase 2 is not complete. No approval, commit, push, PR
+or merge was made by this session.

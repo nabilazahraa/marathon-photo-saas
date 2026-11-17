@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthAdapter } from "../../../lib/auth/adapter.ts";
+import { authorizeStaff } from "../../../lib/auth/authorize.ts";
 import { finishSignIn } from "../../../lib/auth/flow.ts";
 import { readConfig } from "../../../lib/config.ts";
 import { withFlash } from "../../../lib/notices.ts";
@@ -9,11 +10,11 @@ import { PENDING_COOKIE, SESSION_COOKIE, cookieOptions, stores } from "../../../
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const origin = readConfig().webOrigin;
+  const { webOrigin: origin, apiBaseUrl } = readConfig();
   const jar = await cookies();
   const pendingId = jar.get(PENDING_COOKIE)?.value;
-  jar.delete(PENDING_COOKIE);
-  if (!origin) {
+  jar.set(PENDING_COOKIE, "", cookieOptions(0));
+  if (!origin || !apiBaseUrl) {
     stores.pending.take(pendingId);
     return NextResponse.redirect(new URL(withFlash("/login", { notice: "signin_unavailable" }), request.url), 303);
   }
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
     pendingId,
     request.nextUrl.searchParams,
     `${origin}/auth/callback`,
+    (tokens) => authorizeStaff(tokens, apiBaseUrl),
   );
   if (!result.ok) {
     return NextResponse.redirect(new URL(withFlash("/login", { notice: result.reason }), origin), 303);

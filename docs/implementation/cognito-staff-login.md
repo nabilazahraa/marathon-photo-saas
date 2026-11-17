@@ -1,0 +1,259 @@
+# Cognito staff login (P2-013)
+
+Implemented on `task/cognito-integration`, 17 November 2026. This connects the existing
+dashboard to the manually configured us-east-1 user pool. No AWS resources are created
+or changed. Authentication is implemented; live AWS/browser acceptance and independent
+security review remain outstanding. Phase 2 is not complete.
+
+## Existing implementation and changes
+
+The existing adapter interface, server actions, callback route, hashed opaque session
+IDs, membership navigation and FastAPI authorization remain in place. Previously only
+the synthetic test adapter existed. The new server-only adapter:
+
+1. Redirects to the configured `/oauth2/authorize` with authorization code flow, S256
+   PKCE, independent random state and OIDC nonce, requesting `openid email`.
+2. Keeps the verifier, state and nonce in the existing ten-minute server-side attempt
+   store. The browser receives only a random pending cookie. Attempts are consumed
+   once, including on failure. State is compared in constant time; missing/duplicate
+   fields, provider errors and changed callback URLs fail closed.
+3. Exchanges the code at `/oauth2/token` using a five-second timeout, no redirects and
+   no caching. Confidential clients use HTTP Basic authentication. No AWS access key
+   or IAM SDK is needed. Public clients work only if the actual client has no secret.
+4. Uses Node crypto to verify RS256 signatures against the fixed issuer's JWKS,
+   including distinct access/ID signing keys. It checks issuer, expiry, issuance and
+   not-before times, access token use/client ID, ID token use/audience/nonce, equal
+   subjects, OpenID scope and `at_hash` when supplied. JWKS are cached five minutes;
+   unknown-key refresh is throttled to ten seconds. Unknown keys fail closed during
+   that cooldown; retry after it if Cognito rotates a key at exactly that time.
+5. Calls the existing organizer membership and platform-admin APIs with the access
+   token before creating a session. Unknown/disabled app users, identities without
+   active memberships or a database admin grant, and API failures get a fixed generic
+   sign-in failure. It does not create users, link emails, activate invitations or
+   assign roles during login.
+6. Stores only the access token server-side. ID and refresh tokens are discarded.
+   Sessions end at the earliest of access expiry, ID expiry, `expires_in`, or eight
+   hours. There is no silent refresh. Sign-out deletes local session/attempt state and
+   redirects to Cognito `/logout` with the configured `/login` return URL.
+
+FastAPI still verifies the access token independently, resolves `auth_subject` to an
+active `app_users` row and rechecks live memberships, organizations and event
+assignments under the existing transaction/RLS rules. Platform-admin functions still
+check the active database grant. Neither token email nor Cognito groups confer rights.
+The adapter and bootstrap tests use synthetic identities only.
+
+Sources: AWS [authorization endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/authorization-endpoint.html),
+[PKCE](https://docs.aws.amazon.com/cognito/latest/developerguide/using-pkce-in-authorization-code.html),
+[token endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/token-endpoint.html),
+[JWT validation](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html),
+and [logout](https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html).
+
+## Local sessions and deployment boundary
+
+`memory-local` requires explicit `MARATHON_ENVIRONMENT=development`, loopback web/API
+origins and the configured session option. This works for `next dev` and for a local
+`next build`/`next start`. `NODE_ENV=production` describes the Next build; it does not
+make this local storage suitable for deployment. Deployed origins or a production
+Marathon environment disable the adapter. Restarting Node loses every session and
+pending attempt; multiple processes/replicas cannot share them.
+
+A reviewed shared session implementation is required before deployment, with bounded
+TTLs, atomic single-use attempts, immediate revocation, protected tokens at rest and
+cross-instance behavior. No new session database schema is introduced here.
+
+HTTP on loopback in explicit development uses `mp_session_local` and
+`mp_signin_local` cookies: httpOnly, SameSite=Lax, Path=/, Secure=false. HTTPS and all
+other configurations retain Secure `__Host-` cookies with no Domain. Always use
+`http://localhost:3000` for the existing Cognito callback; mixing 127.0.0.1 and
+localhost loses the pending cookie.
+
+Next request and Server Function argument logging are disabled; callback/login
+responses use no-store and no-referrer. Configure the Cognito domain **before build**:
+the CSP permits that origin for Server Action redirects. Restart/rebuild after changes.
+Any future proxy or hosted access logs must redact callback queries and cookies too.
+Logout clears this application session and Cognito managed-login cookies; it is not
+global revocation of a copied JWT. Existing API signature checks do not introspect
+Cognito revocation. Database disable/revocation continues to take effect on requests.
+
+## Exact local PowerShell configuration
+
+Use the existing pool ID, app client ID, managed-login domain and secret from Cognito.
+Do not send them to chat or put secrets in command arguments/history. Complete the
+existing test user's temporary-password challenge in managed login when prompted.
+No AWS resources or users need to be created by these commands.
+
+In an API terminal:
+
+```powershell
+Set-Location E:\marathon\marathon_photo_app
+$poolId = Read-Host 'Existing us-east-1 User Pool ID (us-east-1_...)'
+$env:MARATHON_COGNITO_ISSUER = "https://cognito-idp.us-east-1.amazonaws.com/$poolId"
+$env:MARATHON_COGNITO_CLIENT_ID = Read-Host 'Existing app client ID'
+$env:MARATHON_ENVIRONMENT = 'development'
+$env:MARATHON_ALLOWED_ORIGIN = 'http://localhost:3000'
+# Existing root .env supplies the scoped API DSNs and locator key.
+# If absent, follow README Local setup; never put migration credentials in API DSNs.
+.\apps\api\.venv\Scripts\python.exe -m uvicorn marathon_api.main:create_app --factory --app-dir apps/api/src --reload --no-access-log
+```
+
+In a **separate web terminal**, enter the same pool and client values:
+
+```powershell
+Set-Location E:\marathon\marathon_photo_app\apps\web
+$poolId = Read-Host 'Same existing us-east-1 User Pool ID'
+$env:MARATHON_COGNITO_ISSUER = "https://cognito-idp.us-east-1.amazonaws.com/$poolId"
+$env:MARATHON_COGNITO_CLIENT_ID = Read-Host 'Same existing app client ID'
+$env:MARATHON_COGNITO_DOMAIN = Read-Host 'Full managed-login HTTPS origin (no path)'
+$secret = Read-Host 'App client secret (empty only if client has no secret)' -AsSecureString
+$env:MARATHON_COGNITO_CLIENT_SECRET = [System.Net.NetworkCredential]::new('', $secret).Password
+Remove-Variable secret
+$env:MARATHON_ENVIRONMENT = 'development'
+$env:MARATHON_WEB_SESSION_STORE = 'memory-local'
+$env:MARATHON_WEB_ORIGIN = 'http://localhost:3000'
+$env:MARATHON_API_BASE_URL = 'http://127.0.0.1:8000'
+npm run dev
+```
+
+These variables affect only their current terminal and child processes. Keep the web
+secret out of the API terminal. For persistence, copy `apps/web/.env.example` to
+`apps/web/.env.local` and enter values privately; the API instead reads the root `.env`.
+Next does not load the root `.env` when launched in apps/web. Both files are ignored;
+never use `NEXT_PUBLIC_` for secrets or tokens, and never commit private env files.
+
+For a local production-build check, stop `next dev`, then run these commands in the
+same configured web terminal:
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run start
+```
+
+## Initial platform-admin identity (local operator only)
+
+S12 already requires grants through migration/operator credentials. There is no
+email allowlist, bootstrap HTTP endpoint, environment admin identity or runtime
+privilege escalation. The new script follows that existing decision without DDL.
+
+An authorized operator must independently verify the exact user pool, test staff user
+and its **sub** attribute in the Cognito console. Do not use the email, Cognito username,
+app client ID, user-pool ID or a self-decoded unverified JWT in place of the subject.
+The bootstrap tool trusts that operator attestation; it makes no AWS lookup itself.
+
+The local database must already have migrations 0001–0006. In a **third, operator-only
+terminal**, set a separate privileged local DSN using a hidden prompt:
+
+```powershell
+Set-Location E:\marathon\marathon_photo_app
+$env:MARATHON_ENVIRONMENT = 'development'
+$dsn = Read-Host 'Local migration DSN for marathon_photo_dev (postgresql://...)' -AsSecureString
+$env:MARATHON_MIGRATION_DSN = [System.Net.NetworkCredential]::new('', $dsn).Password
+Remove-Variable dsn
+try {
+    .\apps\api\.venv\Scripts\python.exe scripts\bootstrap_platform_admin.py
+} finally {
+    Remove-Item Env:MARATHON_MIGRATION_DSN -ErrorAction SilentlyContinue
+}
+```
+
+Enter the independently verified sub twice at the hidden prompts. If it is a new app
+identity, enter its verified staff email as metadata. Existing users are resolved by
+exact subject only, never by email; email metadata does not select or upgrade a user.
+The tool refuses disabled identities, remote/non-development databases, and any
+existing admin row (including revoked ones). It serializes first-grant attempts and
+commits the grant and a privacy-safe audit together, rolling everything back on error.
+It creates no tenant membership. API/web principals have no grant authority.
+
+No bootstrap was executed on your development database in this implementation session.
+Subsequent grants, revocations and nonlocal bootstrap require the existing reviewed
+operator process. Do not work around this guard by deleting previous grants.
+
+Invitation provisioning and invited-to-active acceptance remain separate P2-008
+work. Login deliberately does not activate them. For a tenant demo, use an existing
+operator-provisioned active staff identity, active organization/membership and, for a
+photographer, an active assignment. Do not load the synthetic test fixtures into dev.
+
+## Complete login acceptance procedure
+
+1. Start migrated PostgreSQL and FastAPI with the scoped LOGIN roles. Check
+   `http://127.0.0.1:8000/health/ready` returns 200. Ensure the two services use exactly
+   the same Cognito issuer and client ID. Prepare a subject-linked active app user and
+   active tenant membership, or perform the initial local admin bootstrap above.
+2. Open `http://localhost:3000/login` in a fresh/private browser. Click Continue to
+   sign-in. Confirm managed login uses the existing client and exact callback URI.
+3. Sign in as the manually created test user, completing a new password if required.
+   The browser should return through `/auth/callback` and then `/dashboard`.
+   Platform admin navigation appears only with a database grant; tenant navigation
+   appears only for live active memberships. A new Cognito user alone must fail.
+4. Inspect browser storage privately: only opaque local auth cookies, marked
+   httpOnly/SameSite=Lax; no access, ID or refresh tokens in local/session storage,
+   HTML or application cookies. An authorization code briefly traverses the callback
+   URL as required by OAuth. Do not copy it, cookie values or network bodies to logs,
+   screenshots, issues or chat.
+5. Check the assigned photographer can open only assigned metadata/upload pages,
+   cannot open roster/billing/admin paths, and cannot select another organization.
+   Check a tenant owner cannot open platform administration. The API must refuse
+   direct unauthorized calls as well; navigation alone is not the security control.
+6. Sign out. Confirm managed login returns to `/login` and the previous application
+   cookie no longer opens the dashboard. Start a new sign-in and cancel/deny it:
+   the callback must return only a generic failure, with no new session.
+7. In a fresh sign-in attempt, wait over ten minutes before completion: it must fail.
+   A callback without its pending cookie, with altered state, or replayed after use
+   must fail. Perform these without recording the actual callback URL or secrets.
+8. Let the configured access-token lifetime elapse: protected navigation must return
+   to login. Restarting the web process also invalidates local sessions. No refresh
+   should occur. In the local test dataset, disabling a user/revoking an assignment
+   or grant must be reflected by the API on the next protected request.
+
+Record browser/DB evidence privately using result codes and synthetic labels only.
+Automated tests do not prove Cognito domain/client configuration, first-password
+behavior, browser cookie handling, outbound connectivity, CSP redirects or live JWKS.
+
+## Automated verification and remaining evidence
+
+See the current run results in [Phase 2 progress](../exec-plans/phase-2-progress.md)
+and [P2-013](../../tasks/P2-013.yaml). Web tests use locally generated RSA key pairs,
+the real adapter and synthetic HTTP responses. Those authorization-response tests
+are web unit tests, not database integration tests. API tests use real PostgreSQL
+through the existing disposable harness; they do not use SQLite or mocked SQL.
+
+Run the full database suite only through the documented `scripts/db.py test` harness
+with a local privileged bootstrap DSN. It creates/removes its own
+`marathon_photo_test_*` database. Never point destructive tests at development.
+Independent security/product review, focused/full QA as applicable, hosted CI and
+human review of the exact committed head remain required. This session approves none
+of those gates and does not commit, push or merge.
+
+## Changed files
+
+- `.env.example`
+- `README.md`
+- `apps/api/src/marathon_api/identity.py`
+- `apps/api/tests/test_cognito_login.py`
+- `apps/web/.env.example`
+- `apps/web/next.config.ts`
+- `apps/web/package.json`
+- `apps/web/src/app/auth/callback/route.ts`
+- `apps/web/src/app/auth/expired/route.ts`
+- `apps/web/src/app/login/page.tsx`
+- `apps/web/src/lib/auth/adapter.ts`
+- `apps/web/src/lib/auth/authorize.ts`
+- `apps/web/src/lib/auth/cognito-config.ts`
+- `apps/web/src/lib/auth/cognito.ts`
+- `apps/web/src/lib/auth/cookies.ts`
+- `apps/web/src/lib/auth/flow.ts`
+- `apps/web/src/lib/auth/session-store.ts`
+- `apps/web/src/lib/notices.ts`
+- `apps/web/src/server/auth-actions.ts`
+- `apps/web/src/server/session.ts`
+- `apps/web/tests/auth.test.ts`
+- `apps/web/tests/cognito.test.ts`
+- `apps/web/tests/setup.mjs`
+- `docs/api/phase-2-runtime.md`
+- `docs/database/schema-decisions.md`
+- `docs/exec-plans/phase-2-demo.md`
+- `docs/exec-plans/phase-2-progress.md`
+- `docs/implementation/cognito-staff-login.md`
+- `scripts/bootstrap_platform_admin.py`
+- `tasks/P2-013.yaml`

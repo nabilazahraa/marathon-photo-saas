@@ -101,13 +101,22 @@ MARATHON_API_BASE_URL=http://127.0.0.1:8000 MARATHON_WEB_ORIGIN=http://localhost
 ```
 
 - **Server-side access only.** The Next.js server is the only caller of the API. The
-  browser holds an opaque httpOnly `__Host-` session cookie, never an access token.
+  browser holds an opaque httpOnly session cookie, never an access token. HTTPS uses
+  `__Host-` cookies; explicit HTTP loopback development uses separate local cookies.
   Mutations are server actions, so Next.js checks their origin.
-- **Staff sign-in is not configured yet.** It goes through an identity-provider adapter
-  (`src/lib/auth/adapter.ts`). The only implementation is a synthetic test fake under
-  `tests/`, which the registry refuses outside `NODE_ENV=test`. Until the project owner
-  supplies the Cognito configuration, `/login` says sign-in is not configured and the
-  dashboard cannot be opened. There is no development bypass.
+- **Cognito staff sign-in.** The server-only adapter uses authorization code flow with
+  PKCE, state and nonce, verifies both tokens, and checks live API/database rights
+  before creating a session. Configure the existing pool/client/domain as described in
+  [Cognito setup and PowerShell instructions](docs/implementation/cognito-staff-login.md).
+  Missing/unsafe configuration disables sign-in. There is no development bypass,
+  automatic email linking or invitation activation.
+- **Local sessions only.** `MARATHON_WEB_SESSION_STORE=memory-local` requires explicit
+  development mode and loopback services. Sessions disappear on restart. Deployed
+  sign-in is disabled until shared session storage is implemented and reviewed. A local
+  production build is supported, but does not make process-local sessions deployable.
+- **Initial platform admin.** The documented operator-only local bootstrap uses separate
+  migration credentials and an independently verified Cognito subject, with an atomic
+  database grant/audit. It cannot grant rights by matching email.
 - **What works today:** the public directory at `/` works against a running API that has
   `MARATHON_PUBLIC_DSN` set.
 - **Navigation follows roles.** Navigation and page guards mirror the API's capability
