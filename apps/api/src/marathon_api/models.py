@@ -58,6 +58,10 @@ class Event(Base):
     status: Mapped[str] = mapped_column(Text)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Migration 0003 (S9). Object keys are private; the public role cannot read them.
+    brand_primary_color: Mapped[str | None] = mapped_column(Text)
+    logo_object_key: Mapped[str | None] = mapped_column(Text)
+    cover_object_key: Mapped[str | None] = mapped_column(Text)
 
 
 class Assignment(Base):
