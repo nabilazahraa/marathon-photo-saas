@@ -37,3 +37,31 @@ def test_wrong_method_is_problem_json_with_allow(bare_client):
     assert response.json()["code"] == "method_not_allowed"
     assert response.headers["Allow"] == "GET"
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_empty_public_dsn_means_unset():
+    # Compose passes "" when MARATHON_CONTAINER_PUBLIC_DSN is unset.
+    settings = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        environment="test",
+        app_dsn="postgresql://unit_app:x@127.0.0.1:1/none",
+        identity_dsn="postgresql://unit_identity:x@127.0.0.1:1/none",
+        public_dsn="",
+        locator_keys={"local": "u" * 48},
+    )
+    assert settings.public_dsn is None
+
+
+@pytest.mark.parametrize(
+    "dsn", ["postgresql://unit_app:x@127.0.0.1:1/none", "postgresql://postgres:x@127.0.0.1:1/none"]
+)
+def test_public_dsn_must_be_separate_and_unprivileged(dsn):
+    with pytest.raises(ValueError):
+        Settings(
+            _env_file=None,  # type: ignore[call-arg]
+            environment="test",
+            app_dsn="postgresql://unit_app:x@127.0.0.1:1/none",
+            identity_dsn="postgresql://unit_identity:x@127.0.0.1:1/none",
+            public_dsn=dsn,
+            locator_keys={"local": "u" * 48},
+        )
