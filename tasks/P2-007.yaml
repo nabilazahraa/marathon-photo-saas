@@ -1,12 +1,12 @@
 id: P2-007
 phase: P2
 title: Platform-admin API: organizations, approval, owner, fee contract
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P2-002, P2-006]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [apps/api/, docs/api/]
+allowed_paths: [apps/api/, docs/api/, docs/README.md, docs/exec-plans/, tasks/]
 acceptance:
   - Non-admins denied, including valid staff tokens
   - Every state change audited

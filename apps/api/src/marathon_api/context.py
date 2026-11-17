@@ -6,6 +6,7 @@ from fastapi import Request
 
 from marathon_api.auth import StaffVerifier
 from marathon_api.database import Database
+from marathon_api.identity import IdentityProvisioner
 from marathon_api.participant import Credentials
 from marathon_api.settings import Settings
 
@@ -16,6 +17,7 @@ class AppContext:
     db: Database
     staff_verifier: StaffVerifier
     credentials: Credentials
+    provisioner: IdentityProvisioner | None = None
 
 
 def get_context(request: Request) -> AppContext:

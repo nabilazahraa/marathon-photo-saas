@@ -15,7 +15,8 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-004 | Migration 0004: roster import staging rows and error report | Implemented; independent security/schema review and full QA pending |
 | P2-005 | Migration 0005: public directory resolver | Implemented; independent security/schema review and full QA pending |
 | P2-006 | API split into routers/services and shared tenant audit writer | Implemented; human review pending |
-| P2-007 to P2-012 | API slices | Planned |
+| P2-007 | Platform-admin API and contract v0.4 (admin routes) | Implemented; independent security/schema review and full QA pending |
+| P2-008 to P2-012 | API slices | Planned |
 | P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
 | P2-014 to P2-017 | Web views | Planned |
 | P2-018 | Acceptance evidence and API contract v0.4 | Planned |
@@ -195,3 +196,50 @@ returns a `resource_not_found` 404 and a wrong method returns a `method_not_allo
 405. Both are `application/problem+json`, and the 405 keeps its `Allow` header.
 `tests/test_http.py` covers both without a database. The full harness passed again
 (exit 0; **83 Python tests** and 72 subtests).
+
+### P2-007 (17 November 2026)
+**Routes:** five `/v1/admin/...` routes, documented in
+[phase-2-runtime.md](../api/phase-2-runtime.md) and the new contract revision
+[v0.4](../api/marathon_photo_openapi_v0_4.yaml).
+- v0.4 is v0.3 with the admin placeholders replaced, plus an `OrganizationId` parameter
+  and the admin schemas.
+- Every `$ref` resolves, and there are no duplicate operation IDs.
+- `openapi-spec-validator` is not in the locked dependencies, so structural validation
+  of the whole document was not run.
+
+**Design:**
+- The API never reads `platform_admins` and never sets a tenant context for admin work.
+- The S12 functions refuse non-admins (SQLSTATE `42501`, mapped to 403) and write the
+  platform audit row in the same transaction.
+- Other SQLSTATEs are mapped to 404, 409 or 422. Anything unmapped stays a generic 503.
+- Owner invitation first checks that the actor is an admin, before any lookup or
+  provisioning. That check runs `admin_list_organizations` with `LIMIT 1`.
+- The identity provisioner is a test-only fake. With no provisioner, an unknown email
+  returns 503 and creates nothing.
+- Readiness confirms the identity principal can run the admin functions and cannot read
+  `platform_admins` directly.
+
+| Check from repository root | Result |
+|---|---|
+| `python3 scripts/check_repo.py` | Exit 0 |
+| `uv run --project apps/api ruff format --check apps/api scripts db/migrations` | Exit 0 |
+| `uv run --project apps/api ruff check apps/api scripts db/migrations` | Exit 0 |
+| `uv run --project apps/api mypy --strict apps/api/src` | Exit 0; 20 source files |
+| `uv run --project apps/api python scripts/db.py test` | Exit 0; all SQL suites, **91 Python tests** (8 new in `test_admin.py`) and 72 contract subtests |
+
+`test_admin.py` uses the real identity LOGIN role. It covers:
+- **Refusals:** no token gets 401. Owner, photographer and member-less tokens get
+  401/403 on all five routes, the provisioner is never called, and nothing changes.
+- **Organization lifecycle:** pending creation; 409 for a duplicate id or slug; 422 for
+  an invalid slug, unknown fields or a blank name; listing; every allowed and forbidden
+  status transition; 404 for an unknown organization; audit rows.
+- **Invitations:**
+  - Existing users are invited with case and whitespace normalized; a repeat returns 409.
+  - An invited owner cannot operate the organization.
+  - Unknown emails go through the provisioner.
+  - Ambiguous emails return 409; the default app returns 503 and creates nothing.
+  - The email is never echoed or audited.
+- **Fee contracts:** draft upsert reuses the same contract; a mismatched organization
+  and event returns 404; invalid terms return 422; a non-draft contract returns 409.
+- **Revoked admin:** refused with 403.
+- **Contract:** all admin payloads validate against the v0.4 schemas.

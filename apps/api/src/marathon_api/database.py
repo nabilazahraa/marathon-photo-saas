@@ -57,6 +57,16 @@ class Database:
               'marathon.list_user_memberships(uuid)') IS NOT NULL""")
             ):
                 raise RuntimeError("Membership resolver migration is missing")
+            # Migration 0002 (S12): the identity principal must be able to run the admin
+            # functions and must not reach platform_admins directly.
+            if not conn.scalar(
+                text("""SELECT to_regprocedure('marathon.admin_list_organizations(uuid)')
+                  IS NOT NULL AND has_function_privilege(current_user,
+                  'marathon.admin_list_organizations(uuid)', 'EXECUTE')
+                  AND NOT has_table_privilege(current_user, 'marathon.platform_admins',
+                  'SELECT')""")
+            ):
+                raise RuntimeError("Platform admin migration is missing or unsafe")
 
     @contextmanager
     def tenant(self, organization_id: UUID) -> Iterator[Session]:

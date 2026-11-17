@@ -21,7 +21,7 @@ class TestVerifier:
     __test__ = False
 
     def verify(self, token):
-        if token not in {"owner-a", "owner-b", "photographer-a", "stranger"}:
+        if token not in {"owner-a", "owner-b", "photographer-a", "stranger", "platform-admin"}:
             raise denied(401)
         return token
 
