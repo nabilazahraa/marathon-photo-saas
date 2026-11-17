@@ -202,6 +202,14 @@ def test_branding(events_client, client, tmp_path):
     assert events_client.put(cover, content=JPEG, headers=png).status_code == 422
     too_big = PNG + b"\x00" * (2 * 1024 * 1024)
     assert events_client.put(cover, content=too_big, headers=png).status_code == 413
+
+    # Chunked upload without Content-Length: the streaming limit must still apply.
+    def chunks():
+        yield PNG
+        for _ in range(33):
+            yield b"\x00" * (64 * 1024)
+
+    assert events_client.put(cover, content=chunks(), headers=png).status_code == 413
     assert (
         events_client.put(
             cover, content=PNG, headers={**png, **headers("photographer-a")}

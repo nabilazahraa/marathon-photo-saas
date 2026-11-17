@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from marathon_api.audit import record_audit
-from marathon_api.auth import Staff, membership, require_org_admin
+from marathon_api.auth import Staff, authorize_event, membership, require_org_admin
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
 from marathon_api.errors import denied, mapped_db_errors, unavailable
@@ -221,8 +221,8 @@ def get_event_branding(
     _require_storage(context)
     assert context.storage is not None
     with context.db.tenant(org) as session:
-        membership(session, actor, org)
-        event = session.get(Event, event_id)
+        # Recheck the assignment in the reading transaction (not only event_scope's).
+        event = authorize_event(session, membership(session, actor, org), event_id, "metadata")
         key = getattr(event, f"{kind}_object_key", None) if event else None
     if key is None:
         raise denied(404)
@@ -278,7 +278,7 @@ def _locked_race(session: Session, org: UUID, event_id: UUID, race_id: UUID) -> 
 def list_races(event_id: UUID, actor: StaffDep, context: ContextDep) -> RaceList:
     org, _ = event_scope(context, actor, event_id, "metadata")
     with context.db.tenant(org) as session:
-        membership(session, actor, org)
+        authorize_event(session, membership(session, actor, org), event_id, "metadata")
         races = list(
             session.scalars(
                 select(EventRace)
