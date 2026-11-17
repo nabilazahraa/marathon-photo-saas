@@ -396,3 +396,65 @@ errors. Formatting, lint and `mypy --strict` passed. The tests cover:
 - Walking every cursor page with `limit=1`, and 422 for a bad cursor, limit or date.
 - Payloads validating against v0.4's `EventPage` and `PublicEvent`.
 - 503 without the public principal, with readiness still passing.
+
+### Assisted security review and QA of P2-006 to P2-012 (17 November 2026)
+**Not an independent review.** These checks were requested by the owner and run from
+the implementing session. The security review was done by a fresh read-only sub-agent
+over `3e186a7..53cc236`. Neither check satisfies the independent-review release gate.
+
+**Security review.** It found no HIGH or MEDIUM finding at confidence 0.8 or above.
+It checked:
+- Authentication and tenant scoping, and role and event separation.
+- That every write path rechecks authorization inside its transaction.
+- Path IDs and cross-tenant IDs.
+- The admin role-management rules.
+- That invitations authorize before any side effect.
+- Branding uploads: type and signature checks, streaming size limit, server-built keys,
+  no traversal, `nosniff`.
+- CSV import: personal-data purging, code-only errors, atomic commit, bound parameters.
+- The public directory principal and the cursor.
+- Settings validation of the public DSN, and leakage through errors, logs and audit
+  rows.
+
+The reviewer also made five below-threshold observations:
+1. **Fixed:** branding download, race listing, pricing and usage checked the event
+   assignment only in `event_scope`'s earlier transaction. They now call
+   `authorize_event` inside the reading transaction (commits `e81cf98`, `807e5ae`).
+2. **Open:** WebP and other images are not decoded or re-encoded. Re-encoding is
+   suggested before S3 in Phase 3.
+3. **Open:** admins can give non-photographer members `manager` or `editor` event roles.
+   This grants nothing today, but depends on `authorize_event` keeping its upload rule.
+4. **Open:** DSN separation compares whole strings. The startup exact-group
+   `check_role` is the real control.
+5. **Open:** invitations find existing users by email across the platform. Invited
+   memberships are inert under S13, but this matters for privacy once an acceptance
+   flow exists.
+
+**Mutation QA.** In a throwaway worktree with a throwaway PostgreSQL 17 container, 20
+single-rule mutations were applied one at a time, and the relevant test modules were
+run against each.
+- A canary mutation (M00) confirmed the tests ran against the mutated code.
+- The first verified run caught 18 of 20. Every caught mutation failed a named test on
+  exactly the rule that was broken.
+- **Survivor M10 (no streaming size limit on uploads):** the `Content-Length` precheck
+  masked it. A chunked-upload test was added.
+- **Survivor M18 (an empty public DSN not treated as unset):** nothing tested it.
+  Settings unit tests were added (`03cdca1`).
+- Rerunning M00, M10 and M18 caught all three, so **20 of 20** are now caught.
+
+The mutations covered:
+- Admin role escalation, self-change, the photographer pairing rule, invitation before
+  the admin check, and guessing between ambiguous emails.
+- Billing opened to all roles, and the roster opened to photographers.
+- Republishing an archived event, and publishing without a start time.
+- Accepting any bytes as an image, and removing the upload size limit.
+- A no-op personal-data purge, and skipping the live bib recheck at commit.
+- Allowing duplicate bibs within a file, and overwriting price history.
+- The public directory using the app principal.
+- Emails allowed in audit metadata, a dropped `Allow` header, and the empty public DSN.
+
+**Final verification on head `03cdca1`:**
+- `check_repo` passed, and 50 files were already formatted.
+- `ruff`, and `mypy --strict` on 28 source files, passed.
+- The full harness passed (exit 0; **120 Python tests** and 72 subtests), with no test
+  database left behind.
