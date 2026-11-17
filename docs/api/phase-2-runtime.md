@@ -121,3 +121,19 @@ underscores.
   Row numbers, statuses and codes remain.
 
 The import and its commit, discard and failure are audited with counts only.
+
+## Pricing and usage (P2-011)
+
+These routes use the `billing` capability: owners, admins, and billing members assigned
+to the event. Photographers and viewers get 403, other tenants 404, and billing members
+gain no roster access.
+
+| Route | Behaviour |
+|---|---|
+| `GET /v1/organizer/events/{eventId}/pricing` | The event's active prices (`single_photo`, `all_event_photos`) |
+| `PUT /v1/organizer/events/{eventId}/pricing` | `{singlePhoto?, allEventPhotos?}`, each `{priceMinor, currency}` or `null`. Only the kinds present change, and `null` deactivates one. A changed price deactivates the old row and inserts a new one, keeping history; an unchanged price writes nothing. Every change is audited |
+| `GET /v1/organizer/events/{eventId}/usage` | Net accepted unique photos (from the usage ledger), active registrations, the fee contract if any, included photos remaining, overage photos, and the estimated overage in minor units |
+
+Organizers keep all photo sales. The platform fee comes only from the fee contract a
+platform admin manages, and no rate is defaulted in code. The usage ledger stays empty
+until Phase 3 ingestion writes to it.

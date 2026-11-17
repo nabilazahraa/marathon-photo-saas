@@ -1,0 +1,161 @@
+"""Pricing and usage/allowance visibility (P2-011; FR-PAY-02, FR-ORG-07, FR-BIL-01..03).
+
+Uses the `billing` capability: owners, admins, and billing members assigned to the
+event. Photographers and viewers are refused. Organizers keep all photo sales; the
+platform fee comes only from the admin-managed fee contract. No rate is defaulted here.
+"""
+
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter
+from sqlalchemy import insert, select, text, update
+from sqlalchemy.orm import Session
+
+from marathon_api.audit import record_audit
+from marathon_api.auth import authorize_event, membership
+from marathon_api.deps import ContextDep, StaffDep, event_scope
+from marathon_api.errors import denied, mapped_db_errors
+from marathon_api.models import EventFeeContract, PhotoProduct
+from marathon_api.schemas import (
+    FeeContractSummary,
+    PriceList,
+    PriceView,
+    PricingUpdate,
+    UsageView,
+)
+
+router = APIRouter(prefix="/v1/organizer")
+KINDS = {"single_photo": "single_photo", "all_event_photos": "all_event_photos"}
+
+
+def _active_prices(session: Session, org: UUID, event_id: UUID) -> PriceList:
+    rows = session.scalars(
+        select(PhotoProduct)
+        .where(
+            PhotoProduct.organization_id == org,
+            PhotoProduct.event_id == event_id,
+            PhotoProduct.active.is_(True),
+        )
+        .order_by(PhotoProduct.product_kind)
+    )
+    return PriceList(items=[PriceView.model_validate(row) for row in rows])
+
+
+@router.get("/events/{event_id}/pricing", response_model=PriceList)
+def get_pricing(event_id: UUID, actor: StaffDep, context: ContextDep) -> PriceList:
+    org, _ = event_scope(context, actor, event_id, "billing")
+    with context.db.tenant(org) as session:
+        membership(session, actor, org)
+        return _active_prices(session, org, event_id)
+
+
+@router.put("/events/{event_id}/pricing", response_model=PriceList)
+def set_pricing(
+    event_id: UUID, body: PricingUpdate, actor: StaffDep, context: ContextDep
+) -> PriceList:
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise denied(422)
+    org, _ = event_scope(context, actor, event_id, "billing")
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        # Re-authorize inside the write transaction.
+        authorize_event(session, membership(session, actor, org), event_id, "billing")
+        for field, value in changes.items():
+            kind = KINDS[field]
+            current = session.scalar(
+                select(PhotoProduct)
+                .where(
+                    PhotoProduct.organization_id == org,
+                    PhotoProduct.event_id == event_id,
+                    PhotoProduct.product_kind == kind,
+                    PhotoProduct.active.is_(True),
+                )
+                .with_for_update()
+            )
+            if (
+                current is not None
+                and value is not None
+                and (current.price_minor, current.currency)
+                == (value["price_minor"], value["currency"])
+            ):
+                continue
+            # Deactivate first, then insert: keeps one active price per kind and full history.
+            if current is not None:
+                session.execute(
+                    update(PhotoProduct).where(PhotoProduct.id == current.id).values(active=False)
+                )
+            metadata: dict[str, bool | int | UUID | str] = {
+                "kind": kind,
+                "active": value is not None,
+            }
+            if value is not None:
+                session.execute(
+                    insert(PhotoProduct).values(
+                        id=uuid4(),
+                        organization_id=org,
+                        event_id=event_id,
+                        product_kind=kind,
+                        currency=value["currency"],
+                        price_minor=value["price_minor"],
+                        active=True,
+                    )
+                )
+                metadata |= {
+                    "priceMinor": value["price_minor"],
+                    "currency": value["currency"].lower(),
+                }
+            record_audit(
+                session,
+                organization_id=org,
+                actor_user_id=actor.user_id,
+                action="price.changed",
+                resource_type="event",
+                resource_id=event_id,
+                event_id=event_id,
+                metadata=metadata,
+            )
+        session.expire_all()
+        return _active_prices(session, org, event_id)
+
+
+@router.get("/events/{event_id}/usage", response_model=UsageView)
+def get_usage(event_id: UUID, actor: StaffDep, context: ContextDep) -> UsageView:
+    org, _ = event_scope(context, actor, event_id, "billing")
+    with context.db.tenant(org) as session:
+        membership(session, actor, org)
+        counts = session.execute(
+            text(
+                "SELECT "
+                "(SELECT coalesce(sum(photo_delta), 0) FROM marathon.photo_usage_events "
+                " WHERE organization_id=:o AND event_id=:e) AS photos, "
+                "(SELECT count(*) FROM marathon.registrations "
+                " WHERE organization_id=:o AND event_id=:e AND status='active') AS runners"
+            ),
+            {"o": org, "e": event_id},
+        ).one()
+        contract = session.scalar(
+            select(EventFeeContract).where(
+                EventFeeContract.organization_id == org, EventFeeContract.event_id == event_id
+            )
+        )
+        photos, runners = int(counts.photos), int(counts.runners)
+        if contract is None:
+            return UsageView(
+                event_id=event_id,
+                accepted_photo_count=photos,
+                registered_participant_count=runners,
+                fee_contract=None,
+                included_photos_remaining=None,
+                overage_photo_count=None,
+                estimated_overage_minor=None,
+            )
+        overage = max(0, photos - contract.included_unique_photo_count)
+        return UsageView(
+            event_id=event_id,
+            accepted_photo_count=photos,
+            registered_participant_count=runners,
+            fee_contract=FeeContractSummary.model_validate(contract),
+            included_photos_remaining=max(0, contract.included_unique_photo_count - photos),
+            overage_photo_count=overage,
+            estimated_overage_minor=overage * contract.per_extra_photo_minor,
+        )

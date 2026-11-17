@@ -1,12 +1,12 @@
 id: P2-011
 phase: P2
 title: Pricing and usage/allowance API
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-006, P2-007]
 approvals_required: []
-allowed_paths: [apps/api/, docs/api/]
+allowed_paths: [apps/api/, docs/api/, docs/exec-plans/, tasks/]
 acceptance:
   - Price change keeps history; one active price per kind
   - Billing roles see usage; photographers denied

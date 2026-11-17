@@ -19,7 +19,8 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-008 | Staff invitations, membership roles and event assignments | Implemented; independent security review and full QA pending |
 | P2-009 | Event workspace: events, publication, branding, races, checkpoints | Implemented; independent review and focused QA pending |
 | P2-010 | Roster CSV import (preview, errors, commit) and roster list; migration 0006 | Implemented; independent security/schema review and full QA pending |
-| P2-011 to P2-012 | API slices | Planned |
+| P2-011 | Pricing and usage/allowance API | Implemented; independent review and focused QA pending |
+| P2-012 | Public directory API | Planned |
 | P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
 | P2-014 to P2-017 | Web views | Planned |
 | P2-018 | Acceptance evidence and API contract v0.4 | Planned |
@@ -341,3 +342,27 @@ The tests cover:
 - File-level errors reported on row 1.
 - Two clean previews sharing a bib, where the second commit fails as a whole.
 - Race-code validation and normalization, and discard.
+
+### P2-011 (17 November 2026)
+**Routes:** three routes, documented in
+[phase-2-runtime.md](../api/phase-2-runtime.md#pricing-and-usage-p2-011). Their v0.4
+schema entries are deferred to P2-018.
+
+**New code:** `PhotoProduct` and `EventFeeContract` ORM mappings, which the
+ORM-to-database comparison test also covers. Price writes call `authorize_event` again
+inside the write transaction.
+
+**Verification:** the full harness passed (exit 0; **113 Python tests**, 3 of them new
+in `test_pricing.py`, and 72 subtests), and a debug run reported no hidden database
+errors. Formatting, lint and `mypy --strict` passed. The tests:
+- Show billing access is per event: an assigned billing member can read and write, but
+  not on an unassigned event and not the roster. Photographers are refused and other
+  tenants get 404.
+- Check price history: exactly one active row per kind, history rows kept, no-ops, null
+  deactivation, validation, and exactly four audits.
+- Check usage: no contract, then a contract with three accepted photos and one reversal,
+  giving 2 used, 0 remaining, 1 overage and 5 minor units. No object keys are exposed.
+
+**Two test-only defects fixed during verification:** a token missing from the test
+verifier, because a scripted edit missed a reformatted line; and an audit count that
+included a previous test's change.

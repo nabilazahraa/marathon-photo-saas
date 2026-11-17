@@ -28,6 +28,7 @@ class TestVerifier:
             "stranger",
             "platform-admin",
             "admin-a",
+            "billing-a",
         }:
             raise denied(401)
         return token

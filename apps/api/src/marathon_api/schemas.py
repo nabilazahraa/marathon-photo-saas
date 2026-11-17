@@ -325,3 +325,48 @@ class RegistrationView(ResponseModel):
 class RegistrationList(ResponseModel):
     items: list[RegistrationView]
     next_cursor: str | None = None
+
+
+# Pricing and usage (P2-011). Rates are configured by people, never defaulted by code.
+class PriceView(ResponseModel):
+    id: UUID
+    product_kind: str
+    currency: str
+    price_minor: int
+    created_at: datetime
+
+
+class PriceList(ResponseModel):
+    items: list[PriceView]
+
+
+class PriceInput(RequestModel):
+    price_minor: int = Field(ge=0, le=9_223_372_036_854_775_807)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class PricingUpdate(RequestModel):
+    """Only kinds present change; null deactivates that kind's price."""
+
+    single_photo: PriceInput | None = None
+    all_event_photos: PriceInput | None = None
+
+
+class FeeContractSummary(ResponseModel):
+    status: str
+    participant_tier_limit: int
+    registered_participant_count: int
+    fixed_fee_minor: int
+    included_unique_photo_count: int
+    per_extra_photo_minor: int
+    currency: str
+
+
+class UsageView(ResponseModel):
+    event_id: UUID
+    accepted_photo_count: int
+    registered_participant_count: int
+    fee_contract: FeeContractSummary | None
+    included_photos_remaining: int | None
+    overage_photo_count: int | None
+    estimated_overage_minor: int | None

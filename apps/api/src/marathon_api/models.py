@@ -4,7 +4,15 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKeyConstraint, LargeBinary, MetaData, Text, text
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKeyConstraint,
+    LargeBinary,
+    MetaData,
+    Text,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -272,3 +280,46 @@ class RegistrationImportRow(Base):
     error_codes: Mapped[list[str]] = mapped_column(ARRAY(Text))
     purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     registration_status: Mapped[str | None] = mapped_column(Text)
+
+
+class PhotoProduct(Base):
+    """One active price per product kind per event (partial unique index in v0.2)."""
+
+    __tablename__ = "photo_products"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    product_kind: Mapped[str] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(Text)
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+    active: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class EventFeeContract(Base):
+    """Read-only for organizers; written by platform admins through migration 0002."""
+
+    __tablename__ = "event_fee_contracts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    participant_tier_limit: Mapped[int]
+    registered_participant_count: Mapped[int]
+    fixed_fee_minor: Mapped[int] = mapped_column(BigInteger)
+    included_unique_photo_count: Mapped[int]
+    per_extra_photo_minor: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
