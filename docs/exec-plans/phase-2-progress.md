@@ -16,7 +16,8 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-005 | Migration 0005: public directory resolver | Implemented; independent security/schema review and full QA pending |
 | P2-006 | API split into routers/services and shared tenant audit writer | Implemented; human review pending |
 | P2-007 | Platform-admin API and contract v0.4 (admin routes) | Implemented; independent security/schema review and full QA pending |
-| P2-008 to P2-012 | API slices | Planned |
+| P2-008 | Staff invitations, membership roles and event assignments | Implemented; independent security review and full QA pending |
+| P2-009 to P2-012 | API slices | Planned |
 | P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
 | P2-014 to P2-017 | Web views | Planned |
 | P2-018 | Acceptance evidence and API contract v0.4 | Planned |
@@ -243,3 +244,37 @@ returns a `resource_not_found` 404 and a wrong method returns a `method_not_allo
   and event returns 404; invalid terms return 422; a non-draft contract returns 409.
 - **Revoked admin:** refused with 403.
 - **Contract:** all admin payloads validate against the v0.4 schemas.
+
+### P2-008 (17 November 2026)
+**Routes:** five organizer staff routes, documented in
+[phase-2-runtime.md](../api/phase-2-runtime.md#organizer-staff-management-p2-008). Their
+v0.4 schema entries are deferred to P2-018.
+
+**Changes to shared code:**
+- `errors.mapped_db_errors` maps the SQLSTATEs of expected constraint failures for both
+  admin and tenant transactions.
+- `users.find_or_provision_user` is shared by owner and staff invitations.
+- New owner/admin-only capabilities: `staff` and `manage`.
+
+**Ordering:** invitations authorize the actor before any identity lookup or
+provisioning, then check the actor's role again inside the write transaction.
+
+**Defect found and fixed during verification:** the member list read ORM instances
+after their identity session had committed, which raised a `DetachedInstanceError` (a
+generic 503). The cause was found with a throwaway pytest plugin that was never
+committed. Values are now copied inside the session.
+
+**Verification:** the full harness passed (exit 0; **96 Python tests**, 5 of them new
+in `test_staff.py`, and 72 subtests). Formatting, lint and `mypy --strict` passed.
+
+`test_staff.py` covers:
+- Refusals for no token, photographer, member-less and other-tenant actors, with no
+  side effects.
+- The member list and its fields, with other tenants hidden.
+- Invitations: the provisioner, duplicates, an existing user staying invited-only, the
+  admin-versus-owner role rules, validation, 503 with nothing created, and emails never
+  audited.
+- Member updates: role change, empty body, the admin limits, no self-change, unknown and
+  other-tenant memberships, final revocation, and the exact audit sequence.
+- Assignments: grant then revoke changes the photographer's event access, the
+  photographer-role pairing rule, unknown and other-tenant memberships, and audit counts.

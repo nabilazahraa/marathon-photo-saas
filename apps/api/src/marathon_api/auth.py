@@ -98,7 +98,8 @@ def authorize_event(
         raise denied(404)
     if member.role in {"owner", "admin"}:
         return event
-    if capability in {"roster", "review"}:
+    # Owner/admin-only capabilities: rosters, match review, staff assignment, event edits.
+    if capability in {"roster", "review", "staff", "manage"}:
         raise denied()
     if capability == "billing" and member.role != "billing":
         raise denied()
@@ -121,3 +122,11 @@ def authorize_event(
     if capability == "upload" and member.role != "photographer":
         raise denied()
     return event
+
+
+ORG_ADMIN_ROLES = frozenset({"owner", "admin"})
+
+
+def require_org_admin(member: Membership) -> None:
+    if member.role not in ORG_ADMIN_ROLES:
+        raise denied()

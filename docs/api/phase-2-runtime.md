@@ -35,3 +35,23 @@ admin functions and cannot read `platform_admins` directly.
   depends on the open dashboard-login decision (P2-008).
 - Accepting a fee contract.
 - Platform-admin web views (P2-014).
+
+## Organizer staff management (P2-008)
+
+These routes are for owners and admins. Photographers, viewers, billing members and
+other tenants get 403, or 404 for another tenant's event.
+- Admins cannot grant, change or revoke owner or admin memberships.
+- Nobody can change their own membership.
+- An organization never loses its last active owner.
+- Every change writes an `audit_events` row, which never contains an email.
+
+| Route | Behaviour |
+|---|---|
+| `GET /v1/organizer/organizations/{organizationId}/members` | Members with email, display name, role and status. Capped at 500 |
+| `POST /v1/organizer/organizations/{organizationId}/invitations` | `{email, role}`. Invites an existing staff user, or a provisioned one (S13), as an `invited` membership. Returns 409 for a duplicate or ambiguous email, and 503 for an unknown email while no provisioner exists. A revoked membership can be re-invited |
+| `PATCH /v1/organizer/organizations/{organizationId}/members/{membershipId}` | Change the role and/or revoke (`status: revoked`). Revocation is final; re-invite instead |
+| `GET /v1/organizer/events/{eventId}/staff` | The event's staff assignments |
+| `PUT /v1/organizer/events/{eventId}/staff/{membershipId}` | Assign or revoke `{eventRole, status}`. Photographer memberships can only receive the `photographer` event role, and only they can receive it. Returns 404 for an unknown or other-tenant membership |
+
+Invited memberships grant no access until the dashboard-login decision defines how an
+invitation is accepted.

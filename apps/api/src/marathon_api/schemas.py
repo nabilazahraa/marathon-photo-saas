@@ -124,3 +124,65 @@ class AdminFeeContractView(ResponseModel):
     organization_id: UUID
     event_id: UUID
     status: Literal["draft"] = "draft"
+
+
+# Organizer staff management (P2-008).
+MembershipRole = Literal["owner", "admin", "billing", "photographer", "viewer"]
+EventRole = Literal["manager", "editor", "photographer", "viewer"]
+
+
+class MemberView(ResponseModel):
+    membership_id: UUID
+    user_id: UUID
+    email: str
+    display_name: str | None
+    role: str
+    status: str
+    created_at: datetime
+
+
+class MemberList(ResponseModel):
+    items: list[MemberView]
+
+
+class StaffInvitationCreate(RequestModel):
+    email: str = Field(min_length=3, max_length=320, pattern=EMAIL)
+    role: MembershipRole
+
+    @property
+    def email_normalized(self) -> str:
+        return self.email.strip().lower()
+
+
+class StaffInvitationView(ResponseModel):
+    membership_id: UUID
+    organization_id: UUID
+    role: str
+    status: Literal["invited"] = "invited"
+
+
+class MemberUpdate(RequestModel):
+    role: MembershipRole | None = None
+    status: Literal["revoked"] | None = None
+
+
+class MemberStatusView(ResponseModel):
+    membership_id: UUID
+    role: str
+    status: str
+
+
+class StaffAssignmentUpdate(RequestModel):
+    event_role: EventRole
+    status: Literal["active", "revoked"] = "active"
+
+
+class StaffAssignmentView(ResponseModel):
+    membership_id: UUID
+    event_id: UUID
+    event_role: str
+    status: str
+
+
+class StaffAssignmentList(ResponseModel):
+    items: list[StaffAssignmentView]

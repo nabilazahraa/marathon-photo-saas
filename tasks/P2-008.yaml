@@ -1,12 +1,12 @@
 id: P2-008
 phase: P2
 title: Staff invitations, memberships and event assignment
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P2-006]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [apps/api/, docs/api/]
+allowed_paths: [apps/api/, docs/api/, docs/exec-plans/, tasks/]
 acceptance:
   - Owner/admin only; photographers and viewers denied
   - IdentityProvisioner interface with test fake only; no outbound message

@@ -9,7 +9,7 @@ from marathon_api.context import AppContext
 from marathon_api.database import Database
 from marathon_api.identity import IdentityProvisioner
 from marathon_api.participant import Credentials
-from marathon_api.routers import admin, health, organizer, participant
+from marathon_api.routers import admin, health, organizer, participant, staff
 from marathon_api.settings import Settings
 
 
@@ -46,5 +46,6 @@ def create_app(
     app.include_router(health.router)
     app.include_router(organizer.router)
     app.include_router(participant.router)
+    app.include_router(staff.router)
     app.include_router(admin.router)
     return app
