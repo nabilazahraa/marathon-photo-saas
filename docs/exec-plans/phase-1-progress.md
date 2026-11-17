@@ -1,5 +1,10 @@
 # Phase 1: implementation and verification
 
+**Closed:** the project owner confirmed Phase 1 complete on 17 November 2026. PR #1
+(`task/P1-002-secure-api-foundation`) was merged into `main` as `f0bfc8b`. The
+independent-review record for that PR was not re-verified when Phase 2 began; the
+historical notes below are kept as written at delivery time.
+
 Phase 0 was confirmed complete by the project owner on 17 November 2026. Phase 1
 implementation and local verification are recorded below. The Phase 1 PR carries
 the commit and hosted CI evidence; independent review remains pending. The checkout

@@ -1,0 +1,17 @@
+id: P2-010
+phase: P2
+title: Roster CSV import: upload, preview, errors, commit
+status: implemented
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P2-004, P2-009]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/, docs/api/, docs/exec-plans/, tasks/, db/migrations/, db/tests/]
+acceptance:
+  - Invalid CSV reported with no partial commit
+  - Duplicate bib in file or event rejected; leading zeros preserved
+  - Photographers denied; synthetic .invalid fixtures only
+  - Follows SRS section 6.2 CSV contract
+verification:
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_review, hosted_ci, human_merge_approval]

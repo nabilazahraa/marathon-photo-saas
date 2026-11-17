@@ -1,0 +1,14 @@
+id: P2-016
+phase: P2
+title: Photographer web view
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P2-009, P2-013]
+approvals_required: []
+allowed_paths: [apps/web/]
+acceptance:
+  - Assigned events and upload placeholder; no roster or commerce navigation or API access
+verification:
+  - To be defined with the web toolchain
+release_gates: [independent_review, hosted_ci, human_merge_approval]

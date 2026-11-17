@@ -1,0 +1,412 @@
+"""Event workspace (P2-009): events, publication, branding, races and checkpoints (S9).
+
+Writes need the owner/admin `manage` capability and are audited. Assigned staff may read
+event structure (`metadata`). Branding object keys never leave the server.
+"""
+
+from datetime import UTC, datetime
+from typing import Literal
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Request, Response
+from sqlalchemy import insert, select
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+from marathon_api.audit import record_audit
+from marathon_api.auth import Staff, authorize_event, membership, require_org_admin
+from marathon_api.context import AppContext
+from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
+from marathon_api.errors import denied, mapped_db_errors, unavailable
+from marathon_api.models import Event, EventCheckpoint, EventRace
+from marathon_api.schemas import (
+    CheckpointCreate,
+    CheckpointUpdate,
+    CheckpointView,
+    EventCreate,
+    EventStatusChange,
+    EventUpdate,
+    EventView,
+    RaceCreate,
+    RaceList,
+    RaceUpdate,
+    RaceView,
+)
+from marathon_api.storage import CONTENT_TYPES, EXTENSIONS, MAX_BRANDING_BYTES, image_matches
+
+router = APIRouter(prefix="/v1/organizer")
+TRANSITIONS = {("draft", "published"), ("published", "draft"), ("published", "archived")}
+NOT_NULL_EVENT_FIELDS = {"name", "slug", "timezone_name", "gallery_mode"}
+BrandingKind = Literal["logo", "cover"]
+RequestBody = EventUpdate | RaceUpdate | CheckpointUpdate
+
+
+def _locked_event(session: Session, org: UUID, event_id: UUID) -> Event:
+    event = session.scalar(
+        select(Event).where(Event.id == event_id, Event.organization_id == org).with_for_update()
+    )
+    if event is None:
+        raise denied(404)
+    return event
+
+
+def _changed_fields(body: RequestBody, not_null: set[str]) -> dict[str, object]:
+    changes = body.model_dump(exclude_unset=True)
+    if not changes or any(changes[key] is None for key in not_null & changes.keys()):
+        raise denied(422)
+    return changes
+
+
+def _audit(
+    session: Session,
+    org: UUID,
+    actor: Staff,
+    action: str,
+    resource_type: str,
+    resource_id: UUID,
+    event_id: UUID,
+    metadata: dict[str, bool | int | UUID | str] | None = None,
+) -> None:
+    record_audit(
+        session,
+        organization_id=org,
+        actor_user_id=actor.user_id,
+        action=action,
+        resource_type=resource_type,
+        resource_id=resource_id,
+        event_id=event_id,
+        metadata=metadata,
+    )
+
+
+@router.post("/events", status_code=201, response_model=EventView)
+def create_event(body: EventCreate, actor: StaffDep, context: ContextDep) -> EventView:
+    org = selected_org(actor, body.organization_id)
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        session.execute(
+            insert(Event).values(
+                id=body.id,
+                organization_id=org,
+                slug=body.slug,
+                name=body.name,
+                starts_at=body.starts_at,
+                timezone_name=body.timezone_name,
+                location_label=body.location_label,
+                gallery_mode=body.gallery_mode,
+                status="draft",
+            )
+        )
+        _audit(session, org, actor, "event.created", "event", body.id, body.id)
+        event = session.get(Event, body.id)
+        return EventView.model_validate(event)
+
+
+@router.patch("/events/{event_id}", response_model=EventView)
+def update_event(
+    event_id: UUID, body: EventUpdate, actor: StaffDep, context: ContextDep
+) -> EventView:
+    changes = _changed_fields(body, NOT_NULL_EVENT_FIELDS)
+    if isinstance(changes.get("brand_primary_color"), str):
+        changes["brand_primary_color"] = str(changes["brand_primary_color"]).upper()
+    org, _ = event_scope(context, actor, event_id, "manage")
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        event = _locked_event(session, org, event_id)
+        for key, value in changes.items():
+            setattr(event, key, value)
+        session.flush()
+        _audit(
+            session,
+            org,
+            actor,
+            "event.updated",
+            "event",
+            event_id,
+            event_id,
+            {key: True for key in changes},
+        )
+        return EventView.model_validate(event)
+
+
+@router.post("/events/{event_id}/status", response_model=EventView)
+def set_event_status(
+    event_id: UUID, body: EventStatusChange, actor: StaffDep, context: ContextDep
+) -> EventView:
+    org, _ = event_scope(context, actor, event_id, "manage")
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        event = _locked_event(session, org, event_id)
+        previous = event.status
+        if (previous, body.status) not in TRANSITIONS:
+            raise denied(409)
+        if body.status == "published":
+            if event.starts_at is None:
+                raise denied(409)
+            event.published_at = datetime.now(UTC)
+        elif body.status == "draft":
+            event.published_at = None
+        event.status = body.status
+        session.flush()
+        _audit(
+            session,
+            org,
+            actor,
+            "event.status_changed",
+            "event",
+            event_id,
+            event_id,
+            {"from": previous, "to": body.status},
+        )
+        return EventView.model_validate(event)
+
+
+def _require_storage(context: AppContext) -> None:
+    if context.storage is None:
+        raise unavailable()
+
+
+def _save_branding(
+    context: AppContext, actor: Staff, org: UUID, event_id: UUID, kind: str, key: str
+) -> EventView:
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        event = _locked_event(session, org, event_id)
+        setattr(event, f"{kind}_object_key", key)
+        session.flush()
+        _audit(
+            session,
+            org,
+            actor,
+            "event.branding_updated",
+            "event",
+            event_id,
+            event_id,
+            {"kind": kind},
+        )
+        return EventView.model_validate(event)
+
+
+@router.put("/events/{event_id}/branding/{kind}", response_model=EventView)
+async def upload_event_branding(
+    event_id: UUID, kind: BrandingKind, request: Request, actor: StaffDep, context: ContextDep
+) -> EventView:
+    org, _ = await run_in_threadpool(event_scope, context, actor, event_id, "manage")
+    _require_storage(context)
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type not in EXTENSIONS:
+        raise denied(415)
+    declared = request.headers.get("content-length")
+    if declared is not None and (not declared.isdigit() or int(declared) > MAX_BRANDING_BYTES):
+        raise denied(413)
+    data = bytearray()
+    async for chunk in request.stream():
+        data.extend(chunk)
+        if len(data) > MAX_BRANDING_BYTES:
+            raise denied(413)
+    if not image_matches(content_type, bytes(data)):
+        raise denied(422)
+    # Server-generated key: no client-supplied path segment.
+    key = f"branding/{org}/{event_id}/{kind}-{uuid4().hex}.{EXTENSIONS[content_type]}"
+    assert context.storage is not None
+    await run_in_threadpool(context.storage.put, key, bytes(data))
+    return await run_in_threadpool(_save_branding, context, actor, org, event_id, kind, key)
+
+
+@router.get("/events/{event_id}/branding/{kind}")
+def get_event_branding(
+    event_id: UUID, kind: BrandingKind, actor: StaffDep, context: ContextDep
+) -> Response:
+    org, _ = event_scope(context, actor, event_id, "metadata")
+    _require_storage(context)
+    assert context.storage is not None
+    with context.db.tenant(org) as session:
+        # Recheck the assignment in the reading transaction (not only event_scope's).
+        event = authorize_event(session, membership(session, actor, org), event_id, "metadata")
+        key = getattr(event, f"{kind}_object_key", None) if event else None
+    if key is None:
+        raise denied(404)
+    try:
+        data = context.storage.get(key)
+    except FileNotFoundError:
+        raise denied(404) from None
+    return Response(
+        content=data,
+        media_type=CONTENT_TYPES[key.rsplit(".", 1)[-1]],
+        headers={"X-Content-Type-Options": "nosniff", "Content-Disposition": "inline"},
+    )
+
+
+def _race_view(race: EventRace, checkpoints: list[EventCheckpoint]) -> RaceView:
+    view = RaceView.model_validate(race)
+    view.checkpoints = [CheckpointView.model_validate(c) for c in checkpoints]
+    return view
+
+
+def _race_checkpoints(
+    session: Session, org: UUID, event_id: UUID, race_id: UUID
+) -> list[EventCheckpoint]:
+    return list(
+        session.scalars(
+            select(EventCheckpoint)
+            .where(
+                EventCheckpoint.organization_id == org,
+                EventCheckpoint.event_id == event_id,
+                EventCheckpoint.race_id == race_id,
+            )
+            .order_by(EventCheckpoint.sort_order, EventCheckpoint.created_at, EventCheckpoint.id)
+        )
+    )
+
+
+def _locked_race(session: Session, org: UUID, event_id: UUID, race_id: UUID) -> EventRace:
+    race = session.scalar(
+        select(EventRace)
+        .where(
+            EventRace.id == race_id,
+            EventRace.organization_id == org,
+            EventRace.event_id == event_id,
+        )
+        .with_for_update()
+    )
+    if race is None:
+        raise denied(404)
+    return race
+
+
+@router.get("/events/{event_id}/races", response_model=RaceList)
+def list_races(event_id: UUID, actor: StaffDep, context: ContextDep) -> RaceList:
+    org, _ = event_scope(context, actor, event_id, "metadata")
+    with context.db.tenant(org) as session:
+        authorize_event(session, membership(session, actor, org), event_id, "metadata")
+        races = list(
+            session.scalars(
+                select(EventRace)
+                .where(EventRace.organization_id == org, EventRace.event_id == event_id)
+                .order_by(EventRace.sort_order, EventRace.code)
+            )
+        )
+        return RaceList(
+            items=[_race_view(r, _race_checkpoints(session, org, event_id, r.id)) for r in races]
+        )
+
+
+@router.post("/events/{event_id}/races", status_code=201, response_model=RaceView)
+def create_race(event_id: UUID, body: RaceCreate, actor: StaffDep, context: ContextDep) -> RaceView:
+    org, _ = event_scope(context, actor, event_id, "manage")
+    race_id = uuid4()
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        session.execute(
+            insert(EventRace).values(
+                id=race_id,
+                organization_id=org,
+                event_id=event_id,
+                code=body.code,
+                name=body.name,
+                distance_m=body.distance_m,
+                sort_order=body.sort_order,
+                status="active",
+            )
+        )
+        _audit(session, org, actor, "race.created", "event_race", race_id, event_id)
+        race = session.get(EventRace, race_id)
+        assert race is not None
+        return _race_view(race, [])
+
+
+@router.patch("/events/{event_id}/races/{race_id}", response_model=RaceView)
+def update_race(
+    event_id: UUID, race_id: UUID, body: RaceUpdate, actor: StaffDep, context: ContextDep
+) -> RaceView:
+    changes = _changed_fields(body, {"name", "sort_order", "status"})
+    org, _ = event_scope(context, actor, event_id, "manage")
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        race = _locked_race(session, org, event_id, race_id)
+        for key, value in changes.items():
+            setattr(race, key, value)
+        session.flush()
+        _audit(
+            session,
+            org,
+            actor,
+            "race.updated",
+            "event_race",
+            race_id,
+            event_id,
+            {key: True for key in changes},
+        )
+        return _race_view(race, _race_checkpoints(session, org, event_id, race_id))
+
+
+@router.post(
+    "/events/{event_id}/races/{race_id}/checkpoints",
+    status_code=201,
+    response_model=CheckpointView,
+)
+def create_checkpoint(
+    event_id: UUID, race_id: UUID, body: CheckpointCreate, actor: StaffDep, context: ContextDep
+) -> CheckpointView:
+    org, _ = event_scope(context, actor, event_id, "manage")
+    checkpoint_id = uuid4()
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        race = _locked_race(session, org, event_id, race_id)
+        if race.status != "active":
+            raise denied(409)
+        session.execute(
+            insert(EventCheckpoint).values(
+                id=checkpoint_id,
+                organization_id=org,
+                event_id=event_id,
+                race_id=race_id,
+                name=body.name,
+                distance_m=body.distance_m,
+                sort_order=body.sort_order,
+                status="active",
+            )
+        )
+        _audit(
+            session, org, actor, "checkpoint.created", "event_checkpoint", checkpoint_id, event_id
+        )
+        return CheckpointView.model_validate(session.get(EventCheckpoint, checkpoint_id))
+
+
+@router.patch("/events/{event_id}/checkpoints/{checkpoint_id}", response_model=CheckpointView)
+def update_checkpoint(
+    event_id: UUID,
+    checkpoint_id: UUID,
+    body: CheckpointUpdate,
+    actor: StaffDep,
+    context: ContextDep,
+) -> CheckpointView:
+    changes = _changed_fields(body, {"name", "sort_order", "status"})
+    org, _ = event_scope(context, actor, event_id, "manage")
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        require_org_admin(membership(session, actor, org))
+        checkpoint = session.scalar(
+            select(EventCheckpoint)
+            .where(
+                EventCheckpoint.id == checkpoint_id,
+                EventCheckpoint.organization_id == org,
+                EventCheckpoint.event_id == event_id,
+            )
+            .with_for_update()
+        )
+        if checkpoint is None:
+            raise denied(404)
+        for key, value in changes.items():
+            setattr(checkpoint, key, value)
+        session.flush()
+        _audit(
+            session,
+            org,
+            actor,
+            "checkpoint.updated",
+            "event_checkpoint",
+            checkpoint_id,
+            event_id,
+            {key: True for key in changes},
+        )
+        return CheckpointView.model_validate(checkpoint)

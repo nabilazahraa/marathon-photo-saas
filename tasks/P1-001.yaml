@@ -1,7 +1,7 @@
 id: P1-001
 phase: P1
 title: Deliver approved S2 membership resolver
-status: implemented
+status: done
 human_owner: nabilazahraa
 risk: protected
 depends_on: []

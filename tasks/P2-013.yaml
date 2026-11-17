@@ -1,0 +1,15 @@
+id: P2-013
+phase: P2
+title: Next.js dashboard shell, login and role-aware navigation
+status: blocked
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P2-006]
+approvals_required: [product_scope]
+allowed_paths: [apps/web/, .github/, README.md]
+acceptance:
+  - Blocked: dashboard login mechanism is undecided (local OIDC option withdrawn 17 Nov 2026)
+  - Browser never holds access tokens
+verification:
+  - To be defined with the web toolchain
+release_gates: [independent_review, hosted_ci, human_merge_approval]

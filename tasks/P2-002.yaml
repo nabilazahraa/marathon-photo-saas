@@ -1,0 +1,19 @@
+id: P2-002
+phase: P2
+title: Migration 0002: organization approval and platform-admin functions
+status: implemented
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P2-001]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [db/migrations/, db/tests/, docs/database/, docs/api/]
+acceptance:
+  - organizations.status accepts pending; default unchanged
+  - platform_admins table readable only through narrow functions
+  - Admin functions verify active admin, are not executable by PUBLIC, app or public roles, and write platform_audit_events atomically
+  - Resolver role is NOLOGIN NOBYPASSRLS with no excess rights
+  - Frozen v0.2 schema and six original suites unchanged
+verification:
+  - python3 scripts/check_repo.py
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_review, hosted_ci, human_merge_approval]

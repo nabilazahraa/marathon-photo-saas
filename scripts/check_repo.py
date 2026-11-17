@@ -18,6 +18,7 @@ def main() -> None:
         ".env.example",
         "docker-compose.yml",
         "docs/exec-plans/phase-1-progress.md",
+        "docs/exec-plans/phase-2-progress.md",
     ]
     for name in required:
         assert (ROOT / name).is_file(), f"Missing {name}"

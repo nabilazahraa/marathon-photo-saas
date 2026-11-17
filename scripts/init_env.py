@@ -19,7 +19,7 @@ def main() -> None:
         "MARATHON_BOOTSTRAP_DSN=postgresql://marathon_bootstrap:"
         f"{passwords['bootstrap']}@127.0.0.1:55433/postgres"
     )
-    for role in ("app", "identity"):
+    for role in ("app", "identity", "public"):
         for prefix, host in [("", "127.0.0.1"), ("CONTAINER_", "db")]:
             port = 5432 if host == "db" else 55433
             lines.append(

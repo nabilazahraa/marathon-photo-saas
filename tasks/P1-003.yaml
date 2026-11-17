@@ -1,7 +1,7 @@
 id: P1-003
 phase: P1
 title: Record reproducible phase verification and onboarding
-status: implemented
+status: done
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P1-001, P1-002]

@@ -1,7 +1,9 @@
+import zoneinfo
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -19,6 +21,11 @@ class EventView(ResponseModel):
     location_label: str | None
     gallery_mode: str
     status: str
+    # Added in Phase 2 (v0.4); OrganizerEvent allows additional properties.
+    published_at: datetime | None = None
+    brand_primary_color: str | None = None
+    has_logo: bool = False
+    has_cover: bool = False
 
 
 class OrganizationView(ResponseModel):
@@ -53,3 +60,334 @@ class ChallengeRequest(BaseModel):
 class ConsumeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     token: str = Field(min_length=16, max_length=2048)
+
+
+# Platform admin (P2-007). Requests reject unknown fields; responses carry no roster,
+# photo, order or personal data.
+SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"
+EMAIL = r"^[^@\s]{1,64}@[^@\s]+\.[^@\s]+$"
+
+
+class RequestModel(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid", alias_generator=to_camel, populate_by_name=True, str_strip_whitespace=True
+    )
+
+
+class AdminOrganizationCreate(RequestModel):
+    id: UUID
+    name: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=1, max_length=63, pattern=SLUG)
+
+
+class AdminOrganizationView(ResponseModel):
+    id: UUID
+    name: str
+    slug: str
+    status: str
+    created_at: datetime
+
+
+class AdminOrganizationList(ResponseModel):
+    items: list[AdminOrganizationView]
+
+
+class AdminOrganizationStatusChange(RequestModel):
+    status: Literal["active", "suspended", "closed"]
+
+
+class AdminOrganizationStatusView(ResponseModel):
+    organization_id: UUID
+    status: str
+
+
+class AdminOwnerInvitation(RequestModel):
+    email: str = Field(min_length=3, max_length=320, pattern=EMAIL)
+
+    @property
+    def email_normalized(self) -> str:
+        return self.email.strip().lower()
+
+
+class AdminOwnerInvitationView(ResponseModel):
+    membership_id: UUID
+    organization_id: UUID
+    role: Literal["owner"] = "owner"
+    status: Literal["invited"] = "invited"
+
+
+class AdminFeeContract(RequestModel):
+    participant_tier_limit: int = Field(gt=0, le=2_147_483_647)
+    registered_participant_count: int = Field(ge=0, le=2_147_483_647)
+    fixed_fee_minor: int = Field(ge=0, le=9_223_372_036_854_775_807)
+    included_unique_photo_count: int = Field(ge=0, le=2_147_483_647)
+    per_extra_photo_minor: int = Field(ge=0, le=9_223_372_036_854_775_807)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class AdminFeeContractView(ResponseModel):
+    fee_contract_id: UUID
+    organization_id: UUID
+    event_id: UUID
+    status: Literal["draft"] = "draft"
+
+
+# Organizer staff management (P2-008).
+MembershipRole = Literal["owner", "admin", "billing", "photographer", "viewer"]
+EventRole = Literal["manager", "editor", "photographer", "viewer"]
+
+
+class MemberView(ResponseModel):
+    membership_id: UUID
+    user_id: UUID
+    email: str
+    display_name: str | None
+    role: str
+    status: str
+    created_at: datetime
+
+
+class MemberList(ResponseModel):
+    items: list[MemberView]
+
+
+class StaffInvitationCreate(RequestModel):
+    email: str = Field(min_length=3, max_length=320, pattern=EMAIL)
+    role: MembershipRole
+
+    @property
+    def email_normalized(self) -> str:
+        return self.email.strip().lower()
+
+
+class StaffInvitationView(ResponseModel):
+    membership_id: UUID
+    organization_id: UUID
+    role: str
+    status: Literal["invited"] = "invited"
+
+
+class MemberUpdate(RequestModel):
+    role: MembershipRole | None = None
+    status: Literal["revoked"] | None = None
+
+
+class MemberStatusView(ResponseModel):
+    membership_id: UUID
+    role: str
+    status: str
+
+
+class StaffAssignmentUpdate(RequestModel):
+    event_role: EventRole
+    status: Literal["active", "revoked"] = "active"
+
+
+class StaffAssignmentView(ResponseModel):
+    membership_id: UUID
+    event_id: UUID
+    event_role: str
+    status: str
+
+
+class StaffAssignmentList(ResponseModel):
+    items: list[StaffAssignmentView]
+
+
+# Event workspace (P2-009).
+TIMEZONES = frozenset(zoneinfo.available_timezones())
+COLOR = r"^#[0-9A-Fa-f]{6}$"
+
+
+def _check_timezone(value: str | None) -> str | None:
+    if value is not None and value not in TIMEZONES:
+        raise ValueError("unknown timezone")
+    return value
+
+
+class EventCreate(RequestModel):
+    id: UUID
+    organization_id: UUID
+    name: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=1, max_length=63, pattern=SLUG)
+    starts_at: datetime | None = None
+    timezone_name: str = "Asia/Karachi"
+    location_label: str | None = Field(default=None, max_length=200)
+    gallery_mode: Literal["paid", "free"] = "paid"
+
+    _tz = field_validator("timezone_name")(_check_timezone)
+
+
+class EventUpdate(RequestModel):
+    """Only fields present in the request change; nullable fields accept null."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    slug: str | None = Field(default=None, min_length=1, max_length=63, pattern=SLUG)
+    starts_at: datetime | None = None
+    timezone_name: str | None = None
+    location_label: str | None = Field(default=None, max_length=200)
+    gallery_mode: Literal["paid", "free"] | None = None
+    brand_primary_color: str | None = Field(default=None, pattern=COLOR)
+
+    _tz = field_validator("timezone_name")(_check_timezone)
+
+
+class EventStatusChange(RequestModel):
+    status: Literal["draft", "published", "archived"]
+
+
+class CheckpointCreate(RequestModel):
+    name: str = Field(min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, ge=0, le=1_000_000)
+    sort_order: int = Field(default=0, ge=-10_000, le=10_000)
+
+
+class CheckpointUpdate(RequestModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, ge=0, le=1_000_000)
+    sort_order: int | None = Field(default=None, ge=-10_000, le=10_000)
+    status: Literal["active", "archived"] | None = None
+
+
+class CheckpointView(ResponseModel):
+    id: UUID
+    race_id: UUID
+    name: str
+    distance_m: int | None
+    sort_order: int
+    status: str
+
+
+class RaceCreate(RequestModel):
+    code: str = Field(min_length=1, max_length=40, pattern=SLUG)
+    name: str = Field(min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, gt=0, le=1_000_000)
+    sort_order: int = Field(default=0, ge=-10_000, le=10_000)
+
+
+class RaceUpdate(RequestModel):
+    """The race code is immutable: rosters reference it."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    distance_m: int | None = Field(default=None, gt=0, le=1_000_000)
+    sort_order: int | None = Field(default=None, ge=-10_000, le=10_000)
+    status: Literal["active", "archived"] | None = None
+
+
+class RaceView(ResponseModel):
+    id: UUID
+    code: str
+    name: str
+    distance_m: int | None
+    sort_order: int
+    status: str
+    checkpoints: list[CheckpointView] = []
+
+
+class RaceList(ResponseModel):
+    items: list[RaceView]
+
+
+# Roster import (P2-010).
+class ImportRowError(ResponseModel):
+    row_number: int
+    codes: list[str]
+
+
+class ImportPreviewRow(ResponseModel):
+    row_number: int
+    bib_number: str | None
+    email: str | None
+    display_name: str | None
+    race_category: str | None
+    status: str | None
+
+
+class ImportView(ResponseModel):
+    id: UUID
+    event_id: UUID
+    status: str
+    accepted_count: int
+    rejected_count: int
+    errors: list[ImportRowError]
+    preview: list[ImportPreviewRow]
+
+
+class RegistrationView(ResponseModel):
+    id: UUID
+    bib_number: str
+    email: str
+    display_name: str | None
+    race_category: str | None
+    status: str
+
+
+class RegistrationList(ResponseModel):
+    items: list[RegistrationView]
+    next_cursor: str | None = None
+
+
+# Pricing and usage (P2-011). Rates are configured by people, never defaulted by code.
+class PriceView(ResponseModel):
+    id: UUID
+    product_kind: str
+    currency: str
+    price_minor: int
+    created_at: datetime
+
+
+class PriceList(ResponseModel):
+    items: list[PriceView]
+
+
+class PriceInput(RequestModel):
+    price_minor: int = Field(ge=0, le=9_223_372_036_854_775_807)
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class PricingUpdate(RequestModel):
+    """Only kinds present change; null deactivates that kind's price."""
+
+    single_photo: PriceInput | None = None
+    all_event_photos: PriceInput | None = None
+
+
+class FeeContractSummary(ResponseModel):
+    status: str
+    participant_tier_limit: int
+    registered_participant_count: int
+    fixed_fee_minor: int
+    included_unique_photo_count: int
+    per_extra_photo_minor: int
+    currency: str
+
+
+class UsageView(ResponseModel):
+    event_id: UUID
+    accepted_photo_count: int
+    registered_participant_count: int
+    fee_contract: FeeContractSummary | None
+    included_photos_remaining: int | None
+    overage_photo_count: int | None
+    estimated_overage_minor: int | None
+
+
+# Public directory (P2-012). Published events of active organizations only (S4/S5).
+class PublicEventView(ResponseModel):
+    id: UUID
+    slug: str
+    name: str
+    starts_at: datetime | None
+    timezone_name: str
+    location_label: str | None
+    gallery_mode: str
+    status: Literal["published"] = "published"
+    published_at: datetime | None
+    brand_primary_color: str | None
+    organizer_name: str
+    organizer_slug: str
+
+
+class PublicEventPage(ResponseModel):
+    items: list[PublicEventView]
+    next_cursor: str | None = None

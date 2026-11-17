@@ -1,0 +1,17 @@
+id: P2-018
+phase: P2
+title: Phase 2 acceptance evidence and API contract v0.4
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P2-007, P2-008, P2-009, P2-010, P2-011, P2-012, P2-014, P2-015, P2-016, P2-017]
+approvals_required: []
+allowed_paths: [docs/, apps/api/tests/, tasks/]
+acceptance:
+  - Two-tenant negative tests across all new routes
+  - Demo script per phase acceptance item
+  - OpenAPI v0.4 and runtime contract updated
+verification:
+  - python3 scripts/check_repo.py
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_review, hosted_ci, human_merge_approval]

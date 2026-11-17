@@ -1,0 +1,15 @@
+id: P2-001
+phase: P2
+title: Record Phase 2 schema and product decisions
+status: implemented
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P2-000]
+approvals_required: [product_scope]
+allowed_paths: [docs/database/schema-decisions.md, docs/exec-plans/, tasks/]
+acceptance:
+  - S4, S5, S7, S8, S9, S12 and S13 decisions recorded with owner and date
+  - Open dashboard-login decision recorded as open
+verification:
+  - python3 scripts/check_repo.py
+release_gates: [independent_review, hosted_ci, human_merge_approval]

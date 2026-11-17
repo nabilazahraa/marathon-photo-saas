@@ -1,9 +1,19 @@
-"""Explicit mappings to existing v0.2 core tables. This module never creates DDL."""
+"""Explicit mappings to existing v0.2 tables and reviewed migrations. Never creates DDL."""
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKeyConstraint, LargeBinary, MetaData, Text
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKeyConstraint,
+    LargeBinary,
+    MetaData,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -58,6 +68,18 @@ class Event(Base):
     status: Mapped[str] = mapped_column(Text)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Migration 0003 (S9). Object keys are private; the public role cannot read them.
+    brand_primary_color: Mapped[str | None] = mapped_column(Text)
+    logo_object_key: Mapped[str | None] = mapped_column(Text)
+    cover_object_key: Mapped[str | None] = mapped_column(Text)
+
+    @property
+    def has_logo(self) -> bool:
+        return self.logo_object_key is not None
+
+    @property
+    def has_cover(self) -> bool:
+        return self.cover_object_key is not None
 
 
 class Assignment(Base):
@@ -162,3 +184,142 @@ class ParticipantSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AuditEvent(Base):
+    """Insert-only for the app role; written through marathon_api.audit.record_audit."""
+
+    __tablename__ = "audit_events"
+    __table_args__ = (
+        ForeignKeyConstraint(["organization_id"], ["organizations.id"]),
+        ForeignKeyConstraint(["actor_user_id"], ["app_users.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    actor_user_id: Mapped[UUID | None]
+    event_id: Mapped[UUID | None]
+    action: Mapped[str] = mapped_column(Text)
+    resource_type: Mapped[str] = mapped_column(Text)
+    resource_id: Mapped[UUID | None]
+    safe_metadata: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class EventRace(Base):
+    """Migration 0003 (S9)."""
+
+    __tablename__ = "event_races"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    code: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    distance_m: Mapped[int | None]
+    sort_order: Mapped[int]
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class EventCheckpoint(Base):
+    """Migration 0003 (S9)."""
+
+    __tablename__ = "event_checkpoints"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id", "race_id"],
+            ["event_races.organization_id", "event_races.event_id", "event_races.id"],
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    race_id: Mapped[UUID]
+    name: Mapped[str] = mapped_column(Text)
+    distance_m: Mapped[int | None]
+    sort_order: Mapped[int]
+    status: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class RegistrationImportRow(Base):
+    """Migrations 0004 and 0006 (S7). Personal fields are purged after commit/failure."""
+
+    __tablename__ = "registration_import_rows"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id", "import_batch_id"],
+            [
+                "registration_import_batches.organization_id",
+                "registration_import_batches.event_id",
+                "registration_import_batches.id",
+            ],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    import_batch_id: Mapped[UUID] = mapped_column(primary_key=True)
+    row_number: Mapped[int] = mapped_column(primary_key=True)
+    bib_number: Mapped[str | None] = mapped_column(Text)
+    email_normalized: Mapped[str | None] = mapped_column(Text)
+    display_name: Mapped[str | None] = mapped_column(Text)
+    race_category: Mapped[str | None] = mapped_column(Text)
+    error_codes: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    registration_status: Mapped[str | None] = mapped_column(Text)
+
+
+class PhotoProduct(Base):
+    """One active price per product kind per event (partial unique index in v0.2)."""
+
+    __tablename__ = "photo_products"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    product_kind: Mapped[str] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(Text)
+    price_minor: Mapped[int] = mapped_column(BigInteger)
+    active: Mapped[bool]
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class EventFeeContract(Base):
+    """Read-only for organizers; written by platform admins through migration 0002."""
+
+    __tablename__ = "event_fee_contracts"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    participant_tier_limit: Mapped[int]
+    registered_participant_count: Mapped[int]
+    fixed_fee_minor: Mapped[int] = mapped_column(BigInteger)
+    included_unique_photo_count: Mapped[int]
+    per_extra_photo_minor: Mapped[int] = mapped_column(BigInteger)
+    currency: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

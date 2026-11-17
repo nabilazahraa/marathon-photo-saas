@@ -1,7 +1,7 @@
 from typing import Literal
 from urllib.parse import urlparse
 
-from pydantic import SecretStr, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,15 +13,27 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     app_dsn: SecretStr
     identity_dsn: SecretStr
+    # Public discovery principal (P2-012). Optional: public routes return 503 without it.
+    public_dsn: SecretStr | None = None
     cognito_issuer: str = ""
     cognito_client_id: str = ""
     locator_keys: dict[str, SecretStr]
     locator_active_kid: str = "local"
     allowed_origin: str = "http://localhost:3000"
+    # Local-disk branding storage for development and tests only (S9). Empty disables
+    # branding uploads (503). Production object storage arrives with Phase 3.
+    branding_storage_dir: str = ""
+
+    @field_validator("public_dsn", mode="before")
+    @classmethod
+    def empty_public_dsn_is_unset(cls, value: object) -> object:
+        # Compose passes an empty string when the optional variable is unset.
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def validate_security(self) -> "Settings":
-        for dsn in (self.app_dsn, self.identity_dsn):
+        dsns = [self.app_dsn, self.identity_dsn] + ([self.public_dsn] if self.public_dsn else [])
+        for dsn in dsns:
             parsed = urlparse(
                 dsn.get_secret_value().replace("postgresql+psycopg://", "postgresql://")
             )
@@ -29,8 +41,8 @@ class Settings(BaseSettings):
                 raise ValueError("PostgreSQL LOGIN credentials are required")
             if parsed.username in {"postgres", "marathon_bootstrap", "marathon_owner"}:
                 raise ValueError("Privileged database users are forbidden")
-        if self.app_dsn == self.identity_dsn:
-            raise ValueError("Identity and tenant credentials must be separate")
+        if len({dsn.get_secret_value() for dsn in dsns}) != len(dsns):
+            raise ValueError("Identity, tenant and public credentials must be separate")
         if self.locator_active_kid not in self.locator_keys:
             raise ValueError("Active locator key is missing")
         if any(len(key.get_secret_value().encode()) < 32 for key in self.locator_keys.values()):
@@ -41,4 +53,6 @@ class Settings(BaseSettings):
             self.cognito_issuer and self.cognito_client_id
         ):
             raise ValueError("Production requires Cognito configuration")
+        if self.environment == "production" and self.branding_storage_dir:
+            raise ValueError("Local branding storage is not allowed in production")
         return self

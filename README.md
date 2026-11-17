@@ -4,8 +4,9 @@ A multi-organizer sports photography platform. Organizers manage events and phot
 verified participants will discover watermarked photos and buy originals. The backend uses
 FastAPI, PostgreSQL tenant isolation and Cognito staff identity. Next.js begins in Phase 2.
 
-**Phase 0 is complete**, as confirmed by the project owner on 17 November 2026.
-Phase 1 foundation is implemented locally; see [verification and remaining release gates](docs/exec-plans/phase-1-progress.md).
+**Phases 0 and 1 are complete**, as confirmed by the project owner on 17 November 2026
+([Phase 1 evidence](docs/exec-plans/phase-1-progress.md)). Current work is
+[Phase 2: organizer and event workspace](docs/exec-plans/phase-2-progress.md).
 Production infrastructure, participant email login, media processing, biometrics and payments
 are later phases.
 
@@ -87,13 +88,14 @@ required status is `checks`. Independent review and a green hosted CI run are st
 ## Migrations and project layout
 
 ```text
-apps/api/src/marathon_api/  settings, explicit ORM mappings, auth and HTTP API
+apps/api/src/marathon_api/  app factory (main), settings, ORM mappings, auth, scoping (deps),
+                           problem/log handling (http), audit writer, routers/ by route group
 apps/api/tests/            unit and real-PostgreSQL behavior/security tests
 db/migrations/            reviewed SQL + forward-only Alembic revisions
 db/tests/                 migration-specific database tests
 docs/                     requirements, contracts, frozen baseline and delivery plans
 scripts/                  bootstrap/test harness and repository checks
-tasks/                    Phase 1 implementation and verification records
+tasks/                    Per-task implementation and verification records
 ```
 
 Schema v0.2 and its baseline SQL suites are frozen and hash-checked. Do not edit them.

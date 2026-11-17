@@ -1,6 +1,6 @@
 # Marathon Photo SaaS: current architecture decision
 
-**Status:** selected direction; Phase 1 backend foundation implemented locally. See `docs/exec-plans/phase-1-progress.md` for verification and release gates.
+**Status:** selected direction; Phase 1 backend foundation complete (owner-confirmed 17 November 2026). Phase 2 is in progress; see `docs/exec-plans/phase-2-progress.md`.
 **Source:** the handover decision of 16 November 2026 (original: [`docs/handover/ARCHITECTURE_CURRENT_FASTAPI.md`](../handover/ARCHITECTURE_CURRENT_FASTAPI.md)), plus later project-lead decisions recorded in AGENTS.md.
 
 This document supersedes the Django/DRF and Django ORM passages in `docs/historical/marathon_photo_aws_architecture_v0_1.md`. It does not claim that any infrastructure has been deployed. The historical v0.1 schema and API are not authoritative over v0.2.
