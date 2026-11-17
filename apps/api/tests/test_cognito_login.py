@@ -111,6 +111,71 @@ def test_signed_login_requires_exact_active_database_identity(settings, seeded, 
                 conn.execute("DELETE FROM marathon.app_users WHERE id=%s", (user,))
 
 
+def test_access_token_expiry_rechecked_on_staff_and_admin_requests(settings, seeded, monkeypatch):
+    """Freeze PyJWT's clock only; use real signatures, resolver and admin DB functions."""
+    import os
+
+    start = datetime(2030, 1, 1, tzinfo=UTC)
+
+    class Clock(datetime):
+        instant = start
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.instant.astimezone(tz) if tz else cls.instant.replace(tzinfo=None)
+
+    monkeypatch.setattr(jwt.api_jwt, "datetime", Clock)
+    issuer = "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Synthetic"
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    verifier = CognitoVerifier(issuer, "syntheticclient")
+    jwk = jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key(), as_dict=True)
+    jwk.update(kid="synthetic", use="sig", alg="RS256")
+    monkeypatch.setattr(verifier.jwks, "fetch_data", lambda: {"keys": [jwk]})
+    subject = str(uuid4())
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        user = conn.execute(
+            "INSERT INTO marathon.app_users(auth_subject,email_normalized) "
+            "VALUES (%s, 'expiry-admin@example.invalid') RETURNING id",
+            (subject,),
+        ).fetchone()[0]
+        conn.execute("INSERT INTO marathon.platform_admins(user_id) VALUES (%s)", (user,))
+    try:
+        token = jwt.encode(
+            {
+                "iss": issuer,
+                "client_id": "syntheticclient",
+                "token_use": "access",
+                "sub": subject,
+                "iat": int(start.timestamp()),
+                "exp": int(start.timestamp()) + 60,
+            },
+            key,
+            algorithm="RS256",
+            headers={"kid": "synthetic"},
+        )
+        headers = {"Authorization": f"Bearer {token}"}
+        with TestClient(
+            create_app(settings, verifier=verifier), base_url="https://testserver"
+        ) as c:
+            for delta, status in [(0, 200), (59_999, 200), (60_000, 401), (60_001, 401)]:
+                Clock.instant = start + timedelta(milliseconds=delta)
+                for path in ["/v1/organizer/organizations", "/v1/admin/organizations"]:
+                    assert c.get(path, headers=headers).status_code == status
+            # A still-valid token cannot revive a revoked database admin grant.
+            Clock.instant = start
+            with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+                conn.execute(
+                    "UPDATE marathon.platform_admins SET status='revoked', revoked_at=now() "
+                    "WHERE user_id=%s",
+                    (user,),
+                )
+            assert c.get("/v1/admin/organizations", headers=headers).status_code == 403
+    finally:
+        with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+            conn.execute("DELETE FROM marathon.platform_admins WHERE user_id=%s", (user,))
+            conn.execute("DELETE FROM marathon.app_users WHERE id=%s", (user,))
+
+
 def test_initial_admin_grant_is_exact_local_atomic_and_one_time(
     seeded, monkeypatch, bootstrap_module
 ):

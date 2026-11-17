@@ -21,7 +21,7 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-010 | Roster CSV import (preview, errors, commit) and roster list; migration 0006 | Implemented; independent security/schema review and full QA pending |
 | P2-011 | Pricing and usage/allowance API | Implemented; independent review and focused QA pending |
 | P2-012 | Public event directory API over the public LOGIN principal | Implemented; independent review and focused QA pending |
-| P2-013 | Web shell and login | Cognito adapter implemented for local sessions; live AWS/browser acceptance, shared deployment sessions and independent review pending |
+| P2-013 | Web shell and login | Implemented; owner-reported live local login/authorization/logout passed; replay/expiry automation passed; independent review and production session requirements remain |
 | P2-014 | Platform-admin web views | Organization lifecycle and draft contract save implemented; contract viewing missing |
 | P2-015 | Organizer web workspace | Implemented; authenticated browser demo and independent review pending |
 | P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
@@ -31,8 +31,10 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 ## Open decisions
 - **Dashboard acceptance and deployment.** The owner selected the existing Cognito
   configuration on 17 November 2026. The real adapter now supports local single-process
-  development. Live browser acceptance and reviewed shared sessions before deployment
-  remain outstanding. Invited-to-active membership acceptance/provisioning remains
+  development. The owner reported live local login/admin/denial/logout/restart results
+  on 17 November 2026. Live successful-callback replay, timed expiry, broader role
+  browser acceptance and reviewed shared sessions before deployment remain outstanding.
+  Invited-to-active membership acceptance/provisioning remains
   separate P2-008 work; login grants no rights to an invited membership.
 - **Admin fee-contract viewing.** P2-014 requires viewing contracts, but the API only
   exposes draft upsert for platform admins. An admin read route and matching UI still
@@ -516,6 +518,9 @@ published or merged by this continuation.
 
 ### P2-013 Cognito integration (17 November 2026)
 
+This section preserves the original implementation run. The verification follow-up
+below supersedes its pending live-test statement and records updated test counts.
+
 The owner selected the existing manually configured Cognito pool/client in us-east-1,
 with localhost callback/sign-out URLs, code grant and OpenID/email scopes. The
 implementation preserves the existing dashboard/auth interfaces and FastAPI
@@ -573,3 +578,72 @@ Marathon environments. Refresh and global JWT revocation are not implemented.
 See [the setup/runbook](../implementation/cognito-staff-login.md) for exact PowerShell
 commands and acceptance steps. Phase 2 is not complete. No approval, commit, push, PR
 or merge was made by this session.
+
+### P2-013 verification and PR #4 review preparation
+
+This follow-up starts from PR #4/local head
+`b7577523f0dec3c050aa67a420504fde56d86828`. The PR is open and Draft; its
+published `checks` workflow run 7 succeeded and no independent review is recorded.
+The additions below remain uncommitted/unpushed and are not covered by that CI run.
+No PR state, branch ref or remote description was changed.
+
+**Live evidence (owner report, 17 November 2026).** The owner reported successful
+Cognito administrator login and first-time password change, OAuth code exchange
+(200), JWKS retrieval, FastAPI JWT/database authorization, Platform Admin dashboard,
+organizer/admin authorization endpoints (200), a second user without database rights
+receiving 401, logout blocking continued dashboard access, rejection of a callback
+without auth parameters, session loss after restarting Next, fresh-terminal API/web
+startup, working root/web private env files, Git ignore rules and local PostgreSQL 17
+without Docker. These were not independently rerun or observed by this agent. No
+sensitive live values/logs are retained in the evidence. Git ignore status was also
+checked directly without reading/changing either env file.
+
+**Security investigation.** `finishSignIn` takes the pending attempt synchronously
+before token exchange or API authorization can await. The callback route removes the
+pending cookie and replaces the old session only on success. Controlled signed-token
+regressions now prove successful and concurrent replays cannot add a second session
+or exchange; invalid/missing/duplicate/expired attempts create none. The ten-minute
+pending limit and eight-hour cap are unchanged and asserted explicitly. A token
+expiring during API authorization cannot become a session. Real Next cookie
+serialization and store checks cover conservative Max-Age/Expires, token/eight-hour
+deadlines and rejection of captured IDs at/after expiry. Store destruction and
+Max-Age=0 cover the local logout operations; the owner separately reported live logout.
+No runtime defect was found in these reviewed paths, so only tests/docs changed.
+The synthetic provider fixture now tracks each real start's nonce without manually
+replacing its pending attempt.
+
+A controlled PyJWT clock plus real signatures/PostgreSQL verifies organizer and admin
+requests succeed before JWT expiry, return 401 exactly at/after expiry, and return
+403 after admin revocation with an otherwise valid token. Existing subject/email
+and least-privilege/tenant/event tests also passed. Web API-response simulations are
+still distinguished from database-backed API tests.
+
+| Follow-up check | Result |
+|---|---|
+| Web `npm test` | **101 passed**, no skips (21 additional replay/expiry/cookie cases) |
+| Web `npm run typecheck` / `npm run build` | Passed; Next 16.4.5, Node 24.14.1; no dedicated web lint script exists |
+| API Ruff format / lint | Passed; 54 Python files checked |
+| API `mypy --strict` | Passed; 28 source files |
+| Existing full disposable database harness | **140 Python tests + 72 contract subtests passed**, no skips; all six frozen SQL suites and migrations 0001-0006/checks passed |
+| Private env ignore status | Both `.env` and `apps/web/.env.local` ignored |
+| Frozen baseline / root repo checker | All ten committed hashes match, no frozen diff; checker still fails on pre-existing CRLF checkout bytes |
+| `git diff --check` | Passed |
+| Live successful-callback replay / timed browser/session expiry | **Not independently verified live**; do not infer from automation or blank-callback/restart tests |
+
+The full harness used the installed PostgreSQL 17.12 binaries, a new temporary
+loopback cluster and generated credentials, then removed its disposable database and
+LOGIN roles; the cluster was stopped and removed. Existing development/legacy
+PostgreSQL data, the running service and AWS resources were untouched. The existing
+Starlette test-client deprecation warning remains. Sandbox process restrictions
+required running Node workers and the isolated cluster outside the sandbox.
+
+**Recommendation:** suitable to submit for independent review once an authorized
+commit/push makes this verification patch available on PR #4. Keep the PR Draft.
+The [prepared local review summary](../implementation/P2-013-pr-4-review-summary.md)
+covers implementation, tests, attributed live results, guarantees and limitations.
+Independent security/product review and independent QA, eventual-head CI and exact-head
+human approval remain outstanding. Live successful-callback replay, timed expiry and
+broader role browser acceptance remain explicitly pending. Shared session storage
+must be implemented/reviewed before production authentication is enabled; no refresh,
+global JWT revocation or invitation activation is added. No commit, push, remote PR
+update, ready-state change or merge was performed, and no approval is recorded here.

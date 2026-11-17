@@ -2,8 +2,10 @@
 
 Implemented on `task/cognito-integration`, 17 November 2026. This connects the existing
 dashboard to the manually configured us-east-1 user pool. No AWS resources are created
-or changed. Authentication is implemented; live AWS/browser acceptance and independent
-security review remain outstanding. Phase 2 is not complete.
+or changed. The owner reported successful local Cognito sign-in, authorization and
+logout on 17 November 2026; see the evidence below. Successful-callback replay and
+timed browser expiry have deterministic automated coverage, but no verified live pass.
+Independent security review remains outstanding. Phase 2 is not complete.
 
 ## Existing implementation and changes
 
@@ -210,6 +212,63 @@ Record browser/DB evidence privately using result codes and synthetic labels onl
 Automated tests do not prove Cognito domain/client configuration, first-password
 behavior, browser cookie handling, outbound connectivity, CSP redirects or live JWKS.
 
+## Live evidence supplied by the owner
+
+The following local results were reported by the project owner for **17 November
+2026** and recorded during the verification follow-up. They are live-test evidence
+from the owner, not tests independently observed or repeated by this agent. No
+credentials, authorization codes, token bodies, subject identifiers or private logs
+are reproduced here.
+
+| Live behavior | Owner-reported result |
+|---|---|
+| Cognito administrator login and first-time password change | Passed |
+| OAuth authorization-code exchange | HTTP 200 |
+| Cognito JWKS retrieval | Succeeded |
+| FastAPI JWT validation and database-backed authorization | Succeeded |
+| Platform Admin dashboard | Loaded |
+| Organizer and administrator authorization endpoints | HTTP 200 |
+| Second Cognito user without database permissions | Denied with HTTP 401 |
+| Logout followed by continued dashboard access | Access prevented |
+| Callback without authentication parameters | Rejected |
+| Restarting Next.js with an existing local session | Session invalidated |
+| FastAPI and Next.js startup from fresh PowerShell terminals | Succeeded |
+| Root `.env` and `apps/web/.env.local` | Configuration worked; Git ignored both |
+| Local PostgreSQL 17 without Docker | Worked |
+
+Git ignore rules were also checked directly during the follow-up without reading or
+changing either private file. The owner report does not establish a live pass for
+successful-callback replay, timed pending-state/session expiry, every tenant/event
+role, cross-browser cookie behavior or global token revocation. Do not mark those
+items as live-tested based on an automated result or on rejecting a blank callback.
+
+## Authentication acceptance checklist
+
+| Requirement | Evidence and current status |
+|---|---|
+| Live Cognito sign-in, exchange, JWKS, API authorization, admin dashboard | Passed locally, owner report dated 17 November 2026 |
+| Unauthorized second Cognito user | Live HTTP 401 per owner; automated API and web refusal coverage |
+| Successful callback consumes its state | Automated signed-adapter flow: exactly one session/exchange/authorization; no live replay pass claimed |
+| Replay, including a concurrent replay | Automated: captured pending ID cannot create a second session, even while the first callback awaits authorization |
+| Missing, empty, mismatched, duplicate or expired state | Automated: fail closed, consume the attempt, never create a session; expiry tested at 599999/600000/600001 ms |
+| Cookie and server session expiry | Automated controlled clock: actual Next cookie serialization, conservative whole-second Max-Age, token deadline and eight-hour cap; replayed expired cookie ID rejected |
+| Access/ID token and token-response lifetime | Automated signed-token flow: earliest deadline wins; expiry during API authorization creates no session |
+| Expired access token at FastAPI | Real PostgreSQL + signed JWT, controlled PyJWT clock: organizer/admin routes return 200 before expiry, 401 at/after expiry |
+| Admin authorization and revocation | Real PostgreSQL admin functions grant only an active database admin; revoked grant returns 403 with a valid token |
+| Email matching alone | Real PostgreSQL same-email identity has no tenant/platform rights; web refuses identities without API permissions |
+| Logout | Live continued dashboard access prevented per owner; automated store revocation and Max-Age=0 serialization; global JWT revocation not claimed |
+| Restart and fresh-terminal configuration | Passed live per owner; both env files directly confirmed ignored |
+| Production remains disabled | Automated configuration refusal for production/deployed origins; shared sessions still required |
+| Independent review, eventual-head CI and human approval | Pending for this uncommitted follow-up; PR #4 remains Draft |
+
+The existing ten-minute sign-in-attempt limit and eight-hour session cap are unchanged
+and asserted explicitly in tests. Test-only clocks advance immediately; no security
+timeout or production clock is adjusted. Cookie tests exercise the existing server
+options with Next's serializer; they do not establish a real browser's timed behavior.
+The native Node test runner resolves `next/headers` to its real `.js` entry point in
+one isolated test file; no Next implementation, authentication adapter or SQL query
+result is replaced in that cookie test.
+
 ## Automated verification and remaining evidence
 
 See the current run results in [Phase 2 progress](../exec-plans/phase-2-progress.md)
@@ -225,7 +284,25 @@ Independent security/product review, focused/full QA as applicable, hosted CI an
 human review of the exact committed head remain required. This session approves none
 of those gates and does not commit, push or merge.
 
+The verification follow-up passed **101 web tests**, TypeScript, the production build,
+API Ruff formatting/lint, strict mypy, and the disposable PostgreSQL harness (**140
+Python tests, 72 contract subtests, all six frozen SQL suites and migration checks**).
+No runtime defect was found in the reviewed replay/expiry/authorization paths, so the
+follow-up changes only tests and documentation. The synthetic provider fixture now
+tracks each authorization nonce through the real `beginSignIn` flow instead of
+replacing an attempt manually.
+
+Root `scripts/check_repo.py` still fails on this checkout's pre-existing CRLF copies
+of the frozen baseline. All ten committed baseline hashes match, worktree differences
+are LF-to-CRLF only, and no frozen file was modified. The existing PR head
+`b7577523f0dec3c050aa67a420504fde56d86828` has a successful hosted `checks` workflow
+([run 7](https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/44124852408));
+that result does not cover these uncommitted follow-up changes. No independent PR
+review is recorded. See the [prepared review summary](P2-013-pr-4-review-summary.md).
+
 ## Changed files
+
+Original integration manifest at PR #4 head `b757752`:
 
 - `.env.example`
 - `README.md`
@@ -256,4 +333,15 @@ of those gates and does not commit, push or merge.
 - `docs/exec-plans/phase-2-progress.md`
 - `docs/implementation/cognito-staff-login.md`
 - `scripts/bootstrap_platform_admin.py`
+- `tasks/P2-013.yaml`
+
+Follow-up verification changes (not yet committed/pushed):
+
+- `apps/api/tests/test_cognito_login.py`
+- `apps/web/tests/cognito.test.ts`
+- `apps/web/tests/session-cookies.test.ts`
+- `docs/implementation/cognito-staff-login.md`
+- `docs/implementation/P2-013-pr-4-review-summary.md`
+- `docs/exec-plans/phase-2-demo.md`
+- `docs/exec-plans/phase-2-progress.md`
 - `tasks/P2-013.yaml`

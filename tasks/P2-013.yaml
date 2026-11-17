@@ -28,14 +28,27 @@ implementation_paths:
   - apps/web/src/app/dashboard/layout.tsx
   - apps/web/tests/auth.test.ts
   - apps/web/tests/cognito.test.ts
+  - apps/web/tests/session-cookies.test.ts
   - apps/web/.env.example
   - apps/api/tests/test_cognito_login.py
   - scripts/bootstrap_platform_admin.py
   - docs/implementation/cognito-staff-login.md
+  - docs/implementation/P2-013-pr-4-review-summary.md
+verification_evidence:
+  - "Follow-up: 101 web tests; TypeScript and production build passed; API Ruff and strict mypy passed"
+  - "Disposable PostgreSQL 17.12: 140 Python tests, 72 contract subtests, six frozen SQL suites and migration checks passed"
+  - "Successful/concurrent callback replay: controlled signed-token tests prove exactly one session; invalid/expired attempts create none"
+  - "Expiry: controlled clocks exercise cookie serialization, server deadlines, token expiry during authorization and API 401 at/after JWT expiry"
+  - "Owner-reported live testing on 17 Nov 2026: Cognito login/password change, exchange/JWKS, API permissions, admin dashboard, unauthorized user 401, logout, blank callback rejection, restart and env setup passed"
+  - "No independently verified live successful-callback replay or timed expiry; no claim that automated tests establish those live results"
+  - "Root repository check still fails on pre-existing CRLF frozen copies; all ten committed hashes match and frozen files untouched"
+  - "PR #4 remains Draft at b7577523f0dec3c050aa67a420504fde56d86828; published-head workflow checks run 7 succeeded; no independent review recorded"
+  - "Follow-up tests/docs remain uncommitted and unpushed; review summary prepared locally; no runtime changes or timeout changes"
 remaining_evidence:
-  - "Live Cognito browser login/logout, first-password challenge, state failure, expiry and role navigation"
+  - "Live successful-callback replay and timed pending/session expiry remain unverified; requested deterministic replay/expiry cases are covered"
+  - "Additional tenant/event role browser acceptance beyond the owner-reported admin dashboard remains pending"
   - "Shared session storage before any deployed authentication; refresh and global JWT revocation not implemented"
   - "Invitation provisioning/activation stays separate P2-008 work; login never activates invited memberships"
-  - "Independent security/product review, applicable full QA, hosted CI and exact-head human approval pending"
+  - "Independent security/product review, applicable independent QA, eventual-head hosted CI and exact-head human approval pending"
   - "No approval recorded by this implementing session; current automated results in Phase 2 progress"
 release_gates: [independent_review, hosted_ci, human_merge_approval]

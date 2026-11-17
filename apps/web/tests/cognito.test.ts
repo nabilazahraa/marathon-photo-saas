@@ -7,7 +7,7 @@ import { readCognitoConfig, type CognitoConfig } from "../src/lib/auth/cognito-c
 import { authCookiePolicy } from "../src/lib/auth/cookies.ts";
 import { authorizeStaff } from "../src/lib/auth/authorize.ts";
 import { beginSignIn, finishSignIn, type PendingSignIn } from "../src/lib/auth/flow.ts";
-import { ExpiringStore, SessionStore } from "../src/lib/auth/session-store.ts";
+import { ExpiringStore, PENDING_MAX_AGE_MS, SessionStore, type StaffTokens } from "../src/lib/auth/session-store.ts";
 
 const config: CognitoConfig = {
   issuer: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Synthetic",
@@ -64,7 +64,16 @@ async function fixture(options: Options = {}) {
       { ...idKey.publicKey.export({ format: "jwk" }), kid: "identity", alg: "RS256", use: "sig" },
     ] });
   };
-  const adapter = new CognitoAuthAdapter({ ...config, clientSecret: options.publicClient ? undefined : config.clientSecret }, fetchImpl, () => time);
+  class ProviderAdapter extends CognitoAuthAdapter {
+    override async startSignIn(url: string) {
+      const start = await super.startSignIn(url);
+      // Simulate what the provider sees in the authorization redirect, including
+      // starts initiated through beginSignIn rather than this fixture's helper.
+      nonce = new URL(start.redirectUrl).searchParams.get("nonce")!;
+      return start;
+    }
+  }
+  const adapter = new ProviderAdapter({ ...config, clientSecret: options.publicClient ? undefined : config.clientSecret }, fetchImpl, () => time);
   async function next() {
     const start = await adapter.startSignIn(callbackUrl);
     const params = new URL(start.redirectUrl).searchParams;
@@ -72,8 +81,133 @@ async function fixture(options: Options = {}) {
     const query = new URLSearchParams({ state: params.get("state")!, code: "synthetic-code" });
     return { start, params, query };
   }
-  return { adapter, ...await next(), next, advance: (ms: number) => { time += ms; }, calls, issued: () => issued };
+  return { adapter, ...await next(), next, now: () => time, advance: (ms: number) => { time += ms; }, calls, issued: () => issued };
 }
+
+class CountingSessions extends SessionStore {
+  creations = 0;
+  override create(tokens: StaffTokens) {
+    const session = super.create(tokens);
+    if (session) this.creations++;
+    return session;
+  }
+}
+
+describe("signed Cognito callbacks through the single-use flow", () => {
+  async function flow(options: Options = {}) {
+    const f = await fixture(options);
+    const pending = new ExpiringStore<PendingSignIn>(f.now);
+    const sessions = new CountingSessions(f.now);
+    const begun = await beginSignIn(f.adapter, pending, callbackUrl, f.now());
+    assert.ok(begun.ok);
+    const query = new URLSearchParams({ state: new URL(begun.redirectUrl).searchParams.get("state")!, code: "synthetic" });
+    let authorizations = 0;
+    const authorize = async () => { authorizations++; return true; };
+    const finish = (params = query, check = authorize) => finishSignIn(
+      f.adapter, pending, sessions, begun.pendingId, params, callbackUrl, check,
+    );
+    const exchanges = () => f.calls.filter((call) => call.url.endsWith("/oauth2/token")).length;
+    return { ...f, pending, sessions, begun, query, finish, exchanges, authorizations: () => authorizations };
+  }
+
+  it("consumes success and refuses replay with the original pending cookie without a second session", async () => {
+    const f = await flow();
+    const success = await f.finish();
+    assert.ok(success.ok);
+    assert.equal(f.pending.size, 0);
+    assert.equal(f.sessions.creations, 1);
+    for (let i = 0; i < 3; i++) assert.deepEqual(await f.finish(), { ok: false, reason: "signin_failed" });
+    assert.equal(f.exchanges(), 1);
+    assert.equal(f.authorizations(), 1);
+    assert.equal(f.sessions.creations, 1);
+    assert.ok(f.sessions.get(success.sessionId));
+  });
+
+  it("consumes state before awaiting authorization, so concurrent replay cannot race", async () => {
+    const f = await flow();
+    let release!: (allowed: boolean) => void;
+    let entered!: () => void;
+    const reached = new Promise<void>((resolve) => { entered = resolve; });
+    const gate = new Promise<boolean>((resolve) => { release = resolve; });
+    const first = f.finish(f.query, async () => { entered(); return gate; });
+    await reached;
+    assert.equal(f.pending.size, 0);
+    const replay = await f.finish();
+    assert.equal(replay.ok, false);
+    assert.equal(f.exchanges(), 1);
+    assert.equal(f.sessions.creations, 0);
+    release(true);
+    assert.ok((await first).ok);
+    assert.equal(f.sessions.creations, 1);
+  });
+
+  it("refuses a missing or unrecognized pending cookie without reaching the provider", async () => {
+    const f = await flow();
+    for (const id of [undefined, "invalid", "x".repeat(43)]) {
+      const result = await finishSignIn(f.adapter, f.pending, f.sessions, id, f.query, callbackUrl, async () => true);
+      assert.equal(result.ok, false);
+    }
+    assert.equal(f.sessions.creations, 0);
+    assert.equal(f.exchanges(), 0);
+  });
+
+  for (const [label, change] of [
+    ["missing state", (query: URLSearchParams) => query.delete("state")],
+    ["empty state", (query: URLSearchParams) => query.set("state", "")],
+    ["mismatched state", (query: URLSearchParams) => query.set("state", "forged")],
+    ["duplicate state", (query: URLSearchParams) => query.append("state", query.get("state")!)],
+    ["missing parameters", (query: URLSearchParams) => { query.delete("state"); query.delete("code"); }],
+    ["provider denial", (query: URLSearchParams) => query.set("error", "access_denied")],
+  ] as const) {
+    it(`consumes ${label} and never exchanges or creates a session`, async () => {
+      const f = await flow();
+      const invalid = new URLSearchParams(f.query);
+      change(invalid);
+      assert.equal((await f.finish(invalid)).ok, false);
+      assert.equal((await f.finish()).ok, false);
+      assert.equal(f.pending.size, 0);
+      assert.equal(f.sessions.creations, 0);
+      assert.equal(f.exchanges(), 0);
+      assert.equal(f.authorizations(), 0);
+    });
+  }
+
+  for (const [offset, allowed] of [[PENDING_MAX_AGE_MS - 1, true], [PENDING_MAX_AGE_MS, false], [PENDING_MAX_AGE_MS + 1, false]] as const) {
+    it(`enforces the unmodified pending deadline at offset ${offset}ms`, async () => {
+      const f = await flow();
+      assert.equal(f.begun.maxAgeSeconds, PENDING_MAX_AGE_MS / 1000);
+      f.advance(offset);
+      assert.equal((await f.finish()).ok, allowed);
+      assert.equal(f.sessions.creations, allowed ? 1 : 0);
+      assert.equal(f.exchanges(), allowed ? 1 : 0);
+      assert.equal((await f.finish()).ok, false);
+    });
+  }
+
+  it("refuses a token that expires while the API authorization check is pending", async () => {
+    const f = await flow({ token: { expires_in: 1 } });
+    const result = await f.finish(f.query, async () => { f.advance(1000); return true; });
+    assert.equal(result.ok, false);
+    assert.equal(f.sessions.creations, 0);
+  });
+
+  for (const deadline of ["access", "identity", "response"] as const) {
+    it(`ends the session at the ${deadline} deadline using a controlled clock`, async () => {
+      const short = now / 1000 + 60;
+      const f = await flow(deadline === "access" ? { access: { exp: short } }
+        : deadline === "identity" ? { identity: { exp: short } } : { token: { expires_in: 60 } });
+      const result = await f.finish();
+      assert.ok(result.ok);
+      assert.equal(result.maxAgeSeconds, 60);
+      f.advance(59_999);
+      assert.ok(f.sessions.get(result.sessionId));
+      f.advance(1);
+      assert.equal(f.sessions.get(result.sessionId), null);
+      assert.equal((await f.finish()).ok, false);
+      assert.equal(f.sessions.creations, 1);
+    });
+  }
+});
 
 describe("Cognito authorization code adapter", () => {
   it("uses S256, state and nonce, exchanges server-side, and validates both signing keys", async () => {
@@ -218,14 +352,11 @@ describe("database authorization before session creation", () => {
     it(label, async () => {
       const f = await fixture();
       const pending = new ExpiringStore<PendingSignIn>(() => now);
-      const sessions = new SessionStore(() => now);
+      const sessions = new CountingSessions(() => now);
       const begun = await beginSignIn(f.adapter, pending, callbackUrl, now);
       assert.ok(begun.ok);
       const query = new URLSearchParams({ state: new URL(begun.redirectUrl).searchParams.get("state")!, code: "synthetic" });
-      // fixture nonce belongs to its initial start; use that transaction for this flow test.
-      pending.take(begun.pendingId);
-      const pendingId = pending.put({ transaction: f.start.transaction }, now + 60_000);
-      query.set("state", f.query.get("state")!);
+      const pendingId = begun.pendingId;
       const apiFetch: typeof fetch = async (input, init) => {
         assert.equal(new Headers(init?.headers).get("Authorization"), `Bearer ${f.issued()}`);
         const status = String(input).includes("/admin/") ? adminStatus : orgStatus;
@@ -234,6 +365,7 @@ describe("database authorization before session creation", () => {
       const result = await finishSignIn(f.adapter, pending, sessions, pendingId, query, callbackUrl,
         (tokens) => authorizeStaff(tokens, "http://127.0.0.1:8000", apiFetch));
       assert.equal(result.ok, allowed);
+      assert.equal(sessions.creations, allowed ? 1 : 0);
       if (result.ok) assert.ok(sessions.get(result.sessionId));
       assert.equal((await finishSignIn(f.adapter, pending, sessions, pendingId, query, callbackUrl, async () => true)).ok, false);
     });
