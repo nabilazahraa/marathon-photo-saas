@@ -45,7 +45,7 @@ def _active_prices(session: Session, org: UUID, event_id: UUID) -> PriceList:
 def get_pricing(event_id: UUID, actor: StaffDep, context: ContextDep) -> PriceList:
     org, _ = event_scope(context, actor, event_id, "billing")
     with context.db.tenant(org) as session:
-        membership(session, actor, org)
+        authorize_event(session, membership(session, actor, org), event_id, "billing")
         return _active_prices(session, org, event_id)
 
 
@@ -122,7 +122,7 @@ def set_pricing(
 def get_usage(event_id: UUID, actor: StaffDep, context: ContextDep) -> UsageView:
     org, _ = event_scope(context, actor, event_id, "billing")
     with context.db.tenant(org) as session:
-        membership(session, actor, org)
+        authorize_event(session, membership(session, actor, org), event_id, "billing")
         counts = session.execute(
             text(
                 "SELECT "
