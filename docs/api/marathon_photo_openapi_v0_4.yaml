@@ -2,9 +2,11 @@ openapi: 3.0.3
 info:
   title: Marathon Photo SaaS API
   version: 0.4.0
-  description: Phase 2 revision in progress. Builds on v0.3 (unchanged for Phase 1 routes). Adds the platform-admin
-    routes delivered by P2-007 on migration 0002 (S8/S12/S13). See phase-2-runtime.md for the implemented subset.
-    Other routes describe later product phases. Schema v0.2 is unchanged; reviewed migrations 0001-0005 extend it.
+  description: Phase 2 contract. Builds on v0.3 (unchanged for Phase 1 routes). Adds platform admin (P2-007),
+    organizer staff management (P2-008), the event workspace (P2-009), roster import (P2-010), pricing and
+    usage (P2-011) and the public directory (P2-012). phase-2-runtime.md describes runtime behaviour. Routes
+    marked x-gated describe later product phases. Schema v0.2 is unchanged; reviewed migrations 0001-0006
+    extend it.
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -41,6 +43,13 @@ paths:
           type: string
           format: date-time
         description: Filter published events only; dates form an inclusive lower and exclusive upper bound.
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 50
       responses:
         '200':
           description: Paginated public event cards without personal data.
@@ -48,8 +57,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EventPage'
-      description: Published events only. organizerName and archived public discovery are deferred to
-        Phase 2 decisions S4/S5; UUID event URLs avoid assuming globally unique slugs.
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-012 (S4/S5). Published events of active organizations only; draft,
+        archived and every event of a pending, suspended or closed organization are absent (404 by id).
+        No authentication; served through the separate public LOGIN principal (503 when not configured).
+        UUID event URLs avoid assuming globally unique slugs.
   /events/{eventId}:
     get:
       tags:
@@ -67,8 +82,12 @@ paths:
                 $ref: '#/components/schemas/PublicEvent'
         '404':
           $ref: '#/components/responses/NotFound'
-      description: Published events only. organizerName and archived public discovery are deferred to
-        Phase 2 decisions S4/S5; UUID event URLs avoid assuming globally unique slugs.
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-012 (S4/S5). Published events of active organizations only; draft,
+        archived and every event of a pending, suspended or closed organization are absent (404 by id).
+        No authentication; served through the separate public LOGIN principal (503 when not configured).
+        UUID event URLs avoid assuming globally unique slugs.
   /participant/auth/challenges:
     post:
       tags:
@@ -650,6 +669,9 @@ paths:
                 name:
                   type: string
                   minLength: 1
+                  maxLength: 200
+                slug:
+                  $ref: '#/components/schemas/Slug'
                 startsAt:
                   type: string
                   format: date-time
@@ -659,6 +681,17 @@ paths:
                 locationLabel:
                   type: string
                   nullable: true
+                  maxLength: 200
+                galleryMode:
+                  type: string
+                  enum:
+                  - paid
+                  - free
+                brandPrimaryColor:
+                  type: string
+                  nullable: true
+                  pattern: ^#[0-9A-Fa-f]{6}$
+                  description: Stored uppercase.
               minProperties: 1
       responses:
         '200':
@@ -681,9 +714,9 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Status transitions and galleryMode changes after creation are not accepted here; Phase
-        2 must approve lifecycle rules, including server-owned published_at and behavior after orders.
-        Branding/races/checkpoints remain S9. Unknown fields are rejected.
+      description: Implemented in P2-009 (S9). Only fields present change; nullable fields accept null.
+        Status changes use POST /organizer/events/{eventId}/status; publishedAt is server-owned. Unknown
+        fields are rejected; an empty body or null for a required field returns 422. Audited.
       x-required-roles:
         organization:
         - owner
@@ -695,68 +728,42 @@ paths:
     post:
       tags:
       - Organizer
-      summary: Create roster CSV import with private upload instruction
+      summary: Upload and validate a roster CSV
       operationId: createRosterImport
       security:
       - StaffJwt: []
       parameters:
       - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+              maxLength: 5242880
       responses:
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
+        '201':
+          description: The validated batch. uploaded with a preview when clean; failed with a code-only
+            error report otherwise, and nothing is committed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterImport'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-      x-gated:
-        requires:
-        - S7
-        owner: nabilazahraa
-        phase: 2
-        reason: Roster upload, validation preview, private row errors and atomic commit need S7 storage/flow
-          decision; never partially commit an invalid CSV.
-      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
-        and a reviewed contract revision exist. Roster upload, validation preview, private row errors
-        and atomic commit need S7 storage/flow decision; never partially commit an invalid CSV.'
-      x-required-roles:
-        organization:
-        - owner
-        - admin
-        event: []
-      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
-        assignment; selectors never grant permission.
-  /organizer/events/{eventId}/registrations/imports/{importId}/finalize:
-    post:
-      tags:
-      - Organizer
-      summary: Validate roster and produce a row-level error report
-      operationId: finalizeRosterImport
-      security:
-      - StaffJwt: []
-      parameters:
-      - $ref: '#/components/parameters/EventId'
-      - $ref: '#/components/parameters/ImportId'
-      responses:
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-      x-gated:
-        requires:
-        - S7
-        owner: nabilazahraa
-        phase: 2
-        reason: Roster upload, validation preview, private row errors and atomic commit need S7 storage/flow
-          decision; never partially commit an invalid CSV.
-      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
-        and a reviewed contract revision exist. Roster upload, validation preview, private row errors
-        and atomic commit need S7 storage/flow decision; never partially commit an invalid CSV.'
+      description: Implemented in P2-010 (S7). Raw text/csv up to 5 MB and 20,000 rows. Columns and validation
+        rules are in phase-2-runtime.md. Replaces the v0.2 upload-instruction/finalize design; commit and
+        discard are explicit operations. Audited with counts only.
       x-required-roles:
         organization:
         - owner
@@ -777,11 +784,11 @@ paths:
       - $ref: '#/components/parameters/ImportId'
       responses:
         '200':
-          description: Import result and row-level rejection counts.
+          description: Batch status, counts, error report and (while uploaded) preview.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ImportStatus'
+                $ref: '#/components/schemas/RosterImport'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -790,8 +797,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Counts/state only from registration_import_batches. Error-report URL and preview/commit
-        workflow remain S7; no nonexistent report is promised.
+      description: Implemented in P2-010 (S7). Error codes never contain cell values; staged personal
+        fields are cleared once the batch is completed or failed.
       x-required-roles:
         organization:
         - owner
@@ -1152,6 +1159,40 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/pricing:
+    get:
+      tags:
+      - Organizer
+      summary: Read the event's active photo prices
+      operationId: getEventPhotoPricing
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Active prices (single_photo, all_event_photos).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        event: []
+        assignmentRequiredFor:
+        - billing
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
     put:
       tags:
       - Organizer
@@ -1166,14 +1207,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PhotoPricing'
+              $ref: '#/components/schemas/PricingUpdate'
       responses:
         '200':
-          description: Active prices returned.
+          description: Active prices after the change.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PhotoPricing'
+                $ref: '#/components/schemas/PriceList'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1188,17 +1229,19 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Deactivate existing active photo_products rows and insert replacements transactionally;
-        never rewrite historical order-item snapshots. Currency must match verified event_payment_settings
-        or return 409. Missing verified settings means dependency_unavailable; selecting/onboarding a
-        merchant is deferred under the payment gate. This interface sets organizer prices, not provider,
-        refund policy or platform rates.
+      description: Implemented in P2-011. Only kinds present change and null deactivates one. A changed
+        price deactivates the old photo_products row and inserts a new one, keeping history; an unchanged
+        price writes nothing. Audited. Matching the currency to verified payment settings is deferred under
+        the payment_provider gate (Phase 5). This interface sets organizer prices, not provider, refund policy
+        or platform rates.
       x-required-roles:
         organization:
         - owner
         - admin
         - billing
         event: []
+        assignmentRequiredFor:
+        - billing
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/usage:
@@ -1213,11 +1256,11 @@ paths:
       - $ref: '#/components/parameters/EventId'
       responses:
         '200':
-          description: Organizer-facing usage ledger summary.
+          description: Organizer-facing usage ledger summary. Photo counts stay zero until Phase 3 ingestion.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventUsage'
+                $ref: '#/components/schemas/UsageSummary'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1988,6 +2031,687 @@ paths:
         reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
           decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
           is described by this stub.
+  /organizer/events/{eventId}/status:
+    post:
+      tags:
+      - Organizer
+      summary: Publish, unpublish or archive an event
+      operationId: changeOrganizerEventStatus
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventStatusChange'
+      responses:
+        '200':
+          description: Event after the transition.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-009. draft->published requires startsAt and sets publishedAt; published->draft
+        clears it; published->archived. Other transitions return 409. ingesting and review belong to Phase
+        3. Audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/branding/{kind}:
+    get:
+      tags:
+      - Organizer
+      summary: Read an event branding image
+      operationId: getEventBranding
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/BrandingKind'
+      responses:
+        '200':
+          description: The stored image, served with nosniff.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        - photographer
+        - viewer
+        event:
+        - manager
+        - editor
+        - photographer
+        - viewer
+        assignmentRequiredFor:
+        - billing
+        - photographer
+        - viewer
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    put:
+      tags:
+      - Organizer
+      summary: Upload an event logo or cover image
+      operationId: putEventBranding
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/BrandingKind'
+      requestBody:
+        required: true
+        content:
+          image/png:
+            schema:
+              type: string
+              format: binary
+              maxLength: 2097152
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+              maxLength: 2097152
+          image/webp:
+            schema:
+              type: string
+              format: binary
+              maxLength: 2097152
+      responses:
+        '200':
+          description: Event with hasLogo/hasCover updated. The object key is never returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizerEvent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-009. The declared type must match the file signature (422 otherwise).
+        Up to 2 MB. Returns 503 when branding storage is not configured. Replaced images are retained under
+        the retention/deletion gate (S10). Audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/races:
+    get:
+      tags:
+      - Organizer
+      summary: List an event's races with their checkpoints
+      operationId: listEventRaces
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Races ordered by sort order, each with checkpoints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaceList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        - billing
+        - photographer
+        - viewer
+        event:
+        - manager
+        - editor
+        - photographer
+        - viewer
+        assignmentRequiredFor:
+        - billing
+        - photographer
+        - viewer
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    post:
+      tags:
+      - Organizer
+      summary: Add a race to an event
+      operationId: createEventRace
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RaceCreate'
+      responses:
+        '201':
+          description: Race created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Race'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-009. The code is unique within the event and immutable afterwards;
+        rosters reference it as race_category. Audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/races/{raceId}:
+    patch:
+      tags:
+      - Organizer
+      summary: Update a race
+      operationId: updateEventRace
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/RaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RaceUpdate'
+      responses:
+        '200':
+          description: Updated race.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Race'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/races/{raceId}/checkpoints:
+    post:
+      tags:
+      - Organizer
+      summary: Add a checkpoint to an active race
+      operationId: createRaceCheckpoint
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/RaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckpointCreate'
+      responses:
+        '201':
+          description: Checkpoint created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkpoint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-009. Returns 409 for an archived race. Audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/checkpoints/{checkpointId}:
+    patch:
+      tags:
+      - Organizer
+      summary: Update a checkpoint
+      operationId: updateRaceCheckpoint
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/CheckpointId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckpointUpdate'
+      responses:
+        '200':
+          description: Updated checkpoint.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Checkpoint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/registrations:
+    get:
+      tags:
+      - Organizer
+      summary: List an event's roster
+      operationId: listEventRegistrations
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          format: uuid
+        description: Opaque position from nextCursor; an ordering boundary, never an access capability.
+      responses:
+        '200':
+          description: Up to 100 registrations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationPage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-010. Owner/admin only; photographers and billing members get 403.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/registrations/imports/{importId}/commit:
+    post:
+      tags:
+      - Organizer
+      summary: Commit a validated roster import atomically
+      operationId: commitRosterImport
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Import completed; staged personal fields are cleared.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterImport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-010 (S7). Inserts every row in one transaction. Bibs are rechecked
+        against the live roster; any conflict fails the whole batch with 409. Only an uploaded batch can
+        be committed. Audited with counts only.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/registrations/imports/{importId}/discard:
+    post:
+      tags:
+      - Organizer
+      summary: Discard a validated roster import
+      operationId: discardRosterImport
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/ImportId'
+      responses:
+        '200':
+          description: Import marked failed; staged personal fields are cleared.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterImport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-010. uploaded->failed. Audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/organizations/{organizationId}/members:
+    get:
+      tags:
+      - Organizer
+      summary: List an organization's staff members
+      operationId: listOrganizationMembers
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Up to 500 members.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-008. The path organization is a selector only; it must match a
+        server-resolved active membership. Other tenants get 403.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization; selectors never
+        grant permission.
+  /organizer/organizations/{organizationId}/invitations:
+    post:
+      tags:
+      - Organizer
+      summary: Invite an existing or provisioned staff user
+      operationId: inviteOrganizationMember
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffInvitationCreate'
+      responses:
+        '201':
+          description: Invited membership. Grants no access until invitation acceptance exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffInvitation'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-008 (S13). The actor is authorized before any identity lookup. Admins
+        cannot invite owners or admins. 409 for a duplicate or ambiguous email; 503 for an unknown email
+        while no identity provisioner exists. The email is never echoed or audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization; selectors never
+        grant permission.
+  /organizer/organizations/{organizationId}/members/{membershipId}:
+    patch:
+      tags:
+      - Organizer
+      summary: Change a member's role or revoke the membership
+      operationId: updateOrganizationMember
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/MembershipId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberUpdate'
+      responses:
+        '200':
+          description: Updated membership.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-008. Revocation is final. Nobody changes their own membership, admins
+        cannot change owners or admins, and the last active owner cannot be removed. Audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization; selectors never
+        grant permission.
+  /organizer/events/{eventId}/staff:
+    get:
+      tags:
+      - Organizer
+      summary: List an event's staff assignments
+      operationId: listEventStaff
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Assignments for the event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAssignmentList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/staff/{membershipId}:
+    put:
+      tags:
+      - Organizer
+      summary: Assign or revoke a member's event role
+      operationId: putEventStaffAssignment
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/MembershipId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffAssignmentUpdate'
+      responses:
+        '200':
+          description: The assignment after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffAssignment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Implemented in P2-008. Photographer memberships can only take the photographer event
+        role, and only they can. 404 for an unknown or other-tenant membership. Audited.
+      x-required-roles:
+        organization:
+        - owner
+        - admin
+        event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
   /health/live:
     get:
       tags:
@@ -2078,6 +2802,36 @@ components:
       schema:
         type: string
         format: uuid
+    RaceId:
+      in: path
+      name: raceId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CheckpointId:
+      in: path
+      name: checkpointId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MembershipId:
+      in: path
+      name: membershipId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BrandingKind:
+      in: path
+      name: kind
+      required: true
+      schema:
+        type: string
+        enum:
+        - logo
+        - cover
     Cursor:
       in: query
       name: cursor
@@ -2148,7 +2902,599 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: Body exceeds the route's limit. code=payload_too_large.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnsupportedMediaType:
+      description: Content type not accepted by the route. code=unsupported_media_type.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
+    EventStatusChange:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - draft
+          - published
+          - archived
+    Checkpoint:
+      type: object
+      required:
+      - id
+      - raceId
+      - name
+      - sortOrder
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        raceId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        distanceM:
+          type: integer
+          nullable: true
+          minimum: 0
+        sortOrder:
+          type: integer
+        status:
+          type: string
+          enum:
+          - active
+          - archived
+    Race:
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - sortOrder
+      - status
+      - checkpoints
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+        distanceM:
+          type: integer
+          nullable: true
+          minimum: 1
+        sortOrder:
+          type: integer
+        status:
+          type: string
+          enum:
+          - active
+          - archived
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/Checkpoint'
+    RaceList:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Race'
+    RaceCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - name
+      properties:
+        code:
+          allOf:
+          - $ref: '#/components/schemas/Slug'
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        distanceM:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 1000000
+        sortOrder:
+          type: integer
+          minimum: -10000
+          maximum: 10000
+          default: 0
+    RaceUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: The race code is immutable.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        distanceM:
+          type: integer
+          nullable: true
+          minimum: 1
+          maximum: 1000000
+        sortOrder:
+          type: integer
+          minimum: -10000
+          maximum: 10000
+        status:
+          type: string
+          enum:
+          - active
+          - archived
+    CheckpointCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        distanceM:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 1000000
+        sortOrder:
+          type: integer
+          minimum: -10000
+          maximum: 10000
+          default: 0
+    CheckpointUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        distanceM:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 1000000
+        sortOrder:
+          type: integer
+          minimum: -10000
+          maximum: 10000
+        status:
+          type: string
+          enum:
+          - active
+          - archived
+    RosterImport:
+      type: object
+      required:
+      - id
+      - eventId
+      - status
+      - acceptedCount
+      - rejectedCount
+      - errors
+      - preview
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - uploaded
+          - validating
+          - completed
+          - failed
+        acceptedCount:
+          type: integer
+          minimum: 0
+        rejectedCount:
+          type: integer
+          minimum: 0
+        errors:
+          type: array
+          description: Spreadsheet row numbers (header is row 1) with field.reason codes; never cell values.
+          items:
+            type: object
+            required:
+            - rowNumber
+            - codes
+            properties:
+              rowNumber:
+                type: integer
+                minimum: 1
+              codes:
+                type: array
+                items:
+                  type: string
+                  pattern: ^[a-z_]+\.[a-z_]+$
+        preview:
+          type: array
+          maxItems: 50
+          description: Present only while the batch is uploaded; empty afterwards.
+          items:
+            type: object
+            required:
+            - rowNumber
+            properties:
+              rowNumber:
+                type: integer
+                minimum: 2
+              bibNumber:
+                type: string
+                nullable: true
+              email:
+                type: string
+                nullable: true
+              displayName:
+                type: string
+                nullable: true
+              raceCategory:
+                type: string
+                nullable: true
+              status:
+                type: string
+                nullable: true
+    Registration:
+      type: object
+      required:
+      - id
+      - bibNumber
+      - email
+      - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        bibNumber:
+          $ref: '#/components/schemas/BibNumber'
+        email:
+          type: string
+        displayName:
+          type: string
+          nullable: true
+        raceCategory:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+          - active
+          - withdrawn
+    RegistrationPage:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Registration'
+        nextCursor:
+          type: string
+          nullable: true
+    PricingUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Only kinds present change; null deactivates that kind's active price.
+      properties:
+        singlePhoto:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+          - priceMinor
+          - currency
+          properties:
+            priceMinor:
+              type: integer
+              format: int64
+              minimum: 0
+            currency:
+              $ref: '#/components/schemas/Currency'
+        allEventPhotos:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required:
+          - priceMinor
+          - currency
+          properties:
+            priceMinor:
+              type: integer
+              format: int64
+              minimum: 0
+            currency:
+              $ref: '#/components/schemas/Currency'
+    Price:
+      type: object
+      required:
+      - id
+      - productKind
+      - currency
+      - priceMinor
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        productKind:
+          type: string
+          enum:
+          - single_photo
+          - all_event_photos
+        currency:
+          $ref: '#/components/schemas/Currency'
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+    PriceList:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Price'
+    UsageSummary:
+      type: object
+      required:
+      - eventId
+      - acceptedPhotoCount
+      - registeredParticipantCount
+      - feeContract
+      - includedPhotosRemaining
+      - overagePhotoCount
+      - estimatedOverageMinor
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        acceptedPhotoCount:
+          type: integer
+          minimum: 0
+        registeredParticipantCount:
+          type: integer
+          minimum: 0
+        feeContract:
+          type: object
+          nullable: true
+          required:
+          - status
+          - participantTierLimit
+          - registeredParticipantCount
+          - fixedFeeMinor
+          - includedUniquePhotoCount
+          - perExtraPhotoMinor
+          - currency
+          properties:
+            status:
+              type: string
+            participantTierLimit:
+              type: integer
+              minimum: 1
+            registeredParticipantCount:
+              type: integer
+              minimum: 0
+            fixedFeeMinor:
+              type: integer
+              format: int64
+              minimum: 0
+            includedUniquePhotoCount:
+              type: integer
+              minimum: 0
+            perExtraPhotoMinor:
+              type: integer
+              format: int64
+              minimum: 0
+            currency:
+              $ref: '#/components/schemas/Currency'
+        includedPhotosRemaining:
+          type: integer
+          nullable: true
+          minimum: 0
+        overagePhotoCount:
+          type: integer
+          nullable: true
+          minimum: 0
+        estimatedOverageMinor:
+          type: integer
+          format: int64
+          nullable: true
+          minimum: 0
+    MembershipRole:
+      type: string
+      enum:
+      - owner
+      - admin
+      - billing
+      - photographer
+      - viewer
+    Member:
+      type: object
+      required:
+      - membershipId
+      - userId
+      - email
+      - role
+      - status
+      - createdAt
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        email:
+          type: string
+        displayName:
+          type: string
+          nullable: true
+        role:
+          $ref: '#/components/schemas/MembershipRole'
+        status:
+          type: string
+          enum:
+          - invited
+          - active
+          - revoked
+        createdAt:
+          type: string
+          format: date-time
+    MemberList:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/Member'
+    StaffInvitationCreate:
+      type: object
+      additionalProperties: false
+      required:
+      - email
+      - role
+      properties:
+        email:
+          type: string
+          minLength: 3
+          maxLength: 320
+        role:
+          $ref: '#/components/schemas/MembershipRole'
+    StaffInvitation:
+      type: object
+      required:
+      - membershipId
+      - organizationId
+      - role
+      - status
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/MembershipRole'
+        status:
+          type: string
+          enum:
+          - invited
+    MemberUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        role:
+          $ref: '#/components/schemas/MembershipRole'
+        status:
+          type: string
+          enum:
+          - revoked
+    MemberStatus:
+      type: object
+      required:
+      - membershipId
+      - role
+      - status
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/MembershipRole'
+        status:
+          type: string
+    EventRole:
+      type: string
+      enum:
+      - manager
+      - editor
+      - photographer
+      - viewer
+    StaffAssignmentUpdate:
+      type: object
+      additionalProperties: false
+      required:
+      - eventRole
+      properties:
+        eventRole:
+          $ref: '#/components/schemas/EventRole'
+        status:
+          type: string
+          enum:
+          - active
+          - revoked
+          default: active
+    StaffAssignment:
+      type: object
+      required:
+      - membershipId
+      - eventId
+      - eventRole
+      - status
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        eventRole:
+          $ref: '#/components/schemas/EventRole'
+        status:
+          type: string
+          enum:
+          - active
+          - revoked
+    StaffAssignmentList:
+      type: object
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffAssignment'
     AdminOrganizationCreate:
       type: object
       additionalProperties: false
@@ -2346,6 +3692,19 @@ components:
         locationLabel:
           type: string
           nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        brandPrimaryColor:
+          type: string
+          nullable: true
+          pattern: ^#[0-9A-F]{6}$
+        organizerName:
+          type: string
+          description: S4. Never accompanied by the organization id, staff data or roster data.
+        organizerSlug:
+          $ref: '#/components/schemas/Slug'
     EventPage:
       type: object
       required:
@@ -2514,10 +3873,15 @@ components:
     CreateEvent:
       type: object
       required:
+      - id
       - organizationId
       - name
       - slug
       properties:
+        id:
+          type: string
+          format: uuid
+          description: Client-supplied UUID (S3); a duplicate returns 409.
         organizationId:
           type: string
           format: uuid
@@ -2587,6 +3951,18 @@ components:
         locationLabel:
           type: string
           nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        brandPrimaryColor:
+          type: string
+          nullable: true
+          pattern: ^#[0-9A-F]{6}$
+        hasLogo:
+          type: boolean
+        hasCover:
+          type: boolean
     UploadInstruction:
       type: object
       required:

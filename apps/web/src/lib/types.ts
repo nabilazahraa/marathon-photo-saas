@@ -1,0 +1,146 @@
+/** Response shapes from docs/api/phase-2-runtime.md (camelCase JSON). */
+
+export interface OrganizationMembership {
+  organizationId: string;
+  organizationName: string;
+  role: string;
+}
+
+export interface OrganizerEvent {
+  id: string;
+  organizationId: string;
+  slug: string;
+  name: string;
+  startsAt: string | null;
+  timezoneName: string;
+  locationLabel: string | null;
+  galleryMode: string;
+  status: string;
+  publishedAt: string | null;
+  brandPrimaryColor: string | null;
+  hasLogo: boolean;
+  hasCover: boolean;
+}
+
+export interface Page<T> {
+  items: T[];
+  nextCursor?: string | null;
+}
+
+export interface AdminOrganization {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface AdminFeeContractView {
+  feeContractId: string;
+  organizationId: string;
+  eventId: string;
+  status: string;
+}
+
+export interface Member {
+  membershipId: string;
+  userId: string;
+  email: string;
+  displayName: string | null;
+  role: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface StaffAssignment {
+  membershipId: string;
+  eventId: string;
+  eventRole: string;
+  status: string;
+}
+
+export interface Checkpoint {
+  id: string;
+  raceId: string;
+  name: string;
+  distanceM: number | null;
+  sortOrder: number;
+  status: string;
+}
+
+export interface Race {
+  id: string;
+  code: string;
+  name: string;
+  distanceM: number | null;
+  sortOrder: number;
+  status: string;
+  checkpoints: Checkpoint[];
+}
+
+export interface ImportBatch {
+  id: string;
+  eventId: string;
+  status: string;
+  acceptedCount: number;
+  rejectedCount: number;
+  errors: { rowNumber: number; codes: string[] }[];
+  preview: {
+    rowNumber: number;
+    bibNumber: string | null;
+    email: string | null;
+    displayName: string | null;
+    raceCategory: string | null;
+    status: string | null;
+  }[];
+}
+
+export interface Registration {
+  id: string;
+  bibNumber: string;
+  email: string;
+  displayName: string | null;
+  raceCategory: string | null;
+  status: string;
+}
+
+export interface Price {
+  id: string;
+  productKind: string;
+  currency: string;
+  priceMinor: number;
+  createdAt: string;
+}
+
+export interface Usage {
+  eventId: string;
+  acceptedPhotoCount: number;
+  registeredParticipantCount: number;
+  feeContract: {
+    status: string;
+    participantTierLimit: number;
+    registeredParticipantCount: number;
+    fixedFeeMinor: number;
+    includedUniquePhotoCount: number;
+    perExtraPhotoMinor: number;
+    currency: string;
+  } | null;
+  includedPhotosRemaining: number | null;
+  overagePhotoCount: number | null;
+  estimatedOverageMinor: number | null;
+}
+
+export interface PublicEvent {
+  id: string;
+  slug: string;
+  name: string;
+  startsAt: string | null;
+  timezoneName: string;
+  locationLabel: string | null;
+  galleryMode: string;
+  status: "published";
+  publishedAt: string | null;
+  brandPrimaryColor: string | null;
+  organizerName: string;
+  organizerSlug: string;
+}

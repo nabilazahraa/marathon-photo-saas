@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { decideAccess } from "../src/lib/access.ts";
+import { eventNav, invitableRoles, organizationNav, roleAllows, MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
+import { landingPath, type Viewer } from "../src/lib/viewer.ts";
+
+const ORG_A = "10000000-0000-4000-8000-00000000000a";
+const ORG_B = "10000000-0000-4000-8000-00000000000b";
+const EVENT = "20000000-0000-4000-8000-000000000001";
+
+function viewer(role: (typeof MEMBERSHIP_ROLES)[number], platformAdmin = false): Viewer {
+  return { platformAdmin, organizations: [{ id: ORG_A, name: "Synthetic A", role }] };
+}
+
+describe("capabilities mirror the API", () => {
+  it("owners and admins have every capability", () => {
+    for (const role of ["owner", "admin"] as const) {
+      for (const cap of ["metadata", "manage", "staff", "roster", "billing", "upload"] as const) {
+        assert.ok(roleAllows(role, cap), `${role} ${cap}`);
+      }
+    }
+  });
+
+  it("photographers have metadata and upload only", () => {
+    assert.ok(roleAllows("photographer", "metadata"));
+    assert.ok(roleAllows("photographer", "upload"));
+    for (const cap of ["manage", "staff", "roster", "billing"] as const) {
+      assert.equal(roleAllows("photographer", cap), false, cap);
+    }
+  });
+
+  it("billing members get billing but never roster", () => {
+    assert.ok(roleAllows("billing", "billing"));
+    assert.equal(roleAllows("billing", "roster"), false);
+    assert.equal(roleAllows("viewer", "billing"), false);
+  });
+});
+
+describe("navigation", () => {
+  const labels = (items: { label: string }[]) => items.map((i) => i.label);
+
+  it("photographer navigation has no roster, staff or commerce links", () => {
+    const org = labels(organizationNav("photographer", "/o"));
+    const event = labels(eventNav("photographer", "/e"));
+    assert.deepEqual(org, ["Assigned events"]);
+    assert.deepEqual(event, ["Overview", "Upload"]);
+  });
+
+  it("owners see the full workspace", () => {
+    assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff"]);
+    assert.deepEqual(labels(eventNav("owner", "/e")),
+      ["Overview", "Upload", "Roster", "Event staff", "Pricing and usage"]);
+  });
+
+  it("billing members see pricing and usage only", () => {
+    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Pricing and usage"]);
+  });
+
+  it("admins cannot invite owners or admins", () => {
+    assert.deepEqual(invitableRoles("admin"), ["billing", "photographer", "viewer"]);
+    assert.deepEqual(invitableRoles("photographer"), []);
+  });
+
+  it("lands on the first organization, then platform admin, else nowhere", () => {
+    assert.equal(landingPath(viewer("viewer")), `/dashboard/o/${ORG_A}`);
+    assert.equal(landingPath({ platformAdmin: true, organizations: [] }), "/dashboard/admin");
+    assert.equal(landingPath({ platformAdmin: false, organizations: [] }), null);
+  });
+});
+
+describe("page access is decided before any API call", () => {
+  it("refuses a photographer on roster, staff and billing pages", () => {
+    for (const cap of ["roster", "staff", "billing", "manage"] as const) {
+      assert.deepEqual(decideAccess(viewer("photographer"), ORG_A, EVENT, cap),
+        { ok: false, reason: "role_denied" });
+    }
+    assert.ok(decideAccess(viewer("photographer"), ORG_A, EVENT, "upload").ok);
+  });
+
+  it("treats the URL organization as a selector only", () => {
+    assert.deepEqual(decideAccess(viewer("owner"), ORG_B, EVENT, "metadata"),
+      { ok: false, reason: "not_member" });
+  });
+
+  it("rejects malformed ids", () => {
+    for (const bad of ["", "1", "../admin", `${ORG_A}/x`]) {
+      assert.deepEqual(decideAccess(viewer("owner"), bad, undefined, "metadata"),
+        { ok: false, reason: "bad_id" });
+    }
+    assert.deepEqual(decideAccess(viewer("owner"), ORG_A, "nope", "metadata"),
+      { ok: false, reason: "bad_id" });
+  });
+});

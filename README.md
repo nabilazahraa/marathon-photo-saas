@@ -82,8 +82,37 @@ checks and explicitly skips integration checks; this alone is insufficient for p
 The original schema runner remains available at `docs/database/tests/run_tests.py`.
 
 CI is defined in `.github/workflows/checks.yml`: repository conventions, formatting, lint,
-strict types, PostgreSQL-backed tests, dependency audit and secret scanning. The aggregate
+strict types, PostgreSQL-backed tests, dependency audit, the web dashboard's typecheck, unit
+tests, build and npm audit, and secret scanning. The aggregate
 required status is `checks`. Independent review and a green hosted CI run are still release gates.
+
+## Web dashboard
+
+`apps/web` is the Next.js dashboard (Phase 2, P2-013 to P2-017). It requires Node.js 22.18
+or later and npm. Dependencies are pinned in `apps/web/package-lock.json`.
+
+```bash
+cd apps/web
+npm ci
+npm run typecheck
+npm test            # Node's built-in test runner; no network, no database
+npm run build
+MARATHON_API_BASE_URL=http://127.0.0.1:8000 MARATHON_WEB_ORIGIN=http://localhost:3000 npm run dev
+```
+
+- **Server-side access only.** The Next.js server is the only caller of the API. The
+  browser holds an opaque httpOnly `__Host-` session cookie, never an access token.
+  Mutations are server actions, so Next.js checks their origin.
+- **Staff sign-in is not configured yet.** It goes through an identity-provider adapter
+  (`src/lib/auth/adapter.ts`). The only implementation is a synthetic test fake under
+  `tests/`, which the registry refuses outside `NODE_ENV=test`. Until the project owner
+  supplies the Cognito configuration, `/login` says sign-in is not configured and the
+  dashboard cannot be opened. There is no development bypass.
+- **What works today:** the public directory at `/` works against a running API that has
+  `MARATHON_PUBLIC_DSN` set.
+- **Navigation follows roles.** Navigation and page guards mirror the API's capability
+  rules: photographers see only assigned events and the upload placeholder. The API
+  remains the authority and rechecks every request.
 
 ## Migrations and project layout
 
@@ -91,6 +120,8 @@ required status is `checks`. Independent review and a green hosted CI run are st
 apps/api/src/marathon_api/  app factory (main), settings, ORM mappings, auth, scoping (deps),
                            problem/log handling (http), audit writer, routers/ by route group
 apps/api/tests/            unit and real-PostgreSQL behavior/security tests
+apps/web/                  Next.js dashboard: src/app routes, src/lib pure logic, src/server
+                           server-only session/API helpers, tests/ unit tests and fakes
 db/migrations/            reviewed SQL + forward-only Alembic revisions
 db/tests/                 migration-specific database tests
 docs/                     requirements, contracts, frozen baseline and delivery plans
@@ -108,7 +139,9 @@ ORM schema creation and downgrades are disabled. Migration bookkeeping is in `pu
 uv run --project apps/api alembic -c alembic.ini upgrade head
 ```
 
-See [the Phase 1 runtime contract](docs/api/phase-1-runtime.md) for the implemented endpoints.
+See [the Phase 1 runtime contract](docs/api/phase-1-runtime.md) and [the Phase 2 runtime
+contract](docs/api/phase-2-runtime.md) for the implemented endpoints; the
+[v0.4 contract](docs/api/marathon_photo_openapi_v0_4.yaml) documents all of them.
 The full [v0.3 product contract](docs/api/marathon_photo_openapi_v0_3.yaml) also describes future
 phases; it does not claim those features exist. The [SRS](docs/requirements/Marathon_Photo_SaaS_SRS_v1_0.pdf)
 and [schema decisions](docs/database/schema-decisions.md) retain the deferred product gates.

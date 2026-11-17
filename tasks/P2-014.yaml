@@ -1,7 +1,7 @@
 id: P2-014
 phase: P2
 title: Platform-admin web views
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-007, P2-013]
@@ -10,5 +10,12 @@ allowed_paths: [apps/web/]
 acceptance:
   - Approve and suspend organizations; view fee contracts
 verification:
-  - To be defined with the web toolchain
+  - cd apps/web && npm run typecheck && npm test && npm run build
+implementation_paths:
+  - apps/web/src/app/dashboard/admin/
+remaining_evidence:
+  - Organization lifecycle, owner invitation and draft contract save views exist
+  - Fee-contract viewing is missing; no admin read endpoint exists
+  - Authenticated browser demonstration depends on P2-013
+  - Independent review, focused QA and hosted CI remain pending
 release_gates: [independent_review, hosted_ci, human_merge_approval]
