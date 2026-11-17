@@ -1,6 +1,6 @@
 # Marathon Photo SaaS: product delivery plan
 
-**Status:** Phase 0 complete, confirmed by the project owner on 17 November 2026. Phase 1 foundation implemented locally; verification and outstanding release gates are recorded in [phase-1-progress.md](phase-1-progress.md).
+**Status:** Phases 0 and 1 complete, confirmed by the project owner on 17 November 2026 ([phase-1-progress.md](phase-1-progress.md)). Phase 2 in progress ([phase-2-progress.md](phase-2-progress.md)).
 **Sources:**
 - The handover phase plan of 16 November 2026 (`docs/handover/`, added by P0-003).
 - SRS v1.0 (`docs/requirements/`).

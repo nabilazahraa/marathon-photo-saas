@@ -1,0 +1,15 @@
+id: P2-000
+phase: P2
+title: Close out Phase 1 status and open Phase 2
+status: implemented
+human_owner: nabilazahraa
+risk: routine
+depends_on: []
+approvals_required: []
+allowed_paths: [AGENTS.md, README.md, docs/, tasks/, scripts/check_repo.py]
+acceptance:
+  - Docs state owner-confirmed Phase 1 completion without inventing review evidence
+  - Phase 2 progress document exists and is checked by check_repo
+verification:
+  - python3 scripts/check_repo.py
+release_gates: [independent_review, hosted_ci, human_merge_approval]

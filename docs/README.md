@@ -1,6 +1,6 @@
 # Project documents
 
-Source-of-truth order is defined in [AGENTS.md](../AGENTS.md). Original schema, SQL test suites, requirements and handover files are preserved. Current implementation and planning documents are maintained alongside them. Phase 0 is complete per the project owner; Phase 1 local verification is recorded in `exec-plans/phase-1-progress.md`.
+Source-of-truth order is defined in [AGENTS.md](../AGENTS.md). Original schema, SQL test suites, requirements and handover files are preserved. Current implementation and planning documents are maintained alongside them. Phases 0 and 1 are complete per the project owner (17 November 2026); Phase 1 evidence is in `exec-plans/phase-1-progress.md` and current Phase 2 work in `exec-plans/phase-2-progress.md`.
 
 | Path | Status |
 |---|---|

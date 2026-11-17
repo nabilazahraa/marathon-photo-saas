@@ -9,7 +9,7 @@
 | S1 | Server-signed locator for lookups before the tenant is known | No | Implemented in Phase 1 (session/challenge stubs), Phase 4 (Magic Link) and Phase 5 (webhooks) |
 | S2 | Membership resolver function | **Yes** | **P1-001** (gated) |
 | S3 | Client-generated resource IDs instead of `Idempotency-Key` | No | P0-002 removes the header from the API draft |
-| S4–S12 | Assigned to the phase that needs them | Decided then | See the table at the end |
+| S4–S12 | Assigned to the phase that needs them | Decided then | See the table at the end; Phase 2 items decided in P2-001 below |
 
 ---
 
@@ -101,3 +101,110 @@ v1.<kid>.<base64url(organization_id, event_id, record_id)>.<base64url(secret)>.<
 | S10 | Photo deletion (FR-ORG-06) | P3 | Also under the `retention_deletion` gate |
 | S11 | Rate limits not keyed to a registration (FR-AUT-05) | P4 | Per-registration counters already exist |
 | S12 | Platform-admin database access across tenants | P2 | Reuse the S2 resolver pattern where it fits. Any change is gated |
+
+---
+
+## Phase 2 decisions (P2-001)
+
+**Decided by:** `nabilazahraa`, as schema owner, on 17 Nov 2026. These record the
+owner's acceptance of the Phase 2 plan. Each SQL change is still a separate, numbered
+migration under the `schema_or_security_invariant` gate. **Independent review of each
+migration is still outstanding** and is recorded in its task file.
+
+Constraints from v0.2 that shape these designs:
+- No tenant role has `DELETE`, so lifecycle uses status columns, and personal data is
+  purged by `UPDATE … SET column = NULL`.
+- `app_users.auth_subject` is `NOT NULL`, so no staff user row can exist before the
+  identity provider issues a subject.
+- Frozen fixtures create organizations with the `active` default, so the column default
+  stays `active`. New organizations become `pending` only through the explicit admin path.
+
+### S8: organization approval state (migration 0002)
+- Add `pending` to the `organizations.status` CHECK. The column default stays `active`
+  (see above). `admin_create_organization` always inserts `pending`.
+- Transitions by a platform admin only: `pending → active` (approve), `active → suspended`,
+  `suspended → active`, and any state `→ closed`.
+- The S2 resolver already returns only active organizations, so a pending or suspended
+  organization's members cannot operate. No API change is needed for this.
+
+### S12: platform-admin access across tenants (migration 0002)
+- **Who is a platform admin:** a new table, `platform_admins (user_id, status, granted_at)`.
+  A Cognito group or JWT claim alone is never enough. Grants and revocations are made by
+  operators through migration credentials only. There is no API to grant admin rights.
+- **How admins reach data:** narrow `SECURITY DEFINER` functions owned by a new
+  `NOLOGIN NOBYPASSRLS` role, `marathon_platform_admin_resolver`, following the S2
+  hardening (fixed `search_path`, no `PUBLIC` execution, ownership transferred with a
+  temporary `CREATE` grant). `EXECUTE` goes to `marathon_identity_role` only.
+- Every function takes the actor's `app_users.id`, resolved by the API from the verified
+  token, and checks that the actor is an active platform admin. A function that changes
+  state writes its `platform_audit_events` row in the same statement, so audit is never
+  skipped.
+- Phase 2 functions: list organizations, create organization (pending), set
+  organization status, add the initial owner membership, and create or update an event
+  fee contract. Admin views never read rosters, photos or orders.
+- **Accepted risk:** like S2, a compromised identity-role connection could call these
+  functions with a real admin's ID. That role can already read every `app_users` row, so
+  credential separation and secret handling remain the control.
+
+### S13: staff invitations (no schema change)
+- An `IdentityProvisioner` adapter creates (or finds) the identity-provider user for an
+  email address and returns its subject. The API then inserts `app_users` through the
+  identity role and a membership with status `invited`.
+- The dashboard login mechanism, and therefore the real provisioner, is **open**. On
+  17 Nov 2026 the owner withdrew the local OIDC provider option. Phase 2 ships only the
+  adapter interface and a test fake. No invitation email is sent, and no outbound
+  message is sent without explicit authorization.
+- The rule for turning a membership from `invited` to `active` is part of the same open
+  login decision (P2-008).
+
+### S9: event branding, races and checkpoints (migration 0003)
+- Events get nullable `brand_primary_color` (`#RRGGBB`, uppercase), `logo_object_key` and
+  `cover_object_key`. Logo, cover, races and checkpoints satisfy FR-ORG-03 (P0). The colour
+  is an early part of a P1 appearance item, kept by owner decision on 17 Nov 2026. It is
+  the only branding field shown publicly. Object keys are private and never exposed to the public role.
+  Branding images go through a storage adapter (local disk in development, a test fake
+  in tests). S3 arrives with Phase 3.
+- New tenant tables:
+  - `event_races`: code (slug), name, distance in metres, sort order and status
+    `active|archived`, with codes unique per event.
+  - `event_checkpoints`: belongs to a race in the same event; name, distance in metres,
+    sort order, and status.
+- Both get FORCE RLS `tenant_isolation`, `SELECT/INSERT/UPDATE` for the app role, and no
+  `DELETE`. Roster import checks `registrations.race_category` against active race codes
+  when the event has races.
+
+### S7: roster import preview, errors and commit (migration 0004)
+- A new tenant table, `registration_import_rows`, keyed by batch and row number. It holds
+  the parsed values, which are nullable and purged later, and `error_codes text[]`.
+  Errors are codes and field names only. Raw cell values never appear in errors, logs or
+  responses beyond the organizer's own preview.
+- The existing batch statuses are reused with no CHECK change:
+  - A file with no errors stays `uploaded` and awaits commit.
+  - Commit inserts all rows into `registrations` in one transaction and marks the batch
+    `completed`.
+  - Any validation error marks the batch `failed`, and nothing is committed.
+  - Discarding a clean batch also marks it `failed`.
+- After commit, failure or discard, the personal fields of the staged rows are set to
+  `NULL`. Row numbers and error codes are kept as the error report.
+- Imports only add rows. A bib that already exists in the event is a row error, and so is
+  a bib repeated within the file. Bibs are trimmed text with leading zeros preserved.
+- Limits: 5 MB and 20,000 rows per file. The CSV columns follow SRS §6.2, which must be
+  read before P2-010 starts.
+
+### S4/S5: public directory (migration 0005)
+- `SECURITY DEFINER` functions `public_list_events(...)` and `public_get_event(id)` are
+  owned by a narrow `NOLOGIN` resolver role, with `EXECUTE` granted to
+  `marathon_public_role` only.
+- They return the existing public event columns, plus the organizer's `name` and `slug`
+  for **active** organizations only. There is no broad public grant on `organizations`.
+- **S5:** only `published` events are public. `archived` stays hidden until the Phase 4
+  gallery-status work decides otherwise.
+
+### Event lifecycle and pricing (no schema change)
+- In Phase 2, organizers move events between `draft` and `published` and from
+  `published` to `archived`. `ingesting` and `review` belong to Phase 3.
+- Publishing requires `starts_at`, the event's organization to be active, and an owner or
+  admin. The server sets `published_at`.
+- Prices use `photo_products`. Changing a price deactivates the old active row and
+  inserts a new one in the same transaction, which keeps price history for later order
+  snapshots. Currency defaults to `PKR`. No rate values are invented in fixtures.

@@ -1,0 +1,16 @@
+id: P2-007
+phase: P2
+title: Platform-admin API: organizations, approval, owner, fee contract
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P2-002, P2-006]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/, docs/api/]
+acceptance:
+  - Non-admins denied, including valid staff tokens
+  - Every state change audited
+  - Admin responses never include roster, photo or order data
+verification:
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_review, hosted_ci, human_merge_approval]

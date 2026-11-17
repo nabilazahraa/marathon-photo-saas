@@ -1,0 +1,16 @@
+id: P2-008
+phase: P2
+title: Staff invitations, memberships and event assignment
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P2-006]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/, docs/api/]
+acceptance:
+  - Owner/admin only; photographers and viewers denied
+  - IdentityProvisioner interface with test fake only; no outbound message
+  - Invited-to-active rule blocked on the open login decision
+verification:
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_review, hosted_ci, human_merge_approval]

@@ -1,0 +1,155 @@
+# Phase 2: organizer and event workspace
+
+Phases 0 and 1 were confirmed complete by the project owner on 17 November 2026.
+Scope and acceptance criteria are in [phase-delivery-plan.md](phase-delivery-plan.md#phase-2-organizer-and-event-workspace).
+Schema and product decisions are in [schema-decisions.md](../database/schema-decisions.md#phase-2-decisions-p2-001).
+
+`status: implemented` in a task file never means reviewed, merged or approved.
+
+| Task | Delivery | State |
+|---|---|---|
+| P2-000 | Phase 1 close-out and Phase 2 status | Implemented; human review pending |
+| P2-001 | Phase 2 decisions (S4, S5, S7, S8, S9, S12, S13) | Implemented; independent product-scope review pending |
+| P2-002 | Migration 0002: organization approval and platform-admin functions | Implemented; independent security/schema review and full QA pending |
+| P2-003 | Migration 0003: event branding, races and checkpoints; Event ORM columns | Implemented; independent security/schema review and full QA pending |
+| P2-004 | Migration 0004: roster import staging rows and error report | Implemented; independent security/schema review and full QA pending |
+| P2-005 | Migration 0005: public directory resolver | Implemented; independent security/schema review and full QA pending |
+| P2-006 to P2-012 | API slices | Planned |
+| P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
+| P2-014 to P2-017 | Web views | Planned |
+| P2-018 | Acceptance evidence and API contract v0.4 | Planned |
+
+## Open decisions
+- **Dashboard login.** The local OIDC provider option was withdrawn on 17 November 2026.
+  This blocks P2-013 and the invited-to-active membership rule in P2-008.
+- **Roster CSV columns.** These follow SRS §6.2, which must be read before P2-010 starts.
+
+## Verification evidence
+
+### P2-000 to P2-002 (17 November 2026)
+Python 3.13, uv 0.9.10, PostgreSQL 17 (`postgres:17` image), no real participant data,
+no AWS calls.
+
+| Check from repository root | Result |
+|---|---|
+| `python3 scripts/check_repo.py` | Exit 0; frozen schema and original test hashes unchanged |
+| `uv run --project apps/api ruff format --check apps/api scripts db/migrations` | Exit 0; 18 files formatted |
+| `uv run --project apps/api ruff check apps/api scripts db/migrations` | Exit 0 |
+| `uv run --project apps/api mypy --strict apps/api/src` | Exit 0; nine source files |
+| `uv run --project apps/api python scripts/db.py test` | Exit 0; six original SQL suites, migrations 0001 and 0002, `db/tests/10_membership_resolver.sql` and `db/tests/20_platform_admin.sql`, **67 Python tests and 72 contract subtests passed** |
+
+The harness ran against a throwaway local PostgreSQL 17 container with a freshly
+generated password. The checkout had no `.env`, and the development Compose database
+was not used. The harness dropped its `marathon_photo_test_*` database, and the
+container was then removed.
+
+`20_platform_admin.sql` checks:
+- Every function's owner, `SECURITY DEFINER` setting and fixed `search_path`.
+- No `EXECUTE` for `PUBLIC`, app, worker or public roles, and no direct grant on the
+  internal guard.
+- The resolver role has no `CREATE`, roster, photo, order or audit-read rights.
+- `platform_admins` cannot be read directly.
+- The organization status default is unchanged.
+- All five functions refuse a non-admin.
+- The pending → active → suspended → active → closed sequence works, and invalid
+  transitions are rejected.
+- The owner is added as an invited membership.
+- The audit trail has exactly six rows with no extra metadata.
+- Pending organizations are excluded from the S2 resolver.
+- Fee contracts can be edited as drafts but not once accepted.
+- Revoked admins and disabled admin accounts are refused.
+
+**Follow-up for P2-007:** extend the API readiness check to confirm the admin
+functions exist and the new role is safe.
+
+### P2-003 to P2-005 (17 November 2026)
+Same toolchain and throwaway PostgreSQL 17 container as above. No real participant data.
+The development database was not used.
+
+| Check from repository root | Result |
+|---|---|
+| `python3 scripts/check_repo.py` | Exit 0; frozen baseline unchanged |
+| `uv run --project apps/api ruff format --check apps/api scripts db/migrations` | Exit 0; 21 files formatted |
+| `uv run --project apps/api ruff check apps/api scripts db/migrations` | Exit 0 |
+| `uv run --project apps/api mypy --strict apps/api/src` | Exit 0 |
+| `uv run --project apps/api python scripts/db.py test` | Exit 0; six original suites, migrations 0001–0005, `db/tests/10` to `50`, **67 Python tests and 72 contract subtests passed**; no test database left behind |
+
+- **`30_event_structure.sql`** checks:
+  - Forced RLS, no `DELETE`, and branding object keys hidden from the public role.
+  - Race and checkpoint creation, duplicate and invalid race codes, and invalid colours.
+  - Cross-tenant writes are refused by RLS, and rows mixing tenants are refused by foreign keys.
+  - Nothing is visible from another tenant or without tenant context.
+- **`40_roster_import_rows.sql`** checks:
+  - Leading zeros are preserved, and free-text error codes and unnormalized emails are rejected.
+  - Duplicate row numbers are rejected.
+  - Purging removes personal fields but keeps the error report, and a purge that leaves
+    data behind is rejected.
+  - Cross-tenant visibility and writes are refused.
+- **`50_public_directory.sql`** checks:
+  - Ownership, hardening and execute grants, and that results contain no private columns.
+  - The public role has no grant on `organizations`.
+  - Only published events of active organizations appear; draft, archived,
+    pending-organization and suspended-organization events stay hidden.
+  - Organizer names and slugs are returned.
+  - Keyset pagination works, including undated events.
+  - Name search matches the query as literal text, so `%` and `_` are not wildcards.
+  - Date filters and the 100-row limit cap work.
+
+**Fixes made during verification:**
+1. Alembic sends each migration file through the database driver, which reads `%` as a
+   parameter marker. Migration 0003 therefore uses explicit statements instead of
+   `format()`. Migrations must not contain `%`.
+2. A wrong expectation in the directory test was corrected: a fixture event's name
+   contains a literal `%`.
+3. The Event ORM model gained the three branding columns, so the ORM-to-database
+   comparison test passes.
+
+**Follow-up for P2-012:** public reads must call the directory functions. ORM
+`select(Event)` through the public role would fail, because that role cannot read the
+branding object keys.
+
+### Assisted security review and QA of P2-000 to P2-005 (17 November 2026)
+**Not an independent review.** These checks were requested by the owner and run from
+the implementing session. The security review was done by a fresh sub-agent with no
+implementation context. Neither check satisfies the independent-review release gate,
+which still needs a non-implementing reviewer and human approval of the exact head SHA.
+
+**Security review.** Scope: migrations 0002–0005, their Alembic wrappers and the
+`Event` ORM columns. It found no HIGH or MEDIUM finding at confidence 0.8 or above. It
+checked:
+- Hardening of each `SECURITY DEFINER` function: fixed `search_path`, no `PUBLIC`
+  execution, NOLOGIN owner roles, and the temporary `CREATE` grant revoked.
+- Resolver policies: none reaches the app, worker, public, identity or LOGIN roles.
+- Column grants: object keys are not exposed.
+- Escalation paths: no `DELETE` grants, and `platform_admins` cannot be written by any API role.
+- The draft-only fee-contract upsert and the whitelisted status transitions.
+- Tenant RLS on the new tables, which matches the baseline exactly.
+- The personal-data purge constraint.
+
+Noted, not counted as a finding: the role-safety guard does not check for *members* of
+the resolver roles. Exploiting that would need an attacker who already holds
+`CREATEROLE`, and the approved 0001 pattern has the same gap. The S12 accepted risk is
+unchanged.
+
+**Mutation QA.** For each mutation, a clone of schema v0.2 plus migrations 0001–0005
+was broken in one way, and the matching SQL test was run against it. Every test passed
+on the unbroken clone first. The 17 mutations:
+- Execute rights granted to the app role, the identity role or the internal guard.
+- The admin check bypassed.
+- `platform_admins` made readable.
+- The admin resolver allowed to read rosters.
+- The organization status default changed.
+- Logo keys exposed to the public role.
+- Open RLS policies added to races and import rows, and forced RLS turned off.
+- `DELETE` granted.
+- The purge constraint and the error-code constraint dropped.
+- Organizations made readable by the public role.
+- The directory resolver's policies widened to any organization, or to archived events.
+- Directory execute rights granted to the app role.
+
+**Result:** the first run caught 15 of 17. The two that survived widened the directory
+resolver's RLS policies. The functions' own `WHERE` filters still blocked those rows,
+so this was a gap in the test, not exposed data. `50_public_directory.sql` now asserts
+the exact policy conditions. The rerun caught **17 of 17**, and the full harness
+passed again (exit 0; 67 Python tests and 72 subtests). The mutation script was a
+throwaway file and is not part of the repository.

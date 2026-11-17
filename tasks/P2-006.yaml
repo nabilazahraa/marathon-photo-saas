@@ -1,0 +1,15 @@
+id: P2-006
+phase: P2
+title: Split the API into routers and services with a shared audit writer
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P2-002]
+approvals_required: []
+allowed_paths: [apps/api/, docs/api/]
+acceptance:
+  - No behaviour change; all Phase 1 tests pass unchanged
+  - Audit writer records tenant audit_events without sensitive values
+verification:
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_review, hosted_ci, human_merge_approval]
