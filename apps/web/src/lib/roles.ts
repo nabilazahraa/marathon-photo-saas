@@ -1,0 +1,79 @@
+/**
+ * Role-aware navigation. This mirrors the API's capability rules so the dashboard never
+ * offers (or calls) a route a role cannot use. The API remains the authority: it rechecks
+ * membership, event assignment and tenant scope on every request.
+ */
+
+export const MEMBERSHIP_ROLES = ["owner", "admin", "billing", "photographer", "viewer"] as const;
+export type MembershipRole = (typeof MEMBERSHIP_ROLES)[number];
+
+export const EVENT_ROLES = ["manager", "editor", "photographer", "viewer"] as const;
+export type EventRole = (typeof EVENT_ROLES)[number];
+
+/** Capabilities as named by the API's authorize_event. */
+export type Capability = "metadata" | "manage" | "staff" | "roster" | "billing" | "upload";
+
+export function isMembershipRole(value: unknown): value is MembershipRole {
+  return typeof value === "string" && (MEMBERSHIP_ROLES as readonly string[]).includes(value);
+}
+
+/**
+ * Whether a role may attempt a capability at all. For non-admin roles the API also
+ * requires an active event assignment; that check stays server-side.
+ */
+export function roleAllows(role: MembershipRole, capability: Capability): boolean {
+  if (role === "owner" || role === "admin") return true;
+  switch (capability) {
+    case "metadata":
+      return true;
+    case "billing":
+      return role === "billing";
+    case "upload":
+      return role === "photographer";
+    case "manage":
+    case "staff":
+    case "roster":
+      return false;
+  }
+}
+
+export interface NavItem {
+  href: string;
+  label: string;
+}
+
+export function organizationNav(role: MembershipRole, orgBase: string): NavItem[] {
+  const items: NavItem[] = [
+    { href: orgBase, label: role === "photographer" ? "Assigned events" : "Events" },
+  ];
+  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Staff" });
+  return items;
+}
+
+export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {
+  const items: NavItem[] = [{ href: eventBase, label: "Overview" }];
+  if (roleAllows(role, "upload")) items.push({ href: `${eventBase}/upload`, label: "Upload" });
+  if (roleAllows(role, "roster")) items.push({ href: `${eventBase}/roster`, label: "Roster" });
+  if (roleAllows(role, "staff")) items.push({ href: `${eventBase}/staff`, label: "Event staff" });
+  if (roleAllows(role, "billing")) {
+    items.push({ href: `${eventBase}/pricing`, label: "Pricing and usage" });
+  }
+  return items;
+}
+
+/** Owners invite anyone; admins cannot grant owner or admin (API rule, P2-008). */
+export function invitableRoles(actor: MembershipRole): MembershipRole[] {
+  if (actor === "owner") return [...MEMBERSHIP_ROLES];
+  if (actor === "admin") return ["billing", "photographer", "viewer"];
+  return [];
+}
+
+export function roleLabel(role: MembershipRole): string {
+  return {
+    owner: "Owner",
+    admin: "Admin",
+    billing: "Billing",
+    photographer: "Photographer",
+    viewer: "Viewer",
+  }[role];
+}

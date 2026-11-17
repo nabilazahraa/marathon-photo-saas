@@ -1,0 +1,358 @@
+"""Phase 2 acceptance (P2-018): two-tenant negative tests across every new route.
+
+Each tenant's owner attacks the other tenant's real resources (events, races, checkpoints,
+import batches, memberships) on every Phase 2 organizer and platform-admin route. Requests
+carry valid bodies, so a refusal comes from authorization rather than validation. The test
+then proves that nothing changed by fingerprinting every table those routes can write.
+"""
+
+import os
+from dataclasses import dataclass
+from uuid import UUID, uuid4
+
+import psycopg
+import pytest
+from conftest import EVENT_A, EVENT_B, ORG_A, ORG_B, TestVerifier
+from fastapi.testclient import TestClient
+
+from marathon_api.main import create_app
+
+OWNER_A_MEMBERSHIP = UUID("12000000-0000-4000-8000-000000000001")
+OWNER_B_MEMBERSHIP = UUID("12000000-0000-4000-8000-000000000002")
+PHOTOGRAPHER_MEMBERSHIP = UUID("12000000-0000-4000-8000-000000000003")
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+CSV = b"bib,email,status\nM-1,matrix@example.invalid,active\n"
+
+# Tables any Phase 2 route can write. A refused request must leave all of them unchanged.
+WRITABLE = [
+    "organizations",
+    "organization_memberships",
+    "app_users",
+    "events",
+    "event_races",
+    "event_checkpoints",
+    "event_staff_assignments",
+    "registrations",
+    "registration_import_batches",
+    "registration_import_rows",
+    "photo_products",
+    "event_fee_contracts",
+    "audit_events",
+    "platform_audit_events",
+]
+
+# Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
+NOT_TENANT_SCOPED = {("GET", "/v1/organizer/organizations")}
+
+
+def sql(statement, params=()):
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        cursor = conn.execute(statement, params)
+        return cursor.fetchall() if cursor.description else None
+
+
+def fingerprint():
+    return {
+        table: sql(
+            f"SELECT count(*), md5(coalesce(string_agg(t::text, '|' ORDER BY t::text), '')) "
+            f"FROM marathon.{table} t"
+        )[0]
+        for table in WRITABLE
+    }
+
+
+def auth(token, **extra):
+    return {"Authorization": f"Bearer {token}", **extra}
+
+
+@dataclass(frozen=True)
+class Tenant:
+    org: UUID
+    event: UUID
+    owner_token: str
+    owner_membership: UUID
+    race: str
+    checkpoint: str
+    batch: str
+
+
+@pytest.fixture
+def matrix_client(settings, seeded, tmp_path):
+    before_audit = [row[0] for row in sql("SELECT id FROM marathon.audit_events")]
+    app = create_app(
+        settings.model_copy(update={"branding_storage_dir": str(tmp_path)}),
+        verifier=TestVerifier(),
+    )
+    with TestClient(app, base_url="https://testserver") as client:
+        yield client
+    sql("DELETE FROM marathon.registration_import_rows")
+    sql("DELETE FROM marathon.registration_import_batches")
+    sql("DELETE FROM marathon.event_checkpoints")
+    sql("DELETE FROM marathon.event_races")
+    sql("DELETE FROM marathon.audit_events WHERE NOT (id = ANY(%s::uuid[]))", (before_audit,))
+
+
+def build_tenant(client, org, event, token, membership):
+    race = client.post(
+        f"/v1/organizer/events/{event}/races",
+        json={"code": f"m{uuid4().hex[:6]}", "name": "Matrix race"},
+        headers=auth(token),
+    )
+    assert race.status_code == 201, race.status_code
+    checkpoint = client.post(
+        f"/v1/organizer/events/{event}/races/{race.json()['id']}/checkpoints",
+        json={"name": "Matrix checkpoint"},
+        headers=auth(token),
+    )
+    assert checkpoint.status_code == 201, checkpoint.status_code
+    batch = client.post(
+        f"/v1/organizer/events/{event}/registrations/imports",
+        content=CSV,
+        headers=auth(token, **{"Content-Type": "text/csv"}),
+    )
+    assert batch.status_code == 201 and batch.json()["status"] == "uploaded"
+    return Tenant(
+        org,
+        event,
+        token,
+        membership,
+        race.json()["id"],
+        checkpoint.json()["id"],
+        batch.json()["id"],
+    )
+
+
+def attacks(victim: Tenant):
+    """(method, route template, concrete path, request kwargs, expected status)."""
+    e = f"/v1/organizer/events/{victim.event}"
+    o = f"/v1/organizer/organizations/{victim.org}"
+    a = f"/v1/admin/organizations/{victim.org}"
+    imports = f"{e}/registrations/imports"
+    et = "/v1/organizer/events/{event_id}"
+    ot = "/v1/organizer/organizations/{organization_id}"
+    at = "/v1/admin/organizations/{organization_id}"
+    new_event = {
+        "id": str(uuid4()),
+        "organizationId": str(victim.org),
+        "name": "Hijack",
+        "slug": f"hijack-{uuid4().hex[:6]}",
+    }
+    contract = {
+        "participantTierLimit": 100,
+        "registeredParticipantCount": 10,
+        "fixedFeeMinor": 1000,
+        "includedUniquePhotoCount": 100,
+        "perExtraPhotoMinor": 10,
+        "currency": "PKR",
+    }
+    png = {"content": PNG, "extra": {"Content-Type": "image/png"}}
+    csv = {"content": CSV, "extra": {"Content-Type": "text/csv"}}
+    return [
+        # Organizer event workspace (P2-009) and Phase 1 event routes.
+        (
+            "GET",
+            "/v1/organizer/events",
+            "/v1/organizer/events",
+            {"params": {"organizationId": str(victim.org)}},
+            403,
+        ),
+        ("POST", "/v1/organizer/events", "/v1/organizer/events", {"json": new_event}, 403),
+        ("GET", et, e, {}, 404),
+        ("PATCH", et, e, {"json": {"name": "Hijacked"}}, 404),
+        ("POST", f"{et}/status", f"{e}/status", {"json": {"status": "archived"}}, 404),
+        ("PUT", f"{et}/branding/{{kind}}", f"{e}/branding/logo", png, 404),
+        ("GET", f"{et}/branding/{{kind}}", f"{e}/branding/logo", {}, 404),
+        ("GET", f"{et}/races", f"{e}/races", {}, 404),
+        ("POST", f"{et}/races", f"{e}/races", {"json": {"code": "hijack", "name": "H"}}, 404),
+        (
+            "PATCH",
+            f"{et}/races/{{race_id}}",
+            f"{e}/races/{victim.race}",
+            {"json": {"name": "H"}},
+            404,
+        ),
+        (
+            "POST",
+            f"{et}/races/{{race_id}}/checkpoints",
+            f"{e}/races/{victim.race}/checkpoints",
+            {"json": {"name": "H"}},
+            404,
+        ),
+        (
+            "PATCH",
+            f"{et}/checkpoints/{{checkpoint_id}}",
+            f"{e}/checkpoints/{victim.checkpoint}",
+            {"json": {"name": "H"}},
+            404,
+        ),
+        ("GET", f"{et}/orders", f"{e}/orders", {}, 404),
+        ("POST", f"{et}/upload-batches", f"{e}/upload-batches", {}, 404),
+        # Roster (P2-010).
+        ("POST", f"{et}/registrations/imports", imports, csv, 404),
+        ("GET", f"{et}/registrations/imports/{{import_id}}", f"{imports}/{victim.batch}", {}, 404),
+        (
+            "POST",
+            f"{et}/registrations/imports/{{import_id}}/commit",
+            f"{imports}/{victim.batch}/commit",
+            {},
+            404,
+        ),
+        (
+            "POST",
+            f"{et}/registrations/imports/{{import_id}}/discard",
+            f"{imports}/{victim.batch}/discard",
+            {},
+            404,
+        ),
+        ("GET", f"{et}/registrations", f"{e}/registrations", {}, 404),
+        # Pricing and usage (P2-011).
+        ("GET", f"{et}/pricing", f"{e}/pricing", {}, 404),
+        (
+            "PUT",
+            f"{et}/pricing",
+            f"{e}/pricing",
+            {"json": {"singlePhoto": {"priceMinor": 100, "currency": "PKR"}}},
+            404,
+        ),
+        ("GET", f"{et}/usage", f"{e}/usage", {}, 404),
+        # Staff management (P2-008).
+        ("GET", f"{ot}/members", f"{o}/members", {}, 403),
+        (
+            "POST",
+            f"{ot}/invitations",
+            f"{o}/invitations",
+            {"json": {"email": "matrix@example.invalid", "role": "viewer"}},
+            403,
+        ),
+        (
+            "PATCH",
+            f"{ot}/members/{{membership_id}}",
+            f"{o}/members/{victim.owner_membership}",
+            {"json": {"role": "viewer"}},
+            403,
+        ),
+        ("GET", f"{et}/staff", f"{e}/staff", {}, 404),
+        (
+            "PUT",
+            f"{et}/staff/{{membership_id}}",
+            f"{e}/staff/{victim.owner_membership}",
+            {"json": {"eventRole": "viewer"}},
+            404,
+        ),
+        # Platform admin (P2-007): a tenant owner is not a platform admin.
+        ("GET", "/v1/admin/organizations", "/v1/admin/organizations", {}, 403),
+        (
+            "POST",
+            "/v1/admin/organizations",
+            "/v1/admin/organizations",
+            {"json": {"id": str(uuid4()), "name": "Hijack", "slug": f"hijack-{uuid4().hex[:6]}"}},
+            403,
+        ),
+        ("POST", f"{at}/status", f"{a}/status", {"json": {"status": "suspended"}}, 403),
+        (
+            "POST",
+            f"{at}/owner-invitations",
+            f"{a}/owner-invitations",
+            {"json": {"email": "matrix@example.invalid"}},
+            403,
+        ),
+        (
+            "PUT",
+            f"{at}/events/{{event_id}}/fee-contract",
+            f"{a}/events/{victim.event}/fee-contract",
+            {"json": contract},
+            403,
+        ),
+    ]
+
+
+def send(client, method, path, token, kwargs):
+    extra = kwargs.get("extra", {})
+    return client.request(
+        method,
+        path,
+        headers=auth(token, **extra),
+        json=kwargs.get("json"),
+        content=kwargs.get("content"),
+        params=kwargs.get("params"),
+    )
+
+
+def test_matrix_covers_every_phase_2_route(matrix_client):
+    dummy = Tenant(
+        ORG_A, EVENT_A, "owner-a", OWNER_A_MEMBERSHIP, str(uuid4()), str(uuid4()), str(uuid4())
+    )
+    covered = {(method, template) for method, template, *_ in attacks(dummy)}
+    registered = {
+        (method.upper(), path)
+        for path, operations in matrix_client.app.openapi()["paths"].items()
+        if path.startswith(("/v1/organizer", "/v1/admin"))
+        for method in operations
+        if method in {"get", "post", "put", "patch", "delete"}
+    }
+    # FastAPI uses lazy included routers: app.routes is not a flat APIRoute list.
+    # Read the generated schema so newly included routers cannot escape this check.
+    assert registered - covered == NOT_TENANT_SCOPED
+    assert covered <= registered
+
+
+@pytest.mark.parametrize("attacker,victim_side", [("owner-b", "A"), ("owner-a", "B")])
+def test_cross_tenant_requests_are_refused_without_side_effects(
+    matrix_client, attacker, victim_side
+):
+    a = build_tenant(matrix_client, ORG_A, EVENT_A, "owner-a", OWNER_A_MEMBERSHIP)
+    b = build_tenant(matrix_client, ORG_B, EVENT_B, "owner-b", OWNER_B_MEMBERSHIP)
+    victim = a if victim_side == "A" else b
+    before = fingerprint()
+    failures = []
+    for method, template, path, kwargs, expected in attacks(victim):
+        response = send(matrix_client, method, path, attacker, kwargs)
+        if response.status_code != expected:
+            failures.append((method, template, response.status_code, expected))
+        # Refusals never echo the victim's identifiers or data.
+        body = response.text
+        assert victim.race not in body and victim.batch not in body
+        assert "matrix@example.invalid" not in body
+    assert failures == []
+    assert fingerprint() == before
+    # The victim still sees its own resources intact.
+    own = matrix_client.get(
+        f"/v1/organizer/events/{victim.event}/races", headers=auth(victim.owner_token)
+    )
+    assert own.status_code == 200 and victim.race in {r["id"] for r in own.json()["items"]}
+    batch = matrix_client.get(
+        f"/v1/organizer/events/{victim.event}/registrations/imports/{victim.batch}",
+        headers=auth(victim.owner_token),
+    )
+    assert batch.status_code == 200 and batch.json()["status"] == "uploaded"
+
+
+def test_member_less_staff_user_is_refused_everywhere(matrix_client):
+    victim = build_tenant(matrix_client, ORG_A, EVENT_A, "owner-a", OWNER_A_MEMBERSHIP)
+    before = fingerprint()
+    for method, template, path, kwargs, expected in attacks(victim):
+        response = send(matrix_client, method, path, "stranger", kwargs)
+        assert response.status_code == expected, (method, template, response.status_code)
+    assert fingerprint() == before
+
+
+def test_photographer_has_no_roster_staff_billing_or_manage_access(matrix_client):
+    """Same tenant, assigned event: only metadata reads succeed (photographer invariant)."""
+    own = build_tenant(matrix_client, ORG_A, EVENT_A, "owner-a", OWNER_A_MEMBERSHIP)
+    before = fingerprint()
+    allowed_reads = {
+        ("GET", "/v1/organizer/events/{event_id}"),
+        ("GET", "/v1/organizer/events/{event_id}/races"),
+        ("GET", "/v1/organizer/events"),
+    }
+    for method, template, path, kwargs, _ in attacks(own):
+        response = send(matrix_client, method, path, "photographer-a", kwargs)
+        if (method, template) in allowed_reads:
+            assert response.status_code == 200, (method, template, response.status_code)
+        elif (method, template) == ("GET", "/v1/organizer/events/{event_id}/branding/{kind}"):
+            assert response.status_code == 404  # readable capability; no logo is stored
+        elif (method, template) == ("POST", "/v1/organizer/events/{event_id}/upload-batches"):
+            assert response.status_code == 503  # authorized placeholder until Phase 3
+        else:
+            assert response.status_code == 403, (method, template, response.status_code)
+    assert fingerprint() == before

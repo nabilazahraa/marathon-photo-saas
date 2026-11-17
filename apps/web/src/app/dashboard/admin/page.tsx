@@ -1,0 +1,99 @@
+import { notFound } from "next/navigation";
+import { Flash, type SearchParams } from "../../../components/Flash.tsx";
+import { statusLabel } from "../../../components/format.ts";
+import { parseUuid } from "../../../lib/ids.ts";
+import type { AdminOrganization, Page } from "../../../lib/types.ts";
+import { load, requireViewer } from "../../../server/staff.ts";
+import { changeOrganizationStatus, createOrganization, inviteOwner, saveFeeContract } from "./actions.ts";
+
+const TRANSITIONS: Record<string, { status: string; label: string }[]> = {
+  pending: [{ status: "active", label: "Approve" }, { status: "closed", label: "Close" }],
+  active: [{ status: "suspended", label: "Suspend" }, { status: "closed", label: "Close" }],
+  suspended: [{ status: "active", label: "Reactivate" }, { status: "closed", label: "Close" }],
+  closed: [],
+};
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const { client, viewer } = await requireViewer();
+  if (!viewer.platformAdmin) notFound();
+  const params = await searchParams;
+  const orgs = await load(client.get<Page<AdminOrganization>>("/v1/admin/organizations"));
+  const savedContract = parseUuid(params.contract);
+  const savedEvent = parseUuid(params.event);
+  return (
+    <main>
+      <h1>Platform admin</h1>
+      <Flash params={params} />
+
+      <h2>Organizations</h2>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Slug</th><th>Status</th><th>Created</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {orgs.items.map((org) => (
+              <tr key={org.id}>
+                <td>{org.name}<br /><small className="muted">{org.id}</small></td>
+                <td>{org.slug}</td>
+                <td><span className="badge">{statusLabel(org.status)}</span></td>
+                <td>{org.createdAt.slice(0, 10)}</td>
+                <td>
+                  {(TRANSITIONS[org.status] ?? []).map((t) => (
+                    <form key={t.status} className="inline" action={changeOrganizationStatus}>
+                      <input type="hidden" name="organizationId" value={org.id} />
+                      <input type="hidden" name="status" value={t.status} />
+                      <button type="submit" className={t.status === "active" ? "" : "secondary"}>{t.label}</button>
+                    </form>
+                  ))}
+                  {org.status !== "closed" ? (
+                    <form className="inline" action={inviteOwner} style={{ marginTop: 6 }}>
+                      <input type="hidden" name="organizationId" value={org.id} />
+                      <input type="email" name="email" required maxLength={320} placeholder="Owner email" aria-label="Owner email" />
+                      <button type="submit" className="secondary">Invite owner</button>
+                    </form>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>New organization</h2>
+      <form className="stack" action={createOrganization}>
+        <label>Name<input name="name" required maxLength={200} /></label>
+        <label>Slug<input name="slug" required maxLength={63} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
+        <button type="submit">Create as pending</button>
+      </form>
+
+      <h2>Fee contract (draft)</h2>
+      <p className="muted">
+        Creates or updates the draft fee contract for one event. Admins have no cross-tenant
+        event lookup, so enter the event id; the database checks that it belongs to the
+        organization. Amounts are in minor units.
+      </p>
+      {savedContract && savedEvent ? (
+        <p className="card">Draft fee contract <code>{savedContract}</code> is saved for event <code>{savedEvent}</code>.</p>
+      ) : null}
+      <form className="stack" action={saveFeeContract}>
+        <label>
+          Organization
+          <select name="organizationId" required>
+            {orgs.items.map((org) => (
+              <option key={org.id} value={org.id}>{org.name}</option>
+            ))}
+          </select>
+        </label>
+        <label>Event id<input name="eventId" required pattern="[0-9a-fA-F-]{36}" /></label>
+        <label>Participant tier limit<input name="participantTierLimit" type="number" min={1} required /></label>
+        <label>Registered participants<input name="registeredParticipantCount" type="number" min={0} required /></label>
+        <label>Fixed fee (minor units)<input name="fixedFeeMinor" type="number" min={0} required /></label>
+        <label>Included unique photos<input name="includedUniquePhotoCount" type="number" min={0} required /></label>
+        <label>Per extra photo (minor units)<input name="perExtraPhotoMinor" type="number" min={0} required /></label>
+        <label>Currency<input name="currency" required maxLength={3} pattern="[A-Za-z]{3}" /></label>
+        <button type="submit">Save draft</button>
+      </form>
+    </main>
+  );
+}

@@ -1,0 +1,219 @@
+"use server";
+
+import {
+  FormError,
+  currency,
+  integer,
+  localDateTime,
+  oneOf,
+  optionalInteger,
+  optionalText,
+  slug,
+  text,
+} from "../../../../../../lib/forms.ts";
+import { parseUuid } from "../../../../../../lib/ids.ts";
+import { EVENT_ROLES } from "../../../../../../lib/roles.ts";
+import type { ImportBatch } from "../../../../../../lib/types.ts";
+import { act, staffClient } from "../../../../../../server/staff.ts";
+
+const MAX_CSV_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+
+/** Hidden ids are untrusted; they only shape the API path, which the API authorizes. */
+function scope(form: FormData) {
+  const orgId = parseUuid(form.get("organizationId"));
+  const eventId = parseUuid(form.get("eventId"));
+  const base = orgId && eventId ? `/dashboard/o/${orgId}/events/${eventId}` : "/dashboard";
+  return { orgId, eventId, base, api: `/v1/organizer/events/${eventId ?? "invalid"}` };
+}
+
+function requireIds(s: ReturnType<typeof scope>): string {
+  if (!s.orgId || !s.eventId) throw new FormError("event is invalid");
+  return s.eventId;
+}
+
+function id(form: FormData, name: string): string {
+  const value = parseUuid(form.get(name));
+  if (!value) throw new FormError(`${name} is invalid`);
+  return value;
+}
+
+export async function updateEvent(form: FormData) {
+  const s = scope(form);
+  await act(s.base, async () => {
+    requireIds(s);
+    const timezoneName = text(form, "timezoneName", 64);
+    const color = optionalText(form, "brandPrimaryColor", 7);
+    const body = {
+      name: text(form, "name"),
+      slug: slug(form, "slug"),
+      timezoneName,
+      startsAt: localDateTime(form, "startsAt", timezoneName),
+      locationLabel: optionalText(form, "locationLabel"),
+      galleryMode: oneOf(form, "galleryMode", ["paid", "free"] as const),
+      brandPrimaryColor: color,
+    };
+    await (await staffClient()).send("PATCH", s.api, { body });
+    return "saved";
+  });
+}
+
+export async function changeEventStatus(form: FormData) {
+  const s = scope(form);
+  await act(
+    s.base,
+    async () => {
+      requireIds(s);
+      const status = oneOf(form, "status", ["draft", "published", "archived"] as const);
+      await (await staffClient()).send("POST", `${s.api}/status`, { body: { status } });
+      return "status_changed";
+    },
+    "transition",
+  );
+}
+
+export async function uploadBranding(form: FormData) {
+  const s = scope(form);
+  await act(s.base, async () => {
+    requireIds(s);
+    const kind = oneOf(form, "kind", ["logo", "cover"] as const);
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new FormError("file is required");
+    if (file.size > MAX_IMAGE_BYTES) throw new FormError("file is too large");
+    if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) throw new FormError("file type");
+    await (await staffClient()).send("PUT", `${s.api}/branding/${kind}`, {
+      raw: { data: await file.arrayBuffer(), contentType: file.type },
+    });
+    return "uploaded";
+  });
+}
+
+export async function createRace(form: FormData) {
+  const s = scope(form);
+  await act(s.base, async () => {
+    requireIds(s);
+    const body = {
+      code: slug(form, "code", 40),
+      name: text(form, "name", 120),
+      distanceM: optionalInteger(form, "distanceM", 1, 1_000_000),
+      sortOrder: optionalInteger(form, "sortOrder", -10_000, 10_000) ?? 0,
+    };
+    await (await staffClient()).send("POST", `${s.api}/races`, { body });
+    return "created";
+  });
+}
+
+export async function updateRace(form: FormData) {
+  const s = scope(form);
+  await act(s.base, async () => {
+    requireIds(s);
+    const raceId = id(form, "raceId");
+    const body = {
+      name: text(form, "name", 120),
+      distanceM: optionalInteger(form, "distanceM", 1, 1_000_000),
+      sortOrder: integer(form, "sortOrder", -10_000, 10_000),
+      status: oneOf(form, "status", ["active", "archived"] as const),
+    };
+    await (await staffClient()).send("PATCH", `${s.api}/races/${raceId}`, { body });
+    return "saved";
+  });
+}
+
+export async function createCheckpoint(form: FormData) {
+  const s = scope(form);
+  await act(
+    s.base,
+    async () => {
+      requireIds(s);
+      const raceId = id(form, "raceId");
+      const body = {
+        name: text(form, "name", 120),
+        distanceM: optionalInteger(form, "distanceM", 0, 1_000_000),
+        sortOrder: optionalInteger(form, "sortOrder", -10_000, 10_000) ?? 0,
+      };
+      await (await staffClient()).send("POST", `${s.api}/races/${raceId}/checkpoints`, { body });
+      return "created";
+    },
+    "transition",
+  );
+}
+
+export async function updateCheckpoint(form: FormData) {
+  const s = scope(form);
+  await act(s.base, async () => {
+    requireIds(s);
+    const checkpointId = id(form, "checkpointId");
+    const body = {
+      name: text(form, "name", 120),
+      distanceM: optionalInteger(form, "distanceM", 0, 1_000_000),
+      sortOrder: integer(form, "sortOrder", -10_000, 10_000),
+      status: oneOf(form, "status", ["active", "archived"] as const),
+    };
+    await (await staffClient()).send("PATCH", `${s.api}/checkpoints/${checkpointId}`, { body });
+    return "saved";
+  });
+}
+
+export async function importRoster(form: FormData) {
+  const s = scope(form);
+  await act(`${s.base}/roster`, async () => {
+    requireIds(s);
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) throw new FormError("file is required");
+    if (file.size > MAX_CSV_BYTES) throw new FormError("file is too large");
+    const batch = await (await staffClient()).send<ImportBatch>(
+      "POST",
+      `${s.api}/registrations/imports`,
+      { raw: { data: await file.arrayBuffer(), contentType: "text/csv" } },
+    );
+    return {
+      notice: batch.status === "uploaded" ? "import_validated" : "import_failed",
+      path: `${s.base}/roster?import=${batch.id}`,
+    };
+  });
+}
+
+export async function finishImport(form: FormData) {
+  const s = scope(form);
+  const importId = parseUuid(form.get("importId"));
+  await act(`${s.base}/roster${importId ? `?import=${importId}` : ""}`, async () => {
+    requireIds(s);
+    if (!importId) throw new FormError("import is invalid");
+    const intent = oneOf(form, "intent", ["commit", "discard"] as const);
+    await (await staffClient()).send("POST", `${s.api}/registrations/imports/${importId}/${intent}`);
+    return {
+      notice: intent === "commit" ? "committed" : "discarded",
+      path: `${s.base}/roster?import=${importId}`,
+    };
+  });
+}
+
+export async function assignStaff(form: FormData) {
+  const s = scope(form);
+  await act(`${s.base}/staff`, async () => {
+    requireIds(s);
+    const membershipId = id(form, "membershipId");
+    const body = {
+      eventRole: oneOf(form, "eventRole", EVENT_ROLES),
+      status: oneOf(form, "status", ["active", "revoked"] as const),
+    };
+    await (await staffClient()).send("PUT", `${s.api}/staff/${membershipId}`, { body });
+    return "saved";
+  });
+}
+
+export async function updatePricing(form: FormData) {
+  const s = scope(form);
+  await act(`${s.base}/pricing`, async () => {
+    requireIds(s);
+    const price = (prefix: string) => {
+      const minor = optionalInteger(form, `${prefix}Minor`, 0, Number.MAX_SAFE_INTEGER);
+      if (minor === null) return null;
+      return { priceMinor: minor, currency: currency(form, `${prefix}Currency`) };
+    };
+    const body = { singlePhoto: price("singlePhoto"), allEventPhotos: price("allEventPhotos") };
+    await (await staffClient()).send("PUT", `${s.api}/pricing`, { body });
+    return "saved";
+  });
+}

@@ -21,14 +21,21 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-010 | Roster CSV import (preview, errors, commit) and roster list; migration 0006 | Implemented; independent security/schema review and full QA pending |
 | P2-011 | Pricing and usage/allowance API | Implemented; independent review and focused QA pending |
 | P2-012 | Public event directory API over the public LOGIN principal | Implemented; independent review and focused QA pending |
-| P2-013 | Web shell and login | **Blocked:** dashboard login mechanism undecided |
-| P2-014 to P2-017 | Web views | Planned |
-| P2-018 | Acceptance evidence and API contract v0.4 | Planned |
+| P2-013 | Web shell and login | Shell, role navigation and test-only auth seam implemented; **blocked** on real staff sign-in |
+| P2-014 | Platform-admin web views | Organization lifecycle and draft contract save implemented; contract viewing missing |
+| P2-015 | Organizer web workspace | Implemented; authenticated browser demo and independent review pending |
+| P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
+| P2-017 | Public directory web page | Implemented; browser demo and independent review pending |
+| P2-018 | Acceptance evidence and API contract v0.4 | Automated evidence and demo script implemented; browser demos and release gates pending |
 
 ## Open decisions
 - **Dashboard login.** The local OIDC provider option was withdrawn on 17 November 2026.
-  This blocks P2-013 and the invited-to-active membership rule in P2-008.
-- **Roster CSV columns.** These follow SRS §6.2, which must be read before P2-010 starts.
+  The dashboard has only a synthetic test adapter. A real provider adapter and its
+  configuration are still needed. This blocks P2-013, authenticated browser demos and
+  the invited-to-active membership rule in P2-008. No new login decision is approved here.
+- **Admin fee-contract viewing.** P2-014 requires viewing contracts, but the API only
+  exposes draft upsert for platform admins. An admin read route and matching UI still
+  need implementation and review; the save acknowledgement does not satisfy viewing.
 
 ## Verification evidence
 
@@ -458,3 +465,50 @@ The mutations covered:
 - `ruff`, and `mypy --strict` on 28 source files, passed.
 - The full harness passed (exit 0; **120 Python tests** and 72 subtests), with no test
   database left behind.
+
+### P2-013 to P2-018 continuation audit (17 November 2026)
+
+The recovered working tree already contained the Next.js dashboard, web CI job,
+expanded v0.4 contract, draft tenant matrix, contract tests and demo script. This
+continuation checked that work, corrected the matrix coverage check, added contract
+reference and operation-ID checks, and reconciled task records with actual delivery.
+It does not provide independent review or approve a product/security decision.
+
+**P2-018 correction:** FastAPI's included routers are lazy, so filtering
+`app.routes` for `APIRoute` found no organizer/admin routes. The original coverage
+assertion failed in the full harness. The check now reads the running app's generated
+OpenAPI paths and checks both missing and stale matrix entries. The matrix covers
+32 routes, with both tenant attack directions, a member-less user and the assigned
+photographer. Fingerprints of 14 writable tables prove refused requests have no
+database side effects. Public visibility is covered separately by `test_public.py`.
+
+**Local verification of the uncommitted working tree:**
+
+| Check | Result |
+|---|---|
+| `python3 scripts/check_repo.py` | Passed; frozen schema and six baseline suite hashes unchanged |
+| API Ruff format and lint | Passed; 52 Python files formatted |
+| API `mypy --strict` | Passed; 28 source files |
+| `python scripts/db.py test` through the API virtualenv | Passed; six original SQL suites, migrations 0001–0006, migration SQL checks, **130 Python tests and 72 subtests** |
+| Web `npm run typecheck` | Passed |
+| Web `npm test` | **37 passed**, none skipped |
+| Web `npm run build` | Passed; all dashboard and public routes compiled |
+| `pip-audit --skip-editable` | No known vulnerabilities; local editable project skipped |
+| `npm audit --audit-level=moderate` | Zero vulnerabilities |
+
+The database run used a new temporary PostgreSQL **17.4** cluster on loopback with
+generated credentials. The harness created and removed its own
+`marathon_photo_test_*` database and LOGIN roles; the temporary cluster was stopped
+and removed. No development database, AWS account or real participant dataset was
+used. API checks used the existing locked virtualenv executables because `uv run`
+failed in this sandbox. Web checks ran under the installed Node **23.11.0**; hosted
+CI's Node 22.20 run is still outstanding. The harness reports one existing Starlette
+test-client deprecation warning.
+
+**Remaining evidence:** [phase-2-demo.md](phase-2-demo.md) maps all six acceptance
+items to API/web tests and manual demo steps. Those browser steps have not been
+executed. Staff sign-in remains unavailable; the session store is in-process and
+only the synthetic test adapter exists. P2-014 cannot yet view fee contracts.
+Independent review, focused QA, hosted CI, and human approval of an exact committed
+head remain pending. Phase 2 is **not complete**. Nothing was committed, pushed,
+published or merged by this continuation.

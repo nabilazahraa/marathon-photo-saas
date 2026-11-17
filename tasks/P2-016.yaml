@@ -1,7 +1,7 @@
 id: P2-016
 phase: P2
 title: Photographer web view
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-009, P2-013]
@@ -10,5 +10,15 @@ allowed_paths: [apps/web/]
 acceptance:
   - Assigned events and upload placeholder; no roster or commerce navigation or API access
 verification:
-  - To be defined with the web toolchain
+  - cd apps/web && npm run typecheck && npm test && npm run build
+  - uv run --project apps/api python scripts/db.py test
+implementation_paths:
+  - apps/web/src/app/dashboard/o/[orgId]/page.tsx
+  - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload/
+  - apps/web/src/lib/roles.ts
+  - apps/web/src/lib/access.ts
+  - apps/web/tests/roles.test.ts
+remaining_evidence:
+  - Authenticated photographer browser demonstration depends on P2-013
+  - Independent review, focused QA and hosted CI remain pending
 release_gates: [independent_review, hosted_ci, human_merge_approval]

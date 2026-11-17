@@ -10,6 +10,8 @@ __pycache__/
 .coverage
 htmlcov/
 .DS_Store
+node_modules/
+
 
 # Local development object storage (branding images)
 .storage/

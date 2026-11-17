@@ -1,7 +1,7 @@
 id: P2-018
 phase: P2
 title: Phase 2 acceptance evidence and API contract v0.4
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-007, P2-008, P2-009, P2-010, P2-011, P2-012, P2-014, P2-015, P2-016, P2-017]
@@ -14,4 +14,16 @@ acceptance:
 verification:
   - python3 scripts/check_repo.py
   - uv run --project apps/api python scripts/db.py test
+implementation_paths:
+  - apps/api/tests/test_tenant_matrix.py
+  - apps/api/tests/test_contract_v0_4.py
+  - docs/api/marathon_photo_openapi_v0_4.yaml
+  - docs/api/phase-2-runtime.md
+  - docs/exec-plans/phase-2-demo.md
+  - docs/exec-plans/phase-2-progress.md
+remaining_evidence:
+  - See phase-2-progress.md for local verification and the corrected route-coverage test
+  - Execute browser demo steps; authenticated steps depend on P2-013
+  - P2-014 fee-contract viewing remains missing
+  - Independent review, focused QA, hosted CI and human approval of an exact head SHA remain pending
 release_gates: [independent_review, hosted_ci, human_merge_approval]

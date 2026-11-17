@@ -1,0 +1,86 @@
+import { ApiError } from "./api-client.ts";
+import { FormError } from "./forms.ts";
+
+/**
+ * Flash messages travel as fixed codes in the URL (`?notice=` / `?error=`), never as free
+ * text, so nothing user-supplied or API-supplied is reflected into the page.
+ */
+export const NOTICES = {
+  saved: "Saved.",
+  created: "Created.",
+  invited: "Invitation recorded. It grants access once invitation acceptance exists.",
+  status_changed: "Status updated.",
+  uploaded: "Uploaded.",
+  import_validated: "File validated. Review the preview, then commit or discard.",
+  import_failed: "The file has errors. Nothing was imported; see the report below.",
+  committed: "Roster imported.",
+  discarded: "Import discarded.",
+  signed_out: "You are signed out.",
+  signin_unavailable:
+    "Staff sign-in is not configured yet. The identity provider will be connected later.",
+  signin_failed: "Sign-in did not complete. Try again.",
+  session_ended: "Your session has ended. Sign in again.",
+} as const;
+
+export const ERRORS = {
+  invalid: "Some values are invalid. Check the form and try again.",
+  forbidden: "You don't have permission to do that.",
+  not_found: "Not found, or not available to you.",
+  conflict: "That conflicts with existing data (for example a duplicate slug, code or email).",
+  transition: "That status change is not allowed from the current status.",
+  too_large: "The file is too large.",
+  unsupported: "That file type is not supported.",
+  unavailable: "This feature is not available right now.",
+  failed: "Something went wrong. Try again.",
+} as const;
+
+export type NoticeCode = keyof typeof NOTICES;
+export type ErrorCode = keyof typeof ERRORS;
+
+export function errorCodeFor(error: unknown, conflict: ErrorCode = "conflict"): ErrorCode {
+  if (error instanceof FormError) return "invalid";
+  if (!(error instanceof ApiError)) return "failed";
+  switch (error.status) {
+    case 400:
+    case 422:
+      return "invalid";
+    case 403:
+      return "forbidden";
+    case 404:
+      return "not_found";
+    case 409:
+      return conflict;
+    case 413:
+      return "too_large";
+    case 415:
+      return "unsupported";
+    case 503:
+      return "unavailable";
+    default:
+      return "failed";
+  }
+}
+
+function pick(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+export function readFlash(params: Record<string, string | string[] | undefined>): {
+  notice: string | null;
+  error: string | null;
+} {
+  const notice = pick(params.notice);
+  const error = pick(params.error);
+  return {
+    notice: notice && Object.hasOwn(NOTICES, notice) ? NOTICES[notice as NoticeCode] : null,
+    error: error && Object.hasOwn(ERRORS, error) ? ERRORS[error as ErrorCode] : null,
+  };
+}
+
+export function withFlash(path: string, flash: { notice?: NoticeCode; error?: ErrorCode }): string {
+  const params = new URLSearchParams();
+  if (flash.notice) params.set("notice", flash.notice);
+  if (flash.error) params.set("error", flash.error);
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}

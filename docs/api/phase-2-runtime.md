@@ -32,9 +32,12 @@ admin functions and cannot read `platform_admins` directly.
 
 **Not yet available:**
 - An invited membership grants no access until the activation rule exists. That rule
-  depends on the open dashboard-login decision (P2-008).
+  arrives with the staff identity-provider adapter (Cognito; configuration to come from
+  the project owner).
 - Accepting a fee contract.
-- Platform-admin web views (P2-014).
+- Reading a fee contract back. Admins have no cross-tenant event lookup and there is no
+  admin read route, so the dashboard (P2-014) can only create or update a draft and show
+  the id the API returns. Organizers see the contract through the usage route.
 
 ## Organizer staff management (P2-008)
 
@@ -53,8 +56,8 @@ other tenants get 403, or 404 for another tenant's event.
 | `GET /v1/organizer/events/{eventId}/staff` | The event's staff assignments |
 | `PUT /v1/organizer/events/{eventId}/staff/{membershipId}` | Assign or revoke `{eventRole, status}`. Photographer memberships can only receive the `photographer` event role, and only they can receive it. Returns 404 for an unknown or other-tenant membership |
 
-Invited memberships grant no access until the dashboard-login decision defines how an
-invitation is accepted.
+Invited memberships grant no access until the staff identity-provider adapter defines how
+an invitation is accepted.
 
 ## Event workspace (P2-009)
 
@@ -158,3 +161,24 @@ or closed organization, return 404 and are absent from lists.
 
 **Readiness:** when the DSN is set, readiness checks that the public principal has
 exactly its group, can run the directory functions and cannot read `organizations`.
+
+## Contract v0.4 (P2-018)
+
+[marathon_photo_openapi_v0_4.yaml](marathon_photo_openapi_v0_4.yaml) now documents every
+route above. `apps/api/tests/test_contract_v0_4.py` fails if a runtime `/v1` route is
+missing from it, and validates real Phase 2 responses against its schemas through the
+harness. Changes from v0.3 that affect clients:
+
+| Area | v0.3 | v0.4 |
+|---|---|---|
+| Create event | `organizationId`, `name`, `slug` | Also requires a client-supplied `id` (S3) |
+| Edit event | `name`, `startsAt`, `timezoneName`, `locationLabel` | Adds `slug`, `galleryMode`, `brandPrimaryColor`. Status moves to `POST …/status` |
+| Organizer event | — | Adds `publishedAt`, `brandPrimaryColor`, `hasLogo`, `hasCover` |
+| Roster import | Gated upload-instruction placeholder and `…/finalize` | Raw `text/csv` upload, then `…/commit` or `…/discard`. `RosterImport` replaces `ImportStatus` |
+| Pricing | `PUT` with `PhotoPricing` | `GET` and `PUT` with `PricingUpdate`, both returning `PriceList` |
+| Usage | `EventUsage` | `UsageSummary` (includes the fee contract) |
+| Public event | No organizer | Adds `organizerName`, `organizerSlug`, `publishedAt`, `brandPrimaryColor`, and the `limit` parameter |
+| New routes | — | Event status, branding, races, checkpoints, roster list, members, invitations, member update, event staff |
+
+Update bodies (event, race, checkpoint, member, pricing) reject an empty object with 422,
+and the contract states this with `minProperties: 1`.

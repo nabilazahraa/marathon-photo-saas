@@ -1,7 +1,7 @@
 id: P2-015
 phase: P2
 title: Organizer web workspace
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-008, P2-009, P2-010, P2-011, P2-013]
@@ -10,5 +10,13 @@ allowed_paths: [apps/web/]
 acceptance:
   - Events, staff, roster, pricing and usage screens
 verification:
-  - To be defined with the web toolchain
+  - cd apps/web && npm run typecheck && npm test && npm run build
+implementation_paths:
+  - apps/web/src/app/dashboard/o/[orgId]/
+  - apps/web/src/lib/access.ts
+  - apps/web/src/lib/roles.ts
+  - apps/web/tests/roles.test.ts
+remaining_evidence:
+  - Authenticated browser demonstration of events, staff, branding, races, roster, pricing and usage depends on P2-013
+  - Independent review, focused QA and hosted CI remain pending
 release_gates: [independent_review, hosted_ci, human_merge_approval]
