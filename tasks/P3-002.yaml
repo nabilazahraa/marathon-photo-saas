@@ -1,16 +1,17 @@
 id: P3-002
 phase: P3
-title: Phase 3 migration for ingestion, bib rules and deletion fields
+title: Phase 3 migration for ingestion, bib rules, sessions and deletion fields
 status: planned
 human_owner: nabilazahraa
 risk: protected
-depends_on: [P3-001]
-approvals_required: [schema_or_security_invariant]
+depends_on: [P3-001, P2-008, P2-010]
+approvals_required: [schema_or_security_invariant, retention_deletion]
 allowed_paths: [db/migrations/, db/tests/, docs/database/, docs/api/, apps/api/src/marathon_api/models.py]
 acceptance:
   - Only schema changes decided in P3-001; none where v0.2 already enforces the invariant
   - "Numbered after the last merged Phase 2 migration (0006 today; P2-008 may take 0007+)"
   - New tables carry organization_id, composite tenant FKs, FORCE RLS and fail-closed policies
+  - Deletion or retention fields only as approved in P3-001 under retention_deletion
   - Database tests cover two organizations, multiple events and missing tenant context
   - Frozen v0.2 schema and six original SQL suites unchanged byte for byte
 verification:

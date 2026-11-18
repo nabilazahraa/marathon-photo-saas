@@ -1,0 +1,23 @@
+id: P3-024
+phase: P3
+title: Live end-to-end demo on the dev AWS stack (Phase 3 exit)
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-008, P3-009, P3-011, P3-012, P3-013, P3-014, P3-015, P3-020, P3-022, P3-023]
+approvals_required: [production_aws]
+allowed_paths: [docs/exec-plans/, scripts/]
+acceptance:
+  - "Owner decision 18 Nov 2026: Phase 3 exit is a working product demo, not code and tests alone"
+  - "Photographer signs in and uploads a large batch directly to private dev S3"
+  - "SQS-triggered worker validates, dedupes, creates thumbnail and watermarked preview and reads bibs with real DetectText"
+  - Bibs validated against the roster create candidate matches; organizer sees progress, approves/rejects/corrects and publishes
+  - Usage counts deduplicated; a forced failure lands in the DLQ and is retried safely
+  - Face matching shown with the synthetic recognizer only
+  - "Demo photos are staged/stock with synthetic bibs, or covered by real_participant_data approval"
+  - Demo script and recorded results in docs/exec-plans/phase-3-demo.md
+verification:
+  - python3 scripts/check_repo.py
+remaining_evidence:
+  - Participant Magic Link login and personal gallery remain Phase 4 (core MVP gate)
+release_gates: [independent_review, hosted_ci, human_merge_approval]

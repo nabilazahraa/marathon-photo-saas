@@ -1,0 +1,22 @@
+id: P3-021
+phase: P3
+title: Photo deletion under S10
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-001, P3-002, P3-012]
+approvals_required: [retention_deletion, schema_or_security_invariant]
+allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/worker/, apps/api/tests/, docs/api/, docs/database/]
+acceptance:
+  - Implements the S10 decision (tombstone or reviewed definer function; v0.2 grants no tenant DELETE)
+  - Originals and variants removed from storage per the decision; evidence handled per decision
+  - Usage reversal only if decided (reversed_original), never double-reversed
+  - Photo removal audited (FR-OPS-03); photographers cannot delete
+verification:
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+remaining_evidence:
+  - Blocked until the owner decides S10 and D-06 under retention_deletion
+release_gates: [independent_review, hosted_ci, human_merge_approval]

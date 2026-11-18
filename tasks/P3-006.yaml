@@ -1,18 +1,20 @@
 id: P3-006
 phase: P3
-title: Upload completion, validation, checksum dedupe and usage ledger
+title: Validation, server-side checksum dedupe and usage ledger
 status: planned
 human_owner: nabilazahraa
 risk: substantive
-depends_on: [P3-005]
-approvals_required: []
-allowed_paths: [apps/api/src/, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docs/api/]
+depends_on: [P3-005, P3-007, P2-011]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/models.py, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docs/api/]
 acceptance:
-  - "FR-UPL-04: unsupported or corrupt files rejected by decoding, not by declared type alone"
-  - "FR-UPL-03: SHA-256, byte size, dimensions, uploader and EXIF capture time stored where available"
-  - Duplicate original in the same event creates no second photo and no second usage event
-  - "FR-BIL-02: exactly one accepted_original usage event per accepted photo, in the same transaction"
-  - Accepted photo starts hidden with processing queued; completion is idempotent under replay
+  - Runs where P3-001 decides; originals are not pulled through API request handling at scale
+  - "FR-UPL-04: unsupported or corrupt files rejected by decoding, not declared type alone"
+  - "FR-UPL-03: server-computed SHA-256, byte size, dimensions, uploader (via batch membership) and EXIF capture time stored"
+  - Duplicate original in the same event creates no second photo or usage event; the duplicate object is removed and the client gets a deterministic duplicate result
+  - "FR-BIL-02: exactly one accepted_original usage event per accepted photo, in the same transaction as the photo row"
+  - "Accepted photo: publication_status hidden, processing_status pending, preview and bib_ocr jobs queued; face_index jobs only under P3-010 rules"
+  - Idempotent under replay
 verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations

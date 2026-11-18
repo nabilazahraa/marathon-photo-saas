@@ -1,24 +1,24 @@
 id: P3-009
 phase: P3
-title: Bib OCR stage with event format rules and roster validation
+title: Bib OCR stage with event format rules, roster validation and re-matching
 status: planned
 human_owner: nabilazahraa
 risk: substantive
-depends_on: [P3-007]
+depends_on: [P3-006, P2-010]
 approvals_required: []
-allowed_paths: [apps/worker/, apps/api/src/, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docs/api/]
+allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docs/api/]
 acceptance:
-  - Recognition adapter wraps Rekognition DetectText; tests use a synthetic fake and make no AWS calls
+  - Recognition adapter wraps Rekognition DetectText; CI uses a synthetic fake and makes no AWS calls
   - "FR-AI-02: candidates filtered by event bib format rules and validated against the event roster; false text rejected"
   - Bibs stay text and preserve leading zeros
-  - detected_bibs stores raw OCR evidence immutably; corrections never overwrite raw_ocr_text
-  - Valid candidates create bib matches as candidate only, never approved
+  - detected_bibs keeps raw OCR evidence immutable
+  - Matches are created per the P3-001 auto-approval decision (candidate by default)
+  - Roster changes and bib corrections re-evaluate candidates without duplicate rows, per processing_version semantics
   - Replay yields the same detections and matches
+  - Opt-in integration test calls real DetectText in the P3-020 dev account once deployed
 verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
-remaining_evidence:
-  - Live Rekognition calls need an approved AWS account (production_aws, owner)
 release_gates: [independent_review, hosted_ci, human_merge_approval]

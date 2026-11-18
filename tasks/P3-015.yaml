@@ -4,11 +4,12 @@ title: Organizer photo library, match review and pipeline dashboard
 status: planned
 human_owner: nabilazahraa
 risk: substantive
-depends_on: [P3-011, P3-012, P3-013]
+depends_on: [P3-011, P3-012, P3-013, P2-015]
 approvals_required: []
 allowed_paths: [apps/web/]
 acceptance:
   - Organizers browse thumbnails and previews only, publish or hide photos, and see processing status
+  - "FR-UPL-03: photo metadata (checksum, photographer, capture time) visible to organizers"
   - Review queue to approve, reject or correct bib matches with reasons
   - Pipeline progress and usage against allowance visible per event
   - Photographers do not see review, roster or usage screens
