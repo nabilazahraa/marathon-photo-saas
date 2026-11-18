@@ -6,6 +6,13 @@ human_owner: nabilazahraa
 risk: protected
 depends_on: [P2-008, P2-013]
 approvals_required: [product_scope, schema_or_security_invariant]
+review_followup:
+  - "P2-020 independent review found separate identity-backend loss could release authority before tenant commit; shared staff and acceptance guard corrected via numbered migration 0008"
+  - "Identity-only issuance and app-only single-use ticket redemption retain active identity SHARE in the same transaction as organization/membership/resource locks and audit"
+  - "Non-locking capability preflight, final authoritative checks, bounded PostgreSQL/pool waits and per-organization/global admission added"
+  - "Migration 0008 owner/ACL/search_path/caller/impersonation and real post-audit backend termination tests require independent re-review; no approval claimed"
+  - "Remaining conditions add populated 0007-to-0008 late rollback/retry and unsafe-role tests, three-tenant saturation/recovery evaluation, and shared root-only transaction enforcement for savepoint safety"
+  - "Nested-comment follow-up removes shared regex validation in favor of a single SELECT/INSERT/UPDATE lexical allowlist; caught rejection blocks all SQL/commit, including after audit insertion in staff and acceptance paths"
 allowed_paths: [apps/api/, apps/web/, db/migrations/, db/tests/, docs/, tasks/, .env.example]
 owner_decisions:
   - "18 November 2026: owner approved exact Cognito subject plus explicit invitation acceptance"
@@ -24,6 +31,10 @@ acceptance:
   - "Organization NO KEY UPDATE serialization permits FK KEY SHARE while preserving staff/acceptance/suspension conflicts"
   - "JWT, PKCE/state/nonce, CSRF, session timeouts, local logout and production authentication guard preserved"
 implementation_paths:
+  - apps/api/src/marathon_api/auth.py
+  - apps/api/src/marathon_api/database.py
+  - apps/api/src/marathon_api/mutation_sql.py
+  - apps/api/src/marathon_api/errors.py
   - apps/api/src/marathon_api/cognito_provisioner.py
   - apps/api/src/marathon_api/users.py
   - apps/api/src/marathon_api/onboarding.py
@@ -35,6 +46,14 @@ implementation_paths:
   - apps/api/tests/db_races.py
   - apps/api/tests/test_staff_onboarding.py
   - apps/api/tests/test_migration_0007.py
+  - apps/api/tests/test_mutation_guard.py
+  - apps/api/tests/test_mutation_conditions.py
+  - apps/api/tests/test_mutation_sql.py
+  - apps/api/tests/test_migration_0008.py
+  - db/migrations/0008_mutation_identity_guard.sql
+  - db/migrations/versions/0008_mutation_identity_guard.py
+  - db/tests/80_mutation_identity_guard.sql
+  - docs/implementation/staff-onboarding.md
   - apps/web/src/lib/invitations.ts
   - apps/web/src/app/invitations/
   - apps/web/src/lib/auth/authorize.ts
@@ -48,6 +67,9 @@ verification:
   - cd apps/web && npm run typecheck && npm test && npm run build
   - python3 scripts/check_repo.py
 verification_evidence:
+  - "Latest shared-guard nested-comment follow-up: isolated PostgreSQL/API harness passed 657 tests and 72 contract subtests, no skips, in 664.48 seconds, including 153 new lexical/PostgreSQL cases; all six frozen/eight migration SQL suites, Ruff (69 files), strict mypy (32 sources), repository integrity and web 110 tests/typecheck/build passed"
+  - "Earlier remaining-conditions verification passed 504 tests and 72 contract subtests, including 66 condition cases and earlier 50 review regressions; preserved in P2-020 history"
+  - "P2-020 review-fix verification is tracked in tasks/P2-020.yaml; counts below are earlier pre-0008 evidence, not independent approval of current changes"
   - "Latest REQUEST CHANGES fix: isolated PostgreSQL 17 run passed 219 tests and 72 contract subtests, with no skips"
   - "Six frozen SQL suites, migrations 0001-0007 and db/tests/10-70 passed; temporary cluster stopped, test database removed"
   - "Web: 110 tests, TypeScript and production build passed"
@@ -62,8 +84,9 @@ verification_evidence:
   - "Concurrent app-user disabling and post-audit-INSERT rollback regressions passed; SQL verifies revision integrity and immutable identity/tenant binding"
   - "Repository checker retains pre-existing CRLF/hash mismatch; all ten committed hashes and normalized working content match; frozen files untouched"
 remaining_evidence:
+  - "Independent security/schema re-review of migration 0008 and shared same-transaction identity/admission guard, independent full QA, hosted CI and exact-head human approval remain outstanding"
   - "REQUEST CHANGES follow-up requires independent re-review of legacy cleanup, NO KEY UPDATE/FK lock compatibility and actual identity-insert races"
-  - "HIGH pre-existing event authorization race remains a Phase 2 security blocker in P2-020; P2-019 provides no application-wide strict revocation guarantee"
+  - "P2-020 reuses the staff guard for event mutations; hardening implemented locally but independent security/full QA/CI/human approval remain a Phase 2 blocker; no application-wide strict revocation guarantee"
   - "Independent re-review of requested owner-removal/in-flight authorization fixes and deterministic PostgreSQL race tests; no implementer approval"
   - "Independent schema/security review of 0007, trusted resolver boundary, assignment lifecycle and limited session admission"
   - "Full independent QA, browser acceptance of onboarding and applicable CI against eventual review head"

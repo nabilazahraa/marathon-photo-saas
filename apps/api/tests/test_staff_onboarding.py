@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 from conftest import EVENT_A, EVENT_OTHER, ORG_A, ORG_B, TestVerifier
-from db_races import event_staff_race, locked_race
+from db_races import locked_race
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from test_admin import platform_admin  # noqa: F401 -- shared fixture for real status API
@@ -834,8 +834,8 @@ def test_event_edit_and_staff_writes_have_no_fk_deadlock(onboarding, operation, 
     )[0][0]
 
     def edit():
-        # Independent owner remains authorized; this does NOT exercise/fix P2-020's
-        # pre-existing event-actor revocation race.
+        # Independent owner remains authorized; P2-020 now takes the organization
+        # lock before the event, serializing these API calls before FK/audit writes.
         return client.patch(
             f"/v1/organizer/events/{EVENT_A}",
             headers=headers(),
@@ -856,7 +856,8 @@ def test_event_edit_and_staff_writes_have_no_fk_deadlock(onboarding, operation, 
         )
 
     try:
-        results = event_staff_race(client, edit, staff, event_first=event_first)
+        ordered = (edit, staff) if event_first else (staff, edit)
+        results = locked_race(client, *ordered)
         assert [r.status_code for r in results] == [200, 200]
         assert sql("SELECT name FROM marathon.events WHERE id=%s", (EVENT_A,)) == [
             ("Synthetic concurrency edit",)

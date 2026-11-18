@@ -177,8 +177,17 @@ Constraints from v0.2 that shape these designs:
   migration transaction. Active-membership assignments and already-revoked rows remain
   intact. No membership identity/role/status is changed. Post-upgrade fresh assignments
   survive acceptance. Audit failure must roll back DDL, repair and version stamp.
-- These guarantees are scoped to staff/acceptance. Pre-existing event mutation authority
-  races remain a HIGH Phase 2 blocker in P2-020, requiring separate hardening/review.
+- P2-020 now reuses this guard for all event workspace mutations. The independent
+  review follow-up adds migration 0008 (implementation only; approval pending): restricted
+  identity-issued tickets let the tenant transaction lock the active app-user row itself,
+  preserving identity/organization/membership/resource lock order and FK compatibility.
+  Separate identity-backend locking is superseded because backend loss could release
+  authority before tenant commit. Tenant credentials gain no direct app-user privileges.
+  Early capability checks, bounded waits and process-local admission accompany this fix.
+  Event authority-through-commit hardening is implemented locally; independent security
+  review, full QA and release approval remain a Phase 2 blocker. Roster, pricing and
+  platform-admin mutations are outside this guarantee; see the
+  [scope and lock design](../implementation/event-mutation-authorization.md).
 - Revocation, reinvitation and role changes revoke existing active event assignments
   and audit each invalidation in their membership transaction. Assignment writes lock
   the membership too. Fresh assignments require the existing owner/admin authorization.

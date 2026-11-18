@@ -103,16 +103,18 @@ obtain a separately reviewed corrective migration for that database.
 
 `GET /v1/staff/invitations` lists own invited memberships of active organizations only.
 `POST /v1/staff/invitations/{membershipId}/accept` requires a positive integer
-`invitationRevision`. It holds an active app-user shared lock on the identity connection,
-resolves the own membership's tenant, then sets transaction-local organization context on
-the app connection. It locks the active organization against suspension and the membership
+`invitationRevision`. It resolves own membership eligibility without blocking row locks,
+then uses migration 0008's identity-issued transaction ticket to lock the active app user
+on the tenant connection. It locks the active organization against suspension and the membership
 against lifecycle changes, rechecks ownership/state/revision, and changes only status.
 The membership and one privacy-safe `membership.accepted` audit commit together. The
-identity connection has no writes; its lock lasts until the tenant commit finishes.
+identity connection is closed after ticket issuance; the tenant transaction owns every
+authorization lock through commit. Issuer backend termination cannot release identity
+protection; tenant backend termination rolls back the mutation and audit together.
 
 Staff membership/invitation and event-assignment writes use the same organization-level
-serialization as acceptance. The lock order is active app user (shared, identity
-connection), organization (`FOR NO KEY UPDATE`, tenant connection), actor membership (shared),
+serialization as acceptance. The lock order is active app user (shared, tenant
+transaction), organization (`FOR NO KEY UPDATE`), actor membership (shared),
 target membership (exclusive), then assignments. Organization status and current actor
 role/status are checked after acquiring the organization lock, rather than trusting the
 earlier request snapshot. Owner counts are read under this lock. Two owners removing
@@ -143,14 +145,39 @@ event. Concurrent acceptance serializes to one transition and one event. Multipl
 organization invitations are independent. Acceptance never creates event assignments or
 platform-admin grants. Owner/admin invitation restrictions remain unchanged.
 
-**Scope limit / HIGH Phase 2 blocker:** these transaction guarantees cover the P2-019
-staff mutation and invitation-acceptance paths. The pre-existing `events.py` mutation
-paths authorize before acquiring their resource locks and do not retain actor authority
-through commit. An already authorized event edit can therefore commit after actor
-revocation/demotion or organization suspension. Tenant RLS alone cannot close that
-race. [P2-020](../../tasks/P2-020.yaml) tracks separate security hardening and independent
-review; it is not implemented here. P2-019 does not establish application-wide strict
-revocation, and passing deadlock tests must not be interpreted as resolving this blocker.
+**P2-020 independent-review follow-up:** the shared guard now also protects all event
+workspace mutations. The original separate-backend identity lock was insufficient
+under backend loss and is superseded by migration 0008. The app role cannot mint a
+ticket, inspect the private FORCE RLS ticket table or impersonate another identity by
+passing its UUID/GUC. The identity role remains the trusted verified-subject adapter;
+compromise of that principal is outside this boundary. See the
+[full owner/ACL/search_path and transaction design](event-mutation-authorization.md).
+
+Staff writes reject non-owner/admin capability before blocking locks and recheck it
+inside the final transaction. Acceptance rejects unrelated invitations before locking.
+Guard waits are bounded: 2s lock timeout, 5s statement timeout, 10s idle-transaction
+timeout and 1s pool checkout. Timeout/admission failure returns generic 503 and rolls
+back. Process-local admission allows two guarded transactions per organization/four
+total, preserving pool capacity for unrelated work. This is bounded backpressure, not
+distributed fairness or abuse prevention. Independent security/schema review of 0008,
+full QA, hosted CI and human approval remain outstanding. Roster, pricing and platform
+admin mutations remain outside this guarantee; no application-wide strict revocation.
+
+The remaining P2-020 conditions qualify ticket "single use": deletion and identity locks
+follow PostgreSQL savepoint rollback semantics. The shared application guard now requires
+one root transaction, rejects nested/manual transaction control, and prevents continued
+SQL/commit after rejected attempts, even if caught. The populated 0007-to-0008 rollback
+and unsafe-owner tests are recorded in P2-020. Three-organization saturation demonstrates
+that A/B can deny C's guarded writes until a slot recovers; reads remain available.
+This bounded fail-fast policy does not establish fair multi-tenant write availability.
+
+The shared guard's nested-comment follow-up replaces regex validation with a single
+SELECT/INSERT/UPDATE allowlist. A lexical scanner handles nested/line comments, quoted
+identifiers/strings, E strings and dollar quotes; multiple statements and unsupported
+or malformed lexical forms fail closed. Caught rejections poison the entire root and
+retain authorization locks until cleanup rollback. The same post-audit PostgreSQL
+regressions cover staff membership, invitations, assignments and acceptance as well as
+all event writes; see the [exact envelope and limits](event-mutation-authorization.md).
 
 ## Event-assignment remediation
 
@@ -174,6 +201,17 @@ The owner's 17 November P2-013 login results remain historical evidence for logi
 see [Cognito staff login](cognito-staff-login.md). They do not establish invitation,
 live callback replay or timed-expiry acceptance.
 
+The table below is historical pre-0008 verification. The independent-review follow-up
+uses migration 0008 and the corrected guard; current results are tracked in
+[P2-020](../../tasks/P2-020.yaml) and the latest Phase 2 progress section. In particular,
+the repository checker now passes, and bounded contention timeouts have been added.
+Current final evidence: **657 tests + 72 contract subtests** in the complete
+PostgreSQL/API harness, no skips, in **664.48 seconds**. This includes **153 new
+nested-comment/allowlist cases**, the earlier 66 remaining-condition cases and 50 review
+cases; six frozen SQL suites and eight migration suites passed.
+Ruff on 69 Python files, strict mypy on 32 sources, repository integrity and web
+110 tests/typecheck/build pass. Independent approval remains outstanding.
+
 | Check | Evidence |
 |---|---|
 | Final full database run | Isolated local PostgreSQL 17.12 cluster; existing `scripts/db.py test`; **219 tests and 72 contract subtests passed**, no skips |
@@ -183,7 +221,7 @@ live callback replay or timed-expiry acceptance.
 | Earlier built-app HTTP smoke | Separate loopback port: `/invitations` and `/dashboard` return 307 to login with no-store; unauthenticated acceptance redirects to login; simulated cross-origin acceptance is aborted by Next.js (HTTP 500). Not rerun for this API/test-only follow-up |
 | Repository checker | Fails on pre-existing frozen working-copy CRLF/hash mismatch; all ten committed hashes and CRLF-normalized working copies match; frozen files untouched; `git diff --check` passed |
 
-The final pytest warnings are the existing Starlette/httpx TestClient deprecation and
+The pre-0008 pytest warnings are the existing Starlette/httpx TestClient deprecation and
 Alembic's legacy `prepend_sys_path` separator configuration (exercised by the new test).
 There are five warning occurrences: one Starlette and four Alembic invocations.
 The HTTP smoke used no authenticated session and proves neither authenticated browser
@@ -268,13 +306,14 @@ then sign out and check expiry. Do not record credentials, tokens or callback UR
   session admission. Owner product approval does not satisfy this gate.
 - Full independent QA, including authenticated browser/CSRF/navigation behavior and the
   concurrent lifecycle cases. Implementer-run tests are evidence, not independent approval.
-- Resolve the separate HIGH event-mutation authorization blocker P2-020 before Phase 2
-  security acceptance. The present implementation deliberately leaves events.py unchanged.
+- Independently re-review P2-020 and migration 0008 before Phase 2 security acceptance.
+  Event writes now share the corrected guard; neither task is independently approved.
 - Re-review the owner-removal and in-flight authorization fixes and the deterministic
   PostgreSQL race/upgrade evidence. The requested changes have been implemented and
   tested locally; no independent approval is recorded. Per-organization serialization
-  reduces same-tenant write concurrency and holds both app and identity connections
-  during the tenant transaction; load/pool capacity still needs deployment validation.
+  reduces same-tenant write concurrency. The tenant connection lasts through commit;
+  identity issuance is brief and closes before identity locking. Admission/timeouts bound
+  contention; load, pool capacity and distributed fairness still need deployment review.
 - Review the eventual exact head and applicable hosted CI after separately authorized
   publication. All work currently remains local and uncommitted.
 - Shared protected session/attempt storage before deployed authentication; token refresh

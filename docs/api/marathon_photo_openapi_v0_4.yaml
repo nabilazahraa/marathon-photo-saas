@@ -5,8 +5,21 @@ info:
   description: Phase 2 contract. Builds on v0.3 (unchanged for Phase 1 routes). Adds platform admin (P2-007),
     organizer staff management (P2-008), the event workspace (P2-009), roster import (P2-010), pricing and
     usage (P2-011) and the public directory (P2-012). phase-2-runtime.md describes runtime behaviour. Routes
-    marked x-gated describe later product phases. Frozen schema v0.2 is unchanged; migrations 0001-0007
+    marked x-gated describe later product phases. Frozen schema v0.2 is unchanged; migrations 0001-0008
     extend it. P2-019 onboarding and migration 0007 require independent security/schema review.
+    P2-020 event workspace mutations retain active identity, organization and owner/admin membership
+    locks through mutation and audit commit; withdrawal serializes before or after that commit.
+    Migration 0008 retains the identity lock in the tenant transaction via restricted transaction-bound
+    tickets. Shared staff/acceptance guards also use it. Early capability checks precede blocking locks;
+    bounded lock/statement waits and admission limits return generic 503 with rollback on contention.
+    Application guards require a root transaction and reject nested/manual transaction control.
+    A single SELECT/INSERT/UPDATE lexical allowlist handles nested comments and quoted SQL;
+    unsupported or multiple statements poison the root and return generic 503 with rollback.
+    Ticket consumption follows PostgreSQL rollback semantics; it is not irreversible across savepoints.
+    Two organizations can fill global admission and cause a third tenant's writes to return 503;
+    no fair scheduling or guaranteed unrelated-tenant write availability is claimed.
+    Independent security review and release gates remain outstanding. This does not cover roster,
+    pricing or platform-admin mutation revocation. See phase-2-runtime.md for denial and storage limits.
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.

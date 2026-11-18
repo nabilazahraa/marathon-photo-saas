@@ -72,6 +72,10 @@ Organization suspension conflicts with that lock: a write that wins commits befo
 suspension; one waiting behind suspension is denied. This applies to membership edits,
 final invitation/reinvitation writes and event staff assignments. The external provider
 phase is separate and grants no tenant permission; final authorization is rechecked.
+Migration 0008 supersedes the separate-backend identity lock. Restricted identity-issued
+tickets bind the verified subject to the tenant transaction; app-only redemption takes
+the active-user `SHARE` lock in that same transaction. Issuer backend loss cannot remove
+authorization protection; tenant backend loss rolls back state and audit together.
 The organization lock is `FOR NO KEY UPDATE`: other staff writes and organization
 suspension conflict, while event/audit foreign-key `KEY SHARE` locks remain compatible.
 
@@ -94,6 +98,9 @@ audit in the tenant transaction. No platform-admin grants or event assignments a
 Migration 0007 preserves the active-only resolver and adds restricted self-invitation
 resolvers. Acceptance locks active identity/organization and membership; client selectors
 never set tenant authority. Multiple organizations are accepted independently.
+Acceptance uses migration 0008's same-transaction identity lock, just like staff/event
+writes. Own eligibility is checked before blocking locks; final state/revision checks
+remain inside the authoritative transaction.
 The upgrade revokes/audits legacy active assignments on invited/revoked memberships;
 valid active-membership assignments remain. Fresh assignments saved after upgrade are
 preserved on acceptance. Migration audit failure rolls back the entire upgrade.
@@ -109,11 +116,39 @@ are unchanged. See [staff onboarding](../implementation/staff-onboarding.md).
 Writes need the owner/admin `manage` capability and are audited. Assigned staff may read
 an event and its races, checkpoints and branding images. Other tenants get 404.
 
-**HIGH security blocker (P2-020):** event mutations currently check actor permissions
-before resource locking without holding that authority until commit. An in-flight
-mutation may commit after revocation, demotion or organization suspension. P2-019's
-staff/acceptance transaction locking does not harden these event mutation paths.
-Separate hardening and independent review are required; see [P2-020](../../tasks/P2-020.yaml).
+**P2-020 hardening implemented locally; review/release blocker remains.** Creation,
+editing (including brand colour), status, logo/cover references, races and checkpoints
+reuse P2-019's transaction guard: active identity `SHARE`, organization `NO KEY UPDATE`,
+active owner/admin membership `SHARE`, then resource locks. Identity authority remains
+locked through tenant mutation/audit commit. Withdrawal that wins causes denial (401
+for a disabled identity; 403, or discovery-time 404, for lost tenant/event authority).
+A mutation that wins commits before withdrawal. Audit failure rolls back the database
+mutation. Tenant context and capability restrictions are unchanged. Independent security
+review, full QA, hosted CI and human approval remain required; see
+[P2-020](../../tasks/P2-020.yaml) and the [lock design and scope limits](../implementation/event-mutation-authorization.md).
+This guarantee does not cover roster, pricing or platform-admin mutations.
+
+For event/staff writes and acceptance, capability/eligibility checks precede blocking
+locks. Local timeouts bound lock waits at 2s, statements at 5s and idle transactions at
+10s; pool checkout is bounded at 1s. Each API Database instance admits two guarded
+transactions per organization/four total before pool checkout. Admission or timeout
+failure returns generic 503 and rolls back; a fresh request may be retried. These are
+process-local capacity limits, not distributed rate limiting or fairness. The identity
+issuer is trusted; tenant credentials cannot mint/rebind tickets or read app_users.
+See the design for private-ticket lifecycle, privilege checks and remaining limits.
+Tickets are consumed transactionally: raw PostgreSQL savepoint rollback can restore a
+ticket and release its lock; re-redemption in the same root transaction rechecks current
+identity. Application mutation guards therefore prohibit savepoints/manual transaction
+control and reject continued SQL/commit after an attempted escape, including caught
+exceptions. They use one root transaction through audit commit.
+The shared guard permits one SELECT/INSERT/UPDATE statement using a nested-comment and
+quote-aware lexical allowlist; transaction control, multiple statements and unsupported
+lexical forms fail closed with generic 503 and whole-mutation rollback, even if caught.
+This internal protocol changes no request fields or tenant privileges; see the design
+for supported quoting, deliberately unsupported SQL forms and raw-credential limits.
+Two organizations can occupy all four admission slots: a third organization's reads
+remain available but guarded writes return 503 until a slot is released. No fair
+scheduling or guaranteed unrelated-tenant write availability is claimed.
 
 | Route | Behaviour |
 |---|---|
@@ -134,7 +169,8 @@ The organizer event response adds `publishedAt`, `brandPrimaryColor`, `hasLogo` 
 **Storage:** `MARATHON_BRANDING_STORAGE_DIR` enables local-disk storage for development
 and tests only. Production refuses that setting, and S3 arrives with Phase 3. Replaced
 images are left in place, because object deletion falls under the retention/deletion
-gate (S10).
+gate (S10). Bytes are stored before the guarded reference save; authorization denial or
+database rollback can leave an unreferenced private object, without an event/audit change.
 
 ## Roster import (P2-010)
 

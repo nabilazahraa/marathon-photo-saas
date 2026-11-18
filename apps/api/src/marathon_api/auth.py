@@ -55,6 +55,7 @@ class CognitoVerifier:
 class Staff:
     user_id: UUID
     organizations: frozenset[UUID]
+    subject: str
 
 
 def resolve_staff(db: Database, subject: str) -> Staff:
@@ -67,7 +68,7 @@ def resolve_staff(db: Database, subject: str) -> Staff:
         rows = session.execute(
             text("SELECT * FROM marathon.list_user_memberships(:user)"), {"user": user.id}
         ).all()
-        return Staff(user.id, frozenset(row.organization_id for row in rows))
+        return Staff(user.id, frozenset(row.organization_id for row in rows), subject)
 
 
 def membership(session: Session, staff: Staff, organization_id: UUID) -> Membership:

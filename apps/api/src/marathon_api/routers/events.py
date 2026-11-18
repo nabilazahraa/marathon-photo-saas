@@ -14,11 +14,12 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from marathon_api.audit import record_audit
-from marathon_api.auth import Staff, authorize_event, membership, require_org_admin
+from marathon_api.auth import Staff, authorize_event, membership
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
-from marathon_api.errors import denied, mapped_db_errors, unavailable
+from marathon_api.errors import denied, unavailable
 from marathon_api.models import Event, EventCheckpoint, EventRace
+from marathon_api.onboarding import staff_transaction
 from marathon_api.schemas import (
     CheckpointCreate,
     CheckpointUpdate,
@@ -82,8 +83,7 @@ def _audit(
 @router.post("/events", status_code=201, response_model=EventView)
 def create_event(body: EventCreate, actor: StaffDep, context: ContextDep) -> EventView:
     org = selected_org(actor, body.organization_id)
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         session.execute(
             insert(Event).values(
                 id=body.id,
@@ -110,8 +110,7 @@ def update_event(
     if isinstance(changes.get("brand_primary_color"), str):
         changes["brand_primary_color"] = str(changes["brand_primary_color"]).upper()
     org, _ = event_scope(context, actor, event_id, "manage")
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         event = _locked_event(session, org, event_id)
         for key, value in changes.items():
             setattr(event, key, value)
@@ -134,8 +133,7 @@ def set_event_status(
     event_id: UUID, body: EventStatusChange, actor: StaffDep, context: ContextDep
 ) -> EventView:
     org, _ = event_scope(context, actor, event_id, "manage")
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         event = _locked_event(session, org, event_id)
         previous = event.status
         if (previous, body.status) not in TRANSITIONS:
@@ -169,8 +167,7 @@ def _require_storage(context: AppContext) -> None:
 def _save_branding(
     context: AppContext, actor: Staff, org: UUID, event_id: UUID, kind: str, key: str
 ) -> EventView:
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         event = _locked_event(session, org, event_id)
         setattr(event, f"{kind}_object_key", key)
         session.flush()
@@ -295,8 +292,7 @@ def list_races(event_id: UUID, actor: StaffDep, context: ContextDep) -> RaceList
 def create_race(event_id: UUID, body: RaceCreate, actor: StaffDep, context: ContextDep) -> RaceView:
     org, _ = event_scope(context, actor, event_id, "manage")
     race_id = uuid4()
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         session.execute(
             insert(EventRace).values(
                 id=race_id,
@@ -321,8 +317,7 @@ def update_race(
 ) -> RaceView:
     changes = _changed_fields(body, {"name", "sort_order", "status"})
     org, _ = event_scope(context, actor, event_id, "manage")
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         race = _locked_race(session, org, event_id, race_id)
         for key, value in changes.items():
             setattr(race, key, value)
@@ -350,8 +345,7 @@ def create_checkpoint(
 ) -> CheckpointView:
     org, _ = event_scope(context, actor, event_id, "manage")
     checkpoint_id = uuid4()
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         race = _locked_race(session, org, event_id, race_id)
         if race.status != "active":
             raise denied(409)
@@ -383,8 +377,7 @@ def update_checkpoint(
 ) -> CheckpointView:
     changes = _changed_fields(body, {"name", "sort_order", "status"})
     org, _ = event_scope(context, actor, event_id, "manage")
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         checkpoint = session.scalar(
             select(EventCheckpoint)
             .where(

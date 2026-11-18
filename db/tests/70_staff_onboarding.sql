@@ -4,8 +4,8 @@ BEGIN;
 DO $test$
 DECLARE name text;
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) <> '0007' THEN
-    RAISE EXCEPTION 'onboarding migration is not head';
+  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0007','0008') THEN
+    RAISE EXCEPTION 'onboarding migration is missing';
   END IF;
   FOREACH name IN ARRAY ARRAY['list_user_invitations(uuid)', 'resolve_own_invitation(uuid,uuid)'] LOOP
     IF has_function_privilege('marathon_app_role', 'marathon.' || name, 'EXECUTE')

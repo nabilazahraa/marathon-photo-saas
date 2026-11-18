@@ -58,7 +58,7 @@ def locked_race(client, first, second, *, first_kind="organization"):
             "status": "marathon.admin_set_organization_status(" in statement,
             "identity_insert": "INSERT INTO marathon.app_users" in statement,
             "identity_disable": "UPDATE marathon.app_users SET status" in statement,
-            "identity_share": "FROM marathon.app_users" in statement and "FOR SHARE" in statement,
+            "identity_share": "marathon.lock_mutation_identity(" in statement,
         }[first_kind]
         if not matches:
             return
