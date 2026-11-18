@@ -8,10 +8,9 @@ depends_on: [P3-008]
 approvals_required: []
 allowed_paths: [apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/schemas.py, apps/api/tests/, docs/api/]
 acceptance:
-  - "FR-ORG-06: organizers move photos between hidden, review and published; hidden photos are unavailable to any participant path"
-  - Changes are audited
-  - Photographers cannot publish or hide
-  - Publishing respects the D-06 decision recorded in P3-001
+  - "FR-ORG-06: organizers move photos between hidden, review and published, individually and in bulk"
+  - Only photos with completed previews can be published
+  - Changes audited; photographers cannot publish or hide
 verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations

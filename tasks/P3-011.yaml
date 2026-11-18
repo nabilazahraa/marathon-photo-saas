@@ -8,11 +8,11 @@ depends_on: [P3-009]
 approvals_required: [schema_or_security_invariant]
 allowed_paths: [apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/schemas.py, apps/api/src/marathon_api/models.py, apps/api/tests/, docs/api/]
 acceptance:
-  - Organizers list candidates and approve, reject or reset; review history comes from the v0.2 trigger and the API writes audit_events only
-  - "Bib correction flow respects corrected_bib_match_guard: reset/reject the approved match, correct the bib, then create or re-point the candidate"
-  - Correction records corrector, time and reason; raw OCR stays immutable; correction history lives in audit_events
-  - Manual matches require a reviewer and are audited (FR-OPS-03)
-  - Photographers and viewers are denied; cross-event and cross-tenant tests pass
+  - Organizers list candidates per event and approve, reject or reset; the v0.2 trigger writes review history and the API writes audit_events
+  - "Correction flow respects corrected_bib_match_guard: reset or reject the approved match, correct the bib, re-point the candidate"
+  - Correction records corrector, time and reason; raw OCR untouched
+  - Manual matches need a reviewer and are audited (FR-OPS-03)
+  - Photographers and viewers denied; cross-event and cross-tenant tests pass
 verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations

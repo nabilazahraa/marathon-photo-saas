@@ -1,20 +1,20 @@
 id: P3-019
 phase: P3
-title: Phase 3 acceptance evidence and API contract v0.5
+title: Bib recognition benchmark on the consenting dataset
 status: planned
 human_owner: nabilazahraa
-risk: substantive
-depends_on: [P2-018, P3-024, P3-010, P3-016, P3-017, P3-018, P3-021]
-approvals_required: []
-allowed_paths: [docs/, apps/api/tests/, tasks/]
+risk: protected
+depends_on: [P3-009, P3-002]
+approvals_required: [real_participant_data, production_aws, retention_deletion]
+allowed_paths: [scripts/, apps/api/tests/, docs/exec-plans/, docs/benchmarks/]
 acceptance:
-  - Two-tenant and cross-event negative tests across all new routes
-  - "Evidence per plan acceptance item: corrupt input, replayed notifications, no original in previews, partial failure recovery, deduplicated counts, no cross-event collection, benchmark, 10k–50k measurement"
-  - OpenAPI v0.5 and phase-3-runtime.md match the running API
-  - Phase 3 progress records local and dev-AWS results and outstanding review honestly
+  - Harness computes bib precision, recall and cost per image from a labeled manifest; tested on synthetic images
+  - "Run on 1,000–2,000 consenting, labeled images (#22) in the dev account, DetectText only"
+  - Images kept in an approved private location and deleted after the run, with deletion recorded
+  - No images, labels or participant data in the repository; aggregate results only
+  - Results stated as a benchmark candidate, not an accuracy guarantee, and feed the D-03 sign-off
 verification:
-  - python3 scripts/check_repo.py
-  - uv run --project apps/api python scripts/db.py test
+  - uv run --project apps/api pytest -q apps/api/tests -k benchmark
 remaining_evidence:
-  - Owner-gated items (P3-017 benchmark, P3-020 deploy, P3-021 deletion) must be approved before their evidence can exist
+  - Real run waits for the owner's dataset and AWS approvals
 release_gates: [independent_review, hosted_ci, human_merge_approval]

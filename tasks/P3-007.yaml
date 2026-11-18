@@ -1,21 +1,20 @@
 id: P3-007
 phase: P3
-title: Processing queue, worker runtime, retries and dead-letter handling
+title: Validation and acceptance stage (checksum dedupe and usage ledger)
 status: planned
 human_owner: nabilazahraa
 risk: substantive
-depends_on: [P3-003]
+depends_on: [P3-005, P3-006, P2-011]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/src/marathon_api/settings.py, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docker-compose.yml, README.md, docs/architecture/]
+allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock]
 acceptance:
-  - Queue adapter with SQS shape and DLQ; local adapter for development and CI
-  - Handlers are Lambda-compatible (stateless event entry point) so Phase 6 packaging is not a rewrite
-  - "FR-UPL-06: bounded retries with backoff; repeated failure moves the job to dead_letter and isolates the poisoned message"
-  - "FR-UPL-07: handlers idempotent on (photo, job_kind, processing_version); replayed notifications produce stable records"
-  - Lease expiry recovery and partial-batch retry tested
-  - "NFR-REL-01: with thousands of queued jobs and the worker stalled, API health and organizer routes still respond within the test threshold"
-  - Error codes recorded without object keys, participant data or SQL text
-  - Opt-in integration test against the P3-020 dev queue and DLQ once deployed
+  - "Runs in the worker (#4) on upload completion"
+  - "FR-UPL-04: non-JPEG and corrupt files rejected by decoding; the rejection is visible on the session"
+  - "FR-UPL-03: server-computed SHA-256, byte size, dimensions, capture time from EXIF; photographer via batch membership"
+  - Same-event duplicate creates no photo and no usage event; its object is removed; the session shows a duplicate result
+  - "FR-BIL-02: one accepted_original usage event per photo, in the photo's transaction"
+  - "New photo: hidden, processing pending, preview and bib_ocr jobs queued"
+  - Replayed completion events produce identical state
 verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations

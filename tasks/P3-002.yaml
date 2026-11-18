@@ -1,23 +1,23 @@
 id: P3-002
 phase: P3
-title: Phase 3 migration for ingestion, bib rules, sessions and deletion fields
+title: Dev AWS stack as code (built alongside the pipeline)
 status: planned
 human_owner: nabilazahraa
 risk: protected
-depends_on: [P3-001, P2-008, P2-010]
-approvals_required: [schema_or_security_invariant, retention_deletion]
-allowed_paths: [db/migrations/, db/tests/, docs/database/, docs/api/, apps/api/src/marathon_api/models.py]
+depends_on: [P3-001]
+approvals_required: [schema_or_security_invariant, production_aws]
+allowed_paths: [infra/, .github/, .env.example, README.md, docs/architecture/, docs/exec-plans/]
 acceptance:
-  - Only schema changes decided in P3-001; none where v0.2 already enforces the invariant
-  - "Numbered after the last merged Phase 2 migration (0006 today; P2-008 may take 0007+)"
-  - New tables carry organization_id, composite tenant FKs, FORCE RLS and fail-closed policies
-  - Deletion or retention fields only as approved in P3-001 under retention_deletion
-  - Database tests cover two organizations, multiple events and missing tenant context
-  - Frozen v0.2 schema and six original SQL suites unchanged byte for byte
+  - "CDK app in infra/ (P3-001 #21); every resource tagged env=dev; synth and assertion tests run in CI without AWS credentials"
+  - "Slice 1 with P3-004: private encrypted original and preview buckets, block public access, abandoned-multipart lifecycle rule (#12)"
+  - "Slice 2 with P3-005: SQS processing queue, DLQ and redrive policy"
+  - "Slice 3 with P3-009: worker role limited to its bucket prefixes, its queues and rekognition:DetectText; no face or collection permissions"
+  - Upload role can only create presigned multipart uploads under the originals prefix
+  - "Budget and alerts per #20; no long-lived access keys anywhere"
+  - "cdk deploy only to the approved non-production account and region (#18, #19) after production_aws approval is recorded; teardown documented"
 verification:
-  - python3 scripts/check_repo.py
-  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
-  - uv run --project apps/api ruff check apps/api scripts db/migrations
-  - uv run --project apps/api mypy --strict apps/api/src
-  - uv run --project apps/api python scripts/db.py test
+  - cd infra && npm ci && npm test && npx cdk synth
+remaining_evidence:
+  - Code and synth can proceed; deploy waits for production_aws approval
+  - Production stack (ECS, RDS, CloudFront, WAF) remains Phase 6
 release_gates: [independent_review, hosted_ci, human_merge_approval]

@@ -1,20 +1,20 @@
 id: P3-005
 phase: P3
-title: Bulk upload batches and resumable multipart upload sessions API
+title: Queue adapter and worker runtime with retries, leases and dead-letter handling
 status: planned
 human_owner: nabilazahraa
 risk: substantive
-depends_on: [P3-002, P3-004, P2-008]
+depends_on: [P3-003]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/schemas.py, apps/api/src/marathon_api/models.py, apps/api/tests/, docs/api/]
+allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/src/marathon_api/settings.py, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docker-compose.yml, README.md, docs/architecture/]
 acceptance:
-  - "FR-UPL-01: only users allowed by the P3-001 upload rule for that event can create batches and sessions; others get 403/404"
-  - "FR-UPL-02: a batch of at least the P3-001 max file count, per-file multipart, resume after interruption tested"
-  - Client generates batch and photo_upload_sessions ids; a primary-key conflict returns the existing record or 409
-  - Completion re-checks the event assignment so a revoked photographer cannot finish with a still-valid presigned URL
-  - Unfinished uploads never count toward billing
-  - Replaces the current placeholder upload-batches route; OpenAPI paths match runtime
-  - Two-tenant and cross-event negative tests; photographer has no roster, match or billing rights
+  - "SQS adapter and local adapter; handlers are Lambda-compatible (stateless event entry point)"
+  - "Messages carry organization, event and job id (#6); worker sets tenant context transaction-locally and re-verifies the job under RLS"
+  - "FR-UPL-06: bounded retries with backoff up to max_attempts, then dead_letter; a poisoned message never blocks others"
+  - "FR-UPL-07: handlers idempotent on (photo, job_kind, processing_version); duplicate delivery produces no duplicate rows"
+  - Expired leases are recovered and the job retried
+  - "NFR-REL-01: with 10,000 queued jobs and the worker stopped, API health and organizer routes respond normally in tests"
+  - Error codes stored without object keys, participant data or SQL text
 verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations

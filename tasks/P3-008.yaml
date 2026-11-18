@@ -4,15 +4,15 @@ title: Thumbnail and watermarked preview stage
 status: planned
 human_owner: nabilazahraa
 risk: substantive
-depends_on: [P3-006]
+depends_on: [P3-007]
 approvals_required: []
 allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/src/marathon_api/routers/, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docs/api/]
 acceptance:
-  - "FR-UPL-05: separate 500px thumbnail and ~960px preview with a permanent watermark, per P3-001 spec"
-  - Variants strip EXIF/GPS; photo_variants rows record keys, dimensions and watermark_version
-  - Preview endpoints serve variants only, through short-lived URLs; no route returns or redirects to an original
-  - A test proves original bytes never appear in any preview response
-  - Corrupt or truncated input fails the job cleanly and is retried or dead-lettered
+  - "FR-UPL-05: 500px thumbnail and 960px watermarked preview per #11"
+  - Variants have no EXIF/GPS; photo_variants rows record keys, dimensions and watermark_version
+  - Preview routes return only short-lived variant URLs; no route returns or redirects to an original
+  - Test proves original bytes never appear in a preview response
+  - Truncated input fails the job cleanly and is retried or dead-lettered
 verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations

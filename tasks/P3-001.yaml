@@ -1,33 +1,40 @@
 id: P3-001
 phase: P3
-title: Record Phase 3 schema, product and AWS decisions
+title: Record Phase 3 decisions
 status: planned
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-000]
-approvals_required: [product_scope, schema_or_security_invariant, retention_deletion]
+approvals_required: [product_scope, schema_or_security_invariant, retention_deletion, production_aws]
 allowed_paths: [docs/database/schema-decisions.md, docs/exec-plans/, docs/architecture/, tasks/]
 acceptance:
-  - "S10 photo deletion (FR-ORG-06): v0.2 grants no tenant DELETE and child rows reference photos, so choose tombstone or reviewed definer function; decide storage/evidence removal and whether removal reverses usage (D-04)"
-  - "D-06 original-photo rights and retention with organizers and photographers; galleries cannot publish while unresolved"
-  - "Accepted upload types: SRS FR-UPL-01 says JPEG, v0.2 photos.mime_type also allows PNG/WebP"
-  - Size limits, multipart part size, max files per batch, session expiry and resume rules
-  - "Who may upload: SRS says event-assigned users; decide whether owners/admins without an assignment may"
-  - "Validation location: API-synchronous or worker; v0.2 grants the worker photos/usage writes and requires dimensions/mime before the photo row exists; SHA-256 computed server-side, never client-supplied"
-  - "Worker grants: v0.2 marathon_worker_role can SELECT full registrations (names, emails); narrow by migration or record accepted risk"
-  - "Cross-tenant job claim: narrow SECURITY DEFINER claim function (S2 hardening) or tenant-carrying queue messages re-verified under RLS"
-  - "S12 extension: admin dead-letter review sees job metadata only (no object keys, no participant data)"
-  - "Event status transitions published→ingesting→review deferred from Phase 2 (phase-2-runtime.md)"
-  - "Event-specific bib format rules (FR-AI-02): where stored; v0.2 has no column"
-  - Whether roster-validated bib matches may ever auto-approve, or all stay candidate
-  - "Variant spec: 500px thumbnail, ~960px permanent watermarked preview, metadata stripping, watermark_version"
-  - "Object namespaces for originals, variants and branding (NFR-SEC-04); S9 branding object cleanup under S10"
-  - "Queue and worker topology; processing_version semantics for reprocessing and re-matching"
-  - "Allowance warning threshold (FR-BIL-03); commercial values from owner"
-  - "AWS dev stack: account (separate non-production recommended), region supporting Rekognition (D-05), budget cap, deploy credentials (short-lived), CDK language"
-  - Each decision recorded with owner and date; undecided items recorded as open
+  - Each decision below recorded in schema-decisions.md with owner and date, or marked open
+  - Later tasks cite decisions by number (P3-001 #n)
+decisions_proposed:
+  - "#1 Upload type: JPEG only (FR-UPL-01)"
+  - "#2 Limits: 50 MB per file, 10 MB parts, 2,000 files per batch, 24-hour resumable sessions"
+  - "#3 Uploaders: event-assigned users only (FR-UPL-01)"
+  - "#4 Validation: in the worker (SRS 4.2); SHA-256 computed from stored bytes"
+  - "#5 Worker reads: registrations narrowed to id, event, bib, status by migration"
+  - "#6 Job delivery: SQS messages carry organization, event and job id; worker re-verifies under RLS; job rows hold leases and idempotency (architecture: SQS triggers Lambda)"
+  - "#7 Admin failed-job view: job metadata and error codes only (S12 extension)"
+  - "#8 Reprocessing: processing_version bumps per stage; roster changes and corrections re-match without duplicates"
+  - "#9 Bib rules: per-event setting (allowed characters, min/max length, optional prefix); default digits, 1–6"
+  - "#10 Auto-approval: none in Phase 3; all matches candidate (D-02, D-03)"
+  - "#11 Variants: 500px thumbnail, 960px preview (long edge), EXIF/GPS stripped, one tiled event-name watermark v1; per-event defaults stay D-08"
+  - "#12 Storage: separate private buckets for originals and previews; branding under its own prefix (NFR-SEC-04)"
+  - "#13 Event status: published→ingesting→review; uploads only while ingesting"
+  - "#14 Deletion: tombstone, originals and variants removed within 24 hours; organizer deletion keeps usage; admin may reverse for errors (reversed_original; D-04)"
+  - "#15 D-06 rights and retention: draft licence terms, originals kept 12 months after the event, test datasets deleted within 30 days; pending legal review"
+  - "#16 Allowance warning at 80% (FR-BIL-03), notice at 100%"
+  - "#17 Branding images removed with their event"
+  - "#18 AWS account: non-production; confirm with Shaheer whether existing account or new member account"
+  - "#19 Dev region us-east-1 (existing selection); production region stays D-05; confirm data residency before real participant data"
+  - "#20 Budget USD 100/month with 50/80/100% alerts; short-lived SSO credentials, GitHub OIDC later"
+  - "#21 CDK in TypeScript under infra/"
+  - "#22 Consenting-participant dataset: consent scope, storage, retention and deletion recorded under real_participant_data before use"
 verification:
   - python3 scripts/check_repo.py
 remaining_evidence:
-  - All listed decisions open; none may be inferred by an implementing session
+  - All decisions proposed only; #15 needs legal review, #18/#19 need Shaheer's confirmation
 release_gates: [independent_review, hosted_ci, human_merge_approval]
