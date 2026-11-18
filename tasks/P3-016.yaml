@@ -1,0 +1,15 @@
+id: P3-016
+phase: P3
+title: Platform-admin failed jobs and dead-letter web view
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-013]
+approvals_required: []
+allowed_paths: [apps/web/]
+acceptance:
+  - Admins list dead-lettered and failed jobs across organizations without participant data or object keys
+  - Safe retry action with confirmation; result visible
+verification:
+  - cd apps/web && npm run typecheck && npm test && npm run build
+release_gates: [independent_review, hosted_ci, human_merge_approval]

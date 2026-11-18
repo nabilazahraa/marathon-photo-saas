@@ -1,0 +1,17 @@
+id: P3-014
+phase: P3
+title: Photographer bulk upload web view
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-005, P3-006]
+approvals_required: []
+allowed_paths: [apps/web/]
+acceptance:
+  - Assigned photographers select many files and upload directly to storage with per-file progress
+  - Interrupted uploads resume or retry; duplicates and rejected files are shown clearly
+  - Browser never holds API access tokens; presigned URLs never logged
+  - Unassigned events are not reachable
+verification:
+  - cd apps/web && npm run typecheck && npm test && npm run build
+release_gates: [independent_review, hosted_ci, human_merge_approval]

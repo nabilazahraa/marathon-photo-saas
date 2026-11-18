@@ -1,0 +1,24 @@
+id: P3-001
+phase: P3
+title: Record Phase 3 schema and product decisions
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-000]
+approvals_required: [product_scope, retention_deletion]
+allowed_paths: [docs/database/schema-decisions.md, docs/exec-plans/, docs/architecture/, tasks/]
+acceptance:
+  - "S10 photo deletion (FR-ORG-06): hide vs delete, original/variant/evidence removal, usage reversal and audit; owner decision under retention_deletion"
+  - "Accepted upload types: SRS FR-UPL-01 says JPEG, v0.2 photos.mime_type also allows PNG/WebP; owner chooses"
+  - Size limits, multipart part size, upload session expiry and resume rules
+  - "Object namespaces for originals, variants and ephemeral selfies (NFR-SEC-04)"
+  - "Event-specific bib format rules (FR-AI-02): where stored; v0.2 has no column"
+  - "Variant spec: 500px thumbnail, ~960px permanent watermarked preview, metadata stripping, watermark_version"
+  - "Queue and worker topology: SQS + DLQ in AWS; local development equivalent; processing_version semantics"
+  - "Capture metadata (FR-UPL-03): photographer from uploader membership; capture time from EXIF; source field"
+  - Each decision recorded with owner and date; undecided items recorded as open
+verification:
+  - python3 scripts/check_repo.py
+remaining_evidence:
+  - All decisions open; none may be inferred by an implementing session
+release_gates: [independent_review, hosted_ci, human_merge_approval]

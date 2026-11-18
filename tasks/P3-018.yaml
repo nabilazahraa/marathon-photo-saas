@@ -1,0 +1,18 @@
+id: P3-018
+phase: P3
+title: Preliminary 10k–50k photo throughput measurement
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-007, P3-008, P3-009]
+approvals_required: []
+allowed_paths: [scripts/, docs/exec-plans/, docs/benchmarks/]
+acceptance:
+  - Synthetic load of at least 10k images through the local pipeline, measuring throughput, queue depth and failure recovery
+  - "Documented approach and projection for 50,000 originals within 6 hours (NFR-PER-02), with assumptions and quota needs"
+  - No real participant images used
+verification:
+  - python3 scripts/check_repo.py
+remaining_evidence:
+  - Validation at event scale on AWS belongs to Phase 6
+release_gates: [independent_review, hosted_ci, human_merge_approval]

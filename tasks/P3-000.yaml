@@ -1,0 +1,19 @@
+id: P3-000
+phase: P3
+title: Open Phase 3 planning and backlog
+status: implemented
+human_owner: nabilazahraa
+risk: routine
+depends_on: []
+approvals_required: []
+allowed_paths: [docs/exec-plans/, tasks/]
+acceptance:
+  - Phase 3 task records P3-000 to P3-019 exist with dependencies, gates and verification
+  - phase-3-progress.md indexes the backlog and open decisions
+  - Docs do not claim Phase 2 complete; Phase 2 exit stays an explicit dependency
+verification:
+  - python3 scripts/check_repo.py
+remaining_evidence:
+  - Phase 2 exit (P2-008, P2-014, P2-018 and release gates) is still open and owned by the project lead
+  - Backlog needs independent product-scope review before implementation starts
+release_gates: [independent_review, hosted_ci, human_merge_approval]

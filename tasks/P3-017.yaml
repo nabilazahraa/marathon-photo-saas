@@ -1,0 +1,20 @@
+id: P3-017
+phase: P3
+title: Recognition benchmark harness and authorized benchmark run
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-009]
+approvals_required: [real_participant_data, production_aws]
+allowed_paths: [scripts/, apps/api/tests/, docs/exec-plans/, docs/benchmarks/]
+acceptance:
+  - Harness computes bib precision, recall and cost per image from a labeled manifest
+  - Harness tests use synthetic generated images only
+  - "Run on 1,000–2,000 authorized labeled images within the documented permitted scope"
+  - Images, labels and results containing participant data never enter the repository
+  - Results reported as a benchmark candidate, not an accuracy guarantee (SRS §2)
+verification:
+  - uv run --project apps/api pytest -q apps/api/tests
+remaining_evidence:
+  - Authorized dataset and AWS account approval required from the owner before any real run
+release_gates: [independent_review, hosted_ci, human_merge_approval]
