@@ -7,7 +7,7 @@ import { readConfig } from "../lib/config.ts";
 import { errorCodeFor, withFlash, type ErrorCode, type NoticeCode } from "../lib/notices.ts";
 import type { Capability } from "../lib/roles.ts";
 import type { OrganizerEvent } from "../lib/types.ts";
-import { loadViewer, type Viewer, type ViewerOrganization } from "../lib/viewer.ts";
+import { canUseDashboard, loadViewer, type Viewer, type ViewerOrganization } from "../lib/viewer.ts";
 import { currentSession } from "./session.ts";
 
 export function apiBaseUrl(): string {
@@ -44,6 +44,7 @@ export async function load<T>(promise: Promise<T>): Promise<T> {
 export const requireViewer = cache(async (): Promise<{ client: ApiClient; viewer: Viewer }> => {
   const client = await staffClient();
   const viewer = await load(loadViewer(client));
+  if (!canUseDashboard(viewer)) redirect("/invitations");
   return { client, viewer };
 });
 

@@ -30,8 +30,10 @@ the synthetic test adapter existed. The new server-only adapter:
    that cooldown; retry after it if Cognito rotates a key at exactly that time.
 5. Calls the existing organizer membership and platform-admin APIs with the access
    token before creating a session. Unknown/disabled app users, identities without
-   active memberships or a database admin grant, and API failures get a fixed generic
-   sign-in failure. It does not create users, link emails, activate invitations or
+   active memberships, a database admin grant or their own eligible invitation, and API
+   failures get a fixed generic sign-in failure. P2-019 invited-only sessions are limited
+   to `/invitations` and sign-out; dashboard guards require active access. Login does not
+   create users, link emails, activate invitations or
    assign roles during login.
 6. Stores only the access token server-side. ID and refresh tokens are discarded.
    Sessions end at the earliest of access expiry, ID expiry, `expires_in`, or eight
@@ -171,8 +173,9 @@ No bootstrap was executed on your development database in this implementation se
 Subsequent grants, revocations and nonlocal bootstrap require the existing reviewed
 operator process. Do not work around this guard by deleting previous grants.
 
-Invitation provisioning and invited-to-active acceptance remain separate P2-008
-work. Login deliberately does not activate them. For a tenant demo, use an existing
+P2-019 implements invitation provisioning and explicit acceptance separately from login;
+see [staff-onboarding.md](staff-onboarding.md). Provisioning stays disabled during this task.
+Login deliberately does not activate invitations. For a tenant demo, use an existing
 operator-provisioned active staff identity, active organization/membership and, for a
 photographer, an active assignment. Do not load the synthetic test fixtures into dev.
 
@@ -243,6 +246,11 @@ role, cross-browser cookie behavior or global token revocation. Do not mark thos
 items as live-tested based on an automated result or on rejecting a blank callback.
 
 ## Authentication acceptance checklist
+
+P2-019 adds own-invitation admission and explicit acceptance outside the dashboard.
+Its automated and built-app HTTP evidence is in [staff-onboarding.md](staff-onboarding.md).
+No live P2-019 browser/Cognito provisioning result is claimed. The 17 November results
+below remain attributed historical login evidence.
 
 | Requirement | Evidence and current status |
 |---|---|

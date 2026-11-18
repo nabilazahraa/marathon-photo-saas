@@ -88,6 +88,22 @@ def test_signed_login_requires_exact_active_database_identity(settings, seeded, 
         assert c.get(orgs, headers=headers(token("owner-a", client_id="other"))).status_code == 401
         assert c.get(orgs, headers=headers(token("owner-a", token_use="id"))).status_code == 401
         assert c.get(orgs, headers=headers("malformed")).status_code == 401
+        for value in [
+            token("unknown-sub"),
+            token("owner-a", exp=1),
+            token("owner-a", client_id="other"),
+            token("owner-a", token_use="id"),
+            "malformed",
+        ]:
+            assert c.get("/v1/staff/invitations", headers=headers(value)).status_code == 401
+            assert (
+                c.post(
+                    f"/v1/staff/invitations/{uuid4()}/accept",
+                    headers=headers(value),
+                    json={"invitationRevision": 1},
+                ).status_code
+                == 401
+            )
 
         subject = str(uuid4())
         with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
@@ -159,8 +175,21 @@ def test_access_token_expiry_rechecked_on_staff_and_admin_requests(settings, see
         ) as c:
             for delta, status in [(0, 200), (59_999, 200), (60_000, 401), (60_001, 401)]:
                 Clock.instant = start + timedelta(milliseconds=delta)
-                for path in ["/v1/organizer/organizations", "/v1/admin/organizations"]:
+                for path in [
+                    "/v1/organizer/organizations",
+                    "/v1/admin/organizations",
+                    "/v1/staff/invitations",
+                ]:
                     assert c.get(path, headers=headers).status_code == status
+                if status == 401:
+                    assert (
+                        c.post(
+                            f"/v1/staff/invitations/{uuid4()}/accept",
+                            headers=headers,
+                            json={"invitationRevision": 1},
+                        ).status_code
+                        == 401
+                    )
             # A still-valid token cannot revive a revoked database admin grant.
             Clock.instant = start
             with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:

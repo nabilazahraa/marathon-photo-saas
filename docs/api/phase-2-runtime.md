@@ -18,7 +18,7 @@ change writes its `platform_audit_events` row in the same transaction.
 | `GET /v1/admin/organizations` | All organizations, newest first: id, name, slug, status, creation time |
 | `POST /v1/admin/organizations` | Creates the organization as `pending` using a client-supplied UUID. Returns 409 for a duplicate id or slug |
 | `POST /v1/admin/organizations/{organizationId}/status` | Approve (`pending→active`), suspend, reactivate or close. Other transitions return 409, and an unknown organization returns 404 |
-| `POST /v1/admin/organizations/{organizationId}/owner-invitations` | Invites an existing active staff user by email as an `invited` owner. An ambiguous email returns 409. An unknown email returns 503 until an identity provisioner exists (S13), and nothing is created |
+| `POST /v1/admin/organizations/{organizationId}/owner-invitations` | Resolves the provider's exact subject, then invites an active application user as an `invited` owner. Conflicting identities/duplicates return 409. All email-driven invitations return 503 while provisioning is disabled |
 | `PUT /v1/admin/organizations/{organizationId}/events/{eventId}/fee-contract` | Creates or updates a **draft** fee contract. Returns 404 if the event is not in that organization, and 409 once the contract is no longer a draft |
 
 **Change from v0.3:** the fee-contract path includes the organization. Admins have no
@@ -31,8 +31,8 @@ email is normalized, used for lookup only, and never echoed, logged or audited.
 admin functions and cannot read `platform_admins` directly.
 
 **Not yet available:**
-- An invited membership grants no access until the separately reviewed P2-008 activation
-  rule exists. The Cognito login adapter does not activate invitations or provision users.
+- Login does not activate invitations or provision users. Explicit P2-019 acceptance
+  is implemented below; independent security/schema review remains pending.
 - Accepting a fee contract.
 - Reading a fee contract back. Admins have no cross-tenant event lookup and there is no
   admin read route, so the dashboard (P2-014) can only create or update a draft and show
@@ -55,18 +55,65 @@ other tenants get 403, or 404 for another tenant's event.
 | Route | Behaviour |
 |---|---|
 | `GET /v1/organizer/organizations/{organizationId}/members` | Members with email, display name, role and status. Capped at 500 |
-| `POST /v1/organizer/organizations/{organizationId}/invitations` | `{email, role}`. Invites an existing staff user, or a provisioned one (S13), as an `invited` membership. Returns 409 for a duplicate or ambiguous email, and 503 for an unknown email while no provisioner exists. A revoked membership can be re-invited |
+| `POST /v1/organizer/organizations/{organizationId}/invitations` | `{email, role}`. Provider-resolved subject, never database email linking. Creates an `invited` membership; duplicate/conflicting identity returns 409. All invitations return 503 while provisioning is disabled. Reinvitation advances revision and invalidates old event assignments |
 | `PATCH /v1/organizer/organizations/{organizationId}/members/{membershipId}` | Change the role and/or revoke (`status: revoked`). Revocation is final; re-invite instead |
 | `GET /v1/organizer/events/{eventId}/staff` | The event's staff assignments |
 | `PUT /v1/organizer/events/{eventId}/staff/{membershipId}` | Assign or revoke `{eventRole, status}`. Photographer memberships can only receive the `photographer` event role, and only they can receive it. Returns 404 for an unknown or other-tenant membership |
 
-Invited memberships grant no access until the staff identity-provider adapter defines how
-an invitation is accepted.
+Revocation and role changes invalidate active event assignments and audit each change
+in the membership transaction. Assignment writers lock the same membership row, so a
+concurrent assignment cannot survive revocation. Reinvitation also clears legacy active
+assignments. Acceptance never restores assignments. Owner/admin restrictions remain intact.
+
+Staff writes serialize on the organization before actor/target membership locks. They
+hold an active identity lock and recheck active organization and actor role/status after
+waiting, through mutation/audit commit. Owner counts use the same organization lock.
+Organization suspension conflicts with that lock: a write that wins commits before
+suspension; one waiting behind suspension is denied. This applies to membership edits,
+final invitation/reinvitation writes and event staff assignments. The external provider
+phase is separate and grants no tenant permission; final authorization is rechecked.
+The organization lock is `FOR NO KEY UPDATE`: other staff writes and organization
+suspension conflict, while event/audit foreign-key `KEY SHARE` locks remain compatible.
+
+## Own invitation acceptance (P2-019)
+
+These routes require the exact verified Cognito access-token subject mapped to an active
+app user, but no active membership. They grant no normal organization permissions.
+
+| Route | Behaviour |
+|---|---|
+| `GET /v1/staff/invitations` | Only the actor's invited memberships of active organizations: `membershipId`, `organizationId`, `organizationName`, `role`, `invitationRevision` |
+| `POST /v1/staff/invitations/{membershipId}/accept` | Strict body `{invitationRevision}`. No role, email, user or organization authority accepted. Activates only the actor's matching current invitation; returns membership id, organization id, stored role, revision and `status: active` |
+
+Unknown/unrelated/revoked/inactive-organization invitations return 404. Stale revisions
+return 409; malformed bodies return 422; invalid/expired tokens or inactive identities
+return 401. Active repeats of the same revision return 200 without another activation
+audit. Concurrent acceptance produces one transition and one `membership.accepted`
+audit in the tenant transaction. No platform-admin grants or event assignments are created.
+
+Migration 0007 preserves the active-only resolver and adds restricted self-invitation
+resolvers. Acceptance locks active identity/organization and membership; client selectors
+never set tenant authority. Multiple organizations are accepted independently.
+The upgrade revokes/audits legacy active assignments on invited/revoked memberships;
+valid active-membership assignments remain. Fresh assignments saved after upgrade are
+preserved on acceptance. Migration audit failure rolls back the entire upgrade.
+
+Next.js permits invited-only sessions solely for `/invitations` and sign-out. Dashboard
+guards redirect there, and API membership/event checks continue to deny normal access.
+The Server Action uses the existing session and Next.js origin/POST protections. After
+acceptance it reloads live API access and revalidates navigation; token/session deadlines
+are unchanged. See [staff onboarding](../implementation/staff-onboarding.md).
 
 ## Event workspace (P2-009)
 
 Writes need the owner/admin `manage` capability and are audited. Assigned staff may read
 an event and its races, checkpoints and branding images. Other tenants get 404.
+
+**HIGH security blocker (P2-020):** event mutations currently check actor permissions
+before resource locking without holding that authority until commit. An in-flight
+mutation may commit after revocation, demotion or organization suspension. P2-019's
+staff/acceptance transaction locking does not harden these event mutation paths.
+Separate hardening and independent review are required; see [P2-020](../../tasks/P2-020.yaml).
 
 | Route | Behaviour |
 |---|---|

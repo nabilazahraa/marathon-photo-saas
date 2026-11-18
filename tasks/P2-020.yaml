@@ -1,0 +1,33 @@
+id: P2-020
+phase: P2
+title: Event mutation authorization through transaction commit
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P2-009, P2-019]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/, db/migrations/, db/tests/, docs/, tasks/]
+security_blocker: true
+origin:
+  - "Independent P2-019 review reported a HIGH pre-existing event authorization race"
+  - "Tracking only: event management hardening is explicitly outside the authorized P2-019 fix scope"
+evidence:
+  - "routers/events.py update_event calls membership/require_org_admin before _locked_event and writes without retaining an actor membership/identity lock"
+  - "An event request may pass authorization, wait, then commit after actor revocation/demotion or organization suspension; tenant RLS does not bind actor authority"
+  - "Code inspection supports the review finding; no live exploit or independent approval is claimed"
+acceptance:
+  - "Review authorization and lock ordering across event creation/edit/status, branding, races and checkpoints"
+  - "Design current identity/organization/membership authority protection through mutation and audit commit"
+  - "Preserve tenant isolation, capability restrictions, staff lock ordering and FK compatibility"
+  - "Deterministic PostgreSQL tests must force authorization withdrawal during each relevant event mutation, in both transaction orders"
+  - "Verify denial or valid pre-withdrawal serialization, audit atomicity, identity disabling and absence of deadlocks"
+  - "No broad application-wide strict revocation claim without review of other privileged mutation modules"
+verification:
+  - uv run --project apps/api python scripts/db.py test
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+remaining_evidence:
+  - "Security-hardening design, implementation, deterministic regressions and full QA are outstanding"
+  - "Separate independent security review and exact-head human approval are mandatory"
+release_gates: [independent_review, independent_full_qa, hosted_ci, human_approval]

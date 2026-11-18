@@ -27,15 +27,24 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
 | P2-017 | Public directory web page | Implemented; browser demo and independent review pending |
 | P2-018 | Acceptance evidence and API contract v0.4 | Automated evidence and demo script implemented; browser demos and release gates pending |
+| P2-019 | Cognito staff provisioning and explicit invitation acceptance | In progress; REQUEST CHANGES follow-up implemented locally; independent re-review, full independent QA and approval pending |
+| P2-020 | Event mutation authorization through transaction commit | Planned; HIGH Phase 2 security blocker; separate hardening and independent review required |
 
 ## Open decisions
+- **HIGH Phase 2 security blocker: event authorization race.** Independent review found
+  `events.py` authorizes before resource locking without retaining actor authority through
+  commit. An in-flight event mutation can commit after revocation/demotion or suspension.
+  P2-019 staff locking and FK deadlock tests do not resolve this pre-existing issue.
+  [P2-020](../../tasks/P2-020.yaml) tracks separate hardening and independent security
+  review. Phase 2 security acceptance is blocked; no application-wide strict revocation
+  guarantee is claimed. Event management is unchanged by the P2-019 follow-up.
 - **Dashboard acceptance and deployment.** The owner selected the existing Cognito
   configuration on 17 November 2026. The real adapter now supports local single-process
   development. The owner reported live local login/admin/denial/logout/restart results
   on 17 November 2026. Live successful-callback replay, timed expiry, broader role
   browser acceptance and reviewed shared sessions before deployment remain outstanding.
-  Invited-to-active membership acceptance/provisioning remains
-  separate P2-008 work; login grants no rights to an invited membership.
+  P2-019 implements separate explicit invitation acceptance and limited invited-only
+  sessions. Login alone grants no organization rights; onboarding review remains pending.
 - **Admin fee-contract viewing.** P2-014 requires viewing contracts, but the API only
   exposes draft upsert for platform admins. An admin read route and matching UI still
   need implementation and review; the save acknowledgement does not satisfy viewing.
@@ -436,9 +445,9 @@ The reviewer also made five below-threshold observations:
    This grants nothing today, but depends on `authorize_event` keeping its upload rule.
 4. **Open:** DSN separation compares whole strings. The startup exact-group
    `check_role` is the real control.
-5. **Open:** invitations find existing users by email across the platform. Invited
-   memberships are inert under S13, but this matters for privacy once an acceptance
-   flow exists.
+5. **Addressed in P2-019, independent review pending:** provider-resolved subjects replace
+   the database email shortcut. Explicit acceptance is self-only and revision-checked;
+   matching emails never link accounts or grant rights. See the P2-019 evidence below.
 
 **Mutation QA.** In a throwaway worktree with a throwaway PostgreSQL 17 container, 20
 single-rule mutations were applied one at a time, and the relevant test modules were
@@ -647,3 +656,83 @@ broader role browser acceptance remain explicitly pending. Shared session storag
 must be implemented/reviewed before production authentication is enabled; no refresh,
 global JWT revocation or invitation activation is added. No commit, push, remote PR
 update, ready-state change or merge was performed, and no approval is recorded here.
+
+## P2-019: staff onboarding (18 November 2026)
+
+Owner approved exact verified Cognito subject plus explicit invitation acceptance, and
+required stale event-assignment invalidation and invitation revision checks. Implemented
+locally on `task/P2-019-staff-onboarding`; **not complete or independently approved**.
+Historical invitation limitations above describe earlier work and are superseded here.
+
+- AWS SDK provisioning adapter preserves `IdentityProvisioner`, resolves provider `sub`
+  before database lookup, handles existing users/duplicate races/failures and never links
+  by email. Default is disabled; development/test cannot enable live provisioning.
+- Migration 0007 adds revision enforcement and restricted self-invitation resolvers.
+  Existing active-membership resolution and frozen v0.2 are unchanged.
+- Own invitation list/accept APIs lock/recheck identity, organization, membership and
+  revision, set tenant context in the write transaction, and audit one activation.
+  Unrelated/revoked/stale acceptance is denied; multiple organizations are independent.
+- Invited-only opaque sessions reach `/invitations`, never protected dashboards. Existing
+  JWT/state/PKCE/nonce checks, CSRF protections, expiry and logout are preserved.
+- Revocation/reinvitation/role changes revoke old active event assignments and audit them
+  transactionally. Assignment writers share the membership lock. Acceptance restores
+  none; fresh authorized assignments restore only explicitly selected event access.
+
+| Verification | Final result |
+|---|---|
+| Locked Python dependencies | `uv sync --locked --offline` passed; boto3 and transitive additions only |
+| Ruff format/lint | Passed, 62 Python files |
+| Strict mypy | Passed, 31 API source files |
+| PostgreSQL harness | **219 tests and 72 contract subtests passed**, no skips; PostgreSQL 17.12 |
+| Frozen SQL/migrations | Six original suites, upgrades 0001-0007, seven additional SQL suites and populated upgrade repair/audit/rollback plus scoped API event checks passed |
+| Web tests/typecheck/build | **110 tests**, TypeScript and Next.js production build passed |
+| Earlier built-app HTTP smoke | Unauthenticated redirects/no-store; session required for acceptance; simulated cross-origin action aborted by framework; not rerun for API/test-only security follow-up |
+| Repository checker | Pre-existing CRLF/hash failure persists; all ten committed hashes and normalized working content match; no frozen edits |
+| Diff hygiene | `git diff --check` passed; private env files remain ignored |
+
+QA used synthetic .invalid identities and SDK Stubber responses only. Because the root
+bootstrap DSN targeted an unavailable port, installed PostgreSQL binaries initialized a
+separate temporary QA cluster with an ephemeral password/loopback port. The existing
+harness created/dropped only its disposable `marathon_photo_test_*` database and LOGINs;
+the cluster was stopped afterward. Development/legacy data and private env files were
+unchanged. No Docker, AWS provisioning, outbound messages or live user creation occurred.
+
+The final pytest warnings are the existing Starlette/httpx TestClient deprecation and
+Alembic's legacy path-separator configuration exercised by the new migration test.
+The built-app smoke was unauthenticated HTTP, not authenticated browser acceptance.
+Owner-reported P2-013 live login evidence remains distinct; no live P2-019 provisioning,
+callback replay or timed expiry is claimed.
+
+The requested security-review changes are implemented locally: organizer staff writes
+now serialize on the organization before actor/target membership locks, recheck current
+authority, and retain identity/organization/actor locks through tenant mutation/audit
+commit. Last-owner counts share the organization lock; suspension uses its existing
+conflicting lock. Acceptance takes the same organization lock. New tests pause actual lock holders and require
+`pg_blocking_pids` evidence of a competing blocked transaction, covering both lifecycle
+orders, owner removal, administrator revocation/demotion and organization suspension
+during membership, invitation and assignment writes, with committed/denied audit checks.
+The latest independent REQUEST CHANGES follow-up replaces organization `FOR UPDATE`
+with `FOR NO KEY UPDATE`, preserving staff/acceptance/status serialization while allowing
+event/audit FK `KEY SHARE`. Controlled event-edit/assignment and event-edit/revocation
+interleavings in both lock orders prove the former cycle is removed, with valid editor
+authority, expected access and audit results. The separate event authority race remains
+unfixed in P2-020; these tests do not establish application-wide strict revocation.
+
+Uncommitted migration 0007 now intentionally revokes only active legacy assignments
+of invited/revoked memberships and writes one system invalidation audit per change.
+Existing active-member assignments and fresh post-upgrade assignments remain valid.
+The populated 0006-to-0007 test verifies repair rollback on audit failure, unchanged
+memberships/invitation states/security grants, then real scoped HTTP acceptance and
+event denials for both photographers and viewers. Actual concurrent identity INSERTs,
+identity disabling, acceptance/lifecycle races and failure after audit INSERT are also
+covered with PostgreSQL evidence. Frozen schema/suites and events.py are unchanged.
+These implementer-run fixes/results require independent re-review; no approval is claimed.
+
+Independent security/schema review of 0007 and onboarding, full independent QA, actual
+browser acceptance, applicable eventual-head CI and human approval remain outstanding.
+Shared session storage is required before production web authentication; production login
+remains disabled. Future AWS/IAM/pool-trigger and initial credential delivery need separate
+authorization/validation. No commits, pushes, PRs, ready-state changes, merges or deployment.
+
+See [task P2-019](../../tasks/P2-019.yaml) and the
+[implementation, checklist and exact file inventory](../implementation/staff-onboarding.md).

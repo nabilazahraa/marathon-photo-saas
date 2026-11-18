@@ -9,8 +9,9 @@ approvals_required: [schema_or_security_invariant]
 allowed_paths: [apps/api/, docs/api/, docs/exec-plans/, tasks/]
 acceptance:
   - Owner/admin only; photographers and viewers denied
-  - IdentityProvisioner interface with test fake only; no outbound message
-  - Invited-to-active rule blocked on the open login decision
+  - IdentityProvisioner preserved; P2-019 adds provider-resolved subjects with development provisioning disabled
+  - Owner-approved explicit invitation acceptance implemented in P2-019; independent review pending
+  - Revocation/reinvitation invalidates event assignments transactionally with audits (P2-019)
 verification:
   - uv run --project apps/api python scripts/db.py test
 release_gates: [independent_review, hosted_ci, human_merge_approval]

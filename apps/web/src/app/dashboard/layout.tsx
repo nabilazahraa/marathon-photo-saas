@@ -20,6 +20,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             </Link>
           ))}
           {viewer.platformAdmin ? <Link href="/dashboard/admin">Platform admin</Link> : null}
+          <Link href="/invitations">Invitations</Link>
         </nav>
         <span className="spacer" />
         <form action={signOut}>

@@ -56,6 +56,18 @@ class Database:
         check_role(self.identity, "marathon_identity_role")
         with self.identity.connect() as conn:
             if not conn.scalar(
+                text("""SELECT
+                to_regprocedure('marathon.list_user_invitations(uuid)') IS NOT NULL
+                AND has_function_privilege(current_user,
+                'marathon.list_user_invitations(uuid)', 'EXECUTE')
+                AND to_regprocedure('marathon.resolve_own_invitation(uuid,uuid)') IS NOT NULL
+                AND has_function_privilege(current_user,
+                'marathon.resolve_own_invitation(uuid,uuid)', 'EXECUTE')
+                AND NOT has_table_privilege(current_user,
+                'marathon.organization_memberships', 'SELECT')""")
+            ):
+                raise RuntimeError("Staff onboarding migration is missing or unsafe")
+            if not conn.scalar(
                 text("""SELECT to_regprocedure(
               'marathon.list_user_memberships(uuid)') IS NOT NULL""")
             ):

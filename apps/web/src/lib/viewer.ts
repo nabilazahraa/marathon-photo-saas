@@ -13,6 +13,10 @@ export interface Viewer {
   organizations: ViewerOrganization[];
 }
 
+export function canUseDashboard(viewer: Viewer): boolean {
+  return viewer.platformAdmin || viewer.organizations.length > 0;
+}
+
 /**
  * Builds navigation context from the API. Organization roles come from the server-resolved
  * membership list; platform-admin status is whatever the admin route answers (403 means

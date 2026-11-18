@@ -6,6 +6,14 @@ export interface OrganizationMembership {
   role: string;
 }
 
+export interface OwnInvitation {
+  membershipId: string;
+  organizationId: string;
+  organizationName: string;
+  role: "owner" | "admin" | "billing" | "photographer" | "viewer";
+  invitationRevision: number;
+}
+
 export interface OrganizerEvent {
   id: string;
   organizationId: string;

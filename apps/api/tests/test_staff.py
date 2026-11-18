@@ -31,10 +31,14 @@ def sql(statement, params=()):
 class FakeProvisioner:
     def __init__(self):
         self.calls = []
+        self.subjects = {
+            "stranger@example.invalid": "stranger",
+            "photo@example.invalid": "photographer-a",
+        }
 
     def ensure_user(self, email_normalized):
         self.calls.append(email_normalized)
-        return f"staff-provisioned-{uuid4().hex}"
+        return self.subjects.setdefault(email_normalized, f"staff-provisioned-{uuid4().hex}")
 
 
 @pytest.fixture
