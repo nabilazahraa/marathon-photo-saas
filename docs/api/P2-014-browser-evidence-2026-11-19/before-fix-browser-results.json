@@ -1,0 +1,93 @@
+{
+  "mechanism": {
+    "runner": "Playwright",
+    "version": "1.65.1",
+    "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "headless": true,
+    "fresh_contexts": true,
+    "browser_version": "157.0.8103.79"
+  },
+  "cases": [
+    {
+      "case": "Admin genuine OIDC login and initial empty lookup",
+      "result": "PASS",
+      "detail": {
+        "session_httpOnly": true,
+        "session_sameSite": "Lax"
+      }
+    },
+    {
+      "case": "Keyboard-only lookup and exact accepted contract fields",
+      "result": "PASS",
+      "detail": {
+        "displayed": {
+          "Contract id": "e3ffea0b-ee71-4989-9df7-7962263f6326",
+          "Organization id": "10000000-0000-4000-8000-000000000001",
+          "Event id": "13000000-0000-4000-8000-000000000001",
+          "Status": "Accepted",
+          "Participant tier limit": "1000",
+          "Registered participants (contract)": "432",
+          "Fixed fee (minor units)": "9223372036854775807",
+          "Included unique photos": "75",
+          "Per extra photo (minor units)": "123456789",
+          "Currency": "PKR",
+          "Accepted at": "2026-11-18T12:34:56.123456+05:00"
+        },
+        "postgres": [
+          [
+            "13000000-0000-4000-8000-000000000001",
+            1000,
+            432,
+            "9223372036854775807",
+            75,
+            "123456789",
+            "PKR",
+            "accepted",
+            "2026-11-18 12:34:56.123456+05"
+          ]
+        ]
+      }
+    },
+    {
+      "case": "Full-page refresh retains accepted contract",
+      "result": "PASS"
+    },
+    {
+      "case": "Save draft through real server action and retrieve after navigation and refresh",
+      "result": "FAIL",
+      "error": "TimeoutError",
+      "stack": [
+        "    at E:\\marathon\\marathon_photo_app\\.storage\\p2-014-browser\\acceptance.cjs:78:12",
+        "    at async checked (E:\\marathon\\marathon_photo_app\\.storage\\p2-014-browser\\acceptance.cjs:16:22)",
+        "    at async E:\\marathon\\marathon_photo_app\\.storage\\p2-014-browser\\acceptance.cjs:72:2"
+      ]
+    }
+  ],
+  "pages": [
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002?notice=saved"
+  ],
+  "privacy": {
+    "unexpected_external_requests": [],
+    "browser_errors": [],
+    "sensitive_url": false,
+    "browser_authorization_header": false,
+    "browser_token_body": false
+  },
+  "screenshots": [
+    "01-admin-initial.png",
+    "02-accepted-contract.png"
+  ],
+  "verdict": "FAIL",
+  "runner_error": {
+    "type": "TimeoutError"
+  }
+}

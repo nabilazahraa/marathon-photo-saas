@@ -132,6 +132,21 @@ class AdminFeeContractView(ResponseModel):
     status: Literal["draft"] = "draft"
 
 
+class AdminSavedFeeContract(ResponseModel):
+    fee_contract_id: UUID
+    organization_id: UUID
+    event_id: UUID
+    participant_tier_limit: int
+    registered_participant_count: int
+    # Decimal strings preserve PostgreSQL bigint exactly in JavaScript clients.
+    fixed_fee_minor: str = Field(pattern=r"^[0-9]+$")
+    included_unique_photo_count: int
+    per_extra_photo_minor: str = Field(pattern=r"^[0-9]+$")
+    currency: str
+    status: Literal["draft", "accepted", "billed", "closed"]
+    accepted_at: datetime | None
+
+
 # Organizer staff management (P2-008).
 MembershipRole = Literal["owner", "admin", "billing", "photographer", "viewer"]
 EventRole = Literal["manager", "editor", "photographer", "viewer"]

@@ -69,7 +69,7 @@ export async function saveFeeContract(form: FormData) {
       );
       return {
         notice: "saved",
-        path: `${PATH}?contract=${saved.feeContractId}&event=${saved.eventId}`,
+        path: `${PATH}?organizationId=${saved.organizationId}&eventId=${saved.eventId}`,
       };
     },
     "transition",

@@ -1,21 +1,123 @@
 id: P2-014
 phase: P2
-title: Platform-admin web views
+title: Platform Admin Fee Contract Viewing
 status: in_progress
+implementation_status: browser_acceptance_passed_redirect_fix_pending_independent_confirmation
 human_owner: nabilazahraa
-risk: substantive
+risk: protected
 depends_on: [P2-007, P2-013]
-approvals_required: []
-allowed_paths: [apps/web/]
+approvals_required: [schema_or_security_invariant, product_scope]
+allowed_paths:
+  - apps/web/
+  - apps/api/src/marathon_api/admin.py
+  - apps/api/src/marathon_api/database.py
+  - apps/api/src/marathon_api/routers/admin.py
+  - apps/api/src/marathon_api/schemas.py
+  - apps/api/tests/
+  - db/migrations/0009_admin_fee_contract_read.sql
+  - db/migrations/versions/0009_admin_fee_contract_read.py
+  - db/tests/
+  - docs/api/
+  - docs/implementation/platform-admin-fee-contract-viewing.md
+  - docs/exec-plans/phase-2-progress.md
+  - tasks/P2-014.yaml
+  - tasks/P2-007.yaml
+scope_expansion:
+  source: Project-owner request in the active conversation on 18 November 2026
+  implementation_authorization: Explicit request for minimum read-only API capability
+  justification:
+    - P2-007 can save contracts but has no read function or route; web-only changes cannot retrieve persisted terms
+    - Identity credentials have no direct contract SELECT; adding table privileges or using tenant selectors would bypass S12
+    - Numbered migration 0009 reuses the existing resolver role and privileges with one exact-pair read function
+    - API readiness, response schema, negative tests and contract documentation must accompany this privileged capability
+  boundary: No frozen schema, table grants, RLS policies, business rules, event discovery or contract mutations changed
+  independent_approval: No independent approval claimed by this session; user-reported conditional review requires condition closure and exact-head evidence
+review_follow_up:
+  reported_disposition: User relayed APPROVE WITH CONDITIONS with three LOW findings; no bypass, schema defect or scope violation reported
+  status: Changes implemented locally; reviewer confirmation of closure remains outstanding
+  changes:
+    - Active billing-member denial for saved contracts in its own and another organization, plus sanitized malformed organization/event UUID 422 regressions
+    - Exact safe error-envelope assertions exclude contract fields, validation inputs and SQL/driver details across 401, 403, 404 and 422
+    - Fixed timezone-aware PostgreSQL acceptance instant 2026-11-18T12:34:56.123456+05:00; exact stored/API instant and fractional precision asserted, null tested separately
+    - GET HTTP 503 references the existing FeatureUnavailable response; existing contract test verifies that reference
+  changed_files:
+    - apps/api/tests/test_admin.py
+    - docs/api/marathon_photo_openapi_v0_4.yaml
+    - tasks/P2-014.yaml
+    - docs/implementation/platform-admin-fee-contract-viewing.md
+  preserved: Migration 0009, database permissions, fee business rules, API implementation, Cognito/session logic and all web code
+  verification: Complete PostgreSQL/API run passed 666 tests and 72 contract subtests, no skips, in 682.35 seconds; focused run passed 20 tests with 646 deselected; web typecheck, all 118 web tests and production build passed
+  integrity: SHA-256 comparison confirms the other 22 implementation files, including migration 0009, are byte-for-byte unchanged; frozen baseline and diff checks passed
+  new_limitations: None introduced; authenticated browser acceptance, reviewer confirmation of condition closure and release gates remain outstanding
 acceptance:
   - Approve and suspend organizations; view fee contracts
+  - Read the exact saved organization/event contract only as an active database-authorized platform admin
+  - Show participant tier/count, fixed fee, included photos, overage rate, currency, stored status and acceptance time
+  - Clear initial, loading, absent, invalid and retryable error states; expired or revoked access fails closed
+  - Preserve S12 credential separation, tenant RLS, table privileges and mutation audit requirements
 verification:
   - cd apps/web && npm run typecheck && npm test && npm run build
+  - uv run --project apps/api python scripts/db.py test
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - python3 scripts/check_repo.py
 implementation_paths:
   - apps/web/src/app/dashboard/admin/
+  - apps/web/src/lib/fee-contract.ts
+  - apps/web/src/lib/types.ts
+  - apps/web/tests/fee-contract.test.ts
+  - apps/web/tests/setup.mjs
+  - apps/api/src/marathon_api/admin.py
+  - apps/api/src/marathon_api/database.py
+  - apps/api/src/marathon_api/routers/admin.py
+  - apps/api/src/marathon_api/schemas.py
+  - apps/api/tests/test_admin.py
+  - apps/api/tests/test_tenant_matrix.py
+  - apps/api/tests/test_migration_0007.py
+  - apps/api/tests/test_migration_0009.py
+  - db/migrations/0009_admin_fee_contract_read.sql
+  - db/migrations/versions/0009_admin_fee_contract_read.py
+  - db/tests/70_staff_onboarding.sql
+  - db/tests/80_mutation_identity_guard.sql
+  - db/tests/90_admin_fee_contract_read.sql
+  - docs/api/marathon_photo_openapi_v0_4.yaml
+  - docs/api/phase-2-runtime.md
+  - docs/implementation/platform-admin-fee-contract-viewing.md
 remaining_evidence:
-  - Organization lifecycle, owner invitation and draft contract save views exist
-  - Fee-contract viewing is missing; no admin read endpoint exists
-  - Authenticated browser demonstration depends on P2-013
-  - Independent review, focused QA and hosted CI remain pending
+  - Reviewer confirmation that all three reported LOW conditions are closed, plus exact-head security/product-scope evidence; no independent approval claimed by this session
+  - Independent review and QA confirmation of the browser-discovered post-save redirect correction; prior independent full QA PASS applies to its original snapshot
+  - Hosted CI and human approval referencing the exact reviewed head SHA; no commit requested in this session
+browser_acceptance_results:
+  date: 2026-11-19
+  verdict: PASS
+  mechanism: Playwright 1.65.1 launching installed Chrome 157.0.8103.79 headless with fresh temporary profiles
+  scope: Real production Next.js build, original FastAPI authentication and authorization, local signed synthetic OIDC, isolated PostgreSQL 17.12 migrated through 0009
+  cases: All 16 final browser scenarios passed; no requested case remains unverified within the local Chrome scope
+  authentication: Five successful code exchanges with verified S256 PKCE, two local JWKS fetches, actual callback and opaque httpOnly sessions
+  authorization: Non-admin pages 404 and API 403; revoked admin denied; disabled identities and naturally expired signed tokens 401
+  defect: Draft persisted but withFlash appended a second question mark to the save-to-read URL; corrected to append an ampersand when a query exists
+  changed_application_files:
+    - apps/web/src/lib/notices.ts
+    - apps/web/tests/fee-contract.test.ts
+  verification: Web typecheck, 119 tests and production build passed; final authenticated browser run passed after the correction
+  prior_independent_qa: PASS recorded in docs/api/P2-014-independent-qa-2026-11-19.md; original report and manifest preserved
+  report: docs/api/P2-014-browser-acceptance-2026-11-19.md
+  evidence: docs/api/P2-014-browser-evidence-2026-11-19/
+  constraint_deviation: Initial QA urllib transport missed PyJWT opener and attempted a JWKS fetch at the fabricated AWS-format issuer; safe 401, no session; corrected final run routes all issuer requests locally
+  cleanup: Disposable services stopped, generated database and LOGIN roles dropped, temporary cluster and helpers removed; separate cleanup evidence records final verification
+  approval: No self-approval; independent confirmation of the new redirect fix and existing release gates remain outstanding
+verification_results:
+  date: 2026-11-18
+  web: Typecheck, 118 tests and production build passed
+  python: Ruff format (71 files), Ruff lint and strict mypy (32 sources) passed
+  integrity: Frozen v0.2 hash checks, task/API YAML and git diff whitespace checks passed
+  dependency_audits: Original implementation run passed pip-audit and npm audit with no known vulnerabilities; dependencies unchanged in this follow-up
+  locked_dependencies: Original implementation run passed uv 0.9.10 sync --locked --offline; lockfiles remain unchanged
+  focused_postgresql: 20 passed, 646 deselected; six frozen SQL suites and all nine migration SQL suites passed
+  full_postgresql: 666 passed, 72 contract subtests passed, no skips, 37 existing-category deprecation warnings in 682.35 seconds
+  sql: Six unchanged frozen suites, migrations 0001-0009 and all nine migration SQL suites passed
+  corrections: Migration-suite head checks and isolated contract fixture cleanup corrected before the final passing run
+  environment: Fresh disposable PostgreSQL 17.12 cluster and marathon_photo_test_* databases only; all temporary clusters stopped and removed
+  limitations: No independent approval, hosted CI or authenticated browser acceptance claimed
 release_gates: [independent_review, hosted_ci, human_merge_approval]

@@ -240,6 +240,13 @@ def attacks(victim: Tenant):
             404,
         ),
         # Platform admin (P2-007): a tenant owner is not a platform admin.
+        (
+            "GET",
+            f"{at}/events/{{event_id}}/fee-contract",
+            f"{a}/events/{victim.event}/fee-contract",
+            {},
+            403,
+        ),
         ("GET", "/v1/admin/organizations", "/v1/admin/organizations", {}, 403),
         (
             "POST",
