@@ -192,8 +192,9 @@ acceptance nor live Cognito onboarding. No new timeout, token refresh or CSRF ex
 PostgreSQL tests exercise actual scoped LOGIN principals, exact-subject/same-email denials,
 all membership roles, invited-only restrictions, multi-organization isolation, revocation,
 stale/reissued/modified revisions, concurrent acceptance, one audit, assignment invalidation,
-fresh event access, assignment/revocation races, rollback on audit failure and SDK failure
-without partial identity/membership creation. No SQL query results are mocked.
+newly authorized event permissions and staff concurrency. Failure-injection tests
+verify complete rollback on audit and SDK errors, with no partial identity or membership creation.
+No SQL query results are mocked.
 
 The security-review follow-up replaces HTTP-start barriers with a database lock-wait
 observer. It pauses the winning request after PostgreSQL acquires its lock and requires
