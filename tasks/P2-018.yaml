@@ -18,6 +18,8 @@ acceptance:
   - C1-C2 parameter bounds and operation availability match the runtime
   - R1 credential verification resolves functions and operators catalog-first despite a hostile startup search_path
   - M1 startup rejects credentials whose session search_path lets another schema precede pg_catalog; tenant context uses pg_catalog.set_config
+  - LOW-1 every API connection is pinned catalog-first for its lifetime and admission checks the configured path, including missing schemas
+  - L1-L2 direct reads of protected tables are rejected for table or column grants held by the effective role or the LOGIN
 verification:
   - uv run --project apps/api python scripts/check_repo.py
   - uv run --project apps/api python scripts/db.py test
@@ -35,8 +37,7 @@ implementation_paths:
   - docs/exec-plans/phase-2-demo.md
   - docs/exec-plans/phase-2-progress.md
 correction_baseline: 110d475cb40f6e6525255efe82363b0bc2af7931
-correction_scope: [F1, F2, F3, F4, C1, C2, R1, M1]
-deferred_findings: [L1, L2]
+correction_scope: [F1, F2, F3, F4, C1, C2, R1, M1, LOW-1, L1, L2]
 correction_paths:
   - apps/api/src/marathon_api/database.py
   - apps/api/src/marathon_api/schemas.py
@@ -60,7 +61,7 @@ correction_paths:
   - docs/implementation/P2-018-acceptance-corrections.md
 correction_report: docs/implementation/P2-018-acceptance-corrections.md
 remaining_evidence:
-  - Security re-review and full QA of the M1 commit (80dac32 R1 re-review APPROVE WITH NOTES and QA PASS WITH NOTES were fresh-context agent runs; owner to decide if they meet the independent gate)
+  - Security re-review and full QA of the LOW-1/L1/L2 commit (80dac32 and c55a667 re-reviews APPROVE WITH NOTES and 80dac32 QA PASS WITH NOTES were fresh-context agent runs; owner to decide if they meet the independent gate)
   - Authenticated browser acceptance for F3; Windows raw evidence directories were never committed
   - Hosted CI on the eventual review head
   - Human approval referencing the exact future head SHA

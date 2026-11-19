@@ -14,7 +14,7 @@ Review and QA of `80dac32` — 19 November 2026 (see [Fresh-context review and Q
 
 Both were run by fresh-context agents, launched by the implementing session. Whether they satisfy the independent-review gate is for the project owner to decide; neither is recorded as an approval.
 
-M1 is corrected in the commit that follows `80dac32` (see [M1](#m1--runtime-session-search_path)). L1 and L2 are deferred at nabilazahraa's direction. The M1 commit needs its own security re-review and QA.
+M1 is corrected in `c55a667` (see [M1](#m1--runtime-session-search_path)). The re-review of `c55a667` gave APPROVE WITH NOTES and raised LOW-1. At nabilazahraa's direction, LOW-1, L1 and L2 are corrected together in the commit after `c55a667`, before Phase 3 adds the worker credential (see [LOW-1, L1 and L2](#low-1-l1-and-l2--runtime-path-pin-and-direct-read-checks)). That commit needs its own security re-review and QA. The `c55a667` QA was stopped before it reported, because the new commit supersedes it.
 
 Raw correction and R1 evidence remains local pending privacy review and publication. This Draft PR includes the implementation, tests and documentation, not the complete raw evidence directories.
 
@@ -175,12 +175,78 @@ Implementation verification on macOS: Ruff format and lint and `mypy --strict` p
 including the frozen SQL suites, migrations and migration SQL suites. This is not
 independent QA.
 
-Deferred at nabilazahraa's direction (19 November 2026). Both are LOW, existed before
-this branch, and were reproduced by the reviewer:
-- **L1:** the direct-table-grant checks in `verify()` use `current_user`, so a grant
-  made directly to a LOGIN that starts with `-c role=<group>` is not detected.
-- **L2:** those checks use `has_table_privilege`, which ignores column-level grants;
-  `has_any_column_privilege` would detect them.
+## LOW-1, L1 and L2 — runtime path pin and direct-read checks
+
+L1 and L2 were first deferred, then corrected at nabilazahraa's direction on 19 November
+2026, together with LOW-1 from the `c55a667` re-review. All three are LOW, all three were
+reproduced by the reviewers, and all need a privileged misconfiguration first.
+
+- **LOW-1:** the M1 check read `current_schemas(true)` once, at startup.
+  `current_schemas` leaves out schemas that don't exist yet or that the login can't use.
+  - Such an entry (or a later `ALTER ROLE`/`ALTER DATABASE ... SET search_path`) could
+    become active on the running pool without a restart.
+  - The reviewer showed a planted `uuid = uuid` operator then taking effect inside
+    `db.tenant()`.
+- **L1:** the direct-read checks in `verify()` used `current_user` only. A grant made
+  directly to a LOGIN that starts with `-c role=<group>` went undetected.
+- **L2:** those checks used `has_table_privilege`, which ignores column-level grants.
+
+Correction in `database.py`:
+
+- `make_engine` registers a `connect` hook, inserted first, on every engine.
+  - It sets `search_path` to `pg_catalog, marathon, pg_temp` for the connection's whole
+    life, using qualified `pg_catalog.set_config` with a bound value, and commits it.
+  - It runs before SQLAlchemy's first-connect dialect setup and before any application
+    SQL, which also removes the earlier first-connect INFO note.
+  - Pool rollbacks keep it. Connections opened after a later schema or role-setting
+    change are pinned too.
+  - `marathon` follows `pg_catalog` because the migration owner owns it. An explicit,
+    final `pg_temp` stops temporary relations shadowing application relations.
+- `check_role` now checks the configured path (`pg_settings.reset_val`, which comes from
+  DSN options and role/database settings) instead of `current_schemas`.
+  - It rejects the credential when an explicitly named `pg_catalog` follows any other
+    entry, including missing schemas and `"$user"`. `pg_temp` entries are ignored.
+  - A path that doesn't name `pg_catalog` passes, because PostgreSQL then puts it first.
+    The default path and the catalog-first paths still work.
+  - Quoted identifiers are parsed exactly, and a malformed value is rejected.
+- Every direct-read check in `verify()` now requires both
+  `NOT has_any_column_privilege(current_user, …)` and
+  `NOT has_any_column_privilege(session_user, …)`. `has_any_column_privilege` also
+  covers table-level grants.
+- The per-transaction verification pin from R1 stays, so the checks don't depend on the
+  hook.
+
+Regressions in `test_database_principals.py`:
+
+- `test_verifier_and_pooled_connections_never_resolve_through_search_path` replaces the
+  R1 trap test.
+  - The traps now also cover `has_any_column_privilege`, `current_schema`, `set_config`,
+    `=` on `name`/`text`, `text`/`text`, and `<>(oid,oid)`.
+  - The traps are installed before any engine connects, and a raw (unpinned) connection
+    first proves they fire.
+  - With the configured-path check bypassed, `verify()`, pooled connections and
+    `db.tenant()` must never reach a trap, and pooled connections must report the pinned
+    path.
+- `test_path_entry_for_missing_schema_is_rejected`: a missing schema before `pg_catalog`
+  is absent from `current_schemas` but still rejected.
+- `test_path_changes_after_startup_never_reach_pooled_connections`:
+  - `verify()` passes first.
+  - Then a shadow `uuid = uuid` operator and an `ALTER ROLE ... SET search_path` are
+    added, and the shadow is shown live for a new unpinned session.
+  - New pooled connections are still pinned, and the comparison stays correct.
+- `test_direct_reads_of_protected_tables_are_rejected` has 18 cases: six protected
+  tables across the app, identity and public credentials. Each is granted as a table
+  grant, a column grant (L2), or a grant to a NOINHERIT LOGIN behind `-c role=` (L1).
+- The M1, role-default, supported-path and rule tests were updated for the
+  configured-path rule and the pin.
+
+Implementation verification on macOS: Ruff format and lint, `mypy --strict` and
+`check_repo.py` passed. `scripts/db.py test` exited 0 with **757 passed, 72 subtests
+passed**, including the frozen SQL suites, migrations and migration SQL suites. This is
+not independent QA.
+
+Against the `c55a667` verifier, the LOW-1 tests, the pooled trap test and all 12 column
+and LOGIN-behind-role cases fail. The six plain table-grant cases already passed there.
 
 ## F2 — exact monetary responses and display
 
@@ -396,12 +462,14 @@ databases, changed no tracked files and created no commits.
 
 ## Remaining risks and release gates
 
-- Security re-review and full QA of the M1 commit remain outstanding. Whether
+- Security re-review and full QA of the LOW-1/L1/L2 commit remain outstanding. Whether
   fresh-context agent reviews satisfy the independent gate is for the project owner to
   decide. This implementing session cannot approve its own protected change.
 - F3 browser behavior has no automated coverage. Its browser evidence is not in the
   repository, so authenticated browser acceptance is still needed.
-- L1 and L2 are deferred (see M1 section).
+- Optional INFO from the `c55a667` re-review: a schema after `pg_catalog` that the
+  migration owner controls could still supply better-matching overloads (e.g.
+  `cardinality(text[])` in `routers/roster.py`). That needs CREATE on `marathon`.
 - AGENTS.md still lists `python3 scripts/check_repo.py`, which fails without PyYAML.
   README and CI use `uv run --project apps/api`. AGENTS.md is outside P2-018's paths.
 - Hosted CI, including its full Gitleaks job, and human approval referencing the exact

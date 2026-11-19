@@ -1,6 +1,7 @@
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import Lock
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Connection, Engine, create_engine, event, text
@@ -90,8 +91,28 @@ def root_mutation_transaction(session: Session) -> Iterator[None]:
         event.remove(session, "after_transaction_create", transaction_created)
 
 
+# Every API connection resolves names catalog-first for its whole life, whatever its
+# DSN options or role/database defaults say. marathon follows pg_catalog because it is
+# owned by the migration owner; pg_temp is explicit and last so temporary relations
+# never shadow application relations.
+RUNTIME_SEARCH_PATH = "pg_catalog, marathon, pg_temp"
+
+
+def _pin_search_path(dbapi_connection: Any, connection_record: object) -> None:
+    # Runs first on each new DBAPI connection, before SQLAlchemy's dialect setup or
+    # any application SQL. The qualified call with literal arguments resolves nothing
+    # through the inherited path. Session-level (false) and committed, so pool
+    # rollbacks keep it; a later ALTER ROLE/DATABASE SET or newly created schema
+    # cannot reach connections opened afterwards.
+    with dbapi_connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_catalog.set_config('search_path', %s, false)", (RUNTIME_SEARCH_PATH,)
+        )
+    dbapi_connection.commit()
+
+
 def make_engine(dsn: str) -> Engine:
-    return create_engine(
+    engine = create_engine(
         dsn.replace("postgresql://", "postgresql+psycopg://", 1),
         pool_pre_ping=True,
         pool_size=5,
@@ -100,17 +121,16 @@ def make_engine(dsn: str) -> Engine:
         hide_parameters=True,
         connect_args={"connect_timeout": 5},
     )
+    event.listen(engine, "connect", _pin_search_path, insert=True)
+    return engine
 
 
 @contextmanager
 def catalog_connection(engine: Engine) -> Iterator[Connection]:
     """Connection for credential verification with catalog-first name resolution.
 
-    Functions and operators, not only relations, resolve through search_path, and a
-    LOGIN's startup options or role defaults choose that path. A schema listed before
-    pg_catalog would win exact-signature lookups such as has_table_privilege or
-    name = name. Pin the path for this transaction before any check; it reverts when
-    the connection's transaction ends, so pooled connections keep their own settings.
+    make_engine already pins every connection. Verification additionally pins
+    pg_catalog alone for its transaction, so its checks do not depend on that hook.
     """
     with engine.connect() as conn, conn.begin():
         conn.execute(
@@ -119,27 +139,77 @@ def catalog_connection(engine: Engine) -> Iterator[Connection]:
         yield conn
 
 
-def catalog_first(schemas: Sequence[str]) -> bool:
-    """True when built-in functions and operators win name resolution.
+def _path_entries(path: str) -> list[str]:
+    """Split a search_path setting into schema names (quoted identifiers kept exact)."""
+    entries: list[str] = []
+    current: list[str] = []
+    quoted = False
+    exact = False
+    index = 0
+    while index < len(path):
+        char = path[index]
+        if quoted:
+            if char == '"' and path[index + 1 : index + 2] == '"':
+                current.append('"')
+                index += 1
+            elif char == '"':
+                quoted = False
+            else:
+                current.append(char)
+        elif char == '"':
+            quoted = exact = True
+        elif char == ",":
+            name = "".join(current).strip()
+            entries.append(name if exact else name.lower())
+            current, exact = [], False
+        else:
+            current.append(char)
+        index += 1
+    if quoted:
+        raise ValueError("unterminated quoted identifier")
+    name = "".join(current).strip()
+    entries.append(name if exact else name.lower())
+    return [entry for entry in entries if entry]
 
-    `current_schemas(true)` lists the effective path, with pg_catalog implicitly first
-    unless the path names it later. PostgreSQL never resolves functions or operators
-    from the session temporary schema, so leading pg_temp entries are skipped.
+
+def catalog_first(path: str) -> bool:
+    """True when a configured search_path lets no other schema precede pg_catalog.
+
+    This inspects the configured value, not current_schemas(), so entries for schemas
+    that do not exist yet or are not yet usable (including "$user") still count.
+    PostgreSQL puts pg_catalog first implicitly when the path does not name it, and
+    never resolves functions or operators from pg_temp, so pg_temp entries are skipped.
     """
-    rest = [schema for schema in schemas if not schema.startswith("pg_temp")]
-    return bool(rest) and rest[0] == "pg_catalog"
+    try:
+        entries = [entry for entry in _path_entries(path) if entry != "pg_temp"]
+    except ValueError:
+        return False
+    return "pg_catalog" not in entries or entries[0] == "pg_catalog"
+
+
+def _no_direct_read(table: str) -> str:
+    # Column grants count (has_any_column_privilege), and both the LOGIN and the
+    # effective role are checked: a NOINHERIT LOGIN started with -c role=<group> could
+    # otherwise hold a direct grant that SET ROLE NONE restores. Table names are
+    # fixed constants from this module.
+    return (
+        f"NOT pg_catalog.has_any_column_privilege(current_user, '{table}', 'SELECT') "
+        f"AND NOT pg_catalog.has_any_column_privilege(session_user, '{table}', 'SELECT')"
+    )
 
 
 def check_role(engine: Engine, group: str) -> None:
-    # Pooled application connections keep the session path that the DSN options and
-    # role/database defaults choose; only verification is pinned. Reject a session
-    # path that lets any other schema shadow built-ins used by runtime SQL, such as
-    # set_config for tenant context. Only the qualified function runs before the check.
-    with engine.connect() as conn:
-        schemas = conn.scalar(text("SELECT pg_catalog.current_schemas(true)"))
-    if not catalog_first(schemas or []):
-        raise RuntimeError("Database search_path must resolve pg_catalog first")
     with catalog_connection(engine) as conn:
+        # Reject a misconfigured LOGIN even though make_engine pins its connections:
+        # reset_val is the session default from DSN options and role/database settings.
+        configured = conn.scalar(
+            text(
+                "SELECT reset_val FROM pg_catalog.pg_settings WHERE name OPERATOR(pg_catalog.=) "
+                "'search_path'"
+            )
+        )
+        if not catalog_first(configured or ""):
+            raise RuntimeError("Database search_path must resolve pg_catalog first")
         # Startup options can change current_user before the first query. Authority
         # restored by SET ROLE NONE belongs to session_user, so inspect that LOGIN
         # and every membership edge, including NOINHERIT / SET FALSE grants.
@@ -213,7 +283,8 @@ class Database:
         check_role(self.identity, "marathon_identity_role")
         with catalog_connection(self.identity) as conn:
             if not conn.scalar(
-                text("""SELECT
+                text(
+                    """SELECT
                 pg_catalog.to_regprocedure('marathon.list_user_invitations(uuid)') IS NOT NULL
                 AND pg_catalog.has_function_privilege(current_user,
                 'marathon.list_user_invitations(uuid)', 'EXECUTE')
@@ -222,8 +293,9 @@ class Database:
                   IS NOT NULL
                 AND pg_catalog.has_function_privilege(current_user,
                 'marathon.resolve_own_invitation(uuid,uuid)', 'EXECUTE')
-                AND NOT pg_catalog.has_table_privilege(current_user,
-                'marathon.organization_memberships', 'SELECT')""")
+                AND """
+                    + _no_direct_read("marathon.organization_memberships")
+                )
             ):
                 raise RuntimeError("Staff onboarding migration is missing or unsafe")
             if not conn.scalar(
@@ -234,33 +306,40 @@ class Database:
             # Migration 0002 (S12): the identity principal must be able to run the admin
             # functions and must not reach platform_admins directly.
             if not conn.scalar(
-                text("""SELECT pg_catalog.to_regprocedure('marathon.admin_list_organizations(uuid)')
+                text(
+                    """SELECT pg_catalog.to_regprocedure('marathon.admin_list_organizations(uuid)')
                   IS NOT NULL AND pg_catalog.has_function_privilege(current_user,
                   'marathon.admin_list_organizations(uuid)', 'EXECUTE')
-                  AND NOT pg_catalog.has_table_privilege(current_user, 'marathon.platform_admins',
-                  'SELECT')""")
+                  AND """
+                    + _no_direct_read("marathon.platform_admins")
+                )
             ):
                 raise RuntimeError("Platform admin migration is missing or unsafe")
             if not conn.scalar(
-                text("""SELECT
+                text(
+                    """SELECT
                 pg_catalog.to_regprocedure(
                   'marathon.admin_get_fee_contract(uuid,uuid,uuid)')
                   IS NOT NULL
                 AND pg_catalog.has_function_privilege(current_user,
                   'marathon.admin_get_fee_contract(uuid,uuid,uuid)', 'EXECUTE')
-                AND NOT pg_catalog.has_table_privilege(current_user,
-                  'marathon.event_fee_contracts', 'SELECT')""")
+                AND """
+                    + _no_direct_read("marathon.event_fee_contracts")
+                )
             ):
                 raise RuntimeError("Platform admin contract read migration is missing or unsafe")
         with catalog_connection(self.app) as conn:
             if not conn.scalar(
-                text("""SELECT
+                text(
+                    """SELECT
                 pg_catalog.to_regprocedure('marathon.lock_mutation_identity(uuid)') IS NOT NULL
                 AND pg_catalog.has_function_privilege(current_user,
                   'marathon.lock_mutation_identity(uuid)', 'EXECUTE')
-                AND NOT pg_catalog.has_table_privilege(current_user,'marathon.app_users','SELECT')
-                AND NOT pg_catalog.has_table_privilege(current_user,
-                  'marathon.mutation_identity_tickets','SELECT')""")
+                AND """
+                    + _no_direct_read("marathon.app_users")
+                    + " AND "
+                    + _no_direct_read("marathon.mutation_identity_tickets")
+                )
             ):
                 raise RuntimeError("Mutation identity guard migration is missing or unsafe")
         if self.public is not None:
@@ -268,13 +347,15 @@ class Database:
             with catalog_connection(self.public) as conn:
                 # Migration 0005 (S4/S5): directory functions only; no organizations grant.
                 if not conn.scalar(
-                    text("""SELECT pg_catalog.to_regprocedure(
+                    text(
+                        """SELECT pg_catalog.to_regprocedure(
                   'marathon.public_get_event(uuid)')
                   IS NOT NULL
                       AND pg_catalog.has_function_privilege(current_user,
                       'marathon.public_get_event(uuid)', 'EXECUTE')
-                      AND NOT pg_catalog.has_table_privilege(current_user, 'marathon.organizations',
-                      'SELECT')""")
+                      AND """
+                        + _no_direct_read("marathon.organizations")
+                    )
                 ):
                     raise RuntimeError("Public directory migration is missing or unsafe")
 
