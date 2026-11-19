@@ -9,6 +9,7 @@ approvals_required: [schema_or_security_invariant]
 allowed_paths: [apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/settings.py, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docker-compose.yml, .env.example, README.md]
 acceptance:
   - Extends the existing ObjectStorage protocol; S9 branding storage keeps working
+  - "Branding images decoded and re-encoded before storage per #26; WebP and malformed images tested"
   - Multipart initiate, presigned part URLs, complete, abort, head, get and put
   - S3 adapter plus local adapter; CI needs no AWS account
   - "Server-generated keys only, namespaces per #12; no client path segments"

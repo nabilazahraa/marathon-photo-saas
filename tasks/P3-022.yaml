@@ -8,7 +8,7 @@ depends_on: [P2-018, P3-010, P3-015, P3-016, P3-017, P3-018, P3-019, P3-020, P3-
 approvals_required: [production_aws]
 allowed_paths: [docs/, apps/api/tests/, scripts/, tasks/]
 acceptance:
-  - "Owner decision 18 Nov 2026: Phase 3 exit is a working product demo on the dev AWS stack"
+  - "Owner decision 18 Nov 2026: Phase 3 exit is a working product demo on the dev AWS stack, with the SQS-triggered Lambda worker (#23)"
   - "Demo: photographer uploads a large batch to dev S3 → SQS worker validates, dedupes, previews and reads bibs with DetectText → candidates against the roster → organizer reviews, corrects and publishes → usage deduplicated → forced failure dead-lettered and retried"
   - "Plan acceptance evidence: corrupt input, replayed notifications, no original in previews, partial failure recovery, deduplicated counts, no cross-event collection, benchmark, 10k–50k measurement"
   - Two-tenant and cross-event negative tests across all new routes
@@ -18,4 +18,5 @@ verification:
   - uv run --project apps/api python scripts/db.py test
 remaining_evidence:
   - Participant login and personal gallery remain Phase 4 (core MVP gate)
+  - "Schedule risk: exit depends on owner-only gates through P3-019 (real_participant_data) and P3-021 (retention_deletion, #15 legal review)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]

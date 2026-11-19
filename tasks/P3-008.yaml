@@ -5,7 +5,7 @@ status: planned
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-007]
-approvals_required: []
+approvals_required: [schema_or_security_invariant]
 allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/src/marathon_api/routers/, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock, docs/api/]
 acceptance:
   - "FR-UPL-05: 500px thumbnail and 960px watermarked preview per #11"

@@ -18,4 +18,4 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
-release_gates: [independent_review, hosted_ci, human_merge_approval]
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

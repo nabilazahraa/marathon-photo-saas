@@ -8,8 +8,9 @@ depends_on: [P3-003, P3-004, P2-008]
 approvals_required: [schema_or_security_invariant]
 allowed_paths: [apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/schemas.py, apps/api/src/marathon_api/models.py, apps/api/tests/, docs/api/]
 acceptance:
-  - "Event transitions published→ingesting→review per #13; other transitions 409; changes audited"
-  - "FR-UPL-01: only event-assigned users (#3) create batches and sessions, only while ingesting; others 403/404"
+  - "Owners and admins open and close the upload window per #13; event stays published and listed; changes audited; uploads outside the window rejected"
+  - "FR-UPL-01: only event-assigned photographers (#3, #25) create batches and sessions, only while the window is open; others 403/404"
+  - Manager and editor event assignments cannot create or complete uploads (tested)
   - "FR-UPL-02: a 2,000-file batch with per-file multipart; interrupted upload resumes within 24 hours (#2)"
   - Client generates batch and session ids; a repeated create returns the existing record
   - Completion re-checks the assignment; a revoked photographer cannot complete

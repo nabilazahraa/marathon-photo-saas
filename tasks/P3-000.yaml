@@ -10,12 +10,11 @@ allowed_paths: [docs/exec-plans/, tasks/]
 acceptance:
   - Task records P3-000 to P3-022 exist in build order, each with dependencies, gates, testable acceptance and verification
   - phase-3-progress.md indexes the backlog, owner decisions and open decisions
-  - Docs do not claim Phase 2 complete; Phase 2 exit stays an explicit dependency
+  - Docs reflect the owner's 19 Nov 2026 Phase 2 completion; backlog rebased onto main after PR #9
 verification:
   - python3 scripts/check_repo.py
 verification_evidence:
   - "First independent product-scope review (of 7299ced) applied; backlog consolidated and renumbered afterwards"
 remaining_evidence:
-  - Phase 2 exit is still open and owned by the project lead
   - Consolidated backlog needs a second independent product-scope review
 release_gates: [independent_review, hosted_ci, human_merge_approval]
