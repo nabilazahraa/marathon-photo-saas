@@ -1,0 +1,24 @@
+id: P3-015
+phase: P3
+title: Per-event face indexing with a synthetic recognizer
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-007]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/tests/, db/tests/, docs/database/biometric_data_lifecycle.md]
+acceptance:
+  - "Owner decision 18 Nov 2026: synthetic recognizer only, so no biometric_policy approval for this task"
+  - "FR-AI-01: one collection reference per event; a test proves no cross-event face lookup"
+  - No real faces or Rekognition collections; P3-002 grants no face permissions
+  - No route or setting sets face_indexing_enabled or face_search_enabled
+  - face_index jobs are queued only when v0.2 gates allow (application check, tested)
+  - Face matches are candidate only (D-03)
+verification:
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+remaining_evidence:
+  - Real face indexing stays disabled (AGENTS.md); enabling it needs biometric_policy approval and is outside Phase 3
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

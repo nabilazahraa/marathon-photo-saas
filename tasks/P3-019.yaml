@@ -1,0 +1,20 @@
+id: P3-019
+phase: P3
+title: Bib recognition benchmark on the consenting dataset
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-009, P3-002]
+approvals_required: [real_participant_data, production_aws, retention_deletion]
+allowed_paths: [scripts/, apps/api/tests/, docs/exec-plans/, docs/benchmarks/]
+acceptance:
+  - Harness computes bib precision, recall and cost per image from a labeled manifest; tested on synthetic images
+  - "Run on 1,000–2,000 consenting, labeled images (#22) in the dev account, DetectText only"
+  - Images kept in an approved private location and deleted after the run, with deletion recorded
+  - No images, labels or participant data in the repository; aggregate results only
+  - Results stated as a benchmark candidate, not an accuracy guarantee, and feed the D-03 sign-off
+verification:
+  - uv run --project apps/api pytest -q apps/api/tests -k benchmark
+remaining_evidence:
+  - Real run waits for the owner's dataset and AWS approvals
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

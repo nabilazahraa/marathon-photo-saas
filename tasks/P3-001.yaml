@@ -1,0 +1,51 @@
+id: P3-001
+phase: P3
+title: Record Phase 3 decisions
+status: implemented
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-000]
+approvals_required: [product_scope, schema_or_security_invariant, retention_deletion, production_aws]
+allowed_paths: [docs/database/schema-decisions.md, docs/exec-plans/, docs/architecture/, tasks/]
+acceptance:
+  - Each decision below recorded in schema-decisions.md with owner and date, or marked open
+  - Later tasks cite decisions by number (P3-001 #n)
+decisions:
+  - "#1 Upload type: JPEG only (FR-UPL-01)"
+  - "#2 Limits: 50 MB per file, 10 MB parts, 2,000 files per batch, 24-hour resumable sessions"
+  - "#3 Uploaders: event-assigned users only (FR-UPL-01), narrowed by #25"
+  - "#4 Validation: in the worker (SRS 4.2); SHA-256 computed from stored bytes"
+  - "#5 Worker reads: registrations narrowed to id, event, bib, status by migration"
+  - "#6 Job delivery: SQS messages carry organization, event and job id; an SQS-triggered Lambda worker re-verifies under RLS; job rows hold leases and idempotency (architecture)"
+  - "#7 Admin failed-job view: job metadata and error codes only (S12 extension)"
+  - "#8 Reprocessing: processing_version bumps per stage; roster changes and corrections re-match without duplicates"
+  - "#9 Bib rules: per-event setting (allowed characters, min/max length, optional prefix); default digits, 1–6"
+  - "#10 Auto-approval: none in Phase 3; all matches candidate (D-02, D-03)"
+  - "#11 Variants: 500px thumbnail, 960px preview (long edge), EXIF/GPS stripped, one tiled event-name watermark v1; per-event defaults stay D-08"
+  - "#12 Storage: separate private buckets for originals and previews; branding under its own prefix (NFR-SEC-04)"
+  - "#13 Upload window: events stay published (public directory and S5 unchanged); a separate per-event upload window, opened and closed by an owner or admin and audited, controls uploads. Added by migration in P3-003. The v0.2 ingesting and review event statuses stay unused"
+  - "#14 Deletion (S10): tombstone, originals and variants removed within 24 hours; organizer deletion keeps usage; admin may reverse for errors (reversed_original; D-04)"
+  - "#15 D-06 rights and retention: draft licence terms, originals kept 12 months after the event, test datasets deleted within 30 days"
+  - "#16 Allowance warning at 80% (FR-BIL-03), notice at 100%"
+  - "#17 Branding images removed with their event"
+  - "#18 AWS account: non-production; whether existing account or new member account confirmed with Shaheer"
+  - "#19 Dev region us-east-1 (existing selection); production region stays D-05; data residency confirmed before real participant data"
+  - "#20 Budget USD 100/month with 50/80/100% alerts; short-lived SSO credentials, GitHub OIDC later"
+  - "#21 CDK in TypeScript under infra/"
+  - "#22 Consenting-participant dataset: consent scope, storage, retention and deletion recorded under real_participant_data before use"
+  - "#23 Worker runtime: the worker runs in the dev account as Lambda triggered by SQS with a DLQ, not as a local process. The local queue adapter is for tests and CI only. Worker database credentials come from Secrets Manager as a separate LOGIN principal"
+  - "#24 Upload completion trigger: the API complete call enqueues validation after re-checking assignment; S3 event notifications are not used in Phase 3. Replay tests cover duplicate complete calls and duplicate SQS delivery"
+  - "#25 Upload rights: only the photographer event role may upload; manager and editor assignments grant no upload (Phase 2 review observation 3)"
+  - "#26 Image re-encoding: branding images decoded and re-encoded before storage (Phase 2 review observation 2); photo originals stay byte-exact, only variants are re-encoded"
+  - "#27 Dev database: a small RDS PostgreSQL 17 instance in private subnets in the P3-002 stack, mirroring the current local marathon_photo_dev (frozen v0.2 plus the same numbered Alembic migrations and the same separate LOGIN principals). The Lambda worker and the demo API connect to it. Not used for destructive tests; disposable marathon_photo_test_* databases stay local/CI. Production RDS hardening stays Phase 6"
+verification:
+  - python3 scripts/check_repo.py
+verification_evidence:
+  - "Owner decision (19 Nov 2026): no legal review of #15 is needed for now"
+  - "Owner approval (nabilazahraa, 19 Nov 2026): #13, #23 and #27 approved individually; all remaining decisions #1–#27 approved together after PR #10 opened"
+  - "Recorded in docs/database/schema-decisions.md, Phase 3 decisions (P3-001)"
+remaining_evidence:
+  - "#18 and #19 approved as stated; Shaheer's confirmation of the account and of data residency is still to be recorded"
+  - "#22 approves the procedure only; the dataset's consent scope, storage, retention and deletion must be recorded before P3-019 uses it"
+  - "Approving these decisions is not the production_aws approval to deploy; that gate is recorded separately before cdk deploy"
+release_gates: [independent_review, hosted_ci, human_merge_approval]

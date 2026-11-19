@@ -1,0 +1,21 @@
+id: P3-000
+phase: P3
+title: Open Phase 3 planning and backlog
+status: implemented
+human_owner: nabilazahraa
+risk: routine
+depends_on: []
+approvals_required: []
+allowed_paths: [docs/exec-plans/, tasks/]
+acceptance:
+  - Task records P3-000 to P3-022 exist in build order, each with dependencies, gates, testable acceptance and verification
+  - phase-3-progress.md indexes the backlog, owner decisions and open decisions
+  - Docs reflect the owner's 19 Nov 2026 Phase 2 completion; backlog rebased onto main after PR #9
+verification:
+  - python3 scripts/check_repo.py
+verification_evidence:
+  - "First independent product-scope review (of 7299ced) applied; backlog consolidated and renumbered afterwards"
+  - "Owner decision (nabilazahraa, 19 Nov 2026): the earlier independent review is sufficient; no second review required. The consolidation and 0dc606f changes were not independently re-reviewed"
+remaining_evidence:
+  - Human merge approval on the exact head SHA
+release_gates: [independent_review, hosted_ci, human_merge_approval]

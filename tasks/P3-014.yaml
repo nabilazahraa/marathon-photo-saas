@@ -1,0 +1,21 @@
+id: P3-014
+phase: P3
+title: Platform-admin failed-job review and safe retry API
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-005]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/schemas.py, apps/api/tests/, docs/api/, docs/database/]
+acceptance:
+  - "FR-OPS-02: narrow audited admin functions (S12 pattern, #7) list dead-lettered and failed jobs across organizations"
+  - Results contain job metadata and error codes only; no object keys or participant data
+  - Retry re-queues safely and restores consistent state without duplicate detections, matches or usage
+  - Functions not executable by PUBLIC, tenant or public roles
+verification:
+  - python3 scripts/check_repo.py
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

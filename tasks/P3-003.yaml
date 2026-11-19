@@ -1,0 +1,24 @@
+id: P3-003
+phase: P3
+title: Migration for worker principal, narrowed grants and bib format rules
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-001, P2-008, P2-010]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [db/migrations/, db/tests/, docs/database/, apps/api/src/marathon_api/models.py, apps/api/src/marathon_api/settings.py, apps/api/src/marathon_api/database.py, .env.example]
+acceptance:
+  - "Numbered after the last merged migration (0009 on main), so starting at 0010"
+  - Worker LOGIN principal belongs only to the v0.2 marathon_worker_role; startup rejects superuser, owner, CREATEROLE, CREATEDB, BYPASSRLS and unrelated roles
+  - "Worker SELECT on registrations narrowed per #5; database test proves names and emails are unreadable"
+  - "Per-event bib format rules stored per #9 with FORCE RLS and tenant FKs"
+  - "Per-event upload window per #13 (open/closed with who and when); only owners or admins change it; event status values untouched"
+  - Two organizations, multiple events and missing tenant context covered by database tests
+  - Frozen v0.2 schema and six original SQL suites unchanged byte for byte
+verification:
+  - python3 scripts/check_repo.py
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

@@ -1,0 +1,22 @@
+id: P3-021
+phase: P3
+title: Photo deletion
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-012, P3-003]
+approvals_required: [retention_deletion, schema_or_security_invariant]
+allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/worker/, apps/api/tests/, docs/api/, docs/database/]
+acceptance:
+  - "Tombstone per #14 (v0.2 grants no tenant DELETE); deleted photos hidden everywhere"
+  - Originals and variants removed from storage within 24 hours by an idempotent job
+  - "Usage kept on organizer deletion; admin reversal writes one reversed_original, never twice"
+  - Removal audited (FR-OPS-03); photographers cannot delete
+verification:
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+remaining_evidence:
+  - "#14 and #15 approved by the owner on 19 Nov 2026 under retention_deletion; owner decided no legal review is needed for now"
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
