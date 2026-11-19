@@ -1,11 +1,93 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
+from threading import Lock
 from uuid import UUID
 
-from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.orm import Session
+from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy.orm import Session, SessionTransaction
 
+from marathon_api.errors import unavailable
+from marathon_api.mutation_sql import permitted_mutation_statement
 from marathon_api.settings import Settings
+
+MUTATION_LOCK_TIMEOUT_MS = 2000
+MUTATION_STATEMENT_TIMEOUT_MS = 5000
+
+
+def mutation_timeouts(session: Session) -> None:
+    session.execute(
+        text(
+            "SELECT set_config('lock_timeout',:lock,true), "
+            "set_config('statement_timeout',:statement,true), "
+            "set_config('idle_in_transaction_session_timeout','10000ms',true)"
+        ),
+        {
+            "lock": f"{MUTATION_LOCK_TIMEOUT_MS}ms",
+            "statement": f"{MUTATION_STATEMENT_TIMEOUT_MS}ms",
+        },
+    )
+
+
+@contextmanager
+def root_mutation_transaction(session: Session) -> Iterator[None]:
+    """Authorization cannot be recovered after transaction/savepoint control.
+
+    Guarded application code uses one root transaction, owned by Database.tenant.
+    Reject nested transactions and manual control even if the caller catches the
+    rejection. Cleanup rollback remains possible; subsequent SQL/commit does not.
+    """
+    connection = session.connection()
+    root = connection.get_transaction()
+    if root is None or session.in_nested_transaction() or connection.in_nested_transaction():
+        raise unavailable()
+    invalid = False
+
+    def reject(*args: object) -> None:
+        nonlocal invalid
+        invalid = True
+        raise unavailable()
+
+    def rollback(*args: object) -> None:
+        nonlocal invalid
+        invalid = True
+
+    def transaction_created(sess: Session, transaction: SessionTransaction) -> None:
+        if transaction.nested:
+            reject()
+
+    def check_statement(
+        conn: object,
+        cursor: object,
+        statement: str,
+        parameters: object,
+        context: object,
+        executemany: bool,
+    ) -> None:
+        # Validate the complete lexical envelope, including PostgreSQL's nested
+        # comments. Rejection poisons this root even when application code catches it.
+        if invalid or not permitted_mutation_statement(statement):
+            reject()
+
+    listeners = (
+        ("savepoint", reject),
+        ("rollback_savepoint", reject),
+        ("release_savepoint", reject),
+        ("commit", reject),
+        ("rollback", rollback),
+        ("before_cursor_execute", check_statement),
+    )
+    for name, callback in listeners:
+        event.listen(connection, name, callback)
+    event.listen(session, "after_transaction_create", transaction_created)
+    try:
+        yield
+        if invalid or connection.get_transaction() is not root or not root.is_active:
+            raise unavailable()
+    finally:
+        # Database.tenant, outside this context, owns the final commit/rollback.
+        for name, callback in listeners:
+            event.remove(connection, name, callback)
+        event.remove(session, "after_transaction_create", transaction_created)
 
 
 def make_engine(dsn: str) -> Engine:
@@ -14,6 +96,7 @@ def make_engine(dsn: str) -> Engine:
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=5,
+        pool_timeout=1,
         hide_parameters=True,
         connect_args={"connect_timeout": 5},
     )
@@ -45,6 +128,8 @@ def check_role(engine: Engine, group: str) -> None:
 
 class Database:
     def __init__(self, settings: Settings):
+        self._admission_lock = Lock()
+        self._mutations: dict[UUID, int] = {}
         self.app = make_engine(settings.app_dsn.get_secret_value())
         self.identity = make_engine(settings.identity_dsn.get_secret_value())
         self.public = (
@@ -55,6 +140,18 @@ class Database:
         check_role(self.app, "marathon_app_role")
         check_role(self.identity, "marathon_identity_role")
         with self.identity.connect() as conn:
+            if not conn.scalar(
+                text("""SELECT
+                to_regprocedure('marathon.list_user_invitations(uuid)') IS NOT NULL
+                AND has_function_privilege(current_user,
+                'marathon.list_user_invitations(uuid)', 'EXECUTE')
+                AND to_regprocedure('marathon.resolve_own_invitation(uuid,uuid)') IS NOT NULL
+                AND has_function_privilege(current_user,
+                'marathon.resolve_own_invitation(uuid,uuid)', 'EXECUTE')
+                AND NOT has_table_privilege(current_user,
+                'marathon.organization_memberships', 'SELECT')""")
+            ):
+                raise RuntimeError("Staff onboarding migration is missing or unsafe")
             if not conn.scalar(
                 text("""SELECT to_regprocedure(
               'marathon.list_user_memberships(uuid)') IS NOT NULL""")
@@ -70,6 +167,17 @@ class Database:
                   'SELECT')""")
             ):
                 raise RuntimeError("Platform admin migration is missing or unsafe")
+        with self.app.connect() as conn:
+            if not conn.scalar(
+                text("""SELECT
+                to_regprocedure('marathon.lock_mutation_identity(uuid)') IS NOT NULL
+                AND has_function_privilege(current_user,
+                  'marathon.lock_mutation_identity(uuid)', 'EXECUTE')
+                AND NOT has_table_privilege(current_user,'marathon.app_users','SELECT')
+                AND NOT has_table_privilege(current_user,
+                  'marathon.mutation_identity_tickets','SELECT')""")
+            ):
+                raise RuntimeError("Mutation identity guard migration is missing or unsafe")
         if self.public is not None:
             check_role(self.public, "marathon_public_role")
             with self.public.connect() as conn:
@@ -82,6 +190,25 @@ class Database:
                       'SELECT')""")
                 ):
                     raise RuntimeError("Public directory migration is missing or unsafe")
+
+    @contextmanager
+    def mutation_admission(self, organization_id: UUID) -> Iterator[None]:
+        # Fail fast before pool checkout. At most two contending writes per tenant,
+        # four total, leaving capacity in both ten-connection pools for other work.
+        with self._admission_lock:
+            count = self._mutations.get(organization_id, 0)
+            if count >= 2 or sum(self._mutations.values()) >= 4:
+                raise unavailable()
+            self._mutations[organization_id] = count + 1
+        try:
+            yield
+        finally:
+            with self._admission_lock:
+                count = self._mutations[organization_id] - 1
+                if count:
+                    self._mutations[organization_id] = count
+                else:
+                    del self._mutations[organization_id]
 
     @contextmanager
     def tenant(self, organization_id: UUID) -> Iterator[Session]:

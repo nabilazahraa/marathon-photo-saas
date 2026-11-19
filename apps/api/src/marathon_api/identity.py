@@ -1,7 +1,7 @@
-"""Identity-provider provisioning (S13).
+"""Identity-provider provisioning (P2-019).
 
-Dashboard login uses Cognito; invitation provisioning remains a separate pending adapter.
-Without one, inviting an email that has no app_users row returns 503. Tests inject a fake.
+Dashboard login and provisioning are separate. Without an enabled adapter, all email-driven
+invitations return 503, including emails already in app_users. Tests inject a fake.
 A provisioner must never send messages unless outbound delivery is explicitly authorized.
 """
 

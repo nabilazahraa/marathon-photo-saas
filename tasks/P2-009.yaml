@@ -1,6 +1,6 @@
 id: P2-009
 phase: P2
-title: Event workspace API: details, branding, races, checkpoints, publication
+title: "Event workspace API: details, branding, races, checkpoints, publication"
 status: implemented
 human_owner: nabilazahraa
 risk: substantive
@@ -14,3 +14,5 @@ acceptance:
 verification:
   - uv run --project apps/api python scripts/db.py test
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+remaining_evidence:
+  - "HIGH Phase 2 blocker P2-020: event authority-through-commit hardening implemented locally; independent security review, full QA, hosted CI and human approval outstanding"

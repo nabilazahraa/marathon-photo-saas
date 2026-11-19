@@ -172,6 +172,30 @@ class MemberUpdate(RequestModel):
     status: Literal["revoked"] | None = None
 
 
+class InvitationAcceptance(RequestModel):
+    invitation_revision: int = Field(strict=True, ge=1, le=9_007_199_254_740_991)
+
+
+class OwnInvitationView(ResponseModel):
+    membership_id: UUID
+    organization_id: UUID
+    organization_name: str
+    role: str
+    invitation_revision: int
+
+
+class OwnInvitationList(ResponseModel):
+    items: list[OwnInvitationView]
+
+
+class InvitationAcceptanceView(ResponseModel):
+    membership_id: UUID
+    organization_id: UUID
+    role: str
+    invitation_revision: int
+    status: Literal["active"] = "active"
+
+
 class MemberStatusView(ResponseModel):
     membership_id: UUID
     role: str

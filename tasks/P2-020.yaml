@@ -1,0 +1,125 @@
+id: P2-020
+phase: P2
+title: Event mutation authorization through transaction commit
+status: in_progress
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P2-009, P2-019]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/, db/migrations/, db/tests/, docs/, tasks/]
+security_blocker: true
+origin:
+  - "Independent P2-019 review reported a HIGH pre-existing event authorization race"
+  - "Tracking only: event management hardening is explicitly outside the authorized P2-019 fix scope"
+evidence:
+  - "routers/events.py update_event calls membership/require_org_admin before _locked_event and writes without retaining an actor membership/identity lock"
+  - "An event request may pass authorization, wait, then commit after actor revocation/demotion or organization suspension; tenant RLS does not bind actor authority"
+  - "Code inspection supports the review finding; no live exploit or independent approval is claimed"
+design:
+  - "Independent HIGH finding supersedes separate-backend identity locking: migration 0008 issues identity-only transaction-bound tickets; app-only redemption locks active identity in the tenant mutation/audit transaction"
+  - "Preserve identity SHARE, organization NO KEY UPDATE, actor membership SHARE, then resources; acceptance membership remains UPDATE"
+  - "Dedicated NOLOGIN/NOBYPASSRLS function owner, fixed pg_catalog/marathon/pg_temp search_path, restricted EXECUTE and private FORCE RLS ticket table; no direct app-user access for tenant credentials"
+  - "Tickets bind verified subject, tenant, actual app LOGIN, backend PID and xid8; single-use, 30-second expiry; no client identity input or identity GUC authority"
+  - "Early non-locking capability checks plus final locked checks; 2s lock/5s statement/10s idle-transaction timeouts, 1s pool checkout and safe 503 rollback"
+  - "Fail-fast process-local admission: two guarded transactions per organization/four total, leaving both ten-connection pools capacity for other work"
+  - "Preserve existing resource lock strengths, composite tenant predicates, FK KEY SHARE compatibility and organization-before-resource ordering"
+  - "Ticket consumption is transactional: savepoint rollback can restore a ticket/release its lock; re-redemption within the same xid8 rechecks active identity"
+  - "Shared application guard requires a root transaction, rejects nested/manual transaction control and multiple statements, and prevents SQL/final commit after caught rejection or rollback"
+  - "Admission policy unchanged: three-organization test evaluates safe C write denial/read availability under A/B saturation, cancellation recovery and pool bounds; no fair scheduler introduced"
+  - "Nested-comment follow-up replaces regex stripping with a fail-closed single SELECT/INSERT/UPDATE lexical allowlist; handles nested/line comments, quoted identifiers/strings, E strings and dollar quotes; rejects all transaction operations and unsupported/multiple statements"
+implementation_paths:
+  - apps/api/src/marathon_api/auth.py
+  - apps/api/src/marathon_api/database.py
+  - apps/api/src/marathon_api/mutation_sql.py
+  - apps/api/src/marathon_api/errors.py
+  - apps/api/src/marathon_api/onboarding.py
+  - apps/api/src/marathon_api/routers/events.py
+  - apps/api/tests/test_event_authorization.py
+  - apps/api/tests/test_staff_onboarding.py
+  - apps/api/tests/db_races.py
+  - apps/api/tests/test_migration_0007.py
+  - apps/api/tests/test_mutation_guard.py
+  - apps/api/tests/test_mutation_conditions.py
+  - apps/api/tests/test_mutation_sql.py
+  - apps/api/tests/test_migration_0008.py
+  - db/migrations/0008_mutation_identity_guard.sql
+  - db/migrations/versions/0008_mutation_identity_guard.py
+  - db/tests/70_staff_onboarding.sql
+  - db/tests/80_mutation_identity_guard.sql
+  - docs/implementation/event-mutation-authorization.md
+  - docs/implementation/staff-onboarding.md
+  - docs/api/phase-2-runtime.md
+  - docs/api/marathon_photo_openapi_v0_4.yaml
+  - docs/database/schema-decisions.md
+  - docs/exec-plans/phase-2-progress.md
+  - tasks/P2-009.yaml
+  - tasks/P2-019.yaml
+  - tasks/P2-020.yaml
+acceptance:
+  - "Review authorization and lock ordering across event creation/edit/status, branding, races and checkpoints"
+  - "Design current identity/organization/membership authority protection through mutation and audit commit"
+  - "Preserve tenant isolation, capability restrictions, staff lock ordering and FK compatibility"
+  - "Deterministic PostgreSQL tests must force authorization withdrawal during each relevant event mutation, in both transaction orders"
+  - "Verify denial or valid pre-withdrawal serialization, audit atomicity, identity disabling and absence of deadlocks"
+  - "No broad application-wide strict revocation claim without review of other privileged mutation modules"
+verification:
+  - uv run --project apps/api python scripts/db.py test
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - python3 scripts/check_repo.py
+  - cd apps/web && npm run typecheck && npm test && npm run build
+pre_review_verification_evidence:
+  - "Ruff formatting/lint passed for 63 Python files; strict mypy passed for 31 source files"
+  - "Repository integrity checker and frozen hashes passed; no baseline changes"
+  - "Web typecheck, all 110 tests (no skips) and production build passed"
+  - "Final isolated PostgreSQL 17.12 full harness passed 388 tests and 72 contract subtests, no skips, in 403.04 seconds; includes all 169 new P2-020 cases"
+  - "Real pg_blocking_pids waits cover all nine HTTP mutation cases and four authority withdrawals in both orders, resource waits, post-audit/pre-commit waits and the earlier event/organization FK cycle"
+  - "Failure after real audit INSERT rolls back exact event/race/checkpoint/audit snapshots; denied post-withdrawal retries leave state unchanged"
+  - "Six frozen SQL suites, migrations 0001-0007 and all seven migration SQL suites passed in fresh disposable test databases"
+  - "Existing installed locked virtualenv used because uv was unavailable on PATH; no dependency changes"
+  - "Temporary loopback clusters only; generated credentials, no development/production database, AWS, email or real participant data"
+  - "Both QA clusters stopped and removed; five existing Starlette/Alembic deprecation warnings, no new test failures; git diff --check passed"
+backend_loss_review_verification_evidence:
+  - "Final isolated PostgreSQL 17.12 harness: 438 tests and 72 contract subtests passed, no skips, in 478.05 seconds; all 50 new independent-review regressions included"
+  - "Six frozen SQL suites, upgrades 0001-0008 and all eight migration SQL suites passed; earlier populated 0007 repair/rollback checks remain, followed by 0008 before runtime checks"
+  - "Ruff formatting/lint passed for 65 Python files, strict mypy for 31 source files, repository integrity/frozen hashes and git diff --check passed; web typecheck, all 110 tests and production build passed"
+  - "Migration 0008 SQL verifies owner role, RLS, grants, fixed search_path and privilege separation; actual LOGIN, ticket rebinding/replay and impersonation tests added"
+  - "Backend-loss tests terminate real PostgreSQL issuer/tenant backends after audit INSERT across nine event mutations and four shared staff/acceptance paths"
+  - "Timeout, early capability denial and cross-organization pool availability use real organization locks and pg_blocking_pids"
+  - "Issuer termination retains tenant-owned identity lock: disabling waits until valid mutation/audit commit; tenant termination yields 503 and exact mutation/audit rollback before disabling commits"
+  - "Both successful review harness clusters and the initial migration-check cluster stopped and removed; no development/production database, AWS, email, commit, push, PR change or deployment"
+  - "Six existing-category deprecation warnings: Starlette TestClient and Alembic path_separator; installed locked virtualenv executables used because uv was unavailable on PATH"
+remaining_conditions_verification_evidence:
+  - "Final remaining-conditions harness: 504 tests and 72 contract subtests passed, no skips, in 568.67 seconds; all 66 added cases and earlier 50 review regressions included"
+  - "Six frozen SQL suites, upgrades 0001-0008 and all eight migration SQL suites passed; isolated cluster/test databases/role aliases removed"
+  - "Ruff format/lint passed for 67 Python files; strict mypy passed for 31 sources; repository integrity, YAML/inventory and git diff --check passed; web typecheck, 110 tests and production build passed"
+  - "Populated 0007-to-0008 final version-stamp failure verifies DDL/grants/data/permissions/version rollback, successful retry and no-op; all unsafe role flags and membership directions covered using isolated test role aliases"
+  - "Savepoint regressions prove actual lock release via pg_blocking_pids and same-xid re-redemption with fresh identity checks; all 13 application mutation cases reject caught transaction-control attempts after audit INSERT"
+  - "Three-organization test forces four real A/B lock waits, checks C 503/no audit and read availability, cancels a waiter, then verifies C can write and pools/admission fully recover"
+  - "30 warnings in existing categories only: one Starlette TestClient and 29 Alembic path_separator invocations; no additional warning category"
+  - "Only disposable loopback PostgreSQL and synthetic identities; frozen v0.2 unchanged; no AWS, development/production database, commits, pushes, PR changes, merges or deployments"
+verification_evidence:
+  - "Final nested-comment follow-up: complete isolated PostgreSQL 17.12/API harness passed 657 tests and 72 contract subtests, no skips, in 664.48 seconds"
+  - "All 153 added tests passed: 98 lexical allowlist cases and 55 real PostgreSQL cases (13 legitimate quoted statements, 3 caught pre-identity controls, 39 caught post-audit controls across all 13 guarded mutation cases)"
+  - "Nested-comment COMMIT/ROLLBACK/SAVEPOINT attempts cannot reach execution; caught rejection poisons subsequent SQL and final commit; pg_blocking_pids proves identity withdrawal still waits until complete mutation/audit rollback"
+  - "After rollback the disabled actor is denied; an unexpired restored ticket cannot redeem in a new root xid8 even after reactivation; fresh requests succeed and both pools/admission recover"
+  - "Six frozen SQL suites, migrations 0001-0008, all eight migration SQL suites and populated upgrade/rollback/retry/unsafe-owner tests passed; no new migration or privilege change"
+  - "Ruff format/lint passed for 69 Python files; strict mypy passed for 32 sources; repository integrity/frozen hashes, YAML/file inventory and git diff --check passed; web typecheck, all 110 tests and production build passed"
+  - "Initial full run had 644 passes and 13 new test errors from treating staff_transaction's tuple as a Session; test unpacking corrected, isolated targeted rerun passed all 13, and final full rerun passed all 657"
+  - "30 existing-category warnings: one Starlette TestClient and 29 Alembic path_separator deprecations; installed locked virtualenv executables used because uv was unavailable on PATH; no dependencies changed"
+  - "All three disposable loopback clusters stopped/removed; no development/production database, AWS, email, commit, push, PR change, merge or deployment; independent approvals remain outstanding"
+remaining_evidence:
+  - "Implementation and local verification do not close the security blocker; independent security review and independent full QA remain mandatory"
+  - "Separate independent security review and exact-head human approval are mandatory"
+  - "Hosted CI against the eventual authorized review head remains outstanding; no commit or publication authorized"
+  - "0008 and all review fixes require independent security/schema re-review and full QA; no implementer approval"
+  - "Admission is process-local, not distributed fairness/rate limiting; global saturation can reject other tenants' new writes; deployment sizing/load/abuse review remains"
+  - "Current admission meets bounded-resource/safe-failure goals but does not establish unrelated-tenant write availability under two noisy organizations; no approved fairness/SLA target or new scheduler"
+  - "Root-only guard is an application protocol for supported SQLAlchemy execution, not a barrier against malicious direct DBAPI code holding raw tenant credentials"
+  - "The single SELECT/INSERT/UPDATE envelope deliberately rejects other statement kinds and ambiguous/unsupported lexical forms; new SQL forms need reviewed allowlist changes, and PostgreSQL remains responsible for full statement grammar"
+  - "Identity principal remains a trusted verified-subject adapter and can already modify app_users; compromise of that principal is not prevented by tickets"
+  - "Abandoned tickets expire after 30 seconds; opportunistic bounded cleanup requires subsequent issuance; operational maintenance/table-growth review remains"
+  - "Roster imports, pricing and platform-admin mutations need separately scoped revocation-through-commit work; no application-wide guarantee"
+  - "Branding storage remains outside the database transaction; denied/failed saves may leave unreferenced private bytes, with cleanup gated separately"
+release_gates: [independent_review, independent_full_qa, hosted_ci, human_approval]

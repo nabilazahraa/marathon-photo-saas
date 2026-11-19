@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     public_dsn: SecretStr | None = None
     cognito_issuer: str = ""
     cognito_client_id: str = ""
+    staff_provisioning: Literal["disabled", "cognito"] = "disabled"
     locator_keys: dict[str, SecretStr]
     locator_active_kid: str = "local"
     allowed_origin: str = "http://localhost:3000"
@@ -55,4 +56,12 @@ class Settings(BaseSettings):
             raise ValueError("Production requires Cognito configuration")
         if self.environment == "production" and self.branding_storage_dir:
             raise ValueError("Local branding storage is not allowed in production")
+        if self.staff_provisioning == "cognito":
+            import re
+
+            if self.environment != "production" or not re.fullmatch(
+                r"https://cognito-idp\.([a-z0-9-]+)\.amazonaws\.com/\1_[A-Za-z0-9]+",
+                self.cognito_issuer,
+            ):
+                raise ValueError("Cognito provisioning requires production and a fixed pool issuer")
         return self

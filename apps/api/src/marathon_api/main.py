@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from marathon_api import http
 from marathon_api.auth import CognitoVerifier, StaffVerifier
+from marathon_api.cognito_provisioner import configured_provisioner
 from marathon_api.context import AppContext
 from marathon_api.database import Database
 from marathon_api.identity import IdentityProvisioner
@@ -13,6 +14,7 @@ from marathon_api.routers import (
     admin,
     events,
     health,
+    onboarding,
     organizer,
     participant,
     pricing,
@@ -39,7 +41,7 @@ def create_app(
         db=db,
         staff_verifier=verifier or CognitoVerifier(config.cognito_issuer, config.cognito_client_id),
         credentials=Credentials(config),
-        provisioner=provisioner,
+        provisioner=provisioner or configured_provisioner(config),
         storage=(
             LocalDiskStorage(config.branding_storage_dir) if config.branding_storage_dir else None
         ),
@@ -65,5 +67,6 @@ def create_app(
     app.include_router(pricing.router)
     app.include_router(public.router)
     app.include_router(staff.router)
+    app.include_router(onboarding.router)
     app.include_router(admin.router)
     return app

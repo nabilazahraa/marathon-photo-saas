@@ -8,7 +8,8 @@ import { FormError } from "./forms.ts";
 export const NOTICES = {
   saved: "Saved.",
   created: "Created.",
-  invited: "Invitation recorded. It grants access once invitation acceptance exists.",
+  invited: "Invitation recorded. Staff must sign in and explicitly accept it before receiving access.",
+  invitation_accepted: "Invitation accepted.",
   status_changed: "Status updated.",
   uploaded: "Uploaded.",
   import_validated: "File validated. Review the preview, then commit or discard.",

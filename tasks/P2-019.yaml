@@ -1,0 +1,96 @@
+id: P2-019
+phase: P2
+title: Cognito staff invitation and explicit membership activation
+status: in_progress
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P2-008, P2-013]
+approvals_required: [product_scope, schema_or_security_invariant]
+review_followup:
+  - "P2-020 independent review found separate identity-backend loss could release authority before tenant commit; shared staff and acceptance guard corrected via numbered migration 0008"
+  - "Identity-only issuance and app-only single-use ticket redemption retain active identity SHARE in the same transaction as organization/membership/resource locks and audit"
+  - "Non-locking capability preflight, final authoritative checks, bounded PostgreSQL/pool waits and per-organization/global admission added"
+  - "Migration 0008 owner/ACL/search_path/caller/impersonation and real post-audit backend termination tests require independent re-review; no approval claimed"
+  - "Remaining conditions add populated 0007-to-0008 late rollback/retry and unsafe-role tests, three-tenant saturation/recovery evaluation, and shared root-only transaction enforcement for savepoint safety"
+  - "Nested-comment follow-up removes shared regex validation in favor of a single SELECT/INSERT/UPDATE lexical allowlist; caught rejection blocks all SQL/commit, including after audit insertion in staff and acceptance paths"
+allowed_paths: [apps/api/, apps/web/, db/migrations/, db/tests/, docs/, tasks/, .env.example]
+owner_decisions:
+  - "18 November 2026: owner approved exact Cognito subject plus explicit invitation acceptance"
+  - "Owner approved migration 0007 implementation, mandatory stale-assignment invalidation and revision checks"
+  - "No AWS provisioning calls, outbound email, development data changes, deployment or Git publication authorized"
+acceptance:
+  - "Provider resolves immutable subject before app-user lookup; email alone never links or grants"
+  - "Real SDK adapter supports existing/new users and duplicate races; disabled by default and in development/test"
+  - "Invited-only opaque sessions can review/accept own invitations and sign out; no dashboard/organization rights"
+  - "Explicit acceptance activates one matching current revision under tenant RLS; multiple organizations independent"
+  - "Revoked/reissued/modified invitations reject stale acceptance; concurrent acceptance emits one activation audit"
+  - "Revocation, reissue and role changes invalidate active event assignments transactionally and audit each change"
+  - "Assignment writes serialize on membership lock; fresh assignments restore only explicitly authorized events"
+  - "Organization-before-membership lock order serializes owner removal and preserves current actor authority through tenant commit"
+  - "0007 invalidates and audits legacy active assignments of invited/revoked memberships while preserving active memberships and fresh post-upgrade assignments"
+  - "Organization NO KEY UPDATE serialization permits FK KEY SHARE while preserving staff/acceptance/suspension conflicts"
+  - "JWT, PKCE/state/nonce, CSRF, session timeouts, local logout and production authentication guard preserved"
+implementation_paths:
+  - apps/api/src/marathon_api/auth.py
+  - apps/api/src/marathon_api/database.py
+  - apps/api/src/marathon_api/mutation_sql.py
+  - apps/api/src/marathon_api/errors.py
+  - apps/api/src/marathon_api/cognito_provisioner.py
+  - apps/api/src/marathon_api/users.py
+  - apps/api/src/marathon_api/onboarding.py
+  - apps/api/src/marathon_api/routers/onboarding.py
+  - apps/api/src/marathon_api/routers/staff.py
+  - db/migrations/0007_staff_onboarding.sql
+  - db/migrations/versions/0007_staff_onboarding.py
+  - db/tests/70_staff_onboarding.sql
+  - apps/api/tests/db_races.py
+  - apps/api/tests/test_staff_onboarding.py
+  - apps/api/tests/test_migration_0007.py
+  - apps/api/tests/test_mutation_guard.py
+  - apps/api/tests/test_mutation_conditions.py
+  - apps/api/tests/test_mutation_sql.py
+  - apps/api/tests/test_migration_0008.py
+  - db/migrations/0008_mutation_identity_guard.sql
+  - db/migrations/versions/0008_mutation_identity_guard.py
+  - db/tests/80_mutation_identity_guard.sql
+  - docs/implementation/staff-onboarding.md
+  - apps/web/src/lib/invitations.ts
+  - apps/web/src/app/invitations/
+  - apps/web/src/lib/auth/authorize.ts
+  - apps/web/src/server/staff.ts
+verification:
+  - uv sync --locked --project apps/api
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+  - cd apps/web && npm run typecheck && npm test && npm run build
+  - python3 scripts/check_repo.py
+verification_evidence:
+  - "Latest shared-guard nested-comment follow-up: isolated PostgreSQL/API harness passed 657 tests and 72 contract subtests, no skips, in 664.48 seconds, including 153 new lexical/PostgreSQL cases; all six frozen/eight migration SQL suites, Ruff (69 files), strict mypy (32 sources), repository integrity and web 110 tests/typecheck/build passed"
+  - "Earlier remaining-conditions verification passed 504 tests and 72 contract subtests, including 66 condition cases and earlier 50 review regressions; preserved in P2-020 history"
+  - "P2-020 review-fix verification is tracked in tasks/P2-020.yaml; counts below are earlier pre-0008 evidence, not independent approval of current changes"
+  - "Latest REQUEST CHANGES fix: isolated PostgreSQL 17 run passed 219 tests and 72 contract subtests, with no skips"
+  - "Six frozen SQL suites, migrations 0001-0007 and db/tests/10-70 passed; temporary cluster stopped, test database removed"
+  - "Web: 110 tests, TypeScript and production build passed"
+  - "Earlier built-app HTTP smoke: unauthenticated invitation/dashboard redirects and no-store; acceptance requires session; simulated cross-origin action rejected; not repeated in this API/migration follow-up"
+  - "Ruff formatting/lint and strict mypy passed; SDK Stubber only with synthetic credentials and .invalid identities"
+  - "Ruff checked 62 Python files; mypy checked 31 source files; web tests/typecheck/build rerun after fixes"
+  - "pg_blocking_pids proves actual waits for both acceptance/lifecycle orders, mutual owner removal, and authority withdrawal versus membership/invitation/assignment writes"
+  - "Populated 0006-to-0007 upgrade preserves memberships, invitation states, valid active-member assignments, grants, ACLs/RLS/policies and constraints; legacy inactive-member grants are intentionally revoked and audited"
+  - "Upgrade audit failure rolls back DDL/data/version; scoped HTTP acceptance and event access prove old events denied and fresh assignments preserved for photographers/viewers"
+  - "Real concurrent app_users INSERT waits verified by pg_blocking_pids; one exact-subject identity, correct memberships and one invite audit per created membership"
+  - "Event editing versus staff assignment/revocation, both lock orders: actual blocked event FK/audit writes, no deadlock, expected access and audits"
+  - "Concurrent app-user disabling and post-audit-INSERT rollback regressions passed; SQL verifies revision integrity and immutable identity/tenant binding"
+  - "Repository checker retains pre-existing CRLF/hash mismatch; all ten committed hashes and normalized working content match; frozen files untouched"
+remaining_evidence:
+  - "Independent security/schema re-review of migration 0008 and shared same-transaction identity/admission guard, independent full QA, hosted CI and exact-head human approval remain outstanding"
+  - "REQUEST CHANGES follow-up requires independent re-review of legacy cleanup, NO KEY UPDATE/FK lock compatibility and actual identity-insert races"
+  - "P2-020 reuses the staff guard for event mutations; hardening implemented locally but independent security/full QA/CI/human approval remain a Phase 2 blocker; no application-wide strict revocation guarantee"
+  - "Independent re-review of requested owner-removal/in-flight authorization fixes and deterministic PostgreSQL race tests; no implementer approval"
+  - "Independent schema/security review of 0007, trusted resolver boundary, assignment lifecycle and limited session admission"
+  - "Full independent QA, browser acceptance of onboarding and applicable CI against eventual review head"
+  - "Future owner-authorized AWS provisioning/IAM/pool-trigger and initial credential delivery validation; no live onboarding claimed"
+  - "Reviewed shared sessions before deployed authentication; production login stays disabled"
+  - "Exact-head human approval after any separately authorized commit/publication; no approval recorded by implementer"
+release_gates: [independent_review, independent_full_qa, hosted_ci, human_approval]

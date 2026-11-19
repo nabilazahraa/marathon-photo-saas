@@ -27,10 +27,11 @@ def sql(statement, params=()):
 class FakeProvisioner:
     def __init__(self):
         self.calls = []
+        self.subjects = {OWNER_B_EMAIL: "owner-b"}
 
     def ensure_user(self, email_normalized):
         self.calls.append(email_normalized)
-        return f"provisioned-{len(self.calls)}-{uuid4().hex[:8]}"
+        return self.subjects.setdefault(email_normalized, f"provisioned-{uuid4().hex}")
 
 
 @pytest.fixture(scope="module")
@@ -178,7 +179,7 @@ def test_owner_invitations(admin_client, provisioner):
     assert response.status_code == 201, response.text
     assert response.json()["status"] == "invited" and response.json()["role"] == "owner"
     assert "example.invalid" not in response.text.lower()
-    assert provisioner.calls == []
+    assert provisioner.calls == [OWNER_B_EMAIL]
     assert (
         admin_client.post(path, json={"email": OWNER_B_EMAIL}, headers=headers()).status_code == 409
     )
@@ -192,7 +193,7 @@ def test_owner_invitations(admin_client, provisioner):
 
     new_email = f"new-owner-{uuid4().hex[:8]}@example.invalid"
     assert admin_client.post(path, json={"email": new_email}, headers=headers()).status_code == 201
-    assert provisioner.calls == [new_email]
+    assert provisioner.calls == [OWNER_B_EMAIL, OWNER_B_EMAIL, new_email]
     assert sql(
         "SELECT count(*) FROM marathon.app_users WHERE email_normalized=%s", (new_email,)
     ) == [(1,)]

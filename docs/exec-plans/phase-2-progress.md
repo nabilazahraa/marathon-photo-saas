@@ -27,15 +27,29 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
 | P2-017 | Public directory web page | Implemented; browser demo and independent review pending |
 | P2-018 | Acceptance evidence and API contract v0.4 | Automated evidence and demo script implemented; browser demos and release gates pending |
+| P2-019 | Cognito staff provisioning and explicit invitation acceptance | In progress; REQUEST CHANGES follow-up implemented locally; independent re-review, full independent QA and approval pending |
+| P2-020 | Event mutation authorization through transaction commit | In progress; hardening implemented locally; HIGH release blocker pending independent security review, full QA, hosted CI and human approval |
 
 ## Open decisions
+- **HIGH Phase 2 security blocker: P2-020 review and release evidence.** Event mutations
+  now reuse P2-019's authority guard through resource mutation/audit commit. Local
+  hardening does not close [P2-020](../../tasks/P2-020.yaml): independent security review,
+  independent full QA, hosted CI and exact-head human approval are outstanding. Roster,
+  pricing and platform-admin authority need separately scoped review/hardening; no
+  application-wide strict revocation guarantee is claimed.
+
+  The independent HIGH/MEDIUM follow-up supersedes the initial separate identity-backend
+  design: migration 0008 now retains the identity lock in the tenant transaction itself.
+  Early capability checks, bounded lock/pool waits and admission limits are implemented.
+  Independent re-review and all release evidence remain outstanding; see the latest
+  follow-up below rather than treating earlier verification as approval of this revision.
 - **Dashboard acceptance and deployment.** The owner selected the existing Cognito
   configuration on 17 November 2026. The real adapter now supports local single-process
   development. The owner reported live local login/admin/denial/logout/restart results
   on 17 November 2026. Live successful-callback replay, timed expiry, broader role
   browser acceptance and reviewed shared sessions before deployment remain outstanding.
-  Invited-to-active membership acceptance/provisioning remains
-  separate P2-008 work; login grants no rights to an invited membership.
+  P2-019 implements separate explicit invitation acceptance and limited invited-only
+  sessions. Login alone grants no organization rights; onboarding review remains pending.
 - **Admin fee-contract viewing.** P2-014 requires viewing contracts, but the API only
   exposes draft upsert for platform admins. An admin read route and matching UI still
   need implementation and review; the save acknowledgement does not satisfy viewing.
@@ -436,9 +450,9 @@ The reviewer also made five below-threshold observations:
    This grants nothing today, but depends on `authorize_event` keeping its upload rule.
 4. **Open:** DSN separation compares whole strings. The startup exact-group
    `check_role` is the real control.
-5. **Open:** invitations find existing users by email across the platform. Invited
-   memberships are inert under S13, but this matters for privacy once an acceptance
-   flow exists.
+5. **Addressed in P2-019, independent review pending:** provider-resolved subjects replace
+   the database email shortcut. Explicit acceptance is self-only and revision-checked;
+   matching emails never link accounts or grant rights. See the P2-019 evidence below.
 
 **Mutation QA.** In a throwaway worktree with a throwaway PostgreSQL 17 container, 20
 single-rule mutations were applied one at a time, and the relevant test modules were
@@ -647,3 +661,287 @@ broader role browser acceptance remain explicitly pending. Shared session storag
 must be implemented/reviewed before production authentication is enabled; no refresh,
 global JWT revocation or invitation activation is added. No commit, push, remote PR
 update, ready-state change or merge was performed, and no approval is recorded here.
+
+## P2-019: staff onboarding (18 November 2026)
+
+Owner approved exact verified Cognito subject plus explicit invitation acceptance, and
+required stale event-assignment invalidation and invitation revision checks. Implemented
+locally on `task/P2-019-staff-onboarding`; **not complete or independently approved**.
+Historical invitation limitations above describe earlier work and are superseded here.
+
+- AWS SDK provisioning adapter preserves `IdentityProvisioner`, resolves provider `sub`
+  before database lookup, handles existing users/duplicate races/failures and never links
+  by email. Default is disabled; development/test cannot enable live provisioning.
+- Migration 0007 adds revision enforcement and restricted self-invitation resolvers.
+  Existing active-membership resolution and frozen v0.2 are unchanged.
+- Own invitation list/accept APIs lock/recheck identity, organization, membership and
+  revision, set tenant context in the write transaction, and audit one activation.
+  Unrelated/revoked/stale acceptance is denied; multiple organizations are independent.
+- Invited-only opaque sessions reach `/invitations`, never protected dashboards. Existing
+  JWT/state/PKCE/nonce checks, CSRF protections, expiry and logout are preserved.
+- Revocation/reinvitation/role changes revoke old active event assignments and audit them
+  transactionally. Assignment writers share the membership lock. Acceptance restores
+  none; fresh authorized assignments restore only explicitly selected event access.
+
+| Verification | Final result |
+|---|---|
+| Locked Python dependencies | `uv sync --locked --offline` passed; boto3 and transitive additions only |
+| Ruff format/lint | Passed, 62 Python files |
+| Strict mypy | Passed, 31 API source files |
+| PostgreSQL harness | **219 tests and 72 contract subtests passed**, no skips; PostgreSQL 17.12 |
+| Frozen SQL/migrations | Six original suites, upgrades 0001-0007, seven additional SQL suites and populated upgrade repair/audit/rollback plus scoped API event checks passed |
+| Web tests/typecheck/build | **110 tests**, TypeScript and Next.js production build passed |
+| Earlier built-app HTTP smoke | Unauthenticated redirects/no-store; session required for acceptance; simulated cross-origin action aborted by framework; not rerun for API/test-only security follow-up |
+| Repository checker | Pre-existing CRLF/hash failure persists; all ten committed hashes and normalized working content match; no frozen edits |
+| Diff hygiene | `git diff --check` passed; private env files remain ignored |
+
+QA used synthetic .invalid identities and SDK Stubber responses only. Because the root
+bootstrap DSN targeted an unavailable port, installed PostgreSQL binaries initialized a
+separate temporary QA cluster with an ephemeral password/loopback port. The existing
+harness created/dropped only its disposable `marathon_photo_test_*` database and LOGINs;
+the cluster was stopped afterward. Development/legacy data and private env files were
+unchanged. No Docker, AWS provisioning, outbound messages or live user creation occurred.
+
+The final pytest warnings are the existing Starlette/httpx TestClient deprecation and
+Alembic's legacy path-separator configuration exercised by the new migration test.
+The built-app smoke was unauthenticated HTTP, not authenticated browser acceptance.
+Owner-reported P2-013 live login evidence remains distinct; no live P2-019 provisioning,
+callback replay or timed expiry is claimed.
+
+The requested security-review changes are implemented locally: organizer staff writes
+now serialize on the organization before actor/target membership locks, recheck current
+authority, and retain identity/organization/actor locks through tenant mutation/audit
+commit. Last-owner counts share the organization lock; suspension uses its existing
+conflicting lock. Acceptance takes the same organization lock. New tests pause actual lock holders and require
+`pg_blocking_pids` evidence of a competing blocked transaction, covering both lifecycle
+orders, owner removal, administrator revocation/demotion and organization suspension
+during membership, invitation and assignment writes, with committed/denied audit checks.
+The latest independent REQUEST CHANGES follow-up replaces organization `FOR UPDATE`
+with `FOR NO KEY UPDATE`, preserving staff/acceptance/status serialization while allowing
+event/audit FK `KEY SHARE`. Controlled event-edit/assignment and event-edit/revocation
+interleavings in both lock orders prove the former cycle is removed, with valid editor
+authority, expected access and audit results. The separate event authority race remains
+unfixed in P2-020; these tests do not establish application-wide strict revocation.
+
+Uncommitted migration 0007 now intentionally revokes only active legacy assignments
+of invited/revoked memberships and writes one system invalidation audit per change.
+Existing active-member assignments and fresh post-upgrade assignments remain valid.
+The populated 0006-to-0007 test verifies repair rollback on audit failure, unchanged
+memberships/invitation states/security grants, then real scoped HTTP acceptance and
+event denials for both photographers and viewers. Actual concurrent identity INSERTs,
+identity disabling, acceptance/lifecycle races and failure after audit INSERT are also
+covered with PostgreSQL evidence. Frozen schema/suites and events.py are unchanged.
+These implementer-run fixes/results require independent re-review; no approval is claimed.
+
+Independent security/schema review of 0007 and onboarding, full independent QA, actual
+browser acceptance, applicable eventual-head CI and human approval remain outstanding.
+Shared session storage is required before production web authentication; production login
+remains disabled. Future AWS/IAM/pool-trigger and initial credential delivery need separate
+authorization/validation. No commits, pushes, PRs, ready-state changes, merges or deployment.
+
+See [task P2-019](../../tasks/P2-019.yaml) and the
+[implementation, checklist and exact file inventory](../implementation/staff-onboarding.md).
+
+## P2-020: event authority through commit (18 November 2026)
+
+All eight event workspace mutation functions now use P2-019's shared transaction guard:
+active identity `SHARE`, organization `NO KEY UPDATE`, active owner/admin membership
+`SHARE`, then existing resource locks and mutation/audit commit. This covers event
+creation, details/brand colour, publication status, logo/cover references, race creation
+and editing, and checkpoint creation and editing. No migration, database grant change
+or frozen baseline edit was necessary. Tenant context and assigned-staff capability
+restrictions remain intact.
+
+The new PostgreSQL regressions use real least-privilege connections and
+`pg_blocking_pids` to prove waits in both withdrawal/mutation orders for revocation,
+demotion, identity disabling and organization suspension. They cover exact state/audit
+results, denied retries, authority retained during resource/FK waits, post-audit/pre-commit
+waits, and rollback after real audit INSERT failure. P2-019's event/staff API tests now
+expect early organization serialization; a separate probe retains its earlier-resource
+writer/organization FK cycle in both orders, so `NO KEY UPDATE` compatibility remains tested.
+
+Local QA uses Python 3.13.17, PostgreSQL 17.12 and Node 24.14.1, the existing installed
+locked API virtualenv and npm dependencies. `uv` is unavailable on this shell's PATH;
+equivalent virtualenv executables run the documented commands. PostgreSQL runs in fresh
+temporary loopback-only clusters with generated credentials. The existing harness creates
+and removes only its disposable `marathon_photo_test_*` databases and LOGIN roles; each
+cluster is stopped and removed afterward. Sandbox worker/process restrictions required
+running the isolated cluster and Node workers outside the filesystem sandbox. No
+development/production database, AWS service, email or real participant data was used.
+
+| Local verification | Result |
+|---|---|
+| Ruff format/lint | Passed; 63 Python files |
+| Strict mypy | Passed; 31 source files |
+| Repository integrity / frozen hashes | Passed without baseline changes |
+| Web typecheck / tests / production build | Passed; 110 tests, no skips |
+| Initial full PostgreSQL harness | Passed; 350 tests and 72 contract subtests, no skips |
+| Expanded full PostgreSQL harness | **388 tests and 72 contract subtests passed**, no skips; 403.04 seconds; all 169 new P2-020 cases included |
+| Diff hygiene | `git diff --check` passed |
+
+The PostgreSQL harness includes all six frozen SQL suites, upgrades 0001-0007, all seven
+migration SQL suites, and populated migration repair/rollback checks. Existing Starlette
+TestClient and Alembic path-separator deprecation warnings remain. No new live browser
+acceptance or hosted CI is claimed. Both temporary clusters were stopped and removed.
+
+P2-020 stays **in progress and a release blocker** until independent security review
+(`schema_or_security_invariant`), independent full QA, hosted CI and exact-head human
+approval. Implementation-session tests are not independent approval. Organization-wide
+write serialization and two retained connections require load/timeout review. Branding
+storage is not transactional with PostgreSQL: denied/failed reference saves may leave
+unreferenced private objects, and deletion policy remains separately gated.
+
+Inspection found similar authority windows in roster import store/commit/discard and
+pricing writes; platform-admin functions use a separate protocol requiring review.
+These remain outside this event-workspace hardening; no application-wide strict
+revocation claim is made. See the [complete scope and lock design](../implementation/event-mutation-authorization.md)
+and [task/file inventory](../../tasks/P2-020.yaml). No commit, push, PR change, merge or deployment occurred.
+
+## P2-019/P2-020 independent-review follow-up
+
+The reviewer identified two defects in the initial guard: losing its separate identity
+backend could release identity authorization before tenant commit, and low-capability
+callers could queue on an organization lock before rejection. Earlier sections describe
+that superseded design and its historical test results.
+
+Migration **0008** adds a private FORCE RLS ticket table and two restricted SECURITY
+DEFINER functions. Identity-only issuance binds the exact verified subject, tenant,
+tenant session LOGIN, backend PID and xid8. App-only, single-use redemption locks the
+active user row in the **same tenant transaction** as organization/membership/resource
+locks and audit. Issuer loss cannot release that lock; losing the tenant backend instead
+rolls back mutation/audit with it. P2-019 acceptance and every shared staff/event write
+use the corrected protocol. No direct app-user access or inherited guard-role privilege
+is granted to API principals; the new NOLOGIN owner, ACLs, search_path and caller checks
+are covered by SQL and real-LOGIN tests. The trusted identity adapter remains an existing
+security boundary, not a defense against compromise of identity credentials.
+
+Non-locking capability checks run before row-lock acquisition and fail-fast admission;
+authoritative checks remain in the final transaction. Guarded transactions have local
+2s lock/5s statement/10s idle-transaction limits, and pool checkout is bounded at 1s.
+Timeout/admission failure returns generic 503 with rollback. Each Database instance
+admits two guarded transactions per organization/four total, preserving space in its
+two ten-connection pools for other work. This is process-local backpressure, not
+distributed fairness: global saturation can reject any tenant's new writes. Load,
+abuse controls and deployment capacity still require review.
+
+New PostgreSQL tests terminate real issuer/tenant backends **after audit INSERT and
+before tenant commit**, across all nine event HTTP cases and membership, invitation,
+assignment and acceptance paths. Real `pg_blocking_pids` waits prove disabling cannot
+overtake tenant commit after issuer loss; tenant loss yields complete rollback. Tests
+also cover identity/tenant/backend/transaction/LOGIN rebinding, expiry/replay, private
+table and function access, temporary-object shadowing, prompt low-privilege denials,
+timeout rollback and another organization's writes while one organization is blocked.
+Existing authority-withdrawal and FK deadlock probes remain in the complete harness.
+
+Current local evidence: Ruff, strict mypy and repository integrity pass; web typecheck,
+all **110 tests** and production build pass. The final full PostgreSQL harness passed
+**438 tests and 72 contract subtests**, no skips, in **478.05 seconds**, including all
+**50 new review regressions**. All six frozen SQL suites, upgrades 0001-0008 and eight
+migration SQL suites passed; populated 0007 repair/rollback assertions remain, followed
+by 0008 before current runtime checks. Ruff covered 65 Python files; strict mypy covered
+31 source files. Six deprecation warnings remain in the existing Starlette/Alembic
+categories. `git diff --check` passes. PostgreSQL verification uses only new disposable loopback clusters and
+`marathon_photo_test_*` databases. Frozen v0.2 remains unchanged. No development or
+production database, AWS service, email, commit, push, PR change or deployment is used.
+All temporary clusters, including the initial corrected migration-loader check, were
+stopped and removed. Existing installed locked virtualenv executables were used because
+`uv` was unavailable on PATH; no dependencies changed.
+
+Migration 0008 and this revision require **independent security/schema re-review**, full
+independent QA, hosted CI and exact-head human approval. Both tasks remain incomplete;
+no independent approval is claimed. Tickets expire in 30 seconds and are pruned in
+bounded batches on subsequent issuance; maintenance/table growth needs operational
+review. Private branding orphan handling and separately scoped roster/pricing/admin
+revocation work remain unchanged. See the [design](../implementation/event-mutation-authorization.md)
+and [task record/file inventory](../../tasks/P2-020.yaml).
+
+## P2-020 remaining review conditions
+
+The follow-up adds a populated 0007-to-0008 migration test with failure injected at the
+final Alembic version UPDATE, after every new object and EXECUTE grant exists. Exact
+data/catalog/permissions/roles/stamp snapshots must match 0007 after failure; retry and
+already-applied no-op are checked. New and safe pre-existing owner cases plus unsafe
+LOGIN/SUPERUSER/BYPASSRLS/CREATEDB/CREATEROLE/REPLICATION and both role-membership
+directions are covered. Cluster-wide owner names are isolated test aliases, never the
+existing real guard role; the actual migration SQL/DDL and version bookkeeping execute
+in disposable databases without mocked query results.
+
+Savepoint tests document PostgreSQL's real behavior: rollback restores consumed tickets
+and releases identity locks acquired after the savepoint. Same-root-xid redemption can
+succeed again only with a current active identity and an unexpired bound ticket; identity
+disabling between rollback and redemption denies it. The shared application guard now
+requires one root transaction before identity acquisition. It rejects nested or manual
+transaction control and multiple-statement SQL, prevents continued SQL/final commit even
+after caught rejection, and leaves final commit/cleanup rollback to the tenant context.
+Tests inject caught control attempts after audit INSERT across all 13 event/staff/acceptance
+cases and verify full rollback and fresh-request recovery. No new migration is required.
+
+The three-organization saturation test observes four genuine A/B lock waits. C's reads
+remain available, but its guarded writes safely return 503 with no mutation/audit until
+one slot is freed. Cancelling a waiter restores C write progress while other waits remain;
+releasing blockers restores all admission and pool capacity. This meets bounded-resource
+and safe-failure goals, **not guaranteed unrelated-tenant write availability/fairness**.
+SRS targets are proposed and no quantitative fairness/SLA commitment is approved. The
+[design assessment](../implementation/event-mutation-authorization.md#three-organization-availability-assessment)
+compares retained fail-fast admission, reduced/reserved occupancy and a bounded fair
+scheduler. No new admission/scheduling architecture is introduced without that decision.
+
+The final full run passed **504 tests and 72 contract subtests**, no skips, in
+**568.67 seconds**. The 66 new cases comprise 10 migration rollback/owner checks,
+2 native savepoint/redemption checks, 52 post-audit control-attempt cases across 13
+mutations, 1 Session savepoint attempt before identity acquisition, and 1 three-organization
+saturation/recovery case. Six frozen SQL suites, upgrades 0001-0008 and all eight migration
+SQL suites passed. Ruff format/lint (67 Python files), strict mypy (31 sources), repository
+integrity, YAML/inventory/diff checks and web typecheck/110 tests/production build passed.
+The 30 warnings are existing Starlette/Alembic deprecation categories, with extra Alembic
+invocations from migration tests. The disposable cluster, test databases and isolated
+owner-role aliases were removed. No development/production database or AWS was accessed;
+no messages, commits, pushes, PR changes, merges or deployments occurred.
+
+Both P2-019/P2-020 remain incomplete:
+independent security re-review, full independent QA, hosted CI and exact-head human
+approval are still required. The root guard is an application protocol, not protection
+against malicious raw-credential code bypassing SQLAlchemy/using direct DBAPI control.
+Private branding orphans, trusted identity credentials, traffic-driven ticket cleanup
+and separately scoped roster/pricing/admin revocation remain existing limitations.
+
+## P2-020 nested-comment transaction-control follow-up
+
+The remaining MEDIUM review finding is implemented locally. The shared P2-019/P2-020
+root guard no longer strips comments with a regex. It enforces one unquoted
+SELECT/INSERT/UPDATE through a lexical scanner that counts nested PostgreSQL comments
+and recognizes line comments, quoted identifiers/strings, E strings and dollar quotes.
+All transaction operations, multiple statements and unsupported/malformed lexical forms
+fail closed before execution. Caught rejection poisons subsequent SQL and final commit;
+only cleanup rollback is permitted. The [implementation notes](../implementation/event-mutation-authorization.md)
+define the deliberately restricted syntax and distinguish it from full SQL grammar
+validation, which remains PostgreSQL's responsibility. No migration, grant, RLS,
+admission or authorization-lock-order change is introduced.
+
+The added tests include the three reported nested-comment COMMIT/ROLLBACK/SAVEPOINT
+commands before identity acquisition and after real mutation/audit INSERT across all
+13 guarded mutation cases. They deliberately catch rejection, prove identity disabling
+still waits using `pg_blocking_pids`, require exact mutation/audit rollback, deny the
+disabled actor, reject old-ticket redemption in a new root transaction and verify fresh
+request/pool/admission recovery. Legitimate quoted SQL is also executed under the real
+authorized PostgreSQL transaction; existing event/staff SQL remains covered by the full
+harness. Independent review and release gates remain outstanding.
+
+Final verification passed **657 tests and 72 contract subtests**, no skips, in
+**664.48 seconds** on isolated PostgreSQL 17.12. All **153 new cases** passed: 98
+lexical tests and 55 real PostgreSQL tests (13 legitimate statements, 3 pre-identity
+attempts and 39 post-audit attempts). Six frozen SQL suites, migrations 0001-0008,
+all eight migration SQL suites, Ruff format/lint (69 Python files), strict mypy
+(32 sources), repository integrity/YAML/inventory/diff checks and web typecheck,
+110 tests and production build passed. The 30 warnings are existing Starlette/Alembic
+deprecation categories. An initial run's 13 test-unpacking errors were corrected;
+the targeted 13-case rerun and final complete rerun passed. All three disposable
+clusters were stopped and removed. No frozen schema, dependency, migration, grant or
+lock ordering changed in this follow-up; no development/production database, AWS,
+messages, commits, pushes, PR changes, merges or deployments were used.
+
+P2-019/P2-020 remain **in progress**. Independent security re-review, independent full
+QA, hosted CI and exact-head human approval remain required. The existing raw-DBAPI
+trust boundary, admission fairness limitation, trusted identity issuer, traffic-driven
+ticket cleanup, branding storage orphans and unreviewed roster/pricing/admin mutation
+scope remain documented limitations.

@@ -16,6 +16,9 @@ def unavailable() -> HTTPException:
 # SQLSTATE -> HTTP status for expected constraint outcomes. Anything else propagates and
 # becomes a generic 503 problem; database messages never reach the client.
 SQLSTATE_STATUS = {
+    "28000": 401,  # expired/invalid identity ticket or identity withdrawn before locking
+    "55P03": 503,  # bounded lock wait; entire transaction rolls back
+    "57014": 503,  # bounded statement execution; no database detail in response
     "42501": 403,  # insufficient_privilege: not a platform admin, or RLS WITH CHECK refusal
     "P0002": 404,  # no_data_found: unknown or closed organization
     "23503": 404,  # foreign_key_violation: referenced row absent or in another tenant/event

@@ -146,7 +146,7 @@ Constraints from v0.2 that shape these designs:
   functions with a real admin's ID. That role can already read every `app_users` row, so
   credential separation and secret handling remain the control.
 
-### S13: staff invitations (no schema change)
+### S13: staff invitations (P2-019; migration 0007, independent review pending)
 - An `IdentityProvisioner` adapter creates (or finds) the identity-provider user for an
   email address and returns its subject. The API then inserts `app_users` through the
   identity role and a membership with status `invited`.
@@ -154,9 +154,48 @@ Constraints from v0.2 that shape these designs:
   the already configured Cognito pool/client for dashboard login in P2-013. The
   [Cognito login adapter](../implementation/cognito-staff-login.md) is implemented for
   local development; it does not provision identities or activate invitations.
-- The real invitation provisioner and the rule for turning `invited` memberships to
-  `active` remain separate P2-008 work requiring review. No invitation email is sent,
-  and no outbound message is sent without explicit authorization.
+- On 18 November 2026 the owner approved P2-019: exact verified Cognito subject plus
+  explicit acceptance of each organization invitation is required before activation.
+  Email equality alone must never link an identity or grant permissions.
+- Migration 0007 adds a positive `invitation_revision`, advanced by a database trigger
+  on role changes, revocation and reissue. Acceptance preserves the revision; stale
+  consent cannot activate a changed invitation. Membership identity/tenant are immutable.
+- Read-only, identity-role-only invitation resolver functions use the existing hardened
+  NOLOGIN membership resolver. They expose only the caller's eligible invitations; the
+  existing active-membership resolver stays unchanged. API caller IDs are server-resolved,
+  never accepted from request bodies (same trusted identity-principal boundary as S2).
+- Activation locks the active app user, active organization and membership, sets tenant
+  context in the write transaction, and audits the transition once. Repeated acceptance
+  of the same active revision is idempotent. Pending/suspended/closed organizations deny.
+- Staff writes and acceptance serialize on the organization before membership locks.
+  Actor identity and membership remain locked through tenant commit; status/role and
+  owner counts are rechecked under these locks. Organization NO KEY UPDATE conflicts
+  with staff/status mutations while permitting event/audit FK KEY SHARE, avoiding the
+  organization/event lock cycle. Operational SQL writers must follow the same order.
+- The uncommitted 0007 upgrade revokes active assignments of invited/revoked memberships,
+  which may contain stale pre-0007 grants. Each invalidation has a system audit in the
+  migration transaction. Active-membership assignments and already-revoked rows remain
+  intact. No membership identity/role/status is changed. Post-upgrade fresh assignments
+  survive acceptance. Audit failure must roll back DDL, repair and version stamp.
+- P2-020 now reuses this guard for all event workspace mutations. The independent
+  review follow-up adds migration 0008 (implementation only; approval pending): restricted
+  identity-issued tickets let the tenant transaction lock the active app-user row itself,
+  preserving identity/organization/membership/resource lock order and FK compatibility.
+  Separate identity-backend locking is superseded because backend loss could release
+  authority before tenant commit. Tenant credentials gain no direct app-user privileges.
+  Early capability checks, bounded waits and process-local admission accompany this fix.
+  Event authority-through-commit hardening is implemented locally; independent security
+  review, full QA and release approval remain a Phase 2 blocker. Roster, pricing and
+  platform-admin mutations are outside this guarantee; see the
+  [scope and lock design](../implementation/event-mutation-authorization.md).
+- Revocation, reinvitation and role changes revoke existing active event assignments
+  and audit each invalidation in their membership transaction. Assignment writes lock
+  the membership too. Fresh assignments require the existing owner/admin authorization.
+- Cognito provisioning is implemented separately from login, disabled by default and
+  forbidden in development/test except injected test adapters. All task AWS responses
+  are mocked; no users or messages were created/sent. Future production enablement,
+  delivery and review remain outstanding. Owner product approval is not independent
+  security/schema approval; migration 0007 has not been approved by this implementer.
 
 ### S9: event branding, races and checkpoints (migration 0003)
 - Events get nullable `brand_primary_color` (`#RRGGBB`, uppercase), `logo_object_key` and

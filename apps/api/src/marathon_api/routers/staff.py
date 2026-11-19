@@ -1,8 +1,8 @@
 """Organizer staff management (P2-008): memberships, invitations and event assignments.
 
 Owners and admins only. Admins cannot grant, change or revoke owner/admin memberships.
-Nobody changes their own membership. Invited memberships grant no access: the
-invited->active rule depends on the open dashboard-login decision (S13).
+Nobody changes their own membership. Invited memberships grant no organization access.
+P2-019 activation requires exact-subject authentication and explicit acceptance.
 """
 
 from uuid import UUID, uuid4
@@ -17,6 +17,7 @@ from marathon_api.auth import ORG_ADMIN_ROLES, membership, require_org_admin
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
 from marathon_api.errors import denied, mapped_db_errors
 from marathon_api.models import AppUser, Assignment, Membership
+from marathon_api.onboarding import invalidate_assignments, staff_transaction
 from marathon_api.schemas import (
     MemberList,
     MemberStatusView,
@@ -97,9 +98,7 @@ def invite_member(
             raise denied()
     with mapped_db_errors(), Session(context.db.identity) as identity, identity.begin():
         user_id = find_or_provision_user(identity, context.provisioner, body.email_normalized).id
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        member = membership(session, actor, org)
-        require_org_admin(member)
+    with staff_transaction(context.db, actor, org) as (session, member):
         if not _may_manage(member.role, body.role):
             raise denied()
         existing = session.scalar(
@@ -111,6 +110,7 @@ def invite_member(
             if existing.status != "revoked" or not _may_manage(member.role, existing.role):
                 raise denied(409)
             existing.role, existing.status = body.role, "invited"
+            invalidate_assignments(session, existing, actor.user_id)
             membership_id = existing.id
         else:
             membership_id = uuid4()
@@ -148,9 +148,7 @@ def update_member(
     if body.role is None and body.status is None:
         raise denied(422)
     org = selected_org(actor, organization_id)
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        member = membership(session, actor, org)
-        require_org_admin(member)
+    with staff_transaction(context.db, actor, org) as (session, member):
         target = session.scalar(
             select(Membership)
             .where(Membership.organization_id == org, Membership.id == membership_id)
@@ -185,6 +183,8 @@ def update_member(
             target.role = changes["role"] = body.role
         if body.status is not None:
             target.status = changes["status"] = body.status
+        if changes:
+            invalidate_assignments(session, target, actor.user_id)
         record_audit(
             session,
             organization_id=org,
@@ -219,12 +219,12 @@ def assign_event_staff(
     context: ContextDep,
 ) -> StaffAssignmentView:
     org, _ = event_scope(context, actor, event_id, "staff")
-    with mapped_db_errors(), context.db.tenant(org) as session:
-        require_org_admin(membership(session, actor, org))
+    with staff_transaction(context.db, actor, org) as (session, _):
         target = session.scalar(
-            select(Membership).where(
-                Membership.organization_id == org, Membership.id == membership_id
-            )
+            select(Membership)
+            .where(Membership.organization_id == org, Membership.id == membership_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if target is None:
             raise denied(404)

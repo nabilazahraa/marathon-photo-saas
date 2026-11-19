@@ -25,6 +25,7 @@ from test_tenant_matrix import (  # noqa: F401 - fixture import
 from marathon_api.routers import (
     admin,
     events,
+    onboarding,
     organizer,
     participant,
     pricing,
@@ -51,7 +52,7 @@ def _camel(name: str) -> str:
 
 
 def runtime_routes() -> set[tuple[str, str]]:
-    modules = (admin, events, organizer, participant, pricing, public, roster, staff)
+    modules = (admin, events, organizer, onboarding, participant, pricing, public, roster, staff)
     return {
         (method.lower(), contract_path(route.path))
         for module in modules

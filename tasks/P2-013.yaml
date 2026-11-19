@@ -48,7 +48,7 @@ remaining_evidence:
   - "Live successful-callback replay and timed pending/session expiry remain unverified; requested deterministic replay/expiry cases are covered"
   - "Additional tenant/event role browser acceptance beyond the owner-reported admin dashboard remains pending"
   - "Shared session storage before any deployed authentication; refresh and global JWT revocation not implemented"
-  - "Invitation provisioning/activation stays separate P2-008 work; login never activates invited memberships"
+  - "P2-019 adds separate explicit acceptance and invited-only sessions; login itself never activates memberships; independent onboarding review pending"
   - "Independent security/product review, applicable independent QA, eventual-head hosted CI and exact-head human approval pending"
   - "No approval recorded by this implementing session; current automated results in Phase 2 progress"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
