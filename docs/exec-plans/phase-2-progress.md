@@ -1,6 +1,11 @@
 # Phase 2: organizer and event workspace
 
 Phases 0 and 1 were confirmed complete by the project owner on 17 November 2026.
+
+**Phase 2 is complete.** The project owner, nabilazahraa, confirmed it on 19 November 2026, after PR #8 (P2-018
+acceptance corrections and search_path hardening) merged to `main` as `aa71aca`. Phase 3 is current. Known
+non-blocking limits and production work stay listed in the P2-019 and P2-020 task records. The P2-000 to P2-012
+rows below are unchanged from when they were written; the task files are authoritative.
 Scope and acceptance criteria are in [phase-delivery-plan.md](phase-delivery-plan.md#phase-2-organizer-and-event-workspace).
 Schema and product decisions are in [schema-decisions.md](../database/schema-decisions.md#phase-2-decisions-p2-001).
 
@@ -21,14 +26,14 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-010 | Roster CSV import (preview, errors, commit) and roster list; migration 0006 | Implemented; independent security/schema review and full QA pending |
 | P2-011 | Pricing and usage/allowance API | Implemented; independent review and focused QA pending |
 | P2-012 | Public event directory API over the public LOGIN principal | Implemented; independent review and focused QA pending |
-| P2-013 | Web shell and login | Implemented; owner-reported live local login/authorization/logout passed; replay/expiry automation passed; independent review and production session requirements remain |
-| P2-014 | Platform-admin web views | Organization lifecycle, contract save and exact-pair contract viewing implemented; independent review pending |
-| P2-015 | Organizer web workspace | Implemented; authenticated browser demo and independent review pending |
-| P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
-| P2-017 | Public directory web page | Implemented; browser demo and independent review pending |
-| P2-018 | Acceptance evidence and API contract v0.4 | Independent acceptance found F1-F4/C1-C2; security review then found HIGH R1 (search_path name resolution in credential verification); corrections including R1 implemented locally; independent security re-review, full QA and release gates pending |
-| P2-019 | Cognito staff provisioning and explicit invitation acceptance | In progress; REQUEST CHANGES follow-up implemented locally; independent re-review, full independent QA and approval pending |
-| P2-020 | Event mutation authorization through transaction commit | In progress; hardening implemented locally; HIGH release blocker pending independent security review, full QA, hosted CI and human approval |
+| P2-013 | Web shell and login | Implemented; merged (PR #4); owner states independent review and focused QA not pending; production shared sessions remain |
+| P2-014 | Platform-admin web views | Implemented; merged (PR #7); owner states independent review and focused QA not pending |
+| P2-015 | Organizer web workspace | Implemented; owner states independent review and focused QA not pending; branding upload disabled locally until Phase 3 storage |
+| P2-016 | Photographer web view | Implemented; owner states independent review and focused QA not pending |
+| P2-017 | Public directory web page | Implemented; published-only directory checked over HTTP on 19 Nov 2026; owner states independent review and focused QA not pending |
+| P2-018 | Acceptance evidence and API contract v0.4 | Implemented; F1-F4, C1-C2, R1, M1, LOW-1, L1, L2 and LOW-A corrected; QA and hosted CI passed; owner F3 browser check passed; merged (PR #8, `aa71aca`) |
+| P2-019 | Cognito staff provisioning and explicit invitation acceptance | Implemented; combined independent review passed at `4a07b7a`; merged (PR #6); live provisioning and shared sessions remain production work |
+| P2-020 | Event mutation authorization through transaction commit | Implemented; combined independent review passed at `4a07b7a`; merged (PR #6); documented limits remain in the task record |
 
 ## Open decisions
 - **HIGH Phase 2 security blocker: P2-020 review and release evidence.** Event mutations
