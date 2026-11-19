@@ -98,7 +98,7 @@ v1.<kid>.<base64url(organization_id, event_id, record_id)>.<base64url(secret)>.<
 | S7 | Roster row-level error report storage | P2 | With CSV import (preview, errors, commit) |
 | S8 | Organization approval state (FR-ORG-01) | P2 | With platform-admin onboarding |
 | S9 | Event branding, races and checkpoints (FR-ORG-03) | P2 | With the event workspace |
-| S10 | Photo deletion (FR-ORG-06) | P3 | Also under the `retention_deletion` gate |
+| S10 | Photo deletion (FR-ORG-06) | P3 | Decided in P3-001 #14, under the `retention_deletion` gate |
 | S11 | Rate limits not keyed to a registration (FR-AUT-05) | P4 | Per-registration counters already exist |
 | S12 | Platform-admin database access across tenants | P2 | Reuse the S2 resolver pattern where it fits. Any change is gated |
 
@@ -248,3 +248,29 @@ Constraints from v0.2 that shape these designs:
 - Prices use `photo_products`. Changing a price deactivates the old active row and
   inserts a new one in the same transaction, which keeps price history for later order
   snapshots. Currency defaults to `PKR`. No rate values are invented in fixtures.
+
+## Phase 3 decisions (P3-001)
+Approved by the project owner (nabilazahraa) on 19 November 2026. The full list, #1 to
+#27, is in `tasks/P3-001.yaml`; later tasks cite them as P3-001 #n. Schema-relevant
+decisions:
+
+- **#13 Upload window (no event status change):** events stay `published` and listed
+  (S5 unchanged). A per-event upload window, opened and closed by an owner or admin and
+  audited, controls uploads. It is added by migration in P3-003. The v0.2 `ingesting` and
+  `review` event statuses stay unused.
+- **#5 Worker reads:** a migration narrows the worker's `registrations` access to id,
+  event, bib and status. Names and emails stay unreadable to the worker.
+- **#9 Bib rules:** a per-event setting for allowed characters, length and an optional
+  prefix, with FORCE RLS and tenant keys. The default is digits, 1 to 6 characters.
+- **#10 No auto-approval:** every bib and face match starts as a candidate (D-02, D-03).
+- **#14 / S10 Photo deletion:** v0.2 grants tenants no DELETE, so deletion is a tombstone.
+  Originals and variants are removed from storage within 24 hours. Organizer deletion
+  keeps usage; an admin reversal for errors writes one `reversed_original`. This is under
+  the `retention_deletion` gate together with #15.
+- **#15 Rights and retention (D-06):** originals are kept 12 months after the event, and
+  test datasets are deleted within 30 days. The proposed legal review is not yet recorded.
+- **#23 / #27 Worker and dev database:** an SQS-triggered Lambda worker connects as its
+  own LOGIN principal to a dev RDS PostgreSQL 17 instance. That instance mirrors local
+  `marathon_photo_dev` (frozen v0.2 and the same numbered migrations). Destructive tests
+  never run against it.
+- Phase 3 migrations are numbered from 0010.
