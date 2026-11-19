@@ -15,6 +15,7 @@ verification:
   - python3 scripts/check_repo.py
 verification_evidence:
   - "First independent product-scope review (of 7299ced) applied; backlog consolidated and renumbered afterwards"
+  - "Owner decision (nabilazahraa, 19 Nov 2026): the earlier independent review is sufficient; no second review required. The consolidation and 0dc606f changes were not independently re-reviewed"
 remaining_evidence:
-  - Consolidated backlog needs a second independent product-scope review
+  - Human merge approval on the exact head SHA
 release_gates: [independent_review, hosted_ci, human_merge_approval]

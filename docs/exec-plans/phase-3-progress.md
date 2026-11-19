@@ -55,4 +55,4 @@ P3-002 and P3-004 run alongside from P3-001.
 - **Upload completion trigger (#24)** needs confirmation before P3-007.
 - Migration numbering continues after the last merged migration (0009 on main), so Phase 3 starts at 0010.
 - **Schedule risk:** the Phase 3 exit (P3-022) depends on owner-only gates: dataset approval for P3-019 (`real_participant_data`) and legal review of #15 for P3-021 (`retention_deletion`).
-- Second independent product-scope review of this backlog.
+- Backlog review: the owner judged the earlier independent review sufficient (19 Nov 2026); merge needs human approval on the exact head SHA.
