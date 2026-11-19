@@ -15,7 +15,7 @@ Scope and acceptance criteria are in [phase-delivery-plan.md](phase-delivery-pla
 - **Dev database (19 Nov 2026, P3-001 #27):** a dev RDS PostgreSQL 17 in the dev stack mirrors the current local database (same schema, migrations and principals).
 - **Test data:** the owner reports a dataset from consenting participants. Its consent scope, storage, retention and deletion are recorded under `real_participant_data` before use (P3-001 #22). It never enters the repository.
 
-Proposed decisions #1–#27 are listed in [P3-001](../../tasks/P3-001.yaml) and are not yet recorded as approved.
+All decisions #1–#27 in [P3-001](../../tasks/P3-001.yaml) were approved by the owner on 19 November 2026 and recorded in [schema-decisions.md](../database/schema-decisions.md#phase-3-decisions-p3-001).
 
 ## Backlog (build order)
 Protected tasks use the P2-018 release gates (independent security review and full QA); substantive tasks need independent review and focused QA.
@@ -51,8 +51,8 @@ P3-001 → P3-003 → P3-005 → P3-006 → P3-007 → P3-008 / P3-009 → P3-01
 P3-002 and P3-004 run alongside from P3-001.
 
 ## Open items
-- Owner confirmation of the remaining P3-001 decisions; #15 needs legal review; #18/#19 need Shaheer's confirmation.
+- P3-001 conditions: #18/#19 need Shaheer's confirmation; #22 dataset record before P3-019. No legal review of #15 is needed for now (owner, 19 Nov 2026).
 - **Upload completion trigger (#24)** needs confirmation before P3-007.
 - Migration numbering continues after the last merged migration (0009 on main), so Phase 3 starts at 0010.
-- **Schedule risk:** the Phase 3 exit (P3-022) depends on owner-only gates: dataset approval for P3-019 (`real_participant_data`) and legal review of #15 for P3-021 (`retention_deletion`).
+- **Schedule risk:** the Phase 3 exit (P3-022) depends on owner-only gates: dataset approval for P3-019 (`real_participant_data`) and approval of #14/#15 for P3-021 (`retention_deletion`, now given).
 - Backlog review: the owner judged the earlier independent review sufficient (19 Nov 2026); merge needs human approval on the exact head SHA.

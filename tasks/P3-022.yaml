@@ -18,5 +18,5 @@ verification:
   - uv run --project apps/api python scripts/db.py test
 remaining_evidence:
   - Participant login and personal gallery remain Phase 4 (core MVP gate)
-  - "Schedule risk: exit depends on owner-only gates through P3-019 (real_participant_data) and P3-021 (retention_deletion, #15 legal review)"
+  - "Schedule risk: exit depends on owner-only gates through P3-019 (real_participant_data) and P3-021 (retention_deletion, approved 19 Nov 2026)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
