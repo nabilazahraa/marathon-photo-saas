@@ -94,8 +94,8 @@ def test_price_changes_keep_history(billing_client):
         i["productKind"]: i
         for i in billing_client.put(PRICING, json=both, headers=headers()).json()["items"]
     }
-    assert items["single_photo"]["priceMinor"] == 35000
-    assert items["all_event_photos"]["priceMinor"] == 90000
+    assert items["single_photo"]["priceMinor"] == "35000"
+    assert items["all_event_photos"]["priceMinor"] == "90000"
     billing_client.put(PRICING, json=both, headers=headers())  # unchanged: no new rows
     assert sql(
         "SELECT product_kind, count(*), count(*) FILTER (WHERE active) "
@@ -157,5 +157,47 @@ def test_usage_and_allowance(billing_client):
     assert usage["feeContract"]["includedUniquePhotoCount"] == 1
     assert usage["feeContract"]["status"] == "draft"
     assert (usage["includedPhotosRemaining"], usage["overagePhotoCount"]) == (0, 1)
-    assert usage["estimatedOverageMinor"] == 5
+    assert usage["estimatedOverageMinor"] == "5"
     assert "objectKey" not in str(usage) and "synthetic/" not in str(usage)
+
+    # Exercise serialization after real bigint reads and integer overage arithmetic.
+    maximum = 9_223_372_036_854_775_807
+    sql(
+        "UPDATE marathon.event_fee_contracts SET fixed_fee_minor=%s, "
+        "per_extra_photo_minor=%s, included_unique_photo_count=0 WHERE event_id=%s",
+        (maximum, maximum, EVENT_A),
+    )
+    usage = billing_client.get(USAGE, headers=headers("billing-a")).json()
+    assert usage["feeContract"]["fixedFeeMinor"] == str(maximum)
+    assert usage["feeContract"]["perExtraPhotoMinor"] == str(maximum)
+    assert usage["estimatedOverageMinor"] == str(2 * maximum)
+    from test_contract_v0_4 import assert_valid, response_schema
+
+    assert_valid(response_schema("get", "/organizer/events/{eventId}/usage", 200), usage)
+
+
+@pytest.mark.parametrize(
+    "minor", [0, 1, 12345, 54321, 9_007_199_254_740_993, 9_223_372_036_854_775_807]
+)
+def test_price_response_preserves_exact_supported_bigint(billing_client, minor):
+    from test_contract_v0_4 import assert_valid, response_schema
+
+    body = {"singlePhoto": {"priceMinor": minor, "currency": "PKR"}}
+    response = billing_client.put(PRICING, json=body, headers=headers())
+    assert response.status_code == 200
+    assert response.json()["items"][0]["priceMinor"] == str(minor)
+    result = billing_client.get(PRICING, headers=headers()).json()
+    assert result["items"][0]["priceMinor"] == str(minor)
+    assert_valid(response_schema("get", "/organizer/events/{eventId}/pricing", 200), result)
+    assert sql(
+        "SELECT price_minor FROM marathon.photo_products WHERE event_id=%s AND active",
+        (EVENT_A,),
+    ) == [(minor,)]
+    assert (
+        billing_client.put(
+            PRICING,
+            json={"singlePhoto": {"priceMinor": 9_223_372_036_854_775_808, "currency": "PKR"}},
+            headers=headers(),
+        ).status_code
+        == 422
+    )

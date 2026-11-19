@@ -285,3 +285,38 @@ harness. Changes from v0.3 that affect clients:
 
 Update bodies (event, race, checkpoint, member, pricing) reject an empty object with 422,
 and the contract states this with `minProperties: 1`.
+
+## P2-018 acceptance corrections (19 November 2026)
+
+Database startup validates the authenticated `session_user`, its entire membership
+graph and scoped NOLOGIN group, independently of the effective `current_user`.
+Unsafe attributes, administrative grants, unrelated memberships and ownership of
+Marathon objects/schema or the connected database are rejected. Catalog references
+are qualified to resist startup search-path shadowing. Safe explicit startup role
+selection within the intended group, application names and timeouts remain supported.
+No role, grant, migration, RLS policy or transaction guard is changed by this fix.
+
+`Price.priceMinor`, `UsageSummary.feeContract.fixedFeeMinor`,
+`UsageSummary.feeContract.perExtraPhotoMinor` and `UsageSummary.estimatedOverageMinor`
+are exact nonnegative decimal **strings** in JSON. Null estimates remain null. Internal
+arithmetic and stored bigint amounts remain integers; a computed estimate can exceed
+bigint without loss. Consumers must retain strings or use arbitrary-precision integers.
+The dashboard formats minor units using `BigInt`. Existing write schemas, ranges,
+fee terms and pricing history are unchanged.
+
+Public `name` has a 100-character bound, and its opaque `cursor` has a 200-character
+bound. Organizer event and roster cursors use UUIDs. The v0.4 specification documents
+these separate schemas and numeric limits.
+
+Every v0.4 operation has `x-runtime-status`: `implemented` (38), `placeholder` (3),
+`test-only` (3), or `future-phase` (26). Future-phase operations are absent from the
+runtime. Placeholders are present but do not implement the future capability:
+participant challenge is acknowledgement-only, and orders/upload batches return
+an authorized 503. Test-only participant session creation remains synthetic, with
+no production delivery or client-identity session-minting route. Existing `x-gated`
+annotations describe additional product gates and do not imply runtime availability.
+
+Successful web server actions refresh the client router before their flash redirect,
+so shared event headings reflect current name/status without a manual browser reload.
+Independent security review, full independent QA, hosted CI and exact-head human
+approval of these corrections remain outstanding.

@@ -65,7 +65,7 @@ participant identities exclusively in disposable test databases.
 ## Verify
 
 ```bash
-python3 scripts/check_repo.py
+uv run --project apps/api python scripts/check_repo.py
 uv run --project apps/api ruff format --check apps/api scripts db/migrations
 uv run --project apps/api ruff check apps/api scripts db/migrations
 uv run --project apps/api mypy --strict apps/api/src

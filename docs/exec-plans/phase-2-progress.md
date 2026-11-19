@@ -22,11 +22,11 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-011 | Pricing and usage/allowance API | Implemented; independent review and focused QA pending |
 | P2-012 | Public event directory API over the public LOGIN principal | Implemented; independent review and focused QA pending |
 | P2-013 | Web shell and login | Implemented; owner-reported live local login/authorization/logout passed; replay/expiry automation passed; independent review and production session requirements remain |
-| P2-014 | Platform-admin web views | Organization lifecycle and draft contract save implemented; contract viewing missing |
+| P2-014 | Platform-admin web views | Organization lifecycle, contract save and exact-pair contract viewing implemented; independent review pending |
 | P2-015 | Organizer web workspace | Implemented; authenticated browser demo and independent review pending |
 | P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
 | P2-017 | Public directory web page | Implemented; browser demo and independent review pending |
-| P2-018 | Acceptance evidence and API contract v0.4 | Automated evidence and demo script implemented; browser demos and release gates pending |
+| P2-018 | Acceptance evidence and API contract v0.4 | Independent acceptance found F1-F4/C1-C2; security review then found HIGH R1 (search_path name resolution in credential verification); corrections including R1 implemented locally; independent security re-review, full QA and release gates pending |
 | P2-019 | Cognito staff provisioning and explicit invitation acceptance | In progress; REQUEST CHANGES follow-up implemented locally; independent re-review, full independent QA and approval pending |
 | P2-020 | Event mutation authorization through transaction commit | In progress; hardening implemented locally; HIGH release blocker pending independent security review, full QA, hosted CI and human approval |
 
@@ -50,9 +50,9 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
   browser acceptance and reviewed shared sessions before deployment remain outstanding.
   P2-019 implements separate explicit invitation acceptance and limited invited-only
   sessions. Login alone grants no organization rights; onboarding review remains pending.
-- **Admin fee-contract viewing.** P2-014 requires viewing contracts, but the API only
-  exposes draft upsert for platform admins. An admin read route and matching UI still
-  need implementation and review; the save acknowledgement does not satisfy viewing.
+- **Admin fee-contract viewing review.** Migration 0009, the exact-pair admin GET and
+  saved-contract UI are implemented. Independent review and release approval remain
+  outstanding; see the implementation evidence at the end of this document.
 
 ## Verification evidence
 
@@ -525,7 +525,7 @@ test-client deprecation warning.
 **Remaining evidence:** [phase-2-demo.md](phase-2-demo.md) maps all six acceptance
 items to API/web tests and manual demo steps. Those browser steps have not been
 executed. Staff sign-in remains unavailable; the session store is in-process and
-only the synthetic test adapter exists. P2-014 cannot yet view fee contracts.
+only the synthetic test adapter exists. P2-014 contract viewing was subsequently implemented through migration 0009; its review gates remain open.
 Independent review, focused QA, hosted CI, and human approval of an exact committed
 head remain pending. Phase 2 is **not complete**. Nothing was committed, pushed,
 published or merged by this continuation.
@@ -993,3 +993,16 @@ Independent review/QA confirmation of the new correction, outstanding exact-head
 remain required. No self-approval or phase completion is claimed. No development/production
 database, real data, outbound messages, payments, commits, pushes, PR changes, merges or
 deployments were used. Disposable test services, database, roles and helper files were removed.
+
+### P2-018 independent acceptance corrections (19 November 2026)
+
+Corrections for F1-F4 and C1-C2 are implemented locally from baseline
+`110d475cb40f6e6525255efe82363b0bc2af7931`. The separate acceptance worktree and its
+evidence remain read-only. See the [detailed correction report](../implementation/P2-018-acceptance-corrections.md)
+and [new verification evidence](../api/P2-018-corrections-evidence-2026-11-19/).
+
+Authenticated LOGIN verification, exact monetary response strings, post-action shared
+layout refresh, task YAML validation and operation availability labels are covered by
+new regressions. This implementing session grants no approval. Independent security
+review, independent full QA, hosted CI and exact-head human approval remain outstanding.
+P2-018 and Phase 2 are not complete.

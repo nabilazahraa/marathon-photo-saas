@@ -1,6 +1,6 @@
 id: P2-010
 phase: P2
-title: Roster CSV import: upload, preview, errors, commit
+title: "Roster CSV import: upload, preview, errors, commit"
 status: implemented
 human_owner: nabilazahraa
 risk: protected

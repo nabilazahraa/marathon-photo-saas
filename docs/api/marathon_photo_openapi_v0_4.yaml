@@ -5,7 +5,10 @@ info:
   description: Phase 2 contract. Builds on v0.3 (unchanged for Phase 1 routes). Adds platform admin (P2-007),
     organizer staff management (P2-008), the event workspace (P2-009), roster import (P2-010), pricing and
     usage (P2-011) and the public directory (P2-012). phase-2-runtime.md describes runtime behaviour. Routes
-    marked x-gated describe later product phases. Frozen schema v0.2 is unchanged; migrations 0001-0008
+    carry x-runtime-status (implemented, placeholder, test-only or future-phase). Future-phase operations
+    are absent from the runtime; x-gated additionally records product gates. Placeholders exist but do not
+    perform the documented future operation. Test-only participant sessions remain synthetic.
+    Frozen schema v0.2 is unchanged; migrations 0001-0009
     extend it. P2-019 onboarding and migration 0007 require independent security/schema review.
     P2-020 event workspace mutations retain active identity, organization and owner/admin membership
     locks through mutation and audit commit; withdrawal serializes before or after that commit.
@@ -33,16 +36,18 @@ tags:
 paths:
   /events:
     get:
+      x-runtime-status: implemented
       tags:
       - Public
       summary: List published public events
       operationId: listPublicEvents
       parameters:
-      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/PublicCursor'
       - name: name
         in: query
         schema:
           type: string
+          maxLength: 100
         description: Case-insensitive event-name filter.
       - name: startsFrom
         in: query
@@ -80,6 +85,7 @@ paths:
         UUID event URLs avoid assuming globally unique slugs.
   /events/{eventId}:
     get:
+      x-runtime-status: implemented
       tags:
       - Public
       summary: Read published event information
@@ -103,6 +109,7 @@ paths:
         UUID event URLs avoid assuming globally unique slugs.
   /participant/auth/challenges:
     post:
+      x-runtime-status: placeholder
       tags:
       - ParticipantAuth
       summary: Request a Magic Link with event, bib and registered email
@@ -139,6 +146,7 @@ paths:
       - S11
   /participant/auth/consume:
     post:
+      x-runtime-status: test-only
       tags:
       - ParticipantAuth
       summary: Redeem a one-time, short-lived email token
@@ -182,6 +190,7 @@ paths:
         No session until email challenge succeeds.
   /participant/auth/logout:
     post:
+      x-runtime-status: test-only
       tags:
       - ParticipantAuth
       summary: Revoke participant session
@@ -211,6 +220,7 @@ paths:
         identity fields.
   /participant/me:
     get:
+      x-runtime-status: test-only
       tags:
       - ParticipantAuth
       summary: Get verified event/registration identity
@@ -236,6 +246,7 @@ paths:
         identity fields.
   /participant/photos:
     get:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Paginate approved, published matches for the verified registration
@@ -266,6 +277,7 @@ paths:
         identity fields.
   /participant/face-search/uploads:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Prepare a temporary selfie upload
@@ -302,6 +314,7 @@ paths:
         identity fields.
   /participant/face-search/queries:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Search from an enrolled, consented and verified face
@@ -337,6 +350,7 @@ paths:
         identity fields.
   /participant/orders:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Create a pending single-photo or all-event package order
@@ -371,6 +385,7 @@ paths:
         identity fields.
   /participant/orders/{orderId}:
     get:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Read own order and entitlement status
@@ -400,6 +415,7 @@ paths:
         identity fields.
   /participant/orders/{orderId}/checkout:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Initiate organizer merchant checkout
@@ -437,6 +453,7 @@ paths:
         identity fields.
   /participant/photos/{photoId}/download:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Authorize original HD download for purchased photo
@@ -476,6 +493,7 @@ paths:
         identity fields.
   /organizer/organizations:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: List organizations available to current staff member
@@ -518,6 +536,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: List events for an authorized organizer membership
@@ -534,7 +553,7 @@ paths:
         description: 'Selection hint only: verify active membership from server identity, then derive
           organization context from that server-owned membership. Never authorize or set context directly
           from this value.'
-      - $ref: '#/components/parameters/Cursor'
+      - $ref: '#/components/parameters/UuidCursor'
       responses:
         '200':
           description: Paginated events for the authorized organization.
@@ -579,6 +598,7 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Create event under a verified staff organization
@@ -621,6 +641,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: View own organizer event
@@ -663,6 +684,7 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
     patch:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Update basic event details
@@ -739,6 +761,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/registrations/imports:
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Upload and validate a roster CSV
@@ -786,6 +809,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/registrations/imports/{importId}:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Read existing roster import counts and state
@@ -821,6 +845,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/upload-batches:
     post:
+      x-runtime-status: placeholder
       tags:
       - Organizer
       summary: Request upload keys for an assigned event
@@ -890,6 +915,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/upload-batches/{batchId}/complete:
     post:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Reconcile uploaded originals and enqueue processing
@@ -941,6 +967,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/photos:
     get:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Paginate uploaded photo statuses and previews
@@ -975,6 +1002,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/photos/{photoId}:
     patch:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Publish, review, or hide a photo
@@ -1028,6 +1056,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/matches:
     get:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Review event photo-to-registration candidate matches
@@ -1078,6 +1107,7 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
     post:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Create an audited manual match
@@ -1126,6 +1156,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/matches/{matchId}:
     patch:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Review or return a match to candidate state
@@ -1173,6 +1204,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/pricing:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Read the event's active photo prices
@@ -1207,6 +1239,7 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
     put:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Configure organizer-owned single-photo and all-photos prices
@@ -1259,6 +1292,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/usage:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Show accepted unique photos, contract allowance, and overages
@@ -1292,6 +1326,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/orders:
     get:
+      x-runtime-status: placeholder
       tags:
       - Organizer
       summary: Paginate own organizer photo sales and payment statuses
@@ -1336,6 +1371,7 @@ paths:
         assignment; selectors never grant permission.
   /admin/organizations:
     get:
+      x-runtime-status: implemented
       tags:
       - PlatformAdmin
       summary: List all organizer tenants with their approval status
@@ -1361,6 +1397,7 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
     post:
+      x-runtime-status: implemented
       tags:
       - PlatformAdmin
       summary: Create an organizer tenant awaiting approval
@@ -1395,6 +1432,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
   /admin/organizations/{organizationId}/status:
     post:
+      x-runtime-status: implemented
       tags:
       - PlatformAdmin
       summary: Approve, suspend, reactivate or close an organization
@@ -1433,6 +1471,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
   /admin/organizations/{organizationId}/owner-invitations:
     post:
+      x-runtime-status: implemented
       tags:
       - PlatformAdmin
       summary: Invite the organization's initial owner
@@ -1475,6 +1514,7 @@ paths:
           $ref: '#/components/responses/FeatureUnavailable'
   /admin/organizations/{organizationId}/events/{eventId}/fee-contract:
     get:
+      x-runtime-status: implemented
       tags: [PlatformAdmin]
       summary: Read a saved event fee contract
       operationId: getEventFeeContract
@@ -1511,6 +1551,7 @@ paths:
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
     put:
+      x-runtime-status: implemented
       tags:
       - PlatformAdmin
       summary: Create or update an event's draft fee contract
@@ -1552,6 +1593,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
   /organizer/events/{eventId}/uploads/{uploadId}:
     get:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Read own authorized upload session status
@@ -1592,6 +1634,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/uploads/{uploadId}/complete:
     post:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Complete single or multipart upload session
@@ -1647,6 +1690,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/uploads/{uploadId}/abort:
     post:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Abort own upload session
@@ -1695,6 +1739,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/upload-batches/{batchId}:
     get:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Read per-file reconciliation outcomes
@@ -1737,6 +1782,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/matches/{matchId}/reviews:
     get:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Read append-only match review history
@@ -1774,6 +1820,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/bib-detections/{detectionId}:
     get:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Read immutable OCR evidence and correction state
@@ -1808,6 +1855,7 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
     patch:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Correct a bib without rewriting raw OCR
@@ -1858,6 +1906,7 @@ paths:
         assignment; selectors never grant permission.
   /participant/entitlements:
     get:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Read own photo/package entitlement scopes
@@ -1888,6 +1937,7 @@ paths:
         identity fields.
   /participant/consents:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Consent grant or withdrawal placeholder
@@ -1924,6 +1974,7 @@ paths:
         identity fields.
   /participant/face-enrollments:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Identity-bound enrollment placeholder
@@ -1960,6 +2011,7 @@ paths:
         identity fields.
   /participant/face-search/requests/{uploadId}:
     get:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Face search status/results placeholder
@@ -1998,6 +2050,7 @@ paths:
         identity fields.
   /organizer/events/{eventId}/ai-config:
     put:
+      x-runtime-status: future-phase
       tags:
       - Organizer
       summary: Event AI authorization/configuration placeholder
@@ -2041,6 +2094,7 @@ paths:
         assignment; selectors never grant permission.
   /webhooks/payments/{provider}/{merchantLocator}:
     post:
+      x-runtime-status: future-phase
       tags:
       - Integrations
       summary: Receive signed organizer merchant payment events
@@ -2082,6 +2136,7 @@ paths:
           is described by this stub.
   /organizer/events/{eventId}/status:
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Publish, unpublish or archive an event
@@ -2127,6 +2182,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/branding/{kind}:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Read an event branding image
@@ -2179,6 +2235,7 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
     put:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Upload an event logo or cover image
@@ -2239,6 +2296,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/races:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: List an event's races with their checkpoints
@@ -2281,6 +2339,7 @@ paths:
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Add a race to an event
@@ -2325,6 +2384,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/races/{raceId}:
     patch:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Update a race
@@ -2366,6 +2426,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/races/{raceId}/checkpoints:
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Add a checkpoint to an active race
@@ -2410,6 +2471,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/checkpoints/{checkpointId}:
     patch:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Update a checkpoint
@@ -2451,6 +2513,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/registrations:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: List an event's roster
@@ -2492,6 +2555,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/registrations/imports/{importId}/commit:
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Commit a validated roster import atomically
@@ -2530,6 +2594,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/registrations/imports/{importId}/discard:
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Discard a validated roster import
@@ -2566,6 +2631,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/organizations/{organizationId}/members:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: List an organization's staff members
@@ -2598,6 +2664,7 @@ paths:
         grant permission.
   /organizer/organizations/{organizationId}/invitations:
     post:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Invite an existing or provisioned staff user
@@ -2642,6 +2709,7 @@ paths:
         grant permission.
   /organizer/organizations/{organizationId}/members/{membershipId}:
     patch:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Change a member's role or revoke the membership
@@ -2687,6 +2755,7 @@ paths:
         grant permission.
   /organizer/events/{eventId}/staff:
     get:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: List an event's staff assignments
@@ -2719,6 +2788,7 @@ paths:
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/staff/{membershipId}:
     put:
+      x-runtime-status: implemented
       tags:
       - Organizer
       summary: Assign or revoke a member's event role
@@ -2764,6 +2834,7 @@ paths:
         assignment; selectors never grant permission.
   /health/live:
     get:
+      x-runtime-status: implemented
       tags:
       - Operations
       summary: Check process liveness
@@ -2776,6 +2847,7 @@ paths:
           description: Healthy; no response body.
   /health/ready:
     get:
+      x-runtime-status: implemented
       tags:
       - Operations
       summary: Check readiness without exposing configuration
@@ -2790,6 +2862,7 @@ paths:
           description: Unavailable; generic response without dependency details.
   /staff/invitations:
     get:
+      x-runtime-status: implemented
       tags: [Organizer]
       summary: List the authenticated user's own eligible invitations
       operationId: listOwnStaffInvitations
@@ -2810,6 +2883,7 @@ paths:
           $ref: '#/components/responses/FeatureUnavailable'
   /staff/invitations/{membershipId}/accept:
     post:
+      x-runtime-status: implemented
       tags: [Organizer]
       summary: Explicitly accept one own invitation
       operationId: acceptOwnStaffInvitation
@@ -2939,6 +3013,21 @@ components:
         enum:
         - logo
         - cover
+    PublicCursor:
+      in: query
+      name: cursor
+      required: false
+      schema:
+        type: string
+        maxLength: 200
+      description: Opaque public-directory position; invalid encoding returns 422.
+    UuidCursor:
+      in: query
+      name: cursor
+      required: false
+      schema:
+        type: string
+        format: uuid
     Cursor:
       in: query
       name: cursor
@@ -3326,6 +3415,7 @@ components:
               type: integer
               format: int64
               minimum: 0
+              maximum: 9223372036854775807
             currency:
               $ref: '#/components/schemas/Currency'
         allEventPhotos:
@@ -3340,6 +3430,7 @@ components:
               type: integer
               format: int64
               minimum: 0
+              maximum: 9223372036854775807
             currency:
               $ref: '#/components/schemas/Currency'
     Price:
@@ -3362,9 +3453,9 @@ components:
         currency:
           $ref: '#/components/schemas/Currency'
         priceMinor:
-          type: integer
-          format: int64
-          minimum: 0
+          type: string
+          pattern: '^[0-9]+$'
+          description: Exact decimal minor units; never convert to a floating-point number.
         createdAt:
           type: string
           format: date-time
@@ -3418,16 +3509,16 @@ components:
               type: integer
               minimum: 0
             fixedFeeMinor:
-              type: integer
-              format: int64
-              minimum: 0
+              type: string
+              pattern: '^[0-9]+$'
+              description: Exact decimal minor units; never convert to a floating-point number.
             includedUniquePhotoCount:
               type: integer
               minimum: 0
             perExtraPhotoMinor:
-              type: integer
-              format: int64
-              minimum: 0
+              type: string
+              pattern: '^[0-9]+$'
+              description: Exact decimal minor units; never convert to a floating-point number.
             currency:
               $ref: '#/components/schemas/Currency'
         includedPhotosRemaining:
@@ -3439,10 +3530,10 @@ components:
           nullable: true
           minimum: 0
         estimatedOverageMinor:
-          type: integer
-          format: int64
+          type: string
+          pattern: '^[0-9]+$'
           nullable: true
-          minimum: 0
+          description: Exact decimal minor units; never convert to a floating-point number.
     InvitationAcceptance:
       type: object
       additionalProperties: false
@@ -3762,6 +3853,7 @@ components:
           type: integer
           format: int64
           minimum: 0
+          maximum: 9223372036854775807
         includedUniquePhotoCount:
           type: integer
           minimum: 0
@@ -3770,6 +3862,7 @@ components:
           type: integer
           format: int64
           minimum: 0
+          maximum: 9223372036854775807
         currency:
           type: string
           pattern: ^[A-Z]{3}$

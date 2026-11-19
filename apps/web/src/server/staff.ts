@@ -1,4 +1,5 @@
 import "server-only";
+import { refresh } from "next/cache";
 import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 import { decideAccess } from "../lib/access.ts";
@@ -93,6 +94,9 @@ export async function act(
   let target: string;
   try {
     const result = await run();
+    // Redirects reuse shared layouts. Refresh after success so their event metadata
+    // is rendered again from the API's no-store response in the same navigation.
+    refresh();
     target =
       typeof result === "string"
         ? withFlash(path, { notice: result })

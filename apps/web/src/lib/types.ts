@@ -116,7 +116,7 @@ export interface Price {
   id: string;
   productKind: string;
   currency: string;
-  priceMinor: number;
+  priceMinor: string;
   createdAt: string;
 }
 
@@ -128,14 +128,14 @@ export interface Usage {
     status: string;
     participantTierLimit: number;
     registeredParticipantCount: number;
-    fixedFeeMinor: number;
+    fixedFeeMinor: string;
     includedUniquePhotoCount: number;
-    perExtraPhotoMinor: number;
+    perExtraPhotoMinor: string;
     currency: string;
   } | null;
   includedPhotosRemaining: number | null;
   overagePhotoCount: number | null;
-  estimatedOverageMinor: number | null;
+  estimatedOverageMinor: string | null;
 }
 
 export interface AdminSavedFeeContract {

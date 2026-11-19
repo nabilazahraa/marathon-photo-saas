@@ -1,9 +1,9 @@
 import zoneinfo
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, WithJsonSchema, field_validator
 from pydantic.alias_generators import to_camel
 
 
@@ -367,11 +367,20 @@ class RegistrationList(ResponseModel):
 
 
 # Pricing and usage (P2-011). Rates are configured by people, never defaulted by code.
+# Keep integer arithmetic internally; JSON numbers cannot preserve bigint in browsers.
+# Computed overage may exceed bigint, so this response type has no bigint upper bound.
+ExactMinor = Annotated[
+    int,
+    PlainSerializer(str, return_type=str, when_used="json"),
+    WithJsonSchema({"type": "string", "pattern": r"^[0-9]+$"}, mode="serialization"),
+]
+
+
 class PriceView(ResponseModel):
     id: UUID
     product_kind: str
     currency: str
-    price_minor: int
+    price_minor: ExactMinor
     created_at: datetime
 
 
@@ -395,9 +404,9 @@ class FeeContractSummary(ResponseModel):
     status: str
     participant_tier_limit: int
     registered_participant_count: int
-    fixed_fee_minor: int
+    fixed_fee_minor: ExactMinor
     included_unique_photo_count: int
-    per_extra_photo_minor: int
+    per_extra_photo_minor: ExactMinor
     currency: str
 
 
@@ -408,7 +417,7 @@ class UsageView(ResponseModel):
     fee_contract: FeeContractSummary | None
     included_photos_remaining: int | None
     overage_photo_count: int | None
-    estimated_overage_minor: int | None
+    estimated_overage_minor: ExactMinor | None
 
 
 # Public directory (P2-012). Published events of active organizations only (S4/S5).

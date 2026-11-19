@@ -1,19 +1,34 @@
 id: P2-018
 phase: P2
 title: Phase 2 acceptance evidence and API contract v0.4
-status: in_progress
+status: implemented
 human_owner: nabilazahraa
-risk: substantive
+risk: protected
 depends_on: [P2-007, P2-008, P2-009, P2-010, P2-011, P2-012, P2-014, P2-015, P2-016, P2-017]
-approvals_required: []
-allowed_paths: [docs/, apps/api/tests/, tasks/]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [docs/, apps/api/, apps/web/, scripts/, tasks/, .github/workflows/checks.yml, README.md]
 acceptance:
   - Two-tenant negative tests across all new routes
   - Demo script per phase acceptance item
   - OpenAPI v0.4 and runtime contract updated
+  - F1 rejects unsafe authenticated LOGINs despite startup role options; safe scoped configurations pass
+  - F2 preserves ordinary and maximum bigint monetary responses and browser display exactly
+  - F3 event heading updates after real publish, unpublish and archive form submissions without reload
+  - F4 every task YAML parses and malformed titles fail the repository check
+  - C1-C2 parameter bounds and operation availability match the runtime
+  - R1 credential verification resolves functions and operators catalog-first despite a hostile startup search_path
+  - M1 startup rejects credentials whose session search_path lets another schema precede pg_catalog; tenant context uses pg_catalog.set_config
+  - LOW-1 every API connection is pinned catalog-first for its lifetime and admission checks the configured path, including missing schemas
+  - L1-L2 direct reads of protected tables are rejected for table or column grants held by the effective role or the LOGIN
 verification:
-  - python3 scripts/check_repo.py
+  - uv run --project apps/api python scripts/check_repo.py
   - uv run --project apps/api python scripts/db.py test
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api pip-audit --skip-editable
+  - In apps/web run npm run typecheck, npm test, npm run build and npm audit
+  - See correction_report and correction evidence for real browser and Uvicorn startup regressions
 implementation_paths:
   - apps/api/tests/test_tenant_matrix.py
   - apps/api/tests/test_contract_v0_4.py
@@ -21,9 +36,37 @@ implementation_paths:
   - docs/api/phase-2-runtime.md
   - docs/exec-plans/phase-2-demo.md
   - docs/exec-plans/phase-2-progress.md
+correction_baseline: 110d475cb40f6e6525255efe82363b0bc2af7931
+correction_scope: [F1, F2, F3, F4, C1, C2, R1, M1, LOW-1, L1, L2, LOW-A]
+correction_paths:
+  - apps/api/src/marathon_api/database.py
+  - apps/api/src/marathon_api/schemas.py
+  - apps/api/tests/test_database_principals.py
+  - apps/api/tests/test_pricing.py
+  - apps/api/tests/test_task_yaml.py
+  - apps/api/tests/test_contract_v0_4.py
+  - apps/web/src/components/format.ts
+  - apps/web/src/lib/types.ts
+  - apps/web/src/server/staff.ts
+  - apps/web/tests/money.test.ts
+  - scripts/check_repo.py
+  - .github/workflows/checks.yml
+  - README.md
+  - tasks/P2-002.yaml
+  - tasks/P2-003.yaml
+  - tasks/P2-004.yaml
+  - tasks/P2-005.yaml
+  - tasks/P2-010.yaml
+  - tasks/P2-018.yaml
+  - docs/implementation/P2-018-acceptance-corrections.md
+correction_report: docs/implementation/P2-018-acceptance-corrections.md
+verification_results:
+  - "de6128b QA: PASS (fresh-context agent, 19 Nov 2026); repo check, Ruff, strict mypy clean; 768 passed, 72 subtests; frozen SQL suites, migrations 0001-0009 and migration SQL suites passed; web, dependency and audit results carried over from 80dac32 QA (no such files changed)"
+  - "Security re-reviews (fresh-context agents): 80dac32 and c55a667 APPROVE WITH NOTES; d2b7c74 REQUEST CHANGES for LOW-A only, corrected in de6128b; narrow LOW-A re-review of de6128b APPROVE WITH NOTES (no bypass; accepted entries split and fold identically to PostgreSQL; notes: comment omits \\v as PostgreSQL whitespace, fail-closed only)"
+  - "Hosted CI passed on de6128b"
+  - "F3 browser check: PASS by project owner nabilazahraa, 19 Nov 2026, signed in locally through Cognito on branch head de6128b; event heading updated after Publish, Unpublish and Archive without reload. Owner membership for the check was set up by a direct local development database insert (invite provisioning is disabled locally), so this is not P2-019 invitation evidence"
 remaining_evidence:
-  - See phase-2-progress.md for local verification and the corrected route-coverage test
-  - Execute browser demo steps; authenticated steps depend on P2-013
-  - P2-014 fee-contract viewing remains missing
-  - Independent review, focused QA, hosted CI and human approval of an exact head SHA remain pending
-release_gates: [independent_review, hosted_ci, human_merge_approval]
+  - "F3 has no automated coverage (owner browser check only); Windows raw evidence directories were never committed"
+  - "Hosted CI and human approval referencing the exact final head SHA of PR #8"
+  - "Phase 2 completion requires project owner confirmation after merge"
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
