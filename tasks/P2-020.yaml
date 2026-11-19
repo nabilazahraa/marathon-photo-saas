@@ -1,7 +1,7 @@
 id: P2-020
 phase: P2
 title: Event mutation authorization through transaction commit
-status: in_progress
+status: implemented
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P2-009, P2-019]
@@ -109,17 +109,15 @@ verification_evidence:
   - "Initial full run had 644 passes and 13 new test errors from treating staff_transaction's tuple as a Session; test unpacking corrected, isolated targeted rerun passed all 13, and final full rerun passed all 657"
   - "30 existing-category warnings: one Starlette TestClient and 29 Alembic path_separator deprecations; installed locked virtualenv executables used because uv was unavailable on PATH; no dependencies changed"
   - "All three disposable loopback clusters stopped/removed; no development/production database, AWS, email, commit, push, PR change, merge or deployment; independent approvals remain outstanding"
+review_outcome:
+  - "Combined P2-019/P2-020 independent security review and integration acceptance passed at 4a07b7a; merged to main through PR #6 (merge 1340d04, 19 Nov 2026) after hosted CI and owner approval"
 remaining_evidence:
-  - "Implementation and local verification do not close the security blocker; independent security review and independent full QA remain mandatory"
-  - "Separate independent security review and exact-head human approval are mandatory"
-  - "Hosted CI against the eventual authorized review head remains outstanding; no commit or publication authorized"
-  - "0008 and all review fixes require independent security/schema re-review and full QA; no implementer approval"
   - "Admission is process-local, not distributed fairness/rate limiting; global saturation can reject other tenants' new writes; deployment sizing/load/abuse review remains"
-  - "Current admission meets bounded-resource/safe-failure goals but does not establish unrelated-tenant write availability under two noisy organizations; no approved fairness/SLA target or new scheduler"
+  - "No approved fairness/SLA target for unrelated-tenant write availability under noisy organizations"
   - "Root-only guard is an application protocol for supported SQLAlchemy execution, not a barrier against malicious direct DBAPI code holding raw tenant credentials"
-  - "The single SELECT/INSERT/UPDATE envelope deliberately rejects other statement kinds and ambiguous/unsupported lexical forms; new SQL forms need reviewed allowlist changes, and PostgreSQL remains responsible for full statement grammar"
+  - "The single SELECT/INSERT/UPDATE envelope rejects other statement kinds; new SQL forms need reviewed allowlist changes"
   - "Identity principal remains a trusted verified-subject adapter and can already modify app_users; compromise of that principal is not prevented by tickets"
-  - "Abandoned tickets expire after 30 seconds; opportunistic bounded cleanup requires subsequent issuance; operational maintenance/table-growth review remains"
+  - "Abandoned tickets expire after 30 seconds; operational maintenance/table-growth review remains"
   - "Roster imports, pricing and platform-admin mutations need separately scoped revocation-through-commit work; no application-wide guarantee"
   - "Branding storage remains outside the database transaction; denied/failed saves may leave unreferenced private bytes, with cleanup gated separately"
 release_gates: [independent_review, independent_full_qa, hosted_ci, human_approval]

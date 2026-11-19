@@ -1,7 +1,7 @@
 id: P2-019
 phase: P2
 title: Cognito staff invitation and explicit membership activation
-status: in_progress
+status: implemented
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P2-008, P2-013]
@@ -83,14 +83,11 @@ verification_evidence:
   - "Event editing versus staff assignment/revocation, both lock orders: actual blocked event FK/audit writes, no deadlock, expected access and audits"
   - "Concurrent app-user disabling and post-audit-INSERT rollback regressions passed; SQL verifies revision integrity and immutable identity/tenant binding"
   - "Repository checker retains pre-existing CRLF/hash mismatch; all ten committed hashes and normalized working content match; frozen files untouched"
+review_outcome:
+  - "Combined P2-019/P2-020 independent security review and integration acceptance passed at 4a07b7a; merged to main through PR #6 (merge 1340d04, 19 Nov 2026) after hosted CI and owner approval"
 remaining_evidence:
-  - "Independent security/schema re-review of migration 0008 and shared same-transaction identity/admission guard, independent full QA, hosted CI and exact-head human approval remain outstanding"
-  - "REQUEST CHANGES follow-up requires independent re-review of legacy cleanup, NO KEY UPDATE/FK lock compatibility and actual identity-insert races"
-  - "P2-020 reuses the staff guard for event mutations; hardening implemented locally but independent security/full QA/CI/human approval remain a Phase 2 blocker; no application-wide strict revocation guarantee"
-  - "Independent re-review of requested owner-removal/in-flight authorization fixes and deterministic PostgreSQL race tests; no implementer approval"
-  - "Independent schema/security review of 0007, trusted resolver boundary, assignment lifecycle and limited session admission"
-  - "Full independent QA, browser acceptance of onboarding and applicable CI against eventual review head"
+  - "Browser acceptance of onboarding needs invitation provisioning; it is disabled in development, so it waits for owner-authorized Cognito provisioning"
   - "Future owner-authorized AWS provisioning/IAM/pool-trigger and initial credential delivery validation; no live onboarding claimed"
   - "Reviewed shared sessions before deployed authentication; production login stays disabled"
-  - "Exact-head human approval after any separately authorized commit/publication; no approval recorded by implementer"
+  - "No application-wide strict revocation guarantee; P2-020 covers event mutations only"
 release_gates: [independent_review, independent_full_qa, hosted_ci, human_approval]
