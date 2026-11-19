@@ -17,6 +17,6 @@ implementation_paths:
   - apps/web/src/lib/roles.ts
   - apps/web/tests/roles.test.ts
 remaining_evidence:
-  - Authenticated browser demonstration of events, staff, branding, races, roster, pricing and usage depends on P2-013
-  - Independent review, focused QA and hosted CI remain pending
+  - Authenticated browser demonstration of events, staff, branding, races, roster, pricing and usage (P2-013 login now works locally)
+  - Independent review and focused QA are not pending, per project owner nabilazahraa (19 Nov 2026); hosted CI runs on main merges
 release_gates: [independent_review, hosted_ci, human_merge_approval]

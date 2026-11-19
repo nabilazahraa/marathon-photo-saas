@@ -19,6 +19,6 @@ implementation_paths:
   - apps/web/src/lib/access.ts
   - apps/web/tests/roles.test.ts
 remaining_evidence:
-  - Authenticated photographer browser demonstration depends on P2-013
-  - Independent review, focused QA and hosted CI remain pending
+  - Authenticated photographer browser demonstration (P2-013 login works locally; local photographer invitations need operator setup because provisioning is disabled in development)
+  - Independent review and focused QA are not pending, per project owner nabilazahraa (19 Nov 2026); hosted CI runs on main merges
 release_gates: [independent_review, hosted_ci, human_merge_approval]

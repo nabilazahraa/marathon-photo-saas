@@ -20,5 +20,5 @@ implementation_paths:
   - apps/web/tests/api.test.ts
 remaining_evidence:
   - Browser demonstration against a running API with synthetic published and draft events
-  - Independent review, focused QA and hosted CI remain pending
+  - Independent review and focused QA are not pending, per project owner nabilazahraa (19 Nov 2026); hosted CI runs on main merges
 release_gates: [independent_review, hosted_ci, human_merge_approval]

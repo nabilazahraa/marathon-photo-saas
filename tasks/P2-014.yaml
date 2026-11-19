@@ -1,8 +1,9 @@
 id: P2-014
 phase: P2
 title: Platform Admin Fee Contract Viewing
-status: in_progress
-implementation_status: browser_acceptance_passed_redirect_fix_pending_independent_confirmation
+status: implemented
+implementation_status: merged_pr_7
+merged: Merged to main through PR #7 (merge 110d475)
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P2-007, P2-013]
@@ -61,7 +62,7 @@ verification:
   - uv run --project apps/api ruff format --check apps/api scripts db/migrations
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
-  - python3 scripts/check_repo.py
+  - uv run --project apps/api python scripts/check_repo.py
 implementation_paths:
   - apps/web/src/app/dashboard/admin/
   - apps/web/src/lib/fee-contract.ts
@@ -85,9 +86,8 @@ implementation_paths:
   - docs/api/phase-2-runtime.md
   - docs/implementation/platform-admin-fee-contract-viewing.md
 remaining_evidence:
-  - Reviewer confirmation that all three reported LOW conditions are closed, plus exact-head security/product-scope evidence; no independent approval claimed by this session
-  - Independent review and QA confirmation of the browser-discovered post-save redirect correction; prior independent full QA PASS applies to its original snapshot
-  - Hosted CI and human approval referencing the exact reviewed head SHA; no commit requested in this session
+  - Independent review and focused QA are not pending, per project owner nabilazahraa (19 Nov 2026)
+  - Hosted CI passed and the work was merged through PR #7; reviewer confirmation above still outstanding and would need follow-up changes
 browser_acceptance_results:
   date: 2026-11-19
   verdict: PASS
