@@ -1,0 +1,37 @@
+{
+  "head": "4a07b7a0ad23e28b0eb617b27290b6b6b99970a3",
+  "files": {
+    "apps/api/src/marathon_api/admin.py": "94f75b54ffb6dd45a9a227de76a0fc92f37f11ff30d1e2ddc444bd92491b1582",
+    "apps/api/src/marathon_api/database.py": "6253210685d35c87349652998d8b8b62345a53dfd678516dd5df1f124b704b28",
+    "apps/api/src/marathon_api/routers/admin.py": "4675d7134aa437d8229d9169685c590a5df7c7db87c09595375159ac926db8f6",
+    "apps/api/src/marathon_api/schemas.py": "879cb35fc5be27aa0457c9e78df9cbdb6d4e8bb7a7238e41a9c475a88a92fce4",
+    "apps/api/tests/test_admin.py": "e32985a5af2863141dd0ba7a2b4c7e9d5fcba3b42d276f27eae014a8c9ad8717",
+    "apps/api/tests/test_migration_0007.py": "edff2e50ccf3d6ca7a9b297f853fe04e808981d3cd890113fedc91db87a06e7e",
+    "apps/api/tests/test_migration_0009.py": "66fb9be1e649fa095fb35802343df6be40dad5eb54d5e4aa8aae7c0ce2298ce7",
+    "apps/api/tests/test_tenant_matrix.py": "d8a45b66881acef6e4ef3e8e91de46b7634b6bbfc97797563e250185d81ba311",
+    "apps/api/uv.lock": "25650427f742c4c81301033c48997a92bebc1811b76dfe643ce8ed34047a3d21",
+    "apps/web/next.config.ts": "d6f4371ea6e34e99e4ec7a8dfdf858b7edcaf18519e7b025312bcda6dc191d04",
+    "apps/web/package-lock.json": "c066565056fad0081da619c0515221ec161e44e97e55c9f9cd4b1724a0c173bb",
+    "apps/web/package.json": "60b87edb98570ac5c243f2be520479baab189df69c38fde5035936b8629a54e2",
+    "apps/web/src/app/dashboard/admin/FeeContractDetails.tsx": "371d7757c8a47c4d5410e09853d36fc48aa8302c61a4fe9541804d1f2b2a67dc",
+    "apps/web/src/app/dashboard/admin/actions.ts": "a0c1afb2cfcb788c22c068620f4ce4be18c205f6fbc9a0e7eb2170e4e8623cf5",
+    "apps/web/src/app/dashboard/admin/page.tsx": "a4a8bac17a321a53002271cba0e335a9f0614c458b3c314308d5ed1a72b35194",
+    "apps/web/src/lib/fee-contract.ts": "2f88c4d75e11ae58a624d7f53a9da5b51b5afaea712509dafcaf08b935e66dbc",
+    "apps/web/src/lib/notices.ts": "570c0e506f4b8cc4e4419d013dcddf5d45ad98b01f43e60315f41ebc4a46a410",
+    "apps/web/src/lib/types.ts": "2e84193de273234013f756d61d8be08c2c8ba052c3fca938039c7cef8c6a6dbd",
+    "apps/web/tests/fee-contract.test.ts": "e0fc4bcea7fcb4ba17b81f959a7a33e79401df87bf28728eb0f00b5c1a926697",
+    "apps/web/tests/setup.mjs": "832d770215ebecc20724d92e087c19db687d552372c7ea20d60c368631772a77",
+    "db/migrations/0009_admin_fee_contract_read.sql": "6daf7d705355c81f4d4aef4b5cd7c14f0ae947408650841accbf123858066f6c",
+    "db/migrations/versions/0009_admin_fee_contract_read.py": "2cab1af2af92a157dcd06fca5aaf7fdafab7fb38b2af602c67953950275ceadb",
+    "db/tests/70_staff_onboarding.sql": "f7ccd5d867b29c208fb9ba78db0ead87fc318d87976501900f96d291c3371919",
+    "db/tests/80_mutation_identity_guard.sql": "288abd43c4f8252997142f98cdfbc60f5fb5ecb44e0751fd79e292a83354897b",
+    "db/tests/90_admin_fee_contract_read.sql": "af1cb634ba8406928a84aa138692738c4d30f1d9f80fe47fe0385fe136ca8089"
+  },
+  "source_snapshot_sha256": "47ff3584c2c4e1a5a88653170f4607f439d48811254a10096828e92fd995ae2a",
+  "changed_original_runtime_files": [
+    "apps/web/tests/fee-contract.test.ts"
+  ],
+  "new_runtime_file": "apps/web/src/lib/notices.ts",
+  "build_id": "W3jgPaC3MemZo_HcLAOlo",
+  "notes": "Uncommitted browser-tested runtime; documentary task/report updates are excluded. Prior independent snapshot is preserved unchanged."
+}

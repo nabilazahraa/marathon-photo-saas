@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-19",
+  "timezone": "Asia/Karachi",
+  "services": {
+    "57614": "no listener; exclusive bind succeeded",
+    "57615": "no listener; exclusive bind succeeded",
+    "57616": "no listener; exclusive bind succeeded",
+    "57617": "no listener; exclusive bind succeeded",
+    "57618": "no listener; exclusive bind succeeded"
+  },
+  "postgres_cluster_stopped": true,
+  "test_databases_remaining": 0,
+  "generated_login_roles_remaining": 0,
+  "disposable_directory_removed": true,
+  "removed_directory": ".storage/p2-014-browser",
+  "browser_closed": true,
+  "private_keys_tokens_dsns": "Generated in process memory, never included in retained evidence; all test processes exited",
+  "verification": {
+    "repository_frozen_baseline": "PASS",
+    "git_diff_check": "PASS",
+    "task_yaml": "PASS",
+    "web_typecheck": "PASS",
+    "web_tests": 119,
+    "web_build": "PASS",
+    "browser_cases": 16,
+    "browser_verdict": "PASS",
+    "original_independent_runtime_changed": [
+      "apps/web/tests/fee-contract.test.ts"
+    ],
+    "dependency_manifests_changed": false
+  },
+  "evidence_sha256": {
+    "01-admin-initial.png": "ab65462fdfe92042a87a43daa0c9cd069ad046c12bac98acc9e5cc75fff6f4a5",
+    "02-accepted-contract.png": "67de80edf14eab535b8fc4252c5ee3bd607312289fc292eb859a29666398bdeb",
+    "03-saved-draft.png": "c54dd771423487c62466e00e0e4a72726680930c0e17e2d8fdaaedd895afc417",
+    "04-missing-contract.png": "2278aac12e9137676b61223d3a647e973a87475399316d4779e61283a2e4b413",
+    "05-loading.png": "2a4aecd22678c2c9fa631ce63195372e621ea3c79642e9dd4706f5fb0c7da315",
+    "06-service-unavailable.png": "209add33100a271ca44a1d55566fef69843246fbe94d26b1b0419e2c9e1cb8ff",
+    "07-mobile-320.png": "5ba4e875aa5fb013d0595df2d5f8bc37903b2092489c3edc5d2a6be843ed8213",
+    "07-mobile-390.png": "66916f32b97aaf3f3ea4a16817e2bf66ee07bbbcfbf71b6aa596f028c801f717",
+    "08-denied-billing.png": "205ed34ca35fd0534143f1cd70d8c876a8b93b173da434dca27b7c2eaa57fe26",
+    "08-denied-organizer.png": "205ed34ca35fd0534143f1cd70d8c876a8b93b173da434dca27b7c2eaa57fe26",
+    "08-denied-photographer.png": "205ed34ca35fd0534143f1cd70d8c876a8b93b173da434dca27b7c2eaa57fe26",
+    "09-revoked-admin.png": "a90186f587c98908c56ca38263c7808dcd050606f49d504f5fa981e13973c1db",
+    "10-disabled-admin.png": "dbf7623b353874881ed4cfd7c31d94cb504bb38ce9835b9827c6469095ebe95f",
+    "11-expired-session.png": "5b7a803c86665cfe085c924cbad9b37a038219e886128a15703a2b40c33b33d4",
+    "before-fix-browser-results.json": "6b78ef3c7cf31b2c9f0fab56ab3201d3794f53d17310625875bb71c353d1c39e",
+    "before-fix-server-evidence.json": "afb1c1782eb684c8d3b95a1f5b456b1ccb22442fd1018cbf98d7e52248791a5e",
+    "browser-results.json": "c33b67581f9149937eb2231c0b7d274a722362cec0259b08aba2bdb9ff0e55a6",
+    "runtime-snapshot.json": "7f52910e68fa3106980dfc3c7899dcc6eb4919ac031968568ef2204656f2e6d5",
+    "server-evidence.json": "82b61287659f388b476847daaa04a52cf3f44a1605c623f1b0fd521eeab2e3cc"
+  }
+}

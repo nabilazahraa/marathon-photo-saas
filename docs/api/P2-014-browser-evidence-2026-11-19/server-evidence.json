@@ -1,0 +1,1141 @@
+{
+  "mechanism": {},
+  "environment": {
+    "database": "marathon_photo_test_browser_bf576d53d3",
+    "postgres": "17.12",
+    "loopback_only": true
+  },
+  "oidc": [
+    {
+      "operation": "authorize",
+      "result": 200,
+      "s256": true,
+      "state_present": true,
+      "nonce_present": true
+    },
+    {
+      "operation": "token",
+      "identity": "admin",
+      "result": 200,
+      "single_use": true,
+      "pkce_verified": true,
+      "redirect_uri_verified": true,
+      "id_nonce_bound": true,
+      "at_hash": true,
+      "ttl_seconds": 3600
+    },
+    {
+      "operation": "jwks",
+      "result": 200
+    },
+    {
+      "operation": "jwks",
+      "result": 200
+    },
+    {
+      "operation": "authorize",
+      "result": 200,
+      "s256": true,
+      "state_present": true,
+      "nonce_present": true
+    },
+    {
+      "operation": "token",
+      "identity": "organizer",
+      "result": 200,
+      "single_use": true,
+      "pkce_verified": true,
+      "redirect_uri_verified": true,
+      "id_nonce_bound": true,
+      "at_hash": true,
+      "ttl_seconds": 3600
+    },
+    {
+      "operation": "authorize",
+      "result": 200,
+      "s256": true,
+      "state_present": true,
+      "nonce_present": true
+    },
+    {
+      "operation": "token",
+      "identity": "photographer",
+      "result": 200,
+      "single_use": true,
+      "pkce_verified": true,
+      "redirect_uri_verified": true,
+      "id_nonce_bound": true,
+      "at_hash": true,
+      "ttl_seconds": 3600
+    },
+    {
+      "operation": "authorize",
+      "result": 200,
+      "s256": true,
+      "state_present": true,
+      "nonce_present": true
+    },
+    {
+      "operation": "token",
+      "identity": "billing",
+      "result": 200,
+      "single_use": true,
+      "pkce_verified": true,
+      "redirect_uri_verified": true,
+      "id_nonce_bound": true,
+      "at_hash": true,
+      "ttl_seconds": 3600
+    },
+    {
+      "operation": "authorize",
+      "result": 200,
+      "s256": true,
+      "state_present": true,
+      "nonce_present": true
+    },
+    {
+      "operation": "token",
+      "identity": "admin-short",
+      "result": 200,
+      "single_use": true,
+      "pkce_verified": true,
+      "redirect_uri_verified": true,
+      "id_nonce_bound": true,
+      "at_hash": true,
+      "ttl_seconds": 12
+    }
+  ],
+  "api": [
+    {
+      "method": "GET",
+      "path": "/health/ready",
+      "identity": "none",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000002/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000002/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000002/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000002/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000003/fee-contract",
+      "identity": "admin",
+      "status": 404,
+      "no_store": true,
+      "error": {
+        "status": 404,
+        "title": "Resource not found",
+        "code": "resource_not_found",
+        "requestId": "17aef61a-ceeb-4a0f-87b2-22ea5376c90a"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000099/fee-contract",
+      "identity": "admin",
+      "status": 404,
+      "no_store": true,
+      "error": {
+        "status": 404,
+        "title": "Resource not found",
+        "code": "resource_not_found",
+        "requestId": "dffa1684-7228-4e1a-b9b9-7139caf567e3"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000002/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 404,
+      "no_store": true,
+      "error": {
+        "status": 404,
+        "title": "Resource not found",
+        "code": "resource_not_found",
+        "requestId": "bf95a1bf-98a9-44b6-af10-f64e1e71f08c"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 503,
+      "no_store": true,
+      "error": {
+        "status": 503,
+        "title": "Feature unavailable",
+        "code": "feature_unavailable",
+        "requestId": "1d375994-7fe8-4361-8083-f7c079c921cd"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "organizer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "42a56115-63db-45b6-a251-6e6aab69394f"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "organizer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "organizer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "678f6aeb-6daf-4972-b807-1c7ac14e2c15"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "organizer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "organizer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "b9322087-9f64-4e0a-992e-d245c9faa35c"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "organizer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/events",
+      "identity": "organizer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "organizer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "eeed1e4f-5d7f-4f51-a42c-8b63685d0d1e"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "organizer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "organizer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "80976ae2-c3f4-4cad-8d0c-d47fea8bf5cf"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "photographer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "97d8dfef-c64b-4715-8159-0ddcd15b7e5e"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "photographer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "photographer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "3e946a01-e782-4550-8588-bd0e2e3daba6"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "photographer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "photographer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "b89a51d1-60ae-42df-98fb-502a4b8dd72d"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "photographer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/events",
+      "identity": "photographer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "photographer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "8303f547-28bb-4649-8b5d-13743ca803ab"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "photographer",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "photographer",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "ca197d78-0b0b-4aac-b929-7cfae81d1498"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "billing",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "596c913b-ef5d-4c6e-8cd4-04c91f3b4398"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "billing",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "billing",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "2a204753-829a-4df6-adca-f6dc73bff6bb"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "billing",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "billing",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "17645919-c109-49b8-851b-4141bde7294d"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "billing",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/events",
+      "identity": "billing",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "billing",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "194767c7-c881-4d1c-aca4-0b9446786ce7"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "billing",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "billing",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "eb2d4623-9498-4da6-8fb7-01ed9ef855f9"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "e8c4144c-d879-4d8a-8afb-51bb6a777d8e"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "5e826993-70a8-4ac3-8464-c0044b4e5a46"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/staff/invitations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 403,
+      "no_store": true,
+      "error": {
+        "status": 403,
+        "title": "Insufficient permission",
+        "code": "insufficient_permission",
+        "requestId": "f30bfba3-5bbd-47c1-b39a-c1969ae64abf"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 401,
+      "no_store": true,
+      "error": {
+        "status": 401,
+        "title": "Invalid identity",
+        "code": "invalid_identity",
+        "requestId": "c1f8d81b-055e-4e30-9a45-3f0f202a1a92"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 401,
+      "no_store": true,
+      "error": {
+        "status": 401,
+        "title": "Invalid identity",
+        "code": "invalid_identity",
+        "requestId": "fe2e039c-247e-4b0a-a47e-bcc5cab5dbcb"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 401,
+      "no_store": true,
+      "error": {
+        "status": 401,
+        "title": "Invalid identity",
+        "code": "invalid_identity",
+        "requestId": "6b7c6f96-cd85-4a32-85be-1901f1cc0c23"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 401,
+      "no_store": true,
+      "error": {
+        "status": 401,
+        "title": "Invalid identity",
+        "code": "invalid_identity",
+        "requestId": "a7715273-94d4-4415-a7f0-be5b42172455"
+      }
+    }
+  ],
+  "cases": [],
+  "cleanup": {
+    "test_databases_remaining": 0,
+    "generated_roles_remaining": 0,
+    "cluster_stopped": true
+  },
+  "runner_exit": 0
+}

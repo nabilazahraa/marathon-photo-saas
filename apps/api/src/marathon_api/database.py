@@ -167,6 +167,15 @@ class Database:
                   'SELECT')""")
             ):
                 raise RuntimeError("Platform admin migration is missing or unsafe")
+            if not conn.scalar(
+                text("""SELECT
+                to_regprocedure('marathon.admin_get_fee_contract(uuid,uuid,uuid)') IS NOT NULL
+                AND has_function_privilege(current_user,
+                  'marathon.admin_get_fee_contract(uuid,uuid,uuid)', 'EXECUTE')
+                AND NOT has_table_privilege(current_user,
+                  'marathon.event_fee_contracts', 'SELECT')""")
+            ):
+                raise RuntimeError("Platform admin contract read migration is missing or unsafe")
         with self.app.connect() as conn:
             if not conn.scalar(
                 text("""SELECT

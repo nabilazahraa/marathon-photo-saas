@@ -138,6 +138,20 @@ export interface Usage {
   estimatedOverageMinor: number | null;
 }
 
+export interface AdminSavedFeeContract {
+  feeContractId: string;
+  organizationId: string;
+  eventId: string;
+  participantTierLimit: number;
+  registeredParticipantCount: number;
+  fixedFeeMinor: string;
+  includedUniquePhotoCount: number;
+  perExtraPhotoMinor: string;
+  currency: string;
+  status: "draft" | "accepted" | "billed" | "closed";
+  acceptedAt: string | null;
+}
+
 export interface PublicEvent {
   id: string;
   slug: string;

@@ -1,0 +1,738 @@
+{
+  "mechanism": {
+    "runner": "Playwright",
+    "version": "1.65.1",
+    "executable": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "headless": true,
+    "fresh_contexts": true,
+    "browser_version": "157.0.8103.79"
+  },
+  "cases": [
+    {
+      "case": "Admin genuine OIDC login and initial empty lookup",
+      "result": "PASS",
+      "detail": {
+        "session_httpOnly": true,
+        "session_sameSite": "Lax"
+      }
+    },
+    {
+      "case": "Keyboard-only lookup and exact accepted contract fields",
+      "result": "PASS",
+      "detail": {
+        "displayed": {
+          "Contract id": "11f812fe-387d-4600-9603-6e9f186f88c5",
+          "Organization id": "10000000-0000-4000-8000-000000000001",
+          "Event id": "13000000-0000-4000-8000-000000000001",
+          "Status": "Accepted",
+          "Participant tier limit": "1000",
+          "Registered participants (contract)": "432",
+          "Fixed fee (minor units)": "9223372036854775807",
+          "Included unique photos": "75",
+          "Per extra photo (minor units)": "123456789",
+          "Currency": "PKR",
+          "Accepted at": "2026-11-18T12:34:56.123456+05:00"
+        },
+        "postgres": [
+          [
+            "13000000-0000-4000-8000-000000000001",
+            1000,
+            432,
+            "9223372036854775807",
+            75,
+            "123456789",
+            "PKR",
+            "accepted",
+            "2026-11-18 12:34:56.123456+05"
+          ]
+        ]
+      }
+    },
+    {
+      "case": "Full-page refresh retains accepted contract",
+      "result": "PASS"
+    },
+    {
+      "case": "Save draft through real server action and retrieve after navigation and refresh",
+      "result": "PASS",
+      "detail": {
+        "displayed": {
+          "Contract id": "b4a57fed-af81-459d-81de-3a124efe406f",
+          "Organization id": "10000000-0000-4000-8000-000000000001",
+          "Event id": "13000000-0000-4000-8000-000000000002",
+          "Status": "Draft",
+          "Participant tier limit": "1500",
+          "Registered participants (contract)": "625",
+          "Fixed fee (minor units)": "123456",
+          "Included unique photos": "90",
+          "Per extra photo (minor units)": "250",
+          "Currency": "USD",
+          "Accepted at": "Not recorded"
+        },
+        "postgres": [
+          [
+            "13000000-0000-4000-8000-000000000001",
+            1000,
+            432,
+            "9223372036854775807",
+            75,
+            "123456789",
+            "PKR",
+            "accepted",
+            "2026-11-18 12:34:56.123456+05"
+          ],
+          [
+            "13000000-0000-4000-8000-000000000002",
+            1500,
+            625,
+            "123456",
+            90,
+            "250",
+            "USD",
+            "draft",
+            null
+          ]
+        ],
+        "audit_count": 1
+      }
+    },
+    {
+      "case": "Missing contract, unknown event and mismatched pair show empty state",
+      "result": "PASS"
+    },
+    {
+      "case": "Malformed and incomplete selectors show safe validation",
+      "result": "PASS"
+    },
+    {
+      "case": "Real PostgreSQL lock exposes streamed loading then persisted data",
+      "result": "PASS"
+    },
+    {
+      "case": "Real API 503 is sanitized and retry restores contract",
+      "result": "PASS"
+    },
+    {
+      "case": "Mobile 390 and 320 CSS pixels preserve readable scrollable contract and usable form",
+      "result": "PASS",
+      "detail": [
+        {
+          "viewport": 390,
+          "body": 390,
+          "wrappers": [
+            {
+              "width": 348,
+              "content": 561,
+              "overflow": "auto"
+            },
+            {
+              "width": 348,
+              "content": 348,
+              "overflow": "auto"
+            }
+          ],
+          "forms": [
+            {
+              "left": 20,
+              "right": 370
+            },
+            {
+              "left": 20,
+              "right": 370
+            },
+            {
+              "left": 20,
+              "right": 370
+            }
+          ]
+        },
+        {
+          "viewport": 320,
+          "body": 320,
+          "wrappers": [
+            {
+              "width": 278,
+              "content": 561,
+              "overflow": "auto"
+            },
+            {
+              "width": 278,
+              "content": 284,
+              "overflow": "auto"
+            }
+          ],
+          "forms": [
+            {
+              "left": 20,
+              "right": 300
+            },
+            {
+              "left": 20,
+              "right": 300
+            },
+            {
+              "left": 20,
+              "right": 300
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "organizer authenticates but is denied admin page and fee API",
+      "result": "PASS",
+      "detail": {
+        "page_status": 404,
+        "supplemental_real_api_status": 403
+      }
+    },
+    {
+      "case": "photographer authenticates but is denied admin page and fee API",
+      "result": "PASS",
+      "detail": {
+        "page_status": 404,
+        "supplemental_real_api_status": 403
+      }
+    },
+    {
+      "case": "billing authenticates but is denied admin page and fee API",
+      "result": "PASS",
+      "detail": {
+        "page_status": 404,
+        "supplemental_real_api_status": 403
+      }
+    },
+    {
+      "case": "Revoked admin loses live access without contract content",
+      "result": "PASS",
+      "detail": {
+        "destination": "/invitations",
+        "supplemental_real_api_status": 403
+      }
+    },
+    {
+      "case": "Disabled admin loses session via real API 401",
+      "result": "PASS",
+      "detail": {
+        "destination": "/login",
+        "supplemental_real_api_status": 401
+      }
+    },
+    {
+      "case": "Naturally expired signed tokens and browser session lose access",
+      "result": "PASS",
+      "detail": {
+        "token_lifetime_seconds": 12,
+        "wait_seconds": 13.5,
+        "destination": "/login",
+        "supplemental_real_api_status": 401
+      }
+    },
+    {
+      "case": "Browser URLs, outgoing bodies and denied errors contain no private tokens or contract values",
+      "result": "PASS",
+      "detail": {
+        "safe_api_errors_checked": 26,
+        "callback_uses_standard_code_state": true,
+        "tokens_in_browser": false
+      }
+    }
+  ],
+  "pages": [
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002&notice=saved",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000003",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000003",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000099",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000099",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000002&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000002&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?eventId=malformed&organizationId=10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?eventId=malformed&organizationId=10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+    "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+    "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+    "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/invitations",
+    "http://127.0.0.1:57616/invitations",
+    "http://localhost:57617/login?notice=session_ended",
+    "http://localhost:57617/login?notice=session_ended",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+    "http://127.0.0.1:57616/login",
+    "http://127.0.0.1:57616/login"
+  ],
+  "browser_http": [
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "POST",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/choose",
+      "method": "POST",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]"
+    },
+    {
+      "url": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard/admin"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "POST",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000003",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000099",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000002&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?eventId=malformed&organizationId=10000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000002",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "POST",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/choose",
+      "method": "POST",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]"
+    },
+    {
+      "url": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 404,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "POST",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/choose",
+      "method": "POST",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]"
+    },
+    {
+      "url": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 404,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "POST",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/choose",
+      "method": "POST",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]"
+    },
+    {
+      "url": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/o/10000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 404,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/invitations"
+    },
+    {
+      "url": "http://127.0.0.1:57616/invitations",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/auth/expired"
+    },
+    {
+      "url": "http://127.0.0.1:57616/auth/expired",
+      "method": "GET",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://localhost:57617/login?notice=session_ended"
+    },
+    {
+      "url": "http://localhost:57617/login?notice=session_ended",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "POST",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/oauth2/authorize?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57618/choose",
+      "method": "POST",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]"
+    },
+    {
+      "url": "http://127.0.0.1:57616/auth/callback?[OIDC parameters redacted]",
+      "method": "GET",
+      "status": 303,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/dashboard/admin"
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "url": "http://127.0.0.1:57616/dashboard/admin?organizationId=10000000-0000-4000-8000-000000000001&eventId=13000000-0000-4000-8000-000000000001",
+      "method": "GET",
+      "status": 307,
+      "no_store": true,
+      "redirect": "http://127.0.0.1:57616/login"
+    },
+    {
+      "url": "http://127.0.0.1:57616/login",
+      "method": "GET",
+      "status": 200,
+      "no_store": true
+    }
+  ],
+  "privacy": {
+    "unexpected_external_requests": [],
+    "browser_errors": [],
+    "sensitive_url": false,
+    "browser_authorization_header": false,
+    "browser_token_body": false
+  },
+  "screenshots": [
+    "01-admin-initial.png",
+    "02-accepted-contract.png",
+    "03-saved-draft.png",
+    "04-missing-contract.png",
+    "05-loading.png",
+    "06-service-unavailable.png",
+    "07-mobile-390.png",
+    "07-mobile-320.png",
+    "08-denied-organizer.png",
+    "08-denied-photographer.png",
+    "08-denied-billing.png",
+    "09-revoked-admin.png",
+    "10-disabled-admin.png",
+    "11-expired-session.png"
+  ],
+  "verdict": "PASS"
+}

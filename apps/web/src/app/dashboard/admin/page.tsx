@@ -1,10 +1,19 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Flash, type SearchParams } from "../../../components/Flash.tsx";
 import { statusLabel } from "../../../components/format.ts";
 import { parseUuid } from "../../../lib/ids.ts";
+import { loadFeeContract } from "../../../lib/fee-contract.ts";
+import type { ApiClient } from "../../../lib/api-client.ts";
 import type { AdminOrganization, Page } from "../../../lib/types.ts";
 import { load, requireViewer } from "../../../server/staff.ts";
 import { changeOrganizationStatus, createOrganization, inviteOwner, saveFeeContract } from "./actions.ts";
+import { FeeContractDetails, FeeContractLoading } from "./FeeContractDetails.tsx";
+
+async function SavedFeeContract({ client, params }: { client: ApiClient; params: SearchParams }) {
+  const state = await load(loadFeeContract(client, true, params.organizationId, params.eventId));
+  return <FeeContractDetails state={state} />;
+}
 
 const TRANSITIONS: Record<string, { status: string; label: string }[]> = {
   pending: [{ status: "active", label: "Approve" }, { status: "closed", label: "Close" }],
@@ -18,8 +27,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!viewer.platformAdmin) notFound();
   const params = await searchParams;
   const orgs = await load(client.get<Page<AdminOrganization>>("/v1/admin/organizations"));
-  const savedContract = parseUuid(params.contract);
-  const savedEvent = parseUuid(params.event);
+  const organizationId = parseUuid(params.organizationId);
+  const eventId = parseUuid(params.eventId);
   return (
     <main>
       <h1>Platform admin</h1>
@@ -67,15 +76,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <button type="submit">Create as pending</button>
       </form>
 
+      <h2>Saved fee contract</h2>
+      <form className="stack" action="/dashboard/admin" method="get">
+        <label>
+          Organization
+          <select name="organizationId" required defaultValue={organizationId ?? undefined}>
+            {orgs.items.map((org) => <option key={org.id} value={org.id}>{org.name}</option>)}
+          </select>
+        </label>
+        <label>Event id<input name="eventId" required pattern="[0-9a-fA-F-]{36}" defaultValue={eventId ?? ""} /></label>
+        <button type="submit">View saved contract</button>
+      </form>
+      <Suspense key={`${organizationId}:${eventId}`} fallback={<FeeContractLoading />}>
+        <SavedFeeContract client={client} params={params} />
+      </Suspense>
+
       <h2>Fee contract (draft)</h2>
       <p className="muted">
         Creates or updates the draft fee contract for one event. Admins have no cross-tenant
         event lookup, so enter the event id; the database checks that it belongs to the
         organization. Amounts are in minor units.
       </p>
-      {savedContract && savedEvent ? (
-        <p className="card">Draft fee contract <code>{savedContract}</code> is saved for event <code>{savedEvent}</code>.</p>
-      ) : null}
       <form className="stack" action={saveFeeContract}>
         <label>
           Organization

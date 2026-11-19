@@ -1,8 +1,8 @@
-"""Platform-admin service (S8/S12). All access goes through migration 0002's functions.
+"""Platform-admin service (S8/S12). Access uses narrow database functions.
 
 The API never reads platform_admins or sets a tenant context for admin work: each
-function verifies that the actor is an active platform admin and writes its own
-platform_audit_events row in the same transaction.
+function verifies that the actor is an active platform admin. Mutations write their
+own platform_audit_events row in the same transaction; reads do not mutate audit.
 """
 
 from collections.abc import Iterator
@@ -88,3 +88,11 @@ def save_fee_contract(
             {"actor": actor, "org": org_id, "event": event_id, **terms},
         )
         return UUID(str(contract_id))
+
+
+def get_fee_contract(db: Database, actor: UUID, org_id: UUID, event_id: UUID) -> Any:
+    with admin_session(db) as session:
+        return session.execute(
+            text("SELECT * FROM marathon.admin_get_fee_contract(:actor, :org, :event)"),
+            {"actor": actor, "org": org_id, "event": event_id},
+        ).one_or_none()

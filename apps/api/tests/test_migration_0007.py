@@ -341,9 +341,9 @@ def test_populated_0006_to_0007_preserves_data_and_security(settings, monkeypatc
             assert rows(conn) == expected
             assert security(conn) == before_security
             assert conn.execute("SELECT count(*) FROM marathon.audit_events").fetchone() == (4,)
-        # Runtime now requires the separately tested 0008 guard. Preserve all 0007
-        # data/ACL assertions above before applying that later migration.
-        command.upgrade(config, "0008")
+        # Preserve all 0007 data/ACL assertions before applying later runtime requirements
+        # (0008 identity guard and 0009 admin contract read).
+        command.upgrade(config, "head")
         verify_event_access(settings, database, orgs[0], members, subjects, events)
         with psycopg.connect(target) as conn:
             assert conn.execute(

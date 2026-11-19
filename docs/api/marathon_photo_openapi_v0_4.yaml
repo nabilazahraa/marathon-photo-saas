@@ -1474,6 +1474,42 @@ paths:
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
   /admin/organizations/{organizationId}/events/{eventId}/fee-contract:
+    get:
+      tags: [PlatformAdmin]
+      summary: Read a saved event fee contract
+      operationId: getEventFeeContract
+      security:
+      - StaffJwt: []
+      x-required-roles:
+        platformAdmin: true
+      description: >-
+        P2-014 protected read through migration 0009's narrow S12 resolver. Verified subject
+        resolves the actor; the database rechecks active user and platform-admin grant.
+        Both organization and event must match the saved contract. Missing contract, unknown
+        identifiers and mismatched pairs return the same 404. Returns only stored contract
+        fields, in any supported status; no event lookup, usage, roster, photo or order access.
+        Money is returned as decimal strings in minor units to preserve bigint precision.
+        This read does not change contract state or write a mutation audit event.
+      parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+      - $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Saved fee contract.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSavedFeeContract'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
     put:
       tags:
       - PlatformAdmin
@@ -3754,6 +3790,49 @@ components:
         status:
           type: string
           enum: [draft]
+    AdminSavedFeeContract:
+      type: object
+      additionalProperties: false
+      required: [feeContractId, organizationId, eventId, participantTierLimit,
+        registeredParticipantCount, fixedFeeMinor, includedUniquePhotoCount,
+        perExtraPhotoMinor, currency, status, acceptedAt]
+      properties:
+        feeContractId:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        participantTierLimit:
+          type: integer
+          minimum: 1
+        registeredParticipantCount:
+          type: integer
+          minimum: 0
+        fixedFeeMinor:
+          type: string
+          pattern: '^[0-9]+$'
+          description: Exact decimal bigint in minor units.
+        includedUniquePhotoCount:
+          type: integer
+          minimum: 0
+        perExtraPhotoMinor:
+          type: string
+          pattern: '^[0-9]+$'
+          description: Exact decimal bigint in minor units.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        status:
+          type: string
+          enum: [draft, accepted, billed, closed]
+        acceptedAt:
+          type: string
+          format: date-time
+          nullable: true
     Problem:
       type: object
       required:

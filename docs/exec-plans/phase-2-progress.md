@@ -945,3 +945,51 @@ QA, hosted CI and exact-head human approval remain required. The existing raw-DB
 trust boundary, admission fairness limitation, trusted identity issuer, traffic-driven
 ticket cleanup, branding storage orphans and unreviewed roster/pricing/admin mutation
 scope remain documented limitations.
+
+## P2-014: Platform Admin Fee Contract Viewing
+
+Implemented locally on 18 November 2026; **protected, in progress pending independent
+review and release evidence**. The owner explicitly expanded the original web-only
+task to permit the minimum read API. Migration 0009 adds one exact organization/event
+read function using S12's existing resolver, active-admin guard, fixed search path and
+identity-only EXECUTE. Existing table grants, RLS policies, fee rules and mutation audits
+are unchanged. The API and readiness checks use separate identity credentials, with
+no direct contract-table access. Frozen v0.2 and its six suites remain unchanged.
+
+The existing dashboard design now includes a saved-contract lookup, persisted details
+after saving, all four stored statuses, participant tier/count, fixed fee, included
+photos, overage price, currency and acceptance time. GET money values are exact decimal
+strings in minor units. Loading, initial, missing, invalid and safe retry states are
+covered; expired/revoked access uses the existing guards. No event discovery or new
+contract lifecycle behavior is introduced.
+
+Local web typecheck, **118 tests**, production build, Python Ruff formatting/lint
+(71 files), strict mypy (32 sources), frozen-baseline checks, YAML/diff checks and both
+dependency audits and `uv 0.9.10 sync --locked --offline` passed (lockfile unchanged).
+Focused real-PostgreSQL verification passed **23 tests** with
+639 deselected, all six frozen SQL suites and all nine migration SQL suites. The final
+complete run passed **662 tests and 72 contract subtests**, no skips, in **702.40 seconds**.
+All migrations 0001-0009 and all SQL suites passed. The 37 warnings are existing
+Starlette/Alembic deprecation categories, with extra migration-test invocations.
+Earlier runs exposed stale migration-suite head checks and cascading synthetic-contract
+fixture cleanup failures; both were corrected before the final passing run.
+Populated migration tests prove
+existing-data/ACL/RLS preservation, no-op retry and atomic rollback on a late failure.
+The API attack matrix includes the new route. All database work uses a fresh disposable
+PostgreSQL 17.12 cluster and random test databases; temporary clusters are cleaned up.
+
+The [implementation and exact file inventory](../implementation/platform-admin-fee-contract-viewing.md)
+and [P2-014 task record](../../tasks/P2-014.yaml) document the justified scope expansion.
+Independent full QA subsequently passed on 19 November 2026 for its recorded snapshot.
+Authenticated synthetic-data browser acceptance also **PASSED** on that date: all 16
+final Playwright/Chrome scenarios exercised actual Next.js, FastAPI, signed local OIDC
+and isolated PostgreSQL 17.12. The browser exposed a draft save-to-read redirect defect;
+the shared flash helper now preserves existing query selectors, with one regression.
+Web typecheck, 119 tests and production build passed after the correction. The
+[browser report](../api/P2-014-browser-acceptance-2026-11-19.md) records observed pages,
+API responses, screenshots, cleanup and an initial synthetic JWKS transport deviation.
+Independent review/QA confirmation of the new correction, outstanding exact-head
+`schema_or_security_invariant` / `product_scope` evidence, hosted CI and human approval
+remain required. No self-approval or phase completion is claimed. No development/production
+database, real data, outbound messages, payments, commits, pushes, PR changes, merges or
+deployments were used. Disposable test services, database, roles and helper files were removed.

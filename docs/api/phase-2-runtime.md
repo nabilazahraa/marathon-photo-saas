@@ -20,6 +20,7 @@ change writes its `platform_audit_events` row in the same transaction.
 | `POST /v1/admin/organizations/{organizationId}/status` | Approve (`pending→active`), suspend, reactivate or close. Other transitions return 409, and an unknown organization returns 404 |
 | `POST /v1/admin/organizations/{organizationId}/owner-invitations` | Resolves the provider's exact subject, then invites an active application user as an `invited` owner. Conflicting identities/duplicates return 409. All email-driven invitations return 503 while provisioning is disabled |
 | `PUT /v1/admin/organizations/{organizationId}/events/{eventId}/fee-contract` | Creates or updates a **draft** fee contract. Returns 404 if the event is not in that organization, and 409 once the contract is no longer a draft |
+| `GET /v1/admin/organizations/{organizationId}/events/{eventId}/fee-contract` | P2-014: reads the saved contract for the exact pair, including all four statuses and nullable acceptance time. Missing/unknown/mismatched pairs return the same 404 after admin authorization |
 
 **Change from v0.3:** the fee-contract path includes the organization. Admins have no
 cross-tenant event lookup, so the database foreign key checks the pairing instead.
@@ -28,15 +29,30 @@ cross-tenant event lookup, so the database foreign key checks the pairing instea
 email is normalized, used for lookup only, and never echoed, logged or audited.
 
 **Readiness:** `GET /health/ready` also confirms the identity principal can run the
-admin functions and cannot read `platform_admins` directly.
+admin functions, including migration 0009's read, and cannot read `platform_admins`
+or `event_fee_contracts` directly.
+
+**P2-014 protected scope expansion (independent review pending):** migration 0009
+reuses S12's existing resolver role, guard, table privileges and RLS policies. Only
+the identity group receives EXECUTE on the new function. It filters both identifiers
+inside the function and never sets caller-selected tenant context. Like organization
+listing, it performs no mutation or audit insert; existing save audits are unchanged.
+The response includes contract id, organization/event ids, participant tier limit,
+contract registration count, fixed fee, included unique-photo allowance, per-extra-photo
+price, currency, status and nullable acceptance time. Monetary values on this new GET
+are **decimal strings in minor units** to preserve PostgreSQL bigint precision in
+JavaScript. PUT payloads and business rules are unchanged.
+
+The dashboard adds an explicit organization/event lookup using existing design styles.
+Saving a draft redirects to that lookup and reads persisted values. Loading, missing
+contract, invalid selector and retryable error states are explicit. Reads are uncached;
+expired sessions and revoked admin rights use the existing page guards. Contract
+acceptance, event discovery, usage and billing mutations remain outside this task.
 
 **Not yet available:**
 - Login does not activate invitations or provision users. Explicit P2-019 acceptance
   is implemented below; independent security/schema review remains pending.
 - Accepting a fee contract.
-- Reading a fee contract back. Admins have no cross-tenant event lookup and there is no
-  admin read route, so the dashboard (P2-014) can only create or update a draft and show
-  the id the API returns. Organizers see the contract through the usage route.
 
 The server-only Cognito dashboard adapter is now implemented for explicit single-process
 local development. See [configuration and initial admin setup](../implementation/cognito-staff-login.md).

@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from marathon_api import admin
 from marathon_api.deps import ContextDep, StaffDep
+from marathon_api.errors import denied
 from marathon_api.schemas import (
     AdminFeeContract,
     AdminFeeContractView,
@@ -17,6 +18,7 @@ from marathon_api.schemas import (
     AdminOrganizationView,
     AdminOwnerInvitation,
     AdminOwnerInvitationView,
+    AdminSavedFeeContract,
 )
 
 router = APIRouter(prefix="/v1/admin")
@@ -63,6 +65,19 @@ def invite_platform_organization_owner(
 
 # Differs from v0.3's /admin/events/{eventId}/fee-contract: admins have no cross-tenant
 # event lookup, so the organization is explicit and the database FK checks the pairing.
+@router.get(
+    "/organizations/{organization_id}/events/{event_id}/fee-contract",
+    response_model=AdminSavedFeeContract,
+)
+def get_event_fee_contract(
+    organization_id: UUID, event_id: UUID, actor: StaffDep, context: ContextDep
+) -> AdminSavedFeeContract:
+    row = admin.get_fee_contract(context.db, actor.user_id, organization_id, event_id)
+    if row is None:
+        raise denied(404)
+    return AdminSavedFeeContract.model_validate(row)
+
+
 @router.put(
     "/organizations/{organization_id}/events/{event_id}/fee-contract",
     response_model=AdminFeeContractView,

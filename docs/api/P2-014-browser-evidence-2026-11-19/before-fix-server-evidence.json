@@ -1,0 +1,185 @@
+{
+  "mechanism": {},
+  "environment": {
+    "database": "marathon_photo_test_browser_0ec4995b21",
+    "postgres": "17.12",
+    "loopback_only": true
+  },
+  "oidc": [
+    {
+      "operation": "authorize",
+      "result": 200,
+      "s256": true,
+      "state_present": true,
+      "nonce_present": true
+    },
+    {
+      "operation": "token",
+      "identity": "admin",
+      "result": 200,
+      "single_use": true,
+      "pkce_verified": true,
+      "redirect_uri_verified": true,
+      "id_nonce_bound": true,
+      "at_hash": true,
+      "ttl_seconds": 3600
+    },
+    {
+      "operation": "jwks",
+      "result": 200
+    },
+    {
+      "operation": "jwks",
+      "result": 200
+    }
+  ],
+  "api": [
+    {
+      "method": "GET",
+      "path": "/health/ready",
+      "identity": "none",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000001/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "PUT",
+      "path": "/v1/admin/organizations/10000000-0000-4000-8000-000000000001/events/13000000-0000-4000-8000-000000000002/fee-contract",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/organizer/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    },
+    {
+      "method": "GET",
+      "path": "/v1/admin/organizations",
+      "identity": "admin",
+      "status": 200,
+      "no_store": true
+    }
+  ],
+  "cases": [],
+  "cleanup": {
+    "test_databases_remaining": 0,
+    "generated_roles_remaining": 0,
+    "cluster_stopped": true
+  },
+  "runner_exit": 1
+}

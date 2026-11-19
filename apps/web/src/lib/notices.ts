@@ -83,5 +83,5 @@ export function withFlash(path: string, flash: { notice?: NoticeCode; error?: Er
   if (flash.notice) params.set("notice", flash.notice);
   if (flash.error) params.set("error", flash.error);
   const query = params.toString();
-  return query ? `${path}?${query}` : path;
+  return query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
 }

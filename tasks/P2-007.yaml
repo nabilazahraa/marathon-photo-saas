@@ -1,6 +1,6 @@
 id: P2-007
 phase: P2
-title: Platform-admin API: organizations, approval, owner, fee contract
+title: 'Platform-admin API: organizations, approval, owner, fee contract'
 status: implemented
 human_owner: nabilazahraa
 risk: protected
@@ -13,4 +13,12 @@ acceptance:
   - Admin responses never include roster, photo or order data
 verification:
   - uv run --project apps/api python scripts/db.py test
+follow_up:
+  task: P2-014
+  scope: Protected read-only fee-contract retrieval added by explicit project-owner request on 18 November 2026
+  implementation:
+    - GET /v1/admin/organizations/{organizationId}/events/{eventId}/fee-contract
+    - Migration 0009 adds one narrow S12 resolver function with identity-only EXECUTE
+    - Existing table grants, tenant RLS, admin save rules and state-change audit requirements remain unchanged
+  review_status: Independent security and product-scope review pending; not approved by the implementing session
 release_gates: [independent_review, hosted_ci, human_merge_approval]

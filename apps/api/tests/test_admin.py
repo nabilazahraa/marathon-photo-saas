@@ -1,21 +1,45 @@
 """Platform-admin API (P2-007) against real PostgreSQL through the scoped identity LOGIN role."""
 
 import os
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 import psycopg
 import pytest
 from conftest import EVENT_A, EVENT_OTHER, ORG_A, ORG_B, TestVerifier
 from fastapi.testclient import TestClient
+from test_pricing import billing_client  # noqa: F401 -- active billing membership fixture
 
 from marathon_api.main import create_app
 
 ADMIN_USER = UUID("11000000-0000-4000-8000-0000000000ad")
 OWNER_B_EMAIL = "b@example.invalid"
+ACCEPTED_AT = datetime.fromisoformat("2026-11-18T12:34:56.123456+05:00")
 
 
 def headers(token="platform-admin"):
     return {"Authorization": f"Bearer {token}"}
+
+
+def assert_safe_denial(response, status):
+    # Exact bounded metadata excludes contract fields, raw validation inputs and SQL/driver details.
+    codes = {
+        401: "invalid_identity",
+        403: "insufficient_permission",
+        404: "resource_not_found",
+        422: "invalid_request",
+    }
+    assert response.status_code == status
+    assert response.headers["content-type"].split(";")[0] == "application/problem+json"
+    assert response.headers["cache-control"] == "no-store"
+    data = response.json()
+    assert data == {
+        "status": status,
+        "title": codes[status].replace("_", " ").capitalize(),
+        "code": codes[status],
+        "requestId": str(UUID(response.headers["x-request-id"])),
+    }
+    assert not ({*FEE, "feeContractId", "organizationId", "eventId", "acceptedAt"} & data.keys())
 
 
 def sql(statement, params=()):
@@ -91,6 +115,7 @@ def test_non_admins_are_refused_without_side_effects(admin_client, provisioner):
     org = str(ORG_A)
     calls = [
         ("get", "/v1/admin/organizations", None),
+        ("get", f"/v1/admin/organizations/{org}/events/{EVENT_A}/fee-contract", None),
         ("post", "/v1/admin/organizations", {"id": str(uuid4()), "name": "X", "slug": "x-org"}),
         ("post", f"/v1/admin/organizations/{org}/status", {"status": "suspended"}),
         (
@@ -102,10 +127,11 @@ def test_non_admins_are_refused_without_side_effects(admin_client, provisioner):
     ]
     for method, path, body in calls:
         kwargs = {"json": body} if body is not None else {}
-        assert getattr(admin_client, method)(path, **kwargs).status_code == 401
+        assert_safe_denial(getattr(admin_client, method)(path, **kwargs), 401)
         for token in ["owner-a", "photographer-a", "stranger"]:
             response = getattr(admin_client, method)(path, headers=headers(token), **kwargs)
             assert response.status_code in {401, 403}, (path, token, response.status_code)
+            assert_safe_denial(response, response.status_code)
     assert provisioner.calls == []
     assert sql("SELECT status FROM marathon.organizations WHERE id=%s", (ORG_A,)) == [("active",)]
 
@@ -268,6 +294,143 @@ def test_revoked_admin_is_refused(admin_client):
     assert admin_client.get("/v1/admin/organizations", headers=headers()).status_code == 403
 
 
+@pytest.fixture
+def contract_events(seeded):
+    # Keep contracts/events independent of shared fixture status and clean up their FKs.
+    event_a, event_b, empty_event = uuid4(), uuid4(), uuid4()
+    for org, event in [(ORG_A, event_a), (ORG_B, event_b), (ORG_A, empty_event)]:
+        sql(
+            "INSERT INTO marathon.events(id,organization_id,name,slug) VALUES (%s,%s,%s,%s)",
+            (event, org, "Synthetic contract event", f"contract-{event.hex}"),
+        )
+    yield event_a, event_b, empty_event
+    events = [event_a, event_b, empty_event]
+    sql("DELETE FROM marathon.event_fee_contracts WHERE event_id=ANY(%s)", (events,))
+    sql("DELETE FROM marathon.events WHERE id=ANY(%s)", (events,))
+
+
+def test_read_fee_contract_exact_pair_and_no_side_effects(admin_client, contract_events):
+    from test_contract_v0_4 import assert_valid, response_schema
+
+    event_a, event_b, empty_event = contract_events
+    path_a = f"/v1/admin/organizations/{ORG_A}/events/{event_a}/fee-contract"
+    path_b = f"/v1/admin/organizations/{ORG_B}/events/{event_b}/fee-contract"
+    admin_client.put(path_a, json=FEE, headers=headers()).raise_for_status()
+    admin_client.put(path_b, json={**FEE, "currency": "USD"}, headers=headers()).raise_for_status()
+    sql(
+        "UPDATE marathon.event_fee_contracts SET fixed_fee_minor=9223372036854775807, "
+        "per_extra_photo_minor=9007199254740993 WHERE event_id=%s",
+        (event_a,),
+    )
+    for status in ["accepted", "billed", "closed"]:
+        sql(
+            "UPDATE marathon.event_fee_contracts SET status=%s, accepted_at=%s WHERE event_id=%s",
+            (status, ACCEPTED_AT, event_a),
+        )
+        stored_id, stored_acceptance = sql(
+            "SELECT id, accepted_at FROM marathon.event_fee_contracts WHERE event_id=%s", (event_a,)
+        )[0]
+        assert stored_acceptance == ACCEPTED_AT
+        before = sql("SELECT to_jsonb(c) FROM marathon.event_fee_contracts c ORDER BY id")
+        audits = sql("SELECT count(*) FROM marathon.platform_audit_events")
+        response = admin_client.get(path_a, headers=headers())
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data == {
+            "feeContractId": str(stored_id),
+            "organizationId": str(ORG_A),
+            "eventId": str(event_a),
+            **FEE,
+            "fixedFeeMinor": "9223372036854775807",
+            "perExtraPhotoMinor": "9007199254740993",
+            "status": status,
+            "acceptedAt": stored_acceptance.isoformat().replace("+00:00", "Z"),
+        }
+        returned_acceptance = datetime.fromisoformat(data["acceptedAt"])
+        assert returned_acceptance.utcoffset() is not None
+        assert returned_acceptance.astimezone(UTC) == ACCEPTED_AT.astimezone(UTC)
+        assert returned_acceptance.microsecond == 123456
+        assert_valid(
+            response_schema(
+                "get", "/admin/organizations/{organizationId}/events/{eventId}/fee-contract", 200
+            ),
+            data,
+        )
+        assert sql("SELECT to_jsonb(c) FROM marathon.event_fee_contracts c ORDER BY id") == before
+        assert sql("SELECT count(*) FROM marathon.platform_audit_events") == audits
+    assert admin_client.get(path_b, headers=headers()).json()["currency"] == "USD"
+    for org, event in [
+        (ORG_B, event_a),
+        (ORG_A, event_b),
+        (ORG_A, empty_event),
+        (uuid4(), event_a),
+        (ORG_A, uuid4()),
+    ]:
+        response = admin_client.get(
+            f"/v1/admin/organizations/{org}/events/{event}/fee-contract", headers=headers()
+        )
+        assert_safe_denial(response, 404)
+
+
+def test_fee_contract_null_acceptance_timestamp(admin_client, contract_events):
+    event_a, _, _ = contract_events
+    path = f"/v1/admin/organizations/{ORG_A}/events/{event_a}/fee-contract"
+    admin_client.put(path, json=FEE, headers=headers()).raise_for_status()
+    assert sql(
+        "SELECT accepted_at FROM marathon.event_fee_contracts WHERE event_id=%s", (event_a,)
+    ) == [(None,)]
+    response = admin_client.get(path, headers=headers())
+    assert response.status_code == 200
+    assert response.json()["status"] == "draft"
+    assert response.json()["acceptedAt"] is None
+
+
+def test_active_billing_member_cannot_read_admin_fee_contracts(
+    admin_client,
+    billing_client,  # noqa: F811 -- imported fixture
+    contract_events,
+):
+    memberships = billing_client.get("/v1/organizer/organizations", headers=headers("billing-a"))
+    assert memberships.status_code == 200
+    assert {"organizationId": str(ORG_A), "role": "billing"}.items() <= next(
+        row for row in memberships.json()["items"] if row["organizationId"] == str(ORG_A)
+    ).items()
+    event_a, event_b, _ = contract_events
+    for org, event in [(ORG_A, event_a), (ORG_B, event_b)]:
+        path = f"/v1/admin/organizations/{org}/events/{event}/fee-contract"
+        admin_client.put(path, json=FEE, headers=headers()).raise_for_status()
+        assert admin_client.get(path, headers=headers()).status_code == 200
+        assert_safe_denial(billing_client.get(path, headers=headers("billing-a")), 403)
+
+
+@pytest.mark.parametrize("selector", ["organization", "event"])
+def test_fee_contract_malformed_uuid_is_sanitized(admin_client, selector):
+    organization = "not-an-organization-uuid" if selector == "organization" else str(ORG_A)
+    event = "not-an-event-uuid" if selector == "event" else str(EVENT_A)
+    response = admin_client.get(
+        f"/v1/admin/organizations/{organization}/events/{event}/fee-contract", headers=headers()
+    )
+    assert_safe_denial(response, 422)
+    assert "not-an-" not in response.text
+
+
+@pytest.mark.parametrize("withdrawal,expected", [("admin", 403), ("identity", 401)])
+def test_fee_contract_read_rechecks_authority(admin_client, contract_events, withdrawal, expected):
+    _, event_b, _ = contract_events
+    path = f"/v1/admin/organizations/{ORG_B}/events/{event_b}/fee-contract"
+    admin_client.put(path, json=FEE, headers=headers()).raise_for_status()
+    assert admin_client.get(path, headers=headers()).status_code == 200
+    if withdrawal == "admin":
+        sql(
+            "UPDATE marathon.platform_admins SET status='revoked', revoked_at=now() "
+            "WHERE user_id=%s",
+            (ADMIN_USER,),
+        )
+    else:
+        sql("UPDATE marathon.app_users SET status='disabled' WHERE id=%s", (ADMIN_USER,))
+    assert_safe_denial(admin_client.get(path, headers=headers()), expected)
+
+
 def test_admin_payloads_validate_against_v0_4_contract(admin_client):
     from pathlib import Path
 
@@ -280,6 +443,9 @@ def test_admin_payloads_validate_against_v0_4_contract(admin_client):
         ).read_text()
     )
     schemas = contract["components"]["schemas"]
+    assert contract["paths"]["/admin/organizations/{organizationId}/events/{eventId}/fee-contract"][
+        "get"
+    ]["responses"]["503"] == {"$ref": "#/components/responses/FeatureUnavailable"}
 
     def resolve(schema):
         if isinstance(schema, dict):
