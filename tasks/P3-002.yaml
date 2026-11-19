@@ -24,8 +24,11 @@ implementation_paths:
   - docs/exec-plans/phase-3-governance.md
   - docs/engineering/collaborative-development.md
   - infra/bin/dev.ts
+  - infra/bin/bootstrap-plan.ts
+  - infra/lib/bootstrap-plan.ts
   - infra/lib/dev-stack.ts
   - infra/test/dev-stack.test.ts
+  - infra/test/bootstrap-plan.test.ts
   - infra/test/fixtures/worker/index.py
   - infra/package.json
   - infra/package-lock.json
@@ -35,6 +38,10 @@ implementation_paths:
   - docs/architecture/current-architecture.md
   - docs/architecture/dev-aws-stack.md
   - docs/architecture/p3-002-dependency-advisory.md
+  - docs/architecture/p3-002-github-protection.md
+  - docs/architecture/p3-002-bootstrap-security.md
+  - docs/exec-plans/p3-002-security-remediation.md
+  - docs/exec-plans/p3-002-deployment-readiness.md
   - docs/exec-plans/phase-3-progress.md
   - docs/exec-plans/p3-002-local-verification.md
 implementation_scope:
@@ -47,6 +54,16 @@ implementation_scope:
   - "IAM multipart limitation is explicit: PutObject also permits single-part writes; application operation/key/assignment controls remain P3-004/P3-006"
   - "Runbook covers private RDS bootstrap with unchanged v0.2 and reviewed migrations/LOGINs, costs, approval boundaries and retained-resource teardown"
 verification_evidence:
+  - "Subsequent 20 Nov 2026 user request authorizes remediation commit/push and update/CI monitoring of existing draft PR #13; original 19 remediation files plus deployment-readiness checklist form 20 publication files; administrator handles branch protection separately; no merge, AWS changes or independent approval authorized"
+  - "Publication checks repeat clean locked install, strict TypeScript, all 21 tests, credential-free synth, offline bootstrap-plan render, semantic baseline comparison and lint (no errors, one known redundant-dependency warning); same artifact hashes/counts; moderate minimatch audit remains unresolved; new exact SHA/hosted CI status recorded in PR #13 after push"
+  - "20 Nov 2026 security remediation: user supplied original independent FAIL review of 1e72a7ac771514496ac5548702e76fc6616b1b85 (two High, three Medium, no Critical); implementing session grants no finding closure or approval; local work only, no commit/push/settings/bootstrap/deploy"
+  - "F1 read-only GitHub checks reproduce unprotected main, disabled classic protection, HTTP 404 for classic protection and no effective main rules; exact required administrator configuration documented, no settings changed"
+  - "F2 offline restricted bootstrap/foundation renderer with exact operator trust, bounded execution policies, two scoped PassRole hops, immutable pre-existing boundaries, disabled lookup/image roles and private retained asset/TLS controls; proposed configuration still needs independent review and authorized AWS validation"
+  - "F3 all four retained S3/SQS transport policies now Retain on deletion and replacement, with attached-resource regression assertions; F4 required private approved alert email/approval reference, retained budget/topic/policy/subscription and confirmation/delivery gates before initial cost-incurring use"
+  - "Current local verification: clean locked npm install, strict TypeScript build, all 21 tests (15 CDK stack plus six bootstrap-plan regressions), credential-free synthesis and offline plan render pass; application has 72 resources, proposed foundation/bootstrap eight each; no AWS calls"
+  - "Semantic comparison to published HEAD preserves every existing resource property except intended policy retention, three bounded IAM role identities, five fixed secret names for exact IAM scope and alert-path retention/dependency changes; one parameterized subscription added; application template SHA-256 9ee7d1ebc39373f8724be6c32ac64a5aadb41df0e54694dfdc500c4f63943d11"
+  - "F5 fresh online audits still show two moderate package entries for one minimatch advisory; high threshold passes, moderate fails; isolated patched override ineffective and suggested old CDK introduces four high/one moderate findings, so neither applied; no suppression or acceptance"
+  - "Remediation repository/frozen-baseline checks, all 23 task-invariant comparisons, git diff --check, three-template lint (no errors; one redundant CDK dependency warning) and exact 19-file Gitleaks/artifact scan passed; no credentials, env/database/generated files or suppression changes among candidates; full evidence in docs/exec-plans/p3-002-security-remediation.md"
   - "20 Nov 2026 draft-review preparation authorized by user; selected PR base is nabilazahraa/marathon-photo-saas main at 7834389266903f1895e2646480b0dad6e0edaf62 to keep the diff P3-002-only; no main branch update, merge or AWS bootstrap/deploy authorized"
   - "Final pre-publication checks passed: strict TypeScript build, 13 CDK assertions and credential-free synth; frozen SQL/migrations and 768 Python tests plus 72 subtests (no skips, 655.95 seconds); web typecheck/130 tests/build; Ruff/mypy/repository integrity; API/web audits"
   - "Pre-publication inspection fixed missing worker logging IAM: only CreateLogStream/PutLogEvents in its pre-created group, covered by the 13th assertion; comparison proves this is the only change from the verified USD 150 template; 71 resources; current template SHA-256 c1853a90942c172085d1c4e74e77bc51c872227c9627ea5e8a263a32c8135eaa"
@@ -72,9 +89,9 @@ remaining_evidence:
   - "P3-003 worker migration, narrowed grants and runtime principal validation; no hosted bootstrap or RLS verification has occurred"
   - "P3-004 storage/CORS/branding integration, P3-005 reviewed Linux ARM64 packaged handler and Secrets Manager adapter, P3-009 OCR integration; no application implementations invented"
   - "Hosted RDS engine orderability, migration compatibility, effective roles, TLS, restore, IAM and network verification after approval"
-  - "SNS destinations require owner approval and delivery verification; no subscriptions/outbound messages created locally"
+  - "SNS destination/confirmation request requires explicit owner approval before initial cost-incurring deployment; actual SNS confirmation, budget/alarm delivery and independent initial billing-alert coverage remain unverified; retained alert path requires custody after teardown; no outbound message sent locally"
   - "Current CDK bundles minimatch GHSA-g3hv-75wg-m249: npm audit reports two moderate findings (dependency plus parent), zero high/critical; moderate threshold fails; no risk exception approved"
-  - "Independent security review, independent full QA, hosted CI and exact-head human approval remain outstanding; implementing session grants none"
+  - "Original independent security verdict FAIL; F1 remote protections and F5 dependency disposition remain open; F2 design and all local corrections require independent re-review/full QA, new-head hosted CI and exact-head human approval; implementing session grants none"
   - "Dataset authorization/retention/deletion evidence remains required under P3-001 #22 before any real-data benchmark"
   - Production stack (ECS, RDS, CloudFront, WAF) remains Phase 6
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

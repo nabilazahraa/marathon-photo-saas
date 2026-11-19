@@ -264,3 +264,22 @@ The [advisory status record](../architecture/p3-002-dependency-advisory.md) pres
 the moderate finding and exposure-assessment limits; no fix, independent review
 or risk acceptance is claimed. Hosted CI must be checked for the published head
 and recorded in the PR; previous local evidence is not hosted CI evidence.
+
+## Security remediation follow-up (20 November 2026)
+
+The original independent review of published head `1e72a7ac` returned **FAIL**
+(two High, three Medium, no Critical). The current uncommitted changes, exact
+19-file inventory, 21-test/build/synth results, template hashes, dependency probes,
+secret/artifact checks and manual blockers are recorded in
+[P3-002 security remediation](p3-002-security-remediation.md). This current record
+supersedes earlier resource/test counts for the local worktree only; all earlier
+sections remain historical evidence. No AWS call, commit, push, merge, setting
+change, bootstrap or deployment occurred. Independent finding disposition/full QA,
+new-head hosted CI, exact-head human approval and `production_aws` remain pending.
+
+The subsequent 20 November publication request authorizes committing/pushing that
+remediation and monitoring draft PR #13. The original 19-file inventory plus the
+requested [deployment checklist](p3-002-deployment-readiness.md) are 20 publication
+files. Repeated build/21 tests/credential-free synth, offline render, semantic
+comparison and lint preserve the same template hashes. CI must be observed for
+the new published head; independent approval and all cloud changes remain separate.

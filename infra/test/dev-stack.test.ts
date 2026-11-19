@@ -13,6 +13,44 @@ const resources = json.Resources as Record<string, Resource>;
 const ofType = (type: string): Resource[] => Object.values(resources).filter(r => r.Type === type);
 const policies = ofType('AWS::IAM::Policy').flatMap(r => r.Properties!.PolicyDocument.Statement);
 
+test('retained buckets and queues retain their own transport policies on deletion and replacement', () => {
+  template.resourceCountIs('AWS::S3::BucketPolicy', 2);
+  template.resourceCountIs('AWS::SQS::QueuePolicy', 2);
+  for (const [id, resource] of Object.entries(resources)) {
+    if (!['AWS::S3::Bucket', 'AWS::SQS::Queue'].includes(resource.Type)) continue;
+    assert.equal(resource.DeletionPolicy, 'Retain');
+    assert.equal(resource.UpdateReplacePolicy, 'Retain');
+    const policyType = resource.Type === 'AWS::S3::Bucket' ? 'AWS::S3::BucketPolicy' : 'AWS::SQS::QueuePolicy';
+    const attached = ofType(policyType).filter(p => policyType === 'AWS::S3::BucketPolicy'
+      ? p.Properties!.Bucket.Ref === id : p.Properties!.Queues.some((q: any) => q.Ref === id));
+    assert.equal(attached.length, 1, `exactly one retained transport policy must protect ${id}`);
+    const policy = attached[0]!;
+    assert.equal(policy.DeletionPolicy, 'Retain');
+    assert.equal(policy.UpdateReplacePolicy, 'Retain');
+    const statements = policy.Properties!.PolicyDocument.Statement;
+    const tlsDeny = statements.find((s: any) => s.Effect === 'Deny' && s.Condition?.Bool?.['aws:SecureTransport'] === 'false');
+    assert.ok(tlsDeny);
+    assert.equal(tlsDeny.Action, policyType === 'AWS::S3::BucketPolicy' ? 's3:*' : 'sqs:*');
+    assert.equal(tlsDeny.Principal.AWS ?? tlsDeny.Principal, '*');
+    assert.ok(JSON.stringify(tlsDeny.Resource).includes(id));
+    if (policyType === 'AWS::S3::BucketPolicy') {
+      assert.ok(statements.some((s: any) => s.Effect === 'Deny' && s.Condition?.NumericLessThan?.['s3:TlsVersion'] === 1.2));
+    }
+  }
+});
+
+test('all application roles use the separately managed runtime boundary and fixed development path', () => {
+  template.resourceCountIs('AWS::IAM::Role', 3);
+  const names = new Set(['MarathonPhotoDev-Worker', 'MarathonPhotoDev-DemoApi', 'MarathonPhotoDev-Upload']);
+  for (const role of ofType('AWS::IAM::Role')) {
+    assert.equal(role.Properties!.Path, '/marathon-photo/dev/');
+    assert.ok(names.delete(role.Properties!.RoleName));
+    assert.match(JSON.stringify(role.Properties!.PermissionsBoundary), /policy\/marathon-photo\/dev\/RuntimeBoundary/);
+  }
+  assert.equal(names.size, 0);
+  template.resourceCountIs('AWS::IAM::ManagedPolicy', 0);
+});
+
 test('buckets deny public access, ACLs and insecure transport; no notifications or data expiration', () => {
   template.resourceCountIs('AWS::S3::Bucket', 2);
   for (const bucket of ofType('AWS::S3::Bucket')) {
@@ -138,11 +176,14 @@ test('database ingress is only TCP 5432 from worker/demo API security groups', (
 
 test('separate secrets are generated, retained and readable only by the intended roles', () => {
   template.resourceCountIs('AWS::SecretsManager::Secret', 5);
+  const names = new Set(['bootstrap', 'app', 'identity', 'worker', 'public'].map(n => `marathon-photo/dev/${n}`));
   for (const secret of ofType('AWS::SecretsManager::Secret')) {
+    assert.ok(names.delete(secret.Properties!.Name));
     assert.ok(secret.Properties!.GenerateSecretString);
     assert.equal(secret.Properties!.SecretString, undefined);
     assert.equal(secret.DeletionPolicy, 'Retain');
   }
+  assert.equal(names.size, 0);
   const workerPolicy = Object.entries(resources).find(([id, r]) => id.startsWith('WorkerRoleDefaultPolicy') && r.Type === 'AWS::IAM::Policy')![1];
   const secretGrants = workerPolicy.Properties!.PolicyDocument.Statement.filter((s: any) => s.Action === 'secretsmanager:GetSecretValue');
   assert.equal(secretGrants.length, 1);
@@ -198,7 +239,7 @@ test('IAM has no managed policies, keys, faces, collections, wildcard actions or
   assert.ok(policies.some(s => s.Action?.includes?.('sqs:ReceiveMessage')));
 });
 
-test('budget is account-wide USD 150 with SNS alerts at USD 75/120/150; operational alarms exist', () => {
+test('budget is account-wide USD 150 with required privately supplied alert destination', () => {
   template.hasResourceProperties('AWS::Budgets::Budget', {
     Budget: { BudgetName: 'MarathonPhotoDev', BudgetType: 'COST', TimeUnit: 'MONTHLY', BudgetLimit: { Amount: 150, Unit: 'USD' } },
     NotificationsWithSubscribers: [50, 80, 100].map(Threshold => ({
@@ -209,7 +250,24 @@ test('budget is account-wide USD 150 with SNS alerts at USD 75/120/150; operatio
   template.resourceCountIs('AWS::CloudWatch::Alarm', 6);
   for (const alarm of ofType('AWS::CloudWatch::Alarm')) assert.ok(alarm.Properties!.AlarmActions?.length);
   template.resourceCountIs('AWS::CloudWatch::Dashboard', 1);
-  template.resourceCountIs('AWS::SNS::Subscription', 0);
+  template.resourceCountIs('AWS::SNS::Subscription', 1);
+  template.hasResourceProperties('AWS::SNS::Subscription', {
+    Protocol: 'email', Endpoint: { Ref: 'ApprovedAlertEmail' }, TopicArn: Match.anyValue(),
+  });
+  const topicId = Object.entries(resources).find(([, r]) => r.Type === 'AWS::SNS::Topic')![0];
+  const destination = { Ref: topicId };
+  assert.deepEqual(ofType('AWS::SNS::Subscription')[0]!.Properties!.TopicArn, destination);
+  for (const entry of ofType('AWS::Budgets::Budget')[0]!.Properties!.NotificationsWithSubscribers) {
+    assert.deepEqual(entry.Subscribers, [{ SubscriptionType: 'SNS', Address: destination }]);
+  }
+  for (const alarm of ofType('AWS::CloudWatch::Alarm')) assert.deepEqual(alarm.Properties!.AlarmActions, [destination]);
+  assert.equal(json.Parameters.ApprovedAlertEmail.NoEcho, true);
+  assert.equal(json.Parameters.ApprovedAlertEmail.Default, undefined);
+  assert.equal(json.Parameters.AlertDestinationApproval.Default, undefined);
+  assert.equal(json.Parameters.AlertDestinationApproval.MinLength, 1);
+  const pattern = new RegExp(`^${json.Parameters.ApprovedAlertEmail.AllowedPattern}$`);
+  assert.ok(pattern.test('synthetic-alerts@example.invalid'));
+  for (const invalid of ['', ' ', 'not-an-address', 'a@b', 'x y@example.invalid']) assert.ok(!pattern.test(invalid));
   const snsPolicy = JSON.stringify(ofType('AWS::SNS::TopicPolicy'));
   assert.match(snsPolicy, /budgets.amazonaws.com/);
   assert.match(snsPolicy, /cloudwatch.amazonaws.com/);
@@ -222,6 +280,12 @@ test('budget is account-wide USD 150 with SNS alerts at USD 75/120/150; operatio
     budgetProps.Budget.BudgetLimit.Amount * entry.Notification.Threshold / 100,
   ]), [[50, 75], [80, 120], [100, 150]]);
   assert.ok(budget.DependsOn.some(id => resources[id]!.Type === 'AWS::SNS::TopicPolicy'));
+  assert.ok(budget.DependsOn.some(id => resources[id]!.Type === 'AWS::SNS::Subscription'));
+  for (const type of ['AWS::Budgets::Budget', 'AWS::SNS::Topic', 'AWS::SNS::TopicPolicy', 'AWS::SNS::Subscription']) {
+    assert.equal(ofType(type).length, 1);
+    assert.equal(ofType(type)[0]!.DeletionPolicy, 'Retain');
+    assert.equal(ofType(type)[0]!.UpdateReplacePolicy, 'Retain');
+  }
 });
 
 test('taggable infrastructure carries env=dev and deploy account is required, never inferred', () => {
@@ -229,7 +293,7 @@ test('taggable infrastructure carries env=dev and deploy account is required, ne
     'AWS::EC2::VPCGatewayAttachment', 'AWS::EC2::SubnetRouteTableAssociation', 'AWS::EC2::Route',
     'AWS::EC2::SecurityGroupIngress', 'AWS::EC2::SecurityGroupEgress', 'AWS::S3::BucketPolicy',
     'AWS::SQS::QueuePolicy', 'AWS::IAM::Policy', 'AWS::SecretsManager::SecretTargetAttachment',
-    'AWS::SNS::TopicPolicy', 'AWS::CloudWatch::Dashboard',
+    'AWS::SNS::TopicPolicy', 'AWS::SNS::Subscription', 'AWS::CloudWatch::Dashboard',
   ]);
   for (const [id, r] of Object.entries(resources)) {
     if (untaggable.has(r.Type)) continue;

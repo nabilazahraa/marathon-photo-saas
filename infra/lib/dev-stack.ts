@@ -34,6 +34,19 @@ export class DevStack extends Stack {
       type: 'String', allowedPattern: '[0-9]{12}',
       description: 'Owner-verified existing non-production account; supply only after production_aws approval.',
     });
+    // Supplied from the separately reviewed security foundation, never created by this stack.
+    const runtimeBoundary = iam.ManagedPolicy.fromManagedPolicyArn(this, 'RuntimeBoundary',
+      this.formatArn({ service: 'iam', region: '', resource: 'policy',
+        resourceName: 'marathon-photo/dev/RuntimeBoundary', arnFormat: ArnFormat.SLASH_RESOURCE_NAME }));
+    const alertEmail = new CfnParameter(this, 'ApprovedAlertEmail', {
+      type: 'String', noEcho: true, minLength: 3, maxLength: 254,
+      allowedPattern: '[^\\s@]+@[^\\s@]+\\.[^\\s@]+',
+      description: 'Owner-approved monitored SNS email destination; provide privately at deployment, never in context/source.',
+    });
+    const alertApproval = new CfnParameter(this, 'AlertDestinationApproval', {
+      type: 'String', minLength: 1, allowedPattern: '.*\\S.*',
+      description: 'Required reference to owner approval of the notification destination; not approval by itself.',
+    });
     new CfnRule(this, 'DevelopmentDeploymentOnly', {
       assertions: [
         { assert: Fn.conditionEquals(Fn.ref('AWS::AccountId'), approvedAccount.valueAsString),
@@ -63,14 +76,19 @@ export class DevStack extends Stack {
       dbSg.addIngressRule(client, ec2.Port.tcp(5432), 'Only worker and future private demo API');
     }
 
-    const bucket = (name: string): s3.Bucket => new s3.Bucket(this, name, {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
-      enforceSSL: true, minimumTLSVersion: 1.2,
-      versioned: false, removalPolicy: RemovalPolicy.RETAIN,
-      lifecycleRules: [{ id: 'AbortAbandonedMultipart', abortIncompleteMultipartUploadAfter: Duration.days(1) }],
-    });
+    const bucket = (name: string): s3.Bucket => {
+      const result = new s3.Bucket(this, name, {
+        blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+        encryption: s3.BucketEncryption.S3_MANAGED,
+        objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+        enforceSSL: true, minimumTLSVersion: 1.2,
+        versioned: false, removalPolicy: RemovalPolicy.RETAIN,
+        lifecycleRules: [{ id: 'AbortAbandonedMultipart', abortIncompleteMultipartUploadAfter: Duration.days(1) }],
+      });
+      // Retaining only the bucket would otherwise remove its TLS denies on stack deletion.
+      result.policy!.applyRemovalPolicy(RemovalPolicy.RETAIN);
+      return result;
+    };
     const originals = bucket('Originals');
     const previews = bucket('Previews');
     // No S3 notifications: only the authorized complete API enqueues jobs (#24).
@@ -87,6 +105,10 @@ export class DevStack extends Stack {
       deadLetterQueue: { queue: dlq, maxReceiveCount: 5 },
       removalPolicy: RemovalPolicy.RETAIN,
     });
+    for (const item of [queue, dlq]) {
+      // Queue policy is a child construct; keep the deny with the retained queue.
+      (item.node.findChild('Policy') as sqs.QueuePolicy).applyRemovalPolicy(RemovalPolicy.RETAIN);
+    }
     // Restrict which source queue can target this DLQ. This avoids a construct dependency cycle.
     (dlq.node.defaultChild as sqs.CfnQueue).redriveAllowPolicy = {
       redrivePermission: 'byQueue', sourceQueueArns: [this.formatArn({
@@ -101,7 +123,7 @@ export class DevStack extends Stack {
       databaseName: 'marathon_photo_dev', port: 5432, multiAz: false,
       publiclyAccessible: false, storageEncrypted: true, storageType: rds.StorageType.GP3,
       allocatedStorage: 20, maxAllocatedStorage: 30,
-      credentials: rds.Credentials.fromGeneratedSecret('marathon_bootstrap'),
+      credentials: rds.Credentials.fromGeneratedSecret('marathon_bootstrap', { secretName: 'marathon-photo/dev/bootstrap' }),
       parameterGroup: new rds.ParameterGroup(this, 'DatabaseParameters', {
         engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.of('17.6', '17') }),
         parameters: {
@@ -125,6 +147,7 @@ export class DevStack extends Stack {
     // Secret creation does NOT create PostgreSQL roles or apply grants; see the bootstrap runbook.
     const loginSecrets = Object.fromEntries(['app', 'identity', 'worker', 'public'].map(component => {
       const secret = new secretsmanager.Secret(this, `${component}Login`, {
+        secretName: `marathon-photo/dev/${component}`,
         description: `Dev ${component} LOGIN only; bootstrap must bind it to marathon_${component}_role`,
         generateSecretString: {
           secretStringTemplate: JSON.stringify({ username: `marathon_${component}`, dbname: 'marathon_photo_dev' }),
@@ -136,6 +159,7 @@ export class DevStack extends Stack {
     })) as Record<'app' | 'identity' | 'worker' | 'public', secretsmanager.Secret>;
 
     const demoApiRole = new iam.Role(this, 'DemoApiRole', {
+      roleName: 'MarathonPhotoDev-DemoApi', path: '/marathon-photo/dev/', permissionsBoundary: runtimeBoundary,
       assumedBy: new iam.ServicePrincipal('ecs-tasks.amazonaws.com', {
         conditions: { StringEquals: { 'aws:SourceAccount': this.account },
           ArnLike: { 'aws:SourceArn': this.formatArn({ service: 'ecs', resource: '*', arnFormat: ArnFormat.NO_RESOURCE_NAME }) } },
@@ -149,6 +173,7 @@ export class DevStack extends Stack {
     }
     demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sqs:SendMessage'], resources: [queue.queueArn] }));
     const uploadRole = new iam.Role(this, 'UploadRole', {
+      roleName: 'MarathonPhotoDev-Upload', path: '/marathon-photo/dev/', permissionsBoundary: runtimeBoundary,
       assumedBy: new iam.ArnPrincipal(demoApiRole.roleArn), maxSessionDuration: Duration.hours(1),
       description: 'Server-side multipart presigning only after live photographer assignment checks.',
     });
@@ -158,7 +183,10 @@ export class DevStack extends Stack {
     }));
     demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sts:AssumeRole'], resources: [uploadRole.roleArn] }));
 
-    const workerRole = new iam.Role(this, 'WorkerRole', { assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com') });
+    const workerRole = new iam.Role(this, 'WorkerRole', {
+      roleName: 'MarathonPhotoDev-Worker', path: '/marathon-photo/dev/', permissionsBoundary: runtimeBoundary,
+      assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
+    });
     // Use inline policies instead of broad AWS managed execution policies.
     workerRole.addToPolicy(new iam.PolicyStatement({
       actions: ['ec2:CreateNetworkInterface', 'ec2:DescribeNetworkInterfaces', 'ec2:DescribeSubnets',
@@ -218,7 +246,12 @@ export class DevStack extends Stack {
     }));
 
     const alerts = new sns.Topic(this, 'Alerts', { enforceSSL: true });
-    // No email subscriptions or outbound notification destinations are created.
+    alerts.applyRemovalPolicy(RemovalPolicy.RETAIN);
+    // Required private deployment input; SNS confirmation and a delivery test remain manual gates.
+    const alertSubscription = new sns.CfnSubscription(this, 'ApprovedAlertSubscription', {
+      topicArn: alerts.topicArn, protocol: 'email', endpoint: alertEmail.valueAsString,
+    });
+    alertSubscription.applyRemovalPolicy(RemovalPolicy.RETAIN);
     alerts.addToResourcePolicy(new iam.PolicyStatement({
       principals: [new iam.ServicePrincipal('budgets.amazonaws.com')],
       actions: ['sns:Publish'], resources: [alerts.topicArn],
@@ -242,8 +275,12 @@ export class DevStack extends Stack {
         subscribers: [{ subscriptionType: 'SNS', address: alerts.topicArn }],
       })),
     });
+    // Cost monitoring must outlive stack teardown while retained storage/backups incur charges.
+    monthlyBudget.applyRemovalPolicy(RemovalPolicy.RETAIN);
+    (alerts.node.findChild('Policy') as sns.TopicPolicy).applyRemovalPolicy(RemovalPolicy.RETAIN);
     // Budgets validates topic permissions at creation; do not race its SNS policy.
     monthlyBudget.node.addDependency(alerts.node.findChild('Policy'));
+    monthlyBudget.node.addDependency(alertSubscription);
     const alarm = (name: string, metric: cloudwatch.IMetric, threshold: number, comparisonOperator = cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD): void => {
       const item = new cloudwatch.Alarm(this, name, {
         alarmName: `marathon-photo-dev-${name}`,
@@ -277,6 +314,7 @@ export class DevStack extends Stack {
       AppSecretArn: loginSecrets.app.secretArn, IdentitySecretArn: loginSecrets.identity.secretArn,
       WorkerSecretArn: loginSecrets.worker.secretArn, PublicSecretArn: loginSecrets.public.secretArn,
       AlertsTopicArn: alerts.topicArn, DashboardName: dashboard.dashboardName,
+      AlertApprovalReference: alertApproval.valueAsString,
     })) new CfnOutput(this, name, { value });
   }
 }

@@ -31,6 +31,32 @@ performed or approved an independent exploitability/security assessment.
 
 ## Follow-up required
 
+The F5 security-remediation investigation on **20 November 2026** queried the
+public npm registry and performed fresh isolated installs/online audits:
+
+| Candidate | Verified result |
+|---|---|
+| Latest upstream `aws-cdk-lib` | Registry `latest` is still **2.277.0**; dependency constraint `minimatch: ^10.2.6`, bundled 10.2.6 |
+| Patched standalone minimatch | Registry latest **11.0.9**, Node `20 || >=22`; exists but is outside CDK's declared major range |
+| Targeted `aws-cdk-lib -> minimatch: 11.0.9` override | Fresh isolated install still contained bundled **10.2.6**, and online audit still reported the same two moderate entries; rejected as ineffective |
+| npm-suggested CDK **2.239.0** downgrade | Fresh isolated online audit reported **5 package entries: 4 high, 1 moderate**, including CDK command-injection, minimatch/brace-expansion and other transitive findings; rejected as a security regression |
+
+The probe installs were confined to ignored task tooling and were not applied to
+the project lockfile. No compatible patched upstream bundle was identified. No
+override, forced downgrade, vendored tarball, `node_modules` patch, audit ignore,
+severity reclassification or new suppression is shipped. The added pinned YAML
+2.9.1 development dependency parses the trusted local bootstrap template; it does
+not replace CDK's separate bundled minimatch. Full project audits were rerun after
+the final locked install; offline zero-vulnerability output is not used as evidence.
+
+The independent review supplied by the user observed two instrumented minimatch
+calls in the old head's tests; neither selected optimization level 2 or entered
+vulnerable preprocessing. That is **reviewer-reported old-head evidence**, not a
+new instrumented test or proof of universal safety. The new bootstrap planner also
+uses repository-controlled inputs and a pinned local template, but the broader
+exposure limitations above still apply. Do not synthesize untrusted patterns or
+worker assets.
+
 - Obtain independent security review of the bundled dependency and actual CDK
   call paths, with findings tied to the reviewed head SHA.
 - Prefer an upstream CDK release that bundles a patched minimatch, then update
@@ -43,6 +69,13 @@ performed or approved an independent exploitability/security assessment.
   reviewers/Phase 3 approval authority. None is recorded. Independent security
   review, full QA, hosted CI, exact-head human approval and `production_aws` remain
   separate gates; publishing a draft PR completes none of them.
+
+If an upstream fix remains unavailable, independent security review must evaluate
+the actual call paths and proposed controls, and Shaheer must explicitly record
+any permitted exception with advisory/version, exact head, tooling-only scope,
+asset/input restrictions, expiry/recheck date, monitoring owner and replacement
+trigger. This session grants none of that acceptance. F5 remains open and blocks
+security sign-off; a passing high-threshold audit is not clearance.
 
 The existing high-severity CI audit threshold is preserved for visibility while
 the moderate finding remains prominently documented in the draft review. No AWS

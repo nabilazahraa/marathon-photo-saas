@@ -31,3 +31,7 @@ decision authorizes none of these release/deployment actions by itself.
 Use `python3 scripts/check_repo.py` and the component checks from README.
 The required aggregate CI status is `checks`. Configure branch protection through a
 repository administrator; adding a workflow does not configure remote protection.
+P3-002's [exact protection requirements](../architecture/p3-002-github-protection.md)
+record the 20 November 2026 read-only verification: `main` is unprotected and has
+no effective rules. Administrator configuration and independent verification are
+still required; this document does not enable protections or approve a merge.

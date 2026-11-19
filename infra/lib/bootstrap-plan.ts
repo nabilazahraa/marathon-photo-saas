@@ -1,0 +1,251 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { parse } from 'yaml';
+
+// Offline design artifacts, not a deployed stack. Keep the canonical bootstrap contract.
+type Document = Record<string, any>;
+const sub = (value: string): Document => ({ 'Fn::Sub': value });
+const arn = (service: string, resource: string, region = '${AWS::Region}'): Document =>
+  sub(`arn:\${AWS::Partition}:${service}:${region}:\${AWS::AccountId}:${resource}`);
+const policyArn = (name: string): Document => arn('iam', `policy/marathon-photo/dev/${name}`, '');
+const runtimeRoles = ['Worker', 'DemoApi', 'Upload'].map(name =>
+  arn('iam', `role/marathon-photo/dev/MarathonPhotoDev-${name}`, ''));
+const executionRoleArn = arn('iam', 'role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}', '');
+const assetsArn = sub('arn:${AWS::Partition}:s3:::cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}');
+const assetObjects = sub('arn:${AWS::Partition}:s3:::cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/*');
+const allow = (Sid: string, Action: string[], Resource: unknown, Condition?: Document): Document =>
+  ({ Sid, Effect: 'Allow', Action, Resource, ...(Condition ? { Condition } : {}) });
+const deny = (Sid: string, Action: string[], Resource: unknown, Condition?: Document): Document =>
+  ({ ...allow(Sid, Action, Resource, Condition), Effect: 'Deny' });
+const document = (Statement: Document[]): Document => ({ Version: '2012-10-17', Statement });
+const region = { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } };
+
+export function securityPolicies(): Record<string, Document> {
+  const networkResource = arn('ec2', '*');
+  const execution = document([
+    allow('NetworkRead', ['ec2:DescribeVpcs', 'ec2:DescribeVpcAttribute', 'ec2:DescribeSubnets',
+      'ec2:DescribeRouteTables', 'ec2:DescribeInternetGateways', 'ec2:DescribeNatGateways',
+      'ec2:DescribeAddresses', 'ec2:DescribeSecurityGroups', 'ec2:DescribeSecurityGroupRules',
+      'ec2:DescribeVpcEndpoints', 'ec2:DescribeAvailabilityZones', 'ec2:DescribeNetworkInterfaces'], '*', region),
+    allow('NetworkCreate', ['ec2:CreateVpc', 'ec2:CreateSubnet', 'ec2:CreateRouteTable',
+      'ec2:CreateInternetGateway', 'ec2:AllocateAddress', 'ec2:CreateNatGateway',
+      'ec2:CreateSecurityGroup', 'ec2:CreateVpcEndpoint'], networkResource, region),
+    allow('NetworkTagOnCreate', ['ec2:CreateTags'], networkResource, {
+      StringEquals: { 'aws:RequestedRegion': 'us-east-1', 'aws:RequestTag/project': 'marathon-photo',
+        'aws:RequestTag/env': 'dev', 'ec2:CreateAction': ['CreateVpc', 'CreateSubnet', 'CreateRouteTable',
+          'CreateInternetGateway', 'AllocateAddress', 'CreateNatGateway', 'CreateSecurityGroup', 'CreateVpcEndpoint'] },
+    }),
+    allow('OwnedNetworkUpdateAndRollback', ['ec2:ModifyVpcAttribute', 'ec2:ModifySubnetAttribute',
+      'ec2:AttachInternetGateway', 'ec2:DetachInternetGateway', 'ec2:AssociateRouteTable',
+      'ec2:DisassociateRouteTable', 'ec2:CreateRoute', 'ec2:ReplaceRoute', 'ec2:DeleteRoute',
+      'ec2:AuthorizeSecurityGroupIngress', 'ec2:AuthorizeSecurityGroupEgress',
+      'ec2:RevokeSecurityGroupIngress', 'ec2:RevokeSecurityGroupEgress', 'ec2:ModifyVpcEndpoint',
+      'ec2:DeleteVpc', 'ec2:DeleteSubnet', 'ec2:DeleteRouteTable', 'ec2:DeleteInternetGateway',
+      'ec2:ReleaseAddress', 'ec2:DeleteNatGateway', 'ec2:DeleteSecurityGroup', 'ec2:DeleteVpcEndpoints'],
+    networkResource, { StringEquals: { 'aws:RequestedRegion': 'us-east-1', 'aws:ResourceTag/project': 'marathon-photo', 'aws:ResourceTag/env': 'dev' } }),
+    allow('Buckets', ['s3:CreateBucket', 's3:DeleteBucket', 's3:GetBucketPolicy', 's3:PutBucketPolicy',
+      's3:DeleteBucketPolicy', 's3:GetBucketPublicAccessBlock', 's3:PutBucketPublicAccessBlock',
+      's3:GetEncryptionConfiguration', 's3:PutEncryptionConfiguration', 's3:GetBucketOwnershipControls',
+      's3:PutBucketOwnershipControls', 's3:GetLifecycleConfiguration', 's3:PutLifecycleConfiguration',
+      's3:GetBucketTagging', 's3:PutBucketTagging', 's3:GetBucketLocation', 's3:GetBucketAcl',
+      's3:GetBucketVersioning', 's3:ListBucket'],
+    [sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*'), sub('arn:${AWS::Partition}:s3:::marathonphotodev-previews*')]),
+    allow('Queues', ['sqs:CreateQueue', 'sqs:DeleteQueue', 'sqs:GetQueueAttributes', 'sqs:GetQueueUrl',
+      'sqs:SetQueueAttributes', 'sqs:TagQueue', 'sqs:UntagQueue', 'sqs:ListQueueTags'],
+    [arn('sqs', 'marathon-photo-dev-processing'), arn('sqs', 'MarathonPhotoDev-ProcessingDeadLetter*')]),
+    allow('WorkerInfrastructure', ['lambda:CreateFunction', 'lambda:DeleteFunction', 'lambda:GetFunction',
+      'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:UpdateFunctionConfiguration',
+      'lambda:PutFunctionConcurrency', 'lambda:DeleteFunctionConcurrency', 'lambda:GetFunctionConcurrency',
+      'lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags'], arn('lambda', 'function:marathon-photo-dev-worker')),
+    // Event source mappings have service-generated UUIDs; no resource tags in this CFN type.
+    allow('WorkerMappings', ['lambda:CreateEventSourceMapping', 'lambda:GetEventSourceMapping',
+      'lambda:UpdateEventSourceMapping', 'lambda:DeleteEventSourceMapping'], arn('lambda', 'event-source-mapping:*'), region),
+    allow('DatabaseInfrastructure', ['rds:CreateDBInstance', 'rds:DeleteDBInstance', 'rds:ModifyDBInstance',
+      'rds:CreateDBSubnetGroup', 'rds:DeleteDBSubnetGroup', 'rds:ModifyDBSubnetGroup',
+      'rds:CreateDBParameterGroup', 'rds:DeleteDBParameterGroup', 'rds:ModifyDBParameterGroup',
+      'rds:ResetDBParameterGroup', 'rds:CreateDBSnapshot', 'rds:AddTagsToResource', 'rds:RemoveTagsFromResource',
+      'rds:ListTagsForResource'], ['db', 'subgrp', 'pg', 'snapshot'].map(type => arn('rds', `${type}:marathonphotodev-*`))),
+    allow('DatabaseRead', ['rds:DescribeDBInstances', 'rds:DescribeDBSubnetGroups', 'rds:DescribeDBParameterGroups',
+      'rds:DescribeDBParameters', 'rds:DescribeDBSnapshots', 'rds:DescribeDBEngineVersions',
+      'rds:DescribeOrderableDBInstanceOptions'], '*', region),
+    allow('SecretInfrastructure', ['secretsmanager:CreateSecret', 'secretsmanager:DescribeSecret',
+      'secretsmanager:GetSecretValue', 'secretsmanager:PutSecretValue', 'secretsmanager:UpdateSecret',
+      'secretsmanager:DeleteSecret', 'secretsmanager:TagResource', 'secretsmanager:UntagResource',
+      'secretsmanager:GetResourcePolicy'], ['bootstrap', 'app', 'identity', 'worker', 'public'].map(component =>
+        arn('secretsmanager', `secret:marathon-photo/dev/${component}-??????`))),
+    allow('GenerateDatabasePasswords', ['secretsmanager:GetRandomPassword'], '*', region),
+    allow('WorkerLogs', ['logs:CreateLogGroup', 'logs:DeleteLogGroup', 'logs:PutRetentionPolicy',
+      'logs:DeleteRetentionPolicy', 'logs:TagResource', 'logs:UntagResource', 'logs:ListTagsForResource'],
+    arn('logs', 'log-group:MarathonPhotoDev-WorkerLogs*')),
+    allow('LogRead', ['logs:DescribeLogGroups'], '*', region),
+    allow('Monitoring', ['cloudwatch:PutMetricAlarm', 'cloudwatch:DeleteAlarms', 'cloudwatch:DescribeAlarms',
+      'cloudwatch:TagResource', 'cloudwatch:UntagResource', 'cloudwatch:ListTagsForResource'], arn('cloudwatch', 'alarm:marathon-photo-dev-*')),
+    allow('Dashboard', ['cloudwatch:PutDashboard', 'cloudwatch:GetDashboard', 'cloudwatch:DeleteDashboards'],
+      arn('cloudwatch', 'dashboard/MarathonPhotoDev', '')),
+    allow('AlertTopic', ['sns:CreateTopic', 'sns:DeleteTopic', 'sns:GetTopicAttributes', 'sns:SetTopicAttributes',
+      'sns:TagResource', 'sns:UntagResource', 'sns:ListTagsForResource', 'sns:Subscribe', 'sns:ListSubscriptionsByTopic'],
+    arn('sns', 'MarathonPhotoDev-Alerts*')),
+    allow('AlertSubscriptionLifecycle', ['sns:GetSubscriptionAttributes', 'sns:SetSubscriptionAttributes',
+      'sns:Unsubscribe'], arn('sns', 'MarathonPhotoDev-Alerts*')),
+    allow('Budget', ['budgets:ModifyBudget', 'budgets:ViewBudget', 'budgets:TagResource',
+      'budgets:UntagResource', 'budgets:ListTagsForResource'], arn('budgets', 'budget/MarathonPhotoDev', '')),
+    allow('CreateBoundedRuntimeRoles', ['iam:CreateRole', 'iam:PutRolePermissionsBoundary'], runtimeRoles,
+      { ArnEquals: { 'iam:PermissionsBoundary': policyArn('RuntimeBoundary') } }),
+    allow('ManageRuntimeInlinePermissions', ['iam:GetRole', 'iam:DeleteRole', 'iam:UpdateAssumeRolePolicy',
+      'iam:UpdateRole', 'iam:TagRole', 'iam:UntagRole', 'iam:ListRoleTags', 'iam:PutRolePolicy',
+      'iam:GetRolePolicy', 'iam:DeleteRolePolicy', 'iam:ListRolePolicies', 'iam:ListAttachedRolePolicies'], runtimeRoles),
+    allow('PassWorkerToLambda', ['iam:PassRole'], [runtimeRoles[0]],
+      { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } }),
+    allow('ReadPackagedAssets', ['s3:GetObject', 's3:GetObjectVersion'], assetObjects),
+    // RDS requires this service-linked role on accounts that do not already have it.
+    // Its existence must be established by the security operator before deployment.
+    deny('NeverRemoveBoundary', ['iam:DeleteRolePermissionsBoundary'], '*'),
+    deny('NeverEditSecurityFoundation', ['iam:CreatePolicy', 'iam:CreatePolicyVersion', 'iam:DeletePolicy',
+      'iam:DeletePolicyVersion', 'iam:SetDefaultPolicyVersion', 'iam:AttachRolePolicy',
+      'iam:DetachRolePolicy', 'iam:CreateUser', 'iam:CreateAccessKey', 'iam:CreateServiceLinkedRole'], '*'),
+  ]);
+  const deploy = document([
+    allow('OnlyApplicationStack', ['cloudformation:CreateChangeSet', 'cloudformation:DescribeChangeSet',
+      'cloudformation:ExecuteChangeSet', 'cloudformation:DeleteChangeSet', 'cloudformation:CreateStack',
+      'cloudformation:UpdateStack', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents',
+      'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate',
+      'cloudformation:RollbackStack', 'cloudformation:ContinueUpdateRollback'], arn('cloudformation', 'stack/MarathonPhotoDev/*'), region),
+    allow('TemplateValidation', ['cloudformation:GetTemplateSummary', 'cloudformation:ValidateTemplate'], '*', region),
+    allow('OnlyExecutionRole', ['iam:PassRole'], executionRoleArn,
+      { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } }),
+    allow('Version', ['ssm:GetParameter', 'ssm:GetParameters'], arn('ssm', 'parameter/cdk-bootstrap/hnb659fds/version')),
+    allow('ReadAssetsBucket', ['s3:GetBucketLocation', 's3:ListBucket'], assetsArn),
+    allow('ReadAssets', ['s3:GetObject', 's3:GetObjectVersion'], assetObjects),
+  ]);
+  const file = document([
+    allow('OnlyAssetsBucket', ['s3:GetBucketLocation', 's3:ListBucket', 's3:ListBucketMultipartUploads'], assetsArn),
+    allow('OnlyAssetObjects', ['s3:GetObject', 's3:GetObjectVersion', 's3:PutObject',
+      's3:AbortMultipartUpload', 's3:ListMultipartUploadParts'], assetObjects),
+  ]);
+  // Ceiling only: inline role policies still narrow grants to actual resources.
+  const runtime = document([
+    allow('OriginalReads', ['s3:GetObject'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), region),
+    allow('OriginalUploads', ['s3:PutObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts'],
+      sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), region),
+    allow('VariantWrites', ['s3:PutObject'], ['previews', 'thumbnails'].map(prefix =>
+      sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), region),
+    allow('ProcessingQueue', ['sqs:SendMessage', 'sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility',
+      'sqs:GetQueueAttributes', 'sqs:GetQueueUrl'], arn('sqs', 'marathon-photo-dev-processing')),
+    allow('RuntimeSecretsOnly', ['secretsmanager:GetSecretValue'], ['app', 'identity', 'worker', 'public'].map(component =>
+      arn('secretsmanager', `secret:marathon-photo/dev/${component}-??????`))),
+    allow('WorkerLogWrites', ['logs:CreateLogStream', 'logs:PutLogEvents'], arn('logs', 'log-group:MarathonPhotoDev-WorkerLogs*:*')),
+    allow('RuntimeENIs', ['ec2:CreateNetworkInterface', 'ec2:DescribeNetworkInterfaces',
+      'ec2:DescribeSubnets', 'ec2:DeleteNetworkInterface', 'ec2:AssignPrivateIpAddresses',
+      'ec2:UnassignPrivateIpAddresses', 'rekognition:DetectText'], '*', region),
+    allow('OnlyUploadAssumption', ['sts:AssumeRole'], [runtimeRoles[2]]),
+    deny('NoIdentityAdministration', ['iam:*', 'organizations:*', 'account:*'], '*'),
+  ]);
+  // IAM managed policies are limited to 6,144 non-whitespace characters after substitution.
+  // Split resource-scoped execution grants; the boundary is a ceiling, not an extra grant.
+  const executionParts: Record<string, Document> = {};
+  let statements: Document[] = [];
+  for (const statement of execution.Statement) {
+    if (JSON.stringify(document([...statements, statement])).length > 4800) {
+      executionParts[`ExecutionPermissions${Object.keys(executionParts).length + 1}`] = document(statements);
+      statements = [];
+    }
+    statements.push(statement);
+  }
+  executionParts[`ExecutionPermissions${Object.keys(executionParts).length + 1}`] = document(statements);
+  const identityStatements = execution.Statement.filter((s: Document) => s.Action.every((a: string) => a.startsWith('iam:')));
+  const serviceActions = [...new Set<string>(execution.Statement.filter((s: Document) => s.Effect === 'Allow')
+    .flatMap((s: Document) => s.Action).filter((a: string) => !a.startsWith('iam:')))];
+  const executionBoundary = document([
+    allow('RegionalServiceCeiling', serviceActions, '*', region), ...identityStatements,
+  ]);
+  return { ...executionParts, ExecutionBoundary: executionBoundary, DeploymentBoundary: deploy, FilePublishingBoundary: file,
+    RuntimeBoundary: runtime, DisabledBoundary: document([deny('Disabled', ['*'], '*')]) };
+}
+
+/** Reads a pinned local CLI template; performs no AWS calls or credential lookups. */
+export function bootstrapPlan(): { foundation: Document; bootstrap: Document } {
+  const cliRoot = dirname(require.resolve('aws-cdk/package.json'));
+  const bootstrap = parse(readFileSync(join(cliRoot, 'lib/api/bootstrap/bootstrap-template.yaml'), 'utf8')) as Document;
+  if (bootstrap.Outputs.BootstrapVersion.Value !== '34') throw new Error('Review new upstream bootstrap contract before rendering');
+  const policies = securityPolicies();
+  const foundation = {
+    AWSTemplateFormatVersion: '2010-09-09',
+    Description: 'P3-002 security-admin-owned policies. Local design, separate approval required.',
+    Parameters: { ApprovedDevAccount: { Type: 'String', AllowedPattern: '[0-9]{12}' } },
+    Rules: { DevelopmentOnly: { Assertions: [{ Assert: { 'Fn::Equals': [
+      { Ref: 'AWS::AccountId' }, { Ref: 'ApprovedDevAccount' },
+    ] }, AssertDescription: 'Only the approved development account.' }, { Assert: { 'Fn::Equals': [
+      { Ref: 'AWS::Region' }, 'us-east-1',
+    ] }, AssertDescription: 'Only us-east-1.' }] } },
+    Resources: Object.fromEntries(Object.entries(policies).map(([name, PolicyDocument]) => [name, {
+      Type: 'AWS::IAM::ManagedPolicy', DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain',
+      Properties: { ManagedPolicyName: name, Path: '/marathon-photo/dev/', PolicyDocument },
+    }])),
+  };
+  bootstrap.Description = 'P3-002 restricted CDK bootstrap plan; owner/security approval required before use';
+  bootstrap.Parameters.BootstrapVariant.Default = 'MarathonPhoto P3-002 restricted v1';
+  bootstrap.Parameters.Qualifier.AllowedValues = ['hnb659fds'];
+  bootstrap.Parameters.FileAssetsBucketKmsKeyId.Default = 'AWS_MANAGED_KEY';
+  bootstrap.Parameters.FileAssetsBucketKmsKeyId.AllowedValues = ['AWS_MANAGED_KEY'];
+  bootstrap.Parameters.PublicAccessBlockConfiguration.AllowedValues = ['true'];
+  bootstrap.Parameters.UseExamplePermissionsBoundary.AllowedValues = ['false'];
+  bootstrap.Parameters.ApprovedDeploymentPrincipalArn = {
+    Type: 'String', AllowedPattern: 'arn:aws:iam::[0-9]{12}:role/[a-zA-Z0-9+=,.@_/-]+',
+    Description: 'Exact owner-approved same-account SSO/operator role ARN; no wildcard or account-wide trust.',
+  };
+  bootstrap.Parameters.ApprovedDevAccount = { Type: 'String', AllowedPattern: '[0-9]{12}' };
+  bootstrap.Rules = { SameAccountOperator: { Assertions: [{ Assert: { 'Fn::Equals': [
+    { Ref: 'ApprovedDevAccount' }, { Ref: 'AWS::AccountId' },
+  ] }, AssertDescription: 'Deployment operator must belong to this development account.' }, {
+    Assert: { 'Fn::Equals': [{ Ref: 'AWS::Region' }, 'us-east-1'] }, AssertDescription: 'Only us-east-1 is approved.',
+  }] } };
+  const operatorTrust = document([{
+    Effect: 'Allow', Action: ['sts:AssumeRole', 'sts:TagSession'],
+    Principal: { AWS: sub('arn:${AWS::Partition}:iam::${AWS::AccountId}:root') },
+    Condition: { ArnEquals: { 'aws:PrincipalArn': { Ref: 'ApprovedDeploymentPrincipalArn' } },
+      Null: { 'sts:ExternalId': 'true' } },
+  }]);
+  const rolePolicies: Record<string, string> = {
+    DeploymentActionRole: 'DeploymentBoundary', FilePublishingRole: 'FilePublishingBoundary',
+    CloudFormationExecutionRole: 'ExecutionBoundary', LookupRole: 'DisabledBoundary', ImagePublishingRole: 'DisabledBoundary',
+  };
+  for (const [id, policy] of Object.entries(rolePolicies)) {
+    const role = bootstrap.Resources[id].Properties;
+    role.ManagedPolicyArns = id === 'CloudFormationExecutionRole'
+      ? Object.keys(policies).filter(name => name.startsWith('ExecutionPermissions')).map(policyArn) : [policyArn(policy)];
+    role.PermissionsBoundary = policyArn(policy);
+    delete role.Policies;
+    if (id !== 'CloudFormationExecutionRole') {
+      role.AssumeRolePolicyDocument = ['LookupRole', 'ImagePublishingRole'].includes(id)
+        ? document([{ Effect: 'Deny', Action: ['sts:AssumeRole', 'sts:TagSession'], Principal: { AWS: '*' } }])
+        : operatorTrust;
+    }
+  }
+  // No image assets or customer KMS key in this app. Keep inactive roles for the contract.
+  for (const id of ['ContainerAssetsRepository', 'FilePublishingRoleDefaultPolicy', 'ImagePublishingRoleDefaultPolicy', 'FileAssetsBucketEncryptionKey',
+    'FileAssetsBucketEncryptionKeyAlias', 'CdkBoostrapPermissionsBoundaryPolicy']) delete bootstrap.Resources[id];
+  delete bootstrap.Outputs.ImageRepositoryName;
+  delete bootstrap.Outputs.FileAssetKeyArn;
+  bootstrap.Outputs.BootstrapVariant = { Value: { Ref: 'BootstrapVariant' } };
+  const bucket = bootstrap.Resources.StagingBucket.Properties;
+  bucket.BucketName = sub('cdk-${Qualifier}-assets-${AWS::AccountId}-${AWS::Region}');
+  bucket.PublicAccessBlockConfiguration = { BlockPublicAcls: true, BlockPublicPolicy: true,
+    IgnorePublicAcls: true, RestrictPublicBuckets: true };
+  bucket.BucketEncryption = { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: 'AES256' } }] };
+  bucket.OwnershipControls = { Rules: [{ ObjectOwnership: 'BucketOwnerEnforced' }] };
+  delete bucket.AccessControl;
+  const bucketPolicy = bootstrap.Resources.StagingBucketPolicy;
+  bucketPolicy.DeletionPolicy = 'Retain';
+  bucketPolicy.UpdateReplacePolicy = 'Retain';
+  bucketPolicy.Properties.PolicyDocument.Statement.push({
+    Sid: 'MinimumTLS12', Effect: 'Deny', Action: 's3:*', Principal: '*',
+    Resource: [sub('${StagingBucket.Arn}'), sub('${StagingBucket.Arn}/*')],
+    Condition: { NumericLessThan: { 's3:TlsVersion': 1.2 } },
+  });
+  // Parameterize only actual approved inputs. Removed defaults cannot re-enable broad trust,
+  // AdministratorAccess, example allow-all boundaries, custom assets or KMS/ECR permissions.
+  bootstrap.Parameters = Object.fromEntries(['Qualifier', 'BootstrapVariant', 'ApprovedDeploymentPrincipalArn', 'ApprovedDevAccount']
+    .map(name => [name, bootstrap.Parameters[name]]));
+  delete bootstrap.Conditions;
+  return { foundation, bootstrap };
+}

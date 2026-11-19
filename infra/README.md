@@ -5,6 +5,12 @@ Local implementation only. Nothing has been deployed. This stack implements P3-0
 The [runbook](../docs/architecture/dev-aws-stack.md) covers design, bootstrap,
 integration, costs, approval gates and teardown.
 
+Security remediation is local and unapproved. The original independent review
+verdict remains **FAIL**. Read the [finding disposition](../docs/exec-plans/p3-002-security-remediation.md),
+[required GitHub protections](../docs/architecture/p3-002-github-protection.md) and
+[restricted bootstrap design](../docs/architecture/p3-002-bootstrap-security.md).
+No repository setting or AWS resource is changed by these files.
+
 The local development budget is USD 150/month, with percentage alerts at 50%
 (USD 75), 80% (USD 120) and 100% (USD 150). Shaheer Tariq requested the increase
 from USD 100 on 20 November 2026. The later Phase 3 ownership decision assigns
@@ -22,6 +28,7 @@ cd infra
 npm ci
 npm test
 npm run synth
+npm run bootstrap:plan # Offline JSON plan generation only; NOT AWS bootstrap
 # Equivalent explicit CLI command after npm test builds the app:
 npx cdk synth --no-lookups --quiet
 npm audit --audit-level=high
@@ -32,6 +39,17 @@ bootstrap stack. They do not deploy resources. `cdk.out/`, `dist/`, caches and l
 context are ignored. Do not commit synthesized outputs or local account settings.
 CI runs the same tests and synth without configuring AWS credentials and includes
 the infrastructure job in the required `checks` aggregate.
+
+Initial deployment requires an owner-approved monitored destination supplied
+privately as required `ApprovedAlertEmail` (NoEcho) and an
+`AlertDestinationApproval` reference, without defaults. Do not put an address in
+source, context or command arguments. SNS confirmation and separately authorized
+delivery checks are still required; deploying while `PendingConfirmation` does
+not establish working alerts. An independently verified billing notification path
+must cover the initial confirmation window. Budget/topic/policy/subscription and
+bucket/queue TLS policies are retained on deletion and replacement. Runtime roles
+require the separately managed `/marathon-photo/dev/RuntimeBoundary`; the offline
+bootstrap design defines it. No account/operator/destination is invented locally.
 
 The current CDK library bundles minimatch with moderate advisory
 [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249).

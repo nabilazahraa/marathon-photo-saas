@@ -1,7 +1,8 @@
 # Phase 3 development AWS stack
 
 **P3-002: initially implemented locally on 19 November 2026; budget amended locally
-on 20 November 2026. Not deployed or independently approved.** Sources:
+on 20 November 2026; security remediation on 20 November 2026. Not deployed or
+independently approved. The original independent review verdict is FAIL.** Sources:
 [P3-001](../../tasks/P3-001.yaml), the approved
 [Phase 3 roadmap](../exec-plans/phase-3-progress.md),
 [schema decisions](../database/schema-decisions.md), and
@@ -16,15 +17,15 @@ the repository. This document does not grant `production_aws` approval.
 | Network | Two AZs; public egress subnets, private worker subnets, isolated database subnets; one NAT gateway; free S3 gateway endpoint |
 | Storage | Separate originals and preview buckets; SSE-S3; all public access blocked; bucket-owner-enforced ACL ownership; TLS >=1.2; no notifications, access logs or public delivery |
 | Prefix contract | Originals bucket: `originals/` and reserved `branding/`; preview bucket: `thumbnails/`, `previews/`. Server-generated tenant/event suffixes belong to P3-004; no client path segments |
-| Lifecycle | Abort incomplete multipart uploads after one day in both buckets; no object-age expiration, versioning or automatic bucket emptying |
+| Lifecycle | Abort incomplete multipart uploads after one day in both buckets; no object-age expiration, versioning or automatic bucket emptying; retain each bucket/queue transport policy on deletion and replacement |
 | Queue | Standard SQS, SSE-SQS, TLS-only, 4-day retention, 20-second long poll, 720-second visibility; after 5 receives send to the 14-day DLQ; only this source queue may use that DLQ |
 | Worker shell | Python 3.13 ARM64 Lambda, 1 GiB, 120 seconds; private VPC, batch size 1, partial-batch response configuration, maximum concurrency 2 when enabled |
 | Safe defaults | Event source disabled; reserved Lambda concurrency 0; inline placeholder raises a generic error; biometrics disabled; no application processing |
 | Database | RDS PostgreSQL 17.6 initially, automatic minor upgrades, `db.t4g.micro`, Single-AZ, encrypted gp3 20 GiB, bounded growth to 30 GiB, TLS required, private isolated subnets, no public endpoint access |
 | Database protection | Deletion protection, snapshot removal/replacement policy, one-day automated backups retained on deletion; no destructive test access |
-| Secrets | Separate generated app, identity, worker and public LOGIN secrets plus privileged bootstrap secret; Secrets Manager default AWS-managed encryption; all retained; no password outputs |
-| Operations | Seven-day Lambda logs; queue age, DLQ depth, worker errors/throttles and RDS CPU/free-space alarms; three-widget dashboard; SNS alarm topic |
-| Budget | Account-wide USD 150/month actual-cost alerts above 50% (USD 75), 80% (USD 120), 100% (USD 150); same SNS topic; no automatic spend cutoff |
+| Secrets | Separate generated app, identity, worker and public LOGIN secrets plus privileged bootstrap secret, named under `marathon-photo/dev/`; default AWS-managed encryption; all retained; no password outputs |
+| Operations | Seven-day Lambda logs; queue age, DLQ depth, worker errors/throttles and RDS CPU/free-space alarms; three-widget dashboard; retained SNS topic/policy and required approved email subscription |
+| Budget | Retained account-wide USD 150/month actual-cost alerts above 50% (USD 75), 80% (USD 120), 100% (USD 150); retained SNS delivery path; no automatic spend cutoff |
 
 Every CloudFormation resource that supports tags has `env=dev`,
 `project=marathon-photo`, `task=P3-002`; tag assertions include all such types in
@@ -61,6 +62,13 @@ need `Resource: *`; a `lambda:SourceFunctionArn` explicit deny prevents function
 code using these permissions, while allowing Lambda to manage networking.
 `DetectText` also needs `Resource: *` because it has no resource-level ARN support.
 These are explicit scoped-action exceptions, covered by assertions.
+
+Runtime roles now have fixed names under `/marathon-photo/dev/` and the separately
+managed `RuntimeBoundary` ceiling. Bootstrap and deployment authority is defined
+in the [restricted bootstrap design](p3-002-bootstrap-security.md), including
+reviewable offline templates, trust, execution policies and both `PassRole` hops.
+The foundation/boundaries must be independently approved and provisioned before
+this application stack. No default administrator bootstrap is permitted.
 
 S3 uses `s3:PutObject` for initiate, upload-part and complete operations, and also for
 single-part writes. IAM cannot make that permission exclusively presigned or
@@ -161,9 +169,53 @@ P3-005 must never log the SQS event body, object keys, locator, participant fiel
 credentials or SQL exceptions. The shell logs only a generic failure if invoked.
 No participant data, tokens or passwords appear in template outputs.
 
-SNS receives metric and budget notifications, but **no subscriptions are created**.
-Before a live demo, the owner must approve notification destinations, attach/confirm
-subscriptions and test actual delivery. No messages are sent during local work.
+SNS receives metric and budget notifications through one email subscription.
+`ApprovedAlertEmail` is a required, syntactically validated, **NoEcho** deployment
+parameter without a default. `AlertDestinationApproval` is a separate required
+approval-reference parameter; its nonempty value is not itself evidence of owner
+approval. No email is invented, hardcoded, put in CDK context, output or a fixture.
+NoEcho masks CloudFormation parameter displays; authorized SNS administrators can
+still see subscription endpoints. Supply the address privately through the
+approved deployment system/CloudFormation console, not a command-line literal,
+shell history, committed parameter file or CI log. Only the safe approval reference
+is output. Synthetic `.invalid` addresses in format-validation tests are never
+subscription values and must never be supplied to a deployment.
+
+**Before the initial cost-incurring deployment**, Shaheer must approve the monitored
+destination, its operator, USD 150 budget and confirmation/delivery procedure.
+That authorization must explicitly include the outbound SNS subscription
+confirmation request; creating the subscription sends that request automatically.
+Deploying this disabled stack still starts RDS/NAT charges. A destination parameter
+does not prove monitoring is live: SNS confirmation is asynchronous and stack
+success does not prove delivery. The initial deployment authorization must include
+an attended confirmation window and an already-confirmed independent account
+billing notification path covering that window. If that existing path cannot be
+verified, do not deploy billable resources; obtain a separately reviewed/authorized
+monitoring-first deployment plan. Such a path is not asserted to exist here.
+
+Under separate authorization for outbound messages, the destination owner must
+follow the SNS **Confirm subscription** link and an operator must verify an actual
+subscription ARN and `PendingConfirmation = false`, not a pending confirmation
+placeholder. Check that no unintended subscriptions exist. Then authorize a safe
+synthetic topic delivery test and a CloudWatch test-alarm delivery; separately
+verify the AWS Budgets publisher policy, all three subscribers and actual budget
+delivery using an authorized controlled budget test or observed threshold event.
+An SNS test alone does not verify the Budgets service publisher. Do not change the
+live USD 75/120/150 thresholds to manufacture evidence, spend money to cross them,
+publish a message, set alarm state or resend confirmation without authorization.
+Record sanitized timestamps/results, destination approval reference and failures;
+keep the email, confirmation token and message contents out of logs/commits.
+AWS documents the [SNS confirmation requirement](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-sns-policy.html).
+
+The budget, topic, topic policy and subscription all have **Retain** for deletion
+and replacement. This preserves an independent account-wide cost-notification path
+after application teardown while retained buckets/queues/secrets/backups incur
+charges. A named operator must own and periodically verify that orphaned path;
+retention alone does not prove continued delivery. Do not unsubscribe or remove
+the budget/topic until retained charges stop or an approved replacement is tested.
+No subscriptions, confirmations, test messages or cloud changes occurred locally.
+Updates/replacements must inventory any retained old subscriptions and remove an
+obsolete destination only under its explicit owner-approved reconciliation plan.
 CloudWatch alarms cover DLQ visible count >=1, oldest queue message >=900 seconds,
 worker errors/throttles >=1, database free storage <5 GiB and CPU >=80%, each over
 five minutes. Partial-batch failures may not increment Lambda Errors: queue age/DLQ
@@ -225,6 +277,10 @@ duration, before retries/requests/network costs. Including idle infrastructure,
 that example totals about USD 125.10, leaving USD 24.90 under the requested
 USD 150 budget before variable costs. This arithmetic uses the existing planning
 rates; it is not measured capacity or approval for a 50k run.
+The remediation adds no compute/network capacity. Notification requests/deliveries
+remain variable costs under [SNS pricing](https://aws.amazon.com/sns/pricing/),
+outside the idle subtotal. Retained notification controls do not stop retained
+storage, secret or backup charges. The original planning-rate date is unchanged.
 Repeated stages, NAT payloads when passing image bytes, RDS CPU credits, storage
 growth (30 GiB costs USD 3.45), snapshots/backups and data transfer can increase
 cost. Send a permitted S3 object reference to OCR where the adapter supports it,
@@ -238,10 +294,17 @@ separately approved development account, short-lived SSO, owner-recorded
 `production_aws` approval, cost/network/IAM review and the release evidence above.
 Use `aws sts get-caller-identity` privately and verify the approved account. Never
 record its actual ID or credentials in the repository. An operator must review
-CDK bootstrap resources and trust separately; this task does not run bootstrap.
+CDK bootstrap resources and trust separately; use only the reviewed
+[restricted bootstrap plan](p3-002-bootstrap-security.md). This task does not run
+bootstrap. Required [GitHub protection configuration](p3-002-github-protection.md)
+is not enabled by repository files and remains a release blocker until verified.
 
 After approval, an operator can deploy the reviewed disabled stack with the
-`ApprovedDevAccount` CloudFormation parameter set to that externally verified ID.
+`ApprovedDevAccount` parameter set to that externally verified ID, the private
+`ApprovedAlertEmail` parameter and `AlertDestinationApproval` reference supplied.
+The approved runtime boundary must already exist. Do not pass an email in command
+arguments or CDK context. Independently review the no-default parameters and
+destination/confirmation readiness before authorizing any billable deployment.
 The template rules compare the **actual** account and region against the supplied
 approved account and `us-east-1`. They prevent accidental mismatch, not a malicious
 operator substituting another ID; deployment IAM and the approval record are the
@@ -259,16 +322,27 @@ For an authorized teardown:
    of the 24-hour deletion or 30-day dataset rule.
 4. Explicitly review and disable RDS deletion protection before an authorized
    `cdk destroy`. Removal produces a final snapshot, retains automated backups and
-   secrets/buckets/queues, and removes Lambda/network/NAT/alarms/budget/topic/dashboard.
+   secrets/buckets/queues and their transport policies, and removes
+   Lambda/network/NAT/operational alarms/dashboard. The budget, topic, topic policy
+   and approved subscription are retained for continuing cost notifications.
    Verify the final snapshot succeeded before network removal.
 5. Inventory retained/orphaned resources, final/automated snapshots, secrets and
    any CDK bootstrap assets. They still incur charges. Recreating the fixed-name
    processing queue after retention needs a reviewed import/reconciliation plan;
    do not blindly redeploy or delete it.
-6. Keep a separate account budget/notification path while retained resources remain,
-   because this stack's budget/topic are removed. Delete retained resources only
-   under explicit owner-authorized retention/deletion instructions, then verify
-   billing and record the sanitized inventory.
+6. Assign custody of the retained budget/topic/policy/subscription, verify actual
+   delivery after teardown and reconcile/import them before another deployment of
+   the fixed budget name. Do not remove that independent cost-notification path
+   while retained resources remain. Delete retained resources only under explicit
+   owner-authorized retention/deletion instructions, then verify billing and record
+   the sanitized inventory. Retaining TLS policies does not grant data access or
+   satisfy deletion deadlines; verify both policies and resource attachments after
+   deletion/replacement before declaring teardown complete.
+   For replacements, preserve the old resource/policy pair and introduce a new
+   logical pair or independently managed policy custody. Do not retarget a retained
+   policy in place and assume its old attachment survives: Retain governs deletion,
+   not arbitrary update-handler behavior. Review replacement/update change sets
+   and verify the old and new policies through separately authorized AWS checks.
 
 No deployment, teardown, AWS account read, live messages, real datasets or payment
 activity occurred during implementation. Independent security review, full QA,

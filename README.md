@@ -116,6 +116,14 @@ authorized by the ownership change. Independent review/QA, hosted CI and exact-h
 approval remain mandatory.
 Current upstream CDK has a tracked moderate bundled dependency
 advisory; details and audit thresholds are in `infra/README.md`.
+The [security remediation record](docs/exec-plans/p3-002-security-remediation.md)
+tracks the original FAIL verdict, local corrections, required GitHub protections
+and restricted bootstrap design. Initial deployment also requires a privately
+supplied approved alert destination and confirmation/delivery evidence. No settings
+or AWS resources are changed by local plan generation.
+The [deployment-readiness checklist](docs/exec-plans/p3-002-deployment-readiness.md)
+lists the remaining gates and exact future commands using `marathon-dev` for the
+real development deployment; no bootstrap or deployment is authorized yet.
 
 ## Web dashboard
 

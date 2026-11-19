@@ -133,3 +133,47 @@ Hosted CI status belongs to the published head/PR. Independent security review,
 full QA, exact-head human approval and `production_aws` remain separate gates;
 neither publication nor local regression success supplies them. No merge or AWS
 bootstrap/deployment is authorized.
+
+### Security remediation of PR #13 (20 November 2026)
+
+The user supplied the independent review of head `1e72a7ac`: **FAIL**, two High,
+three Medium, no Critical. The review is preserved as the original verdict, not
+overridden by implementation success. [The remediation record](p3-002-security-remediation.md)
+maps F1-F5 to local changes, evidence and remaining manual actions.
+
+Read-only GitHub queries confirm `main` is unprotected with no effective rules;
+exact administrator settings are documented, not applied. An offline bootstrap
+renderer now produces a restricted foundation/bootstrap proposal with reviewed
+scope still pending. Four retained bucket/queue policies keep their TLS denies
+on deletion/replacement. A required private approved destination and approval
+reference configure one SNS subscription, and budget/topic/policy/subscription
+are retained after teardown. Confirmation and service-specific delivery tests,
+including initial independent account billing coverage, remain manual gates.
+
+Clean locked install, strict TypeScript, 21 local tests, credential-free synth,
+offline plan generation, repository/frozen-baseline checks and template lint
+passed (one redundant CDK dependency warning). The application has 72 resources;
+existing non-remediation infrastructure properties are unchanged. The bundle
+still contains minimatch 10.2.6: fresh online audit has two moderate package
+entries; a patched override is ineffective and npm's proposed downgrade adds high
+findings. F5 remains unresolved without a patch or approved scoped exception.
+
+The prior hosted CI success concerns the published old head only. At the initial
+remediation pass these changes were uncommitted/unpublished as instructed. Independent
+security re-review/full QA, new-head hosted CI, exact-head human approval and
+separate `production_aws` approval remain required. No settings update, outbound
+message, AWS call, commit, push, merge, bootstrap or deployment occurred.
+
+### Remediation publication follow-up (20 November 2026)
+
+The user subsequently authorized commit/push of that remediation and update of
+draft PR #13, followed by new-head hosted CI monitoring. Repeated local checks
+passed: clean locked install, strict TypeScript, 21 tests, credential-free synth,
+offline plan rendering, semantic comparison and template lint (one known warning).
+The moderate minimatch finding is still open; no risk exception is granted.
+The original 19 files plus the requested
+[deployment-readiness checklist](p3-002-deployment-readiness.md) are the 20-file
+publication scope. Exact published SHA and observed CI status belong to PR #13.
+The administrator handles branch protection separately. All independent/owner
+approval and application integration gates remain, and no AWS change or merge
+is authorized by publication.

@@ -36,7 +36,7 @@ rule is inferred for Phases 0-2 or Phases 4-6.
 | Implementation and task ownership | Shaheer Tariq; all Phase 3 `human_owner` assignments updated |
 | API/schema decisions for Phase 3 | Shaheer; frozen baseline and reviewed numbered migrations remain mandatory |
 | Review coordination and disposition | Shaheer arranges reviews, receives evidence and tracks findings |
-| Independent security review | Separate reviewer from the implementer/implementing session; remains outstanding for P3-002 |
+| Independent security review | Separate reviewer from implementer/session; original P3-002 verdict FAIL (two High, three Medium); remediation needs fresh independent disposition |
 | Independent QA | Separate QA from the implementer/implementing session; protected tasks still require full QA |
 | Hosted CI | Green required `checks` evidence for the exact reviewed head; local tests do not satisfy this |
 | Final human approval | Shaheer, explicitly referencing the exact head SHA after required review/QA/CI; substantive later changes invalidate it |
@@ -92,3 +92,25 @@ approval. No AWS bootstrap or deployment is requested or performed.
 No production access, real dataset use, outbound message or payment is authorized.
 Repository and preservation-check results are recorded in
 [P3-002 local verification](p3-002-local-verification.md).
+
+## Security remediation scope (20 November 2026)
+
+The user supplied the independent review of PR #13 at
+`1e72a7ac771514496ac5548702e76fc6616b1b85`: **FAIL**, no Critical, two High
+(GitHub enforcement, bootstrap permissions) and three Medium (retained transport
+policies, alert delivery, minimatch). The original review is not superseded by
+local fixes. [Remediation evidence](p3-002-security-remediation.md) distinguishes
+code corrections, proposed operator actions and open findings. The user authorized
+local remediation/checks only and explicitly prohibited commits, push, merge,
+AWS bootstrap and deployment. No repository settings change is authorized. No
+independent approval, QA pass, owner risk acceptance or production_aws approval is
+created by this record. Subsequent code changes require fresh hosted CI and
+exact-head review/approval if publication is later authorized.
+
+The subsequent 20 November 2026 user instruction authorizes committing/pushing
+the existing remediation, updating draft PR #13 and monitoring new-head hosted CI,
+plus a concise deployment-readiness checklist for the real development stack.
+It assigns GitHub protection configuration separately to the administrator. This
+publication authority changes no independent review finding, QA requirement,
+exact-head human approval or owner-only gate. No repository settings change,
+merge, bootstrap, application deployment or outbound message is authorized.
