@@ -1,11 +1,22 @@
-"""Small, dependency-free repository and frozen baseline checks."""
+"""Repository, task YAML and frozen baseline checks (use the locked API environment)."""
 
 import ast
 import hashlib
 import json
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def validate_task(path: Path) -> None:
+    task = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(task, dict), f"Task must be a YAML mapping: {path.name}"
+    assert task.get("id") == path.stem, f"Task id must match filename: {path.name}"
+    assert isinstance(task.get("title"), str) and task["title"].strip(), (
+        f"Task title must be a nonempty string: {path.name}"
+    )
 
 
 def main() -> None:
@@ -29,6 +40,8 @@ def main() -> None:
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == digest, (
             f"Frozen file changed: {name}"
         )
+    for path in sorted((ROOT / "tasks").glob("*.yaml")):
+        validate_task(path)
     for folder in ["apps/api/src", "apps/api/tests", "scripts", "db/migrations"]:
         for path in (ROOT / folder).rglob("*.py"):
             if ".venv" not in path.parts:
@@ -36,7 +49,7 @@ def main() -> None:
     for path in (ROOT / "apps/api/src").rglob("*.py"):
         source = path.read_text()
         assert "create_all(" not in source and "drop_all(" not in source, "ORM DDL is forbidden"
-    print("OK repository conventions and frozen v0.2 baseline")
+    print("OK repository conventions, task YAML and frozen v0.2 baseline")
 
 
 if __name__ == "__main__":

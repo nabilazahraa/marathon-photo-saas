@@ -128,5 +128,7 @@ acceptance items below or Phase 2 as complete.
   3. Invite an owner by email.
   4. Save a draft fee contract, entering the event id.
 
-  Reading contracts back is not possible: there is no admin read route (see
-  [phase-2-runtime.md](../api/phase-2-runtime.md#platform-admin-p2-007)).
+  5. Read the saved contract for the exact organization/event pair. Confirm that all
+     terms, status and accepted time match the stored contract. The read route and
+     UI are implemented through migration 0009; review remains outstanding (see
+     [phase-2-runtime.md](../api/phase-2-runtime.md#platform-admin-p2-007)).

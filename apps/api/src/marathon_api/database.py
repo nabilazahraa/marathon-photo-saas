@@ -104,25 +104,61 @@ def make_engine(dsn: str) -> Engine:
 
 def check_role(engine: Engine, group: str) -> None:
     with engine.connect() as conn:
+        # Startup options can change current_user before the first query. Authority
+        # restored by SET ROLE NONE belongs to session_user, so inspect that LOGIN
+        # and every membership edge, including NOINHERIT / SET FALSE grants.
+        principal, effective = conn.execute(text("SELECT session_user, current_user")).one()
         roles = conn.execute(
             text("""
-            SELECT rolname, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolreplication
-            FROM pg_roles WHERE pg_has_role(current_user, oid, 'MEMBER')
-        """)
+            WITH RECURSIVE authority(oid) AS (
+              SELECT oid FROM pg_catalog.pg_roles WHERE rolname = session_user
+              UNION
+              SELECT m.roleid FROM pg_catalog.pg_auth_members m JOIN authority a ON m.member = a.oid
+            )
+            SELECT r.rolname, r.rolsuper, r.rolbypassrls, r.rolcreaterole,
+              r.rolcreatedb, r.rolreplication, r.rolcanlogin
+            FROM pg_catalog.pg_roles r JOIN authority a ON a.oid = r.oid
+            """)
         ).all()
-        current = conn.scalar(text("SELECT current_user"))
-        if {row.rolname for row in roles} != {current, group}:
+        if (
+            principal == group
+            or effective not in {principal, group}
+            or {row.rolname for row in roles} != {principal, group}
+        ):
             raise RuntimeError("Database principal must have exactly its scoped group")
-        if any(any(row[1:]) for row in roles):
+        if any(any(row[1:6]) or row.rolcanlogin != (row.rolname == principal) for row in roles):
             raise RuntimeError("Unsafe database principal attributes")
         if conn.scalar(
+            text("""SELECT EXISTS (
+              SELECT 1 FROM pg_catalog.pg_auth_members m
+              JOIN pg_catalog.pg_roles member ON member.oid=m.member
+              JOIN pg_catalog.pg_roles granted ON granted.oid=m.roleid
+              WHERE member.rolname IN (session_user, :group)
+                AND (member.rolname != session_user OR granted.rolname != :group
+                     OR m.admin_option))"""),
+            {"group": group},
+        ):
+            raise RuntimeError("Unsafe database role relationships")
+        if conn.scalar(
             text("""
-            SELECT EXISTS (SELECT 1 FROM pg_tables
-              WHERE schemaname = 'marathon' AND pg_has_role(current_user, tableowner, 'MEMBER'))
-        """)
+            SELECT EXISTS (
+              SELECT 1 FROM (
+                SELECT c.relowner AS owner FROM pg_catalog.pg_class c
+                  JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='marathon'
+                UNION SELECT p.proowner FROM pg_catalog.pg_proc p
+                  JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='marathon'
+                UNION SELECT nspowner FROM pg_catalog.pg_namespace WHERE nspname='marathon'
+                UNION SELECT datdba FROM pg_catalog.pg_database
+                  WHERE datname=pg_catalog.current_database()
+              ) owned JOIN pg_catalog.pg_roles r ON r.oid=owned.owner
+              WHERE r.rolname IN (session_user, :group))
+            """),
+            {"group": group},
         ):
             raise RuntimeError("Database owner credentials are forbidden")
-        if not conn.scalar(text("SELECT has_schema_privilege(current_user, 'marathon', 'USAGE')")):
+        if not conn.scalar(
+            text("SELECT pg_catalog.has_schema_privilege(current_user, 'marathon', 'USAGE')")
+        ):
             raise RuntimeError("Database baseline is missing")
 
 

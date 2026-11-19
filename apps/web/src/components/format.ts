@@ -11,9 +11,10 @@ export function formatDateTime(iso: string | null, timeZone: string): string {
   }
 }
 
-export function formatMinor(minor: number | null, currency: string): string {
+export function formatMinor(minor: string | null, currency: string): string {
   if (minor === null) return "—";
-  return `${currency} ${(minor / 100).toFixed(2)}`;
+  const value = BigInt(minor);
+  return `${currency} ${value / 100n}.${(value % 100n).toString().padStart(2, "0")}`;
 }
 
 export function statusLabel(status: string): string {

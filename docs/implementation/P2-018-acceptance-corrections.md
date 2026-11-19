@@ -1,0 +1,249 @@
+# P2-018 acceptance corrections — 19 November 2026
+
+Security review update — 19 November 2026
+
+Independent review verdict: REQUEST CHANGES. The original F1 masked-credential defect was corrected, but a separate HIGH finding, R1, remains unresolved. R1 concerns credential-verification queries being influenced by the PostgreSQL startup search path. The behavior was reproduced in a disposable PostgreSQL 17 database.
+
+P2-018 remains on HOLD. Independent security re-review, full QA, hosted CI and exact-head human approval remain outstanding.
+
+Raw correction and R1 evidence remains local pending privacy review and publication. This Draft PR includes the implementation, tests and documentation, not the complete raw evidence directories.
+
+Implementation baseline: `110d475cb40f6e6525255efe82363b0bc2af7931`.
+Workspace: `E:/marathon/marathon_photo_app_p2_018_fixes`.
+
+F1-F4 and C1-C2 are corrected locally. This is an implementation and local verification
+report, not independent acceptance or security approval. P2-018 and Phase 2 remain
+in progress. No commit, push, PR, merge, deployment, AWS operation, production database,
+real credential or real participant dataset was used.
+
+The independent acceptance report and evidence were read from
+`E:/marathon/marathon_photo_app_p2_018/docs/api/`. That worktree was treated as read-only.
+New evidence is in [the correction evidence directory](../api/P2-018-corrections-evidence-2026-11-19/).
+The original acceptance verdict and its historical evidence are not rewritten.
+
+## F1 — authenticated database credentials
+
+Previously, the effective PostgreSQL `current_user` could be a safe scoped group even
+when the authenticated LOGIN remained superuser. Startup `options=-c role=...` masked
+that unsafe authority; `SET ROLE NONE` restored it.
+
+`check_role` now reads `session_user` independently of `current_user`. A recursive walk
+of `pg_auth_members` includes every outbound membership edge, regardless of INHERIT or
+SET options. Admission requires exactly the authenticated LOGIN and its intended scoped
+NOLOGIN group. The effective role must be that LOGIN or that group. Both roles must lack
+SUPERUSER, BYPASSRLS, CREATEROLE, CREATEDB and REPLICATION; only the authenticated principal
+may have LOGIN. Administrative membership grants and any unexpected outbound group
+relationships are rejected. Ownership checks include Marathon relations, functions and
+schema, and the connected database. Catalog reads and the schema privilege function are
+qualified with `pg_catalog`, so a startup search path cannot substitute a fake role view.
+
+Safe startup role selection remains supported, including NOINHERIT LOGINs explicitly
+selecting their intended group. Ordinary startup application names and statement timeouts
+remain supported. The three component credentials still require separate scoped groups.
+No database grants, roles, migrations, RLS policies, tenant context or transaction guards
+were changed by the implementation. Unsafe privileges exist only briefly on generated
+roles in private, disposable regression clusters.
+
+`test_database_principals.py` provides 32 real-PostgreSQL cases:
+
+- All three app/identity/public superuser LOGINs masked by their scoped startup roles,
+  with explicit proof that `SET ROLE NONE` restores superuser and that both `verify()`
+  and actual FastAPI lifespan startup reject the configuration.
+- Five unsafe LOGIN attributes, both with and without startup role selection.
+- Direct, indirect, non-inheriting and SET FALSE unrelated memberships, plus ADMIN OPTION.
+- Table, function and connected-database ownership under a masked role.
+- Separate safe component LOGINs with default, ordinary startup and scoped-role options.
+- Every unsafe scoped-group attribute and a group incorrectly configured with LOGIN.
+- Legitimate NOINHERIT plus explicit scoped startup role, and role-catalog shadowing.
+
+A separate process regression starts actual Uvicorn instances with each masked unsafe
+component credential. Each exits with status 3 during credential verification. Chrome
+then confirms connection refusal on all three readiness URLs. The connection-refusal
+check is paired with the exact startup rejection verdict; a closed port alone would
+not establish that the credential guard ran. This is a configuration-admission fix,
+not evidence of a formerly unauthenticated tenant escape.
+
+## F2 — exact monetary responses and display
+
+Organizer price and usage responses now serialize monetary minor units as decimal
+strings. The changed JSON fields are `Price.priceMinor`,
+`UsageSummary.feeContract.fixedFeeMinor`, `perExtraPhotoMinor`, and
+`UsageSummary.estimatedOverageMinor`. Null estimates remain null. Pydantic retains
+integers internally, and the serializer/schema explicitly represent JSON money as
+strings. PostgreSQL bigint storage, fee terms, price-history behavior and arithmetic
+are unchanged. A computed overage estimate can exceed bigint and still serialize exactly.
+
+The web types retain those strings through JSON parsing. `formatMinor` uses `BigInt`
+quotient and remainder, with exactly two fractional digits, avoiding conversion through
+JavaScript `number`. Ordinary 12345/54321 minor-unit prices display as PKR 123.45/543.21.
+The maximum stored value `9223372036854775807` displays as
+**PKR 92233720368547758.07**. API regressions verify exact storage/GET/PUT responses at
+zero, ordinary values, values beyond JavaScript's safe-integer range and bigint maximum;
+they also reject bigint overflow and exercise an estimate of twice bigint maximum.
+
+Eleven web regressions cover ordinary/boundary amounts, zero versus absent estimate,
+maximum bigint, larger computed estimates, and actual API-client JSON parsing. Chrome
+verifies ordinary price saves, maximum fee display, exact maximum price prefilling and
+client navigation using the production build and real API/database.
+
+Compatibility consideration: consumers of these organizer response fields must accept
+decimal strings. The bundled dashboard and v0.4 response schemas are updated together.
+Existing input schemas and the dashboard's safe-integer form-write limits are unchanged;
+the correction guarantees exact reads/display without silently rounding an unsupported
+web form submission. Broader input UX changes were not part of this correction.
+
+## F3 — event heading after mutations
+
+The shared event layout was reused across action redirects, retaining its old status
+although the child page and database had changed. After a successful server action,
+`act` now calls Next.js `refresh()` before its flash redirect. Existing API reads use
+`no-store`, so shared layouts and child pages receive current server metadata. Failed
+mutations continue through the existing error/authorization handling.
+
+The browser regression signs in through the real callback/token-verification flow using
+a local signed synthetic OIDC issuer. It uses the actual event tabs and actual forms to
+rename, publish, unpublish, republish and archive. It checks the shared heading, API status
+and public-detail visibility, then navigates between overview and pricing again. A window
+marker proves that the same browser document survives: there is no manual reload or
+post-mutation `page.goto` hiding the original defect.
+
+## F4 — task YAML
+
+The five colon-containing titles in P2-002/003/004/005/010 are quoted. `check_repo.py` now
+parses every task YAML using locked PyYAML and checks mapping shape, matching task ID and
+a nonempty string title. Six regressions exercise valid tasks, malformed YAML, incorrect
+title shape, mismatched IDs, empty titles and a properly quoted colon title. CI and the
+README use the locked API environment for the repository checker. No Python dependency
+or lockfile change was required; PyYAML was already a locked development dependency.
+
+## C1/C2 — contract accuracy and availability
+
+Public event names document `maxLength: 100`; public cursors document `maxLength: 200`.
+Organizer event/roster cursors now use a separate UUID schema. Existing price/fee input
+bigint upper bounds are explicit. Contract regressions compare every currently bounded
+runtime query parameter and both UUID cursors with generated FastAPI constraints, and
+exercise real HTTP boundaries and safe errors.
+
+Every one of the 70 documented operations has `x-runtime-status`: 38 implemented,
+3 placeholders, 3 test-only, and 26 future-phase operations absent from the runtime.
+A regression compares those labels with the actual route inventory, including health.
+`x-gated` remains a separate annotation for additional product gates. The acknowledgement-only
+participant challenge, authorized orders/upload 503 placeholders, and synthetic participant
+session lifecycle are explicitly distinguished from full future implementations. The
+future request/response descriptions remain planning contracts. No future endpoint was
+implemented. The informational C3 orders-pagination stub remains a disclosed placeholder.
+
+Current P2-018/progress/demo records also stop claiming that admin contract viewing is
+missing: migration 0009, exact-pair GET and the saved-contract UI are already present.
+Historical verification sections remain historical evidence.
+
+## Complete change inventory
+
+| Path | Change |
+|---|---|
+| `apps/api/src/marathon_api/database.py` | Authenticated LOGIN, role graph/attributes/ownership and catalog qualification |
+| `apps/api/src/marathon_api/schemas.py` | Exact monetary JSON serialization and generated response schemas |
+| `apps/api/tests/test_database_principals.py` | 32 real-PostgreSQL credential/startup regressions |
+| `apps/api/tests/test_pricing.py` | String assertions, ordinary/extreme storage and response/estimate regressions |
+| `apps/api/tests/test_contract_v0_4.py` | Availability inventory, query-constraint parity and actual HTTP bounds |
+| `apps/api/tests/test_task_yaml.py` | Task validator positive and negative regressions |
+| `apps/web/src/components/format.ts` | Integer-only monetary formatting |
+| `apps/web/src/lib/types.ts` | Exact monetary response strings |
+| `apps/web/src/server/staff.ts` | Router refresh following successful actions |
+| `apps/web/tests/money.test.ts` | Eleven exact monetary display/client regressions |
+| `scripts/check_repo.py` | Parse and validate all task YAML alongside frozen checks |
+| `.github/workflows/checks.yml`, `README.md` | Invoke checker in locked API environment |
+| `tasks/P2-002.yaml`, `P2-003.yaml`, `P2-004.yaml`, `P2-005.yaml`, `P2-010.yaml` | Quote malformed titles |
+| `tasks/P2-018.yaml` | Corrective scope, paths, protected review gate, evidence and outstanding approvals |
+| `docs/api/marathon_photo_openapi_v0_4.yaml` | Exact money, parameter constraints, operation availability |
+| `docs/api/phase-2-runtime.md` | Runtime correction/compatibility and availability documentation |
+| `docs/exec-plans/phase-2-progress.md`, `phase-2-demo.md` | Current correction record and obsolete contract-viewing claims |
+| `docs/implementation/P2-018-acceptance-corrections.md` | This implementation, verification and risk report |
+| `docs/api/P2-018-corrections-evidence-2026-11-19/` | Reproduction helpers, command metadata/logs, browser results/screenshots and integrity manifests |
+
+The evidence directory's README explains helper provenance and reproduction. Its manifest
+lists every retained file/hash; the final source inventory records all changed project
+paths/hashes. Frozen SQL/schema suites and migrations remain byte-for-byte unchanged.
+
+## Verification
+
+All final commands below exited 0. The complete final harness took 651.768 seconds;
+pytest reported **713 passed, 72 subtests passed, 37 warnings, no skips**, in 642.84
+seconds. Its 47 additional tests comprise 32 principal, 6 monetary boundary, 6 task
+YAML and 3 contract tests. A preliminary full run passed 705 tests before eight
+additional principal cases and final catalog qualification were settled; it does
+not replace the final run.
+
+| Check | Final result | Evidence |
+|---|---|---|
+| Locked Python sync | 81 packages resolved/audited; lock unchanged | `locked-sync.json` |
+| Frozen schema and task YAML | Passed; original frozen hashes and all task YAML valid | `repo-integrity-final.*` |
+| Ruff format | Passed; 73 Python files | `ruff-format-rerun.*` |
+| Ruff lint | Passed without final warnings | `ruff-lint-final.*` |
+| Strict API types | Passed; 32 source files | `mypy.*` |
+| Complete PostgreSQL/API/contracts | 713 tests and 72 subtests passed; no skips | `postgresql-api-final.*` |
+| Original SQL suites | All six unchanged suites passed | Within `postgresql-api-final.log` |
+| Migrations/SQL checks | 0001-0009 and all nine migration SQL suites passed | Within `postgresql-api-final.log`; browser snapshot also reports 0009 |
+| Focused principal suite | 32 passed; 681 intentionally deselected | `postgresql-principals-focused.*` |
+| Actual unsafe API process startup | All 3 components rejected; exit 3 before serving | `credential-startup-results.json` |
+| F1 Chrome startup checks | 3 connection-refusal cases passed, paired with exact guard rejection | `browser-startup-results.json` |
+| F2/F3 production Chrome flows | 5 grouped scenarios passed; actual forms/navigation, no manual reload | `browser-regressions.json`; two PNGs |
+| Web strict types | Passed | `web-typecheck.*` |
+| Complete web tests | 130 tests, 19 suites; no skips/failures | `web-tests-final.*` |
+| Production build | Passed; Next.js 16.4.5 optimized build | `production-build-final.*` |
+| Python vulnerability audit | No known vulnerabilities; editable project excluded | `pip-audit.*` |
+| npm vulnerability audit | Zero known vulnerabilities | `npm-audit.*` |
+| Whitespace | Passed | `diff-check.*` |
+| Cleanup/privacy/original evidence | All test databases/LOGINs disposed; ports released; 114 original evidence files unchanged; no scanned secret-pattern hits | `cleanup-integrity.json` and cleanup records |
+
+The 37 warnings are the existing Starlette/httpx deprecation and 36 existing Alembic
+`path_separator` deprecations. The web package defines no separate lint command;
+TypeScript checks, tests and production compilation passed. Full Gitleaks execution
+is not verified locally because the executable is absent; hosted CI remains a gate.
+Frozen schema/baseline suites and every migration/database source are unchanged.
+Generated runtime clusters, logs and isolated browser tooling were removed after
+shutdown; dependency virtualenv/node_modules and package caches remain ignored.
+
+
+Environment: Python 3.13.17, uv 0.9.10, PostgreSQL 17.12, Node 24.14.1, Next.js 16.4.5,
+Chrome 157.0.8103.79 and isolated Playwright 1.65.1. Explicit Python/uv executables were
+used because PATH's Python is 3.10 and uv is absent from PATH. Locked API/web installs
+were used without modifying manifests/locks. The browser environment uses real application
+authentication and authorization with only synthetic local identity transport. It binds
+only loopback and blocks non-loopback identity/browser requests. It is not live Cognito,
+AWS, email or a deployed-provider validation.
+
+Initial verification attempts encountered Windows sandbox restrictions on dependency
+networking, Node subprocess spawning, and pytest's default temporary directory. Locked
+installs and required process checks succeeded with scoped permitted execution. A recorded
+Ruff format check crashed while traversing two inaccessible temporary pytest cache
+directories; removing only those generated workspace directories and rerunning passed.
+The initial web-test/build recorder could not print Unicode to cp1252 after recording
+successful child exit codes; its stdout encoding was corrected. Those child results
+were successful, and final replay records are authoritative where present. The initial
+non-database subset had 7 passes, 2 explicit integration skips and 5 temporary-directory
+permission errors; the sandboxed Node run could not spawn its 8 test-file processes.
+Neither is substituted for the final full harness or permitted web run. These setup
+failures are not counted as product passes. No approval review rejected a requested action.
+
+## Remaining risks and release gates
+
+- Independent security review of F1 and independent full QA of the corrected implementation
+  remain outstanding. This implementing session cannot approve its own protected change.
+- Hosted CI, including its full Gitleaks job, and human approval referencing the exact
+  eventual review head remain outstanding. No commit/head was created for this correction.
+- Monetary response types change from JSON numbers to decimal strings. External clients
+  must preserve precision and adapt to the documented response contract.
+- The web form's existing maximum safe-integer write limit remains; extreme stored values
+  display exactly, and out-of-range form writes are rejected without changing the value.
+- Refresh affects successful server actions generally. Verified browser coverage targets
+  name/status and prices; it is not exhaustive acceptance of every mutation/UI path.
+- The scoped role guard verifies admission/configuration; it does not remove the operator's
+  ability to change PostgreSQL roles after startup. Operational credential controls remain
+  necessary. Existing RLS and authorization tests remain separate defenses.
+- Original acceptance limitations remain: roster/pricing/admin writes have no new general
+  revocation-through-commit guarantee; branding can leave unreferenced private objects;
+  admission/session state remains process-local; deployed shared sessions/provider and
+  retention/biometric/payment gates remain unresolved. No production readiness is claimed.
+
+P2-018 and Phase 2 are not declared complete. There was no commit, push, merge or deployment.

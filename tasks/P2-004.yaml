@@ -1,6 +1,6 @@
 id: P2-004
 phase: P2
-title: Migration 0004: roster import staging rows and error report
+title: "Migration 0004: roster import staging rows and error report"
 status: implemented
 human_owner: nabilazahraa
 risk: protected

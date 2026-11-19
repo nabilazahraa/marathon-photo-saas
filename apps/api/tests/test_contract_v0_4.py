@@ -72,6 +72,81 @@ def test_every_runtime_route_is_in_the_v0_4_contract():
     assert runtime_routes() - documented == set()
 
 
+def test_operation_availability_matches_actual_route_inventory():
+    actual = runtime_routes() | {("get", "/health/live"), ("get", "/health/ready")}
+    placeholders = {
+        ("post", "/participant/auth/challenges"),
+        ("get", "/organizer/events/{eventId}/orders"),
+        ("post", "/organizer/events/{eventId}/upload-batches"),
+    }
+    synthetic = {
+        ("post", "/participant/auth/consume"),
+        ("get", "/participant/me"),
+        ("post", "/participant/auth/logout"),
+    }
+    for path, item in SPEC["paths"].items():
+        for method, operation in item.items():
+            if method not in {"get", "post", "put", "patch", "delete"}:
+                continue
+            pair = (method, path)
+            expected = (
+                "future-phase"
+                if pair not in actual
+                else "placeholder"
+                if pair in placeholders
+                else "test-only"
+                if pair in synthetic
+                else "implemented"
+            )
+            assert operation["x-runtime-status"] == expected, pair
+
+
+def test_implemented_query_parameter_schemas_match_runtime_bounds():
+    # All currently bounded query parameters, plus the two UUID keyset cursors.
+    from fastapi import FastAPI
+
+    app = FastAPI()
+    for module in (organizer, public, roster):
+        app.include_router(module.router)
+    generated = app.openapi()
+    for route, method, name in [
+        ("/events", "get", "name"),
+        ("/events", "get", "cursor"),
+        ("/events", "get", "limit"),
+        ("/organizer/events", "get", "cursor"),
+        ("/organizer/events/{event_id}/registrations", "get", "cursor"),
+    ]:
+        runtime = next(
+            p["schema"]
+            for p in generated["paths"][f"/v1{route}"][method]["parameters"]
+            if p["name"] == name
+        )
+        runtime = next((s for s in runtime.get("anyOf", []) if s.get("type") != "null"), runtime)
+        documented = next(
+            p["schema"]
+            for p in expand(SPEC["paths"][contract_path(route)][method]["parameters"])
+            if p["name"] == name
+        )
+        for constraint in (
+            "type",
+            "format",
+            "minLength",
+            "maxLength",
+            "minimum",
+            "maximum",
+            "default",
+        ):
+            assert documented.get(constraint) == runtime.get(constraint), (route, name, constraint)
+
+
+def test_public_query_boundaries_match_documented_behavior(client):
+    assert client.get("/v1/events", params={"name": "x" * 100}).status_code == 200
+    for params in ({"name": "x" * 101}, {"cursor": "x" * 201}, {"limit": 0}, {"limit": 51}):
+        response = client.get("/v1/events", params=params)
+        assert response.status_code == 422
+        assert set(response.json()) == {"status", "title", "code", "requestId"}
+
+
 def test_contract_references_resolve_and_operation_ids_are_unique():
     def walk(value):
         if isinstance(value, dict):

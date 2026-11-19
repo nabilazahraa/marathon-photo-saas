@@ -1,6 +1,6 @@
 id: P2-005
 phase: P2
-title: Migration 0005: public directory resolver
+title: "Migration 0005: public directory resolver"
 status: implemented
 human_owner: nabilazahraa
 risk: protected
