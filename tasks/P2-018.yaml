@@ -64,9 +64,10 @@ verification_results:
   - "de6128b QA: PASS (fresh-context agent, 19 Nov 2026); repo check, Ruff, strict mypy clean; 768 passed, 72 subtests; frozen SQL suites, migrations 0001-0009 and migration SQL suites passed; web, dependency and audit results carried over from 80dac32 QA (no such files changed)"
   - "Security re-reviews (fresh-context agents): 80dac32 and c55a667 APPROVE WITH NOTES; d2b7c74 REQUEST CHANGES for LOW-A only, corrected in de6128b"
   - "Hosted CI passed on de6128b"
+  - "F3 browser check: PASS by project owner nabilazahraa, 19 Nov 2026, signed in locally through Cognito on branch head de6128b; event heading updated after Publish, Unpublish and Archive without reload. Owner membership for the check was set up by a direct local development database insert (invite provisioning is disabled locally), so this is not P2-019 invitation evidence"
 remaining_evidence:
   - "Security re-review of the LOW-A correction (de6128b) was stopped before reporting; project owner decides whether it is required"
-  - "F3 has no automated coverage; Windows raw evidence directories were never committed"
+  - "F3 has no automated coverage (owner browser check only); Windows raw evidence directories were never committed"
   - "Hosted CI and human approval referencing the exact final head SHA of PR #8"
   - "Phase 2 completion requires project owner confirmation after merge"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

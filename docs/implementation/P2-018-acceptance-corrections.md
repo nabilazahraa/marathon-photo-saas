@@ -499,8 +499,13 @@ databases, changed no tracked files and created no commits.
 - Security re-review and full QA of the LOW-A commit (which follows `d2b7c74`) remain outstanding. Whether
   fresh-context agent reviews satisfy the independent gate is for the project owner to
   decide. This implementing session cannot approve its own protected change.
-- F3 browser behavior has no automated coverage. Its browser evidence is not in the
-  repository, so authenticated browser acceptance is still needed.
+- F3 browser behavior has no automated coverage. The Windows browser evidence is not in
+  the repository. On 19 November 2026 nabilazahraa checked it manually while signed in
+  locally through Cognito on branch head `de6128b`, and it passed. After Publish,
+  Unpublish and Archive, the event heading updated each time without a reload.
+  - The owner membership for this check was created by a direct local development
+    database insert, because invite provisioning is disabled locally.
+  - So this is F3 evidence only, not P2-019 invitation evidence.
 - Optional INFO from the `c55a667` re-review: a schema after `pg_catalog` that the
   migration owner controls could still supply better-matching overloads (e.g.
   `cardinality(text[])` in `routers/roster.py`). That needs CREATE on `marathon`.
