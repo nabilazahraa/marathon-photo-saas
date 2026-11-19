@@ -41,10 +41,10 @@ decisions:
 verification:
   - python3 scripts/check_repo.py
 verification_evidence:
+  - "Owner decision (19 Nov 2026): no legal review of #15 is needed for now"
   - "Owner approval (nabilazahraa, 19 Nov 2026): #13, #23 and #27 approved individually; all remaining decisions #1–#27 approved together after PR #10 opened"
   - "Recorded in docs/database/schema-decisions.md, Phase 3 decisions (P3-001)"
 remaining_evidence:
-  - "#15 approved by the owner; the legal review proposed in the plan has not been recorded"
   - "#18 and #19 approved as stated; Shaheer's confirmation of the account and of data residency is still to be recorded"
   - "#22 approves the procedure only; the dataset's consent scope, storage, retention and deletion must be recorded before P3-019 uses it"
   - "Approving these decisions is not the production_aws approval to deploy; that gate is recorded separately before cdk deploy"

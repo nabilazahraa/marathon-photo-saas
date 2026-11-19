@@ -268,7 +268,8 @@ decisions:
   keeps usage; an admin reversal for errors writes one `reversed_original`. This is under
   the `retention_deletion` gate together with #15.
 - **#15 Rights and retention (D-06):** originals are kept 12 months after the event, and
-  test datasets are deleted within 30 days. The proposed legal review is not yet recorded.
+  test datasets are deleted within 30 days. The owner decided (19 Nov 2026) that no legal
+  review is needed for now; revisit before a production launch with real participants.
 - **#23 / #27 Worker and dev database:** an SQS-triggered Lambda worker connects as its
   own LOGIN principal to a dev RDS PostgreSQL 17 instance. That instance mirrors local
   `marathon_photo_dev` (frozen v0.2 and the same numbered migrations). Destructive tests

@@ -18,5 +18,5 @@ verification:
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
 remaining_evidence:
-  - "#14 and #15 approved by the owner on 19 Nov 2026 under retention_deletion; the proposed legal review of #15 is not yet recorded"
+  - "#14 and #15 approved by the owner on 19 Nov 2026 under retention_deletion; owner decided no legal review is needed for now"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
