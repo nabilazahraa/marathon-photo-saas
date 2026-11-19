@@ -278,3 +278,149 @@ def test_startup_search_path_cannot_shadow_role_catalog(principals):
             check_role(engine, "marathon_app_role")
     finally:
         engine.dispose()
+
+
+# R1: functions and operators, not only catalog relations, resolve through search_path.
+# A schema listed before pg_catalog wins exact-signature lookups, so every verifier
+# statement must run with a catalog-first path pinned inside its own transaction.
+SHADOWED_FUNCTIONS = (
+    ("has_function_privilege", "name, text, text", "boolean"),
+    ("has_table_privilege", "name, text, text", "boolean"),
+    ("has_schema_privilege", "name, text, text", "boolean"),
+    ("to_regprocedure", "text", "regprocedure"),
+    ("current_database", "", "name"),
+)
+SHADOWED_OPERATORS = (("=", "name"), ("<>", "name"), ("=", "oid"))
+
+
+@pytest.fixture
+def shadow_schema(principals):
+    admin, _ = principals
+    name = "mp_shadow_" + uuid4().hex[:12]
+    admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(name)))
+    admin.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO PUBLIC").format(sql.Identifier(name)))
+    try:
+        yield name
+    finally:
+        admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(name)))
+
+
+def _with_search_path(dsn: str, path: str) -> str:
+    return (
+        make_url(dsn)
+        .update_query_dict({"options": f"-c search_path={path}"})
+        .render_as_string(hide_password=False)
+    )
+
+
+def _install_traps(admin, schema):
+    # Fixed test-only identifiers/types; the schema name is quoted as an identifier.
+    trap = (
+        "CREATE FUNCTION {schema}.{name}({args}) RETURNS {returns} LANGUAGE plpgsql "
+        "AS $$BEGIN RAISE EXCEPTION 'shadowed catalog resolution'; END$$"
+    )
+    schema_id = sql.Identifier(schema)
+    for name, args, returns in SHADOWED_FUNCTIONS:
+        admin.execute(
+            sql.SQL(trap).format(
+                schema=schema_id,
+                name=sql.Identifier(name),
+                args=sql.SQL(args),
+                returns=sql.SQL(returns),
+            )
+        )
+    for index, (operator, operand) in enumerate(SHADOWED_OPERATORS):
+        function = sql.Identifier(f"trap_operator_{index}")
+        admin.execute(
+            sql.SQL(trap).format(
+                schema=schema_id,
+                name=function,
+                args=sql.SQL(f"{operand}, {operand}"),
+                returns=sql.SQL("boolean"),
+            )
+        )
+        admin.execute(
+            sql.SQL("CREATE OPERATOR {}.{} (LEFTARG={}, RIGHTARG={}, FUNCTION={}.{})").format(
+                schema_id,
+                sql.SQL(operator),
+                sql.SQL(operand),
+                sql.SQL(operand),
+                schema_id,
+                function,
+            )
+        )
+
+
+def test_verifier_never_resolves_functions_or_operators_through_search_path(
+    settings, principals, shadow_schema
+):
+    """Every shadowable lookup raises if reached; safe credentials must still verify."""
+    admin, _ = principals
+    path = f"{shadow_schema},pg_catalog,marathon"
+    updates = {
+        f"{component}_dsn": SecretStr(
+            _with_search_path(getattr(settings, f"{component}_dsn").get_secret_value(), path)
+        )
+        for component in ("app", "identity", "public")
+    }
+    db = Database(settings.model_copy(update=updates))
+    try:
+        # SQLAlchemy's one-time dialect setup introspects types through the session
+        # path; complete it first so the traps exercise only the verifier's SQL.
+        for engine in (db.app, db.identity, db.public):
+            with engine.connect():
+                pass
+        _install_traps(admin, shadow_schema)
+        # Prove the traps are live on these exact connections before trusting a pass.
+        with db.app.connect() as conn, pytest.raises(Exception, match="shadowed catalog"):
+            conn.execute(text("SELECT 'a'::name = 'a'::name"))
+        db.verify()
+        for engine in (db.app, db.identity, db.public):
+            with engine.connect() as conn:
+                # The pin is transaction-local; pooled connections keep their own path.
+                assert shadow_schema in conn.scalar(text("SHOW search_path"))
+    finally:
+        db.close()
+
+
+def test_shadowed_privilege_function_cannot_admit_unsafe_identity_credential(
+    settings, principals, shadow_schema
+):
+    """Reproduces R1: a direct membership-table grant hidden by has_table_privilege."""
+    admin, create = principals
+    name, url = create("marathon_identity_role")
+    admin.execute(
+        sql.SQL("GRANT SELECT ON marathon.organization_memberships TO {}").format(
+            sql.Identifier(name)
+        )
+    )
+    admin.execute(
+        sql.SQL(
+            "CREATE FUNCTION {}.has_table_privilege(name, text, text) RETURNS boolean "
+            "LANGUAGE sql AS 'SELECT false'"
+        ).format(sql.Identifier(shadow_schema))
+    )
+    shadowed = _with_search_path(url, f"{shadow_schema},pg_catalog")
+    engine = make_engine(shadowed)
+    try:
+        with engine.connect() as conn:
+            assert conn.scalar(
+                text(
+                    "SELECT pg_catalog.has_table_privilege(current_user, "
+                    "'marathon.organization_memberships', 'SELECT')"
+                )
+            )
+            assert not conn.scalar(
+                text(
+                    "SELECT has_table_privilege(current_user, "
+                    "'marathon.organization_memberships', 'SELECT')"
+                )
+            )
+    finally:
+        engine.dispose()
+    db = Database(settings.model_copy(update={"identity_dsn": SecretStr(shadowed)}))
+    try:
+        with pytest.raises(RuntimeError, match="Staff onboarding migration is missing or unsafe"):
+            db.verify()
+    finally:
+        db.close()

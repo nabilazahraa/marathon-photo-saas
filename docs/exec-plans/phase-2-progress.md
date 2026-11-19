@@ -26,7 +26,7 @@ Schema and product decisions are in [schema-decisions.md](../database/schema-dec
 | P2-015 | Organizer web workspace | Implemented; authenticated browser demo and independent review pending |
 | P2-016 | Photographer web view | Implemented; authenticated browser demo and independent review pending |
 | P2-017 | Public directory web page | Implemented; browser demo and independent review pending |
-| P2-018 | Acceptance evidence and API contract v0.4 | Independent acceptance found F1-F4/C1-C2; corrections implemented locally; independent security review, full QA and release gates pending |
+| P2-018 | Acceptance evidence and API contract v0.4 | Independent acceptance found F1-F4/C1-C2; security review then found HIGH R1 (search_path name resolution in credential verification); corrections including R1 implemented locally; independent security re-review, full QA and release gates pending |
 | P2-019 | Cognito staff provisioning and explicit invitation acceptance | In progress; REQUEST CHANGES follow-up implemented locally; independent re-review, full independent QA and approval pending |
 | P2-020 | Event mutation authorization through transaction commit | In progress; hardening implemented locally; HIGH release blocker pending independent security review, full QA, hosted CI and human approval |
 

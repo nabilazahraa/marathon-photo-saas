@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from threading import Lock
 from uuid import UUID
 
-from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy import Connection, Engine, create_engine, event, text
 from sqlalchemy.orm import Session, SessionTransaction
 
 from marathon_api.errors import unavailable
@@ -102,8 +102,25 @@ def make_engine(dsn: str) -> Engine:
     )
 
 
+@contextmanager
+def catalog_connection(engine: Engine) -> Iterator[Connection]:
+    """Connection for credential verification with catalog-first name resolution.
+
+    Functions and operators, not only relations, resolve through search_path, and a
+    LOGIN's startup options or role defaults choose that path. A schema listed before
+    pg_catalog would win exact-signature lookups such as has_table_privilege or
+    name = name. Pin the path for this transaction before any check; it reverts when
+    the connection's transaction ends, so pooled connections keep their own settings.
+    """
+    with engine.connect() as conn, conn.begin():
+        conn.execute(
+            text("SELECT pg_catalog.set_config('search_path', 'pg_catalog, pg_temp', true)")
+        )
+        yield conn
+
+
 def check_role(engine: Engine, group: str) -> None:
-    with engine.connect() as conn:
+    with catalog_connection(engine) as conn:
         # Startup options can change current_user before the first query. Authority
         # restored by SET ROLE NONE belongs to session_user, so inspect that LOGIN
         # and every membership edge, including NOINHERIT / SET FALSE grants.
@@ -175,63 +192,69 @@ class Database:
     def verify(self) -> None:
         check_role(self.app, "marathon_app_role")
         check_role(self.identity, "marathon_identity_role")
-        with self.identity.connect() as conn:
+        with catalog_connection(self.identity) as conn:
             if not conn.scalar(
                 text("""SELECT
-                to_regprocedure('marathon.list_user_invitations(uuid)') IS NOT NULL
-                AND has_function_privilege(current_user,
+                pg_catalog.to_regprocedure('marathon.list_user_invitations(uuid)') IS NOT NULL
+                AND pg_catalog.has_function_privilege(current_user,
                 'marathon.list_user_invitations(uuid)', 'EXECUTE')
-                AND to_regprocedure('marathon.resolve_own_invitation(uuid,uuid)') IS NOT NULL
-                AND has_function_privilege(current_user,
+                AND pg_catalog.to_regprocedure(
+                  'marathon.resolve_own_invitation(uuid,uuid)')
+                  IS NOT NULL
+                AND pg_catalog.has_function_privilege(current_user,
                 'marathon.resolve_own_invitation(uuid,uuid)', 'EXECUTE')
-                AND NOT has_table_privilege(current_user,
+                AND NOT pg_catalog.has_table_privilege(current_user,
                 'marathon.organization_memberships', 'SELECT')""")
             ):
                 raise RuntimeError("Staff onboarding migration is missing or unsafe")
             if not conn.scalar(
-                text("""SELECT to_regprocedure(
+                text("""SELECT pg_catalog.to_regprocedure(
               'marathon.list_user_memberships(uuid)') IS NOT NULL""")
             ):
                 raise RuntimeError("Membership resolver migration is missing")
             # Migration 0002 (S12): the identity principal must be able to run the admin
             # functions and must not reach platform_admins directly.
             if not conn.scalar(
-                text("""SELECT to_regprocedure('marathon.admin_list_organizations(uuid)')
-                  IS NOT NULL AND has_function_privilege(current_user,
+                text("""SELECT pg_catalog.to_regprocedure('marathon.admin_list_organizations(uuid)')
+                  IS NOT NULL AND pg_catalog.has_function_privilege(current_user,
                   'marathon.admin_list_organizations(uuid)', 'EXECUTE')
-                  AND NOT has_table_privilege(current_user, 'marathon.platform_admins',
+                  AND NOT pg_catalog.has_table_privilege(current_user, 'marathon.platform_admins',
                   'SELECT')""")
             ):
                 raise RuntimeError("Platform admin migration is missing or unsafe")
             if not conn.scalar(
                 text("""SELECT
-                to_regprocedure('marathon.admin_get_fee_contract(uuid,uuid,uuid)') IS NOT NULL
-                AND has_function_privilege(current_user,
+                pg_catalog.to_regprocedure(
+                  'marathon.admin_get_fee_contract(uuid,uuid,uuid)')
+                  IS NOT NULL
+                AND pg_catalog.has_function_privilege(current_user,
                   'marathon.admin_get_fee_contract(uuid,uuid,uuid)', 'EXECUTE')
-                AND NOT has_table_privilege(current_user,
+                AND NOT pg_catalog.has_table_privilege(current_user,
                   'marathon.event_fee_contracts', 'SELECT')""")
             ):
                 raise RuntimeError("Platform admin contract read migration is missing or unsafe")
-        with self.app.connect() as conn:
+        with catalog_connection(self.app) as conn:
             if not conn.scalar(
                 text("""SELECT
-                to_regprocedure('marathon.lock_mutation_identity(uuid)') IS NOT NULL
-                AND has_function_privilege(current_user,
+                pg_catalog.to_regprocedure('marathon.lock_mutation_identity(uuid)') IS NOT NULL
+                AND pg_catalog.has_function_privilege(current_user,
                   'marathon.lock_mutation_identity(uuid)', 'EXECUTE')
-                AND NOT has_table_privilege(current_user,'marathon.app_users','SELECT')
-                AND NOT has_table_privilege(current_user,
+                AND NOT pg_catalog.has_table_privilege(current_user,'marathon.app_users','SELECT')
+                AND NOT pg_catalog.has_table_privilege(current_user,
                   'marathon.mutation_identity_tickets','SELECT')""")
             ):
                 raise RuntimeError("Mutation identity guard migration is missing or unsafe")
         if self.public is not None:
             check_role(self.public, "marathon_public_role")
-            with self.public.connect() as conn:
+            with catalog_connection(self.public) as conn:
                 # Migration 0005 (S4/S5): directory functions only; no organizations grant.
                 if not conn.scalar(
-                    text("""SELECT to_regprocedure('marathon.public_get_event(uuid)') IS NOT NULL
-                      AND has_function_privilege(current_user,
+                    text("""SELECT pg_catalog.to_regprocedure(
+                  'marathon.public_get_event(uuid)')
+                  IS NOT NULL
+                      AND pg_catalog.has_function_privilege(current_user,
                       'marathon.public_get_event(uuid)', 'EXECUTE')
-                      AND NOT has_table_privilege(current_user, 'marathon.organizations',
+                      AND NOT pg_catalog.has_table_privilege(current_user, 'marathon.organizations',
                       'SELECT')""")
                 ):
                     raise RuntimeError("Public directory migration is missing or unsafe")

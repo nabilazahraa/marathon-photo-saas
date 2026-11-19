@@ -6,6 +6,8 @@ Independent review verdict: REQUEST CHANGES. The original F1 masked-credential d
 
 P2-018 remains on HOLD. Independent security re-review, full QA, hosted CI and exact-head human approval remain outstanding.
 
+R1 implementation update — 19 November 2026: an R1 correction and two real-PostgreSQL regressions are now implemented on `task/P2-018-remediation` (see [R1](#r1--catalog-first-name-resolution-in-credential-verification)). This is implementation evidence only. R1 stays open until an independent security re-review of the corrected head accepts it.
+
 Raw correction and R1 evidence remains local pending privacy review and publication. This Draft PR includes the implementation, tests and documentation, not the complete raw evidence directories.
 
 Implementation baseline: `110d475cb40f6e6525255efe82363b0bc2af7931`.
@@ -62,6 +64,56 @@ then confirms connection refusal on all three readiness URLs. The connection-ref
 check is paired with the exact startup rejection verdict; a closed port alone would
 not establish that the credential guard ran. This is a configuration-admission fix,
 not evidence of a formerly unauthenticated tenant escape.
+
+## R1 — catalog-first name resolution in credential verification
+
+Independent security review found that F1's catalog qualification covered relations
+only. PostgreSQL also resolves unqualified functions and operators through
+`search_path`, and a LOGIN's startup options or role defaults choose that path. A
+schema listed before `pg_catalog` wins exact-signature lookups. `verify()` called
+`has_table_privilege`, `has_function_privilege` and `to_regprocedure` unqualified, and
+`check_role` compared roles with unqualified `=`/`<>` operators on `name` and `oid`.
+
+Reproduced before the fix on a disposable `marathon_photo_test_*` database: an identity
+LOGIN with a direct `SELECT` grant on `marathon.organization_memberships`, connecting
+with `search_path=<schema>,pg_catalog` where `<schema>.has_table_privilege` returns
+false, passed `Database.verify()`. Catalog-qualified evaluation of the same check
+correctly reported the grant.
+
+Correction in `apps/api/src/marathon_api/database.py`:
+
+- New `catalog_connection(engine)` opens an explicit transaction and first runs
+  `pg_catalog.set_config('search_path', 'pg_catalog, pg_temp', true)`. Every
+  `check_role` query and every `verify()` migration/privilege query now runs on such a
+  connection, so all functions and operators resolve to `pg_catalog` first. PostgreSQL
+  never resolves functions or operators from `pg_temp`.
+- The setting is transaction-local and reverts when the transaction ends. Pooled
+  connections keep their configured path. Application queries, roles, grants,
+  migrations, RLS and transaction guards are unchanged.
+- Privilege and lookup functions in `verify()` are also written as `pg_catalog.*`
+  as defense in depth.
+
+Regressions in `apps/api/tests/test_database_principals.py`:
+
+- `test_shadowed_privilege_function_cannot_admit_unsafe_identity_credential` reproduces
+  the R1 bypass above. It first proves the shadow function is live on that connection,
+  then requires `verify()` to reject the credential.
+- `test_verifier_never_resolves_functions_or_operators_through_search_path` places a
+  schema ahead of `pg_catalog` for all three safe component credentials. That schema
+  holds raising traps for `has_function_privilege`, `has_table_privilege`,
+  `has_schema_privilege`, `to_regprocedure`, `current_database` and for the `=`/`<>`
+  operators on `name` and `oid`. It proves a trap fires on those connections, then
+  requires `verify()` to succeed without reaching any trap. It also checks that the
+  pooled connections still report their configured path afterwards.
+
+Both regressions failed against the unfixed `database.py` and pass with the correction.
+In the first, `verify()` did not raise. In the second, the shadowed `name = name`
+operator was reached.
+
+Observed, not changed: SQLAlchemy's one-time dialect setup on an engine's first
+connection runs a type lookup that uses `oid = oid` through the session path. The trap
+regression completes that setup before installing traps. This is driver type
+introspection, not an authorization decision. It is noted for the security re-review.
 
 ## F2 — exact monetary responses and display
 
@@ -226,10 +278,25 @@ permission errors; the sandboxed Node run could not spawn its 8 test-file proces
 Neither is substituted for the final full harness or permitted web run. These setup
 failures are not counted as product passes. No approval review rejected a requested action.
 
+### R1 correction verification (macOS workspace, 19 November 2026)
+
+Run after the R1 correction on `task/P2-018-remediation` (parent `ceb6c10`), using the
+repository harness on local PostgreSQL. Each run used a fresh `marathon_photo_test_*`
+database that the harness dropped afterwards. All commands exited 0:
+
+- `scripts/check_repo.py`: repository conventions, task YAML and frozen v0.2 baseline OK.
+- Ruff format (73 files) and Ruff lint passed. `mypy --strict` passed (32 source files).
+- `scripts/db.py test`: six frozen SQL suites, migrations and migration SQL suites passed.
+  **715 passed, 72 subtests passed, 37 warnings** (713 previous + 2 R1 regressions).
+
+No web code changed, so web checks were not rerun. pip-audit was not rerun because no
+dependency changed. Shaheer's raw R1 evidence directory is not in this workspace. This
+local run is implementation evidence, not independent QA.
+
 ## Remaining risks and release gates
 
-- Independent security review of F1 and independent full QA of the corrected implementation
-  remain outstanding. This implementing session cannot approve its own protected change.
+- Independent security re-review of F1 and R1 at the exact corrected head and independent
+  full QA of the corrected implementation remain outstanding. This implementing session cannot approve its own protected change.
 - Hosted CI, including its full Gitleaks job, and human approval referencing the exact
   eventual review head remain outstanding. No commit/head was created for this correction.
 - Monetary response types change from JSON numbers to decimal strings. External clients
