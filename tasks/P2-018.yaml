@@ -17,6 +17,7 @@ acceptance:
   - F4 every task YAML parses and malformed titles fail the repository check
   - C1-C2 parameter bounds and operation availability match the runtime
   - R1 credential verification resolves functions and operators catalog-first despite a hostile startup search_path
+  - M1 startup rejects credentials whose session search_path lets another schema precede pg_catalog; tenant context uses pg_catalog.set_config
 verification:
   - uv run --project apps/api python scripts/check_repo.py
   - uv run --project apps/api python scripts/db.py test
@@ -34,7 +35,8 @@ implementation_paths:
   - docs/exec-plans/phase-2-demo.md
   - docs/exec-plans/phase-2-progress.md
 correction_baseline: 110d475cb40f6e6525255efe82363b0bc2af7931
-correction_scope: [F1, F2, F3, F4, C1, C2, R1]
+correction_scope: [F1, F2, F3, F4, C1, C2, R1, M1]
+deferred_findings: [L1, L2]
 correction_paths:
   - apps/api/src/marathon_api/database.py
   - apps/api/src/marathon_api/schemas.py
@@ -55,13 +57,12 @@ correction_paths:
   - tasks/P2-005.yaml
   - tasks/P2-010.yaml
   - tasks/P2-018.yaml
-  - docs/api/P2-018-corrections-evidence-2026-11-19/
   - docs/implementation/P2-018-acceptance-corrections.md
 correction_report: docs/implementation/P2-018-acceptance-corrections.md
 remaining_evidence:
-  - Independent security re-review of the corrected authenticated-LOGIN admission guard, including the R1 catalog-first correction
-  - Independent full QA of the corrected implementation and browser regressions
+  - Security re-review and full QA of the M1 commit (80dac32 R1 re-review APPROVE WITH NOTES and QA PASS WITH NOTES were fresh-context agent runs; owner to decide if they meet the independent gate)
+  - Authenticated browser acceptance for F3; Windows raw evidence directories were never committed
   - Hosted CI on the eventual review head
-  - Human approval referencing the exact future head SHA; no commit was requested or created
+  - Human approval referencing the exact future head SHA
   - P2-018 and Phase 2 remain in progress; local implementation evidence is not acceptance approval
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

@@ -6,7 +6,15 @@ Independent review verdict: REQUEST CHANGES. The original F1 masked-credential d
 
 P2-018 remains on HOLD. Independent security re-review, full QA, hosted CI and exact-head human approval remain outstanding.
 
-R1 implementation update — 19 November 2026: an R1 correction and two real-PostgreSQL regressions are now implemented on `task/P2-018-remediation` (see [R1](#r1--catalog-first-name-resolution-in-credential-verification)). This is implementation evidence only. R1 stays open until an independent security re-review of the corrected head accepts it.
+R1 implementation update — 19 November 2026: the R1 correction and two real-PostgreSQL regressions were committed as `80dac32` (see [R1](#r1--catalog-first-name-resolution-in-credential-verification)).
+
+Review and QA of `80dac32` — 19 November 2026 (see [Fresh-context review and QA](#fresh-context-security-re-review-and-qa-of-80dac32)):
+- Security re-review: APPROVE WITH NOTES. R1 resolved. It raised MEDIUM M1, which existed before `80dac32`, plus LOW L1 and L2.
+- Full QA: PASS WITH NOTES.
+
+Both were run by fresh-context agents, launched by the implementing session. Whether they satisfy the independent-review gate is for the project owner to decide; neither is recorded as an approval.
+
+M1 is corrected in the commit that follows `80dac32` (see [M1](#m1--runtime-session-search_path)). L1 and L2 are deferred at nabilazahraa's direction. The M1 commit needs its own security re-review and QA.
 
 Raw correction and R1 evidence remains local pending privacy review and publication. This Draft PR includes the implementation, tests and documentation, not the complete raw evidence directories.
 
@@ -20,7 +28,9 @@ real credential or real participant dataset was used.
 
 The independent acceptance report and evidence were read from
 `E:/marathon/marathon_photo_app_p2_018/docs/api/`. That worktree was treated as read-only.
-New evidence is in [the correction evidence directory](../api/P2-018-corrections-evidence-2026-11-19/).
+Raw evidence was recorded in `docs/api/P2-018-corrections-evidence-2026-11-19/` in that
+Windows workspace. That directory was never committed and is not in this repository, so
+the evidence files cited below cannot be checked from the branch (QA note, 19 November 2026).
 The original acceptance verdict and its historical evidence are not rewritten.
 
 ## F1 — authenticated database credentials
@@ -113,7 +123,64 @@ operator was reached.
 Observed, not changed: SQLAlchemy's one-time dialect setup on an engine's first
 connection runs a type lookup that uses `oid = oid` through the session path. The trap
 regression completes that setup before installing traps. This is driver type
-introspection, not an authorization decision. It is noted for the security re-review.
+introspection, not an authorization decision. The security re-review assessed it as
+INFO: that code runs with the LOGIN's own rights and does not affect admission.
+
+## M1 — runtime session search_path
+
+The R1 security re-review of `80dac32` found MEDIUM M1, which existed before that
+commit. The pin above covers verification only. Pooled application connections keep
+the session path set by DSN options or role/database defaults. `Database.tenant` and
+`mutation_timeouts` called `set_config` unqualified.
+
+The reviewer reproduced the problem in a disposable database. The app DSN put a schema
+before `pg_catalog`, and that schema held a `set_config` that forced org A.
+`verify()` still passed. Inside `db.tenant(<org B>)`, the session read org A's rows.
+
+Exploiting this needs control of the login's search path and a schema, created by
+another role, that the login can use. The login itself has no CREATE privilege, and
+functions are never resolved from `pg_temp`.
+
+Correction in `database.py`:
+
+- `check_role` now reads `pg_catalog.current_schemas(true)` before any other check and
+  rejects the credential unless `pg_catalog` comes first, ignoring leading `pg_temp`
+  entries. The message is "Database search_path must resolve pg_catalog first".
+  `current_schemas(true)` reflects DSN options and role/database defaults, and puts
+  `pg_catalog` first implicitly when the path does not name it. Default and
+  catalog-first paths therefore still pass.
+- `Database.tenant` and `mutation_timeouts` now call `pg_catalog.set_config` as defense
+  in depth. The mutation statement envelope still accepts these statements.
+
+Regressions in `test_database_principals.py`:
+
+- `test_session_path_shadowing_tenant_context_is_rejected_at_startup` covers the
+  reviewer's reproduction. It first proves the shadow redirects an unqualified call.
+  It then requires both `verify()` and actual FastAPI startup to reject the credential.
+  It also shows that `db.tenant(org B)` sets org B even with the shadow present.
+- `test_role_default_search_path_is_rejected` covers a hostile path set with
+  `ALTER ROLE ... SET search_path`.
+- `test_catalog_first_session_paths_remain_supported` covers the default path,
+  `pg_catalog,marathon,pg_temp`, `marathon,public` (implicit `pg_catalog` first) and
+  `pg_temp,pg_catalog,marathon`. `test_catalog_first_rule` covers the rule itself.
+- The R1 trap and shadow tests now bypass the new path check with `monkeypatch`, so
+  they still exercise the pinned verification queries. The R1 bypass test also asserts
+  the new startup rejection.
+
+The two M1 rejection tests failed against the `80dac32` verifier and pass with the
+correction.
+
+Implementation verification on macOS: Ruff format and lint and `mypy --strict` passed.
+`scripts/db.py test` exited 0 with **728 passed, 72 subtests passed** (715 + 13 M1 cases),
+including the frozen SQL suites, migrations and migration SQL suites. This is not
+independent QA.
+
+Deferred at nabilazahraa's direction (19 November 2026). Both are LOW, existed before
+this branch, and were reproduced by the reviewer:
+- **L1:** the direct-table-grant checks in `verify()` use `current_user`, so a grant
+  made directly to a LOGIN that starts with `-c role=<group>` is not detected.
+- **L2:** those checks use `has_table_privilege`, which ignores column-level grants;
+  `has_any_column_privilege` would detect them.
 
 ## F2 — exact monetary responses and display
 
@@ -293,14 +360,55 @@ No web code changed, so web checks were not rerun. pip-audit was not rerun becau
 dependency changed. Shaheer's raw R1 evidence directory is not in this workspace. This
 local run is implementation evidence, not independent QA.
 
+### Fresh-context security re-review and QA of 80dac32
+
+Both were run on 19 November 2026 by fresh-context agents launched by the implementing
+session, at exact head `80dac32`. They used only disposable `marathon_photo_test_*`
+databases, changed no tracked files and created no commits.
+
+**Security re-review: APPROVE WITH NOTES. R1 resolved, no regressions.**
+- The reviewer extended the traps to `set_config`, to `=`/`<>` on mixed `name`/`text`
+  operands and to `<>(oid,oid)`, under these paths:
+  - `<shadow>,pg_catalog,marathon`
+  - `pg_temp,<shadow>,pg_catalog`
+  - `$user,<shadow>,pg_catalog`
+- Those runs also used unusual startup settings: `transform_null_equals`,
+  `standard_conforming_strings=off` and `default_transaction_read_only`.
+- It also tried a hostile path set as a role default.
+- In every case the verifier held, and the pin did not leak into pooled connections.
+- Its full harness run: 715 passed, 72 subtests passed.
+- Findings: M1 MEDIUM (fixed, see above), L1 and L2 LOW (deferred), and two INFO notes
+  (SQLAlchemy first-connect introspection; gaps in the trap set).
+
+**Full QA: PASS WITH NOTES.**
+- Repository check, Ruff, `mypy --strict`, pip-audit, `uv sync --locked`, `npm ci`,
+  web typecheck, `npm test` (130), `npm run build` and `npm audit` all passed.
+- Harness: 715 passed, 72 subtests passed, 0 skipped. The six frozen suites, migrations
+  0001–0009 and the nine migration SQL suites all passed.
+- Frozen baseline hashes match, and `docs/database` and `db/migrations` are unchanged
+  from `origin/main`.
+- Acceptance: F1, F2 (API and formatter), F4, C1, C2 and R1 verified. F3 is not verified
+  by automated QA.
+- Notes: the cited evidence directory is missing, the AGENTS.md check command is
+  outdated, monetary strings break external clients under an unchanged version, the
+  web write cap is `Number.MAX_SAFE_INTEGER`, and the runtime search path was exposed
+  (addressed by M1).
+
 ## Remaining risks and release gates
 
-- Independent security re-review of F1 and R1 at the exact corrected head and independent
-  full QA of the corrected implementation remain outstanding. This implementing session cannot approve its own protected change.
+- Security re-review and full QA of the M1 commit remain outstanding. Whether
+  fresh-context agent reviews satisfy the independent gate is for the project owner to
+  decide. This implementing session cannot approve its own protected change.
+- F3 browser behavior has no automated coverage. Its browser evidence is not in the
+  repository, so authenticated browser acceptance is still needed.
+- L1 and L2 are deferred (see M1 section).
+- AGENTS.md still lists `python3 scripts/check_repo.py`, which fails without PyYAML.
+  README and CI use `uv run --project apps/api`. AGENTS.md is outside P2-018's paths.
 - Hosted CI, including its full Gitleaks job, and human approval referencing the exact
-  eventual review head remain outstanding. No commit/head was created for this correction.
+  eventual review head remain outstanding.
 - Monetary response types change from JSON numbers to decimal strings. External clients
-  must preserve precision and adapt to the documented response contract.
+  must preserve precision and adapt to the documented response contract. This breaks
+  outside v0.4 consumers, yet OpenAPI `info.version` stays `0.4.0` (QA note).
 - The web form's existing maximum safe-integer write limit remains; extreme stored values
   display exactly, and out-of-range form writes are rejected without changing the value.
 - Refresh affects successful server actions generally. Verified browser coverage targets
@@ -313,4 +421,4 @@ local run is implementation evidence, not independent QA.
   admission/session state remains process-local; deployed shared sessions/provider and
   retention/biometric/payment gates remain unresolved. No production readiness is claimed.
 
-P2-018 and Phase 2 are not declared complete. There was no commit, push, merge or deployment.
+P2-018 and Phase 2 are not declared complete. There was no merge or deployment.

@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from threading import Lock
 from uuid import UUID
@@ -17,9 +17,9 @@ MUTATION_STATEMENT_TIMEOUT_MS = 5000
 def mutation_timeouts(session: Session) -> None:
     session.execute(
         text(
-            "SELECT set_config('lock_timeout',:lock,true), "
-            "set_config('statement_timeout',:statement,true), "
-            "set_config('idle_in_transaction_session_timeout','10000ms',true)"
+            "SELECT pg_catalog.set_config('lock_timeout',:lock,true), "
+            "pg_catalog.set_config('statement_timeout',:statement,true), "
+            "pg_catalog.set_config('idle_in_transaction_session_timeout','10000ms',true)"
         ),
         {
             "lock": f"{MUTATION_LOCK_TIMEOUT_MS}ms",
@@ -119,7 +119,26 @@ def catalog_connection(engine: Engine) -> Iterator[Connection]:
         yield conn
 
 
+def catalog_first(schemas: Sequence[str]) -> bool:
+    """True when built-in functions and operators win name resolution.
+
+    `current_schemas(true)` lists the effective path, with pg_catalog implicitly first
+    unless the path names it later. PostgreSQL never resolves functions or operators
+    from the session temporary schema, so leading pg_temp entries are skipped.
+    """
+    rest = [schema for schema in schemas if not schema.startswith("pg_temp")]
+    return bool(rest) and rest[0] == "pg_catalog"
+
+
 def check_role(engine: Engine, group: str) -> None:
+    # Pooled application connections keep the session path that the DSN options and
+    # role/database defaults choose; only verification is pinned. Reject a session
+    # path that lets any other schema shadow built-ins used by runtime SQL, such as
+    # set_config for tenant context. Only the qualified function runs before the check.
+    with engine.connect() as conn:
+        schemas = conn.scalar(text("SELECT pg_catalog.current_schemas(true)"))
+    if not catalog_first(schemas or []):
+        raise RuntimeError("Database search_path must resolve pg_catalog first")
     with catalog_connection(engine) as conn:
         # Startup options can change current_user before the first query. Authority
         # restored by SET ROLE NONE belongs to session_user, so inspect that LOGIN
@@ -282,7 +301,7 @@ class Database:
     def tenant(self, organization_id: UUID) -> Iterator[Session]:
         with Session(self.app) as session, session.begin():
             session.execute(
-                text("SELECT set_config('marathon.organization_id', :org, true)"),
+                text("SELECT pg_catalog.set_config('marathon.organization_id', :org, true)"),
                 {"org": str(organization_id)},
             )
             yield session

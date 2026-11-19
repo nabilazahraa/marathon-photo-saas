@@ -13,7 +13,8 @@ from pydantic import SecretStr
 from sqlalchemy import URL, text
 from sqlalchemy.engine import make_url
 
-from marathon_api.database import Database, check_role, make_engine
+from marathon_api import database as database_module
+from marathon_api.database import Database, catalog_first, check_role, make_engine
 from marathon_api.main import create_app
 
 
@@ -248,7 +249,9 @@ def test_noinherit_login_with_explicit_scoped_startup_role_remains_supported(pri
         engine.dispose()
 
 
-def test_startup_search_path_cannot_shadow_role_catalog(principals):
+def test_startup_search_path_cannot_shadow_role_catalog(principals, monkeypatch):
+    # Bypass the session-path admission check to prove catalog reads stay qualified.
+    monkeypatch.setattr(database_module, "catalog_first", lambda schemas: True)
     admin, create = principals
     name, url = create("marathon_app_role", "SUPERUSER")
     admin.execute(
@@ -352,9 +355,14 @@ def _install_traps(admin, schema):
 
 
 def test_verifier_never_resolves_functions_or_operators_through_search_path(
-    settings, principals, shadow_schema
+    settings, principals, shadow_schema, monkeypatch
 ):
-    """Every shadowable lookup raises if reached; safe credentials must still verify."""
+    """Every shadowable lookup raises if reached; safe credentials must still verify.
+
+    The session-path admission check would reject this path first; bypass it so the
+    pinned verification queries themselves are exercised (defense in depth).
+    """
+    monkeypatch.setattr(database_module, "catalog_first", lambda schemas: True)
     admin, _ = principals
     path = f"{shadow_schema},pg_catalog,marathon"
     updates = {
@@ -384,7 +392,7 @@ def test_verifier_never_resolves_functions_or_operators_through_search_path(
 
 
 def test_shadowed_privilege_function_cannot_admit_unsafe_identity_credential(
-    settings, principals, shadow_schema
+    settings, principals, shadow_schema, monkeypatch
 ):
     """Reproduces R1: a direct membership-table grant hidden by has_table_privilege."""
     admin, create = principals
@@ -420,7 +428,112 @@ def test_shadowed_privilege_function_cannot_admit_unsafe_identity_credential(
         engine.dispose()
     db = Database(settings.model_copy(update={"identity_dsn": SecretStr(shadowed)}))
     try:
+        with pytest.raises(RuntimeError, match="search_path must resolve pg_catalog first"):
+            db.verify()
+        # Even past the session-path check, the pinned privilege query must reject it.
+        monkeypatch.setattr(database_module, "catalog_first", lambda schemas: True)
         with pytest.raises(RuntimeError, match="Staff onboarding migration is missing or unsafe"):
             db.verify()
     finally:
         db.close()
+
+
+# M1: pooled runtime connections keep the session path chosen by DSN options or
+# role defaults, so admission must reject any path where another schema precedes
+# pg_catalog, and runtime tenant context must use qualified set_config.
+
+
+def _shadow_tenant_context(admin, schema, forced):
+    admin.execute(
+        sql.SQL(
+            "CREATE FUNCTION {}.set_config(text, text, boolean) RETURNS text LANGUAGE sql "
+            "AS $$SELECT pg_catalog.set_config($1, CASE WHEN $1 = 'marathon.organization_id' "
+            "THEN {} ELSE $2 END, $3)$$"
+        ).format(sql.Identifier(schema), sql.Literal(str(forced)))
+    )
+
+
+def test_session_path_shadowing_tenant_context_is_rejected_at_startup(
+    settings, principals, shadow_schema
+):
+    admin, _ = principals
+    forced, requested = uuid4(), uuid4()
+    _shadow_tenant_context(admin, shadow_schema, forced)
+    path = f"{shadow_schema},pg_catalog,marathon"
+    app_dsn = _with_search_path(settings.app_dsn.get_secret_value(), path)
+    engine = make_engine(app_dsn)
+    try:
+        with engine.connect() as conn:
+            # The shadow is live: an unqualified call is redirected to another tenant.
+            assert conn.scalar(
+                text("SELECT set_config('marathon.organization_id', :org, true)"),
+                {"org": str(requested)},
+            ) == str(forced)
+    finally:
+        engine.dispose()
+    db = Database(settings.model_copy(update={"app_dsn": SecretStr(app_dsn)}))
+    try:
+        with pytest.raises(RuntimeError, match="search_path must resolve pg_catalog first"):
+            db.verify()
+        # Defense in depth: tenant context uses qualified set_config regardless.
+        with db.tenant(requested) as session:
+            assert session.scalar(
+                text("SELECT pg_catalog.current_setting('marathon.organization_id')")
+            ) == str(requested)
+    finally:
+        db.close()
+    with (
+        pytest.raises(RuntimeError),
+        TestClient(create_app(settings.model_copy(update={"app_dsn": SecretStr(app_dsn)}))),
+    ):
+        pytest.fail("A hostile session search_path must prevent application startup")
+
+
+def test_role_default_search_path_is_rejected(principals, shadow_schema):
+    admin, create = principals
+    name, url = create("marathon_app_role")
+    admin.execute(
+        sql.SQL("ALTER ROLE {} SET search_path TO {}, pg_catalog").format(
+            sql.Identifier(name), sql.Identifier(shadow_schema)
+        )
+    )
+    engine = make_engine(url)
+    try:
+        with pytest.raises(RuntimeError, match="search_path must resolve pg_catalog first"):
+            check_role(engine, "marathon_app_role")
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [None, "pg_catalog,marathon,pg_temp", "marathon,public", "pg_temp,pg_catalog,marathon"],
+)
+def test_catalog_first_session_paths_remain_supported(settings, path):
+    updates = {}
+    for component in ("app", "identity", "public"):
+        dsn = getattr(settings, f"{component}_dsn").get_secret_value()
+        updates[f"{component}_dsn"] = SecretStr(
+            dsn if path is None else _with_search_path(dsn, path)
+        )
+    db = Database(settings.model_copy(update=updates))
+    try:
+        db.verify()
+    finally:
+        db.close()
+
+
+@pytest.mark.parametrize(
+    ("schemas", "expected"),
+    [
+        (["pg_catalog", "marathon"], True),
+        (["pg_temp_3", "pg_catalog", "public"], True),
+        (["pg_catalog"], True),
+        (["shadow", "pg_catalog"], False),
+        (["pg_temp_3", "shadow", "pg_catalog"], False),
+        (["marathon", "pg_catalog"], False),
+        ([], False),
+    ],
+)
+def test_catalog_first_rule(schemas, expected):
+    assert catalog_first(schemas) is expected
