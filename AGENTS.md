@@ -9,7 +9,7 @@ Read this file before changing the project. Claude Code imports it through CLAUD
 4. docs/architecture/current-architecture.md and docs/api/marathon_photo_openapi_v0_2.yaml.
 5. docs/exec-plans/phase-delivery-plan.md, docs/roadmap.md and engineering guidance.
 Handover originals are historical evidence; v0.1 SQL/API and Django architecture are superseded.
-The project owner confirmed Phases 0 and 1 complete on 17 November 2026. Current work is Phase 2.
+The project owner confirmed Phases 0 and 1 complete on 17 November 2026 and Phase 2 complete on 19 November 2026. Current work is Phase 3.
 API and interim schema owner: nabilazahraa. Project lead: Shaheer Tariq.
 
 ## Mandatory invariants
