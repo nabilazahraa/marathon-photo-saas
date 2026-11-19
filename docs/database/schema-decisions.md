@@ -254,6 +254,13 @@ Approved by the project owner (nabilazahraa) on 19 November 2026. The full list,
 #27, is in `tasks/P3-001.yaml`; later tasks cite them as P3-001 #n. Schema-relevant
 decisions:
 
+**Ownership update (20 November 2026):** the explicit active-conversation decision
+assigns Phase 3 implementation, API/schema decision responsibility, review
+coordination and final human approvals to Shaheer Tariq. Nabila does not
+participate in Phase 3. Historical attribution above and below remains unchanged;
+independent security review/QA, hosted CI, exact-head approval and owner-only gates
+are preserved in [Phase 3 governance](../exec-plans/phase-3-governance.md).
+
 - **#13 Upload window (no event status change):** events stay `published` and listed
   (S5 unchanged). A per-event upload window, opened and closed by an owner or admin and
   audited, controls uploads. It is added by migration in P3-003. The v0.2 `ingesting` and
@@ -275,3 +282,19 @@ decisions:
   `marathon_photo_dev` (frozen v0.2 and the same numbered migrations). Destructive tests
   never run against it.
 - Phase 3 migrations are numbered from 0010.
+
+### P3-001 #20 budget amendment requested on 20 November 2026
+
+Shaheer Tariq requested increasing the AWS development budget from **USD 100/month
+to USD 150/month**, with unchanged percentage alerts: **50% = USD 75, 80% =
+USD 120, 100% = USD 150**. P3-002 implements this request locally; all other
+infrastructure settings, short-lived SSO credentials and deferred GitHub OIDC
+remain unchanged. No schema change is involved.
+
+The original USD 100 decision was owner-approved on 19 November 2026; that approval
+is not extended to the amendment. The later 20 November ownership decision makes
+**Shaheer Tariq the Phase 3 owner-only approval authority**. Any formal acceptance
+of the USD 150 budget belongs in his separately recorded `production_aws` approval
+before cloud changes; Nabila confirmation is no longer required for Phase 3.
+The budget request and ownership decision supply no bootstrap/deployment approval,
+independent review or exact-head human approval.

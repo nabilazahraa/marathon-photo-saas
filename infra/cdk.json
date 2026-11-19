@@ -1,0 +1,8 @@
+{
+  "app": "node dist/bin/dev.js",
+  "versionReporting": false,
+  "analyticsReporting": false,
+  "context": {
+    "@aws-cdk/core:checkSecretUsage": true
+  }
+}
