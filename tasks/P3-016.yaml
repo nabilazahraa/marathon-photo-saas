@@ -2,7 +2,7 @@ id: P3-016
 phase: P3
 title: Photographer bulk upload web view
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-006, P3-007, P2-016]
 approvals_required: []

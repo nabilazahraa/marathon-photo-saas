@@ -2,7 +2,7 @@ id: P3-003
 phase: P3
 title: Migration for worker principal, narrowed grants and bib format rules
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-001, P2-008, P2-010]
 approvals_required: [schema_or_security_invariant]

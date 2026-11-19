@@ -1,0 +1,94 @@
+# Phase 3 ownership and approval record
+
+**Decision recorded: 20 November 2026. Scope: P3-000 through P3-022 only.**
+Source: the explicit project ownership decision in the active conversation:
+Shaheer Tariq takes responsibility for Phase 3 implementation, reviews and final
+human approvals; Nabila will not participate in Phase 3. This record implements
+that assignment locally. It does not approve a release, bootstrap or deployment.
+
+## Existing rules and transfer authority
+
+Before this update, [AGENTS.md](../../AGENTS.md) named `nabilazahraa` as the API
+and interim schema owner, and all 23 Phase 3 tasks named her as `human_owner`.
+P3-001 records her 19 November decisions, including the original USD 100 budget.
+P3-002 requires `schema_or_security_invariant`, `production_aws`, independent
+security review, independent full QA, hosted CI and exact-head human approval.
+
+The reviewed governance consists of AGENTS.md, P3-000 through P3-022, the
+[roadmap](../roadmap.md), [delivery plan](phase-delivery-plan.md),
+[Phase 3 progress](phase-3-progress.md), engineering quality/collaboration rules,
+architecture/schema decision records and the historical handover records.
+**No provision requiring the previous owner's approval or consent to transfer
+Phase 3 responsibility was found in those records.** The historical handover
+identifies Shaheer as project lead and Nabila as the interim collaborator.
+AGENTS.md gives explicit project-owner decisions in the active conversation the
+highest priority. This explicit ownership decision is the basis for the update;
+it is not represented as Nabila's consent or a statement made by her.
+
+The earlier Nabila-confirmation blocker now belongs to Shaheer as Phase 3 owner.
+Historical attribution remains unchanged. No new ownership, consent or approval
+rule is inferred for Phases 0-2 or Phases 4-6.
+
+## Responsibilities and evidence
+
+| Responsibility | Phase 3 authority / requirement |
+|---|---|
+| Implementation and task ownership | Shaheer Tariq; all Phase 3 `human_owner` assignments updated |
+| API/schema decisions for Phase 3 | Shaheer; frozen baseline and reviewed numbered migrations remain mandatory |
+| Review coordination and disposition | Shaheer arranges reviews, receives evidence and tracks findings |
+| Independent security review | Separate reviewer from the implementer/implementing session; remains outstanding for P3-002 |
+| Independent QA | Separate QA from the implementer/implementing session; protected tasks still require full QA |
+| Hosted CI | Green required `checks` evidence for the exact reviewed head; local tests do not satisfy this |
+| Final human approval | Shaheer, explicitly referencing the exact head SHA after required review/QA/CI; substantive later changes invalidate it |
+| Owner-only gates | Shaheer records each applicable `production_aws`, `real_participant_data`, `biometric_policy`, `payment_provider` or `retention_deletion` approval separately |
+
+All seven AGENTS.md approval gates remain. `schema_or_security_invariant` and
+`product_scope` retain their independent planner/reviewer/QA path. This record
+changes neither task risk/dependencies/acceptance nor any approval/release-gate
+list. Shaheer may implement and make the final human decision, but his own review
+of that implementation cannot count as independent security review or QA. An
+implementing agent cannot approve itself. No independent reviewer is selected or
+invoked by this update, and no review outcome is fabricated.
+
+## Budget and AWS readiness
+
+The local development budget remains **USD 150/month**, with actual-cost percentage
+alerts at **50% = USD 75, 80% = USD 120 and 100% = USD 150**. Shaheer requested
+the change on 20 November 2026. Its local implementation is preserved. Any formal
+budget acceptance needed for deployment is now Shaheer's responsibility and must
+be recorded with the `production_aws` cost/IAM/network review; Nabila's confirmation
+is no longer required for Phase 3. This record supplies no deployment approval.
+
+User-reported readiness, not independently verified in this governance-only turn:
+AWS CLI authentication works with profile `marathon-dev` in `us-east-1`; the
+development account ID was supplied privately in the conversation; `CDKToolkit`
+does not exist and no application infrastructure has been deployed. The account
+ID remains outside tracked files, consistent with P3-001 #18. Credentials, profile
+contents and AWS session data were neither read nor recorded. No AWS API call was
+made in this turn. Authentication establishes access, not permission to bootstrap.
+
+## Outstanding blockers before cloud changes
+
+1. Independent security review and full QA of the P3-002 implementation, including
+   the governance/budget amendments and the existing moderate CDK dependency issue.
+2. Hosted CI and Shaheer's final human approval referring to the exact head SHA.
+   At the ownership decision the worktree was uncommitted. Subsequent review-branch
+   commits still need their own exact-head approval; no head is approved here.
+3. Explicit Shaheer `production_aws` approval for the development account/region,
+   USD 150 budget/cost assumptions, IAM/network posture and intended scope. Review
+   CDK bootstrap trust, execution permissions and asset storage separately before
+   authorizing `CDKToolkit` creation. Bootstrap and stack deployment are separate
+   cloud changes; neither is authorized by this ownership update.
+4. Existing P3-003/P3-004/P3-005/P3-009 integration, hosted database readiness and
+   notification-delivery evidence remain as recorded in P3-002. The worker stays
+   disabled until its own prerequisites are met. Real-data/biometric/retention gates
+   remain separate from synthetic infrastructure readiness.
+
+The ownership-only decision authorized no AWS bootstrap, deployment or Git
+publishing. A subsequent explicit request authorizes task-branch commits, push
+and a draft PR against Nabila's `main` for a P3-002-only diff. That publication
+request grants no merge, independent review, QA, human approval or `production_aws`
+approval. No AWS bootstrap or deployment is requested or performed.
+No production access, real dataset use, outbound message or payment is authorized.
+Repository and preservation-check results are recorded in
+[P3-002 local verification](p3-002-local-verification.md).

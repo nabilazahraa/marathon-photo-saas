@@ -2,7 +2,7 @@ id: P3-001
 phase: P3
 title: Record Phase 3 decisions
 status: implemented
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-000]
 approvals_required: [product_scope, schema_or_security_invariant, retention_deletion, production_aws]

@@ -2,7 +2,7 @@ id: P3-002
 phase: P3
 title: Dev AWS stack as code (built alongside the pipeline)
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-001]
 approvals_required: [schema_or_security_invariant, production_aws]

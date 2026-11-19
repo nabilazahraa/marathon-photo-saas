@@ -2,7 +2,7 @@ id: P3-007
 phase: P3
 title: Validation and acceptance stage (checksum dedupe and usage ledger)
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-005, P3-006, P2-011]
 approvals_required: [schema_or_security_invariant]

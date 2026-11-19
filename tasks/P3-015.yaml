@@ -2,7 +2,7 @@ id: P3-015
 phase: P3
 title: Per-event face indexing with a synthetic recognizer
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-007]
 approvals_required: [schema_or_security_invariant]

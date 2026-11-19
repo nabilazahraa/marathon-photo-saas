@@ -2,7 +2,7 @@ id: P3-006
 phase: P3
 title: Upload batches, resumable multipart sessions and the event ingestion window
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-003, P3-004, P2-008]
 approvals_required: [schema_or_security_invariant]
