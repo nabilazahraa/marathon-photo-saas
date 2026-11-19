@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from threading import Lock
@@ -103,7 +104,9 @@ def _pin_search_path(dbapi_connection: Any, connection_record: object) -> None:
     # any application SQL. The qualified call with literal arguments resolves nothing
     # through the inherited path. Session-level (false) and committed, so pool
     # rollbacks keep it; a later ALTER ROLE/DATABASE SET or newly created schema
-    # cannot reach connections opened afterwards.
+    # cannot reach connections opened afterwards. RESET search_path, RESET ALL or
+    # DISCARD ALL would revert to the configured path, which check_role admits only
+    # when catalog-first; application code must not issue them.
     with dbapi_connection.cursor() as cursor:
         cursor.execute(
             "SELECT pg_catalog.set_config('search_path', %s, false)", (RUNTIME_SEARCH_PATH,)
@@ -139,37 +142,34 @@ def catalog_connection(engine: Engine) -> Iterator[Connection]:
         yield conn
 
 
-def _path_entries(path: str) -> list[str]:
-    """Split a search_path setting into schema names (quoted identifiers kept exact)."""
+# PostgreSQL's own whitespace for search_path parsing (scanner_isspace) is ASCII only.
+_PATH_SPACE = " \t\n\r\f"
+_PLAIN_SCHEMA = re.compile(r"[a-z_][a-z0-9_$]*\Z")
+
+
+def _path_entries(path: str) -> list[str] | None:
+    """Schema names from a search_path setting, or None when outside a strict subset.
+
+    Rather than reimplement PostgreSQL's identifier parsing, accept only lowercase
+    ASCII identifiers (unquoted, folded from ASCII uppercase, or double-quoted with
+    no transformation) and "$user". Anything else, such as quotes inside names,
+    whitespace or commas inside quotes, empty or non-ASCII entries, fails closed.
+    """
+    if not path.strip(_PATH_SPACE):
+        return []
     entries: list[str] = []
-    current: list[str] = []
-    quoted = False
-    exact = False
-    index = 0
-    while index < len(path):
-        char = path[index]
-        if quoted:
-            if char == '"' and path[index + 1 : index + 2] == '"':
-                current.append('"')
-                index += 1
-            elif char == '"':
-                quoted = False
-            else:
-                current.append(char)
-        elif char == '"':
-            quoted = exact = True
-        elif char == ",":
-            name = "".join(current).strip()
-            entries.append(name if exact else name.lower())
-            current, exact = [], False
+    for raw in path.split(","):
+        entry = raw.strip(_PATH_SPACE)
+        if not entry.isascii():
+            return None
+        if entry.startswith('"') and entry.endswith('"') and len(entry) >= 2:
+            name = entry[1:-1]
         else:
-            current.append(char)
-        index += 1
-    if quoted:
-        raise ValueError("unterminated quoted identifier")
-    name = "".join(current).strip()
-    entries.append(name if exact else name.lower())
-    return [entry for entry in entries if entry]
+            name = entry.lower()
+        if name != "$user" and not _PLAIN_SCHEMA.match(name):
+            return None
+        entries.append(name)
+    return entries
 
 
 def catalog_first(path: str) -> bool:
@@ -179,11 +179,12 @@ def catalog_first(path: str) -> bool:
     that do not exist yet or are not yet usable (including "$user") still count.
     PostgreSQL puts pg_catalog first implicitly when the path does not name it, and
     never resolves functions or operators from pg_temp, so pg_temp entries are skipped.
+    Paths outside the strict subset accepted by _path_entries are rejected.
     """
-    try:
-        entries = [entry for entry in _path_entries(path) if entry != "pg_temp"]
-    except ValueError:
+    parsed = _path_entries(path)
+    if parsed is None:
         return False
+    entries = [entry for entry in parsed if entry != "pg_temp"]
     return "pg_catalog" not in entries or entries[0] == "pg_catalog"
 
 

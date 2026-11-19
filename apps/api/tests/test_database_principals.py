@@ -612,10 +612,42 @@ def test_catalog_first_session_paths_remain_supported(settings, path):
         ('"PG_CATALOG", pg_catalog', False),
         ('"a,b", pg_catalog', False),
         ('"unterminated, pg_catalog', False),
+        # Reproduced fail-open cases from the d2b7c74 re-review (PostgreSQL reads each
+        # first entry as a distinct schema ahead of pg_catalog).
+        ('" pg_catalog", pg_catalog, marathon', False),
+        ('"   ", pg_catalog, marathon', False),
+        ('a"b,pg_catalog,c"d', False),
+        ("　pg_catalog,pg_catalog", False),
+        ('pg_"catalog", marathon', False),
+        ("pg_catalog,,marathon", False),
+        ('"", pg_catalog', False),
+        ("café, pg_catalog", False),
+        ("\tpg_catalog ,\nmarathon", True),
     ],
 )
 def test_catalog_first_rule(path, expected):
     assert catalog_first(path) is expected
+
+
+@pytest.mark.parametrize(
+    "configured",
+    ['" pg_catalog", pg_catalog, marathon', '"   ", pg_catalog, marathon'],
+)
+def test_configured_paths_outside_strict_subset_are_rejected(principals, configured):
+    """PostgreSQL accepts these role settings; admission must not."""
+    admin, create = principals
+    name, url = create("marathon_app_role")
+    admin.execute(
+        sql.SQL("ALTER ROLE {} SET search_path = {}").format(
+            sql.Identifier(name), sql.SQL(configured)
+        )
+    )
+    engine = make_engine(url)
+    try:
+        with pytest.raises(RuntimeError, match="search_path must resolve pg_catalog first"):
+            check_role(engine, "marathon_app_role")
+    finally:
+        engine.dispose()
 
 
 # L1/L2: direct reads of protected tables must be rejected whether granted on the

@@ -248,6 +248,40 @@ not independent QA.
 Against the `c55a667` verifier, the LOW-1 tests, the pooled trap test and all 12 column
 and LOGIN-behind-role cases fail. The six plain table-grant cases already passed there.
 
+### LOW-A — strict configured-path parsing
+
+The security re-review of `d2b7c74` returned REQUEST CHANGES for one LOW finding,
+LOW-A. Everything else held, including hook ordering, pin lifetime, `reset_val` sources
+and L1/L2.
+
+The `d2b7c74` parser accepted paths where PostgreSQL reads a different schema ahead of
+`pg_catalog`. The reviewer reproduced each of these with a live shadow operator:
+- quoted names with spaces, such as `" pg_catalog"` or `"   "`;
+- quotes inside unquoted names, such as `a"b,pg_catalog,c"d`;
+- Unicode whitespace;
+- `pg_"catalog"`.
+
+Runtime connections stayed pinned throughout. The configured path matters only if a
+connection runs `RESET search_path`, `RESET ALL` or `DISCARD ALL`; the app runs none
+of these.
+
+Correction: `_path_entries` no longer reimplements PostgreSQL's identifier parsing.
+- It accepts only lowercase ASCII identifiers: unquoted (ASCII-folded), double-quoted
+  with no change, or `"$user"`.
+- Separators may carry only PostgreSQL's ASCII whitespace.
+- Anything else fails closed: quotes or spaces inside names, commas inside quotes, and
+  empty or non-ASCII entries.
+- The hook comment now notes that RESET/DISCARD would revert to the admitted path.
+
+Tests:
+- `test_catalog_first_rule` gains the reproduced strings, `pg_catalog,,marathon`,
+  `"", pg_catalog`, a non-ASCII name, and a legitimate ASCII-whitespace path.
+- `test_configured_paths_outside_strict_subset_are_rejected` sets two of them as real
+  role settings, and admission rejects both.
+- The `d2b7c74` parser accepted 7 of these hostile strings; the new parser rejects them
+  all.
+- Full harness: **768 passed, 72 subtests passed**, with Ruff and `mypy --strict` clean.
+
 ## F2 — exact monetary responses and display
 
 Organizer price and usage responses now serialize monetary minor units as decimal
@@ -462,7 +496,7 @@ databases, changed no tracked files and created no commits.
 
 ## Remaining risks and release gates
 
-- Security re-review and full QA of the LOW-1/L1/L2 commit remain outstanding. Whether
+- Security re-review and full QA of the LOW-A commit (which follows `d2b7c74`) remain outstanding. Whether
   fresh-context agent reviews satisfy the independent gate is for the project owner to
   decide. This implementing session cannot approve its own protected change.
 - F3 browser behavior has no automated coverage. Its browser evidence is not in the
