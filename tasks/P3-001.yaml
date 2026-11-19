@@ -28,8 +28,8 @@ decisions:
   - "#15 D-06 rights and retention: draft licence terms, originals kept 12 months after the event, test datasets deleted within 30 days"
   - "#16 Allowance warning at 80% (FR-BIL-03), notice at 100%"
   - "#17 Branding images removed with their event"
-  - "#18 AWS account: non-production; whether existing account or new member account confirmed with Shaheer"
-  - "#19 Dev region us-east-1 (existing selection); production region stays D-05; data residency confirmed before real participant data"
+  - "#18 AWS account: the project's existing dev account (owner confirmed it is in place, 19 Nov 2026); account ID not recorded in the repository"
+  - "#19 Dev region us-east-1 (existing selection, owner confirmed in place, 19 Nov 2026); production region stays D-05; owner confirmed (19 Nov 2026) us-east-1 is cleared for storing and processing the consenting dataset (#22)"
   - "#20 Budget USD 100/month with 50/80/100% alerts; short-lived SSO credentials, GitHub OIDC later"
   - "#21 CDK in TypeScript under infra/"
   - "#22 Consenting-participant dataset: consent scope, storage, retention and deletion recorded under real_participant_data before use"
@@ -41,11 +41,11 @@ decisions:
 verification:
   - python3 scripts/check_repo.py
 verification_evidence:
+  - "Owner confirmation (19 Nov 2026): the dev AWS account (#18) and region (#19) are already in place, and us-east-1 is cleared for the consenting dataset"
   - "Owner decision (19 Nov 2026): no legal review of #15 is needed for now"
   - "Owner approval (nabilazahraa, 19 Nov 2026): #13, #23 and #27 approved individually; all remaining decisions #1–#27 approved together after PR #10 opened"
   - "Recorded in docs/database/schema-decisions.md, Phase 3 decisions (P3-001)"
 remaining_evidence:
-  - "#18 and #19 approved as stated; Shaheer's confirmation of the account and of data residency is still to be recorded"
-  - "#22 approves the procedure only; the dataset's consent scope, storage, retention and deletion must be recorded before P3-019 uses it"
+  - "#22 approves the procedure only; the dataset's consent scope, storage, retention and deletion must be recorded (processing region cleared under #19) before P3-019 uses it"
   - "Approving these decisions is not the production_aws approval to deploy; that gate is recorded separately before cdk deploy"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
