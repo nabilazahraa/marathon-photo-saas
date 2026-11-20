@@ -8,7 +8,7 @@ from marathon_api.auth import membership
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
 from marathon_api.errors import unavailable
 from marathon_api.models import Assignment, Event
-from marathon_api.routers import uploads
+from marathon_api.routers import previews, uploads
 from marathon_api.schemas import EventList, EventView, OrganizationList, OrganizationView
 
 router = APIRouter(prefix="/v1/organizer")
@@ -73,3 +73,5 @@ def orders(event_id: UUID, actor: StaffDep, context: ContextDep) -> None:
 
 
 router.include_router(uploads.router)
+
+router.include_router(previews.router)
