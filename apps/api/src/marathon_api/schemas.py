@@ -11,6 +11,89 @@ class ResponseModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
 
 
+class UploadRequest(ResponseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, extra="forbid", hide_input_in_errors=True
+    )
+
+
+class UploadWindowChange(UploadRequest):
+    is_open: bool = Field(strict=True)
+
+
+class UploadWindowView(ResponseModel):
+    event_id: UUID
+    is_open: bool
+    changed_by_membership_id: UUID | None
+    changed_at: datetime | None
+
+
+class UploadBatchCreate(UploadRequest):
+    batch_id: UUID = Field(description="Client-generated UUIDv4; reuse for retries")
+
+    @field_validator("batch_id")
+    @classmethod
+    def uuid4_only(cls, value: UUID) -> UUID:
+        if value.version != 4:
+            raise ValueError("UUIDv4 required")
+        return value
+
+
+class UploadSessionCreate(UploadRequest):
+    upload_id: UUID = Field(description="Client-generated UUIDv4; reuse for retries")
+
+    @field_validator("upload_id")
+    @classmethod
+    def uuid4_only(cls, value: UUID) -> UUID:
+        if value.version != 4:
+            raise ValueError("UUIDv4 required")
+        return value
+
+
+class UploadSessionView(ResponseModel):
+    id: UUID
+    upload_batch_id: UUID
+    status: Literal["initiated", "uploading", "completed", "aborted", "expired"]
+    expires_at: datetime
+    completed_at: datetime | None
+    part_size_bytes: int = 10 * 1024 * 1024
+    max_file_size_bytes: int = 50 * 1024 * 1024
+
+
+class UploadBatchView(ResponseModel):
+    id: UUID
+    event_id: UUID
+    status: str
+    original_count: int
+    sessions: list[UploadSessionView] = Field(default_factory=list)
+
+
+class UploadPartRequest(UploadRequest):
+    part_number: int = Field(strict=True, ge=1, le=5)
+
+
+class UploadPartView(ResponseModel):
+    part_number: int
+    url: str
+    expires_in: int
+
+
+class UploadCompletedPart(UploadPartRequest):
+    etag: str = Field(pattern=r'^(?:[0-9a-fA-F]{32}|"[0-9a-fA-F]{32}")$')
+
+
+class UploadComplete(UploadRequest):
+    parts: list[UploadCompletedPart] = Field(min_length=1, max_length=5)
+
+    @field_validator("parts")
+    @classmethod
+    def ordered_parts(cls, value: list[UploadCompletedPart]) -> list[UploadCompletedPart]:
+        numbers = [part.part_number for part in value]
+        if numbers != sorted(set(numbers)):
+            raise ValueError("Parts must be unique and ascending")
+        return value
+
+
 class EventView(ResponseModel):
     id: UUID
     organization_id: UUID

@@ -39,6 +39,9 @@ WRITABLE = [
     "event_fee_contracts",
     "audit_events",
     "platform_audit_events",
+    "event_upload_windows",
+    "photo_upload_batches",
+    "photo_upload_sessions",
 ]
 
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
@@ -186,7 +189,39 @@ def attacks(victim: Tenant):
             404,
         ),
         ("GET", f"{et}/orders", f"{e}/orders", {}, 404),
-        ("POST", f"{et}/upload-batches", f"{e}/upload-batches", {}, 404),
+        (
+            "POST",
+            f"{et}/upload-batches",
+            f"{e}/upload-batches",
+            {"json": {"batchId": str(uuid4())}},
+            404,
+        ),
+        ("GET", f"{et}/upload-window", f"{e}/upload-window", {}, 404),
+        ("PUT", f"{et}/upload-window", f"{e}/upload-window", {"json": {"isOpen": True}}, 404),
+        ("GET", f"{et}/upload-batches/{{batch_id}}", f"{e}/upload-batches/{victim.batch}", {}, 404),
+        (
+            "POST",
+            f"{et}/upload-batches/{{batch_id}}/sessions",
+            f"{e}/upload-batches/{victim.batch}/sessions",
+            {"json": {"uploadId": str(uuid4())}},
+            404,
+        ),
+        ("GET", f"{et}/uploads/{{upload_id}}", f"{e}/uploads/{victim.batch}", {}, 404),
+        (
+            "POST",
+            f"{et}/uploads/{{upload_id}}/parts",
+            f"{e}/uploads/{victim.batch}/parts",
+            {"json": {"partNumber": 1}},
+            404,
+        ),
+        (
+            "POST",
+            f"{et}/uploads/{{upload_id}}/complete",
+            f"{e}/uploads/{victim.batch}/complete",
+            {"json": {"parts": [{"partNumber": 1, "etag": "a" * 32}]}},
+            404,
+        ),
+        ("POST", f"{et}/uploads/{{upload_id}}/abort", f"{e}/uploads/{victim.batch}/abort", {}, 404),
         # Roster (P2-010).
         ("POST", f"{et}/registrations/imports", imports, csv, 404),
         ("GET", f"{et}/registrations/imports/{{import_id}}", f"{imports}/{victim.batch}", {}, 404),
@@ -351,6 +386,7 @@ def test_photographer_has_no_roster_staff_billing_or_manage_access(matrix_client
         ("GET", "/v1/organizer/events/{event_id}"),
         ("GET", "/v1/organizer/events/{event_id}/races"),
         ("GET", "/v1/organizer/events"),
+        ("GET", "/v1/organizer/events/{event_id}/upload-window"),
     }
     for method, template, path, kwargs, _ in attacks(own):
         response = send(matrix_client, method, path, "photographer-a", kwargs)
@@ -359,7 +395,11 @@ def test_photographer_has_no_roster_staff_billing_or_manage_access(matrix_client
         elif (method, template) == ("GET", "/v1/organizer/events/{event_id}/branding/{kind}"):
             assert response.status_code == 404  # readable capability; no logo is stored
         elif (method, template) == ("POST", "/v1/organizer/events/{event_id}/upload-batches"):
-            assert response.status_code == 503  # authorized placeholder until Phase 3
+            assert response.status_code == 409  # P3-006: upload window is closed
+        elif "/uploads/" in template or "/upload-batches/" in template:
+            assert response.status_code == (
+                409 if method == "POST" and not template.endswith("/abort") else 404
+            )
         else:
             assert response.status_code == 403, (method, template, response.status_code)
     assert fingerprint() == before
