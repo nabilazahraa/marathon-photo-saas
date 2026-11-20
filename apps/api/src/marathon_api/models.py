@@ -83,6 +83,43 @@ class Event(Base):
         return self.cover_object_key is not None
 
 
+class EventBibRule(Base):
+    """Migration 0010. Full bib length includes the literal optional prefix."""
+
+    __tablename__ = "event_bib_rules"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    allowed_characters: Mapped[str] = mapped_column(Text, server_default=text("'0123456789'"))
+    min_length: Mapped[int] = mapped_column(server_default=text("1"))
+    max_length: Mapped[int] = mapped_column(server_default=text("6"))
+    prefix: Mapped[str | None] = mapped_column(Text)
+
+
+class EventUploadWindow(Base):
+    """Migration 0010. Read-only to API; writes require the identity-ticket function."""
+
+    __tablename__ = "event_upload_windows"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "changed_by_membership_id"],
+            ["organization_memberships.organization_id", "organization_memberships.id"],
+        ),
+    )
+    organization_id: Mapped[UUID] = mapped_column(primary_key=True)
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    is_open: Mapped[bool] = mapped_column(server_default=text("false"))
+    changed_by_membership_id: Mapped[UUID | None]
+    changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Assignment(Base):
     __tablename__ = "event_staff_assignments"
     __table_args__ = (

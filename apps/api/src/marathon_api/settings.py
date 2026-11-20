@@ -5,6 +5,27 @@ from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+class WorkerSettings(BaseSettings):
+    """Separate worker configuration; never requires API/identity credentials."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="MARATHON_", env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
+    worker_dsn: SecretStr
+
+    @field_validator("worker_dsn")
+    @classmethod
+    def scoped_postgresql_dsn(cls, value: SecretStr) -> SecretStr:
+        parsed = urlparse(
+            value.get_secret_value().replace("postgresql+psycopg://", "postgresql://")
+        )
+        if parsed.scheme != "postgresql" or not parsed.username:
+            raise ValueError("PostgreSQL LOGIN credentials are required")
+        if parsed.username in {"postgres", "marathon_bootstrap", "marathon_owner"}:
+            raise ValueError("Privileged database users are forbidden")
+        return value
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="MARATHON_", env_file=".env", extra="ignore", hide_input_in_errors=True
