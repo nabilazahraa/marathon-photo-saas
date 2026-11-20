@@ -8,6 +8,7 @@ dependencies = [
   "sqlalchemy>=2.0.38,<3", "psycopg[binary]>=3.2,<4", "PyJWT[crypto]>=2.10,<3",
   "alembic>=1.14,<2",
   "boto3>=1.40,<2",
+  "pillow>=13,<14",
 ]
 [dependency-groups]
 dev = ["pytest>=8.3,<10", "httpx>=0.28,<1", "ruff>=0.9,<1", "mypy>=1.15,<2", "pip-audit>=2.8,<3", "pyyaml>=6,<7", "types-PyYAML>=6,<7", "openapi-schema-validator>=0.6,<1"]

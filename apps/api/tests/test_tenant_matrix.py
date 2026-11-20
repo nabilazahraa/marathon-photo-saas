@@ -14,13 +14,13 @@ import psycopg
 import pytest
 from conftest import EVENT_A, EVENT_B, ORG_A, ORG_B, TestVerifier
 from fastapi.testclient import TestClient
+from test_events import PNG
 
 from marathon_api.main import create_app
 
 OWNER_A_MEMBERSHIP = UUID("12000000-0000-4000-8000-000000000001")
 OWNER_B_MEMBERSHIP = UUID("12000000-0000-4000-8000-000000000002")
 PHOTOGRAPHER_MEMBERSHIP = UUID("12000000-0000-4000-8000-000000000003")
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 CSV = b"bib,email,status\nM-1,matrix@example.invalid,active\n"
 
 # Tables any Phase 2 route can write. A refused request must leave all of them unchanged.

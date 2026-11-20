@@ -125,6 +125,128 @@ The [deployment-readiness checklist](docs/exec-plans/p3-002-deployment-readiness
 lists the remaining gates and exact future commands using `marathon-dev` for the
 real development deployment; no bootstrap or deployment is authorized yet.
 
+## P3-004 private object storage
+
+Implementation is independent of P3-003 and based on P3-002 commit
+`69c87d4915fe982f0b38d128e4a021baee37dd75`. The draft review is stacked on
+[P3-002 PR #13](https://github.com/nabilazahraa/marathon-photo-saas/pull/13);
+P3-002 must be reviewed/landed first. No P3-003 migration is included or required.
+Independent security review/QA and final human approval remain required; publication
+and hosted CI status are recorded on the draft PR. No AWS resources were created
+or modified and live AWS integration has **not** been executed.
+
+`storage.ObjectStorage` now includes HEAD, multipart initiation, presigned part URLs,
+completion and abort alongside GET/PUT. `S3Storage` uses the standard boto3 credential
+provider chain, HTTPS and SigV4; no credentials, endpoint overrides, ACLs or public URLs
+are configured by the adapter. Part URLs sign one PUT/key/upload ID/part number and
+expire in 1–900 seconds (temporary credentials can shorten that). Multipart is restricted
+to originals so it cannot bypass branding validation. Part numbers are 1–10,000;
+completion requires a nonempty ascending unique list and valid MD5 part ETags.
+
+Keys come from `generate_key(organization_id, event_id, Namespace)` with fresh UUID
+suffixes, never original filenames. Originals use
+`originals/<organization UUID>/<event UUID>/<random UUID hex>.bin` in the originals
+bucket; branding uses its existing `branding/<org>/<event>/logo-<random>.png` layout
+(also cover, JPEG and WebP) in that bucket. Preview and thumbnail JPEGs use the matching
+`previews/` or `thumbnails/` namespace in the separate previews bucket. UUID values
+must come from live-authorized server records. Every S3 operation checks its bound
+organization/event and the exact key grammar before contacting AWS. Persist upload
+handles only in trusted server state; client keys, upload IDs and bibs grant no rights.
+Upload-session persistence, assignment rechecks, quotas, size/checksum verification,
+deduplication and processing enqueue belong to later upload workflow tasks.
+
+Both adapters decode and re-encode branding PNG/JPEG/WebP, discard metadata and trailing
+payloads, reject invalid formats, animation and malformed bytes, and bound input/output
+to 2 MiB and decoded images to 16 million pixels. Originals remain byte-exact.
+`LocalDiskStorage` preserves the Phase 2 GET/PUT interface and adds HEAD, private atomic
+writes and strict key validation. Its optional scope binds new callers; the existing
+S9 router still authorizes scope itself. Local multipart operations explicitly fail
+closed: no local direct-upload HTTP endpoint is introduced. Keep the local storage
+directory owned exclusively by the service, and never enable it in production.
+
+`create_storage(settings, organization_id, event_id)` selects the scoped adapter using
+`MARATHON_OBJECT_STORAGE_BACKEND=local|s3`. S3 needs distinct
+`MARATHON_ORIGINALS_BUCKET`, `MARATHON_PREVIEWS_BUCKET` and `MARATHON_AWS_REGION`
+(default `us-east-1`). Local mode uses `MARATHON_BRANDING_STORAGE_DIR`; an empty directory
+setting disables it. These settings never select credentials. **The existing app factory
+and S9 routes remain wired to local storage**: they are outside P3-004's allowed paths.
+New upload/worker consumers can use the factory; switching deployed branding to S3 needs
+separate reviewed app wiring and IAM integration. P3-002's upload role has only original
+upload permissions, its worker has original GET and variant PUT, and neither has branding
+rights. The adapter does not expand those grants or bypass authorization.
+
+Storage exceptions contain only fixed messages. S3Storage or branding decoding installs an
+idempotent process-wide log-record wrapper that redacts boto3, botocore, s3transfer and
+urllib3 and Pillow diagnostics (including DEBUG messages and exception traces), preserving other
+loggers and any prior record factory. This deliberately sacrifices raw SDK diagnostics
+to prevent signed URLs, keys, payloads and credentials reaching handlers. Do not log
+returned URLs, object keys or upload handles in consumers or enable HTTP wire tracing.
+
+Offline tests use botocore Stubber and runtime synthetic providers; they need no AWS
+credentials and never call AWS. Run focused tests with:
+
+```bash
+uv run --locked --project apps/api pytest -q apps/api/tests/test_storage.py apps/api/tests/test_storage_s3_integration.py
+```
+
+The live test is skipped unless `MARATHON_RUN_S3_INTEGRATION=approved-development-only`.
+After separate owner authorization, provide an approved SDK profile/role plus private
+`MARATHON_S3_TEST_ACCOUNT_ID`, `MARATHON_S3_TEST_ORIGINALS_BUCKET` and
+`MARATHON_S3_TEST_PREVIEWS_BUCKET`, then run the integration test file. It verifies the
+STS account, `us-east-1` region and P3-002 development tags before object writes. The
+identity needs STS GetCallerIdentity, bucket GetBucketTagging/GetBucketLocation, and
+object PUT/GET/HEAD, multipart create/upload/complete/abort in the synthetic namespaces.
+Existing P3-002 runtime roles intentionally do not provide this combined probe grant.
+The probe creates no infrastructure and deletes no objects; a successful run leaves
+four small synthetic objects for separately authorized retention/cleanup. Incomplete
+uploads are aborted. Never supply participant data or production buckets. Browser CORS,
+actual role grants, private bucket transport/encryption and real multipart behavior
+still require authorized deployed integration evidence.
+
+Implementation/verification evidence is kept here because `tasks/P3-004.yaml` is outside
+its own allowed paths; the task's planned/release-gate status has not been self-approved.
+
+Local verification on 20 November 2026 (Python 3.13.17, uv 0.9.10, PostgreSQL 17):
+
+| Check | Result |
+|---|---|
+| Locked dependency sync | Passed; Pillow 13.0.0 added, existing packages unchanged |
+| Repository conventions/frozen SQL hashes | Passed |
+| Ruff formatting/lint | Passed, 75 Python files |
+| Strict mypy | Passed, 32 source files |
+| Full PostgreSQL harness | Six frozen SQL suites and migration checks passed; API/contracts **848 passed, 2 skipped**, 701.17 seconds |
+| Final offline storage tests | **81 passed, 2 skipped**; AWS HTTP transport is explicitly blocked by a test fixture |
+| Final PostgreSQL storage/branding/tenant matrix rerun | **92 passed, 2 skipped, 758 deselected** after the final logging/endpoint hardening and valid-image fixture changes |
+| Python dependency audit | Passed, no known vulnerabilities; editable app excluded as usual |
+| Gitleaks 8.30.1, changed/new source | Passed, no findings; official executable checksum verified |
+| Gitleaks, entire tracked/unignored source snapshot | One unchanged baseline match: a 64-character digest in `docs/api/P2-014-qa-snapshot-2026-11-19.json`, not an added credential; not suppressed or edited |
+| Allowed paths / whitespace | Passed; 10 changed/new files, no migrations or infrastructure edits |
+| Live AWS | **Not run** |
+
+The two skipped checks are the explicitly disabled live S3 probe and actual symlink
+creation, unavailable for this Windows user; Linux CI must execute the latter. Symlink
+setup failures now skip only on Windows; they fail the test on Linux, whose existing
+Ubuntu CI job runs this test through the full harness. Existing
+Starlette and Alembic deprecation warnings remain. Database checks used separate disposable
+password-protected PostgreSQL 17 clusters on loopback ports 55434/55435, with durability
+flushes disabled for disposable test data; real PostgreSQL transactions, RLS and lock tests
+were exercised. Both clusters were stopped and removed. The existing development database
+and P3-002 checkout were untouched. The full suite ran before the last localized hardening;
+the final focused database rerun and offline tests cover those final changes. This is
+implementation verification, not independent security review/QA, hosted CI or human approval.
+
+Publication audit of the historical Gitleaks finding: the OpenAPI digest at line 26 of
+`docs/api/P2-014-qa-snapshot-2026-11-19.json` exactly matches SHA-256 of
+`docs/api/marathon_photo_openapi_v0_4.yaml` from commit `39ce3ef` with LF bytes expanded
+to the original Windows CRLF worktree bytes. The snapshot's aggregate SHA-256 also
+recomputes exactly using its documented JSON serialization. The snapshot entered Git
+in that historical commit and is byte-for-byte unchanged by P3-004. This establishes
+a harmless content digest, not an API credential. The raw full-source finding remains
+visible; no detector rule, allowlist, suppression or historical artifact was changed.
+The publication rerun passed locked sync, repository/frozen-baseline checks, Ruff,
+strict mypy, offline storage tests (81 passed, 2 skipped), dependency audit and the
+PostgreSQL storage/branding/tenant matrix (92 passed, 2 skipped, 758 deselected).
+
 ## Web dashboard
 
 `apps/web` is the Next.js dashboard (Phase 2, P2-013 to P2-017). It requires Node.js 22.18

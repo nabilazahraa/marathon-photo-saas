@@ -1,18 +1,28 @@
 """Event workspace (P2-009) through the scoped app LOGIN role."""
 
 import os
+from io import BytesIO
 from uuid import uuid4
 
 import psycopg
 import pytest
 from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, ORG_B, TestVerifier
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from marathon_api.main import create_app
 
 SEEDED_EVENTS = [EVENT_A, EVENT_B, EVENT_OTHER]
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+
+
+def synthetic_image(format):
+    output = BytesIO()
+    Image.new("RGB", (4, 4), "blue").save(output, format=format)
+    return output.getvalue()
+
+
+PNG = synthetic_image("PNG")
+JPEG = synthetic_image("JPEG")
 
 
 def headers(token="owner-a"):
@@ -167,7 +177,9 @@ def test_branding(events_client, client, tmp_path):
     assert "objectKey" not in response.text and "branding/" not in response.text
 
     fetched = events_client.get(logo, headers=headers("photographer-a"))
-    assert fetched.status_code == 200 and fetched.content == PNG
+    assert fetched.status_code == 200
+    with Image.open(BytesIO(fetched.content)) as image:
+        assert image.size == (4, 4) and image.format == "PNG"
     assert fetched.headers["content-type"] == "image/png"
     assert fetched.headers["x-content-type-options"] == "nosniff"
     assert events_client.get(logo, headers=headers("owner-b")).status_code == 404
@@ -178,7 +190,7 @@ def test_branding(events_client, client, tmp_path):
         == 404
     )
     stored = [p for p in tmp_path.rglob("*") if p.is_file()]
-    assert len(stored) == 1 and stored[0].read_bytes() == PNG
+    assert len(stored) == 1 and stored[0].read_bytes() == fetched.content
 
     cover = f"/v1/organizer/events/{EVENT_A}/branding/cover"
     assert (
@@ -222,6 +234,32 @@ def test_branding(events_client, client, tmp_path):
         ).status_code
         == 422
     )
+
+
+def test_branding_webp_and_malformed_regression(events_client, tmp_path):
+    path = f"/v1/organizer/events/{EVENT_A}/branding/cover"
+    webp = {**headers(), "Content-Type": "image/webp"}
+    data = synthetic_image("WEBP") + b"synthetic trailing payload"
+    response = events_client.put(path, content=data, headers=webp)
+    assert response.status_code == 200, response.text
+    fetched = events_client.get(path, headers=headers("photographer-a"))
+    assert fetched.status_code == 200 and fetched.headers["content-type"] == "image/webp"
+    assert b"synthetic trailing payload" not in fetched.content
+    with Image.open(BytesIO(fetched.content)) as image:
+        assert image.format == "WEBP" and image.size == (4, 4)
+    files_before = set(tmp_path.rglob("*.webp"))
+    for kind, malformed in (
+        ("image/png", b"\x89PNG\r\n\x1a\n" + b"\0" * 64),
+        ("image/webp", b"RIFF\0\0\0\0WEBP"),
+        ("image/jpeg", b"\xff\xd8\xff\xe0" + b"\0" * 64),
+    ):
+        response = events_client.put(
+            path, content=malformed, headers={**headers(), "Content-Type": kind}
+        )
+        assert response.status_code == 422
+        assert "branding/" not in response.text
+    assert set(tmp_path.rglob("*.webp")) == files_before
+    assert events_client.get(path, headers=headers()).content == fetched.content
 
 
 def test_races_and_checkpoints(events_client):
