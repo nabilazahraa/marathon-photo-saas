@@ -125,6 +125,13 @@ The [deployment-readiness checklist](docs/exec-plans/p3-002-deployment-readiness
 lists the remaining gates and exact future commands using `marathon-dev` for the
 real development deployment; no bootstrap or deployment is authorized yet.
 
+## Processing worker
+
+P3-005 adds the SQS adapter, lease-fenced Lambda runtime and test-only local queue.
+See [worker behavior, verification and integration requirements](docs/architecture/p3-005-processing-worker.md).
+The worker remains disabled; reviewed preview/OCR processors, packaging/configuration
+and separate approvals are required before activation. Normal CI needs no AWS credentials.
+
 ## Web dashboard
 
 `apps/web` is the Next.js dashboard (Phase 2, P2-013 to P2-017). It requires Node.js 22.18
