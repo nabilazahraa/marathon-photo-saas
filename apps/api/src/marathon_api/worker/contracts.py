@@ -17,10 +17,19 @@ class ProcessingMessage(BaseModel):
 
 class ErrorCode(StrEnum):
     PROCESSING_FAILED = "processing_failed"
+    BIB_REMATCH_BLOCKED = "bib_rematch_blocked"
     PROCESSOR_UNAVAILABLE = "processor_unavailable"
     BIOMETRICS_DISABLED = "biometrics_disabled"
     RETRIES_EXHAUSTED = "retries_exhausted"
     TRANSPORT_EXHAUSTED = "transport_exhausted"
+
+
+class ProcessingFailure(RuntimeError):
+    """Only an enumerated code may leave a processor failure boundary."""
+
+    def __init__(self, code: ErrorCode):
+        self.code = code
+        super().__init__(code.value)
 
 
 @dataclass(frozen=True)

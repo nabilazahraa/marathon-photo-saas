@@ -10,12 +10,14 @@ from sqlalchemy import URL
 
 from marathon_api.database import WorkerDatabase
 from marathon_api.storage import S3Storage, _redact_storage_logs
+from marathon_api.worker.bib_ocr import BibOCRProcessor
 from marathon_api.worker.contracts import ProcessingMessage
 from marathon_api.worker.originals import S3OriginalStore
 from marathon_api.worker.pipeline import PipelineWorker
 from marathon_api.worker.preview_storage import PreviewWorkerSettings
 from marathon_api.worker.previews import PreviewProcessor
 from marathon_api.worker.queue import Queue, SQSQueue
+from marathon_api.worker.recognition import RekognitionRecognition
 from marathon_api.worker.runtime import Worker
 
 BatchResponse = dict[str, list[dict[str, str]]]
@@ -122,7 +124,7 @@ def _runtime() -> tuple[Worker, SQSQueue, str, SQSQueue | None, str]:
     queue = SQSQueue(sqs, settings.worker_queue_url)
     dlq = SQSQueue(sqs, settings.worker_dlq_url) if settings.worker_dlq_url else None
     database = WorkerDatabase(settings)
-    # Preview v1 is installed; OCR remains unavailable until P3-009.
+    # Preview and isolated DetectText OCR processors share the fenced runtime.
     s3 = boto3.client("s3", region_name=settings.aws_region, config=config)
     processor = PreviewProcessor(
         database,
@@ -131,9 +133,17 @@ def _runtime() -> tuple[Worker, SQSQueue, str, SQSQueue | None, str]:
             settings.originals_bucket, settings.previews_bucket, org, event, client=s3
         ),
     )
+    recognition = RekognitionRecognition(
+        boto3.client("rekognition", region_name=settings.aws_region, config=config)
+    )
+    bib_processor = BibOCRProcessor(
+        database,
+        lambda org, event: S3OriginalStore(s3, settings.originals_bucket, org, event),
+        recognition,
+    )
     worker = PipelineWorker(
         database,
-        {"preview": processor},
+        {"preview": processor, "bib_ocr": bib_processor},
         queue,
         lambda org, event: S3OriginalStore(s3, settings.originals_bucket, org, event),
         lease_seconds=settings.worker_lease_seconds,

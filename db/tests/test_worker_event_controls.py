@@ -216,7 +216,13 @@ def sandbox() -> Iterator[Sandbox]:
                         "ON r.event_id = m.event_id AND r.id = m.registration_id",
                     )
                 )
-                assert after[1] == expected
+                if "validate_bib_correction" in after[1]:
+                    assert "BEGIN RETURN NEW; END;" in after[1]
+                    assert conn.execute(
+                        "SELECT to_regclass('marathon.current_photo_registration_matches')"
+                    ).fetchone()[0]
+                else:
+                    assert after[1] == expected
                 assert after[0] == before[0] and after[2:] == before[2:]
         yield Sandbox(
             target,
@@ -395,12 +401,13 @@ def test_match_approval_correction_and_review_history(
             "UPDATE marathon.photo_registration_matches SET decision='approved' WHERE id=%s",
             (match,),
         )
-        with conn.transaction():
-            with pytest.raises(
-                psycopg.errors.RaiseException, match="correction contradicts approved"
-            ):
-                with conn.transaction():
-                    correct_bib(conn, s, e)
+        correct_bib(conn, s, e)
+        assert conn.execute(
+            "SELECT decision FROM marathon.photo_registration_matches WHERE id=%s", (match,)
+        ).fetchone() == ("approved",)
+        assert not conn.execute(
+            "SELECT id FROM marathon.current_photo_registration_matches WHERE id=%s", (match,)
+        ).fetchall()
         conn.execute(
             "UPDATE marathon.photo_registration_matches SET decision='rejected' WHERE id=%s",
             (match,),
@@ -413,15 +420,27 @@ def test_match_approval_correction_and_review_history(
                     "WHERE id=%s",
                     (match,),
                 )
-        conn.execute(
-            "UPDATE marathon.photo_registration_matches SET registration_id=%s,"
-            "decision='candidate' WHERE id=%s",
-            (e.corrected_registration, match),
-        )
+        with (
+            pytest.raises(psycopg.errors.RaiseException, match="identity is immutable"),
+            conn.transaction(),
+        ):
+            conn.execute(
+                "UPDATE marathon.photo_registration_matches SET registration_id=%s WHERE id=%s",
+                (e.corrected_registration, match),
+            )
+        corrected = insert_match(conn, s, e, registration=e.corrected_registration)
         conn.execute(
             "UPDATE marathon.photo_registration_matches SET decision='approved' WHERE id=%s",
-            (match,),
+            (corrected,),
         )
+        corrected_reviews = conn.execute(
+            "SELECT from_decision,to_decision FROM marathon.photo_match_reviews WHERE match_id=%s",
+            (corrected,),
+        ).fetchall()
+        assert sorted(corrected_reviews, key=str) == sorted(
+            [(None, "candidate"), ("candidate", "approved")], key=str
+        )
+
         reviews = conn.execute(
             "SELECT from_decision,to_decision FROM marathon.photo_match_reviews WHERE match_id=%s",
             (match,),
@@ -431,8 +450,6 @@ def test_match_approval_correction_and_review_history(
                 (None, "candidate"),
                 ("candidate", "approved"),
                 ("approved", "rejected"),
-                ("rejected", "candidate"),
-                ("candidate", "approved"),
             ],
             key=lambda row: str(row),
         )

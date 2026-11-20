@@ -34,6 +34,7 @@ from marathon_api.schemas import (
     RegistrationList,
     RegistrationView,
 )
+from marathon_api.worker.bib_rematch import publish_roster_change
 
 router = APIRouter(prefix="/v1/organizer")
 CSV_TYPES = {"text/csv", "application/csv"}
@@ -296,6 +297,7 @@ def commit_roster_import(
         view = _view(session, batch)
     if conflict:
         raise denied(409)
+    publish_roster_change(context, org, event_id)
     return view
 
 

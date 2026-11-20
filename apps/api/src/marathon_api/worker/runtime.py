@@ -13,7 +13,13 @@ from marathon_api.database import (
     mutation_timeouts,
     root_mutation_transaction,
 )
-from marathon_api.worker.contracts import ErrorCode, Job, Outcome, ProcessingMessage
+from marathon_api.worker.contracts import (
+    ErrorCode,
+    Job,
+    Outcome,
+    ProcessingFailure,
+    ProcessingMessage,
+)
 
 
 class ApplyResult(Protocol):
@@ -283,6 +289,8 @@ class Worker:
                 code = ErrorCode.PROCESSOR_UNAVAILABLE
             else:
                 return self.complete(claimed, processor.prepare(claimed))
+        except ProcessingFailure as exc:
+            code = exc.code
         except Exception:
             pass
         try:

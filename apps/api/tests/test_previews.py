@@ -621,7 +621,9 @@ def test_lambda_runtime_installs_processor_for_existing_jobs(preview_case, monke
     try:
         worker, _, _, _, _ = lambda_handler._runtime()
         assert isinstance(worker.processors["preview"], PreviewProcessor)
-        assert "bib_ocr" not in worker.processors
+        from marathon_api.worker.bib_ocr import BibOCRProcessor
+
+        assert isinstance(worker.processors["bib_ocr"], BibOCRProcessor)
         assert worker.process(w["message"]).state == "completed"
         assert len(rows(w)) == 2
     finally:
