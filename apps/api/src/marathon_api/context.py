@@ -10,6 +10,7 @@ from marathon_api.identity import IdentityProvisioner
 from marathon_api.participant import Credentials
 from marathon_api.settings import Settings
 from marathon_api.storage import ObjectStorage
+from marathon_api.worker.queue import Queue
 
 
 @dataclass(frozen=True)
@@ -20,6 +21,7 @@ class AppContext:
     credentials: Credentials
     provisioner: IdentityProvisioner | None = None
     storage: ObjectStorage | None = None
+    queue: Queue | None = None
 
 
 def get_context(request: Request) -> AppContext:

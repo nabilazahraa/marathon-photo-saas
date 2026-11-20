@@ -12,6 +12,8 @@ class WorkerSettings(BaseSettings):
         env_prefix="MARATHON_", env_file=".env", extra="ignore", hide_input_in_errors=True
     )
     worker_dsn: SecretStr
+    originals_bucket: str = Field(default="", repr=False)
+    aws_region: str = "us-east-1"
     worker_queue_url: str = ""
     worker_queue_arn: str = ""
     worker_dlq_url: str = ""
@@ -47,6 +49,7 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     app_dsn: SecretStr
+    worker_queue_url: str = Field(default="", repr=False)
     identity_dsn: SecretStr
     # Public discovery principal (P2-012). Optional: public routes return 503 without it.
     public_dsn: SecretStr | None = None

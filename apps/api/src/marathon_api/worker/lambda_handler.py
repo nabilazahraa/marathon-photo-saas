@@ -10,7 +10,10 @@ from sqlalchemy import URL
 
 from marathon_api.database import WorkerDatabase
 from marathon_api.settings import WorkerSettings
+from marathon_api.storage import _redact_storage_logs
 from marathon_api.worker.contracts import ProcessingMessage
+from marathon_api.worker.originals import S3OriginalStore
+from marathon_api.worker.pipeline import PipelineWorker
 from marathon_api.worker.queue import Queue, SQSQueue
 from marathon_api.worker.runtime import Worker
 
@@ -97,21 +100,34 @@ def _runtime() -> tuple[Worker, SQSQueue, str, SQSQueue | None, str]:
     import boto3  # type: ignore[import-untyped]
     from botocore.config import Config  # type: ignore[import-untyped]
 
-    config = Config(connect_timeout=3, read_timeout=5, retries={"max_attempts": 2})
+    _redact_storage_logs()
+    config = Config(
+        connect_timeout=3,
+        read_timeout=10,
+        retries={"max_attempts": 2},
+        ignore_configured_endpoint_urls=True,
+    )
     dsn = os.environ.get("MARATHON_WORKER_DSN")
     if not dsn:
         dsn = _secret_dsn(boto3.client("secretsmanager", config=config))
     settings = WorkerSettings(worker_dsn=SecretStr(dsn))
-    if not settings.worker_queue_url or not settings.worker_queue_arn:
+    if (
+        not settings.worker_queue_url
+        or not settings.worker_queue_arn
+        or not settings.originals_bucket
+    ):
         raise RuntimeError("worker_configuration_unavailable")
     sqs = boto3.client("sqs", config=config)
     queue = SQSQueue(sqs, settings.worker_queue_url)
     dlq = SQSQueue(sqs, settings.worker_dlq_url) if settings.worker_dlq_url else None
     database = WorkerDatabase(settings)
     # P3-008/P3-009 install reviewed processors here. Missing processors fail closed.
-    worker = Worker(
+    s3 = boto3.client("s3", region_name=settings.aws_region, config=config)
+    worker = PipelineWorker(
         database,
         {},
+        queue,
+        lambda org, event: S3OriginalStore(s3, settings.originals_bucket, org, event),
         lease_seconds=settings.worker_lease_seconds,
         max_attempts=settings.worker_max_attempts,
         backoff_seconds=settings.worker_backoff_seconds,
@@ -135,7 +151,15 @@ def _invoke(event: object, context: Any, *, dead_letter: bool) -> BatchResponse:
         return {"batchItemFailures": [{"itemIdentifier": r["messageId"]} for r in records]}
 
 
-def handler(event: object, context: Any) -> BatchResponse:
+def handler(event: object, context: Any) -> dict[str, Any]:
+    # Only trusted Lambda invokers/schedulers may supply this envelope. SQS payloads
+    # are always inside Records and cannot select this path through message.body.
+    if isinstance(event, dict) and event.get("source") == "marathon.photo.recovery":
+        from marathon_api.worker.reconcile import recovery_handler
+
+        if set(event) != {"source", "detail"}:
+            raise RuntimeError("invalid_recovery_event")
+        return recovery_handler(event["detail"], context)
     return _invoke(event, context, dead_letter=False)
 
 

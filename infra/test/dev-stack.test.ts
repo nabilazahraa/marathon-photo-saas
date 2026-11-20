@@ -211,11 +211,18 @@ test('uploader and worker storage grants stay within the approved prefixes', () 
   assert.match(JSON.stringify(upload.Properties!.PolicyDocument.Statement[0].Resource), /originals\/\*/);
   const workerPolicy = Object.entries(resources).find(([id, r]) => id.startsWith('WorkerRoleDefaultPolicy') && r.Type === 'AWS::IAM::Policy')![1];
   const s3 = workerPolicy.Properties!.PolicyDocument.Statement.filter((s: any) => String(s.Action).startsWith('s3:'));
-  assert.deepEqual(s3.map((s: any) => s.Action).sort(), ['s3:GetObject', 's3:PutObject']);
-  assert.match(JSON.stringify(s3[0].Resource), /originals\/\*/);
-  assert.match(JSON.stringify(s3[1].Resource), /previews\/\*/);
-  assert.match(JSON.stringify(s3[1].Resource), /thumbnails\/\*/);
-  assert.doesNotMatch(JSON.stringify(s3), /branding|DeleteObject|ListBucket/);
+  assert.deepEqual(s3.map((s: any) => s.Action).sort(), ['s3:DeleteObject', 's3:GetObject', 's3:PutObject']);
+  const read = s3.find((s: any) => s.Action === 's3:GetObject');
+  const write = s3.find((s: any) => s.Action === 's3:PutObject');
+  const deletion = s3.find((s: any) => s.Action === 's3:DeleteObject');
+  assert.match(JSON.stringify(read.Resource), /originals\/\*/);
+  assert.match(JSON.stringify(write.Resource), /previews\/\*/);
+  assert.match(JSON.stringify(write.Resource), /thumbnails\/\*/);
+  assert.match(JSON.stringify(deletion.Resource), /originals\/\*/);
+  assert.deepEqual(deletion.Condition, { Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } });
+  assert.doesNotMatch(JSON.stringify(s3), /branding|DeleteObjectVersion|ListBucket/);
+  assert.ok(policies.some(s => (s.Action === 'sqs:SendMessage' || s.Action?.includes?.('sqs:SendMessage'))
+    && JSON.stringify(s.Resource).includes('Processing')));
 });
 
 test('IAM has no managed policies, keys, faces, collections, wildcard actions or secret-wide access', () => {
@@ -230,10 +237,14 @@ test('IAM has no managed policies, keys, faces, collections, wildcard actions or
       assert.deepEqual(recognition, ['rekognition:DetectText']);
       assert.equal(statement.Condition.StringEquals['aws:RequestedRegion'], 'us-east-1');
     }
+    if (actions.includes('s3:DeleteObject')) {
+      assert.match(JSON.stringify(statement.Resource), /originals\/\*/);
+      assert.deepEqual(statement.Condition, { Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } });
+    }
     if (statement.Resource === '*') {
       assert.ok(actions.every(a => a.startsWith('ec2:') || a === 'rekognition:DetectText'));
     }
-    assert.ok(!actions.some(a => /SendEmail|StartMessageMoveTask|PurgeQueue|DeleteObject|CreateSecret|PutSecretValue/.test(a)));
+    assert.ok(!actions.some(a => /SendEmail|StartMessageMoveTask|PurgeQueue|DeleteObjectVersion|CreateSecret|PutSecretValue/.test(a)));
   }
   assert.ok(policies.some(s => s.Effect === 'Deny' && s.Condition?.ArnEquals?.['lambda:SourceFunctionArn']));
   assert.ok(policies.some(s => s.Action?.includes?.('sqs:ReceiveMessage')));

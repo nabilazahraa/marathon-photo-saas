@@ -60,6 +60,20 @@ def build() -> dict[str, Any]:
     app = FastAPI()
     app.include_router(uploads.router, prefix="/organizer")
     generated = app.openapi()
+    # Preserve the historical v0.5 receipt contract. P3-007's additive fields are
+    # described and checked against live runtime in v0.6, not retrofitted here.
+    for name, fields in {
+        "UploadSessionCreate": ["sourceFilename"],
+        "UploadBatchView": [
+            "validationPendingCount",
+            "rejectedCount",
+            "duplicateCount",
+            "validationFailedCount",
+        ],
+        "UploadSessionView": ["validationStatus", "validationErrorCode", "photoId"],
+    }.items():
+        for field in fields:
+            generated["components"]["schemas"][name]["properties"].pop(field, None)
     spec["components"]["schemas"].update(oas30(generated["components"]["schemas"]))
     for path, methods in generated["paths"].items():
         path = re.sub(r"\{([a-z_]+)\}", lambda m: "{" + camel(m[1]) + "}", path)

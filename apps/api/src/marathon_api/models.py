@@ -382,6 +382,7 @@ class PhotoUploadSession(Base):
     """Unvalidated receipt; completing this row does not accept or bill a photo."""
 
     __tablename__ = "photo_upload_sessions"
+    source_filename: Mapped[str | None] = mapped_column(Text)
     id: Mapped[UUID] = mapped_column(primary_key=True)
     organization_id: Mapped[UUID]
     event_id: Mapped[UUID]

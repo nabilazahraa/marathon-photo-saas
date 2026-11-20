@@ -197,6 +197,13 @@ export class DevStack extends Stack {
       actions: ['s3:GetObject'], resources: [originals.arnForObjects('originals/*')],
     }));
     workerRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:DeleteObject'], resources: [originals.arnForObjects('originals/*')],
+      conditions: { Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } },
+    }));
+    workerRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['sqs:SendMessage'], resources: [queue.queueArn],
+    }));
+    workerRole.addToPolicy(new iam.PolicyStatement({
       actions: ['s3:PutObject'], resources: [previews.arnForObjects('previews/*'), previews.arnForObjects('thumbnails/*')],
     }));
     workerRole.addToPolicy(new iam.PolicyStatement({
@@ -228,6 +235,11 @@ export class DevStack extends Stack {
         MARATHON_WORKER_SECRET_ARN: loginSecrets.worker.secretArn,
         MARATHON_ORIGINALS_BUCKET: originals.bucketName, MARATHON_PREVIEWS_BUCKET: previews.bucketName,
         MARATHON_PROCESSING_QUEUE_URL: queue.queueUrl,
+        MARATHON_WORKER_QUEUE_URL: queue.queueUrl, MARATHON_WORKER_QUEUE_ARN: queue.queueArn,
+        MARATHON_WORKER_DLQ_URL: dlq.queueUrl, MARATHON_WORKER_DLQ_ARN: dlq.queueArn,
+        MARATHON_WORKER_DB_HOST: db.dbInstanceEndpointAddress,
+        MARATHON_WORKER_DB_PORT: db.dbInstanceEndpointPort,
+        MARATHON_WORKER_DB_SSLROOTCERT: '/var/task/certs/global-bundle.pem',
         MARATHON_BIOMETRICS_ENABLED: 'false',
       },
     });
