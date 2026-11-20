@@ -106,6 +106,7 @@ not make this session an independent reviewer or independent QA.
 | Separate existing P3-003 security suite | 61 passed in 19.18s |
 | Focused integrated validation/acceptance/migration/contract selection | 108 passed, 943 deselected, 8 warnings in 60.75s (0:01:00) |
 | Additional startup security drift + validation contract | 9 passed, 1050 deselected, 1 warning in 3.79s; eight new negative cases plus one contract test |
+| Publication concurrency follow-up | 117 passed, 943 deselected, 8 warnings in 62.45s (0:01:02); 61 passed in 18.34s |
 | Frozen/migration SQL | All six original SQL suites and eleven migration SQL suites pass |
 | Infrastructure | 21 tests pass, TypeScript build passes; synth assertions only, no deployment |
 | Ruff formatting/lint | 106 Python files formatted; lint passes, including both changed contract generators |
@@ -160,6 +161,18 @@ Local verification evidence is under ignored `.storage/p3-007-integration/`:
 full-final logs/results and cleanup, focused-5, security-drift, static-results.json,
 infra-tests-final.log, Python/npm audits, redacted source/history scans and source
 hash/inventory audits. These local artifacts are not committed release evidence.
+
+## Publication concurrency regression
+
+The initial hosted run of candidate b7f085c exposed an invalid immediate-acknowledgement
+assertion in the new concurrent-delivery test. Concurrent terminal deliveries can each
+encounter the other's live publication lease and both return retry, while the canonical
+photo, usage and jobs have already committed correctly. The test now asserts durable
+acceptance, exact output counts and successful replay. A synchronized regression forces
+both leases to overlap, requires both retries and verifies eventual completion without
+another image read or duplicate send. Runtime and SQL are unchanged by this follow-up.
+The focused run above includes this regression; final exact-head hosted results are
+recorded on the draft PR. No failed run is counted as a passing verification.
 
 ## Exact changed-file inventory
 

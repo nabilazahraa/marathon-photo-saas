@@ -5,6 +5,7 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from io import BytesIO
+from threading import Event
 from uuid import uuid4
 
 import psycopg
@@ -397,12 +398,17 @@ def test_validation_pipeline_concurrent_delivery_accepts_once(pipeline_case):
     msg = message(w, uid)
     with ThreadPoolExecutor(max_workers=2) as pool:
         outcomes = list(pool.map(lambda _: w["worker"].process(msg), range(2)))
-    assert any(o.state == "completed" for o in outcomes)
+    # Two terminal deliveries may each encounter the other's publication lease.
+    # Durable acceptance and convergence on replay are the contract, not which
+    # delivery happens to acknowledge first.
     assert all(o.state in {"retry", "completed"} for o in outcomes)
-    assert sql(
-        "SELECT count(*) FROM marathon.photo_usage_events WHERE event_id=%s", (w["event"],)
-    ) == [(1,)]
-    assert job_state(w, uid)[2] == 1
+    assert job_state(w, uid)[:3] == ("accepted", None, 1)
+    assert w["worker"].process(msg).state == "completed"
+    for table, count in [("photos", 1), ("photo_usage_events", 1), ("photo_processing_jobs", 2)]:
+        assert sql(f"SELECT count(*) FROM marathon.{table} WHERE event_id=%s", (w["event"],)) == [
+            (count,)
+        ]
+    assert len(w["queue"].messages) == 3  # Original delivery plus two canonical jobs.
 
 
 def test_validation_pipeline_cleanup_failure_and_retry(pipeline_case):
@@ -690,3 +696,51 @@ def test_validation_pipeline_publication_ack_crash_recovers_fenced_send(pipeline
     assert sql(
         "SELECT count(*) FROM marathon.photo_usage_events WHERE event_id=%s", (w["event"],)
     ) == [(1,)]
+
+
+def test_validation_pipeline_overlapping_publications_both_retry_then_converge(pipeline_case):
+    w = pipeline_case
+    bid, uid = upload(w)
+    msg = message(w, uid)
+    first_send, second_send, release_second = Event(), Event(), Event()
+
+    class OverlappingQueue(LocalQueue):
+        first_id = None
+
+        def send(self, message):
+            if self.first_id is None:
+                self.first_id = message.job_id
+                first_send.set()
+                assert second_send.wait(10), "second publisher did not claim its job"
+            else:
+                assert message.job_id != self.first_id
+                second_send.set()
+                assert release_second.wait(10), "first delivery did not finish"
+            super().send(message)
+
+    queue = OverlappingQueue(environment="test")
+    w["worker"].publisher = Publisher(w["database"], queue)
+    stored(w, uid, image_bytes())
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(w["worker"].process, msg)
+        try:
+            assert first_send.wait(10), "first publisher did not claim its job"
+            assert job_state(w, uid)[:3] == ("accepted", None, 1)
+            second = pool.submit(w["worker"].process, msg)
+            assert first.result(timeout=10).state == "retry"
+        finally:
+            release_second.set()
+        assert second.result(timeout=10).state == "retry"
+    # Both individual sends committed, despite neither delivery acknowledging.
+    # Replay requires no second image read and creates no duplicate send/usage/job.
+    assert w["worker"].process(msg).state == "completed"
+    assert len(queue.messages) == 2
+    assert len({ProcessingMessage.model_validate_json(m.body).job_id for m in queue.messages}) == 2
+    assert job_state(w, uid)[:3] == ("accepted", None, 1)
+    assert sql("SELECT original_count FROM marathon.photo_upload_batches WHERE id=%s", (bid,)) == [
+        (1,)
+    ]
+    for table, count in [("photos", 1), ("photo_usage_events", 1), ("photo_processing_jobs", 2)]:
+        assert sql(f"SELECT count(*) FROM marathon.{table} WHERE event_id=%s", (w["event"],)) == [
+            (count,)
+        ]
