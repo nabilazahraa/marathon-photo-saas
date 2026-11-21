@@ -92,7 +92,7 @@ test('encrypted queue has bounded retry and restricted DLQ redrive', () => {
 });
 
 test('Lambda is a non-consuming infrastructure shell until P3-003/P3-005 are reviewed', () => {
-  template.resourceCountIs('AWS::Lambda::Function', 1);
+  template.resourceCountIs('AWS::Lambda::Function', 2);
   template.hasResourceProperties('AWS::Lambda::Function', {
     Runtime: 'python3.13', Architectures: ['arm64'], Handler: 'index.handler',
     Timeout: 120, MemorySize: 1024, ReservedConcurrentExecutions: 0,
@@ -126,6 +126,11 @@ test('reviewed integration inputs wire an asset, bounded concurrency and partial
     ReservedConcurrentExecutions: 2,
     Code: { S3Bucket: Match.anyValue(), S3Key: Match.anyValue() },
   });
+  integrated.hasResourceProperties('AWS::Lambda::Function', {
+    FunctionName: 'marathon-photo-dev-upload-cleanup', ReservedConcurrentExecutions: 0,
+    Handler: 'marathon_api.worker.reconcile.cleanup_handler',
+  });
+  integrated.hasResourceProperties('AWS::Events::Rule', { State: 'DISABLED' });
   integrated.hasResourceProperties('AWS::Lambda::EventSourceMapping', {
     Enabled: true, ScalingConfig: { MaximumConcurrency: 2 },
     FunctionResponseTypes: ['ReportBatchItemFailures'],
@@ -210,8 +215,10 @@ test('uploader and worker storage grants stay within the approved prefixes', () 
   assert.deepEqual(upload.Properties!.PolicyDocument.Statement[0].Action, ['s3:PutObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts']);
   assert.match(JSON.stringify(upload.Properties!.PolicyDocument.Statement[0].Resource), /originals\/\*/);
   const workerPolicy = Object.entries(resources).find(([id, r]) => id.startsWith('WorkerRoleDefaultPolicy') && r.Type === 'AWS::IAM::Policy')![1];
-  const s3 = workerPolicy.Properties!.PolicyDocument.Statement.filter((s: any) => String(s.Action).startsWith('s3:'));
-  assert.deepEqual(s3.map((s: any) => s.Action).sort(), ['s3:DeleteObject', 's3:GetObject', 's3:PutObject']);
+  const s3 = workerPolicy.Properties!.PolicyDocument.Statement.filter((s: any) =>
+    (Array.isArray(s.Action) ? s.Action : [s.Action]).some((a: string) => a.startsWith('s3:')));
+  assert.deepEqual(s3.flatMap((s: any) => s.Action).sort(),
+    ['s3:AbortMultipartUpload', 's3:DeleteObject', 's3:GetObject', 's3:ListMultipartUploadParts', 's3:PutObject']);
   const read = s3.find((s: any) => s.Action === 's3:GetObject');
   const write = s3.find((s: any) => s.Action === 's3:PutObject');
   const deletion = s3.find((s: any) => s.Action === 's3:DeleteObject');
@@ -220,6 +227,9 @@ test('uploader and worker storage grants stay within the approved prefixes', () 
   assert.match(JSON.stringify(write.Resource), /thumbnails\/\*/);
   assert.match(JSON.stringify(deletion.Resource), /originals\/\*/);
   assert.deepEqual(deletion.Condition, { Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } });
+  const abort = s3.find((s: any) => Array.isArray(s.Action) && s.Action.includes('s3:AbortMultipartUpload'));
+  assert.match(JSON.stringify(abort.Resource), /originals\/\*/);
+  assert.doesNotMatch(JSON.stringify(abort.Resource), /Previews/);
   assert.doesNotMatch(JSON.stringify(s3), /branding|DeleteObjectVersion|ListBucket/);
   assert.ok(policies.some(s => (s.Action === 'sqs:SendMessage' || s.Action?.includes?.('sqs:SendMessage'))
     && JSON.stringify(s.Resource).includes('Processing')));
@@ -258,7 +268,7 @@ test('budget is account-wide USD 150 with required privately supplied alert dest
       Subscribers: [{ SubscriptionType: 'SNS', Address: Match.anyValue() }],
     })),
   });
-  template.resourceCountIs('AWS::CloudWatch::Alarm', 6);
+  template.resourceCountIs('AWS::CloudWatch::Alarm', 7);
   for (const alarm of ofType('AWS::CloudWatch::Alarm')) assert.ok(alarm.Properties!.AlarmActions?.length);
   template.resourceCountIs('AWS::CloudWatch::Dashboard', 1);
   template.resourceCountIs('AWS::SNS::Subscription', 1);
@@ -305,6 +315,7 @@ test('taggable infrastructure carries env=dev and deploy account is required, ne
     'AWS::EC2::SecurityGroupIngress', 'AWS::EC2::SecurityGroupEgress', 'AWS::S3::BucketPolicy',
     'AWS::SQS::QueuePolicy', 'AWS::IAM::Policy', 'AWS::SecretsManager::SecretTargetAttachment',
     'AWS::SNS::TopicPolicy', 'AWS::SNS::Subscription', 'AWS::CloudWatch::Dashboard',
+    'AWS::Lambda::Permission',
   ]);
   for (const [id, r] of Object.entries(resources)) {
     if (untaggable.has(r.Type)) continue;
@@ -318,4 +329,24 @@ test('taggable infrastructure carries env=dev and deploy account is required, ne
     'Fn::Equals': [{ Ref: 'AWS::Region' }, 'us-east-1'],
   });
   assert.doesNotMatch(JSON.stringify(json), /AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}/);
+});
+
+
+test('upload recovery schedule and separate function stay disabled with explicit bounded scope', () => {
+  template.hasResourceProperties('AWS::Events::Rule', {
+    State: 'DISABLED', ScheduleExpression: 'rate(5 minutes)',
+    Targets: [Match.objectLike({
+      RetryPolicy: { MaximumEventAgeInSeconds: 3600, MaximumRetryAttempts: 2 },
+      Input: Match.anyValue(),
+    })],
+  });
+  template.hasResourceProperties('AWS::Lambda::Function', {
+    FunctionName: 'marathon-photo-dev-upload-cleanup', ReservedConcurrentExecutions: 0,
+    Timeout: 180, Code: { ZipFile: Match.stringLikeRegexp('CLEANUP_NOT_INSTALLED') },
+  });
+  const rule = ofType('AWS::Events::Rule')[0]!.Properties!;
+  assert.match(JSON.stringify(rule.Targets[0].Input), /CleanupOrganizationId/);
+  assert.match(JSON.stringify(rule.Targets[0].Input), /CleanupEventId/);
+  assert.match(JSON.stringify(rule.Targets[0].Input), /cleanup_limit/);
+  assert.ok(!policies.some(s => (Array.isArray(s.Action) ? s.Action : [s.Action]).includes('s3:ListBucket')));
 });

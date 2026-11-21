@@ -4,6 +4,7 @@ import {
   aws_budgets as budgets, aws_cloudwatch as cloudwatch,
   aws_cloudwatch_actions as actions, aws_ec2 as ec2, aws_iam as iam,
   aws_lambda as lambda, aws_lambda_event_sources as sources,
+  aws_events as events, aws_events_targets as targets,
   aws_logs as logs, aws_rds as rds, aws_s3 as s3,
   aws_secretsmanager as secretsmanager, aws_sns as sns, aws_sqs as sqs,
 } from 'aws-cdk-lib';
@@ -197,6 +198,10 @@ export class DevStack extends Stack {
       actions: ['s3:GetObject'], resources: [originals.arnForObjects('originals/*')],
     }));
     workerRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:AbortMultipartUpload', 's3:ListMultipartUploadParts'],
+      resources: [originals.arnForObjects('originals/*')],
+    }));
+    workerRole.addToPolicy(new iam.PolicyStatement({
       actions: ['s3:DeleteObject'], resources: [originals.arnForObjects('originals/*')],
       conditions: { Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } },
     }));
@@ -247,14 +252,59 @@ export class DevStack extends Stack {
       enabled: props.enableWorker ?? false, batchSize: 1,
       reportBatchItemFailures: true, maxConcurrency: 2,
     }));
+    // P3-010 source-only scheduling candidate. Scope is explicit; no tenant enumeration.
+    // Both the rule and its separate function remain disabled, even when enableWorker is true.
+    const cleanupOrganization = new CfnParameter(this, 'CleanupOrganizationId', {
+      type: 'String', default: '00000000-0000-0000-0000-000000000000',
+      allowedPattern: '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
+      description: 'Separately approved trusted cleanup tenant scope; never inferred from queue input.',
+    });
+    const cleanupEvent = new CfnParameter(this, 'CleanupEventId', {
+      type: 'String', default: '00000000-0000-0000-0000-000000000000',
+      allowedPattern: '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
+      description: 'Assigned event for the disabled recovery schedule. Add reviewed scopes as needed.',
+    });
+    const cleanup = new lambda.Function(this, 'UploadCleanup', {
+      functionName: 'marathon-photo-dev-upload-cleanup',
+      runtime: lambda.Runtime.PYTHON_3_13, architecture: lambda.Architecture.ARM_64,
+      handler: props.workerAsset ? 'marathon_api.worker.reconcile.cleanup_handler' : 'index.handler',
+      code: props.workerAsset ? lambda.Code.fromAsset(props.workerAsset) : lambda.Code.fromInline(
+        "def handler(event, context):\n    raise RuntimeError('CLEANUP_NOT_INSTALLED')\n",
+      ),
+      role: workerRole, logGroup, timeout: Duration.seconds(180), memorySize: 1024,
+      reservedConcurrentExecutions: 0,
+      vpc, vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS }, securityGroups: [workerSg],
+      environment: {
+        MARATHON_ENVIRONMENT: 'development',
+        MARATHON_WORKER_SECRET_ARN: loginSecrets.worker.secretArn,
+        MARATHON_WORKER_DB_HOST: db.dbInstanceEndpointAddress,
+        MARATHON_WORKER_DB_PORT: db.dbInstanceEndpointPort,
+        MARATHON_WORKER_DB_SSLROOTCERT: '/var/task/certs/global-bundle.pem',
+        MARATHON_ORIGINALS_BUCKET: originals.bucketName, MARATHON_PREVIEWS_BUCKET: previews.bucketName,
+        MARATHON_WORKER_QUEUE_URL: queue.queueUrl, MARATHON_WORKER_QUEUE_ARN: queue.queueArn,
+        MARATHON_WORKER_DLQ_URL: dlq.queueUrl, MARATHON_WORKER_DLQ_ARN: dlq.queueArn,
+        MARATHON_BIOMETRICS_ENABLED: 'false',
+      },
+    });
+    const cleanupSchedule = new events.Rule(this, 'UploadCleanupSchedule', {
+      ruleName: 'marathon-photo-dev-upload-cleanup', enabled: false,
+      schedule: events.Schedule.rate(Duration.minutes(5)),
+    });
+    cleanupSchedule.addTarget(new targets.LambdaFunction(cleanup, {
+      event: events.RuleTargetInput.fromObject({
+        organization_id: cleanupOrganization.valueAsString, event_id: cleanupEvent.valueAsString,
+        cleanup_uploads: true, cleanup_limit: 25, limit: 100,
+      }), retryAttempts: 2, maxEventAge: Duration.hours(1), deadLetterQueue: dlq,
+    }));
     // Function code must never be able to manipulate Lambda's networking permissions.
     workerRole.addToPolicy(new iam.PolicyStatement({
       effect: iam.Effect.DENY,
       actions: ['ec2:CreateNetworkInterface', 'ec2:DeleteNetworkInterface',
         'ec2:DescribeNetworkInterfaces', 'ec2:DescribeSubnets', 'ec2:AssignPrivateIpAddresses', 'ec2:UnassignPrivateIpAddresses'],
-      resources: ['*'], conditions: { ArnEquals: { 'lambda:SourceFunctionArn': this.formatArn({
+      resources: ['*'], conditions: { ArnEquals: { 'lambda:SourceFunctionArn': [this.formatArn({
         service: 'lambda', resource: 'function', resourceName: 'marathon-photo-dev-worker', arnFormat: ArnFormat.COLON_RESOURCE_NAME,
-      }) } },
+      }), this.formatArn({ service: 'lambda', resource: 'function',
+        resourceName: 'marathon-photo-dev-upload-cleanup', arnFormat: ArnFormat.COLON_RESOURCE_NAME })] } },
     }));
 
     const alerts = new sns.Topic(this, 'Alerts', { enforceSSL: true });
@@ -304,6 +354,7 @@ export class DevStack extends Stack {
     alarm('DeadLetterVisible', dlq.metricApproximateNumberOfMessagesVisible({ statistic: 'Maximum', period: Duration.minutes(5) }), 1);
     alarm('QueueAge', queue.metricApproximateAgeOfOldestMessage({ statistic: 'Maximum', period: Duration.minutes(5) }), 900);
     alarm('WorkerErrors', worker.metricErrors({ statistic: 'Sum', period: Duration.minutes(5) }), 1);
+    alarm('CleanupErrors', cleanup.metricErrors({ statistic: 'Sum', period: Duration.minutes(5) }), 1);
     alarm('WorkerThrottles', worker.metricThrottles({ statistic: 'Sum', period: Duration.minutes(5) }), 1);
     alarm('DatabaseLowStorage', db.metricFreeStorageSpace({ statistic: 'Minimum', period: Duration.minutes(5) }), 5 * 1024 ** 3, cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD);
     alarm('DatabaseCpu', db.metricCPUUtilization({ statistic: 'Average', period: Duration.minutes(5) }), 80);

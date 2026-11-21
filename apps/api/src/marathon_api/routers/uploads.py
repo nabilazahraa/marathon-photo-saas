@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from functools import lru_cache
+from time import monotonic
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -58,6 +59,7 @@ from marathon_api.worker.queue import Queue, SQSQueue
 
 router = APIRouter(prefix="/events/{event_id}", tags=["Uploads"])
 MAX_BATCH_FILES = 2000
+MAX_ABORTS_PER_READ = 25
 LIVE = {"initiated", "uploading"}
 MAX_ORIGINAL_BYTES = 50 * 1024 * 1024
 
@@ -105,10 +107,10 @@ def _transaction(
     # Same identity -> organization -> membership -> resource ordering as staff writes.
     # SHARE conflicts with organization/membership/assignment revocation and window edits.
     with _storage_errors(), _mutation_transaction(context.db, actor, org) as session:
-        # SDK connect/read/retry bounds can exceed the staff-only 10s idle limit.
-        # Keep this bounded while retaining authority through the provider call.
+        # Abort plus bounded ListParts confirmation can each exhaust SDK retries.
+        # Retain live authority through both calls within a bounded idle limit.
         session.execute(
-            text("SELECT set_config('idle_in_transaction_session_timeout','180000ms',true)")
+            text("SELECT set_config('idle_in_transaction_session_timeout','360000ms',true)")
         )
         organization = session.scalar(
             select(Organization).where(Organization.id == org).with_for_update(read=True)
@@ -181,13 +183,17 @@ def _expire(
 ) -> None:
     if row.status in LIVE and row.expires_at <= (now or _now(session)):
         row.status = "expired"
-    if row.status == "expired":
+    if row.status in {"expired", "aborted"} and row.provider_multipart_upload_id is not None:
         # Logical expiry must persist even during a provider outage. Later reads retry
         # cleanup; the private bucket lifecycle is the backstop for orphaned parts.
         try:
             storage.abort_multipart(_handle(row))
         except (StorageError, StorageNotFound):
             pass
+        else:
+            # An expired/aborted receipt cannot resume. Null is a durable abort ack,
+            # so polling does not spend provider requests on already cleaned parts.
+            row.provider_multipart_upload_id = None
 
 
 def _upload_view(row: PhotoUploadSession, outcome: Any = None) -> UploadSessionView:
@@ -219,7 +225,82 @@ def _session_view(session: Session, row: PhotoUploadSession) -> UploadSessionVie
     return _upload_view(row, outcome)
 
 
+def _expire_batch(session: Session, row: PhotoUploadBatch, context: AppContext) -> None:
+    """Caller holds the batch lock, shared by completion, signing and session creation.
+
+    Logical expiry commits even on provider failure. Retryable handles stay persisted;
+    only a bounded number of provider calls is made per authorized request.
+    """
+    session.execute(
+        text("""UPDATE marathon.photo_upload_sessions SET status='expired'
+        WHERE organization_id=:org AND event_id=:event AND upload_batch_id=:batch
+          AND status IN ('initiated','uploading') AND expires_at<=clock_timestamp()"""),
+        dict(org=row.organization_id, event=row.event_id, batch=row.id),
+    )
+    # Oldest-expiry ordering is deterministic; failed handles are retained for retry.
+    candidates = session.scalars(
+        select(PhotoUploadSession)
+        .where(
+            PhotoUploadSession.organization_id == row.organization_id,
+            PhotoUploadSession.event_id == row.event_id,
+            PhotoUploadSession.upload_batch_id == row.id,
+            PhotoUploadSession.status.in_({"expired", "aborted"}),
+            PhotoUploadSession.provider_multipart_upload_id.is_not(None),
+        )
+        .order_by(PhotoUploadSession.expires_at, PhotoUploadSession.id)
+        .limit(MAX_ABORTS_PER_READ)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    storage = None
+    deadline = monotonic() + 5
+    for item in candidates:
+        if monotonic() >= deadline:
+            break
+        if storage is None:
+            storage = _storage(context, row.organization_id, row.event_id)
+        _expire(session, item, storage)
+    session.flush()
+
+
+def _refresh_batch(session: Session, row: PhotoUploadBatch) -> None:
+    """Reconcile a sealed batch; original_count belongs solely to acceptance's trigger.
+
+    Batch lock prevents new sessions and serializes validation result application.
+    Processing jobs have monotone terminal states. A concurrent terminal result can
+    only delay this snapshot until the next poll, never cause premature completion.
+    """
+    if row.status != "processing":
+        return
+    params = dict(org=row.organization_id, event=row.event_id, batch=row.id)
+    counts = session.execute(
+        text("""SELECT count(*) AS total,
+          count(*) FILTER (WHERE s.status IN ('initiated','uploading') OR
+            s.status='completed' AND (j.id IS NULL OR j.status IN ('queued','running'))) AS pending,
+          count(*) FILTER (WHERE s.status IN ('expired','aborted') OR
+            j.status IN ('rejected','dead_letter')) AS failed
+        FROM marathon.photo_upload_sessions s LEFT JOIN marathon.photo_validation_jobs j
+          ON (j.organization_id,j.event_id,j.upload_session_id)=
+             (s.organization_id,s.event_id,s.id)
+        WHERE s.organization_id=:org AND s.event_id=:event AND s.upload_batch_id=:batch"""),
+        params,
+    ).one()
+    processing = session.execute(
+        text("""SELECT count(*) FILTER (WHERE k.status IN ('queued','running')) AS pending,
+          count(*) FILTER (WHERE k.status='dead_letter') AS failed
+        FROM marathon.photo_processing_jobs k JOIN marathon.photos p
+          ON (p.organization_id,p.event_id,p.id)=(k.organization_id,k.event_id,k.photo_id)
+        WHERE p.organization_id=:org AND p.event_id=:event AND p.upload_batch_id=:batch"""),
+        params,
+    ).one()
+    if counts.pending or processing.pending:
+        return
+    row.status = "failed" if not counts.total or counts.failed or processing.failed else "completed"
+    session.flush()
+
+
 def _batch_view(session: Session, row: PhotoUploadBatch) -> UploadBatchView:
+    _refresh_batch(session, row)
     view = UploadBatchView.model_validate(row)
     outcomes = {
         item["upload_session_id"]: item
@@ -365,17 +446,39 @@ def get_batch(
 ) -> UploadBatchView:
     with _transaction(context, actor, org, event_id) as (session, member):
         row = _batch(session, event_id, batch_id, member)
-        now = _now(session)
-        storage = None
-        for item in session.scalars(
-            select(PhotoUploadSession).where(PhotoUploadSession.upload_batch_id == batch_id)
-        ):
-            if item.status == "expired" or (item.status in LIVE and item.expires_at <= now):
-                if storage is None:
-                    storage = _storage(context, org, event_id)
-                _expire(session, item, storage, now)
-        session.flush()
+        _expire_batch(session, row, context)
         return _batch_view(session, row)
+
+
+@router.post("/upload-batches/{batch_id}/complete", response_model=UploadBatchView, status_code=202)
+def complete_batch(
+    event_id: UUID, batch_id: UUID, org: UploadOrg, actor: StaffDep, context: ContextDep
+) -> UploadBatchView:
+    blocked = False
+    with _transaction(context, actor, org, event_id) as (session, member):
+        row = _batch(session, event_id, batch_id, member)
+        _expire_batch(session, row, context)
+        if row.status == "uploading":
+            blocked = bool(
+                session.scalar(
+                    select(func.count())
+                    .select_from(PhotoUploadSession)
+                    .where(
+                        PhotoUploadSession.organization_id == org,
+                        PhotoUploadSession.event_id == event_id,
+                        PhotoUploadSession.upload_batch_id == batch_id,
+                        PhotoUploadSession.status.in_(LIVE),
+                    )
+                )
+            )
+            if not blocked:
+                row.status = "processing"
+                session.flush()
+        view = _batch_view(session, row)
+    # Persist expiry and abort acknowledgements even when live sessions block sealing.
+    if blocked:
+        raise denied(409)
+    return view
 
 
 @router.post(
@@ -544,7 +647,8 @@ def abort_session(
         if row.status == "completed":
             raise denied(409)
         if row.status in LIVE:
-            storage.abort_multipart(_handle(row))
             row.status = "aborted"
+            # Logical abort survives provider/confirmation failures, just like expiry.
+            _expire(session, row, storage)
         session.flush()
         return _session_view(session, row)

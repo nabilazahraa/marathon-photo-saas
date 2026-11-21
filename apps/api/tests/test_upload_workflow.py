@@ -290,6 +290,11 @@ def test_closed_window_blocks_creation_signing_completion_but_allows_abort(workf
     assert call(w, "POST", f"uploads/{uid}/complete", body=PARTS).status_code == 409
     assert call(w, "GET", f"uploads/{uid}").status_code == 200
     w["stub"].add_response("abort_multipart_upload", {}, location(uid, True))
+    w["stub"].add_client_error(
+        "list_parts",
+        "NoSuchUpload",
+        expected_params={**location(uid, True), "MaxParts": 1},
+    )
     assert call(w, "POST", f"uploads/{uid}/abort").json()["status"] == "aborted"
     assert call(w, "POST", f"uploads/{uid}/abort").json()["status"] == "aborted"
 
@@ -382,6 +387,11 @@ def test_expiry_persists_and_cannot_be_extended(workflow, entry):
         (uid,),
     )
     w["stub"].add_response("abort_multipart_upload", {}, location(uid, True))
+    w["stub"].add_client_error(
+        "list_parts",
+        "NoSuchUpload",
+        expected_params={**location(uid, True), "MaxParts": 1},
+    )
     method, path, body = {
         "get": ("GET", f"uploads/{uid}", None),
         "batch": ("GET", f"upload-batches/{bid}", None),
@@ -556,6 +566,11 @@ def test_aborted_session_is_terminal_and_session_uuid_cannot_move_batches(workfl
     window(w)
     bid, uid, _ = session(w)
     w["stub"].add_response("abort_multipart_upload", {}, location(uid, True))
+    w["stub"].add_client_error(
+        "list_parts",
+        "NoSuchUpload",
+        expected_params={**location(uid, True), "MaxParts": 1},
+    )
     assert call(w, "POST", f"uploads/{uid}/abort").json()["status"] == "aborted"
     assert call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1}).status_code == 409
     assert call(w, "POST", f"uploads/{uid}/complete", body=PARTS).status_code == 409

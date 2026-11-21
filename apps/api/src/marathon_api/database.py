@@ -415,6 +415,89 @@ class WorkerDatabase:
                 ):
                     raise RuntimeError("Validation security migration is missing or unsafe")
 
+    def verify_cleanup(self) -> None:
+        """0013 adds scoped functions, never direct worker receipt/batch writes."""
+        signatures = (
+            "prepare_upload_cleanup(uuid,integer)",
+            "claim_upload_cleanup(uuid,uuid)",
+            "lock_upload_cleanup(uuid,uuid,uuid)",
+            "finish_upload_cleanup(uuid,uuid,uuid,text)",
+            "retry_upload_cleanup(uuid,uuid)",
+            "upload_original_referenced(uuid,uuid)",
+        )
+        with catalog_connection(self.worker) as conn:
+            if not conn.scalar(
+                text("SELECT to_regclass('marathon.upload_cleanup_jobs') IS NOT NULL")
+            ):
+                raise RuntimeError("Upload cleanup security migration is missing or unsafe")
+            for principal in ("session_user", "current_user"):
+                if not conn.scalar(
+                    text(f"""SELECT
+                    current_setting('default_transaction_isolation')='read committed'
+                    AND current_setting('transaction_isolation')='read committed'
+                    AND
+                    (SELECT count(*)=5 FROM pg_class WHERE oid IN
+                      ('marathon.upload_cleanup_jobs'::regclass,'marathon.upload_batch_cleanup_state'::regclass,
+                       'marathon.photo_upload_sessions'::regclass,
+                       'marathon.photo_upload_batches'::regclass,'marathon.photos'::regclass)
+                      AND relrowsecurity AND relforcerowsecurity)
+                    AND EXISTS(SELECT FROM pg_policy WHERE
+                      polrelid='marathon.photos'::regclass AND polname='cleanup_reference_safety'
+                      AND polroles=ARRAY['marathon_upload_cleanup'::regrole::oid] AND polcmd='r'
+                      AND pg_get_expr(polqual,polrelid)='true')
+                    AND NOT has_any_column_privilege({principal},
+                      'marathon.upload_cleanup_jobs','SELECT,INSERT,UPDATE,REFERENCES')
+                    AND NOT has_table_privilege({principal},
+                      'marathon.upload_cleanup_jobs','DELETE,TRUNCATE,TRIGGER')
+                    AND NOT has_any_column_privilege({principal},
+                      'marathon.upload_batch_cleanup_state','SELECT,INSERT,UPDATE,REFERENCES')
+                    AND NOT has_table_privilege({principal},
+                      'marathon.upload_batch_cleanup_state','DELETE,TRUNCATE,TRIGGER')
+                    AND NOT has_schema_privilege('marathon_upload_cleanup','marathon','CREATE')
+                    AND NOT EXISTS(SELECT FROM pg_roles WHERE rolname='marathon_upload_cleanup'
+                      AND (rolcanlogin OR rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole
+                        OR rolreplication))
+                    AND NOT EXISTS(SELECT FROM pg_auth_members WHERE
+                      member='marathon_upload_cleanup'::regrole
+                        OR roleid='marathon_upload_cleanup'::regrole)
+                    AND NOT has_any_column_privilege('marathon_upload_cleanup',
+                      'marathon.registrations','SELECT,INSERT,UPDATE')
+                    AND NOT has_table_privilege('marathon_upload_cleanup',
+                      'marathon.photo_upload_sessions','DELETE,TRUNCATE')
+                    AND NOT has_table_privilege('marathon_upload_cleanup',
+                      'marathon.photos','INSERT,UPDATE,DELETE,TRUNCATE')
+                    AND NOT EXISTS(SELECT FROM pg_attribute a WHERE
+                      a.attrelid='marathon.photos'::regclass AND a.attnum>0 AND NOT a.attisdropped
+                      AND a.attname NOT IN ('id','organization_id','event_id','upload_batch_id',
+                        'original_object_key') AND has_column_privilege(
+                        'marathon_upload_cleanup',a.attrelid,a.attnum,'SELECT'))
+                    AND (SELECT count(*)=3 FROM pg_trigger WHERE NOT tgisinternal AND tgenabled='O'
+                      AND tgfoid='marathon.guard_upload_cleanup()'::regprocedure
+                      AND tgname IN ('upload_cleanup_intent','rejected_cleanup_intent',
+                        'upload_batch_reconcile'))
+                """)
+                ):
+                    raise RuntimeError("Upload cleanup security migration is missing or unsafe")
+                for signature in (*signatures, "guard_upload_cleanup()"):
+                    if not conn.scalar(
+                        text(f"""SELECT EXISTS(SELECT 1 FROM pg_proc
+                        WHERE oid=to_regprocedure(:signature) AND prosecdef
+                          AND proowner='marathon_upload_cleanup'::regrole
+                          AND proconfig=ARRAY['search_path=pg_catalog, marathon, pg_temp'])
+                        AND NOT EXISTS(SELECT 1 FROM pg_proc p,LATERAL aclexplode(p.proacl) a
+                          WHERE p.oid=to_regprocedure(:signature) AND a.privilege_type='EXECUTE'
+                            AND (a.grantee NOT IN ('marathon_upload_cleanup'::regrole,
+                              'marathon_worker_role'::regrole) OR a.is_grantable
+                              AND a.grantee='marathon_worker_role'::regrole))
+                        AND (:trigger OR has_function_privilege({principal},:signature,'EXECUTE'))
+                    """),
+                        {
+                            "signature": "marathon." + signature,
+                            "trigger": signature == "guard_upload_cleanup()",
+                        },
+                    ):
+                        raise RuntimeError("Upload cleanup security migration is missing or unsafe")
+
     @contextmanager
     def tenant(self, organization_id: UUID) -> Iterator[Session]:
         with Session(self.worker) as session, session.begin():
