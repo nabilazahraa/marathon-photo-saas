@@ -11,6 +11,94 @@ class ResponseModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
 
 
+MatchDecision = Literal["candidate", "approved", "rejected"]
+
+
+class MatchReasonRequest(ResponseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, extra="forbid", hide_input_in_errors=True
+    )
+    reason: str = Field(min_length=1, max_length=500, strict=True)
+
+    @field_validator("reason")
+    @classmethod
+    def valid_reason(cls, value: str) -> str:
+        if not value.strip() or any(ord(c) < 32 for c in value):
+            raise ValueError("Invalid reason")
+        return value
+
+
+class MatchReviewRequest(MatchReasonRequest):
+    expected_decision: MatchDecision
+    review_token: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class BibCorrectionRequest(MatchReasonRequest):
+    corrected_bib_number: str = Field(min_length=1, max_length=64, strict=True)
+    expected_corrected_bib_number: str | None = Field(max_length=64)
+    registration_id: UUID
+    correction_token: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class ManualMatchRequest(MatchReasonRequest):
+    photo_id: UUID
+    registration_id: UUID
+
+
+class MatchView(ResponseModel):
+    id: UUID
+    event_id: UUID
+    photo_id: UUID
+    registration_id: UUID
+    source_kind: Literal["bib", "face", "manual"]
+    detected_bib_id: UUID | None
+    decision: MatchDecision
+    is_active: bool
+    validity_reason: str
+    outdated: bool
+    revalidation_required: bool
+    current_eligibility: bool
+    reviewed_at: datetime | None
+    review_token: str
+
+
+class BibDetectionView(ResponseModel):
+    id: UUID
+    photo_id: UUID
+    raw_ocr_text: str
+    bib_candidate: str
+    detection_confidence: float | None
+    corrected_bib_number: str | None
+    corrected_at: datetime | None
+    correction_reason: str | None
+    correction_token: str
+
+
+class MatchList(ResponseModel):
+    items: list[MatchView]
+    next_cursor: str | None
+
+
+class MatchHistoryView(ResponseModel):
+    id: UUID
+    from_decision: MatchDecision | None
+    to_decision: MatchDecision
+    reason: str | None
+    recorded_at: datetime
+
+
+class MatchHistoryList(ResponseModel):
+    items: list[MatchHistoryView]
+    next_cursor: str | None
+
+
+class BibCorrectionView(ResponseModel):
+    detected_bib_id: UUID
+    match: MatchView | None
+    rematch_pending: bool
+    corrected_at: datetime
+
+
 class UploadRequest(ResponseModel):
     model_config = ConfigDict(
         alias_generator=to_camel, populate_by_name=True, extra="forbid", hide_input_in_errors=True
