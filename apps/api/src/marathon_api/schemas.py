@@ -642,3 +642,23 @@ class PublicEventView(ResponseModel):
 class PublicEventPage(ResponseModel):
     items: list[PublicEventView]
     next_cursor: str | None = None
+
+
+# P3-012: bounded publication mutations; all security/timestamp fields are server-owned.
+PublicationStatus = Literal["hidden", "review", "published"]
+MAX_PUBLICATION_PHOTOS = 100
+
+
+class PhotoPublicationRequest(RequestModel):
+    publication_status: PublicationStatus
+
+
+class BulkPhotoPublicationRequest(PhotoPublicationRequest):
+    photo_ids: list[UUID] = Field(min_length=1, max_length=MAX_PUBLICATION_PHOTOS)
+
+    @field_validator("photo_ids")
+    @classmethod
+    def unique_photos(cls, value: list[UUID]) -> list[UUID]:
+        if len(set(value)) != len(value):
+            raise ValueError("Duplicate photograph identifiers")
+        return value

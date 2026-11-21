@@ -25,6 +25,7 @@ CSV = b"bib,email,status\nM-1,matrix@example.invalid,active\n"
 
 # Tables any Phase 2 route can write. A refused request must leave all of them unchanged.
 WRITABLE = [
+    "photos",
     "organizations",
     "organization_memberships",
     "app_users",
@@ -199,6 +200,20 @@ def attacks(victim: Tenant):
         ),
         ("GET", f"{et}/orders", f"{e}/orders", {}, 404),
         ("GET", f"{et}/matches", f"{e}/matches", {}, 404),
+        (
+            "PATCH",
+            f"{et}/photos/{{photo_id}}",
+            f"{e}/photos/{victim.batch}",
+            {"json": {"publicationStatus": "review"}},
+            404,
+        ),
+        (
+            "PATCH",
+            f"{et}/photos/publication",
+            f"{e}/photos/publication",
+            {"json": {"publicationStatus": "review", "photoIds": [victim.batch]}},
+            404,
+        ),
         (
             "GET",
             f"{et}/matches/{{match_id}}/history",
