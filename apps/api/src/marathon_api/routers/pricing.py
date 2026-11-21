@@ -5,6 +5,7 @@ event. Photographers and viewers are refused. Organizers keep all photo sales; t
 platform fee comes only from the admin-managed fee contract. No rate is defaulted here.
 """
 
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter
@@ -15,7 +16,8 @@ from marathon_api.audit import record_audit
 from marathon_api.auth import authorize_event, membership
 from marathon_api.deps import ContextDep, StaffDep, event_scope
 from marathon_api.errors import denied, mapped_db_errors
-from marathon_api.models import EventFeeContract, PhotoProduct
+from marathon_api.models import PhotoProduct
+from marathon_api.onboarding import _mutation_transaction
 from marathon_api.schemas import (
     FeeContractSummary,
     PriceList,
@@ -26,6 +28,39 @@ from marathon_api.schemas import (
 
 router = APIRouter(prefix="/v1/organizer")
 KINDS = {"single_photo": "single_photo", "all_event_photos": "all_event_photos"}
+
+# Ledger, registrations, contract and live billing authority share one statement
+# snapshot. A concurrent fee edit/reversal cannot mix two different usage views.
+USAGE_SQL = """SELECT
+  (SELECT coalesce(sum(photo_delta),0) FROM marathon.photo_usage_events
+    WHERE organization_id=:o AND event_id=:e) AS photos,
+  (SELECT count(*) FROM marathon.registrations
+    WHERE organization_id=:o AND event_id=:e AND status='active') AS runners,
+  c.id AS contract_id,c.status,c.participant_tier_limit,c.registered_participant_count,
+  c.fixed_fee_minor,c.included_unique_photo_count,c.per_extra_photo_minor,c.currency
+FROM marathon.events e
+JOIN marathon.organizations o ON o.id=e.organization_id AND o.status='active'
+JOIN marathon.organization_memberships m ON m.organization_id=o.id
+LEFT JOIN marathon.event_fee_contracts c ON c.organization_id=e.organization_id AND c.event_id=e.id
+WHERE e.organization_id=:o AND e.id=:e AND m.user_id=:actor AND m.status='active'
+  AND (m.role IN ('owner','admin') OR (m.role='billing' AND EXISTS (
+    SELECT 1 FROM marathon.event_staff_assignments a
+    WHERE a.organization_id=:o AND a.event_id=:e AND a.membership_id=m.id AND a.status='active')))
+"""
+
+
+def allowance_warning(
+    photos: int, included: int
+) -> Literal["none", "warning", "notice", "exceeded"]:
+    # Owner decision (21 Nov 2026): zero/zero has no notice, positive/zero
+    # is exceeded, and reversals clear it. No percentage or float division.
+    if photos > included:
+        return "exceeded"
+    if included > 0 and photos == included:
+        return "notice"
+    if included > 0 and photos * 5 >= included * 4:
+        return "warning"
+    return "none"
 
 
 def _active_prices(session: Session, org: UUID, event_id: UUID) -> PriceList:
@@ -121,24 +156,16 @@ def set_pricing(
 @router.get("/events/{event_id}/usage", response_model=UsageView)
 def get_usage(event_id: UUID, actor: StaffDep, context: ContextDep) -> UsageView:
     org, _ = event_scope(context, actor, event_id, "billing")
-    with context.db.tenant(org) as session:
-        authorize_event(session, membership(session, actor, org), event_id, "billing")
-        counts = session.execute(
-            text(
-                "SELECT "
-                "(SELECT coalesce(sum(photo_delta), 0) FROM marathon.photo_usage_events "
-                " WHERE organization_id=:o AND event_id=:e) AS photos, "
-                "(SELECT count(*) FROM marathon.registrations "
-                " WHERE organization_id=:o AND event_id=:e AND status='active') AS runners"
-            ),
-            {"o": org, "e": event_id},
-        ).one()
-        contract = session.scalar(
-            select(EventFeeContract).where(
-                EventFeeContract.organization_id == org, EventFeeContract.event_id == event_id
-            )
+    with _mutation_transaction(context.db, actor, org) as session:
+        counts = (
+            session.execute(text(USAGE_SQL), {"o": org, "e": event_id, "actor": actor.user_id})
+            .mappings()
+            .one_or_none()
         )
-        photos, runners = int(counts.photos), int(counts.runners)
+        if counts is None:
+            raise denied(404)
+        contract = FeeContractSummary.model_validate(counts) if counts["contract_id"] else None
+        photos, runners = int(counts["photos"]), int(counts["runners"])
         if contract is None:
             return UsageView(
                 event_id=event_id,
@@ -148,6 +175,7 @@ def get_usage(event_id: UUID, actor: StaffDep, context: ContextDep) -> UsageView
                 included_photos_remaining=None,
                 overage_photo_count=None,
                 estimated_overage_minor=None,
+                allowance_warning=None,
             )
         overage = max(0, photos - contract.included_unique_photo_count)
         return UsageView(
@@ -158,4 +186,5 @@ def get_usage(event_id: UUID, actor: StaffDep, context: ContextDep) -> UsageView
             included_photos_remaining=max(0, contract.included_unique_photo_count - photos),
             overage_photo_count=overage,
             estimated_overage_minor=overage * contract.per_extra_photo_minor,
+            allowance_warning=allowance_warning(photos, contract.included_unique_photo_count),
         )
