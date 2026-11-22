@@ -45,7 +45,7 @@ implementation_paths:
   - docs/exec-plans/phase-3-progress.md
   - docs/exec-plans/p3-002-local-verification.md
 implementation_scope:
-  - "20 Nov 2026 active-conversation ownership decision: Shaheer Tariq owns Phase 3 implementation, API/schema decisions, review coordination and final human approvals; Nabila will not participate; all independent/owner-only release gates preserved"
+  - "22 Nov 2026: nabilazahraa took over Phase 3 ownership from Shaheer Tariq (20 Nov assignment kept as history); all independent/owner-only release gates preserved"
   - "Local IaC implementation only; implemented does not mean deployed, reviewed, approved or Phase 3 complete"
   - "P3-001 #12/#18-#21/#23/#24/#27: TypeScript CDK, private encrypted storage, SQS/DLQ, disabled Python 3.13 ARM64 Lambda shell, private PostgreSQL 17.6, generated separate Secrets Manager LOGIN secrets, scoped IAM, metrics/alarms, account-wide USD 150 budget with 50/80/100% alerts at USD 75/120/150"
   - "Budget amendment requested by Shaheer Tariq on 20 Nov 2026: USD 100 to USD 150/month, implemented locally; all other infrastructure settings preserved; project-owner confirmation pending before deployment"
@@ -54,6 +54,10 @@ implementation_scope:
   - "IAM multipart limitation is explicit: PutObject also permits single-part writes; application operation/key/assignment controls remain P3-004/P3-006"
   - "Runbook covers private RDS bootstrap with unchanged v0.2 and reviewed migrations/LOGINs, costs, approval boundaries and retained-resource teardown"
 verification_evidence:
+  - "22 Nov 2026 AI independent security review and QA (owner rule, AGENTS.md) of head 87426735f4467df4a1df8ecbc47f8f1b35f7ddab: PASS WITH FINDINGS, no Critical/High; F2 bootstrap/execution design, F3 retained transport policies and F5 minimatch closed in code; infra npm ci, 23/23 tests, synth, npm audit --audit-level=moderate (0 vulnerabilities) and check_repo passed; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-002.md"
+  - "22 Nov 2026 F1 closed: branch protection on main applied by owner decision (nabilazahraa, option 1): PR required, 1 approval, stale approvals dismissed, required 'checks' from GitHub Actions with up-to-date branches, conversation resolution, no admin bypass, no force push or deletion; require_last_push_approval left off so the owner can approve PRs pushed from her account"
+  - "22 Nov 2026 F5 closed by PR #29 (aws-cdk-lib 2.278.0, minimatch 11.0.9); CI infra audit now fails on moderate"
+  - "22 Nov 2026 earlier this-session security review of the same infrastructure (dev-stack.ts, bootstrap-plan.ts, CI) found no Critical/High issues"
   - "Subsequent 20 Nov 2026 user request authorizes remediation commit/push and update/CI monitoring of existing draft PR #13; original 19 remediation files plus deployment-readiness checklist form 20 publication files; administrator handles branch protection separately; no merge, AWS changes or independent approval authorized"
   - "Publication checks repeat clean locked install, strict TypeScript, all 21 tests, credential-free synth, offline bootstrap-plan render, semantic baseline comparison and lint (no errors, one known redundant-dependency warning); same artifact hashes/counts; moderate minimatch audit remains unresolved; new exact SHA/hosted CI status recorded in PR #13 after push"
   - "20 Nov 2026 security remediation: user supplied original independent FAIL review of 1e72a7ac771514496ac5548702e76fc6616b1b85 (two High, three Medium, no Critical); implementing session grants no finding closure or approval; local work only, no commit/push/settings/bootstrap/deploy"
@@ -84,14 +88,14 @@ verification_evidence:
   - "Online infra audit: two moderate reports for one upstream bundled minimatch issue; high threshold exit 0, moderate threshold exit 1; no approved exception"
   - "No AWS account access, deployment, real dataset, outbound messages, application implementations for dependent tasks, commit, push, merge or PR operation"
 remaining_evidence:
-  - "20 Nov 2026 ownership update: Shaheer Tariq now owns Phase 3 owner-only approvals, including formal USD 150 budget acceptance with production_aws; Nabila confirmation is no longer required; no bootstrap/deployment approval is recorded (docs/exec-plans/phase-3-governance.md)"
+  - "Phase 3 owner from 22 Nov 2026 is nabilazahraa (docs/exec-plans/phase-3-governance.md); she records formal USD 150 budget acceptance with production_aws; no bootstrap/deployment approval is recorded"
   - Code and synth can proceed; deploy waits for production_aws approval
+  - "Before production_aws: AI review N1 (execution role can still change runtime-role trust and bucket/queue/topic resource policies; the permissions boundary does not limit who can assume a role) needs an SCP or IAM Access Analyzer external-access alert plus trust/resource-policy diff review on every deploy; correct the 'within the ceiling' wording in docs/architecture/p3-002-bootstrap-security.md"
+  - "Before production_aws: AI review N2, add s3:ResourceAccount conditions to the runtime boundary S3 statements so bucket-name wildcards cannot match another account's buckets"
+  - "Before any upload deployment: S3 CORS for browser part uploads (with ETag exposed), the API assuming UploadRole for multipart operations, s3:GetObject for HeadObject on originals, and preview-signing permissions are not yet in the stack"
   - "P3-003 worker migration, narrowed grants and runtime principal validation; no hosted bootstrap or RLS verification has occurred"
-  - "P3-004 storage/CORS/branding integration, P3-005 reviewed Linux ARM64 packaged handler and Secrets Manager adapter, P3-009 OCR integration; no application implementations invented"
   - "Hosted RDS engine orderability, migration compatibility, effective roles, TLS, restore, IAM and network verification after approval"
-  - "SNS destination/confirmation request requires explicit owner approval before initial cost-incurring deployment; actual SNS confirmation, budget/alarm delivery and independent initial billing-alert coverage remain unverified; retained alert path requires custody after teardown; no outbound message sent locally"
-  - "Current CDK bundles minimatch GHSA-g3hv-75wg-m249: npm audit reports two moderate findings (dependency plus parent), zero high/critical; moderate threshold fails; no risk exception approved"
-  - "Original independent security verdict FAIL; F1 remote protections and F5 dependency disposition remain open; F2 design and all local corrections require independent re-review/full QA, new-head hosted CI and exact-head human approval; implementing session grants none"
+  - "F4: SNS destination/confirmation needs explicit owner approval before initial cost-incurring deployment; SNS confirmation, budget/alarm delivery and initial billing-alert coverage remain unverified; retained alert path requires custody after teardown"
   - "Dataset authorization/retention/deletion evidence remains required under P3-001 #22 before any real-data benchmark"
   - Production stack (ECS, RDS, CloudFront, WAF) remains Phase 6
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
