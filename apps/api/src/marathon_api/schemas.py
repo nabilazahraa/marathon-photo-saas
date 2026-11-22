@@ -40,6 +40,15 @@ class UploadBatchCreate(UploadRequest):
 
 
 class UploadSessionCreate(UploadRequest):
+    source_filename: str | None = Field(default=None, min_length=1, max_length=255)
+
+    @field_validator("source_filename")
+    @classmethod
+    def safe_source_filename(cls, value: str | None) -> str | None:
+        if value is not None and any(ord(c) < 32 or ord(c) == 127 or c in "/\\" for c in value):
+            raise ValueError("Invalid source filename")
+        return value
+
     upload_id: UUID = Field(description="Client-generated UUIDv4; reuse for retries")
 
     @field_validator("upload_id")
@@ -51,6 +60,25 @@ class UploadSessionCreate(UploadRequest):
 
 
 class UploadSessionView(ResponseModel):
+    validation_status: Literal["pending", "accepted", "rejected", "duplicate", "failed"] | None = (
+        None
+    )
+    validation_error_code: (
+        Literal[
+            "invalid_image",
+            "unsupported_format",
+            "image_too_large",
+            "authority_revoked",
+            "missing_original",
+            "object_changed",
+            "duplicate",
+            "processing_failed",
+            "retries_exhausted",
+            "transport_exhausted",
+        ]
+        | None
+    ) = None
+    photo_id: UUID | None = None
     id: UUID
     upload_batch_id: UUID
     status: Literal["initiated", "uploading", "completed", "aborted", "expired"]
@@ -61,6 +89,10 @@ class UploadSessionView(ResponseModel):
 
 
 class UploadBatchView(ResponseModel):
+    validation_pending_count: int = 0
+    rejected_count: int = 0
+    duplicate_count: int = 0
+    validation_failed_count: int = 0
     id: UUID
     event_id: UUID
     status: str

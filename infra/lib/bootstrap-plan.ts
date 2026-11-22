@@ -132,6 +132,9 @@ export function securityPolicies(): Record<string, Document> {
   // Ceiling only: inline role policies still narrow grants to actual resources.
   const runtime = document([
     allow('OriginalReads', ['s3:GetObject'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), region),
+    allow('OriginalConditionalDeletes', ['s3:DeleteObject'],
+      sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'),
+      { ...region, Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } }),
     allow('OriginalUploads', ['s3:PutObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts'],
       sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), region),
     allow('VariantWrites', ['s3:PutObject'], ['previews', 'thumbnails'].map(prefix =>

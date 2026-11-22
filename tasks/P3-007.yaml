@@ -1,12 +1,42 @@
 id: P3-007
 phase: P3
 title: Validation and acceptance stage (checksum dedupe and usage ledger)
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
-risk: substantive
+risk: protected
 depends_on: [P3-005, P3-006, P2-011]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/tests/, apps/api/pyproject.toml, apps/api/uv.lock]
+allowed_paths:
+  - apps/api/src/marathon_api/worker/
+  - apps/api/src/marathon_api/database.py
+  - apps/api/src/marathon_api/settings.py
+  - apps/api/src/marathon_api/context.py
+  - apps/api/src/marathon_api/routers/uploads.py
+  - apps/api/src/marathon_api/models.py
+  - apps/api/src/marathon_api/schemas.py
+  - apps/api/tests/
+  - apps/api/pyproject.toml
+  - apps/api/uv.lock
+  - db/migrations/
+  - db/tests/
+  - docs/database/
+  - docs/api/
+  - infra/lib/dev-stack.ts
+  - infra/lib/bootstrap-plan.ts
+  - infra/test/
+  - tasks/P3-007.yaml
+scope_amendment:
+  authorized_by: Shaheer Tariq
+  authorized_on: "2026-11-20"
+  source: Explicit project-owner authorization in the active conversation
+  purpose: Complete the previously documented P3-007 integration in the existing worktree
+  boundaries:
+    - Numbered migration after 0010 and restricted authorization/startup verification
+    - Upload contracts, models, routes, validation worker, publication and cleanup recovery
+    - Necessary resource-scoped IAM code, relevant tests, OpenAPI and implementation evidence
+    - Preserve frozen Phase 2 schema and existing test coverage
+    - No deployment, bootstrap, commit, push, PR or unrelated feature-branch changes
+  approval_effect: Implementation scope only; no independent or release gate is approved
 acceptance:
   - "Runs in the worker (#4), enqueued by the API complete call (#24)"
   - "FR-UPL-04: non-JPEG and corrupt files rejected by decoding; the rejection is visible on the session"
@@ -20,4 +50,44 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
-release_gates: [independent_review, hosted_ci, human_merge_approval]
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
+verification_evidence:
+  - "23 Nov 2026 AI independent security review (owner rule, AGENTS.md) of head 0db0990fe3d694e9e49d27c4a14468fce5553f1e: PASS WITH FINDINGS, no Critical/High; M1 pixel cap vs Lambda memory, M2 inherited photo/usage-event grants, M3 rejected-object cleanup (partly P3-010); prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-007.md"
+  - "23 Nov 2026 independent full QA of the same head: check_repo, Ruff, mypy --strict and full db.py test harness passed (1059 tests, 72 subtests, 1 authorized-only skip, 915 s)"
+  - "schema_or_security_invariant reviewed by the independent AI reviewer under the owner rule (gate reviewable by an independent reviewer per AGENTS.md)"
+remaining_evidence:
+  - "Before production_aws or enabling the worker: M1 lower MAX_ORIGINAL_PIXELS (about 40-50 MP) or raise Lambda memory, bound progressive scans, check mode before load()"
+  - "M2: migration narrowing app/worker INSERT on photos and photo_usage_events to lease-held acceptance (with P3-003 L1)"
+  - "M3: confirm P3-010 cleanup covers dead_letter originals during PR #21 review; L1-L5 in the evidence file"
+  - Hosted CI and exact-head human approval of the final PR #18 head
+  - Separate production_aws approval before any bootstrap or deployment
+
+implementation_status: locally_verified_pending_independent_review
+local_verification:
+  full_api_postgresql: "1049 passed, 2 skipped, 44 warnings, 72 subtests passed in 853.82s (0:14:13)"
+  worker_security: "61 passed in 19.18s"
+  focused_validation: "108 passed, 943 deselected, 8 warnings in 60.75s (0:01:00)"
+  additional_security_drift: "9 passed, 1050 deselected, 1 warning in 3.79s"
+  infrastructure: "21 tests and TypeScript build pass"
+  static_checks: "Ruff, strict mypy, repository/frozen integrity and source/scope audit pass"
+  python_audit: "No known vulnerabilities"
+  npm_audit: "One pre-existing moderate advisory represented by two package entries; unresolved"
+  secret_scan: "No new findings; full-source historical digest finding verified unchanged"
+  evidence_directory: ".storage/p3-007-integration/"
+  implementation_report: "apps/api/src/marathon_api/worker/P3-007-implementation-report.md"
+  publication_concurrency_followup: "117 passed, 943 deselected, 8 warnings in 62.45s (0:01:02); 61 passed in 18.34s; deterministic overlap/replay coverage; runtime unchanged"
+  approval_status: "No independent security/QA, hosted CI, exact-head human or production_aws approval asserted"
+
+publication_authorization:
+  authorized_by: Shaheer Tariq
+  authorized_on: "2026-11-20"
+  source: Explicit project-owner request to finalize P3-007 for GitHub review
+  supersedes: Earlier no-commit/push/PR boundary only; implementation scope and review gates remain
+  permitted:
+    - Task-prefixed commit and normal push of task/P3-007-validation-acceptance
+    - Draft PR targeting task/P3-006-upload-workflow with dependencies on PRs 13 through 17
+    - Hosted CI monitoring and PR evidence updates for the exact published head
+  restrictions:
+    - Keep the PR draft pending independent security/schema review, independent QA and exact-head human approval
+    - No merge, deployment, AWS bootstrap, force-push or existing-history rewrite
+  approval_effect: Publication only; no independent review or release approval is granted

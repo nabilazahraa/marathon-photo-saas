@@ -205,7 +205,8 @@ def check_role(engine: Engine, group: str) -> None:
         # reset_val is the session default from DSN options and role/database settings.
         configured = conn.scalar(
             text(
-                "SELECT reset_val FROM pg_catalog.pg_settings WHERE name OPERATOR(pg_catalog.=) "
+                "SELECT reset_val FROM pg_catalog.pg_settings WHERE name "
+                "OPERATOR(pg_catalog.=) "
                 "'search_path'"
             )
         )
@@ -335,6 +336,84 @@ class WorkerDatabase:
                     """)
                 ):
                     raise RuntimeError("Worker privacy migration is missing or unsafe")
+
+    def verify_validation(self) -> None:
+        """P3-007 startup gate; the legacy worker's 0010-only checks remain available."""
+        self.verify()
+        with catalog_connection(self.worker) as conn:
+            if not conn.scalar(
+                text("""SELECT
+                to_regclass('marathon.photo_validation_jobs') IS NOT NULL AND
+                to_regclass('marathon.job_publications') IS NOT NULL AND
+                to_regprocedure('marathon.lock_validation_scope(uuid)') IS NOT NULL""")
+            ):
+                raise RuntimeError("Validation security migration is missing or unsafe")
+            for principal in ("session_user", "current_user"):
+                if not conn.scalar(
+                    text(f"""SELECT
+                    (SELECT count(*)=2 FROM pg_class WHERE oid IN
+                      ('marathon.photo_validation_jobs'::regclass,
+                      'marathon.job_publications'::regclass)
+                      AND relrowsecurity AND relforcerowsecurity)
+                    AND has_function_privilege({principal},
+                    'marathon.lock_validation_scope(uuid)','EXECUTE')
+                    AND NOT has_table_privilege({principal},'marathon.photo_validation_jobs',
+                    'INSERT,DELETE,TRUNCATE')
+                    AND NOT has_any_column_privilege({principal},
+                    'marathon.photo_validation_jobs','INSERT')
+                    AND NOT has_column_privilege({principal},'marathon.photo_validation_jobs',
+                    'organization_id','UPDATE')
+                    AND NOT has_column_privilege({principal},'marathon.photo_validation_jobs',
+                    'upload_session_id','UPDATE')
+                    AND NOT has_column_privilege({principal},'marathon.photo_validation_jobs',
+                    'source_filename','UPDATE')
+                    AND NOT has_table_privilege({principal},'marathon.photo_upload_sessions',
+                    'INSERT,UPDATE,DELETE,TRUNCATE')
+                    AND NOT has_any_column_privilege({principal},
+                    'marathon.photo_upload_sessions','INSERT,UPDATE')
+                    AND NOT has_column_privilege({principal},'marathon.photo_upload_sessions',
+                    'provider_multipart_upload_id','SELECT')
+                    AND NOT has_table_privilege({principal},'marathon.photo_upload_batches',
+                    'INSERT,UPDATE,DELETE,TRUNCATE')
+                    AND NOT has_any_column_privilege({principal},
+                    'marathon.photo_upload_batches','INSERT,UPDATE')
+                    AND NOT has_any_column_privilege({principal},'marathon.app_users','SELECT')
+                    AND NOT has_any_column_privilege({principal},'marathon.organizations','SELECT')
+                    AND NOT has_any_column_privilege({principal},
+                    'marathon.event_staff_assignments','SELECT')
+                    AND NOT has_column_privilege({principal},'marathon.job_publications',
+                    'organization_id','UPDATE')
+                    AND NOT has_column_privilege({principal},'marathon.job_publications',
+                    'purpose','UPDATE')
+                    AND NOT EXISTS (SELECT 1 FROM pg_roles WHERE
+                    rolname='marathon_validation_authority'
+                      AND (rolcanlogin OR rolsuper OR rolbypassrls OR rolcreatedb OR
+                      rolcreaterole OR rolreplication))
+                    AND NOT EXISTS (SELECT 1 FROM pg_auth_members WHERE
+                      member='marathon_validation_authority'::regrole OR
+                      roleid='marathon_validation_authority'::regrole)
+                    AND (SELECT count(*)=4 FROM pg_proc WHERE oid IN
+                      ('marathon.lock_validation_scope(uuid)'::regprocedure,
+                       'marathon.guard_validation_result()'::regprocedure,
+                       'marathon.guard_original_reference()'::regprocedure,
+                       'marathon.guard_validation_receipt()'::regprocedure)
+                      AND prosecdef AND proowner='marathon_validation_authority'::regrole
+                      AND proconfig=ARRAY['search_path=pg_catalog, marathon, pg_temp'])
+                    AND NOT EXISTS (SELECT 1 FROM pg_proc p, LATERAL aclexplode(p.proacl) a
+                      WHERE p.oid IN ('marathon.lock_validation_scope(uuid)'::regprocedure,
+                        'marathon.guard_validation_result()'::regprocedure,
+                        'marathon.guard_original_reference()'::regprocedure,
+                       'marathon.guard_validation_receipt()'::regprocedure)
+                      AND a.grantee=0 AND a.privilege_type='EXECUTE')
+                    AND (SELECT count(*)=4 FROM pg_trigger WHERE NOT tgisinternal AND tgenabled='O'
+                      AND (tgrelid='marathon.photos'::regclass AND tgname='original_reference_guard'
+                        OR tgrelid='marathon.photo_validation_jobs'::regclass AND tgname IN
+                        ('validation_result_guard','validation_insert_guard')
+                        OR tgrelid='marathon.photo_upload_sessions'::regclass AND
+                        tgname='validation_receipt_guard'))
+                """)
+                ):
+                    raise RuntimeError("Validation security migration is missing or unsafe")
 
     @contextmanager
     def tenant(self, organization_id: UUID) -> Iterator[Session]:

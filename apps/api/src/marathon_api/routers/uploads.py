@@ -7,7 +7,8 @@ Object keys and provider handles are persisted only in server state.
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
-from typing import Annotated
+from functools import lru_cache
+from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
@@ -47,9 +48,13 @@ from marathon_api.storage import (
     ObjectStorage,
     StorageError,
     StorageNotFound,
+    _redact_storage_logs,
     create_storage,
     generate_key,
 )
+from marathon_api.worker.contracts import ProcessingMessage
+from marathon_api.worker.publication import Publisher, validation_job
+from marathon_api.worker.queue import Queue, SQSQueue
 
 router = APIRouter(prefix="/events/{event_id}", tags=["Uploads"])
 MAX_BATCH_FILES = 2000
@@ -185,10 +190,58 @@ def _expire(
             pass
 
 
+def _upload_view(row: PhotoUploadSession, outcome: Any = None) -> UploadSessionView:
+    view = UploadSessionView.model_validate(row)
+    if outcome is None:
+        return view
+    status = {"queued": "pending", "running": "pending", "dead_letter": "failed"}.get(
+        outcome["status"], outcome["status"]
+    )
+    return view.model_copy(
+        update=dict(
+            validation_status=status,
+            validation_error_code=outcome["rejection_code"],
+            photo_id=outcome["photo_id"] if status == "accepted" else None,
+        )
+    )
+
+
+def _session_view(session: Session, row: PhotoUploadSession) -> UploadSessionView:
+    outcome = (
+        session.execute(
+            text("""SELECT status,rejection_code,photo_id FROM marathon.photo_validation_jobs
+        WHERE organization_id=:org AND event_id=:event AND upload_session_id=:upload"""),
+            dict(org=row.organization_id, event=row.event_id, upload=row.id),
+        )
+        .mappings()
+        .one_or_none()
+    )
+    return _upload_view(row, outcome)
+
+
 def _batch_view(session: Session, row: PhotoUploadBatch) -> UploadBatchView:
     view = UploadBatchView.model_validate(row)
+    outcomes = {
+        item["upload_session_id"]: item
+        for item in session.execute(
+            text("""
+        SELECT j.upload_session_id,j.status,j.rejection_code,j.photo_id
+        FROM marathon.photo_validation_jobs j JOIN marathon.photo_upload_sessions s
+          ON (s.organization_id,s.event_id,s.id)=(j.organization_id,j.event_id,j.upload_session_id)
+        WHERE j.organization_id=:org AND j.event_id=:event AND s.upload_batch_id=:batch"""),
+            dict(org=row.organization_id, event=row.event_id, batch=row.id),
+        ).mappings()
+    }
+    view.validation_pending_count = sum(
+        item["status"] in {"queued", "running"} for item in outcomes.values()
+    )
+    view.rejected_count = sum(item["status"] == "rejected" for item in outcomes.values())
+    view.duplicate_count = sum(item["status"] == "duplicate" for item in outcomes.values())
+    view.validation_failed_count = sum(
+        item["status"] == "dead_letter" for item in outcomes.values()
+    )
     view.sessions = [
-        UploadSessionView.model_validate(item)
+        _upload_view(item, outcomes.get(item.id))
         for item in session.scalars(
             select(PhotoUploadSession)
             .where(PhotoUploadSession.upload_batch_id == row.id)
@@ -196,6 +249,42 @@ def _batch_view(session: Session, row: PhotoUploadBatch) -> UploadBatchView:
         )
     ]
     return view
+
+
+@lru_cache(maxsize=4)
+def _configured_queue(url: str, region: str) -> SQSQueue:
+    import boto3  # type: ignore[import-untyped]
+    from botocore.config import Config  # type: ignore[import-untyped]
+
+    _redact_storage_logs()
+    return SQSQueue(
+        boto3.client(
+            "sqs",
+            region_name=region,
+            config=Config(
+                connect_timeout=3,
+                read_timeout=5,
+                retries={"max_attempts": 2},
+                ignore_configured_endpoint_urls=True,
+            ),
+        ),
+        url,
+    )
+
+
+def _publish(context: AppContext, message: ProcessingMessage) -> None:
+    # Invoked only after the upload/authorization transaction commits. A failed
+    # send leaves durable intent; no provider diagnostics cross the API boundary.
+    try:
+        queue: Queue | None = context.queue
+        if queue is None and context.config.worker_queue_url:
+            queue = _configured_queue(context.config.worker_queue_url, context.config.aws_region)
+        if queue is not None:
+            publisher = Publisher(context.db, queue)
+            publisher.publish(message)
+            publisher.related(message)
+    except Exception:
+        pass
 
 
 @router.get("/upload-window", response_model=UploadWindowView)
@@ -309,12 +398,16 @@ def create_session(
         )
         existing = session.get(PhotoUploadSession, body.upload_id)
         if existing is not None:
-            if existing.event_id != event_id or existing.upload_batch_id != batch.id:
+            if (
+                existing.event_id != event_id
+                or existing.upload_batch_id != batch.id
+                or existing.source_filename != body.source_filename
+            ):
                 raise denied(409)
             _expire(session, existing, _storage(context, org, event_id))
             session.flush()
             response.status_code = 200
-            return UploadSessionView.model_validate(existing)
+            return _session_view(session, existing)
         count = session.scalar(
             select(func.count())
             .select_from(PhotoUploadSession)
@@ -325,6 +418,7 @@ def create_session(
         now = _now(session)
         row = PhotoUploadSession(
             id=body.upload_id,
+            source_filename=body.source_filename,
             organization_id=org,
             event_id=event_id,
             upload_batch_id=batch.id,
@@ -342,7 +436,7 @@ def create_session(
         row.object_key = handle.key
         row.provider_multipart_upload_id = handle.upload_id
         session.flush()
-        return UploadSessionView.model_validate(row)
+        return _session_view(session, row)
 
 
 @router.get("/uploads/{upload_id}", response_model=UploadSessionView)
@@ -353,7 +447,17 @@ def get_session(
         row = _receipt(session, event_id, upload_id, member)
         _expire(session, row, _storage(context, org, event_id))
         session.flush()
-        return UploadSessionView.model_validate(row)
+        view = _session_view(session, row)
+        identifier = session.scalar(
+            text("""SELECT id FROM marathon.photo_validation_jobs
+            WHERE organization_id=:org AND event_id=:event AND upload_session_id=:upload"""),
+            dict(org=org, event=event_id, upload=upload_id),
+        )
+    if identifier is not None:
+        _publish(
+            context, ProcessingMessage(organization_id=org, event_id=event_id, job_id=identifier)
+        )
+    return view
 
 
 @router.post("/uploads/{upload_id}/parts", response_model=UploadPartView)
@@ -395,6 +499,7 @@ def complete_session(
         row = _receipt(session, event_id, upload_id, member)
         storage = _storage(context, org, event_id)
         _expire(session, row, storage)
+        etag = None
         if row.status in LIVE:
             try:
                 # Recovery after S3 success followed by DB rollback/lost response.
@@ -406,12 +511,25 @@ def complete_session(
                 head = storage.head(row.object_key)
             if not 0 < head.size <= MAX_ORIGINAL_BYTES:
                 raise denied(409)
+            etag = head.etag or None
             row.completed_at = _now(session)
             row.status = "completed"
         session.flush()
-        view = UploadSessionView.model_validate(row)
+        message = None
+        if row.status == "completed":
+            message = validation_job(
+                session,
+                organization=org,
+                event=event_id,
+                upload=row.id,
+                filename=row.source_filename,
+                etag=etag,
+            )
+        view = _session_view(session, row)
     if view.status != "completed":
         raise denied(409)
+    assert message is not None
+    _publish(context, message)
     return view
 
 
@@ -429,4 +547,4 @@ def abort_session(
             storage.abort_multipart(_handle(row))
             row.status = "aborted"
         session.flush()
-        return UploadSessionView.model_validate(row)
+        return _session_view(session, row)
