@@ -1,4 +1,4 @@
--- 0015: tenant-context guard for the bib edit trigger (AI security review of P3-009, L1).
+-- 0015: tenant-context guard for the bib edit trigger (AI security review of P3-009, M1).
 -- Forward only. Frozen v0.2 and migrations 0001-0014 are unchanged.
 -- PostgreSQL runs RLS WITH CHECK after BEFORE ROW triggers. bib_edit_lock switches
 -- marathon.organization_id to the row's organization before that check, so a row

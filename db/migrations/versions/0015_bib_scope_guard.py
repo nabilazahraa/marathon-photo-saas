@@ -1,4 +1,4 @@
-"""Tenant-context guard for the bib edit trigger (P3-009 review finding L1)."""
+"""Tenant-context guard for the bib edit trigger (P3-009 review finding M1)."""
 
 from pathlib import Path
 
