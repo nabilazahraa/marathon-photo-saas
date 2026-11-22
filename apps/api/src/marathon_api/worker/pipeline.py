@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from marathon_api.database import WorkerDatabase, mutation_timeouts, root_mutation_transaction
 from marathon_api.worker.acceptance import CompletedOriginal, accept_original
+from marathon_api.worker.bib_rematch import schedule_page
 from marathon_api.worker.contracts import Outcome, ProcessingMessage
 from marathon_api.worker.originals import OriginalChanged, OriginalMissing, OriginalStore
 from marathon_api.worker.publication import Publisher, add_publication
@@ -386,7 +387,8 @@ class PipelineWorker(Worker):
             mutation_timeouts(session)
             return (
                 session.execute(
-                    text("""SELECT purpose,validation_job_id FROM marathon.job_publications
+                    text("""SELECT purpose,validation_job_id,rematch_page_id
+                FROM marathon.job_publications
                 WHERE organization_id=:org AND event_id=:event AND id=:id"""),
                     _params(message),
                 )
@@ -399,6 +401,8 @@ class PipelineWorker(Worker):
             publication = self._publication(message)
             if publication is None or publication["purpose"] == "processing":
                 return super().process(message)
+            if publication["purpose"] == "bib_rematch":
+                return schedule_page(self.database, self.publisher.queue, message)
             if publication["purpose"] == "validation":
                 return self.validate(message)
             return self.cleanup(message, publication["validation_job_id"])
@@ -410,6 +414,16 @@ class PipelineWorker(Worker):
             publication = self._publication(message)
             if publication is None or publication["purpose"] == "processing":
                 return super().reconcile_dead_letter(message)
+            if publication["purpose"] == "bib_rematch":
+                with self.database.tenant(message.organization_id) as session:
+                    session.execute(
+                        text("""UPDATE marathon.bib_rematch_pages
+                        SET status='dead_letter',finished_at=clock_timestamp()
+                        WHERE organization_id=:org AND event_id=:event AND id=:id
+                        AND status='queued'"""),
+                        _params(message),
+                    )
+                return Outcome("completed")
             canonical = message.model_copy(update={"job_id": publication["validation_job_id"]})
             with self.database.tenant(message.organization_id) as session:
                 mutation_timeouts(session)

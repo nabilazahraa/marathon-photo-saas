@@ -187,15 +187,16 @@ BEGIN
  IF (SELECT count(*) FROM marathon.photo_match_reviews
    WHERE match_id='a3500000-0000-4000-8000-000000000001') <> 2
  THEN RAISE EXCEPTION 'candidate/approval history changed'; END IF;
- BEGIN
-  UPDATE marathon.detected_bibs SET corrected_bib_number='9999',
+ UPDATE marathon.detected_bibs SET corrected_bib_number='9999',
    corrected_by_membership_id='12000000-0000-4000-8000-000000000001',
    corrected_at=now(),correction_reason='Synthetic correction'
    WHERE id='a3400000-0000-4000-8000-000000000001';
-  RAISE EXCEPTION 'contradictory correction accepted';
- EXCEPTION WHEN raise_exception THEN
-  IF SQLERRM <> 'correction contradicts approved bib matches; review first' THEN RAISE; END IF;
- END;
+ IF EXISTS(SELECT FROM marathon.current_photo_registration_matches
+     WHERE id='a3500000-0000-4000-8000-000000000001')
+   OR (SELECT decision FROM marathon.photo_registration_matches
+     WHERE id='a3500000-0000-4000-8000-000000000001')<>'approved'
+ THEN RAISE EXCEPTION 'correction must invalidate current access and preserve approval'; END IF;
+
 END;
 $test$;
 UPDATE marathon.photo_registration_matches SET decision='rejected'

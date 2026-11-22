@@ -196,6 +196,8 @@ class Publisher:
                 LEFT JOIN marathon.photo_processing_jobs k ON
                   (k.organization_id,k.event_id,k.id)=(p.organization_id,p.event_id,
                   p.processing_job_id)
+                LEFT JOIN marathon.bib_rematch_pages b ON
+                  (b.organization_id,b.event_id,b.id)=(p.organization_id,p.event_id,p.rematch_page_id)
                 WHERE p.organization_id=:org AND p.event_id=:event
                   AND (CAST(:after AS uuid) IS NULL OR p.id>CAST(:after AS uuid))
                   AND (p.status='pending' AND p.next_attempt_at<=clock_timestamp()
@@ -204,7 +206,8 @@ class Publisher:
                     '15 minutes'
                       AND (p.purpose='validation' AND v.status IN ('queued','running')
                         OR p.purpose='cleanup' AND v.cleanup_status IN ('pending','running')
-                        OR p.purpose='processing' AND k.status IN ('queued','running')))
+                        OR p.purpose='processing' AND k.status IN ('queued','running')
+                        OR p.purpose='bib_rematch' AND b.status='queued'))
                 ORDER BY p.id LIMIT :limit"""),
                     dict(org=organization, event=event, after=after, limit=limit),
                 )
