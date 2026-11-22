@@ -1,7 +1,7 @@
 id: P3-012
 phase: P3
 title: Photo publication and hiding API
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-008]
@@ -16,4 +16,11 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "23 Nov 2026 AI independent review (owner rule, AGENTS.md) of f11e33d657962c6d87888150922554ef73a8ddd4: PASS, no Critical/High/Medium, two Low; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-012.md"
+  - "Merged P3-011 head 19725ff without conflicts; check_repo, Ruff and mypy --strict pass; full PostgreSQL suite via hosted CI"
+remaining_evidence:
+  - "L1 product_scope: publication requires valid previews but ignores photos.processing_status (OCR failed/running photos can be published); owner to confirm"
+  - "L2 no-op publication requests return 204 without an audit row"
+  - Merge main after PR #22 lands, hosted CI and human merge approval of the final PR #23 head
 release_gates: [independent_review, hosted_ci, human_merge_approval]

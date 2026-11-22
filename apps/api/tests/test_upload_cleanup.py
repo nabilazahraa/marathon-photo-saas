@@ -252,12 +252,18 @@ def test_abort_interruption_retries_missing_provider_handle(cleanup_case, monkey
         raise SystemExit("synthetic interruption")
 
     context = w["client"].app.state.context
+    from marathon_api.auth import resolve_staff
+
+    actor = resolve_staff(context.db, str(w["users"]["photo"]))
+    pending: uploads.Pending = []
+    with context.db.tenant(w["org"]) as session:
+        row = session.get(uploads.PhotoUploadSession, uid)
+        uploads._expire(session, row, pending)
     with monkeypatch.context() as patch:
         patch.setattr(S3Storage, "abort_multipart", interrupted)
         with pytest.raises(SystemExit):
-            with context.db.tenant(w["org"]) as session:
-                row = session.get(uploads.PhotoUploadSession, uid)
-                uploads._expire(session, row, uploads._storage(context, w["org"], w["event"]))
+            # Interrupted after the provider abort, before its acknowledgement commits.
+            uploads._settle_aborts(context, actor, w["org"], w["event"], pending)
     # Provider success was not acknowledged by the transaction.
     w["stub"].add_client_error("abort_multipart_upload", "NoSuchUpload", expected_params=handle)
     assert seal(w, bid).json()["status"] == "failed"
@@ -603,3 +609,208 @@ def test_inflight_part_confirmation_retains_terminal_receipt_for_retry(cleanup_c
         "SELECT provider_multipart_upload_id FROM marathon.photo_upload_sessions WHERE id=%s",
         (uid,),
     ) == [(None,)]
+
+
+def _pending_for(w, uid):
+    context = w["client"].app.state.context
+    from marathon_api.auth import resolve_staff
+
+    actor = resolve_staff(context.db, str(w["users"]["photo"]))
+    pending: uploads.Pending = []
+    with context.db.tenant(w["org"]) as session:
+        uploads._expire(session, session.get(uploads.PhotoUploadSession, uid), pending)
+    return context, actor, pending
+
+
+def _stub_abort(w, uid):
+    handle = location(uid, True)
+    w["stub"].add_response("abort_multipart_upload", {}, handle)
+    w["stub"].add_client_error(
+        "list_parts", "NoSuchUpload", expected_params={**handle, "MaxParts": 1}
+    )
+
+
+def _upload_logs(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == uploads.__name__]
+
+
+def _handle_kept(uid):
+    return sql(
+        "SELECT provider_multipart_upload_id IS NOT NULL FROM marathon.photo_upload_sessions "
+        "WHERE id=%s",
+        (uid,),
+    )[0][0]
+
+
+def test_upload_slots_never_take_owner_admin_write_slots(cleanup_case):
+    from contextlib import ExitStack
+
+    from fastapi import HTTPException
+
+    db = cleanup_case["client"].app.state.context.db
+    org = cleanup_case["org"]
+    with ExitStack() as uploads_held:
+        for _ in range(2):
+            uploads_held.enter_context(db.upload_admission(org))
+        with pytest.raises(HTTPException) as busy:
+            uploads_held.enter_context(db.upload_admission(org))
+        assert busy.value.status_code == 503
+        # Owner/admin writes (revocation, closing the window) still get both slots.
+        with db.mutation_admission(org), db.mutation_admission(org):
+            pass
+    with db.upload_admission(org):
+        pass  # Released slots are reusable.
+
+
+def test_revoked_uploader_cannot_acknowledge_abort(cleanup_case, caplog):
+    w = cleanup_case
+    _, uid = upload(w, finish=False)
+    expired(uid)
+    context, actor, pending = _pending_for(w, uid)
+    _stub_abort(w, uid)
+    sql(
+        "UPDATE marathon.event_staff_assignments SET status='revoked' WHERE membership_id=%s",
+        (w["members"]["photo"],),
+    )
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(context, actor, w["org"], w["event"], pending)
+    assert _handle_kept(uid)  # The acknowledgement transaction rechecks authority.
+    assert _upload_logs(caplog) == ["upload_abort_acknowledgement_deferred"]
+    assert uploads._settling == set()
+
+
+def test_acknowledgement_is_noop_after_worker_cleared_handle(cleanup_case, caplog):
+    w = cleanup_case
+    _, uid = upload(w, finish=False)
+    expired(uid)
+    context, actor, pending = _pending_for(w, uid)
+    _stub_abort(w, uid)
+    sql(
+        "UPDATE marathon.photo_upload_sessions SET provider_multipart_upload_id=NULL WHERE id=%s",
+        (uid,),
+    )
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(context, actor, w["org"], w["event"], pending)
+    assert not _handle_kept(uid)
+    assert _upload_logs(caplog) == []
+
+
+def test_cleanup_provider_calls_run_after_locks_and_slots_are_released(cleanup_case, monkeypatch):
+    w = cleanup_case
+    bid, uid = upload(w, finish=False)
+    expired(uid)
+    context = w["client"].app.state.context
+    from marathon_api.storage import S3Storage
+
+    abort = S3Storage.abort_multipart
+    seen = []
+
+    def checked(storage, handle):
+        # No upload slot is held, and revocation could take its row lock right now.
+        slots = dict(context.db._uploads)
+        with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+            for table, column, value in [
+                ("organizations", "id", w["org"]),
+                ("organization_memberships", "id", w["members"]["photo"]),
+                ("event_staff_assignments", "membership_id", w["members"]["photo"]),
+                ("events", "id", w["event"]),
+            ]:
+                conn.execute(
+                    f"SELECT 1 FROM marathon.{table} WHERE {column}=%s FOR UPDATE NOWAIT",
+                    (value,),
+                )
+            conn.rollback()
+        # A parallel read for the same organization skips settling instead of
+        # repeating provider calls.
+        calls = []
+        monkeypatch.setattr(S3Storage, "abort_multipart", lambda *a: calls.append(a))
+        uploads._settle_aborts(context, None, w["org"], w["event"], [(uid, handle)])
+        monkeypatch.setattr(S3Storage, "abort_multipart", checked)
+        seen.append((slots, calls, set(uploads._settling)))
+        abort(storage, handle)
+
+    monkeypatch.setattr(S3Storage, "abort_multipart", checked)
+    _stub_abort(w, uid)
+    assert view(w, bid)["sessions"][0]["status"] == "expired"
+    assert seen == [({}, [], {w["org"]})]
+    assert not _handle_kept(uid)
+    assert uploads._settling == set()
+
+
+class _RecordingStorage:
+    def __init__(self, fail=False):
+        self.calls = []
+        self.fail = fail
+
+    def abort_multipart(self, handle):
+        self.calls.append(handle.upload_id)
+        if self.fail:
+            raise RuntimeError("synthetic provider failure with handle detail")
+
+
+def _fake_pending(count):
+    from types import SimpleNamespace
+
+    return [(uuid4(), SimpleNamespace(upload_id=f"synthetic-{n}")) for n in range(count)]
+
+
+def _no_ack(*_args, **_kwargs):
+    raise RuntimeError("synthetic acknowledgement failure")
+
+
+def test_settle_skips_when_process_settle_slots_are_full(monkeypatch):
+    storage = _RecordingStorage()
+    monkeypatch.setattr(uploads, "_storage", lambda *a: storage)
+    monkeypatch.setattr(
+        uploads, "_settling", {uuid4() for _ in range(uploads.MAX_CONCURRENT_SETTLES)}
+    )
+    held = set(uploads._settling)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), _fake_pending(1))
+    assert storage.calls == []  # A third organization skips; a later read retries.
+    assert uploads._settling == held
+
+
+def test_settle_aborts_at_most_max_settle_per_request(monkeypatch, caplog):
+    storage = _RecordingStorage()
+    monkeypatch.setattr(uploads, "_storage", lambda *a: storage)
+    monkeypatch.setattr(uploads, "_transaction", _no_ack)
+    pending = _fake_pending(uploads.MAX_SETTLE_PER_REQUEST + 1)
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), pending)
+    assert storage.calls == [h.upload_id for _, h in pending[: uploads.MAX_SETTLE_PER_REQUEST]]
+    assert pending[-1][1].upload_id not in storage.calls  # The sixth handle is kept.
+    assert _upload_logs(caplog) == ["upload_abort_acknowledgement_deferred"]
+    assert uploads._settling == set()
+
+
+def test_settle_gate_released_when_settling_raises(monkeypatch):
+    def boom(*_args):
+        raise RuntimeError("synthetic")
+
+    monkeypatch.setattr(uploads, "_settle_held", boom)
+    org = uuid4()
+    with pytest.raises(RuntimeError):
+        uploads._settle_aborts(None, None, org, uuid4(), _fake_pending(1))
+    assert uploads._settling == set()
+
+
+def test_provider_construction_failure_keeps_handles_silently(monkeypatch, caplog):
+    def broken(*_args):
+        raise RuntimeError("synthetic provider construction failure")
+
+    monkeypatch.setattr(uploads, "_storage", broken)
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), _fake_pending(2))
+    assert _upload_logs(caplog) == []
+    assert uploads._settling == set()
+
+
+def test_failed_abort_logs_fixed_event_and_type_only(monkeypatch, caplog):
+    storage = _RecordingStorage(fail=True)
+    monkeypatch.setattr(uploads, "_storage", lambda *a: storage)
+    monkeypatch.setattr(uploads, "_transaction", _no_ack)
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), _fake_pending(2))
+    assert len(storage.calls) == 2  # One failure does not stop the remaining handles.
+    assert _upload_logs(caplog) == ["upload_abort_deferred error_type=RuntimeError"] * 2
+    assert all("synthetic" not in r.getMessage() for r in caplog.records)

@@ -31,7 +31,7 @@ npm run synth
 npm run bootstrap:plan # Offline JSON plan generation only; NOT AWS bootstrap
 # Equivalent explicit CLI command after npm test builds the app:
 npx cdk synth --no-lookups --quiet
-npm audit --audit-level=high
+npm audit --audit-level=moderate
 ```
 
 These commands need no AWS credentials, AWS account ID, Docker, database or CDK
@@ -51,14 +51,16 @@ bucket/queue TLS policies are retained on deletion and replacement. Runtime role
 require the separately managed `/marathon-photo/dev/RuntimeBoundary`; the offline
 bootstrap design defines it. No account/operator/destination is invented locally.
 
-The current CDK library bundles minimatch with moderate advisory
-[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249).
-`npm audit --audit-level=moderate` fails; the high-severity CI threshold passes.
-This is an outstanding dependency review item, not an approved exception. No
-untrusted glob patterns or worker assets should enter synth. An override does not
-replace the bundled dependency; replace the lockfile when upstream fixes it.
-The [advisory status record](../docs/architecture/p3-002-dependency-advisory.md)
-contains the refreshed audit result, exposure limits and required follow-up.
+The 22 November 2026 follow-up pins CDK **2.278.0**, with installed bundled
+minimatch **11.0.9**, addressing the former moderate
+[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) locally.
+A fresh `npm audit --audit-level=moderate` after clean locked installation reports
+zero vulnerabilities. Existing CI thresholds are unchanged. The
+[advisory status record](../docs/architecture/p3-002-dependency-advisory.md) and
+[follow-up report](../docs/exec-plans/p3-002-security-followup-2026-11-22.md)
+contain dependency, IAM and compatibility evidence. Independent finding
+disposition and all release/deployment gates remain outstanding. Keep synth
+inputs and worker assets trusted and reviewed.
 
 The default Lambda is a **disabled infrastructure shell**. It raises the generic
 `WORKER_NOT_INSTALLED` error if explicitly invoked; it cannot acknowledge jobs.

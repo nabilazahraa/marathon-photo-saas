@@ -1,7 +1,7 @@
 id: P3-013
 phase: P3
 title: Organizer pipeline progress and usage warnings API
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-008, P3-009, P3-010, P2-011]
@@ -16,4 +16,10 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "23 Nov 2026 AI independent review (owner rule, AGENTS.md) of 5deeaebe031b2740dc703954a0f02a1d1e63c8e1: PASS WITH FINDINGS, no Critical/High; M1 usage GET consumed a mutation admission slot, fixed in cc9403e, delta review PASS; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-013.md"
+  - "Merged P3-012 head b3ed270 without conflicts; check_repo, Ruff and mypy --strict pass; full PostgreSQL suite via hosted CI"
+remaining_evidence:
+  - "L2 docs/api/update_p3_013_contract.py is a generator script kept under docs/ (scope hygiene)"
+  - Merge main after PRs #22 and #23 land, hosted CI and human merge approval of the final PR #24 head
 release_gates: [independent_review, hosted_ci, human_merge_approval]

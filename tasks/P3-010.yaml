@@ -1,12 +1,12 @@
 id: P3-010
 phase: P3
 title: Upload batch lifecycle and abandoned-upload cleanup
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
-risk: substantive
+risk: protected
 depends_on: [P3-007]
-approvals_required: []
-allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/tests/, docs/api/]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/database.py, apps/api/tests/, db/migrations/, db/tests/, infra/lib/, infra/test/, docs/api/, docs/exec-plans/]
 acceptance:
   - "Batch status uploading→processing→completed/failed; original_count equals accepted photos"
   - Expired sessions swept; provider multipart uploads aborted; rejected and duplicate objects removed
@@ -16,4 +16,14 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
-release_gates: [independent_review, hosted_ci, human_merge_approval]
+scope_expansion: "23 Nov 2026 nabilazahraa reclassified P3-010 as protected: adds migration 0013 (SECURITY DEFINER cleanup functions, NOLOGIN owner role), db/tests version allow-lists and the disabled cleanup schedule"
+verification_evidence:
+  - "23 Nov 2026 AI independent security review (owner rule, AGENTS.md) of 92527cd10e58ed02ac3f05b9843acc7586371792: PASS WITH FINDINGS, two Low, no Critical/High/Medium; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-010.md"
+  - "schema_or_security_invariant reviewed by the independent AI reviewer under the owner rule"
+  - "23 Nov 2026 independent full QA of 92527cd: check_repo, Ruff, mypy --strict and full db.py test harness passed (1312 tests, 72 subtests, 2 authorized-only skips, 1001 s)"
+remaining_evidence:
+  - "P3-007 M3 partly closed: dead_letter originals are not cleaned (jobs may be retried); tracked with the general failed-job retry task"
+  - "Accepted residuals: N4 (worker/bucket lifecycle backstop); L3 one tenant may hold 2 of 3 upload slots until Phase 4 rate limiting"
+  - "L1 move cleanup worker S3 calls outside DB locks; L2 distinguish lock contention from provider retries and log/metric it"
+  - Hosted CI and exact-head human approval of the final PR #21 head
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
