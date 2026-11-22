@@ -1,5 +1,35 @@
 # Phase 3 ownership and approval record
 
+## Current owner: nabilazahraa (from 22 November 2026)
+
+On 22 November 2026, in the active conversation, nabilazahraa took over Phase 3
+from Shaheer Tariq: implementation ownership, API/schema decisions, review
+coordination, owner-only gates and final human approvals for P3-000 to P3-022.
+Shaheer Tariq remains project lead. The immediate goal is review, QA and merge of
+P3-002 to P3-016 (draft PRs #13 to #29).
+
+- Decisions and approvals recorded before 22 November, including Shaheer's
+  P3-014 upload-cleanup retry exception and the USD 150 budget request, stand
+  until nabilazahraa revises them. None is re-approved by this handover.
+- The `human_owner` fields in the Phase 3 task files still name Shaheer Tariq,
+  to avoid conflicts with stacked branches. This record overrides them. A chore
+  updates them after the stack merges.
+- Independent security review and QA remain required. Owner decision by
+  nabilazahraa (22 November 2026): review and QA by a fresh AI subagent that did
+  not write or edit the change counts as its independent review/QA, whoever
+  implemented it, including Shaheer Tariq's PRs and work by a session acting for
+  nabilazahraa. This is an explicit exception to "an implementing session cannot
+  supply its own independent approval". Evidence names the change and head SHA
+  and keeps the reviewer prompt and report. Owner-only gates and final exact-head
+  human approval still need nabilazahraa.
+- No review, QA, hosted-CI, exact-head or `production_aws` approval is created
+  by this record.
+
+The sections below are the 20 November record, kept as history. Where they name
+Shaheer as the current Phase 3 authority, read nabilazahraa from 22 November.
+
+## History: 20 November 2026 assignment
+
 **Decision recorded: 20 November 2026. Scope: P3-000 through P3-022 only.**
 Source: the explicit project ownership decision in the active conversation:
 Shaheer Tariq takes responsibility for Phase 3 implementation, reviews and final
@@ -31,7 +61,9 @@ rule is inferred for Phases 0-2 or Phases 4-6.
 
 ## Responsibilities and evidence
 
-| Responsibility | Phase 3 authority / requirement |
+Current authority from 22 November 2026 is nabilazahraa for every Shaheer row below.
+
+| Responsibility | Phase 3 authority / requirement (20 November assignment) |
 |---|---|
 | Implementation and task ownership | Shaheer Tariq; all Phase 3 `human_owner` assignments updated |
 | API/schema decisions for Phase 3 | Shaheer; frozen baseline and reviewed numbered migrations remain mandatory |

@@ -1,7 +1,7 @@
 id: P3-004
 phase: P3
 title: Private object storage adapter for originals and variants
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-001]
@@ -21,4 +21,11 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "22 Nov 2026 AI independent review (owner rule, AGENTS.md) of head a443b0b77f0454e9fca0abe8d09d0958a903df6d: PASS WITH FINDINGS; M1 unbounded object size mitigated by P3-010 50 MiB completion check and bounded worker reads; Lows L1-L3; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-004.md"
+  - "22 Nov 2026 AI QA of the same head: uv sync --locked, check_repo, Ruff format/lint, mypy --strict and full db.py test harness passed (851 tests, 72 subtests, 1 authorized-only live S3 skip, 548 s)"
+  - "After merging main (PR #14), Ruff format/lint, mypy --strict and 82 storage tests passed on the merged tree"
+remaining_evidence:
+  - "Before production_aws: bind ContentLength/checksum on presigned parts (M1 residual), ExpectedBucketOwner on S3 calls (L2), thread-safe branding warning handling (L1), and confirm branding bucket and SSE-S3 versus KMS"
+  - "Hosted CI and human merge approval of the final PR #15 head"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
