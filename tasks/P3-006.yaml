@@ -1,7 +1,7 @@
 id: P3-006
 phase: P3
 title: Upload batches, resumable multipart sessions and the event ingestion window
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-003, P3-004, P2-008]
@@ -22,4 +22,11 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "22 Nov 2026 AI independent review (owner rule, AGENTS.md) of merged head 49c49abedd405aea1bf3e9568f0e0871f81a5c04: PASS WITH FINDINGS; H1 shared admission slots and S3 calls under locks fixed in P3-010 (PR #21, 3179e4a); M2 unsigned part sizes open; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-006.md"
+  - "22 Nov 2026 AI QA: full db.py harness passed on pre-merge head c580770 (569 s); merged head passed uv sync --locked, check_repo, Ruff, mypy --strict and 298 non-database tests; full suite on final head via hosted CI"
+remaining_evidence:
+  - "H1 must not reach any deployment without P3-010 (PR #21) landed"
+  - "Before production_aws: sign ContentLength per part, delete completed objects failing the size check, cap sessions/batches per photographer (M2); decide archived-event uploads (L5); never log presigned URLs (L4)"
+  - "Hosted CI and human merge approval of the final PR #17 head"
 release_gates: [independent_review, hosted_ci, human_merge_approval]

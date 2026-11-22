@@ -148,8 +148,8 @@ or modified and live AWS integration has **not** been executed.
 completion and abort alongside GET/PUT. `S3Storage` uses the standard boto3 credential
 provider chain, HTTPS and SigV4; no credentials, endpoint overrides, ACLs or public URLs
 are configured by the adapter. Part URLs sign one PUT/key/upload ID/part number and
-expire in 1â€“900 seconds (temporary credentials can shorten that). Multipart is restricted
-to originals so it cannot bypass branding validation. Part numbers are 1â€“10,000;
+expire in 1–900 seconds (temporary credentials can shorten that). Multipart is restricted
+to originals so it cannot bypass branding validation. Part numbers are 1–10,000;
 completion requires a nonempty ascending unique list and valid MD5 part ETags.
 
 Keys come from `generate_key(organization_id, event_id, Namespace)` with fresh UUID
