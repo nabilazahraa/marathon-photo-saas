@@ -1,7 +1,7 @@
 ﻿\set ON_ERROR_STOP on
 BEGIN;
 DO $test$ DECLARE f text; role_name text; BEGIN
-  IF (SELECT version_num FROM public.alembic_version)NOT IN ('0013','0014') THEN
+  IF (SELECT version_num FROM public.alembic_version)NOT IN ('0013','0014','0015') THEN
     RAISE EXCEPTION 'cleanup migration missing'; END IF;
   IF (SELECT count(*) FROM pg_class WHERE oid IN ('marathon.upload_cleanup_jobs'::regclass,
       'marathon.upload_batch_cleanup_state'::regclass) AND relrowsecurity AND relforcerowsecurity)<>2 THEN RAISE EXCEPTION 'cleanup RLS missing'; END IF;
