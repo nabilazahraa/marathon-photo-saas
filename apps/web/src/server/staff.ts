@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { refresh } from "next/cache";
 import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
@@ -23,6 +24,17 @@ export const staffClient = cache(async (): Promise<ApiClient> => {
   if (!current) redirect("/login");
   return createApiClient({ baseUrl: apiBaseUrl(), token: current.session.accessToken });
 });
+
+/**
+ * Opaque per-user key for browser upload-recovery data: a one-way hash of the verified
+ * Cognito subject, so the raw subject never reaches the browser and two staff members
+ * sharing a browser cannot read each other's saved filenames, hashes or batch IDs.
+ */
+export async function uploadOwnerScope(): Promise<string> {
+  const current = await currentSession();
+  if (!current) redirect("/login");
+  return createHash("sha256").update(`mp-upload-owner-v1:${current.session.subject}`).digest("hex");
+}
 
 /** Maps API failures while rendering: 401 ends the session, 403/404 hide the page. */
 export function renderFailure(error: unknown): never {

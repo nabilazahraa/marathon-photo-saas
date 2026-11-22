@@ -41,7 +41,7 @@ describe("upload control: scope, CSRF and privacy", () => {
   });
   it("rejects an expired opaque staff session", async () => {
     let now = 1000; const sessions = new SessionStore(() => now);
-    const cookie = sessions.create({ accessToken: "synthetic", expiresAt: 3000 })!; now = 4000;
+    const cookie = sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: 3000 })!; now = 4000;
     const h = setup(); const r = await handleUploadControl(h.request(commands[0]), { orgId, eventId }, { origin, client: async () => sessions.get(cookie.id) ? h.client : null });
     assert.equal(r.status, 401); assert.equal(h.calls.length, 0);
   });

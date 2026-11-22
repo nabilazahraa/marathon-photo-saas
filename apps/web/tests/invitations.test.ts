@@ -49,7 +49,7 @@ function form(id = member, revision = "4") {
 describe("invited-only admission", () => {
   it("admits a session for own invitations but denies every dashboard capability", async () => {
     const { client, fetchImpl } = fixture();
-    assert.equal(await authorizeStaff({ accessToken: "synthetic", expiresAt: Date.now() + 60_000 }, baseUrl, fetchImpl), true);
+    assert.equal(await authorizeStaff({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: Date.now() + 60_000 }, baseUrl, fetchImpl), true);
     const viewer = await loadViewer(client);
     assert.equal(canUseDashboard(viewer), false);
     for (const capability of ["metadata", "upload", "roster", "staff", "billing", "manage"] as const) {
@@ -76,7 +76,7 @@ describe("invited-only admission", () => {
     assert.ok(session);
     now = session.expiresAt;
     assert.equal(sessions.get(result.sessionId), null);
-    const local = sessions.create({ accessToken: "synthetic", expiresAt: now + 60_000 });
+    const local = sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: now + 60_000 });
     sessions.destroy(local?.id);
     assert.equal(sessions.get(local?.id), null);
   });
