@@ -42,6 +42,15 @@ WRITABLE = [
     "event_upload_windows",
     "photo_upload_batches",
     "photo_upload_sessions",
+    "photo_registration_matches",
+    "photo_match_reviews",
+    "detected_bibs",
+    "photo_match_evidence",
+    "photo_match_validity_events",
+    "bib_rematch_state",
+    "bib_rematch_pages",
+    "job_publications",
+    "photo_bib_evaluations",
 ]
 
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
@@ -189,6 +198,65 @@ def attacks(victim: Tenant):
             404,
         ),
         ("GET", f"{et}/orders", f"{e}/orders", {}, 404),
+        ("GET", f"{et}/matches", f"{e}/matches", {}, 404),
+        (
+            "GET",
+            f"{et}/matches/{{match_id}}/history",
+            f"{e}/matches/{victim.batch}/history",
+            {},
+            404,
+        ),
+        *[
+            (
+                "POST",
+                f"{et}/matches/{{match_id}}/{action}",
+                f"{e}/matches/{victim.batch}/{action}",
+                {
+                    "json": {
+                        "expectedDecision": "candidate",
+                        "reason": "Scope check",
+                        "reviewToken": "0" * 64,
+                    }
+                },
+                404,
+            )
+            for action in ("approve", "reject", "reset")
+        ],
+        (
+            "POST",
+            f"{et}/matches/manual",
+            f"{e}/matches/manual",
+            {
+                "json": {
+                    "photoId": victim.batch,
+                    "registrationId": victim.batch,
+                    "reason": "Scope check",
+                }
+            },
+            404,
+        ),
+        (
+            "GET",
+            f"{et}/detected-bibs/{{detected_bib_id}}",
+            f"{e}/detected-bibs/{victim.batch}",
+            {},
+            404,
+        ),
+        (
+            "POST",
+            f"{et}/detected-bibs/{{detected_bib_id}}/correction",
+            f"{e}/detected-bibs/{victim.batch}/correction",
+            {
+                "json": {
+                    "registrationId": victim.batch,
+                    "correctedBibNumber": "0002",
+                    "expectedCorrectedBibNumber": None,
+                    "reason": "Scope check",
+                    "correctionToken": "0" * 64,
+                }
+            },
+            404,
+        ),
         (
             "POST",
             f"{et}/upload-batches",
