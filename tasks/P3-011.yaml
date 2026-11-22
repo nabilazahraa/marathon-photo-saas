@@ -24,5 +24,5 @@ verification_evidence:
   - "Merged P3-010 head 92527cd without conflicts; check_repo, Ruff and mypy --strict pass; full PostgreSQL suite via hosted CI"
 remaining_evidence:
   - "L2 read routes take event mutation locks (latency only); L3 bib-correction status codes reveal in-tenant existence to owner/admin"
-  - Merge main after PR #21 lands, hosted CI and human merge approval of the final PR #22 head
+  - Hosted CI and human merge approval of the final PR #22 head
 release_gates: [independent_review, hosted_ci, human_merge_approval]
