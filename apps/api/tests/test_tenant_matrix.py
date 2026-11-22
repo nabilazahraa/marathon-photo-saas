@@ -222,6 +222,14 @@ def attacks(victim: Tenant):
             404,
         ),
         ("POST", f"{et}/uploads/{{upload_id}}/abort", f"{e}/uploads/{victim.batch}/abort", {}, 404),
+        # P3-008 derivative URL requests must reject foreign event scope before signing.
+        (
+            "GET",
+            f"{et}/photos/{{photo_id}}/variants/{{variant_kind}}/url",
+            f"{e}/photos/{victim.batch}/variants/watermarked_preview/url",
+            {},
+            404,
+        ),
         # Roster (P2-010).
         ("POST", f"{et}/registrations/imports", imports, csv, 404),
         ("GET", f"{et}/registrations/imports/{{import_id}}", f"{imports}/{victim.batch}", {}, 404),
