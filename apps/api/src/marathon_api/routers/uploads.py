@@ -18,7 +18,7 @@ from time import monotonic
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -248,7 +248,9 @@ def _settle_held(
 ) -> None:
     try:
         storage = _storage(context, org, event)
-    except HTTPException:
+    except Exception:
+        # Unconfigured or failing provider construction leaves every handle for a later
+        # read or the cleanup worker; it must never fail the read that queued them.
         return
     done: list[tuple[UUID, str]] = []
     deadline = monotonic() + 5
@@ -257,9 +259,11 @@ def _settle_held(
             break
         try:
             storage.abort_multipart(handle)
-        except Exception:
+        except Exception as exc:
             # Logical expiry already committed; any provider or input failure keeps the
-            # handle for a later read or the cleanup worker.
+            # handle for a later read or the cleanup worker. Log a fixed event name and
+            # the exception type only, never messages, IDs, keys or handles.
+            logger.warning("upload_abort_deferred error_type=%s", type(exc).__name__)
             continue
         done.append((upload_id, handle.upload_id))
     if not done:

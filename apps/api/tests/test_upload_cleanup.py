@@ -735,3 +735,82 @@ def test_cleanup_provider_calls_run_after_locks_and_slots_are_released(cleanup_c
     assert seen == [({}, [], {w["org"]})]
     assert not _handle_kept(uid)
     assert uploads._settling == set()
+
+
+class _RecordingStorage:
+    def __init__(self, fail=False):
+        self.calls = []
+        self.fail = fail
+
+    def abort_multipart(self, handle):
+        self.calls.append(handle.upload_id)
+        if self.fail:
+            raise RuntimeError("synthetic provider failure with handle detail")
+
+
+def _fake_pending(count):
+    from types import SimpleNamespace
+
+    return [(uuid4(), SimpleNamespace(upload_id=f"synthetic-{n}")) for n in range(count)]
+
+
+def _no_ack(*_args, **_kwargs):
+    raise RuntimeError("synthetic acknowledgement failure")
+
+
+def test_settle_skips_when_process_settle_slots_are_full(monkeypatch):
+    storage = _RecordingStorage()
+    monkeypatch.setattr(uploads, "_storage", lambda *a: storage)
+    monkeypatch.setattr(
+        uploads, "_settling", {uuid4() for _ in range(uploads.MAX_CONCURRENT_SETTLES)}
+    )
+    held = set(uploads._settling)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), _fake_pending(1))
+    assert storage.calls == []  # A third organization skips; a later read retries.
+    assert uploads._settling == held
+
+
+def test_settle_aborts_at_most_max_settle_per_request(monkeypatch, caplog):
+    storage = _RecordingStorage()
+    monkeypatch.setattr(uploads, "_storage", lambda *a: storage)
+    monkeypatch.setattr(uploads, "_transaction", _no_ack)
+    pending = _fake_pending(uploads.MAX_SETTLE_PER_REQUEST + 1)
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), pending)
+    assert storage.calls == [h.upload_id for _, h in pending[: uploads.MAX_SETTLE_PER_REQUEST]]
+    assert pending[-1][1].upload_id not in storage.calls  # The sixth handle is kept.
+    assert _upload_logs(caplog) == ["upload_abort_acknowledgement_deferred"]
+    assert uploads._settling == set()
+
+
+def test_settle_gate_released_when_settling_raises(monkeypatch):
+    def boom(*_args):
+        raise RuntimeError("synthetic")
+
+    monkeypatch.setattr(uploads, "_settle_held", boom)
+    org = uuid4()
+    with pytest.raises(RuntimeError):
+        uploads._settle_aborts(None, None, org, uuid4(), _fake_pending(1))
+    assert uploads._settling == set()
+
+
+def test_provider_construction_failure_keeps_handles_silently(monkeypatch, caplog):
+    def broken(*_args):
+        raise RuntimeError("synthetic provider construction failure")
+
+    monkeypatch.setattr(uploads, "_storage", broken)
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), _fake_pending(2))
+    assert _upload_logs(caplog) == []
+    assert uploads._settling == set()
+
+
+def test_failed_abort_logs_fixed_event_and_type_only(monkeypatch, caplog):
+    storage = _RecordingStorage(fail=True)
+    monkeypatch.setattr(uploads, "_storage", lambda *a: storage)
+    monkeypatch.setattr(uploads, "_transaction", _no_ack)
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(None, None, uuid4(), uuid4(), _fake_pending(2))
+    assert len(storage.calls) == 2  # One failure does not stop the remaining handles.
+    assert _upload_logs(caplog) == ["upload_abort_deferred error_type=RuntimeError"] * 2
+    assert all("synthetic" not in r.getMessage() for r in caplog.records)
