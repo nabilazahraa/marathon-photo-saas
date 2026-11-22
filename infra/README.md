@@ -31,7 +31,7 @@ npm run synth
 npm run bootstrap:plan # Offline JSON plan generation only; NOT AWS bootstrap
 # Equivalent explicit CLI command after npm test builds the app:
 npx cdk synth --no-lookups --quiet
-npm audit --audit-level=high
+npm audit --audit-level=moderate
 ```
 
 These commands need no AWS credentials, AWS account ID, Docker, database or CDK
