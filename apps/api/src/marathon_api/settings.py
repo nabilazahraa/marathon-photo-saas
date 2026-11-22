@@ -1,7 +1,7 @@
 from typing import Literal
 from urllib.parse import urlparse
 
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -42,9 +42,12 @@ class Settings(BaseSettings):
     locator_keys: dict[str, SecretStr]
     locator_active_kid: str = "local"
     allowed_origin: str = "http://localhost:3000"
-    # Local-disk branding storage for development and tests only (S9). Empty disables
-    # branding uploads (503). Production object storage arrives with Phase 3.
+    # S9 local branding wiring remains unchanged. New scoped consumers use create_storage.
     branding_storage_dir: str = ""
+    object_storage_backend: Literal["local", "s3"] = "local"
+    originals_bucket: str = Field(default="", repr=False)
+    previews_bucket: str = Field(default="", repr=False)
+    aws_region: str = "us-east-1"
 
     @field_validator("public_dsn", mode="before")
     @classmethod
@@ -77,6 +80,18 @@ class Settings(BaseSettings):
             raise ValueError("Production requires Cognito configuration")
         if self.environment == "production" and self.branding_storage_dir:
             raise ValueError("Local branding storage is not allowed in production")
+        if self.object_storage_backend == "s3":
+            import re
+
+            if self.branding_storage_dir:
+                raise ValueError("Select a single object storage backend")
+            if self.originals_bucket == self.previews_bucket or not all(
+                re.fullmatch(r"[a-z0-9][a-z0-9-]{1,61}[a-z0-9]", bucket)
+                for bucket in (self.originals_bucket, self.previews_bucket)
+            ):
+                raise ValueError("Separate private S3 bucket configuration is required")
+            if not re.fullmatch(r"[a-z]{2}(?:-[a-z]+)+-\d", self.aws_region):
+                raise ValueError("AWS region configuration is required")
         if self.staff_provisioning == "cognito":
             import re
 
