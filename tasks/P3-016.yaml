@@ -20,5 +20,5 @@ verification_evidence:
 remaining_evidence:
   - "Sessions created before 24e6a56 lack a subject and are sent to sign in on the upload page"
   - "Pre-scope localStorage keys (dev browsers only; never shipped) remain until sign-out; no unit test of uploadOwnerScope itself (server-only)"
-  - Merge main after PR #24 lands, hosted CI and human merge approval of the final PR #25 head
+  - Hosted CI and human merge approval of the final head of the replacement PR (PR #25 merged into its stale base task/P3-013-pipeline-progress, not main)
 release_gates: [independent_review, hosted_ci, human_merge_approval]

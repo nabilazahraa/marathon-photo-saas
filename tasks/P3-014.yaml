@@ -1,12 +1,12 @@
 id: P3-014
 phase: P3
 title: Platform-admin failed-job review and safe retry API
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-005]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/schemas.py, apps/api/tests/, docs/api/, docs/database/]
+allowed_paths: [db/migrations/, db/tests/, docs/exec-plans/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/schemas.py, apps/api/tests/, docs/api/, docs/database/]
 acceptance:
   - "FR-OPS-02: narrow audited admin functions (S12 pattern, #7) list dead-lettered and failed jobs across organizations"
   - Results contain job metadata and error codes only; no object keys or participant data
@@ -18,4 +18,13 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "23 Nov 2026 AI independent security review (owner rule, AGENTS.md) of b4df6e0610277f5c5e374be13ac3914a01e17523: PASS WITH FINDINGS, three Low and two Info, no Critical/High/Medium; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-014.md"
+  - "23 Nov 2026 owner decision (nabilazahraa): accept repeated audited admin upload-cleanup recoveries without a per-job cap (L1)"
+  - "schema_or_security_invariant reviewed by the independent AI reviewer under the owner rule"
+  - "23 Nov 2026 independent full QA of b4df6e0: check_repo, Ruff, mypy --strict and full db.py test harness passed (1573 tests, 72 subtests, 2 authorized-only skips, 1246 s)"
+remaining_evidence:
+  - "L2 whitelist validation/duplicate/publication error codes in SQL like the processing branch; L3 audit denied and no-op admin retries"
+  - "I1 identity LOGIN must stay API-only (p_actor trusted); I2 resolver UPDATE(id) on app_users documented and tested"
+  - Hosted CI and exact-head human approval of the final PR #26 head
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
