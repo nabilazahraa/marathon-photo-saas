@@ -1,7 +1,7 @@
 id: P3-005
 phase: P3
 title: Queue adapter and worker runtime with retries, leases and dead-letter handling
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-003]
@@ -20,4 +20,12 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "22 Nov 2026 AI independent review (owner rule, AGENTS.md) of head b2e9e9d9d871a5f77d7d5b67f999bfeab521f55c: PASS WITH FINDINGS, no Critical/High; M2 env/dead-letter wiring fixed by P3-016; M1 DSN TLS bypass and M3 early dead-lettering open; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-005.md"
+  - "22 Nov 2026 AI QA of the same head: uv sync --locked, check_repo, Ruff format/lint, mypy --strict and full db.py test harness passed (803 tests, 72 subtests, 647 s)"
+  - "After merging main (PR #15; README conflict resolved keeping both sections), Ruff format/lint, mypy --strict, check_repo and 99 storage/worker-queue tests passed on the merged tree"
+remaining_evidence:
+  - "Must fix before production_aws or enabling the worker (follow-up PR off main after the stack lands): M1 reject MARATHON_WORKER_DSN in Lambda or require sslmode=verify-full; M3 maxReceiveCount above max_attempts, reconcile only exhausts spent attempt budgets, restrict dead-letter SendMessage"
+  - "Decide L1 (suspended organization/archived event processing); confirm L2 deterministic processor keys in P3-008/P3-009; L3 fixed-code failure logging/metrics"
+  - "Hosted CI and human merge approval of the final PR #16 head"
 release_gates: [independent_review, hosted_ci, human_merge_approval]

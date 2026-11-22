@@ -1,7 +1,7 @@
 id: P3-011
 phase: P3
 title: Match review and bib correction API
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-009]
@@ -18,4 +18,11 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "23 Nov 2026 AI independent review (owner rule, AGENTS.md) of c1b14a69594064c1d29237bb965e1094bde54fae: PASS WITH FINDINGS, no Critical/High; M1 eligibility read from the base table fixed in 9e74d18 (now via current_photo_registration_matches), delta review PASS; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-011.md"
+  - "schema_or_security_invariant reviewed by the independent AI reviewer under the owner rule"
+  - "Merged P3-010 head 92527cd without conflicts; check_repo, Ruff and mypy --strict pass; full PostgreSQL suite via hosted CI"
+remaining_evidence:
+  - "L2 read routes take event mutation locks (latency only); L3 bib-correction status codes reveal in-tenant existence to owner/admin"
+  - Hosted CI and human merge approval of the final PR #22 head
 release_gates: [independent_review, hosted_ci, human_merge_approval]

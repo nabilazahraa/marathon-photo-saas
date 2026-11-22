@@ -1,7 +1,7 @@
 id: P3-008
 phase: P3
 title: Thumbnail and watermarked preview stage
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-007]
@@ -18,4 +18,11 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "23 Nov 2026 AI independent review (owner rule, AGENTS.md) of ae5bc8abf9bc686132d50b701686c11dd0b451c8: PASS WITH FINDINGS, no Critical/High; M1 non-ASCII event names cannot be watermarked (fails closed), M2 peak memory near the 1024 MB Lambda; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-008.md"
+  - "Merged main (PR #18) without conflicts; check_repo, Ruff and mypy --strict pass on the merged head; reviewer offline suite 358 passed; full PostgreSQL suite via hosted CI"
+remaining_evidence:
+  - "Before enabling previews: M1 bundle a reviewed wide-coverage watermark font or fallback and validate event names; M2 skip the second full decode, bound decoder memory, load-test the packaged Lambda"
+  - "Before production_aws: GetObject grant for preview prefixes (L1); orphaned-variant sweep (L2); sRGB conversion (L3); watermark strength and minimum glyphs (L4, product scope)"
+  - Hosted CI and human merge approval of the final PR #19 head
 release_gates: [independent_review, hosted_ci, human_merge_approval]

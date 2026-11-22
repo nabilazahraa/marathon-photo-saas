@@ -515,6 +515,7 @@ class Database:
     def __init__(self, settings: Settings):
         self._admission_lock = Lock()
         self._mutations: dict[UUID, int] = {}
+        self._uploads: dict[UUID, int] = {}
         self.app = make_engine(settings.app_dsn.get_secret_value())
         self.identity = make_engine(settings.identity_dsn.get_secret_value())
         self.public = (
@@ -606,20 +607,36 @@ class Database:
     def mutation_admission(self, organization_id: UUID) -> Iterator[None]:
         # Fail fast before pool checkout. At most two contending writes per tenant,
         # four total, leaving capacity in both ten-connection pools for other work.
+        with self._admit(self._mutations, organization_id, total=4):
+            yield
+
+    @contextmanager
+    def upload_admission(self, organization_id: UUID) -> Iterator[None]:
+        # Photographer upload transactions can wait on a bounded S3 call. They get a
+        # separate pool (two per tenant, three total) so they can never occupy the
+        # owner/admin write slots needed to revoke them or close an upload window.
+        # Four staff plus three upload connections stay within the ten-connection pool.
+        with self._admit(self._uploads, organization_id, total=3):
+            yield
+
+    @contextmanager
+    def _admit(
+        self, counts: dict[UUID, int], organization_id: UUID, *, total: int
+    ) -> Iterator[None]:
         with self._admission_lock:
-            count = self._mutations.get(organization_id, 0)
-            if count >= 2 or sum(self._mutations.values()) >= 4:
+            count = counts.get(organization_id, 0)
+            if count >= 2 or sum(counts.values()) >= total:
                 raise unavailable()
-            self._mutations[organization_id] = count + 1
+            counts[organization_id] = count + 1
         try:
             yield
         finally:
             with self._admission_lock:
-                count = self._mutations[organization_id] - 1
+                count = counts[organization_id] - 1
                 if count:
-                    self._mutations[organization_id] = count
+                    counts[organization_id] = count
                 else:
-                    del self._mutations[organization_id]
+                    del counts[organization_id]
 
     @contextmanager
     def tenant(self, organization_id: UUID) -> Iterator[Session]:

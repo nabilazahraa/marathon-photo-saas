@@ -86,8 +86,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run synth
-      # Current upstream CDK bundles a moderate minimatch advisory; tracked in P3-002.
-      - run: npm audit --audit-level=high
+      - run: npm audit --audit-level=moderate
   checks:
     if: always()
     needs: [api-and-database, web, secrets, infra]
