@@ -3,6 +3,7 @@ import { PART_BYTES, MAX_FILE_BYTES, UploadFailure, type UploadBatch, type Uploa
 import { UploadPlanStore, type PlanStorage } from "../../src/lib/upload-storage.ts";
 import type { UploadApi, PutPart } from "../../src/lib/upload-transport.ts";
 
+export const OWNER = "a".repeat(64);
 export const ORG = "10000000-0000-4000-8000-000000000001";
 export const EVENT = "20000000-0000-4000-8000-000000000001";
 export const ETAG_VALUE = '"0123456789abcdef0123456789abcdef"';
@@ -67,7 +68,7 @@ export function harness(options: { storage?: MemoryPlanStorage; put?: PutPart; i
     if (options.put) return options.put(url, blob, signal, progress);
     signal.throwIfAborted(); progress(blob.size); return ETAG_VALUE;
   };
-  const store = new UploadPlanStore(storage, ORG, EVENT);
+  const store = new UploadPlanStore(storage, OWNER, ORG, EVENT);
   const engine = new UploadEngine({ api, put, store, windowOpen: open });
   return { engine, api, put, store, storage, commands, sessions, batches, puts, getBatch, setOpen: (v: boolean) => { open = v; } };
 }

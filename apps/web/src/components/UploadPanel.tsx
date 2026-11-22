@@ -31,7 +31,7 @@ function FileRow({ row, engine, busy }: { row: UploadRow; engine: UploadEngine; 
   </li>;
 }
 
-export default function UploadPanel({ orgId, eventId, eventName, initialWindowOpen }: { orgId: string; eventId: string; eventName: string; initialWindowOpen: boolean }) {
+export default function UploadPanel({ ownerScope, orgId, eventId, eventName, initialWindowOpen }: { ownerScope: string; orgId: string; eventId: string; eventName: string; initialWindowOpen: boolean }) {
   const [engine, setEngine] = useState<UploadEngine | null>(null);
   const [, redraw] = useState(0);
   const [page, setPage] = useState(0);
@@ -42,12 +42,12 @@ export default function UploadPanel({ orgId, eventId, eventName, initialWindowOp
     let timer: ReturnType<typeof setTimeout> | undefined;
     let current: UploadEngine | undefined;
     try {
-      current = new UploadEngine({ api: browserUploadApi(`/dashboard/o/${orgId}/events/${eventId}/upload/control`), put: putPart, store: new UploadPlanStore(window.localStorage, orgId, eventId), windowOpen: initialWindowOpen });
+      current = new UploadEngine({ api: browserUploadApi(`/dashboard/o/${orgId}/events/${eventId}/upload/control`), put: putPart, store: new UploadPlanStore(window.localStorage, ownerScope, orgId, eventId), windowOpen: initialWindowOpen });
       current.onChange = () => { timer ??= setTimeout(() => { timer = undefined; redraw(n => n + 1); }, 150); };
       setEngine(current); void current.restore();
     } catch { setInitError("Browser recovery storage is unavailable. Allow storage for this site, then reload."); }
     return () => { current?.dispose(); clearTimeout(timer); };
-  }, [orgId, eventId, initialWindowOpen]);
+  }, [ownerScope, orgId, eventId, initialWindowOpen]);
   async function action(run: () => Promise<void>) { if (busy) return; setBusy(true); try { await run(); } finally { setBusy(false); } }
   const rows = engine ? [...engine.rows.values()] : [];
   const total = rows.reduce((n, r) => n + r.plan.size, 0);

@@ -44,8 +44,10 @@ PROJECTION = """SELECT m.id,m.event_id,m.photo_id,m.registration_id,m.source_kin
     m.evaluated_revision<>s.revision AS outdated,
     (m.decision='approved' AND (NOT m.is_active OR m.evaluated_revision<>s.revision))
       AS revalidation_required,
-    (m.decision='approved' AND m.is_active AND m.evaluated_revision=s.revision
-      AND p.publication_status='published') AS current_eligibility
+    (p.publication_status='published' AND EXISTS(
+      SELECT 1 FROM marathon.current_photo_registration_matches c
+      WHERE (c.organization_id,c.event_id,c.id)=(m.organization_id,m.event_id,m.id)
+        AND c.decision='approved')) AS current_eligibility
     FROM marathon.photo_registration_matches m
     JOIN marathon.bib_rematch_state s USING(organization_id,event_id)
     JOIN marathon.photos p ON (p.organization_id,p.event_id,p.id)=

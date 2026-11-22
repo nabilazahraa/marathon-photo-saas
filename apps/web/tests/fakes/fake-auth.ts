@@ -29,7 +29,7 @@ export class FakeAuthAdapter implements StaffAuthAdapter {
   /** Accepts `code=ok` with a matching state; everything else fails. */
   async completeSignIn(callback: URLSearchParams, transaction: string): Promise<StaffTokens | null> {
     if (callback.get("state") !== transaction || callback.get("code") !== "ok") return null;
-    const tokens = { accessToken: `synthetic-${transaction}`, expiresAt: this.now() + 3_600_000 };
+    const tokens = { subject: `synthetic-subject-${transaction}`, accessToken: `synthetic-${transaction}`, expiresAt: this.now() + 3_600_000 };
     this.issued.set(transaction, tokens);
     return tokens;
   }

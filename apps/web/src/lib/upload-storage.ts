@@ -17,17 +17,21 @@ export const PREVIOUS_BATCH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export interface PreviousBatchReference { batchId: string; archivedAt: number }
 const uuid4 = (v: unknown): v is string => typeof v === "string" && parseUuid(v) === v && v[14] === "4" && /[89ab]/.test(v[19] ?? "");
 
+const OWNER_SCOPE = /^[0-9a-f]{64}$/;
+
 /** Per-file records keep each progress checkpoint O(1); the manifest changes on selection. */
 export class UploadPlanStore {
   readonly storage: PlanStorage;
+  readonly owner: string;
   readonly orgId: string;
   readonly eventId: string;
   readonly key: string;
   readonly now: () => number;
-  constructor(storage: PlanStorage, orgId: string, eventId: string, now: () => number = Date.now) {
-    if (!parseUuid(orgId) || !parseUuid(eventId)) throw new UploadFailure("invalid");
-    this.storage = storage; this.orgId = orgId; this.eventId = eventId;
-    this.key = `mp-upload-v1:${orgId}:${eventId}`;
+  /** `owner` is the server-derived uploadOwnerScope, so users sharing a browser never see each other's plans. */
+  constructor(storage: PlanStorage, owner: string, orgId: string, eventId: string, now: () => number = Date.now) {
+    if (!OWNER_SCOPE.test(owner) || !parseUuid(orgId) || !parseUuid(eventId)) throw new UploadFailure("invalid");
+    this.storage = storage; this.owner = owner; this.orgId = orgId; this.eventId = eventId;
+    this.key = `mp-upload-v1:${owner}:${orgId}:${eventId}`;
     this.now = now;
   }
   saveFile(batchId: string, file: FilePlan): void {
@@ -117,4 +121,21 @@ export async function fingerprint(file: Blob, signal?: AbortSignal): Promise<str
     hashes.push(Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join(""));
   }
   return hashes;
+}
+
+/** Key prefix shared by every upload plan, file record and batch-history entry. */
+export const UPLOAD_STORAGE_PREFIX = "mp-upload-v1:";
+
+/**
+ * Removes every saved upload plan from this browser. Called on sign-out so a later
+ * user of a shared device cannot read another photographer's filenames, slice hashes
+ * or batch IDs. Server data stays protected either way; this is local privacy only.
+ */
+export function clearUploadPlans(storage: Pick<Storage, "length" | "key" | "removeItem">): void {
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key?.startsWith(UPLOAD_STORAGE_PREFIX)) keys.push(key);
+  }
+  for (const key of keys) storage.removeItem(key);
 }
