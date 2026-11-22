@@ -57,9 +57,16 @@ export function securityPolicies(): Record<string, Document> {
       'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:UpdateFunctionConfiguration',
       'lambda:PutFunctionConcurrency', 'lambda:DeleteFunctionConcurrency', 'lambda:GetFunctionConcurrency',
       'lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags'], arn('lambda', 'function:marathon-photo-dev-worker')),
-    // Event source mappings have service-generated UUIDs; no resource tags in this CFN type.
-    allow('WorkerMappings', ['lambda:CreateEventSourceMapping', 'lambda:GetEventSourceMapping',
-      'lambda:UpdateEventSourceMapping', 'lambda:DeleteEventSourceMapping'], arn('lambda', 'event-source-mapping:*'), region),
+    // Create has no resource-level authorization; all four actions support FunctionArn.
+    // See https://docs.aws.amazon.com/service-authorization/latest/reference/list_lambda.html
+    allow('CreateWorkerMapping', ['lambda:CreateEventSourceMapping'], '*', {
+      ...region, ArnEquals: { 'lambda:FunctionArn': arn('lambda', 'function:marathon-photo-dev-worker') },
+    }),
+    // UUIDs are service-generated. Require the exact worker as well as account/region scope.
+    allow('WorkerMappingLifecycle', ['lambda:GetEventSourceMapping',
+      'lambda:UpdateEventSourceMapping', 'lambda:DeleteEventSourceMapping'], arn('lambda', 'event-source-mapping:*'), {
+      ...region, ArnEquals: { 'lambda:FunctionArn': arn('lambda', 'function:marathon-photo-dev-worker') },
+    }),
     allow('DatabaseInfrastructure', ['rds:CreateDBInstance', 'rds:DeleteDBInstance', 'rds:ModifyDBInstance',
       'rds:CreateDBSubnetGroup', 'rds:DeleteDBSubnetGroup', 'rds:ModifyDBSubnetGroup',
       'rds:CreateDBParameterGroup', 'rds:DeleteDBParameterGroup', 'rds:ModifyDBParameterGroup',

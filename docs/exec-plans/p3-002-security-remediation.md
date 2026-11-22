@@ -1,5 +1,32 @@
 # P3-002 security remediation evidence
 
+## Local follow-up (22 November 2026)
+
+The authorized follow-up in `E:\marathon\marathon_photo_app_p3_002_security`,
+branch `task/P3-002-security-followup`, starts from unchanged HEAD
+`69c87d4915fe982f0b38d128e4a021baee37dd75` and a clean working tree.
+It corrects **N1** locally by splitting Lambda mapping creation from lifecycle
+operations, requiring the exact approved worker ARN and region in both grants.
+It addresses **F5** locally with CDK **2.278.0**, verified installed bundled
+minimatch **11.0.9** and a fresh moderate-threshold audit with **zero findings**.
+
+The [detailed follow-up report](p3-002-security-followup-2026-11-22.md) records
+verification and precise template differences. The application (72 resources)
+and restricted bootstrap (8 resources) templates are identical to the committed
+baseline. Only the first foundation execution policy changes; all other
+foundation policies, trust and both PassRole relationships remain unchanged.
+
+This supersedes the older unresolved F5 local status below and in the unchanged
+historical task YAML. Task dependencies and release gates are unchanged. The
+original independent **FAIL** remains: F1 administrator enforcement, F2 independent
+review/AWS validation, F3/F4 review and authorized live evidence, independent full
+QA, new-head hosted CI, exact-head human approval and separate AWS approvals are
+still outstanding. This implementing session grants no independent finding closure
+or deployment readiness. No GitHub repository operation, AWS operation, staging, commit or
+publication is authorized or performed by this follow-up.
+
+## Historical remediation and publication evidence (20 November 2026)
+
 **20 November 2026. Remediation and publication evidence; not independently approved or deployed.**
 Workspace: `E:\marathon\marathon_photo_app_p3_002`.
 Branch: `task/P3-002-dev-aws-stack`.

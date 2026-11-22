@@ -14,17 +14,23 @@ test('bootstrap keeps version contract and restricts operator trust; unused role
   assert.equal(bootstrap.Parameters.ApprovedDeploymentPrincipalArn.Default, undefined);
   assert.equal(bootstrap.Rules.SameAccountOperator.Assertions.length, 2);
   for (const name of ['DeploymentActionRole', 'FilePublishingRole']) {
-    const trust = bootstrap.Resources[name].Properties.AssumeRolePolicyDocument.Statement;
-    assert.equal(trust.length, 1);
-    assert.deepEqual(trust[0].Condition.ArnEquals['aws:PrincipalArn'], { Ref: 'ApprovedDeploymentPrincipalArn' });
-    assert.deepEqual(trust[0].Condition.Null, { 'sts:ExternalId': 'true' });
+    assert.deepEqual(bootstrap.Resources[name].Properties.AssumeRolePolicyDocument, {
+      Version: '2012-10-17', Statement: [{
+        Effect: 'Allow', Action: ['sts:AssumeRole', 'sts:TagSession'],
+        Principal: { AWS: { 'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root' } },
+        Condition: { ArnEquals: { 'aws:PrincipalArn': { Ref: 'ApprovedDeploymentPrincipalArn' } },
+          Null: { 'sts:ExternalId': 'true' } },
+      }],
+    });
   }
   for (const name of ['LookupRole', 'ImagePublishingRole']) {
     assert.equal(bootstrap.Resources[name].Properties.AssumeRolePolicyDocument.Statement[0].Effect, 'Deny');
     assert.match(JSON.stringify(bootstrap.Resources[name].Properties.ManagedPolicyArns), /DisabledBoundary/);
   }
   const trust = bootstrap.Resources.CloudFormationExecutionRole.Properties.AssumeRolePolicyDocument;
-  assert.equal(trust.Statement[0].Principal.Service, 'cloudformation.amazonaws.com');
+  assert.deepEqual(trust, { Version: '2012-10-17', Statement: [{
+    Action: 'sts:AssumeRole', Effect: 'Allow', Principal: { Service: 'cloudformation.amazonaws.com' },
+  }] });
   assert.doesNotMatch(JSON.stringify(bootstrap), /AdministratorAccess|ReadOnlyAccess|kms:Decrypt|PipelineCrossAccount/);
 });
 
@@ -52,18 +58,54 @@ test('PassRole is exactly bounded at both delegation hops; IAM writes require ru
   const deployment = policies.DeploymentBoundary!.Statement;
   const pass = deployment.filter((s: any) => s.Action.includes('iam:PassRole'));
   assert.equal(pass.length, 1);
-  assert.match(JSON.stringify(pass[0].Resource), /cdk-hnb659fds-cfn-exec-role/);
-  assert.equal(pass[0].Condition.StringEquals['iam:PassedToService'], 'cloudformation.amazonaws.com');
+  assert.deepEqual(pass, [{ Sid: 'OnlyExecutionRole', Effect: 'Allow', Action: ['iam:PassRole'],
+    Resource: { 'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}' },
+    Condition: { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } },
+  }]);
   const runtimePass = execution.filter((s: any) => s.Action.includes('iam:PassRole'));
   assert.equal(runtimePass.length, 1);
-  assert.match(JSON.stringify(runtimePass[0].Resource), /role\/marathon-photo\/dev\/MarathonPhotoDev-Worker/);
-  assert.equal(runtimePass[0].Condition.StringEquals['iam:PassedToService'], 'lambda.amazonaws.com');
+  assert.deepEqual(runtimePass, [{ Sid: 'PassWorkerToLambda', Effect: 'Allow', Action: ['iam:PassRole'],
+    Resource: [{ 'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/marathon-photo/dev/MarathonPhotoDev-Worker' }],
+    Condition: { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } },
+  }]);
+  assert.deepEqual(policies.ExecutionBoundary!.Statement.filter((s: any) => s.Action.includes('iam:PassRole')), runtimePass);
   const create = execution.find((s: any) => s.Action.includes('iam:CreateRole'));
   assert.equal(create.Resource.length, 3);
   assert.match(JSON.stringify(create.Condition.ArnEquals['iam:PermissionsBoundary']), /RuntimeBoundary/);
   assert.ok(execution.some((s: any) => s.Effect === 'Deny' && s.Action.includes('iam:DeleteRolePermissionsBoundary')));
   assert.ok(!deployment.some((s: any) => s.Action.includes('cloudformation:DeleteStack')));
   assert.match(JSON.stringify(deployment[0].Resource), /stack\/MarathonPhotoDev\/\*/);
+});
+
+test('mapping creation uses wildcard resource only with the exact worker ARN and approved region', () => {
+  const creation = execution.filter((s: any) => s.Action.includes('lambda:CreateEventSourceMapping'));
+  assert.deepEqual(creation, [{
+    Sid: 'CreateWorkerMapping', Effect: 'Allow', Action: ['lambda:CreateEventSourceMapping'], Resource: '*',
+    Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' }, ArnEquals: {
+      'lambda:FunctionArn': { 'Fn::Sub': 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:marathon-photo-dev-worker' },
+    } },
+  }]);
+});
+
+test('mapping lifecycle grants only get/update/delete in the same account/region for the exact worker', () => {
+  const lifecycle = execution.filter((s: any) => s.Action.some((a: string) =>
+    ['lambda:GetEventSourceMapping', 'lambda:UpdateEventSourceMapping', 'lambda:DeleteEventSourceMapping'].includes(a)));
+  assert.deepEqual(lifecycle, [{
+    Sid: 'WorkerMappingLifecycle', Effect: 'Allow',
+    Action: ['lambda:GetEventSourceMapping', 'lambda:UpdateEventSourceMapping', 'lambda:DeleteEventSourceMapping'],
+    Resource: { 'Fn::Sub': 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:event-source-mapping:*' },
+    Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' }, ArnEquals: {
+      'lambda:FunctionArn': { 'Fn::Sub': 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:marathon-photo-dev-worker' },
+    } },
+  }]);
+  // No extra mapping operations or alternate grants can bypass the exact restrictions above.
+  const mappingGrants = execution.filter((s: any) => s.Action.some((a: string) => a.includes('EventSourceMapping')));
+  assert.equal(mappingGrants.length, 2);
+  for (const statement of mappingGrants) {
+    const functionArn = statement.Condition.ArnEquals['lambda:FunctionArn']['Fn::Sub'] as string;
+    assert.ok(!functionArn.includes('*') && !functionArn.includes('?'));
+    assert.ok(functionArn.endsWith(':function:marathon-photo-dev-worker'));
+  }
 });
 
 test('network relabeling is not allowed and runtime ceiling excludes the database bootstrap secret', () => {
