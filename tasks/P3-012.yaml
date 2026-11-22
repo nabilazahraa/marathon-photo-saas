@@ -22,5 +22,5 @@ verification_evidence:
 remaining_evidence:
   - "L1 product_scope: publication requires valid previews but ignores photos.processing_status (OCR failed/running photos can be published); owner to confirm"
   - "L2 no-op publication requests return 204 without an audit row"
-  - Merge main after PR #22 lands, hosted CI and human merge approval of the final PR #23 head
+  - Hosted CI and human merge approval of the final PR #23 head
 release_gates: [independent_review, hosted_ci, human_merge_approval]
