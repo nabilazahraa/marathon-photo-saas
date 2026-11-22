@@ -107,8 +107,8 @@ def test_upload_cleanup_migration_upgrade_failure_backfill_and_replay():
                 "DROP TRIGGER reject_p3010_stamp ON public.alembic_version; DRO"
                 "P FUNCTION public.reject_p3010_stamp()"
             )
-        assert migrate("head").returncode == 0
-        assert migrate("head").returncode == 0
+        assert migrate("0013").returncode == 0
+        assert migrate("0013").returncode == 0
         with psycopg.connect(target) as conn:
             assert conn.execute("SELECT version_num FROM public.alembic_version").fetchone() == (
                 "0013",
