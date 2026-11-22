@@ -1,16 +1,23 @@
 """Platform-admin routes (P2-007). Authorization happens inside the database functions:
 a valid staff token only identifies the actor; the functions refuse non-admins (403)."""
 
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
+from sqlalchemy import text
 
 from marathon_api import admin
+from marathon_api.database import mutation_timeouts
 from marathon_api.deps import ContextDep, StaffDep
 from marathon_api.errors import denied
 from marathon_api.schemas import (
+    AdminFailedJob,
+    AdminFailedJobList,
     AdminFeeContract,
     AdminFeeContractView,
+    AdminJobRetryRequest,
+    AdminJobRetryView,
     AdminOrganizationCreate,
     AdminOrganizationList,
     AdminOrganizationStatusChange,
@@ -19,9 +26,66 @@ from marathon_api.schemas import (
     AdminOwnerInvitation,
     AdminOwnerInvitationView,
     AdminSavedFeeContract,
+    FailedJobCategory,
 )
 
 router = APIRouter(prefix="/v1/admin")
+
+
+@router.get("/failed-jobs", response_model=AdminFailedJobList)
+def list_failed_jobs(
+    actor: StaffDep,
+    context: ContextDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: Annotated[
+        str | None,
+        Query(
+            max_length=64,
+            pattern=r"^(processing|validation|duplicate_cleanup|publication|bib_rematch|upload_cleanup):"
+            r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+        ),
+    ] = None,
+) -> AdminFailedJobList:
+    category, identifier = cursor.split(":") if cursor else (None, None)
+    with admin.admin_session(context.db) as session:
+        mutation_timeouts(session)
+        rows = (
+            session.execute(
+                text("SELECT * FROM marathon.admin_list_failed_jobs(:actor,:limit,:category,:id)"),
+                {
+                    "actor": actor.user_id,
+                    "limit": limit + 1,
+                    "category": category,
+                    "id": identifier,
+                },
+            )
+            .mappings()
+            .all()
+        )
+        items = [AdminFailedJob.model_validate(row) for row in rows[:limit]]
+    after = f"{items[-1].category}:{items[-1].job_id}" if len(rows) > limit else None
+    return AdminFailedJobList(items=items, next_cursor=after)
+
+
+@router.post("/failed-jobs/{category}/{job_id}/retry", response_model=AdminJobRetryView)
+def retry_failed_job(
+    category: FailedJobCategory,
+    job_id: UUID,
+    body: AdminJobRetryRequest,
+    actor: StaffDep,
+    context: ContextDep,
+) -> AdminJobRetryView:
+    with admin.admin_session(context.db) as session:
+        mutation_timeouts(session)
+        row = (
+            session.execute(
+                text("SELECT * FROM marathon.admin_retry_failed_job(:actor,:category,:id)"),
+                {"actor": actor.user_id, "category": category, "id": job_id},
+            )
+            .mappings()
+            .one()
+        )
+        return AdminJobRetryView.model_validate(row)
 
 
 @router.get("/organizations", response_model=AdminOrganizationList)

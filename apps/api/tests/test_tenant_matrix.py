@@ -52,6 +52,7 @@ WRITABLE = [
     "bib_rematch_pages",
     "job_publications",
     "photo_bib_evaluations",
+    "upload_cleanup_jobs",
 ]
 
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
@@ -382,6 +383,14 @@ def attacks(victim: Tenant):
             404,
         ),
         # Platform admin (P2-007): a tenant owner is not a platform admin.
+        ("GET", "/v1/admin/failed-jobs", "/v1/admin/failed-jobs", {}, 403),
+        (
+            "POST",
+            "/v1/admin/failed-jobs/{category}/{job_id}/retry",
+            f"/v1/admin/failed-jobs/upload_cleanup/{uuid4()}/retry",
+            {"json": {}},
+            403,
+        ),
         (
             "GET",
             f"{at}/events/{{event_id}}/fee-contract",

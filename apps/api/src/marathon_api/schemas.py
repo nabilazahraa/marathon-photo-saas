@@ -11,6 +11,87 @@ class ResponseModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
 
 
+FailedJobCategory = Literal[
+    "processing", "validation", "duplicate_cleanup", "publication", "bib_rematch", "upload_cleanup"
+]
+FailedJobErrorCode = Literal[
+    "processing_failed",
+    "bib_rematch_blocked",
+    "processor_unavailable",
+    "biometrics_disabled",
+    "retries_exhausted",
+    "transport_exhausted",
+    "invalid_image",
+    "unsupported_format",
+    "image_too_large",
+    "authority_revoked",
+    "missing_original",
+    "object_changed",
+    "duplicate",
+    "cleanup_failed",
+    "accepted_original_protected",
+    "queue_unavailable",
+    "provider_unavailable",
+]
+
+
+class AdminJobRetryRequest(ResponseModel):
+    """Empty explicit command. Clients cannot supply state or scope overrides."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
+class AdminFailedJob(ResponseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, from_attributes=True, extra="forbid"
+    )
+    job_id: UUID
+    organization_id: UUID
+    event_id: UUID
+    category: FailedJobCategory
+    job_kind: Literal[
+        "preview",
+        "bib_ocr",
+        "face_index",
+        "validation",
+        "duplicate_cleanup",
+        "publication",
+        "bib_rematch",
+        "upload_cleanup",
+    ]
+    status: Literal["failed", "dead_letter"]
+    processing_version: int | None = Field(ge=1)
+    attempt_count: int | None = Field(ge=0)
+    max_attempts: int | None = Field(ge=1)
+    error_code: FailedJobErrorCode | None
+    recorded_at: datetime
+    finished_at: datetime | None
+    retryable: bool
+    retry_reason: Literal[
+        "unsupported_recovery", "cleanup_eligibility_required", "eligible_cleanup"
+    ]
+
+
+class AdminFailedJobList(ResponseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
+    items: list[AdminFailedJob] = Field(max_length=100)
+    next_cursor: str | None
+
+
+class AdminJobRetryView(ResponseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, from_attributes=True, extra="forbid"
+    )
+    job_id: UUID
+    organization_id: UUID
+    event_id: UUID
+    category: Literal["upload_cleanup"]
+    status: Literal["pending"]
+    attempt_count: int = Field(ge=0, le=5)
+    transitioned: bool
+    delivery: Literal["durable_cleanup_intent"]
+
+
 MatchDecision = Literal["candidate", "approved", "rejected"]
 
 
