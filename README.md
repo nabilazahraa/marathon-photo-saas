@@ -114,8 +114,8 @@ Nabila will not participate in Phase 3. Formal budget acceptance now belongs in
 Shaheer's separate `production_aws` approval; no bootstrap or deployment is
 authorized by the ownership change. Independent review/QA, hosted CI and exact-head
 approval remain mandatory.
-Current upstream CDK has a tracked moderate bundled dependency
-advisory; details and audit thresholds are in `infra/README.md`.
+The CDK dependency advisory is corrected locally by the 22 November follow-up;
+verification and remaining independent review gates are in `infra/README.md`.
 The [security remediation record](docs/exec-plans/p3-002-security-remediation.md)
 tracks the original FAIL verdict, local corrections, required GitHub protections
 and restricted bootstrap design. Initial deployment also requires a privately

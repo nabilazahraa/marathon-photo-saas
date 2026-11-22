@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, SessionTransaction
 
 from marathon_api.errors import unavailable
 from marathon_api.mutation_sql import permitted_mutation_statement
-from marathon_api.settings import Settings
+from marathon_api.settings import Settings, WorkerSettings
 
 MUTATION_LOCK_TIMEOUT_MS = 2000
 MUTATION_STATEMENT_TIMEOUT_MS = 5000
@@ -267,6 +267,86 @@ def check_role(engine: Engine, group: str) -> None:
             text("SELECT pg_catalog.has_schema_privilege(current_user, 'marathon', 'USAGE')")
         ):
             raise RuntimeError("Database baseline is missing")
+
+
+class WorkerDatabase:
+    """Verified worker LOGIN and transaction-local tenant scope (P3-003).
+
+    P3-005 must revalidate job/event identity under RLS before processing; choosing
+    tenant context alone is not authorization to process a queue message.
+    """
+
+    def __init__(self, settings: WorkerSettings):
+        self.worker = make_engine(settings.worker_dsn.get_secret_value())
+        try:
+            self.verify()
+        except Exception:
+            self.close()
+            raise
+
+    def verify(self) -> None:
+        check_role(self.worker, "marathon_worker_role")
+        with catalog_connection(self.worker) as conn:
+            if not conn.scalar(
+                text("""SELECT pg_catalog.to_regclass('marathon.event_bib_rules') IS NOT NULL
+                  AND pg_catalog.to_regclass('marathon.event_upload_windows') IS NOT NULL""")
+            ):
+                raise RuntimeError("Worker privacy migration is missing or unsafe")
+            # Check both LOGIN and effective role, including direct column grants.
+            for principal in ("session_user", "current_user"):
+                if not conn.scalar(
+                    text(f"""SELECT
+                      (SELECT count(*) = 3 FROM pg_catalog.pg_class
+                        WHERE oid IN ('marathon.registrations'::regclass,
+                          'marathon.event_bib_rules'::regclass,
+                          'marathon.event_upload_windows'::regclass)
+                          AND relrowsecurity AND relforcerowsecurity)
+                      AND NOT EXISTS (
+                        SELECT 1 FROM pg_catalog.pg_attribute a
+                        WHERE a.attrelid='marathon.registrations'::regclass
+                          AND a.attnum > 0 AND NOT a.attisdropped
+                          AND a.attname NOT IN ('id','event_id','bib_number','status')
+                          AND pg_catalog.has_column_privilege(
+                            {principal},a.attrelid,a.attnum,'SELECT'))
+                      AND NOT pg_catalog.has_table_privilege(
+                        {principal},'marathon.registrations','INSERT,UPDATE,DELETE,TRUNCATE')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.registrations','INSERT,UPDATE')
+                      AND pg_catalog.has_column_privilege(
+                        {principal},'marathon.registrations','id','SELECT')
+                      AND pg_catalog.has_column_privilege(
+                        {principal},'marathon.registrations','event_id','SELECT')
+                      AND pg_catalog.has_column_privilege(
+                        {principal},'marathon.registrations','bib_number','SELECT')
+                      AND pg_catalog.has_column_privilege(
+                        {principal},'marathon.registrations','status','SELECT')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.registration_import_rows','SELECT')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.registration_import_batches','SELECT')
+                      AND NOT pg_catalog.has_table_privilege(
+                        {principal},'marathon.event_bib_rules','INSERT,UPDATE,DELETE,TRUNCATE')
+                      AND NOT pg_catalog.has_table_privilege(
+                        {principal},'marathon.event_upload_windows','INSERT,UPDATE,DELETE,TRUNCATE')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.event_bib_rules','INSERT,UPDATE')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.event_upload_windows','INSERT,UPDATE')
+                    """)
+                ):
+                    raise RuntimeError("Worker privacy migration is missing or unsafe")
+
+    @contextmanager
+    def tenant(self, organization_id: UUID) -> Iterator[Session]:
+        with Session(self.worker) as session, session.begin():
+            session.execute(
+                text("SELECT pg_catalog.set_config('marathon.organization_id', :org, true)"),
+                {"org": str(organization_id)},
+            )
+            yield session
+
+    def close(self) -> None:
+        self.worker.dispose()
 
 
 class Database:

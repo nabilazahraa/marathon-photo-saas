@@ -283,6 +283,12 @@ are preserved in [Phase 3 governance](../exec-plans/phase-3-governance.md).
   never run against it.
 - Phase 3 migrations are numbered from 0010.
 
+P3-003 implements #5, #9 and #13 locally through migration 0010. See the
+[worker/event-control implementation and verification record](p3-003-worker-event-controls.md)
+for permissions, default/length semantics, identity-ticket setters, integration
+dependencies and remaining release evidence. This link records implementation;
+it does not grant independent security/schema approval or authorize deployment.
+
 ### P3-001 #20 budget amendment requested on 20 November 2026
 
 Shaheer Tariq requested increasing the AWS development budget from **USD 100/month
