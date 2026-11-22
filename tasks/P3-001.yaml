@@ -46,12 +46,14 @@ decision_amendments:
     requested_monthly_budget_usd: 150
     alert_amounts_usd: {"50%": 75, "80%": 120, "100%": 150}
     status: locally_implemented_pending_project_owner_confirmation
-    confirmation_required_from: Shaheer Tariq
+    confirmation_required_from: nabilazahraa  # Phase 3 owner from 22 Nov 2026
     approval_gate: production_aws
     approval_status: outstanding
 verification:
   - python3 scripts/check_repo.py
 verification_evidence:
+  - "22 Nov 2026 owner decision (nabilazahraa): a fresh AI subagent that did not write or edit a change counts as its independent security review/QA for any Phase 3 implementer, including Shaheer Tariq; owner-only gates and exact-head human approval still need nabilazahraa (AGENTS.md, phase-3-governance.md)"
+  - "22 Nov 2026 ownership handover in the active conversation: nabilazahraa took over Phase 3 from Shaheer Tariq (project lead unchanged); earlier Phase 3 decisions stand until she revises them; no gate approved by the handover (docs/exec-plans/phase-3-governance.md)"
   - "20 Nov 2026 ownership decision in the active conversation: Shaheer Tariq owns Phase 3 implementation, API/schema decisions, review coordination and final human approvals; Nabila will not participate; independent review/QA and all existing release/owner-only gates remain (docs/exec-plans/phase-3-governance.md)"
   - "Earlier 20 Nov budget follow-up recorded pending nabilazahraa confirmation; that responsibility is superseded by the later Phase 3 ownership decision and now belongs to Shaheer; local P3-002 retains USD 150 with USD 75/120/150 alerts; original 19 Nov approval remains historical evidence"
   - "Owner confirmation (19 Nov 2026): the dev AWS account (#18) and region (#19) are already in place, and us-east-1 is cleared for the consenting dataset"
