@@ -22,14 +22,13 @@ export function isMembershipRole(value: unknown): value is MembershipRole {
  * requires an active event assignment; that check stays server-side.
  */
 export function roleAllows(role: MembershipRole, capability: Capability): boolean {
+  if (capability === "upload") return role === "photographer";
   if (role === "owner" || role === "admin") return true;
   switch (capability) {
     case "metadata":
       return true;
     case "billing":
       return role === "billing";
-    case "upload":
-      return role === "photographer";
     case "manage":
     case "staff":
     case "roster":

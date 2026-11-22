@@ -13,9 +13,10 @@ function viewer(role: (typeof MEMBERSHIP_ROLES)[number], platformAdmin = false):
 }
 
 describe("capabilities mirror the API", () => {
-  it("owners and admins have every capability", () => {
+  it("owners and admins retain management capabilities but cannot upload", () => {
     for (const role of ["owner", "admin"] as const) {
-      for (const cap of ["metadata", "manage", "staff", "roster", "billing", "upload"] as const) {
+      assert.equal(roleAllows(role, "upload"), false);
+      for (const cap of ["metadata", "manage", "staff", "roster", "billing"] as const) {
         assert.ok(roleAllows(role, cap), `${role} ${cap}`);
       }
     }
@@ -49,7 +50,7 @@ describe("navigation", () => {
   it("owners see the full workspace", () => {
     assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Upload", "Roster", "Event staff", "Pricing and usage"]);
+      ["Overview", "Roster", "Event staff", "Pricing and usage"]);
   });
 
   it("billing members see pricing and usage only", () => {

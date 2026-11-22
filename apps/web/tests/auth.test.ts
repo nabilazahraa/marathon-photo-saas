@@ -103,9 +103,9 @@ describe("session store", () => {
   it("caps sessions at the token expiry and eight hours", () => {
     const c = clock();
     const store = new SessionStore(c.now);
-    const short = store.create({ accessToken: "t", expiresAt: c.now() + 60_000 });
+    const short = store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 60_000 });
     assert.equal(short?.maxAgeSeconds, 60);
-    const long = store.create({ accessToken: "t", expiresAt: c.now() + 48 * 3_600_000 });
+    const long = store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 48 * 3_600_000 });
     assert.equal(long?.maxAgeSeconds, SESSION_MAX_AGE_MS / 1000);
     c.advance(60_000);
     assert.equal(store.get(short?.id), null);
@@ -115,12 +115,13 @@ describe("session store", () => {
   it("refuses expired or empty tokens and supports destroy", () => {
     const c = clock();
     const store = new SessionStore(c.now);
-    assert.equal(store.create({ accessToken: "", expiresAt: c.now() + 1000 }), null);
-    assert.equal(store.create({ accessToken: "t", expiresAt: c.now() }), null);
+    assert.equal(store.create({ subject: "synthetic-subject", accessToken: "", expiresAt: c.now() + 1000 }), null);
+    assert.equal(store.create({ subject: "", accessToken: "t", expiresAt: c.now() + 1000 }), null);
+    assert.equal(store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() }), null);
     for (const expiresAt of [NaN, Infinity, -Infinity, c.now() + 999]) {
-      assert.equal(store.create({ accessToken: "t", expiresAt }), null);
+      assert.equal(store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt }), null);
     }
-    const s = store.create({ accessToken: "t", expiresAt: c.now() + 1000 });
+    const s = store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 1000 });
     store.destroy(s?.id);
     assert.equal(store.get(s?.id), null);
   });

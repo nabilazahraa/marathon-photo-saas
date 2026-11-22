@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Flash, type SearchParams } from "../../components/Flash.tsx";
+import SignOutForm from "../../components/SignOutForm.tsx";
 import { loadInvitations } from "../../lib/invitations.ts";
 import { roleLabel } from "../../lib/roles.ts";
 import { canUseDashboard, loadViewer } from "../../lib/viewer.ts";
@@ -31,7 +32,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
         </section>
       ))}
       {canUseDashboard(viewer) ? <p><Link href="/dashboard">Open dashboard</Link></p> : null}
-      <form action={signOut}><button type="submit" className="secondary">Sign out</button></form>
+      <SignOutForm action={signOut} />
     </main>
   );
 }
