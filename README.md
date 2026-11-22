@@ -129,6 +129,8 @@ real development deployment; no bootstrap or deployment is authorized yet.
 
 P3-005 adds the SQS adapter, lease-fenced Lambda runtime and test-only local queue.
 See [worker behavior, verification and integration requirements](docs/architecture/p3-005-processing-worker.md).
+The [local storage/worker integration record](docs/exec-plans/p3-storage-worker-integration.md)
+tracks verification of the combined P3-003/P3-004/P3-005 components and remaining gates.
 The worker remains disabled; reviewed preview/OCR processors, packaging/configuration
 and separate approvals are required before activation. Normal CI needs no AWS credentials.
 

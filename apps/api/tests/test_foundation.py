@@ -85,12 +85,12 @@ def test_photographer_has_no_roster_or_billing(client, method, path):
     )
 
 
-def test_authorized_upload_is_explicitly_unavailable(client):
+def test_upload_batch_requires_body_and_assignment(client):
     assert (
         client.post(
             f"/v1/organizer/events/{EVENT_A}/upload-batches", headers=headers("photographer-a")
         ).status_code
-        == 503
+        == 422
     )
     assert (
         client.post(

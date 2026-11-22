@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 from conftest import EVENT_A, ORG_A
-from fastapi.routing import APIRoute
+from fastapi import FastAPI
 from openapi_schema_validator import OAS30Validator
 from test_tenant_matrix import (  # noqa: F401 - fixture import
     OWNER_A_MEMBERSHIP,
@@ -35,7 +35,7 @@ from marathon_api.routers import (
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_4.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_5.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
@@ -53,12 +53,14 @@ def _camel(name: str) -> str:
 
 def runtime_routes() -> set[tuple[str, str]]:
     modules = (admin, events, organizer, onboarding, participant, pricing, public, roster, staff)
+    app = FastAPI()
+    for module in modules:
+        app.include_router(module.router)
     return {
-        (method.lower(), contract_path(route.path))
-        for module in modules
-        for route in module.router.routes
-        if isinstance(route, APIRoute)
-        for method in route.methods
+        (method, contract_path(path))
+        for path, item in app.openapi()["paths"].items()
+        for method in item
+        if method in {"get", "post", "put", "patch", "delete"}
     }
 
 
@@ -77,7 +79,6 @@ def test_operation_availability_matches_actual_route_inventory():
     placeholders = {
         ("post", "/participant/auth/challenges"),
         ("get", "/organizer/events/{eventId}/orders"),
-        ("post", "/organizer/events/{eventId}/upload-batches"),
     }
     synthetic = {
         ("post", "/participant/auth/consume"),

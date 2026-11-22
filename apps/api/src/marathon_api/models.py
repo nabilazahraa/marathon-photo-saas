@@ -361,3 +361,34 @@ class EventFeeContract(Base):
     currency: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PhotoUploadBatch(Base):
+    """Frozen v0.2 batch. original_count counts accepted photos, never sessions."""
+
+    __tablename__ = "photo_upload_batches"
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    uploader_membership_id: Mapped[UUID]
+    status: Mapped[str] = mapped_column(Text, server_default=text("'uploading'"))
+    original_count: Mapped[int] = mapped_column(server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()")
+    )
+
+
+class PhotoUploadSession(Base):
+    """Unvalidated receipt; completing this row does not accept or bill a photo."""
+
+    __tablename__ = "photo_upload_sessions"
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    event_id: Mapped[UUID]
+    upload_batch_id: Mapped[UUID]
+    object_key: Mapped[str] = mapped_column(Text)
+    provider_multipart_upload_id: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'initiated'"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

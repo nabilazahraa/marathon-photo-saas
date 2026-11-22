@@ -1,0 +1,30 @@
+id: P3-INTEGRATION
+phase: P3
+title: Local integration of storage adapter with worker and database components
+status: implemented_pending_review
+human_owner: Shaheer Tariq
+risk: protected
+depends_on: [P3-002, P3-003, P3-004, P3-005]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [README.md, .env.example, apps/api/, docs/exec-plans/p3-storage-worker-integration.md, tasks/P3-INTEGRATION.yaml]
+implementation:
+  branch: integration/p3-storage-worker
+  base: b2e9e9d9d871a5f77d7d5b67f999bfeab521f55c
+  merge_source: a443b0b77f0454e9fca0abe8d09d0958a903df6d
+  evidence: docs/exec-plans/p3-storage-worker-integration.md
+verification:
+  - uv sync --locked --project apps/api
+  - uv run --project apps/api python scripts/check_repo.py
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+  - uv run --project apps/api python -m pytest -q db/tests/test_worker_event_controls.py
+  - uv run --project apps/api pip-audit --skip-editable
+  - Gitleaks history, complete source snapshot and changed source scans
+remaining_evidence:
+  - Independent security review and independent full QA
+  - Hosted CI and exact-head human approval
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
+
+local_verification_result: pass
