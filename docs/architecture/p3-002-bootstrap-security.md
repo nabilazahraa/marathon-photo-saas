@@ -78,6 +78,22 @@ mutation/rollback requires those resource tags. Arbitrary retagging of existing
 networks is not granted. Name prefixes are derived from this exact stack name;
 changing names, adding assets/services or increasing scope requires policy review.
 
+The **22 November 2026 N1 follow-up** separates `CreateEventSourceMapping`
+(`Resource: "*"`, because creation has no resource-level authorization) from
+`GetEventSourceMapping`, `UpdateEventSourceMapping` and `DeleteEventSourceMapping`
+(the same account/region's `event-source-mapping:*` ARN). Both grants require
+`aws:RequestedRegion = us-east-1` and `ArnEquals` on `lambda:FunctionArn` to the
+exact unqualified `marathon-photo-dev-worker` ARN in the current account/region.
+No wildcard function, qualifier suffix or `IfExists` condition is permitted.
+AWS's [service authorization action table](https://docs.aws.amazon.com/service-authorization/latest/reference/list_lambda.html)
+documents the resource model and FunctionArn support for all four actions; it is
+more specific than the broader examples in the
+[Lambda user permissions guide](https://docs.aws.amazon.com/lambda/latest/dg/permissions-user-function.html).
+The [follow-up report](../exec-plans/p3-002-security-followup-2026-11-22.md)
+records exact policy assertions and compatibility evidence. These are offline
+structure checks; service-side authorization/CloudFormation validation still
+requires independent review and separately authorized AWS testing.
+
 `ExecutionBoundary` caps the regional service action set, while its identity
 administration statements retain the exact runtime role ARNs and boundary
 conditions. The service ceiling uses `Resource: *`; the three attached execution
