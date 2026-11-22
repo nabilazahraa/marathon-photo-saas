@@ -118,3 +118,20 @@ export async function fingerprint(file: Blob, signal?: AbortSignal): Promise<str
   }
   return hashes;
 }
+
+/** Key prefix shared by every upload plan, file record and batch-history entry. */
+export const UPLOAD_STORAGE_PREFIX = "mp-upload-v1:";
+
+/**
+ * Removes every saved upload plan from this browser. Called on sign-out so a later
+ * user of a shared device cannot read another photographer's filenames, slice hashes
+ * or batch IDs. Server data stays protected either way; this is local privacy only.
+ */
+export function clearUploadPlans(storage: Pick<Storage, "length" | "key" | "removeItem">): void {
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key?.startsWith(UPLOAD_STORAGE_PREFIX)) keys.push(key);
+  }
+  for (const key of keys) storage.removeItem(key);
+}
