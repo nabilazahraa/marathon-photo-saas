@@ -198,6 +198,14 @@ def attacks(victim: Tenant):
             {"json": {"name": "H"}},
             404,
         ),
+        ("GET", f"{et}/pipeline-progress", f"{e}/pipeline-progress", {}, 404),
+        (
+            "GET",
+            f"{et}/upload-batches/{{batch_id}}/progress",
+            f"{e}/upload-batches/{victim.batch}/progress",
+            {},
+            404,
+        ),
         ("GET", f"{et}/orders", f"{e}/orders", {}, 404),
         ("GET", f"{et}/matches", f"{e}/matches", {}, 404),
         (

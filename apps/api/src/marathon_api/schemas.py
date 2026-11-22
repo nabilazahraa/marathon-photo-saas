@@ -621,6 +621,34 @@ class UsageView(ResponseModel):
     included_photos_remaining: int | None
     overage_photo_count: int | None
     estimated_overage_minor: ExactMinor | None
+    allowance_warning: Literal["none", "warning", "notice", "exceeded"] | None
+
+
+class PipelineBatchCounts(ResponseModel):
+    uploading: int
+    processing: int
+    completed: int
+    failed: int
+
+
+class PipelineProgress(ResponseModel):
+    event_id: UUID
+    batch_id: UUID | None
+    batch_status: Literal["uploading", "processing", "completed", "failed"] | None
+    batches: PipelineBatchCounts
+    upload_attempt_count: int
+    uploaded_count: int
+    accepted_photo_count: int
+    uploading_count: int
+    validation_pending_count: int
+    rejected_count: int
+    duplicate_count: int
+    validation_failed_count: int
+    abandoned_count: int
+    processing_count: int
+    processing_failed_count: int
+    failed_count: int
+    published_count: int
 
 
 # Public directory (P2-012). Published events of active organizations only (S4/S5).

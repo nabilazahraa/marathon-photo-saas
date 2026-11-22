@@ -1,4 +1,4 @@
-"""Phase 2 runtime assertions against the current additive contract (P3-012).
+"""Phase 2 runtime assertions against the current additive contract (P3-013).
 
 The route test needs no database: every implemented /v1 route must appear in
 the current additive OpenAPI contract with the same method. The payload test runs through the
@@ -35,7 +35,7 @@ from marathon_api.routers import (
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_10.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_11.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
