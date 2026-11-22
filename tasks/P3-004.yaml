@@ -2,7 +2,7 @@ id: P3-004
 phase: P3
 title: Private object storage adapter for originals and variants
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-001]
 approvals_required: [schema_or_security_invariant]

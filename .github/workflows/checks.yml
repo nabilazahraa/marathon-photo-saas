@@ -68,9 +68,28 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  infra:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    env:
+      CDK_DISABLE_CLI_TELEMETRY: '1'
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20'
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run synth
+      - run: npm audit --audit-level=moderate
   checks:
     if: always()
-    needs: [api-and-database, web, secrets]
+    needs: [api-and-database, web, secrets, infra]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.api-and-database.result }}" = success && test "${{ needs.web.result }}" = success && test "${{ needs.secrets.result }}" = success
+      - run: test "${{ needs.api-and-database.result }}" = success && test "${{ needs.web.result }}" = success && test "${{ needs.secrets.result }}" = success && test "${{ needs.infra.result }}" = success

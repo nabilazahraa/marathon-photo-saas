@@ -2,7 +2,7 @@ id: P3-014
 phase: P3
 title: Platform-admin failed-job review and safe retry API
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-005]
 approvals_required: [schema_or_security_invariant]

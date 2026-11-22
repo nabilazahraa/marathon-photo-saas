@@ -2,7 +2,7 @@ id: P3-012
 phase: P3
 title: Photo publication and hiding API
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-008]
 approvals_required: []

@@ -1,0 +1,87 @@
+# Development AWS infrastructure (P3-002)
+
+Local implementation only. Nothing has been deployed. This stack implements P3-001
+#12, #18–#21, #23, #24 and #27 under `infra/`. Production remains Phase 6.
+The [runbook](../docs/architecture/dev-aws-stack.md) covers design, bootstrap,
+integration, costs, approval gates and teardown.
+
+Security remediation is local and unapproved. The original independent review
+verdict remains **FAIL**. Read the [finding disposition](../docs/exec-plans/p3-002-security-remediation.md),
+[required GitHub protections](../docs/architecture/p3-002-github-protection.md) and
+[restricted bootstrap design](../docs/architecture/p3-002-bootstrap-security.md).
+No repository setting or AWS resource is changed by these files.
+
+The local development budget is USD 150/month, with percentage alerts at 50%
+(USD 75), 80% (USD 120) and 100% (USD 150). Shaheer Tariq requested the increase
+from USD 100 on 20 November 2026. The later Phase 3 ownership decision assigns
+owner-only gates and final human approval to Shaheer; Nabila will not participate.
+Formal budget acceptance belongs in Shaheer's separately recorded `production_aws`
+approval; this local configuration and the ownership change authorize no bootstrap
+or deployment. Independent security review/QA, hosted CI and exact-head approval
+remain required; see [Phase 3 governance](../docs/exec-plans/phase-3-governance.md).
+
+Requires Node.js >=22.18 and npm. All direct dependencies are pinned and the npm
+lockfile is committed with the source. The CDK CLI runs compiled TypeScript.
+
+```bash
+cd infra
+npm ci
+npm test
+npm run synth
+npm run bootstrap:plan # Offline JSON plan generation only; NOT AWS bootstrap
+# Equivalent explicit CLI command after npm test builds the app:
+npx cdk synth --no-lookups --quiet
+npm audit --audit-level=moderate
+```
+
+These commands need no AWS credentials, AWS account ID, Docker, database or CDK
+bootstrap stack. They do not deploy resources. `cdk.out/`, `dist/`, caches and local
+context are ignored. Do not commit synthesized outputs or local account settings.
+CI runs the same tests and synth without configuring AWS credentials and includes
+the infrastructure job in the required `checks` aggregate.
+
+Initial deployment requires an owner-approved monitored destination supplied
+privately as required `ApprovedAlertEmail` (NoEcho) and an
+`AlertDestinationApproval` reference, without defaults. Do not put an address in
+source, context or command arguments. SNS confirmation and separately authorized
+delivery checks are still required; deploying while `PendingConfirmation` does
+not establish working alerts. An independently verified billing notification path
+must cover the initial confirmation window. Budget/topic/policy/subscription and
+bucket/queue TLS policies are retained on deletion and replacement. Runtime roles
+require the separately managed `/marathon-photo/dev/RuntimeBoundary`; the offline
+bootstrap design defines it. No account/operator/destination is invented locally.
+
+The 22 November 2026 follow-up pins CDK **2.278.0**, with installed bundled
+minimatch **11.0.9**, addressing the former moderate
+[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) locally.
+A fresh `npm audit --audit-level=moderate` after clean locked installation reports
+zero vulnerabilities. Existing CI thresholds are unchanged. The
+[advisory status record](../docs/architecture/p3-002-dependency-advisory.md) and
+[follow-up report](../docs/exec-plans/p3-002-security-followup-2026-11-22.md)
+contain dependency, IAM and compatibility evidence. Independent finding
+disposition and all release/deployment gates remain outstanding. Keep synth
+inputs and worker assets trusted and reviewed.
+
+The default Lambda is a **disabled infrastructure shell**. It raises the generic
+`WORKER_NOT_INSTALLED` error if explicitly invoked; it cannot acknowledge jobs.
+Reserved concurrency is zero and the event source mapping is disabled. The fixture
+under `test/fixtures/worker` is synthetic test code, not the P3-005 application.
+
+After P3-003/P3-004/P3-005/P3-009 are integrated and independently reviewed, the
+following local synth illustrates the handoff (use the real reviewed asset and
+evidence reference, never the fixture):
+
+```bash
+npm run build
+npx cdk synth --no-lookups --quiet \
+  -c workerAsset=/absolute/path/to/reviewed/python-lambda-package \
+  -c enableWorker=true \
+  -c bootstrapEvidence=reference-to-reviewed-dev-database-bootstrap
+```
+
+The package must contain `index.py` exposing `handler`, Python 3.13 Linux ARM64
+dependencies, and the P3-005 partial-batch implementation. This task does not build
+or implement it. An evidence string is a configuration guard, not an approval or
+proof of database readiness. Account, region, deployment and dataset gates still
+apply. Do not run `cdk bootstrap`, `deploy`, `destroy` or any live integration check
+as part of local verification.

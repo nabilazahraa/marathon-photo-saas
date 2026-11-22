@@ -2,7 +2,7 @@ id: P3-005
 phase: P3
 title: Queue adapter and worker runtime with retries, leases and dead-letter handling
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-003]
 approvals_required: [schema_or_security_invariant]

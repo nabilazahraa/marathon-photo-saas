@@ -1,6 +1,6 @@
 # Marathon Photo SaaS: current architecture decision
 
-**Status:** selected direction; Phase 1 backend foundation complete (owner-confirmed 17 November 2026). Phase 2 is in progress; see `docs/exec-plans/phase-2-progress.md`.
+**Status:** selected direction; Phase 1 backend foundation complete (owner-confirmed 17 November 2026). Phase 2 complete (owner-confirmed 19 November 2026); Phase 3 is current. See `docs/exec-plans/phase-3-progress.md`.
 **Source:** the handover decision of 16 November 2026 (original: [`docs/handover/ARCHITECTURE_CURRENT_FASTAPI.md`](../handover/ARCHITECTURE_CURRENT_FASTAPI.md)), plus later project-lead decisions recorded in AGENTS.md.
 
 This document supersedes the Django/DRF and Django ORM passages in `docs/historical/marathon_photo_aws_architecture_v0_1.md`. It does not claim that any infrastructure has been deployed. The historical v0.1 schema and API are not authoritative over v0.2.
@@ -26,7 +26,12 @@ This document supersedes the Django/DRF and Django ORM passages in `docs/histori
 | HD delivery | CloudFront or scoped signed delivery | Authorization-gated clean downloads after entitlement approval |
 | Operations | CloudWatch, IAM, Secrets Manager, KMS, AWS Budgets, CDK, GitHub Actions OIDC | Visibility, least privilege, reproducible releases, spend safeguards |
 
-**Owners** (AGENTS.md): API contract `nabilazahraa`; database schema `nabilazahraa` for now.
+**Phase 3 owner** (AGENTS.md, active-conversation decision of 20 November 2026):
+Shaheer Tariq owns implementation, API/schema decisions, review coordination and
+final human approvals. Nabila will not participate in Phase 3; her historical
+Phases 0-2 ownership and decisions remain attributed to her. Independent security
+review/QA, hosted CI, exact-head approval and owner-only `production_aws` approval
+are preserved; see [Phase 3 governance](../exec-plans/phase-3-governance.md).
 
 ## Mandatory security invariants
 1. **Identity and access:** every privileged action checks identity **and** active organization membership or event assignment.
@@ -45,18 +50,19 @@ This document supersedes the Django/DRF and Django ORM passages in `docs/histori
 ## Core sequence
 1. Staff create the event and import the authoritative registration roster.
 2. Staff upload originals directly to S3.
-3. Object notifications go to SQS. Lambda processes the photos, creates derivatives and runs detection, then writes versioned evidence to PostgreSQL.
+3. The API complete call rechecks the photographer assignment and enqueues validation to SQS (P3-001 #24); no S3 notifications. Lambda processes the photos, creates derivatives and runs detection, then writes versioned evidence to PostgreSQL.
 4. The organizer reviews and publishes.
 5. The participant proves their bib and email registration through a Magic Link, and gets an approved, watermarked gallery.
 6. Later, a free, prepaid or provider-verified paid entitlement permits a short-lived HD download.
 
 ## Request paths
 - **Interactive:** Next.js → HTTPS ALB → FastAPI → PostgreSQL, with RLS and backend membership/event authorization.
-- **Photo:** private S3 upload → SQS → Lambda stages → OCR and approved recognition → private variants and immutable evidence in PostgreSQL and S3.
+- **Photo:** private S3 upload → authorized API completion → SQS → Lambda stages → OCR and approved recognition → private variants and immutable evidence in PostgreSQL and S3.
 
 ## Deployment approach
 - **Phase 1:** runs locally on PostgreSQL 17 with simulated external adapters.
 - **Phase 3:** may use selected real AWS services in a non-production account for benchmarking. Do **not** defer all AI integration until Phase 6.
+- **P3-002 local infrastructure:** TypeScript CDK in `infra/`, private original/preview buckets, SQS/DLQ, disabled Lambda shell, private PostgreSQL 17 RDS, Secrets Manager, IAM, alarms and USD 150/month warning budget (50/80/100% = USD 75/120/150). Shaheer Tariq requested this increase on 20 November 2026 and now owns the Phase 3 budget/deployment decision; separately recorded production_aws approval remains pending. See the [development stack runbook](dev-aws-stack.md). This has not been deployed or bootstrapped; runtime/storage/OCR and worker-grant integration remain P3-003/P3-004/P3-005/P3-009.
 - **Phase 6:** creates and hardens the production service: ECR, ECS, ALB, RDS, private networking, Amplify, S3, SQS, Lambda and the rest. It adds infrastructure as code, observability, load testing, security and cost controls.
 - **AWS account status:** an AWS account and `us-east-1` region selection exist, based on Shaheer's status updates in the handover. The resource inventory, MFA, budgets and effective IAM permissions have not been independently validated. Production AWS requires an account, MFA, budget, IAM, network and cost review, plus explicit approval.
 
@@ -71,8 +77,8 @@ This document supersedes the Django/DRF and Django ORM passages in `docs/histori
 - photo-pricing tiers and allowances;
 - concrete confidence thresholds;
 - download cutoff;
-- cloud NAT, endpoints and RDS sizing;
-- operating budget;
-- region and data-residency confirmation.
+- production cloud NAT, endpoints and RDS sizing (development choices are documented in P3-002);
+- production operating budget (development is locally configured at USD 150/month per the 20 November 2026 requested amendment to P3-001 #20; owner confirmation pending);
+- production region/data residency (development is us-east-1, approved under P3-001 #19; each real dataset still needs its own #22 evidence).
 
 Do not present these as final or silently insert invented values.

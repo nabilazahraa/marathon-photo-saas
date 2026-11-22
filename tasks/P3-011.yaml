@@ -2,7 +2,7 @@ id: P3-011
 phase: P3
 title: Match review and bib correction API
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-009]
 approvals_required: [schema_or_security_invariant]

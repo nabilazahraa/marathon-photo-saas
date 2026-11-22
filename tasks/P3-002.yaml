@@ -1,8 +1,8 @@
 id: P3-002
 phase: P3
 title: Dev AWS stack as code (built alongside the pipeline)
-status: planned
-human_owner: nabilazahraa
+status: implemented
+human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-001]
 approvals_required: [schema_or_security_invariant, production_aws]
@@ -19,7 +19,83 @@ acceptance:
   - "cdk deploy only to the approved non-production account and region (#18, #19) after production_aws approval is recorded; teardown documented"
 verification:
   - cd infra && npm ci && npm test && npx cdk synth
+implementation_paths:
+  - AGENTS.md
+  - docs/exec-plans/phase-3-governance.md
+  - docs/engineering/collaborative-development.md
+  - infra/bin/dev.ts
+  - infra/bin/bootstrap-plan.ts
+  - infra/lib/bootstrap-plan.ts
+  - infra/lib/dev-stack.ts
+  - infra/test/dev-stack.test.ts
+  - infra/test/bootstrap-plan.test.ts
+  - infra/test/fixtures/worker/index.py
+  - infra/package.json
+  - infra/package-lock.json
+  - infra/README.md
+  - .github/workflows/checks.yml
+  - README.md
+  - docs/architecture/current-architecture.md
+  - docs/architecture/dev-aws-stack.md
+  - docs/architecture/p3-002-dependency-advisory.md
+  - docs/architecture/p3-002-github-protection.md
+  - docs/architecture/p3-002-bootstrap-security.md
+  - docs/exec-plans/p3-002-security-remediation.md
+  - docs/exec-plans/p3-002-deployment-readiness.md
+  - docs/exec-plans/phase-3-progress.md
+  - docs/exec-plans/p3-002-local-verification.md
+implementation_scope:
+  - "22 Nov 2026: nabilazahraa took over Phase 3 ownership from Shaheer Tariq (20 Nov assignment kept as history); all independent/owner-only release gates preserved"
+  - "Local IaC implementation only; implemented does not mean deployed, reviewed, approved or Phase 3 complete"
+  - "P3-001 #12/#18-#21/#23/#24/#27: TypeScript CDK, private encrypted storage, SQS/DLQ, disabled Python 3.13 ARM64 Lambda shell, private PostgreSQL 17.6, generated separate Secrets Manager LOGIN secrets, scoped IAM, metrics/alarms, account-wide USD 150 budget with 50/80/100% alerts at USD 75/120/150"
+  - "Budget amendment requested by Shaheer Tariq on 20 Nov 2026: USD 100 to USD 150/month, implemented locally; all other infrastructure settings preserved; project-owner confirmation pending before deployment"
+  - "SQS event mapping reports partial batches; disabled with zero reserved concurrency until a P3-005 asset and bootstrap evidence are supplied"
+  - "No schema, numbered migrations, baseline tests, API implementation or Phase 2 web code changed"
+  - "IAM multipart limitation is explicit: PutObject also permits single-part writes; application operation/key/assignment controls remain P3-004/P3-006"
+  - "Runbook covers private RDS bootstrap with unchanged v0.2 and reviewed migrations/LOGINs, costs, approval boundaries and retained-resource teardown"
+verification_evidence:
+  - "22 Nov 2026 AI independent security review and QA (owner rule, AGENTS.md) of head 87426735f4467df4a1df8ecbc47f8f1b35f7ddab: PASS WITH FINDINGS, no Critical/High; F2 bootstrap/execution design, F3 retained transport policies and F5 minimatch closed in code; infra npm ci, 23/23 tests, synth, npm audit --audit-level=moderate (0 vulnerabilities) and check_repo passed; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-002.md"
+  - "22 Nov 2026 F1 closed: branch protection on main applied by owner decision (nabilazahraa, option 1): PR required, 1 approval, stale approvals dismissed, required 'checks' from GitHub Actions with up-to-date branches, conversation resolution, no admin bypass, no force push or deletion; require_last_push_approval left off so the owner can approve PRs pushed from her account"
+  - "22 Nov 2026 F5 closed by PR #29 (aws-cdk-lib 2.278.0, minimatch 11.0.9); CI infra audit now fails on moderate"
+  - "22 Nov 2026 earlier this-session security review of the same infrastructure (dev-stack.ts, bootstrap-plan.ts, CI) found no Critical/High issues"
+  - "Subsequent 20 Nov 2026 user request authorizes remediation commit/push and update/CI monitoring of existing draft PR #13; original 19 remediation files plus deployment-readiness checklist form 20 publication files; administrator handles branch protection separately; no merge, AWS changes or independent approval authorized"
+  - "Publication checks repeat clean locked install, strict TypeScript, all 21 tests, credential-free synth, offline bootstrap-plan render, semantic baseline comparison and lint (no errors, one known redundant-dependency warning); same artifact hashes/counts; moderate minimatch audit remains unresolved; new exact SHA/hosted CI status recorded in PR #13 after push"
+  - "20 Nov 2026 security remediation: user supplied original independent FAIL review of 1e72a7ac771514496ac5548702e76fc6616b1b85 (two High, three Medium, no Critical); implementing session grants no finding closure or approval; local work only, no commit/push/settings/bootstrap/deploy"
+  - "F1 read-only GitHub checks reproduce unprotected main, disabled classic protection, HTTP 404 for classic protection and no effective main rules; exact required administrator configuration documented, no settings changed"
+  - "F2 offline restricted bootstrap/foundation renderer with exact operator trust, bounded execution policies, two scoped PassRole hops, immutable pre-existing boundaries, disabled lookup/image roles and private retained asset/TLS controls; proposed configuration still needs independent review and authorized AWS validation"
+  - "F3 all four retained S3/SQS transport policies now Retain on deletion and replacement, with attached-resource regression assertions; F4 required private approved alert email/approval reference, retained budget/topic/policy/subscription and confirmation/delivery gates before initial cost-incurring use"
+  - "Current local verification: clean locked npm install, strict TypeScript build, all 21 tests (15 CDK stack plus six bootstrap-plan regressions), credential-free synthesis and offline plan render pass; application has 72 resources, proposed foundation/bootstrap eight each; no AWS calls"
+  - "Semantic comparison to published HEAD preserves every existing resource property except intended policy retention, three bounded IAM role identities, five fixed secret names for exact IAM scope and alert-path retention/dependency changes; one parameterized subscription added; application template SHA-256 9ee7d1ebc39373f8724be6c32ac64a5aadb41df0e54694dfdc500c4f63943d11"
+  - "F5 fresh online audits still show two moderate package entries for one minimatch advisory; high threshold passes, moderate fails; isolated patched override ineffective and suggested old CDK introduces four high/one moderate findings, so neither applied; no suppression or acceptance"
+  - "Remediation repository/frozen-baseline checks, all 23 task-invariant comparisons, git diff --check, three-template lint (no errors; one redundant CDK dependency warning) and exact 19-file Gitleaks/artifact scan passed; no credentials, env/database/generated files or suppression changes among candidates; full evidence in docs/exec-plans/p3-002-security-remediation.md"
+  - "20 Nov 2026 draft-review preparation authorized by user; selected PR base is nabilazahraa/marathon-photo-saas main at 7834389266903f1895e2646480b0dad6e0edaf62 to keep the diff P3-002-only; no main branch update, merge or AWS bootstrap/deploy authorized"
+  - "Final pre-publication checks passed: strict TypeScript build, 13 CDK assertions and credential-free synth; frozen SQL/migrations and 768 Python tests plus 72 subtests (no skips, 655.95 seconds); web typecheck/130 tests/build; Ruff/mypy/repository integrity; API/web audits"
+  - "Pre-publication inspection fixed missing worker logging IAM: only CreateLogStream/PutLogEvents in its pre-created group, covered by the 13th assertion; comparison proves this is the only change from the verified USD 150 template; 71 resources; current template SHA-256 c1853a90942c172085d1c4e74e77bc51c872227c9627ea5e8a263a32c8135eaa"
+  - "Candidate manifest contains 44 reviewed text files; Gitleaks 8.30.1 scan reports no leaks; generated outputs, caches, local tools, credentials, env files and database files excluded; temporary review cluster/log removed after zero leftover generated databases/LOGINs"
+  - "Online infra audit still reports the same bundled minimatch advisory (two moderate package entries, no high/critical); no fix or risk acceptance claimed; details in docs/architecture/p3-002-dependency-advisory.md; hosted CI and review evidence must be recorded against the published head"
+  - "20 Nov 2026 governance follow-up: all 23 P3 task owners are Shaheer Tariq; structured before/after checks preserve risks, dependencies, approval/release gates, acceptance, allowed paths, statuses and verification commands; no approval outcome granted"
+  - "Governance follow-up repository check, task YAML/frozen hashes and git diff --check passed (exit 0); CDK source/test and package/lockfile/template hashes unchanged; USD 150 and 50/80/100% = USD 75/120/150 confirmed locally, no AWS call"
+  - "Reviewed governance contains no outgoing-owner consent requirement for the transfer; authority is the explicit active-conversation ownership decision, not an assertion of Nabila's consent; historical decisions/approvals preserved (docs/exec-plans/phase-3-governance.md)"
+  - "20 Nov 2026 budget follow-up: npm run build, all 12 CDK tests (zero failures/skips), credential-free npm run synth, repository/frozen baseline checks and git diff --check passed, exit 0"
+  - "20 Nov 2026 synthesized template comparison: exactly one infrastructure property changed, BudgetLimit.Amount from 100 to 150; all other settings and all 71 resources unchanged; current template SHA-256 e10b0d0c1bdde483ebfbd550ac23b2c32839016f8d7a078ec57e962318334cd0"
+  - "Detailed local evidence: docs/exec-plans/p3-002-local-verification.md; Windows, Node 24.14.1, npm 11.11.0, uv 0.9.10, locked Python 3.13.17 and isolated PostgreSQL 17.12"
+  - "Clean locked infra install passed; all 12 CDK assertions passed with zero skips; strict TypeScript build and credential-free cdk synth --no-lookups --quiet passed (exit 0)"
+  - "Initial USD 100 synth contained 71 resources; supported env=dev tags and dependency-cycle checks passed; pre-amendment template SHA-256 52b76e469642a09b00f520c84aa2728686a65605aee4a470eb57b20977054bec"
+  - "Repository conventions/task YAML/frozen baseline hashes, Ruff format and lint (74 Python files), strict mypy (32 source files), workflow YAML and git diff --check passed"
+  - "Full isolated PostgreSQL harness passed six frozen SQL suites, upgrades 0001-0009, all nine migration SQL suites, 768 Python tests and 72 contract subtests; zero failures/skips, 37 existing-category warnings; pytest 670.93 seconds"
+  - "Harness left zero generated test databases/LOGINs; isolated cluster stopped and removed; no development database or existing PostgreSQL service modified"
+  - "Unchanged Phase 2 web lockfile installed; typecheck, all 130 tests in 19 suites and production build passed; online web npm audit and API pip-audit passed with zero known vulnerabilities"
+  - "Online infra audit: two moderate reports for one upstream bundled minimatch issue; high threshold exit 0, moderate threshold exit 1; no approved exception"
+  - "No AWS account access, deployment, real dataset, outbound messages, application implementations for dependent tasks, commit, push, merge or PR operation"
 remaining_evidence:
+  - "Phase 3 owner from 22 Nov 2026 is nabilazahraa (docs/exec-plans/phase-3-governance.md); she records formal USD 150 budget acceptance with production_aws; no bootstrap/deployment approval is recorded"
   - Code and synth can proceed; deploy waits for production_aws approval
+  - "Before production_aws: AI review N1 (execution role can still change runtime-role trust and bucket/queue/topic resource policies; the permissions boundary does not limit who can assume a role) needs an SCP or IAM Access Analyzer external-access alert plus trust/resource-policy diff review on every deploy; correct the 'within the ceiling' wording in docs/architecture/p3-002-bootstrap-security.md"
+  - "Before production_aws: AI review N2, add s3:ResourceAccount conditions to the runtime boundary S3 statements so bucket-name wildcards cannot match another account's buckets"
+  - "Before any upload deployment: S3 CORS for browser part uploads (with ETag exposed), the API assuming UploadRole for multipart operations, s3:GetObject for HeadObject on originals, and preview-signing permissions are not yet in the stack"
+  - "P3-003 worker migration, narrowed grants and runtime principal validation; no hosted bootstrap or RLS verification has occurred"
+  - "Hosted RDS engine orderability, migration compatibility, effective roles, TLS, restore, IAM and network verification after approval"
+  - "F4: SNS destination/confirmation needs explicit owner approval before initial cost-incurring deployment; SNS confirmation, budget/alarm delivery and initial billing-alert coverage remain unverified; retained alert path requires custody after teardown"
+  - "Dataset authorization/retention/deletion evidence remains required under P3-001 #22 before any real-data benchmark"
   - Production stack (ECS, RDS, CloudFront, WAF) remains Phase 6
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

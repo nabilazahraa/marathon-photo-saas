@@ -2,7 +2,7 @@ id: P3-020
 phase: P3
 title: 10k–50k photo throughput measurement
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-008, P3-009, P3-002]
 approvals_required: []

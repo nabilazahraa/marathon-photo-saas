@@ -5,10 +5,11 @@ verified participants will discover watermarked photos and buy originals. The ba
 FastAPI, PostgreSQL tenant isolation and Cognito staff identity. Next.js begins in Phase 2.
 
 **Phases 0 and 1 are complete**, as confirmed by the project owner on 17 November 2026
-([Phase 1 evidence](docs/exec-plans/phase-1-progress.md)). Current work is
-[Phase 2: organizer and event workspace](docs/exec-plans/phase-2-progress.md).
-Production infrastructure, participant email login, media processing, biometrics and payments
-are later phases.
+([Phase 1 evidence](docs/exec-plans/phase-1-progress.md)). **Phase 2 is complete**,
+confirmed on 19 November 2026 ([Phase 2 evidence](docs/exec-plans/phase-2-progress.md)).
+Current work is [Phase 3: bulk photo ingestion and processing](docs/exec-plans/phase-3-progress.md).
+Production infrastructure, participant email login, real biometrics and payments remain
+later or gated work.
 
 Read [AGENTS.md](AGENTS.md), [the docs index](docs/README.md),
 [architecture](docs/architecture/current-architecture.md), and
@@ -83,8 +84,46 @@ The original schema runner remains available at `docs/database/tests/run_tests.p
 
 CI is defined in `.github/workflows/checks.yml`: repository conventions, formatting, lint,
 strict types, PostgreSQL-backed tests, dependency audit, the web dashboard's typecheck, unit
-tests, build and npm audit, and secret scanning. The aggregate
+tests, build and npm audit, credential-free CDK assertion tests/synthesis, and secret scanning. The aggregate
 required status is `checks`. Independent review and a green hosted CI run are still release gates.
+
+## Development AWS infrastructure
+
+P3-002 adds a TypeScript CDK app under `infra/`. See the [local commands](infra/README.md)
+and [development stack runbook](docs/architecture/dev-aws-stack.md) for the resource
+design, integration boundaries, database bootstrap, pricing and teardown.
+
+```bash
+cd infra
+npm ci
+npm test
+npm run synth
+```
+
+Local synthesis needs no AWS credentials. The stack contains private encrypted buckets,
+SQS/DLQ, a disabled Lambda shell, private PostgreSQL 17 RDS, separate Secrets Manager
+LOGIN secrets, scoped IAM, monitoring and a USD 150 monthly warning budget, with
+50/80/100% alerts at USD 75/120/150. It does not
+install a worker implementation or bootstrap the hosted database. P3-003/P3-004/P3-005/
+P3-009 integration and review remain necessary. No resources have been deployed;
+deployment requires separately recorded `production_aws` approval for the development
+account and `us-east-1`. Shaheer Tariq requested the budget increase on 20 November
+2026. The later [Phase 3 ownership decision](docs/exec-plans/phase-3-governance.md)
+assigns implementation, review coordination and final human approvals to Shaheer;
+Nabila will not participate in Phase 3. Formal budget acceptance now belongs in
+Shaheer's separate `production_aws` approval; no bootstrap or deployment is
+authorized by the ownership change. Independent review/QA, hosted CI and exact-head
+approval remain mandatory.
+The CDK dependency advisory is corrected locally by the 22 November follow-up;
+verification and remaining independent review gates are in `infra/README.md`.
+The [security remediation record](docs/exec-plans/p3-002-security-remediation.md)
+tracks the original FAIL verdict, local corrections, required GitHub protections
+and restricted bootstrap design. Initial deployment also requires a privately
+supplied approved alert destination and confirmation/delivery evidence. No settings
+or AWS resources are changed by local plan generation.
+The [deployment-readiness checklist](docs/exec-plans/p3-002-deployment-readiness.md)
+lists the remaining gates and exact future commands using `marathon-dev` for the
+real development deployment; no bootstrap or deployment is authorized yet.
 
 ## Web dashboard
 
@@ -131,6 +170,7 @@ apps/api/src/marathon_api/  app factory (main), settings, ORM mappings, auth, sc
 apps/api/tests/            unit and real-PostgreSQL behavior/security tests
 apps/web/                  Next.js dashboard: src/app routes, src/lib pure logic, src/server
                            server-only session/API helpers, tests/ unit tests and fakes
+infra/                     TypeScript development CDK app and CloudFormation assertion tests
 db/migrations/            reviewed SQL + forward-only Alembic revisions
 db/tests/                 migration-specific database tests
 docs/                     requirements, contracts, frozen baseline and delivery plans

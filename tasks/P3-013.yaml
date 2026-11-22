@@ -2,7 +2,7 @@ id: P3-013
 phase: P3
 title: Organizer pipeline progress and usage warnings API
 status: planned
-human_owner: nabilazahraa
+human_owner: Shaheer Tariq
 risk: substantive
 depends_on: [P3-008, P3-009, P3-010, P2-011]
 approvals_required: []
