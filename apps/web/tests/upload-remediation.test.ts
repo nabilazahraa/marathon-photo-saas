@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { UploadEngine } from "../src/lib/upload-engine.ts";
 import { PREVIOUS_BATCH_LIMIT, PREVIOUS_BATCH_TTL_MS, UploadPlanStore } from "../src/lib/upload-storage.ts";
 import { UploadFailure, type UploadCommand } from "../src/lib/upload-contract.ts";
-import { EVENT, ORG, ETAG_VALUE, MemoryPlanStorage, harness, syntheticFile, until } from "./fakes/fake-upload.ts";
+import { EVENT, ORG, OWNER, ETAG_VALUE, MemoryPlanStorage, harness, syntheticFile, until } from "./fakes/fake-upload.ts";
 
 describe("failed/ambiguous session creation cancellation reconciliation", () => {
   it("cancels an attempted but never-persisted session and permits authoritative batch sealing", async () => {
@@ -163,7 +163,7 @@ describe("previous-batch authorized result review", () => {
 
 describe("bounded non-secret previous-batch retention", () => {
   it("keeps the latest five IDs and expires them after a fixed seven days on read", () => {
-    let now = 1000; const storage = new MemoryPlanStorage(); const store = new UploadPlanStore(storage, ORG, EVENT, () => now);
+    let now = 1000; const storage = new MemoryPlanStorage(); const store = new UploadPlanStore(storage, OWNER, ORG, EVENT, () => now);
     const ids = Array.from({ length: PREVIOUS_BATCH_LIMIT + 2 }, () => crypto.randomUUID());
     for (const id of ids) { store.rememberBatch(id); now++; }
     assert.deepEqual(store.previousBatches().map(r => r.batchId), ids.slice(-5).reverse());
@@ -176,11 +176,15 @@ describe("bounded non-secret previous-batch retention", () => {
     const h = harness(); await h.engine.restore(); await sealOne(h, "original.jpg"); h.engine.newBatch();
     const raw = h.storage.getItem(`${h.store.key}:history-v1`)!;
     assert.doesNotMatch(raw, /original|etag|hashes|url|token|cookie|provider|https:|parts|validation/i);
-    assert.equal(new UploadPlanStore(h.storage, EVENT, ORG).previousBatches().length, 0);
+    assert.equal(new UploadPlanStore(h.storage, OWNER, EVENT, ORG).previousBatches().length, 0);
+    const other = new UploadPlanStore(h.storage, "b".repeat(64), ORG, EVENT);
+    assert.equal(other.previousBatches().length, 0);  // Another user on this browser sees nothing.
+    assert.equal(other.read(), null);
+    assert.throws(() => new UploadPlanStore(h.storage, "not-a-scope", ORG, EVENT));
     assert.equal(h.store.read(), null);
   });
   it("rejects malformed, foreign-context, oversized and future-dated history", () => {
-    const storage = new MemoryPlanStorage(); const store = new UploadPlanStore(storage, ORG, EVENT, () => 1000);
+    const storage = new MemoryPlanStorage(); const store = new UploadPlanStore(storage, OWNER, ORG, EVENT, () => 1000);
     for (const value of ["{", "x".repeat(2049), JSON.stringify({ version: 2 }), JSON.stringify({ version: 1, orgId: EVENT, eventId: EVENT, items: [] }), JSON.stringify({ version: 1, orgId: ORG, eventId: EVENT, items: [{ batchId: crypto.randomUUID(), archivedAt: 1001 }] })]) {
       storage.setItem(`${store.key}:history-v1`, value); assert.throws(() => store.previousBatches(), UploadFailure);
     }

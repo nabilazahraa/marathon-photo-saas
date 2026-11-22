@@ -116,7 +116,7 @@ export class CognitoAuthAdapter implements StaffAuthAdapter {
       if (identity.sub !== access.sub || typeof identity.nonce !== "string" || !equal(identity.nonce, attempt.nonce) ||
           typeof access.scope !== "string" || !access.scope.split(" ").includes("openid")) return null;
       if (identity.at_hash !== undefined && identity.at_hash !== createHash("sha256").update(tokens.access_token).digest().subarray(0, 16).toString("base64url")) return null;
-      return { accessToken: tokens.access_token,
+      return { accessToken: tokens.access_token, subject: access.sub as string,
         expiresAt: Math.min((access.exp as number) * 1000, (identity.exp as number) * 1000, this.#now() + tokens.expires_in * 1000) };
     } catch {
       return null;

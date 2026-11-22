@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import SignOutForm from "../../components/SignOutForm.tsx";
 import { roleLabel } from "../../lib/roles.ts";
 import { signOut } from "../../server/auth-actions.ts";
 import { requireViewer } from "../../server/staff.ts";
@@ -23,9 +24,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           <Link href="/invitations">Invitations</Link>
         </nav>
         <span className="spacer" />
-        <form action={signOut}>
-          <button type="submit" className="secondary">Sign out</button>
-        </form>
+        <SignOutForm action={signOut} />
       </header>
       {children}
     </>

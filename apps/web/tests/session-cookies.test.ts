@@ -30,7 +30,7 @@ describe("session cookies and server expiry", () => {
       const start = 1_800_000_000_000;
       t.mock.timers.enable({ apis: ["Date"], now: start });
       const sessions = new SessionStore();
-      const session = sessions.create({ accessToken: "synthetic", expiresAt: start + lifetime });
+      const session = sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: start + lifetime });
       assert.ok(session);
       assert.equal(session.maxAgeSeconds, expectedSeconds);
       const response = new NextResponse();
@@ -58,7 +58,7 @@ describe("session cookies and server expiry", () => {
   it("expires the cookie with the same options and revokes the captured server session", (t) => {
     t.mock.timers.enable({ apis: ["Date"], now: 1_800_000_000_000 });
     const sessions = new SessionStore();
-    const session = sessions.create({ accessToken: "synthetic", expiresAt: Date.now() + 60_000 });
+    const session = sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: Date.now() + 60_000 });
     assert.ok(session && sessions.get(session.id));
     // These are the exact store operation/options used by signOut and /auth/expired.
     sessions.destroy(session.id);

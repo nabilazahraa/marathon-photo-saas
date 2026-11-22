@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { MAX_FILE_BYTES, PART_BYTES, ETAG, fileProblem, partRanges, UploadFailure, validationMessage, VALIDATION_CODES } from "../src/lib/upload-contract.ts";
 import { UploadEngine, sessionState } from "../src/lib/upload-engine.ts";
 import { fingerprint, UploadPlanStore } from "../src/lib/upload-storage.ts";
-import { harness, syntheticFile, ETAG_VALUE, ORG, EVENT, MemoryPlanStorage, until } from "./fakes/fake-upload.ts";
+import { harness, syntheticFile, ETAG_VALUE, ORG, OWNER, EVENT, MemoryPlanStorage, until } from "./fakes/fake-upload.ts";
 
 describe("JPEG selection and batch capacity", () => {
   it("rejects empty, unsupported, oversized and unsafe filenames; accepts exactly 50 MiB", () => {
@@ -128,13 +128,13 @@ describe("safe pause, cancellation and recovery metadata", () => {
   });
   it("cannot read recovery data saved for another organization/event context", async () => {
     const h = harness(); await h.engine.restore(); await h.engine.select([syntheticFile()]);
-    assert.equal(new UploadPlanStore(h.storage, EVENT, ORG).read(), null);
+    assert.equal(new UploadPlanStore(h.storage, OWNER, EVENT, ORG).read(), null);
     const manifest = JSON.parse(h.storage.getItem(h.store.key)!); manifest.orgId = EVENT;
     h.storage.setItem(h.store.key, JSON.stringify(manifest)); assert.throws(() => h.store.read(), /saved/);
   });
   it("rejects corrupt, unversioned, oversized and tampered recovery records", async () => {
     for (const value of ["{", JSON.stringify({ version: 2 }), "x".repeat(100_001)]) {
-      const storage = new MemoryPlanStorage(); const store = new UploadPlanStore(storage, ORG, EVENT); storage.setItem(store.key, value); assert.throws(() => store.read());
+      const storage = new MemoryPlanStorage(); const store = new UploadPlanStore(storage, OWNER, ORG, EVENT); storage.setItem(store.key, value); assert.throws(() => store.read());
     }
     const h = harness(); await h.engine.restore(); await h.engine.select([syntheticFile()]);
     const f = h.engine.plan.files[0]!; f.parts = [{ partNumber: 2, etag: ETAG_VALUE }]; h.store.save(h.engine.plan); assert.throws(() => h.store.read());

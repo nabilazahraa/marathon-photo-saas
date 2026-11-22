@@ -4,12 +4,11 @@ Codex reads the root [AGENTS.md](../../AGENTS.md); Claude Code imports it throug
 [CLAUDE.md](../../CLAUDE.md). Both tools use the same source documents and commands in
 [README.md](../../README.md). Read the task and phase acceptance criteria before editing.
 
-Project lead: Shaheer Tariq. For Phase 3, Shaheer owns implementation, API/schema
-decisions, review coordination, owner-only gates and final human approvals, per
-the active-conversation decision of 20 November 2026 and
-[Phase 3 governance](../exec-plans/phase-3-governance.md). Nabila (`nabilazahraa`)
-does not participate in Phase 3; her earlier decisions and approvals remain
-historical evidence. Assignments for other phases are not changed here.
+Project lead: Shaheer Tariq. From 22 November 2026, Nabila (`nabilazahraa`) owns
+Phase 3 implementation, API/schema decisions, review coordination, owner-only gates
+and final human approvals, taking over from Shaheer's 20 November assignment; see
+[Phase 3 governance](../exec-plans/phase-3-governance.md). Earlier decisions and
+approvals remain historical evidence. Assignments for other phases are not changed here.
 The current checkout was supplied with documents and no Git commits, task tooling,
 custom skills or custom subagent definitions. Do not assume those tools exist.
 

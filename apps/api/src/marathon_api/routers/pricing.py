@@ -14,10 +14,11 @@ from sqlalchemy.orm import Session
 
 from marathon_api.audit import record_audit
 from marathon_api.auth import authorize_event, membership
+from marathon_api.database import mutation_timeouts
 from marathon_api.deps import ContextDep, StaffDep, event_scope
 from marathon_api.errors import denied, mapped_db_errors
 from marathon_api.models import PhotoProduct
-from marathon_api.onboarding import _mutation_transaction
+from marathon_api.onboarding import _lock_identity
 from marathon_api.schemas import (
     FeeContractSummary,
     PriceList,
@@ -156,7 +157,11 @@ def set_pricing(
 @router.get("/events/{event_id}/usage", response_model=UsageView)
 def get_usage(event_id: UUID, actor: StaffDep, context: ContextDep) -> UsageView:
     org, _ = event_scope(context, actor, event_id, "billing")
-    with _mutation_transaction(context.db, actor, org) as session:
+    # Read-only: verified identity SHARE lock and timeouts, but no mutation
+    # admission slot, so polling usage cannot starve staff writes.
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        mutation_timeouts(session)
+        _lock_identity(context.db, session, actor, org)
         counts = (
             session.execute(text(USAGE_SQL), {"o": org, "e": event_id, "actor": actor.user_id})
             .mappings()
