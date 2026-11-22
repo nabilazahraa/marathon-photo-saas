@@ -199,6 +199,14 @@ def attacks(victim: Tenant):
         ("GET", f"{et}/upload-window", f"{e}/upload-window", {}, 404),
         ("PUT", f"{et}/upload-window", f"{e}/upload-window", {"json": {"isOpen": True}}, 404),
         ("GET", f"{et}/upload-batches/{{batch_id}}", f"{e}/upload-batches/{victim.batch}", {}, 404),
+        # P3-010 sealing must also reject foreign scope without mutation.
+        (
+            "POST",
+            f"{et}/upload-batches/{{batch_id}}/complete",
+            f"{e}/upload-batches/{victim.batch}/complete",
+            {},
+            404,
+        ),
         (
             "POST",
             f"{et}/upload-batches/{{batch_id}}/sessions",
@@ -404,6 +412,9 @@ def test_photographer_has_no_roster_staff_billing_or_manage_access(matrix_client
             assert response.status_code == 404  # readable capability; no logo is stored
         elif (method, template) == ("POST", "/v1/organizer/events/{event_id}/upload-batches"):
             assert response.status_code == 409  # P3-006: upload window is closed
+        elif template == "/v1/organizer/events/{event_id}/upload-batches/{batch_id}/complete":
+            # Sealing works with a closed window; this is not an owned upload batch.
+            assert response.status_code == 404
         elif "/uploads/" in template or "/upload-batches/" in template:
             assert response.status_code == (
                 409 if method == "POST" and not template.endswith("/abort") else 404

@@ -34,6 +34,8 @@ class OriginalStore(Protocol):
     def read(self, key: str, *, etag: str | None = None) -> tuple[bytes, str]: ...
     def delete(self, key: str, *, etag: str) -> None: ...
 
+    def head_etag(self, key: str) -> str: ...
+
 
 class S3OriginalStore:
     def __init__(self, client: Any, bucket: str, organization_id: UUID, event_id: UUID):
@@ -95,6 +97,28 @@ class S3OriginalStore:
             raise InvalidOriginal()
         if too_large:
             raise InvalidOriginal("image_too_large")
+        raise StorageError()
+
+    def head_etag(self, key: str) -> str:
+        """Metadata only: rejected objects may be too large or malformed to read.
+
+        Never fetch original bytes merely to remove an already rejected object.
+        """
+        location = self._location(key)
+        missing = False
+        try:
+            result = self.client.head_object(**location)
+            etag = result.get("ETag")
+            if _valid_etag(etag):
+                return str(etag)
+        except Exception as exc:
+            from botocore.exceptions import ClientError
+
+            missing = isinstance(exc, ClientError) and exc.response.get("Error", {}).get(
+                "Code"
+            ) in {"404", "NoSuchKey", "NotFound"}
+        if missing:
+            raise OriginalMissing()
         raise StorageError()
 
     def delete(self, key: str, *, etag: str) -> None:

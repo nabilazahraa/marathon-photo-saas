@@ -18,7 +18,7 @@ def test_upload_contract_matches_runtime_and_preserves_historical_contract():
     app = FastAPI()
     app.include_router(uploads.router)
     paths = app.openapi()["paths"]
-    assert sum(len(item) for item in paths.values()) == 9
+    assert sum(len(item) for item in paths.values()) == 10
     assert paths["/events/{event_id}/upload-batches"]["post"]["requestBody"]["required"]
 
 

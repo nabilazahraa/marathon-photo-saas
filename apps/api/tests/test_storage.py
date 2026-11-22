@@ -306,6 +306,7 @@ def test_s3_multipart_lifecycle(sdk, storage):
     )
     storage.complete_multipart(upload, [CompletedPart(1, etag)])
     stub.add_response("abort_multipart_upload", {}, location)
+    stub.add_client_error("list_parts", "NoSuchUpload", expected_params={**location, "MaxParts": 1})
     storage.abort_multipart(upload)
 
 
@@ -572,3 +573,58 @@ def test_local_symlink_escape(tmp_path, scope):
     with pytest.raises(InvalidStorageInput):
         store.put(key, b"x")
     assert not list(external.iterdir())
+
+
+@pytest.mark.parametrize("code", ["NoSuchUpload", "404", "NoSuchKey"])
+def test_abort_missing_multipart_is_idempotent(sdk, storage, scope, code):
+    from marathon_api.storage import MultipartUpload
+
+    _, stub = sdk
+    upload = MultipartUpload(generate_key(*scope, Namespace.ORIGINALS), uuid4().hex)
+    stub.add_client_error(
+        "abort_multipart_upload",
+        code,
+        expected_params={
+            "Bucket": "synthetic-originals",
+            "Key": upload.key,
+            "UploadId": upload.upload_id,
+        },
+    )
+    storage.abort_multipart(upload)
+
+
+@pytest.mark.parametrize("result", [{"Parts": []}, {"Parts": [], "IsTruncated": False}])
+def test_abort_confirms_empty_parts_before_acknowledging(sdk, storage, scope, result):
+    from marathon_api.storage import MultipartUpload
+
+    _, stub = sdk
+    upload = MultipartUpload(generate_key(*scope, Namespace.ORIGINALS), uuid4().hex)
+    location = {"Bucket": "synthetic-originals", "Key": upload.key, "UploadId": upload.upload_id}
+    stub.add_response("abort_multipart_upload", {}, location)
+    stub.add_response("list_parts", result, {**location, "MaxParts": 1})
+    storage.abort_multipart(upload)
+
+
+@pytest.mark.parametrize("result", [{"Parts": [{"PartNumber": 1}]}, {"IsTruncated": True}])
+def test_inflight_parts_after_abort_require_retry(sdk, storage, scope, result):
+    from marathon_api.storage import MultipartUpload
+
+    _, stub = sdk
+    upload = MultipartUpload(generate_key(*scope, Namespace.ORIGINALS), uuid4().hex)
+    location = {"Bucket": "synthetic-originals", "Key": upload.key, "UploadId": upload.upload_id}
+    stub.add_response("abort_multipart_upload", {}, location)
+    stub.add_response("list_parts", result, {**location, "MaxParts": 1})
+    with pytest.raises(StorageError):
+        storage.abort_multipart(upload)
+
+
+def test_abort_confirmation_failure_requires_retry(sdk, storage, scope):
+    from marathon_api.storage import MultipartUpload
+
+    _, stub = sdk
+    upload = MultipartUpload(generate_key(*scope, Namespace.ORIGINALS), uuid4().hex)
+    location = {"Bucket": "synthetic-originals", "Key": upload.key, "UploadId": upload.upload_id}
+    stub.add_response("abort_multipart_upload", {}, location)
+    stub.add_client_error("list_parts", "SlowDown", expected_params={**location, "MaxParts": 1})
+    with pytest.raises(StorageError):
+        storage.abort_multipart(upload)

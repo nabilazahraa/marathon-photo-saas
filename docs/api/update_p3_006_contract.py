@@ -76,6 +76,8 @@ def build() -> dict[str, Any]:
             generated["components"]["schemas"][name]["properties"].pop(field, None)
     spec["components"]["schemas"].update(oas30(generated["components"]["schemas"]))
     for path, methods in generated["paths"].items():
+        if path.endswith("/upload-batches/{batch_id}/complete"):
+            continue  # P3-010 is documented separately; keep historical v0.5 unchanged.
         path = re.sub(r"\{([a-z_]+)\}", lambda m: "{" + camel(m[1]) + "}", path)
         for method, source in methods.items():
             operation = oas30(copy.deepcopy(source))

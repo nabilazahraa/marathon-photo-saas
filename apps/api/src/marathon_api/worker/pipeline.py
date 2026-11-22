@@ -61,6 +61,7 @@ class PipelineWorker(Worker):
         super().__init__(database, processors, **options)
         try:
             database.verify_validation()
+            database.verify_cleanup()
         except Exception:
             database.close()
             raise
@@ -322,10 +323,8 @@ class PipelineWorker(Worker):
                     {"key": "photo-original:" + row["object_key"]},
                 )
                 protected = session.scalar(
-                    text("""SELECT EXISTS (SELECT 1 FROM marathon.photos
-                    WHERE organization_id=:org AND event_id=:event AND
-                    original_object_key=:key)"""),
-                    {**_params(canonical), "key": row["object_key"]},
+                    text("SELECT marathon.upload_original_referenced(:event,:upload)"),
+                    {"event": message.event_id, "upload": row["upload_session_id"]},
                 )
                 if protected:
                     failure = "accepted_original_protected"

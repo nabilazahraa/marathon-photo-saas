@@ -145,3 +145,28 @@ def test_provider_failures_never_leak_keys_or_diagnostics(store, caplog):
     assert caught.value.__context__ is None
     assert key not in str(caught.value) + caplog.text
     assert "synthetic-private" not in str(caught.value) + caplog.text
+
+
+@pytest.mark.parametrize("tag", ['"synthetic-tag"', None, '"*"', "invalid"])
+def test_rejected_cleanup_metadata_requires_a_conditional_tag(store, tag):
+    adapter, stub, key = store
+    stub.add_response(
+        "head_object",
+        {"ContentLength": 100, **({"ETag": tag} if tag else {})},
+        {"Bucket": "synthetic-originals", "Key": key},
+    )
+    if tag == '"synthetic-tag"':
+        assert adapter.head_etag(key) == tag
+    else:
+        with pytest.raises(StorageError):
+            adapter.head_etag(key)
+
+
+@pytest.mark.parametrize("code", ["NoSuchKey", "404", "SlowDown"])
+def test_rejected_cleanup_metadata_maps_provider_errors(store, code):
+    adapter, stub, key = store
+    stub.add_client_error(
+        "head_object", code, expected_params={"Bucket": "synthetic-originals", "Key": key}
+    )
+    with pytest.raises(originals.OriginalMissing if code != "SlowDown" else StorageError):
+        adapter.head_etag(key)

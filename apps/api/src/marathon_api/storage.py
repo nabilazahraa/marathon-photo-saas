@@ -362,6 +362,12 @@ class S3Storage:
         except Exception as exc:
             from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 
+            if (
+                operation in {"abort_multipart_upload", "list_parts"}
+                and isinstance(exc, ClientError)
+                and exc.response.get("Error", {}).get("Code") == "NoSuchUpload"
+            ):
+                raise StorageNotFound() from None
             if isinstance(exc, ClientError) and exc.response.get("Error", {}).get("Code") in {
                 "404",
                 "NoSuchKey",
@@ -462,7 +468,20 @@ class S3Storage:
         )
 
     def abort_multipart(self, upload: MultipartUpload) -> None:
-        self._call("abort_multipart_upload", **self._upload_location(upload))
+        """Abort and verify one bounded page before acknowledging cleanup.
+
+        S3 can finish an in-flight part concurrently with an abort. Retain retry
+        intent unless ListParts is empty or the upload no longer exists. No loop,
+        bucket listing, or premature durable acknowledgement is permitted.
+        """
+        location = self._upload_location(upload)
+        try:
+            self._call("abort_multipart_upload", **location)
+            result = self._call("list_parts", **location, MaxParts=1)
+        except StorageNotFound:
+            return
+        if not isinstance(result, dict) or result.get("Parts") or result.get("IsTruncated"):
+            raise StorageError()
 
 
 def create_storage(
