@@ -11,6 +11,8 @@ import { createHash, randomBytes } from "node:crypto";
 
 export interface StaffTokens {
   accessToken: string;
+  /** Verified Cognito subject (access and ID tokens agree). Never sent to the browser raw. */
+  subject: string;
   /** Epoch milliseconds when the access token expires. */
   expiresAt: number;
 }
@@ -93,7 +95,7 @@ export class SessionStore {
   /** Returns the opaque cookie value and its lifetime, or null for unusable tokens. */
   create(tokens: StaffTokens): { id: string; maxAgeSeconds: number } | null {
     const now = this.#now();
-    if (!tokens.accessToken || !Number.isFinite(tokens.expiresAt) || tokens.expiresAt - now < 1000) return null;
+    if (!tokens.accessToken || !tokens.subject || !Number.isFinite(tokens.expiresAt) || tokens.expiresAt - now < 1000) return null;
     const expiresAt = Math.min(tokens.expiresAt, now + SESSION_MAX_AGE_MS);
     const id = this.#store.put({ ...tokens, createdAt: now }, expiresAt);
     return { id, maxAgeSeconds: Math.floor((expiresAt - now) / 1000) };

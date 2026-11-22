@@ -222,7 +222,7 @@ describe("Cognito authorization code adapter", () => {
     assert.ok(!f.start.redirectUrl.includes(attempt.verifier));
     assert.ok(!f.start.redirectUrl.includes(config.clientSecret!));
     const tokens = await f.adapter.completeSignIn(f.query, f.start.transaction, callbackUrl);
-    assert.deepEqual(tokens, { accessToken: f.issued(), expiresAt: now + 3600_000 });
+    assert.deepEqual(tokens, { accessToken: f.issued(), subject: "synthetic-sub", expiresAt: now + 3600_000 });
     const exchange = f.calls[0]!;
     const body = new URLSearchParams(String(exchange.init.body));
     assert.equal(body.get("code_verifier"), attempt.verifier);
