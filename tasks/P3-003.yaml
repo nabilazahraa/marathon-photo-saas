@@ -1,7 +1,7 @@
 id: P3-003
 phase: P3
 title: Migration for worker principal, narrowed grants and bib format rules
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-001, P2-008, P2-010]
@@ -21,4 +21,10 @@ verification:
   - uv run --project apps/api ruff check apps/api scripts db/migrations
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "22 Nov 2026 AI independent security review (owner rule, AGENTS.md) of head c70491a92fc8a586c637075191ce5953b3bd2096: PASS WITH FINDINGS, Low only (L1 inherited worker grants on consent/face/match tables, L2 backfill closes uploads); prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-003.md"
+  - "22 Nov 2026 AI independent full QA of the same head: uv sync --locked, check_repo, Ruff format/lint, mypy --strict and the full db.py test harness passed (768 tests, 72 subtests, 771 s)"
+remaining_evidence:
+  - "L1: narrow or explicitly accept inherited worker grants on participant_consent_events, face_enrollments, photo_registration_matches and photos, with verify() assertions, before biometrics or production_aws"
+  - "Hosted CI and exact-head human approval of the final PR #14 head"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
