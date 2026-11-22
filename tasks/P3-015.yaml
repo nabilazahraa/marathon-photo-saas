@@ -1,12 +1,12 @@
 id: P3-015
 phase: P3
 title: Per-event face indexing with a synthetic recognizer
-status: planned
+status: implemented
 human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-007]
 approvals_required: [schema_or_security_invariant]
-allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/tests/, db/tests/, docs/database/biometric_data_lifecycle.md]
+allowed_paths: [apps/api/src/marathon_api/worker/, apps/api/tests/, db/migrations/, db/tests/, docs/exec-plans/, docs/database/biometric_data_lifecycle.md]
 acceptance:
   - "Owner decision 18 Nov 2026: synthetic recognizer only, so no biometric_policy approval for this task"
   - "FR-AI-01: one collection reference per event; a test proves no cross-event face lookup"
@@ -21,4 +21,14 @@ verification:
   - uv run --project apps/api python scripts/db.py test
 remaining_evidence:
   - Real face indexing stays disabled (AGENTS.md); enabling it needs biometric_policy approval and is outside Phase 3
+scope_expansion: "23 Nov 2026 nabilazahraa: P3-015 also carries migration 0015 (tenant-context guard for the SECURITY DEFINER bib_edit_lock trigger), closing P3-009 review finding M1; db/migrations/ added to allowed paths"
+verification_evidence:
+  - "23 Nov 2026 AI independent security review (owner rule, AGENTS.md) of 67944fc2dc919cd53dbfad37f67bbaf5fefdd2fc: PASS WITH FINDINGS, no Critical/High; M1 task record scope fixed here; L2 0015 header citation fixed in 0489eef; P3-009 M1 confirmed closed; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-015.md"
+  - "schema_or_security_invariant reviewed by the independent AI reviewer under the owner rule"
+  - "23 Nov 2026 independent full QA of 0489eef: check_repo, Ruff, mypy --strict and full db.py test harness passed (1620 tests, 72 subtests, 2 authorized-only skips, 1114 s)"
+remaining_evidence:
+  - "L3 face_index jobs can be enqueued if event_ai_configs is written via the API LOGIN (dead-lettered as biometrics_disabled); separate enqueue flag or narrow the v0.2 grant"
+  - "L4 0015 exemption keyed on session_user; operator superuser/BYPASSRLS sessions using SET ROLE keep the old behaviour"
+  - Biometrics remain disabled; real face indexing needs all biometric gates
+  - Hosted CI and exact-head human approval of the final PR #27 head
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

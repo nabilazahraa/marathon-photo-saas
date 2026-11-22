@@ -12,6 +12,38 @@
 
 Face indexing at the event level and participant matching/search have distinct legal/consent treatment. Whether a given jurisdiction allows bulk photo-face indexing requires a specific policy review; the schema alone is not that policy.
 
+## P3-015 synthetic-only verification boundary
+
+P3-015 uses artificial numbered slots bound to explicitly supplied test photos;
+it reads no image bytes, embeddings, selfies or participant identity. Its separate
+test worker requires a local disposable `marathon_photo_test_*` PostgreSQL 17
+database and the existing restricted worker LOGIN. The normal Worker and Lambda
+pipeline continue to dead-letter face indexing as `biometrics_disabled`, including
+when a face processor is accidentally registered. No route, setting, IAM permission
+or deployment configuration enables facial features.
+
+Controlled fixtures use provider `synthetic_p3_015` and a logical reference derived
+from both organization and event, prefixed `synthetic:p3-015:`. These are artificial
+database references, never AWS resources. Conditional job scheduling validates the
+accepted receipt/checksum, original receipt identity, acceptance ledger, exact
+event configuration/reference, enabled indexing and collection deletion/retention
+state in the acceptance transaction. It persists a publication intent before any
+queue send. Search enablement is not an indexing gate. NULL retention retains the
+existing v0.2 semantics; this task sets no retention period or production policy.
+
+Synthetic observations contain only version/slot markers and deterministic IDs;
+their retention field copies the existing event configuration. Retrieval is scoped
+to organization, event, photo, version and canonical collection, with deletion and
+expiry checks. It is observation retrieval, not participant face searching. The
+indexer creates no registration associations, enrollments, searches, sessions,
+review decisions, gallery publication or download rights. Separate regression
+tests exercise existing candidate-only contribution/history and consent restrictions.
+
+The 18 November 2026 synthetic-only decision excludes the `biometric_policy` gate
+for this task only. Real indexing remains disabled and outside Phase 3. All live
+lawful-basis, consent/identity-binding, retention/deletion and independent release
+requirements remain outstanding; synthetic tests approve none of them.
+
 ## Consent event history
 
 `participant_consent_events` stores:

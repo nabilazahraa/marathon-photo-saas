@@ -22,7 +22,7 @@ def test_failed_jobs_migration_upgrade_preserves_rows_and_replays(failed_jobs_up
         old_function = connection.execute(
             "SELECT pg_get_functiondef('marathon.retry_upload_cleanup(uuid,uuid)'::regprocedure)"
         ).fetchone()
-    command.upgrade(config, "head")
+    command.upgrade(config, "0014")
     with psycopg.connect(target) as connection:
         assert snapshot(connection)[0] == before
         assert connection.execute("SELECT version_num FROM public.alembic_version").fetchone() == (
@@ -36,7 +36,7 @@ def test_failed_jobs_migration_upgrade_preserves_rows_and_replays(failed_jobs_up
             == old_function
         )
         successful = snapshot(connection)
-    command.upgrade(config, "head")
+    command.upgrade(config, "0014")
     with psycopg.connect(target) as connection:
         assert snapshot(connection) == successful
 
@@ -53,7 +53,7 @@ def test_failed_jobs_migration_late_failure_rolls_back_grants_and_functions(fail
           FOR EACH ROW EXECUTE FUNCTION public.reject_0014_stamp()""")
         before = snapshot(connection)
     with pytest.raises(DBAPIError) as caught:
-        command.upgrade(config, "head")
+        command.upgrade(config, "0014")
     assert caught.value.orig.sqlstate == "P0001"
     with psycopg.connect(target) as connection:
         assert snapshot(connection) == before
