@@ -32,7 +32,8 @@ export const staffClient = cache(async (): Promise<ApiClient> => {
  */
 export async function uploadOwnerScope(): Promise<string> {
   const current = await currentSession();
-  if (!current) redirect("/login");
+  // A session without a verified subject must not share one "undefined" scope.
+  if (!current || !current.session.subject) redirect("/login");
   return createHash("sha256").update(`mp-upload-owner-v1:${current.session.subject}`).digest("hex");
 }
 
