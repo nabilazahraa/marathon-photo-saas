@@ -12,6 +12,20 @@ class WorkerSettings(BaseSettings):
         env_prefix="MARATHON_", env_file=".env", extra="ignore", hide_input_in_errors=True
     )
     worker_dsn: SecretStr
+    worker_queue_url: str = ""
+    worker_queue_arn: str = ""
+    worker_dlq_url: str = ""
+    worker_dlq_arn: str = ""
+    worker_lease_seconds: int = Field(default=150, ge=1, le=600)
+    worker_max_attempts: int = Field(default=5, ge=1, le=5)
+    worker_backoff_seconds: int = Field(default=5, ge=1, le=43200)
+    worker_backoff_cap_seconds: int = Field(default=300, ge=1, le=43200)
+
+    @model_validator(mode="after")
+    def valid_backoff(self) -> "WorkerSettings":
+        if self.worker_backoff_seconds > self.worker_backoff_cap_seconds:
+            raise ValueError("Invalid worker backoff configuration")
+        return self
 
     @field_validator("worker_dsn")
     @classmethod
