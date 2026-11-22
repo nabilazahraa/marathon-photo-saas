@@ -20,6 +20,7 @@ from marathon_api.worker.contracts import (
     ProcessingFailure,
     ProcessingMessage,
 )
+from marathon_api.worker.face_indexing import eligible_photo
 
 
 class ApplyResult(Protocol):
@@ -59,7 +60,7 @@ def enqueue_job(
     organization_id: UUID,
     event_id: UUID,
     photo_id: UUID,
-    job_kind: Literal["preview", "bib_ocr"],
+    job_kind: Literal["preview", "bib_ocr", "face_index"],
     processing_version: int = 1,
     max_attempts: int = 5,
 ) -> ProcessingMessage:
@@ -68,10 +69,15 @@ def enqueue_job(
     A repeat returns the existing canonical job and never resets its attempts/state.
     This is not an outbox: the upload integration must recover commit/send gaps.
     """
-    if job_kind not in {"preview", "bib_ocr"} or not (1 <= max_attempts <= 5):
+    if job_kind not in {"preview", "bib_ocr", "face_index"} or not (1 <= max_attempts <= 5):
         raise ValueError("invalid_job_configuration")
     if processing_version < 1:
         raise ValueError("invalid_job_configuration")
+    if (
+        job_kind == "face_index"
+        and eligible_photo(session, organization_id, event_id, photo_id) is None
+    ):
+        raise ValueError("face_index_unavailable")
     params = {
         "org": organization_id,
         "event": event_id,
@@ -160,6 +166,14 @@ class Worker:
             {**params, "code": code.value},
         )
 
+    def _synthetic_face_claim(self, session: Session, row: RowMapping) -> bool:
+        """Normal runtimes always deny, even with a face processor registered.
+
+        Only the separately constructed disposable-database synthetic test worker
+        overrides this hook. No queue field, setting or processor opts into it.
+        """
+        return False
+
     def claim(self, message: ProcessingMessage) -> Job | Outcome:
         params = _params(message)
         with self.database.tenant(message.organization_id) as session:
@@ -176,7 +190,7 @@ class Worker:
             wait = self._wait(row)
             if wait:
                 return wait
-            if row["job_kind"] == "face_index":
+            if row["job_kind"] == "face_index" and not self._synthetic_face_claim(session, row):
                 self._dead_letter(session, params, ErrorCode.BIOMETRICS_DISABLED)
                 return Outcome("dead_letter", self.backoff_cap_seconds)
             if row["attempt_count"] >= min(row["max_attempts"], self.max_attempts):

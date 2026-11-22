@@ -20,10 +20,11 @@ from marathon_api.database import WorkerDatabase, mutation_timeouts, root_mutati
 from marathon_api.worker.acceptance import CompletedOriginal, accept_original
 from marathon_api.worker.bib_rematch import schedule_page
 from marathon_api.worker.contracts import Outcome, ProcessingMessage
+from marathon_api.worker.face_indexing import eligible_photo
 from marathon_api.worker.originals import OriginalChanged, OriginalMissing, OriginalStore
 from marathon_api.worker.publication import Publisher, add_publication
 from marathon_api.worker.queue import Queue
-from marathon_api.worker.runtime import Processor, Worker
+from marathon_api.worker.runtime import Processor, Worker, enqueue_job
 from marathon_api.worker.validation import InvalidOriginal, validate_original
 
 _SELECT = """SELECT j.*,s.object_key,s.upload_batch_id,b.uploader_membership_id,e.timezone_name,
@@ -229,6 +230,23 @@ class PipelineWorker(Worker):
                     )
                     if completed is None:
                         raise RuntimeError("lease_lost")
+                    # Check only after the canonical accepted receipt exists. The
+                    # optional job and publication still commit with acceptance.
+                    if (
+                        result.state == "accepted"
+                        and eligible_photo(
+                            session, message.organization_id, message.event_id, result.photo_id
+                        )
+                        is not None
+                    ):
+                        face_job = enqueue_job(
+                            session,
+                            organization_id=message.organization_id,
+                            event_id=message.event_id,
+                            photo_id=result.photo_id,
+                            job_kind="face_index",
+                        )
+                        add_publication(session, face_job, "processing")
             return self._terminal(message)
         except Exception:
             return self.fail_validation(claimed)
