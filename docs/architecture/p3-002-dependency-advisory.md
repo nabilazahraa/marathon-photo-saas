@@ -1,5 +1,45 @@
 # P3-002 dependency advisory status
 
+**Rechecked 22 November 2026: F5 corrected locally; independent disposition pending.**
+
+The follow-up pins `aws-cdk-lib` **2.278.0** (previously **2.277.0**).
+Its published npm manifest declares `minimatch: ^11.0.9`, and a completely
+clean locked install contains **11.0.9** at
+`infra/node_modules/aws-cdk-lib/node_modules/minimatch/package.json`.
+The [reviewed advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249)
+lists versions below 11.0.1 (from 7.0.0) as affected; 11.0.9 is outside that range.
+`npm ls aws-cdk-lib minimatch --all` confirms the installed dependency path.
+
+A fresh online baseline audit reported two moderate entries for this one
+advisory, exit **1** at the moderate threshold. After updating and running
+`npm ci`, fresh `npm audit --audit-level=moderate` and JSON audits report
+**zero vulnerabilities at every severity**, exit **0**. No override, suppression,
+threshold change, forced audit fix or risk acceptance was used.
+
+Other direct pins, including the CDK CLI **2.1149.0**, are unchanged. Required
+CDK transitive/bundled changes are asset-awscli-v1 2.2.292 -> 2.2.297,
+cloudformation-validate 1.14.0 -> 1.17.1, graceful-fs 4.2.11 -> 4.2.12 and
+minimatch 10.2.6 -> 11.0.9, with bundled nonrecursive-glob-match 1.1.0 added.
+No unrelated lockfile entries changed.
+
+Build, all **23** infrastructure assertions, credential-free synthesis and the
+offline bootstrap renderer pass. The entire application and restricted bootstrap
+templates are identical to the committed baseline. The foundation differs only
+by the separately requested N1 mapping authorization correction. See the
+[22 November implementation report](../exec-plans/p3-002-security-followup-2026-11-22.md)
+for exact differences, commands, hashes and remaining gates.
+
+These are local implementation results, not independent security approval or
+AWS validation. F1 and independent review/QA, hosted CI, exact-head human approval
+and `production_aws` requirements remain. The original FAIL verdict has not been
+superseded by an independent reviewer. Worker activation remains disabled.
+
+## Historical unresolved status (20 November 2026)
+
+The following records the prior investigation. Its unresolved dependency status
+is superseded by the verified local update above; its exposure and governance
+limits remain relevant.
+
 **Rechecked 20 November 2026: unresolved; no risk exception or security approval.**
 
 The pinned `aws-cdk-lib` **2.277.0** bundles `minimatch` **10.2.6**. The

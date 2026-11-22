@@ -1,7 +1,7 @@
 id: P3-007
 phase: P3
 title: Validation and acceptance stage (checksum dedupe and usage ledger)
-status: in_review
+status: implemented
 human_owner: Shaheer Tariq
 risk: protected
 depends_on: [P3-005, P3-006, P2-011]
@@ -51,9 +51,15 @@ verification:
   - uv run --project apps/api mypy --strict apps/api/src
   - uv run --project apps/api python scripts/db.py test
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
+verification_evidence:
+  - "23 Nov 2026 AI independent security review (owner rule, AGENTS.md) of head 0db0990fe3d694e9e49d27c4a14468fce5553f1e: PASS WITH FINDINGS, no Critical/High; M1 pixel cap vs Lambda memory, M2 inherited photo/usage-event grants, M3 rejected-object cleanup (partly P3-010); prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-007.md"
+  - "23 Nov 2026 independent full QA of the same head: check_repo, Ruff, mypy --strict and full db.py test harness passed (1059 tests, 72 subtests, 1 authorized-only skip, 915 s)"
+  - "schema_or_security_invariant reviewed by the independent AI reviewer under the owner rule (gate reviewable by an independent reviewer per AGENTS.md)"
 remaining_evidence:
-  - Independent security review and full QA of migration 0011 and final implementation
-  - schema_or_security_invariant approval, hosted CI and exact-head human approval
+  - "Before production_aws or enabling the worker: M1 lower MAX_ORIGINAL_PIXELS (about 40-50 MP) or raise Lambda memory, bound progressive scans, check mode before load()"
+  - "M2: migration narrowing app/worker INSERT on photos and photo_usage_events to lease-held acceptance (with P3-003 L1)"
+  - "M3: confirm P3-010 cleanup covers dead_letter originals during PR #21 review; L1-L5 in the evidence file"
+  - Hosted CI and exact-head human approval of the final PR #18 head
   - Separate production_aws approval before any bootstrap or deployment
 
 implementation_status: locally_verified_pending_independent_review
