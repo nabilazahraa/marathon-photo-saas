@@ -2,6 +2,7 @@
 
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Event
 from uuid import uuid4
 
@@ -12,12 +13,13 @@ from sqlalchemy.exc import DBAPIError
 from test_original_validation import image_bytes
 from test_upload_cleanup import cleanup_case as _cleanup_case  # noqa: F401
 from test_upload_cleanup import expired, finish_jobs, head, reject, seal
-from test_upload_workflow import call, location, sql
+from test_upload_workflow import PARTS, call, location, sql
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_validation_pipeline import message, stored, upload
 from test_validation_pipeline import pipeline_case as _pipeline_case  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
+from marathon_api.routers import uploads
 from marathon_api.storage import S3Storage
 from marathon_api.worker.originals import S3OriginalStore
 from marathon_api.worker.upload_cleanup import recover_uploads
@@ -349,23 +351,39 @@ def test_concurrent_cleanup_delivery_claims_once(durable, monkeypatch):
 
 def test_expiry_wins_completion_and_terminal_identity_cannot_resume(durable):
     w = durable
-    _, uid = upload(w, finish=False)
+    bid, uid = upload(w, finish=False)
     expired(uid)
     abort(w, uid)
     assert recover(w).expired == 1
-    assert call(
+    assert call(w, "POST", f"uploads/{uid}/complete", body=PARTS).status_code == 409
+    replay = call(
         w,
         "POST",
-        f"uploads/{uid}/complete",
-        body={"parts": [{"partNumber": 1, "etag": '"synthetic"'}]},
-    ).status_code in {409, 422}
+        f"upload-batches/{bid}/sessions",
+        body={"uploadId": uid, "sourceFilename": "synthetic.jpg"},
+    )
+    assert replay.status_code == 200
+    assert replay.json()["id"] == uid
+    assert replay.json()["status"] == "expired"
+    assert call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1}).status_code == 409
     with pytest.raises(psycopg.Error):
         sql(
             "UPDATE marathon.photo_upload_sessions SET "
             "status='completed',completed_at=now() WHERE id=%s",
             (uid,),
         )
-    assert state(uid)[0] == "pending"
+    assert sql(
+        "SELECT status,completed_at,provider_multipart_upload_id "
+        "FROM marathon.photo_upload_sessions WHERE id=%s",
+        (uid,),
+    ) == [("expired", None, None)]
+    assert sql(
+        "SELECT count(*) FROM marathon.photo_validation_jobs WHERE upload_session_id=%s", (uid,)
+    ) == [(0,)]
+    assert sql("SELECT original_count FROM marathon.photo_upload_batches WHERE id=%s", (bid,)) == [
+        (0,)
+    ]
+    assert state(uid) == ("pending", 0, True, False)
 
 
 def test_startup_detects_missing_cleanup_interface_and_unsafe_grants(durable):
@@ -412,17 +430,17 @@ def test_scheduled_entrypoint_uses_persisted_scoped_work(durable, monkeypatch):
 
 
 def test_completion_holding_batch_lock_wins_over_sweeper(durable, monkeypatch):
-    import time
-
     from test_upload_workflow import completion
 
     w = durable
-    _, uid = upload(w, finish=False)
-    sql(
-        "UPDATE marathon.photo_upload_sessions SET expires_at=now()+interval '1"
-        " second' WHERE id=%s",
-        (uid,),
-    )
+    bid, uid = upload(w, finish=False)
+    expired(uid)
+    expires_at = sql("SELECT expires_at FROM marathon.photo_upload_sessions WHERE id=%s", (uid,))[
+        0
+    ][0]
+    # Completion observes a live receipt at its expiry check. PostgreSQL's clock
+    # stays real, so the sweeper sees a due receipt regardless of setup duration.
+    monkeypatch.setattr(uploads, "_now", lambda session: expires_at - timedelta(seconds=1))
     entered, release = Event(), Event()
     original = S3Storage.complete_multipart
 
@@ -436,15 +454,35 @@ def test_completion_holding_batch_lock_wins_over_sweeper(durable, monkeypatch):
         completing = pool.submit(completion, w, uid)
         try:
             assert entered.wait(10)
-            time.sleep(1.1)
-            assert recover(w).expired == 0
+            assert sql(
+                "SELECT status,expires_at<=clock_timestamp() "
+                "FROM marathon.photo_upload_sessions WHERE id=%s",
+                (uid,),
+            ) == [("initiated", True)]
+            # Verify the real batch lock, not just arrival at the provider barrier.
+            with pytest.raises(psycopg.errors.LockNotAvailable):
+                sql(
+                    "SELECT id FROM marathon.photo_upload_batches WHERE id=%s FOR UPDATE NOWAIT",
+                    (bid,),
+                )
+            swept = pool.submit(recover, w).result(10)
+            assert (swept.expired, swept.claimed) == (0, 0)
+            assert state_or_none(uid) == []
         finally:
             release.set()
         assert completing.result(10).status_code == 200
     assert recover(w).claimed == 0
-    assert sql("SELECT status FROM marathon.photo_upload_sessions WHERE id=%s", (uid,)) == [
-        ("completed",)
+    assert sql(
+        "SELECT status,completed_at IS NOT NULL FROM marathon.photo_upload_sessions WHERE id=%s",
+        (uid,),
+    ) == [("completed", True)]
+    assert sql(
+        "SELECT count(*) FROM marathon.photo_validation_jobs WHERE upload_session_id=%s", (uid,)
+    ) == [(1,)]
+    assert sql("SELECT original_count FROM marathon.photo_upload_batches WHERE id=%s", (bid,)) == [
+        (0,)
     ]
+    assert state_or_none(uid) == []
 
 
 def test_tombstone_blocks_new_original_reference_after_cleanup(durable):
