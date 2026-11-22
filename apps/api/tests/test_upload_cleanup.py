@@ -252,12 +252,18 @@ def test_abort_interruption_retries_missing_provider_handle(cleanup_case, monkey
         raise SystemExit("synthetic interruption")
 
     context = w["client"].app.state.context
+    from marathon_api.auth import resolve_staff
+
+    actor = resolve_staff(context.db, str(w["users"]["photo"]))
+    pending: uploads.Pending = []
+    with context.db.tenant(w["org"]) as session:
+        row = session.get(uploads.PhotoUploadSession, uid)
+        uploads._expire(session, row, pending)
     with monkeypatch.context() as patch:
         patch.setattr(S3Storage, "abort_multipart", interrupted)
         with pytest.raises(SystemExit):
-            with context.db.tenant(w["org"]) as session:
-                row = session.get(uploads.PhotoUploadSession, uid)
-                uploads._expire(session, row, uploads._storage(context, w["org"], w["event"]))
+            # Interrupted after the provider abort, before its acknowledgement commits.
+            uploads._settle_aborts(context, actor, w["org"], w["event"], pending)
     # Provider success was not acknowledged by the transaction.
     w["stub"].add_client_error("abort_multipart_upload", "NoSuchUpload", expected_params=handle)
     assert seal(w, bid).json()["status"] == "failed"

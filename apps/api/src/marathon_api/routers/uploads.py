@@ -1,9 +1,12 @@
 """P3-006 authenticated multipart receipts; acceptance/billing belongs to P3-007.
 
-Authorization locks survive through the storage operation and database commit.
+Authorization locks survive through a single bounded provider operation (initiate or
+complete) and the database commit. Expiry/abort cleanup calls run after commit, and
+uploads use their own admission pool, so they cannot hold owner/admin write slots.
 Object keys and provider handles are persisted only in server state.
 """
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -12,7 +15,7 @@ from time import monotonic
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -30,7 +33,7 @@ from marathon_api.models import (
     PhotoUploadBatch,
     PhotoUploadSession,
 )
-from marathon_api.onboarding import _mutation_transaction
+from marathon_api.onboarding import _lock_identity
 from marathon_api.schemas import (
     UploadBatchCreate,
     UploadBatchView,
@@ -57,6 +60,7 @@ from marathon_api.worker.contracts import ProcessingMessage
 from marathon_api.worker.publication import Publisher, validation_job
 from marathon_api.worker.queue import Queue, SQSQueue
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/events/{event_id}", tags=["Uploads"])
 MAX_BATCH_FILES = 2000
 MAX_ABORTS_PER_READ = 25
@@ -106,11 +110,21 @@ def _transaction(
 ) -> Iterator[tuple[Session, Membership]]:
     # Same identity -> organization -> membership -> resource ordering as staff writes.
     # SHARE conflicts with organization/membership/assignment revocation and window edits.
-    with _storage_errors(), _mutation_transaction(context.db, actor, org) as session:
-        # Abort plus bounded ListParts confirmation can each exhaust SDK retries.
-        # Retain live authority through both calls within a bounded idle limit.
+    # Uploads use their own admission pool, never the owner/admin write slots. Only a
+    # single bounded provider call (initiate or complete) may run under these locks;
+    # expiry/abort cleanup runs after commit (_settle_aborts).
+    with (
+        _storage_errors(),
+        context.db.upload_admission(org),
+        mapped_db_errors(),
+        context.db.tenant(org) as session,
+        root_mutation_transaction(session),
+    ):
+        mutation_timeouts(session)
+        _lock_identity(context.db, session, actor, org)
+        # SDK connect/read/retry bounds can exceed the staff-only 10s idle limit.
         session.execute(
-            text("SELECT set_config('idle_in_transaction_session_timeout','360000ms',true)")
+            text("SELECT set_config('idle_in_transaction_session_timeout','180000ms',true)")
         )
         organization = session.scalar(
             select(Organization).where(Organization.id == org).with_for_update(read=True)
@@ -178,22 +192,74 @@ def _now(session: Session) -> datetime:
     return value
 
 
+Pending = list[tuple[UUID, MultipartUpload]]
+
+
 def _expire(
-    session: Session, row: PhotoUploadSession, storage: ObjectStorage, now: datetime | None = None
+    session: Session, row: PhotoUploadSession, pending: Pending, now: datetime | None = None
 ) -> None:
+    """Logical expiry only; never contacts storage while authorization locks are held.
+
+    Expired/aborted receipts still holding a provider handle are queued in pending,
+    and the caller aborts them after commit with _settle_aborts. Logical expiry
+    therefore persists even during a provider outage.
+    """
     if row.status in LIVE and row.expires_at <= (now or _now(session)):
         row.status = "expired"
     if row.status in {"expired", "aborted"} and row.provider_multipart_upload_id is not None:
-        # Logical expiry must persist even during a provider outage. Later reads retry
-        # cleanup; the private bucket lifecycle is the backstop for orphaned parts.
+        pending.append((row.id, _handle(row)))
+
+
+def _settle_aborts(
+    context: AppContext, actor: Staff, org: UUID, event: UUID, pending: Pending
+) -> None:
+    """Abort queued provider uploads with no transaction open, then acknowledge.
+
+    A null handle is the durable abort acknowledgement, so polling does not spend
+    provider requests on parts already cleaned. Failures keep the handle for a later
+    read or the P3-010 cleanup worker; the bucket lifecycle is the final backstop.
+    The acknowledgement only matches the unchanged handle of a terminal receipt.
+    """
+    if not pending:
+        return
+    try:
+        storage = _storage(context, org, event)
+    except HTTPException:
+        return
+    done: list[tuple[UUID, str]] = []
+    deadline = monotonic() + 5
+    for upload_id, handle in pending[:MAX_ABORTS_PER_READ]:
+        if monotonic() >= deadline:
+            break
         try:
-            storage.abort_multipart(_handle(row))
+            storage.abort_multipart(handle)
         except (StorageError, StorageNotFound):
-            pass
-        else:
-            # An expired/aborted receipt cannot resume. Null is a durable abort ack,
-            # so polling does not spend provider requests on already cleaned parts.
-            row.provider_multipart_upload_id = None
+            continue
+        done.append((upload_id, handle.upload_id))
+    if not done:
+        return
+    try:
+        with _transaction(context, actor, org, event) as (session, _):
+            for upload_id, provider_id in done:
+                row = session.scalar(
+                    select(PhotoUploadSession)
+                    .where(
+                        PhotoUploadSession.organization_id == org,
+                        PhotoUploadSession.event_id == event,
+                        PhotoUploadSession.id == upload_id,
+                        PhotoUploadSession.status.in_({"expired", "aborted"}),
+                        PhotoUploadSession.provider_multipart_upload_id == provider_id,
+                    )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+                if row is not None:
+                    row.provider_multipart_upload_id = None
+            session.flush()
+    except Exception:
+        # Revoked authority or a busy database defers the acknowledgement; a later read
+        # or the cleanup worker retries. A fixed event name only, never IDs or keys.
+        logger.warning("upload_abort_acknowledgement_deferred")
 
 
 def _upload_view(row: PhotoUploadSession, outcome: Any = None) -> UploadSessionView:
@@ -225,11 +291,11 @@ def _session_view(session: Session, row: PhotoUploadSession) -> UploadSessionVie
     return _upload_view(row, outcome)
 
 
-def _expire_batch(session: Session, row: PhotoUploadBatch, context: AppContext) -> None:
+def _expire_batch(session: Session, row: PhotoUploadBatch) -> Pending:
     """Caller holds the batch lock, shared by completion, signing and session creation.
 
-    Logical expiry commits even on provider failure. Retryable handles stay persisted;
-    only a bounded number of provider calls is made per authorized request.
+    Logical expiry commits even on provider failure. Returns at most
+    MAX_ABORTS_PER_READ retained handles for _settle_aborts after commit.
     """
     session.execute(
         text("""UPDATE marathon.photo_upload_sessions SET status='expired'
@@ -249,18 +315,13 @@ def _expire_batch(session: Session, row: PhotoUploadBatch, context: AppContext) 
         )
         .order_by(PhotoUploadSession.expires_at, PhotoUploadSession.id)
         .limit(MAX_ABORTS_PER_READ)
-        .with_for_update()
         .execution_options(populate_existing=True)
     )
-    storage = None
-    deadline = monotonic() + 5
+    pending: Pending = []
     for item in candidates:
-        if monotonic() >= deadline:
-            break
-        if storage is None:
-            storage = _storage(context, row.organization_id, row.event_id)
-        _expire(session, item, storage)
+        _expire(session, item, pending)
     session.flush()
+    return pending
 
 
 def _refresh_batch(session: Session, row: PhotoUploadBatch) -> None:
@@ -446,8 +507,10 @@ def get_batch(
 ) -> UploadBatchView:
     with _transaction(context, actor, org, event_id) as (session, member):
         row = _batch(session, event_id, batch_id, member)
-        _expire_batch(session, row, context)
-        return _batch_view(session, row)
+        pending = _expire_batch(session, row)
+        view = _batch_view(session, row)
+    _settle_aborts(context, actor, org, event_id, pending)
+    return view
 
 
 @router.post("/upload-batches/{batch_id}/complete", response_model=UploadBatchView, status_code=202)
@@ -457,7 +520,7 @@ def complete_batch(
     blocked = False
     with _transaction(context, actor, org, event_id) as (session, member):
         row = _batch(session, event_id, batch_id, member)
-        _expire_batch(session, row, context)
+        pending = _expire_batch(session, row)
         if row.status == "uploading":
             blocked = bool(
                 session.scalar(
@@ -476,6 +539,7 @@ def complete_batch(
                 session.flush()
         view = _batch_view(session, row)
     # Persist expiry and abort acknowledgements even when live sessions block sealing.
+    _settle_aborts(context, actor, org, event_id, pending)
     if blocked:
         raise denied(409)
     return view
@@ -493,6 +557,7 @@ def create_session(
     actor: StaffDep,
     context: ContextDep,
 ) -> UploadSessionView:
+    pending: Pending = []
     with _transaction(context, actor, org, event_id, open_window=True) as (session, member):
         batch = _batch(session, event_id, batch_id, member)
         session.execute(
@@ -507,48 +572,54 @@ def create_session(
                 or existing.source_filename != body.source_filename
             ):
                 raise denied(409)
-            _expire(session, existing, _storage(context, org, event_id))
+            _expire(session, existing, pending)
             session.flush()
             response.status_code = 200
-            return _session_view(session, existing)
-        count = session.scalar(
-            select(func.count())
-            .select_from(PhotoUploadSession)
-            .where(PhotoUploadSession.upload_batch_id == batch.id)
-        )
-        if batch.status != "uploading" or count is None or count >= MAX_BATCH_FILES:
-            raise denied(409)
-        now = _now(session)
-        row = PhotoUploadSession(
-            id=body.upload_id,
-            source_filename=body.source_filename,
-            organization_id=org,
-            event_id=event_id,
-            upload_batch_id=batch.id,
-            object_key=generate_key(org, event_id, Namespace.ORIGINALS),
-            provider_multipart_upload_id=None,
-            status="initiated",
-            created_at=now,
-            expires_at=now + timedelta(hours=24),
-        )
-        session.add(row)
-        # Reserve the global client UUID before contacting storage. A conflicting
-        # UUID invisible under tenant RLS returns generic 409 without provider work.
-        session.flush()
-        handle = _storage(context, org, event_id).initiate_multipart()
-        row.object_key = handle.key
-        row.provider_multipart_upload_id = handle.upload_id
-        session.flush()
-        return _session_view(session, row)
+            view = _session_view(session, existing)
+        else:
+            count = session.scalar(
+                select(func.count())
+                .select_from(PhotoUploadSession)
+                .where(PhotoUploadSession.upload_batch_id == batch.id)
+            )
+            if batch.status != "uploading" or count is None or count >= MAX_BATCH_FILES:
+                raise denied(409)
+            now = _now(session)
+            row = PhotoUploadSession(
+                id=body.upload_id,
+                source_filename=body.source_filename,
+                organization_id=org,
+                event_id=event_id,
+                upload_batch_id=batch.id,
+                object_key=generate_key(org, event_id, Namespace.ORIGINALS),
+                provider_multipart_upload_id=None,
+                status="initiated",
+                created_at=now,
+                expires_at=now + timedelta(hours=24),
+            )
+            session.add(row)
+            # Reserve the global client UUID before contacting storage. A conflicting
+            # UUID invisible under tenant RLS returns generic 409 without provider work.
+            session.flush()
+            # One bounded provider call under the locks: a failure rolls the reservation
+            # back, and concurrent duplicates serialize on the advisory lock.
+            handle = _storage(context, org, event_id).initiate_multipart()
+            row.object_key = handle.key
+            row.provider_multipart_upload_id = handle.upload_id
+            session.flush()
+            view = _session_view(session, row)
+    _settle_aborts(context, actor, org, event_id, pending)
+    return view
 
 
 @router.get("/uploads/{upload_id}", response_model=UploadSessionView)
 def get_session(
     event_id: UUID, upload_id: UUID, org: UploadOrg, actor: StaffDep, context: ContextDep
 ) -> UploadSessionView:
+    pending: Pending = []
     with _transaction(context, actor, org, event_id) as (session, member):
         row = _receipt(session, event_id, upload_id, member)
-        _expire(session, row, _storage(context, org, event_id))
+        _expire(session, row, pending)
         session.flush()
         view = _session_view(session, row)
         identifier = session.scalar(
@@ -556,6 +627,7 @@ def get_session(
             WHERE organization_id=:org AND event_id=:event AND upload_session_id=:upload"""),
             dict(org=org, event=event_id, upload=upload_id),
         )
+    _settle_aborts(context, actor, org, event_id, pending)
     if identifier is not None:
         _publish(
             context, ProcessingMessage(organization_id=org, event_id=event_id, job_id=identifier)
@@ -573,10 +645,11 @@ def sign_part(
     context: ContextDep,
 ) -> UploadPartView:
     result = None
+    pending: Pending = []
     with _transaction(context, actor, org, event_id, open_window=True) as (session, member):
         row = _receipt(session, event_id, upload_id, member)
         storage = _storage(context, org, event_id)
-        _expire(session, row, storage)
+        _expire(session, row, pending)
         if row.status in LIVE:
             ttl = min(900, int((row.expires_at - _now(session)).total_seconds()))
             if ttl > 0:
@@ -584,6 +657,7 @@ def sign_part(
                 row.status = "uploading"
                 result = UploadPartView(part_number=body.part_number, url=url, expires_in=ttl)
         # Commit expiry before reporting a conflict.
+    _settle_aborts(context, actor, org, event_id, pending)
     if result is None:
         raise denied(409)
     return result
@@ -598,10 +672,11 @@ def complete_session(
     actor: StaffDep,
     context: ContextDep,
 ) -> UploadSessionView:
+    pending: Pending = []
     with _transaction(context, actor, org, event_id, open_window=True) as (session, member):
         row = _receipt(session, event_id, upload_id, member)
         storage = _storage(context, org, event_id)
-        _expire(session, row, storage)
+        _expire(session, row, pending)
         etag = None
         if row.status in LIVE:
             try:
@@ -629,6 +704,7 @@ def complete_session(
                 etag=etag,
             )
         view = _session_view(session, row)
+    _settle_aborts(context, actor, org, event_id, pending)
     if view.status != "completed":
         raise denied(409)
     assert message is not None
@@ -640,15 +716,18 @@ def complete_session(
 def abort_session(
     event_id: UUID, upload_id: UUID, org: UploadOrg, actor: StaffDep, context: ContextDep
 ) -> UploadSessionView:
+    pending: Pending = []
+    _storage(context, org, event_id)  # Fail closed when no provider is configured.
     with _transaction(context, actor, org, event_id) as (session, member):
         row = _receipt(session, event_id, upload_id, member)
-        storage = _storage(context, org, event_id)
-        _expire(session, row, storage)
+        _expire(session, row, pending)
         if row.status == "completed":
             raise denied(409)
         if row.status in LIVE:
             row.status = "aborted"
             # Logical abort survives provider/confirmation failures, just like expiry.
-            _expire(session, row, storage)
+            _expire(session, row, pending)
         session.flush()
-        return _session_view(session, row)
+        view = _session_view(session, row)
+    _settle_aborts(context, actor, org, event_id, pending)
+    return view
