@@ -1,12 +1,15 @@
 """P3-006 authenticated multipart receipts; acceptance/billing belongs to P3-007.
 
-Authorization locks survive through a single bounded provider operation (initiate or
-complete) and the database commit. Expiry/abort cleanup calls run after commit, and
-uploads use their own admission pool, so they cannot hold owner/admin write slots.
+Authorization locks survive through the bounded provider calls of one step (initiate;
+or head, complete and head on completion) and the database commit, within the 180 s
+idle limit. Expiry/abort cleanup calls run after commit, at most one settle per
+organization at a time, and uploads use their own admission pool, so they cannot hold
+owner/admin write slots.
 Object keys and provider handles are persisted only in server state.
 """
 
 import logging
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -64,6 +67,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/events/{event_id}", tags=["Uploads"])
 MAX_BATCH_FILES = 2000
 MAX_ABORTS_PER_READ = 25
+MAX_SETTLE_PER_REQUEST = 5
+MAX_CONCURRENT_SETTLES = 2
+_settle_lock = threading.Lock()
+_settling: set[UUID] = set()
 LIVE = {"initiated", "uploading"}
 MAX_ORIGINAL_BYTES = 50 * 1024 * 1024
 
@@ -110,9 +117,9 @@ def _transaction(
 ) -> Iterator[tuple[Session, Membership]]:
     # Same identity -> organization -> membership -> resource ordering as staff writes.
     # SHARE conflicts with organization/membership/assignment revocation and window edits.
-    # Uploads use their own admission pool, never the owner/admin write slots. Only a
-    # single bounded provider call (initiate or complete) may run under these locks;
-    # expiry/abort cleanup runs after commit (_settle_aborts).
+    # Uploads use their own admission pool, never the owner/admin write slots. Only the
+    # bounded provider calls of one step (initiate, or head/complete/head) run under
+    # these locks; expiry/abort cleanup runs after commit (_settle_aborts).
     with (
         _storage_errors(),
         context.db.upload_admission(org),
@@ -219,21 +226,40 @@ def _settle_aborts(
     provider requests on parts already cleaned. Failures keep the handle for a later
     read or the P3-010 cleanup worker; the bucket lifecycle is the final backstop.
     The acknowledgement only matches the unchanged handle of a terminal receipt.
+    Settling is non-blocking and bounded: one per organization and
+    MAX_CONCURRENT_SETTLES per process, MAX_SETTLE_PER_REQUEST handles each, so
+    parallel reads cannot multiply provider calls; a skipped settle is retried later.
     """
     if not pending:
         return
+    with _settle_lock:
+        if org in _settling or len(_settling) >= MAX_CONCURRENT_SETTLES:
+            return
+        _settling.add(org)
+    try:
+        _settle_held(context, actor, org, event, pending)
+    finally:
+        with _settle_lock:
+            _settling.discard(org)
+
+
+def _settle_held(
+    context: AppContext, actor: Staff, org: UUID, event: UUID, pending: Pending
+) -> None:
     try:
         storage = _storage(context, org, event)
     except HTTPException:
         return
     done: list[tuple[UUID, str]] = []
     deadline = monotonic() + 5
-    for upload_id, handle in pending[:MAX_ABORTS_PER_READ]:
+    for upload_id, handle in pending[: min(MAX_ABORTS_PER_READ, MAX_SETTLE_PER_REQUEST)]:
         if monotonic() >= deadline:
             break
         try:
             storage.abort_multipart(handle)
-        except (StorageError, StorageNotFound):
+        except Exception:
+            # Logical expiry already committed; any provider or input failure keeps the
+            # handle for a later read or the cleanup worker.
             continue
         done.append((upload_id, handle.upload_id))
     if not done:

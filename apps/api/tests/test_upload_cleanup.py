@@ -609,3 +609,129 @@ def test_inflight_part_confirmation_retains_terminal_receipt_for_retry(cleanup_c
         "SELECT provider_multipart_upload_id FROM marathon.photo_upload_sessions WHERE id=%s",
         (uid,),
     ) == [(None,)]
+
+
+def _pending_for(w, uid):
+    context = w["client"].app.state.context
+    from marathon_api.auth import resolve_staff
+
+    actor = resolve_staff(context.db, str(w["users"]["photo"]))
+    pending: uploads.Pending = []
+    with context.db.tenant(w["org"]) as session:
+        uploads._expire(session, session.get(uploads.PhotoUploadSession, uid), pending)
+    return context, actor, pending
+
+
+def _stub_abort(w, uid):
+    handle = location(uid, True)
+    w["stub"].add_response("abort_multipart_upload", {}, handle)
+    w["stub"].add_client_error(
+        "list_parts", "NoSuchUpload", expected_params={**handle, "MaxParts": 1}
+    )
+
+
+def _upload_logs(caplog):
+    return [r.getMessage() for r in caplog.records if r.name == uploads.__name__]
+
+
+def _handle_kept(uid):
+    return sql(
+        "SELECT provider_multipart_upload_id IS NOT NULL FROM marathon.photo_upload_sessions "
+        "WHERE id=%s",
+        (uid,),
+    )[0][0]
+
+
+def test_upload_slots_never_take_owner_admin_write_slots(cleanup_case):
+    from contextlib import ExitStack
+
+    from fastapi import HTTPException
+
+    db = cleanup_case["client"].app.state.context.db
+    org = cleanup_case["org"]
+    with ExitStack() as uploads_held:
+        for _ in range(2):
+            uploads_held.enter_context(db.upload_admission(org))
+        with pytest.raises(HTTPException) as busy:
+            uploads_held.enter_context(db.upload_admission(org))
+        assert busy.value.status_code == 503
+        # Owner/admin writes (revocation, closing the window) still get both slots.
+        with db.mutation_admission(org), db.mutation_admission(org):
+            pass
+    with db.upload_admission(org):
+        pass  # Released slots are reusable.
+
+
+def test_revoked_uploader_cannot_acknowledge_abort(cleanup_case, caplog):
+    w = cleanup_case
+    _, uid = upload(w, finish=False)
+    expired(uid)
+    context, actor, pending = _pending_for(w, uid)
+    _stub_abort(w, uid)
+    sql(
+        "UPDATE marathon.event_staff_assignments SET status='revoked' WHERE membership_id=%s",
+        (w["members"]["photo"],),
+    )
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(context, actor, w["org"], w["event"], pending)
+    assert _handle_kept(uid)  # The acknowledgement transaction rechecks authority.
+    assert _upload_logs(caplog) == ["upload_abort_acknowledgement_deferred"]
+    assert uploads._settling == set()
+
+
+def test_acknowledgement_is_noop_after_worker_cleared_handle(cleanup_case, caplog):
+    w = cleanup_case
+    _, uid = upload(w, finish=False)
+    expired(uid)
+    context, actor, pending = _pending_for(w, uid)
+    _stub_abort(w, uid)
+    sql(
+        "UPDATE marathon.photo_upload_sessions SET provider_multipart_upload_id=NULL WHERE id=%s",
+        (uid,),
+    )
+    caplog.set_level("WARNING", logger=uploads.__name__)
+    uploads._settle_aborts(context, actor, w["org"], w["event"], pending)
+    assert not _handle_kept(uid)
+    assert _upload_logs(caplog) == []
+
+
+def test_cleanup_provider_calls_run_after_locks_and_slots_are_released(cleanup_case, monkeypatch):
+    w = cleanup_case
+    bid, uid = upload(w, finish=False)
+    expired(uid)
+    context = w["client"].app.state.context
+    from marathon_api.storage import S3Storage
+
+    abort = S3Storage.abort_multipart
+    seen = []
+
+    def checked(storage, handle):
+        # No upload slot is held, and revocation could take its row lock right now.
+        slots = dict(context.db._uploads)
+        with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+            for table, column, value in [
+                ("organizations", "id", w["org"]),
+                ("organization_memberships", "id", w["members"]["photo"]),
+                ("event_staff_assignments", "membership_id", w["members"]["photo"]),
+                ("events", "id", w["event"]),
+            ]:
+                conn.execute(
+                    f"SELECT 1 FROM marathon.{table} WHERE {column}=%s FOR UPDATE NOWAIT",
+                    (value,),
+                )
+            conn.rollback()
+        # A parallel read for the same organization skips settling instead of
+        # repeating provider calls.
+        calls = []
+        monkeypatch.setattr(S3Storage, "abort_multipart", lambda *a: calls.append(a))
+        uploads._settle_aborts(context, None, w["org"], w["event"], [(uid, handle)])
+        monkeypatch.setattr(S3Storage, "abort_multipart", checked)
+        seen.append((slots, calls, set(uploads._settling)))
+        abort(storage, handle)
+
+    monkeypatch.setattr(S3Storage, "abort_multipart", checked)
+    _stub_abort(w, uid)
+    assert view(w, bid)["sessions"][0]["status"] == "expired"
+    assert seen == [({}, [], {w["org"]})]
+    assert not _handle_kept(uid)
+    assert uploads._settling == set()
