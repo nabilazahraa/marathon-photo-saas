@@ -204,7 +204,9 @@ export function securityPolicies(): Record<string, Document> {
   const temporaryStage3Actions = ['ec2:*', 'rds:*', 's3:*', 'sqs:*', 'sns:*',
     'lambda:*', 'events:*', 'cloudwatch:*', 'logs:*', 'secretsmanager:*'];
   const executionBoundary = document([
-    allow('RegionalServiceCeiling', serviceActions, '*', region),
+    // Keep the CDK version read; the temporary service ceiling replaces the
+    // long enumerated per-service boundary for this deployment window only.
+    allow('RegionalServiceCeiling', ['ssm:GetParameters'], '*', region),
     allow('TemporaryStage3ServiceCeiling', temporaryStage3Actions, '*', region),
     ...identityStatements,
     // A temporary PowerUser grant must not permit writes to the pre-existing DB.
