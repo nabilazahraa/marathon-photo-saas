@@ -80,12 +80,19 @@ test('encrypted queue has bounded retry and restricted DLQ redrive', () => {
   template.hasResourceProperties('AWS::SQS::Queue', {
     QueueName: 'marathon-photo-dev-processing', SqsManagedSseEnabled: true,
     VisibilityTimeout: 720, MessageRetentionPeriod: 345600, ReceiveMessageWaitTimeSeconds: 20,
-    RedrivePolicy: { deadLetterTargetArn: Match.anyValue(), maxReceiveCount: 5 },
+    RedrivePolicy: { deadLetterTargetArn: Match.anyValue(), maxReceiveCount: 20 },
   });
   template.hasResourceProperties('AWS::SQS::Queue', {
     SqsManagedSseEnabled: true, MessageRetentionPeriod: 1209600,
     RedriveAllowPolicy: { redrivePermission: 'byQueue', sourceQueueArns: Match.anyValue() },
   });
+  const directSendDeny = ofType('AWS::SQS::QueuePolicy').flatMap(p => p.Properties!.PolicyDocument.Statement)
+    .filter((s: any) => s.Sid === 'DenyDirectDeadLetterSend');
+  assert.equal(directSendDeny.length, 1);
+  assert.equal(directSendDeny[0].Effect, 'Deny');
+  assert.equal(directSendDeny[0].Action, 'sqs:SendMessage');
+  assert.deepEqual(directSendDeny[0].Principal, { AWS: '*' });
+  assert.ok(directSendDeny[0].Condition.ArnNotEquals['aws:SourceArn']);
   for (const item of ofType('AWS::SQS::QueuePolicy')) {
     assert.ok(item.Properties!.PolicyDocument.Statement.some((s: any) => s.Effect === 'Deny' && s.Condition?.Bool?.['aws:SecureTransport'] === 'false'));
   }
