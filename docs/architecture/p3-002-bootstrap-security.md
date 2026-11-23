@@ -128,9 +128,22 @@ unchanged. Never import/reuse an existing same-named secret without a reviewed
 reconciliation; no secret or database is created by this offline renderer.
 
 This is bounded deployment authority, not an assertion that deploying arbitrary
-code is harmless: execution can update the worker and its inline policy/trust
-within the ceiling and can resolve generated database secrets. Review exact
-templates, assets, trust changes and secret handling at each deployment. The
+code is harmless: execution can update the worker and its inline policy, and
+can resolve generated database secrets. The runtime boundary caps the runtime
+roles' *permissions* only. It does **not** limit who a role's trust policy admits,
+nor what bucket, queue or topic resource policies grant, so a deployed template
+could make a runtime role assumable by, or grant data access to, an external
+account (P3-002 N1). Two controls cover that gap. First, the foundation creates an account
+IAM Access Analyzer (`MarathonPhotoDev-ExternalAccess`). An EventBridge rule
+(`marathon-photo-dev-external-access`) forwards every ACTIVE external-access
+finding to the foundation-owned `MarathonPhotoDev-SecurityAlerts` SNS topic, whose
+email destination is the private `SecurityAlertEmail` parameter. The execution
+role is explicitly denied `access-analyzer:*` and any change to that topic or
+rule. This is detective, not preventive. Second, review every trust and
+resource-policy diff in each change set before execution. Runtime-boundary S3
+grants also require `s3:ResourceAccount` = this account (N2), so bucket-name
+wildcards cannot match another account's bucket. Review exact templates,
+assets, trust changes and secret handling at each deployment. The
 security operator must establish/verify the RDS service-linked role separately;
 the execution role cannot create it or remove its AWS-managed protections.
 
@@ -161,6 +174,7 @@ The security administrator's **future** PowerShell procedure, from `infra/`:
 # Private process values supplied from the approval record; no values are invented.
 $devAccount = Read-Host 'Approved development account ID'
 $deploymentPrincipalArn = Read-Host 'Approved deployment role ARN'
+$securityAlertEmail = Read-Host 'Approved monitored security-alert address'
 aws sts get-caller-identity --profile marathon-dev --region us-east-1
 # Stop unless caller/account/role exactly match the independently approved record.
 
@@ -169,8 +183,10 @@ aws cloudformation deploy --profile marathon-dev --region us-east-1 `
   --stack-name MarathonPhotoDevSecurityFoundation `
   --template-file .tools/bootstrap-plan/foundation.json `
   --capabilities CAPABILITY_NAMED_IAM `
-  --parameter-overrides "ApprovedDevAccount=$devAccount" `
+  --parameter-overrides "ApprovedDevAccount=$devAccount" "SecurityAlertEmail=$securityAlertEmail" `
   --tags env=dev project=marathon-photo task=P3-002
+# Confirm the SNS email subscription, then verify a test finding or archived
+# finding reaches the security destination before relying on N1 monitoring.
 
 # This CloudFormation deployment IS bootstrap; execute only under separate bootstrap approval.
 # Direct CloudFormation is deliberate: do not reintroduce default CLI policy/trust options.

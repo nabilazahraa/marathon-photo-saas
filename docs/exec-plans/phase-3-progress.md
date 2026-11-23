@@ -57,6 +57,7 @@ Protected tasks use the P2-018 release gates (independent security review and fu
 | P3-020 | 10k–50k throughput measurement | substantive | none |
 | P3-021 | Photo deletion | protected | retention_deletion |
 | P3-022 | Phase 3 exit: live demo, evidence, contract v0.5 | substantive | production_aws |
+| P3-023 | Close production_aws review blockers (N1/N2, part binding, M1, cleanup IAM) | protected | none (precedes production_aws) |
 
 ## Critical path
 P3-001 → P3-003 → P3-005 → P3-006 → P3-007 → P3-008 / P3-009 → P3-011 / P3-012 / P3-013 → P3-016 / P3-017 → P3-022.
