@@ -135,6 +135,8 @@ export interface Usage {
   } | null;
   includedPhotosRemaining: number | null;
   overagePhotoCount: number | null;
+  /** P3-013: null when there is no fee contract. */
+  allowanceWarning?: "none" | "warning" | "notice" | "exceeded" | null;
   estimatedOverageMinor: string | null;
 }
 

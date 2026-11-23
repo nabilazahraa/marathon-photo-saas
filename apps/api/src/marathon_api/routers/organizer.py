@@ -8,7 +8,14 @@ from marathon_api.auth import membership
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
 from marathon_api.errors import unavailable
 from marathon_api.models import Assignment, Event
-from marathon_api.routers import matches, previews, progress, publication, uploads
+from marathon_api.routers import (
+    matches,
+    photo_library,
+    previews,
+    progress,
+    publication,
+    uploads,
+)
 from marathon_api.schemas import EventList, EventView, OrganizationList, OrganizationView
 
 router = APIRouter(prefix="/v1/organizer")
@@ -79,3 +86,4 @@ router.include_router(matches.router)
 
 router.include_router(publication.router)
 router.include_router(progress.router)
+router.include_router(photo_library.router)
