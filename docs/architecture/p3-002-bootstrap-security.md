@@ -70,6 +70,11 @@ this design cannot erase privileges granted elsewhere.
 
 ## Boundaries and escalation review
 
+The 23 November 2026 readiness correction removes the budget service grant and
+its derived execution-boundary actions. No policy grants `budgets:*` actions or
+access to a budget ARN; billing monitoring is separately managed. P3-023/P3-024
+trust, mapping, target, account-scoping and external-access controls remain.
+
 `ExecutionPermissions1` through `3` enumerate service actions and development
 resource prefixes. Read/list APIs and generated Lambda mapping UUIDs have explicit
 exceptions. EC2 creation is account/region scoped; tag-on-create requires the
@@ -161,10 +166,10 @@ tools before publication. This local task publishes no assets.
 ## Future commands: manual authorization required, not executed
 
 Before any cloud command: obtain independent security review/full QA of the
-rendered templates and source, green hosted CI on the new head, Shaheer's exact-head
+rendered templates and source, green hosted CI on the new head, nabilazahraa's exact-head
 approval and explicit `production_aws` approval for each foundation, bootstrap and
 application change. Approval must name the account privately, region, operator
-ARN, resource/policy scope, USD 150 budget, notification destination and template
+ARN, resource/policy scope, separately verified billing coverage, notification destination and template
 hashes. Cloud authentication is not approval. Run with short-lived SSO sessions,
 tracing disabled. Verify caller/account privately, without recording credentials.
 

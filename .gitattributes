@@ -1,0 +1,12 @@
+# Preserve the exact approved blobs listed in docs/database/baseline-sha256.json.
+# Disable Git line-ending conversion for these frozen files on every platform.
+/docs/database/marathon_photo_schema_v0_2.sql -text
+/docs/database/tests/00_schema_smoke.sql -text
+/docs/database/tests/10_constraints.sql -text
+/docs/database/tests/20_rls.sql -text
+/docs/database/tests/30_biometrics.sql -text
+/docs/database/tests/40_financial.sql -text
+/docs/database/tests/50_photo_processing.sql -text
+/docs/database/tests/_fixtures.sql -text
+/docs/database/tests/README.md -text
+/docs/database/tests/run_tests.py -text

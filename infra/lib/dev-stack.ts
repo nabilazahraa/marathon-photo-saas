@@ -1,7 +1,7 @@
 import {
   ArnFormat, Aws, CfnCondition, CfnOutput, CfnParameter, CfnRule, Duration, Fn,
   RemovalPolicy, Stack, StackProps, Tags,
-  aws_budgets as budgets, aws_cloudwatch as cloudwatch,
+  aws_cloudwatch as cloudwatch,
   aws_cloudwatch_actions as actions, aws_ec2 as ec2, aws_iam as iam,
   aws_lambda as lambda, aws_lambda_event_sources as sources,
   aws_events as events, aws_events_targets as targets,
@@ -138,14 +138,14 @@ export class DevStack extends Stack {
 
     const db = new rds.DatabaseInstance(this, 'Database', {
       vpc, vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_ISOLATED }, securityGroups: [dbSg],
-      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.of('17.6', '17') }),
+      engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.of('17.11', '17') }),
       instanceType: ec2.InstanceType.of(ec2.InstanceClass.T4G, ec2.InstanceSize.MICRO),
       databaseName: 'marathon_photo_dev', port: 5432, multiAz: false,
       publiclyAccessible: false, storageEncrypted: true, storageType: rds.StorageType.GP3,
       allocatedStorage: 20, maxAllocatedStorage: 30,
       credentials: rds.Credentials.fromGeneratedSecret('marathon_bootstrap', { secretName: 'marathon-photo/dev/bootstrap' }),
       parameterGroup: new rds.ParameterGroup(this, 'DatabaseParameters', {
-        engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.of('17.6', '17') }),
+        engine: rds.DatabaseInstanceEngine.postgres({ version: rds.PostgresEngineVersion.of('17.11', '17') }),
         parameters: {
           'rds.force_ssl': '1', 'log_statement': 'none',
           // SQL and parameter values can contain personal data. Do not export database logs.
@@ -340,34 +340,13 @@ export class DevStack extends Stack {
     });
     alertSubscription.applyRemovalPolicy(RemovalPolicy.RETAIN);
     alerts.addToResourcePolicy(new iam.PolicyStatement({
-      principals: [new iam.ServicePrincipal('budgets.amazonaws.com')],
-      actions: ['sns:Publish'], resources: [alerts.topicArn],
-      conditions: { StringEquals: { 'aws:SourceAccount': this.account },
-        ArnEquals: { 'aws:SourceArn': this.formatArn({ service: 'budgets', region: '', resource: 'budget', resourceName: 'MarathonPhotoDev', arnFormat: ArnFormat.SLASH_RESOURCE_NAME }) } },
-    }));
-    alerts.addToResourcePolicy(new iam.PolicyStatement({
       principals: [new iam.ServicePrincipal('cloudwatch.amazonaws.com')],
       actions: ['sns:Publish'], resources: [alerts.topicArn],
       conditions: { StringEquals: { 'aws:SourceAccount': this.account },
         ArnLike: { 'aws:SourceArn': this.formatArn({ service: 'cloudwatch', resource: 'alarm', resourceName: 'marathon-photo-dev-*', arnFormat: ArnFormat.COLON_RESOURCE_NAME }) } },
     }));
-    const monthlyBudget = new budgets.CfnBudget(this, 'MonthlyBudget', {
-      budget: {
-        budgetName: 'MarathonPhotoDev', budgetType: 'COST', timeUnit: 'MONTHLY',
-        budgetLimit: { amount: 150, unit: 'USD' },
-        // Account-wide: includes untaggable/shared costs and retained resources.
-      },
-      notificationsWithSubscribers: [50, 80, 100].map(threshold => ({
-        notification: { comparisonOperator: 'GREATER_THAN', notificationType: 'ACTUAL', threshold, thresholdType: 'PERCENTAGE' },
-        subscribers: [{ subscriptionType: 'SNS', address: alerts.topicArn }],
-      })),
-    });
-    // Cost monitoring must outlive stack teardown while retained storage/backups incur charges.
-    monthlyBudget.applyRemovalPolicy(RemovalPolicy.RETAIN);
+    // Preserve the operational notification path alongside retained resources.
     (alerts.node.findChild('Policy') as sns.TopicPolicy).applyRemovalPolicy(RemovalPolicy.RETAIN);
-    // Budgets validates topic permissions at creation; do not race its SNS policy.
-    monthlyBudget.node.addDependency(alerts.node.findChild('Policy'));
-    monthlyBudget.node.addDependency(alertSubscription);
     const alarm = (name: string, metric: cloudwatch.IMetric, threshold: number, comparisonOperator = cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD): void => {
       const item = new cloudwatch.Alarm(this, name, {
         alarmName: `marathon-photo-dev-${name}`,

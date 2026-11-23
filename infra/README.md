@@ -11,13 +11,14 @@ verdict remains **FAIL**. Read the [finding disposition](../docs/exec-plans/p3-0
 [restricted bootstrap design](../docs/architecture/p3-002-bootstrap-security.md).
 No repository setting or AWS resource is changed by these files.
 
-The local development budget is USD 150/month, with percentage alerts at 50%
-(USD 75), 80% (USD 120) and 100% (USD 150). Shaheer Tariq requested the increase
-from USD 100 on 20 November 2026. The later Phase 3 ownership decision assigns
-owner-only gates and final human approval to Shaheer; Nabila will not participate.
-Formal budget acceptance belongs in Shaheer's separately recorded `production_aws`
-approval; this local configuration and the ownership change authorize no bootstrap
-or deployment. Independent security review/QA, hosted CI and exact-head approval
+The 23 November 2026 readiness correction sets PostgreSQL 17.11 with the
+`postgres17` parameter-group family and removes the USD 150 `MonthlyBudget`,
+its SNS publisher grant and budget permissions from the restricted execution
+policies/boundary. All seven operational CloudWatch alarms and retained SNS
+alerts remain. Billing alerts must be verified separately before deployment;
+no existing AWS resource is changed by this local patch. Current Phase 3
+owner-only gates and final human approval belong to nabilazahraa. This local
+configuration authorizes no bootstrap or deployment. Independent security review/QA, hosted CI and exact-head approval
 remain required; see [Phase 3 governance](../docs/exec-plans/phase-3-governance.md).
 
 Requires Node.js >=22.18 and npm. All direct dependencies are pinned and the npm
@@ -31,7 +32,7 @@ npm run synth
 npm run bootstrap:plan # Offline JSON plan generation only; NOT AWS bootstrap
 # Equivalent explicit CLI command after npm test builds the app:
 npx cdk synth --no-lookups --quiet
-npm audit --audit-level=moderate
+npm audit --audit-level=moderate --offline=false
 ```
 
 These commands need no AWS credentials, AWS account ID, Docker, database or CDK
@@ -46,7 +47,7 @@ privately as required `ApprovedAlertEmail` (NoEcho) and an
 source, context or command arguments. SNS confirmation and separately authorized
 delivery checks are still required; deploying while `PendingConfirmation` does
 not establish working alerts. An independently verified billing notification path
-must cover the initial confirmation window. Budget/topic/policy/subscription and
+must cover the initial confirmation window. SNS topic/policy/subscription and
 bucket/queue TLS policies are retained on deletion and replacement. Runtime roles
 require the separately managed `/marathon-photo/dev/RuntimeBoundary`; the offline
 bootstrap design defines it. No account/operator/destination is invented locally.

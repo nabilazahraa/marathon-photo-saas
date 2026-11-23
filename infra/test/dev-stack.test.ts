@@ -144,9 +144,9 @@ test('reviewed integration inputs wire an asset, bounded concurrency and partial
   });
 });
 
-test('database is PostgreSQL 17, encrypted, isolated, TLS-only and protected against deletion', () => {
+test('database is PostgreSQL 17.11, encrypted, isolated, TLS-only and protected against deletion', () => {
   template.hasResourceProperties('AWS::RDS::DBInstance', {
-    Engine: 'postgres', EngineVersion: '17.6', DBInstanceClass: 'db.t4g.micro',
+    Engine: 'postgres', EngineVersion: '17.11', DBInstanceClass: 'db.t4g.micro',
     DBName: 'marathon_photo_dev', PubliclyAccessible: false, StorageEncrypted: true,
     StorageType: 'gp3', AllocatedStorage: '20', MaxAllocatedStorage: 30,
     MultiAZ: false, BackupRetentionPeriod: 1, DeletionProtection: true,
@@ -161,6 +161,9 @@ test('database is PostgreSQL 17, encrypted, isolated, TLS-only and protected aga
   template.hasResourceProperties('AWS::RDS::DBParameterGroup', {
     Family: 'postgres17', Parameters: Match.objectLike({ 'rds.force_ssl': '1', log_statement: 'none', log_min_error_statement: 'panic' }),
   });
+  const parameterGroups = Object.entries(resources).filter(([, r]) => r.Type === 'AWS::RDS::DBParameterGroup');
+  assert.equal(parameterGroups.length, 1);
+  assert.deepEqual(db.Properties!.DBParameterGroupName, { Ref: parameterGroups[0]![0] });
   const dbSubnetRefs = ofType('AWS::RDS::DBSubnetGroup')[0]!.Properties!.SubnetIds.map((s: any) => s.Ref);
   assert.equal(dbSubnetRefs.length, 2);
   for (const id of dbSubnetRefs) {
@@ -267,15 +270,13 @@ test('IAM has no managed policies, keys, faces, collections, wildcard actions or
   assert.ok(policies.some(s => s.Action?.includes?.('sqs:ReceiveMessage')));
 });
 
-test('budget is account-wide USD 150 with required privately supplied alert destination', () => {
-  template.hasResourceProperties('AWS::Budgets::Budget', {
-    Budget: { BudgetName: 'MarathonPhotoDev', BudgetType: 'COST', TimeUnit: 'MONTHLY', BudgetLimit: { Amount: 150, Unit: 'USD' } },
-    NotificationsWithSubscribers: [50, 80, 100].map(Threshold => ({
-      Notification: { ComparisonOperator: 'GREATER_THAN', NotificationType: 'ACTUAL', Threshold, ThresholdType: 'PERCENTAGE' },
-      Subscribers: [{ SubscriptionType: 'SNS', Address: Match.anyValue() }],
-    })),
-  });
+test('stack creates no budget and preserves operational alarms with a privately supplied alert destination', () => {
+  assert.ok(Object.values(resources).every(r => !r.Type.startsWith('AWS::Budgets::')));
+  assert.doesNotMatch(JSON.stringify(json), /MonthlyBudget|budgets\.amazonaws\.com|:budgets:/);
   template.resourceCountIs('AWS::CloudWatch::Alarm', 7);
+  assert.deepEqual(ofType('AWS::CloudWatch::Alarm').map(r => r.Properties!.AlarmName).sort(), [
+    'CleanupErrors', 'DatabaseCpu', 'DatabaseLowStorage', 'DeadLetterVisible', 'QueueAge', 'WorkerErrors', 'WorkerThrottles',
+  ].map(name => `marathon-photo-dev-${name}`).sort());
   for (const alarm of ofType('AWS::CloudWatch::Alarm')) assert.ok(alarm.Properties!.AlarmActions?.length);
   template.resourceCountIs('AWS::CloudWatch::Dashboard', 1);
   template.resourceCountIs('AWS::SNS::Subscription', 1);
@@ -285,9 +286,6 @@ test('budget is account-wide USD 150 with required privately supplied alert dest
   const topicId = Object.entries(resources).find(([, r]) => r.Type === 'AWS::SNS::Topic')![0];
   const destination = { Ref: topicId };
   assert.deepEqual(ofType('AWS::SNS::Subscription')[0]!.Properties!.TopicArn, destination);
-  for (const entry of ofType('AWS::Budgets::Budget')[0]!.Properties!.NotificationsWithSubscribers) {
-    assert.deepEqual(entry.Subscribers, [{ SubscriptionType: 'SNS', Address: destination }]);
-  }
   for (const alarm of ofType('AWS::CloudWatch::Alarm')) assert.deepEqual(alarm.Properties!.AlarmActions, [destination]);
   assert.equal(json.Parameters.ApprovedAlertEmail.NoEcho, true);
   assert.equal(json.Parameters.ApprovedAlertEmail.Default, undefined);
@@ -297,19 +295,10 @@ test('budget is account-wide USD 150 with required privately supplied alert dest
   assert.ok(pattern.test('synthetic-alerts@example.invalid'));
   for (const invalid of ['', ' ', 'not-an-address', 'a@b', 'x y@example.invalid']) assert.ok(!pattern.test(invalid));
   const snsPolicy = JSON.stringify(ofType('AWS::SNS::TopicPolicy'));
-  assert.match(snsPolicy, /budgets.amazonaws.com/);
   assert.match(snsPolicy, /cloudwatch.amazonaws.com/);
   assert.match(snsPolicy, /aws:SourceAccount/);
   assert.match(snsPolicy, /marathon-photo-dev-\*/);
-  const budget = ofType('AWS::Budgets::Budget')[0]! as Resource & { DependsOn: string[] };
-  const budgetProps = budget.Properties!;
-  assert.deepEqual(budgetProps.NotificationsWithSubscribers.map((entry: any) => [
-    entry.Notification.Threshold,
-    budgetProps.Budget.BudgetLimit.Amount * entry.Notification.Threshold / 100,
-  ]), [[50, 75], [80, 120], [100, 150]]);
-  assert.ok(budget.DependsOn.some(id => resources[id]!.Type === 'AWS::SNS::TopicPolicy'));
-  assert.ok(budget.DependsOn.some(id => resources[id]!.Type === 'AWS::SNS::Subscription'));
-  for (const type of ['AWS::Budgets::Budget', 'AWS::SNS::Topic', 'AWS::SNS::TopicPolicy', 'AWS::SNS::Subscription']) {
+  for (const type of ['AWS::SNS::Topic', 'AWS::SNS::TopicPolicy', 'AWS::SNS::Subscription']) {
     assert.equal(ofType(type).length, 1);
     assert.equal(ofType(type)[0]!.DeletionPolicy, 'Retain');
     assert.equal(ofType(type)[0]!.UpdateReplacePolicy, 'Retain');
