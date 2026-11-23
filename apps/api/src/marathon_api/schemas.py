@@ -783,3 +783,29 @@ class BulkPhotoPublicationRequest(PhotoPublicationRequest):
         if len(set(value)) != len(value):
             raise ValueError("Duplicate photograph identifiers")
         return value
+
+
+class PhotoLibraryItem(ResponseModel):
+    """Organizer photo metadata (P3-017). No object keys, filenames or participant data."""
+
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, from_attributes=True, extra="forbid"
+    )
+    id: UUID
+    upload_batch_id: UUID
+    publication_status: Literal["hidden", "review", "published"]
+    processing_status: Literal["pending", "running", "completed", "failed"]
+    checksum_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    byte_size: int = Field(gt=0)
+    mime_type: Literal["image/jpeg", "image/png", "image/webp"]
+    width_px: int = Field(gt=0)
+    height_px: int = Field(gt=0)
+    captured_at: datetime | None
+    uploaded_at: datetime
+    published_at: datetime | None
+    photographer_membership_id: UUID
+
+
+class PhotoLibraryList(ResponseModel):
+    items: list[PhotoLibraryItem] = Field(max_length=100)
+    next_cursor: str | None

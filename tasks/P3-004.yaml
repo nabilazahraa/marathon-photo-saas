@@ -26,6 +26,6 @@ verification_evidence:
   - "22 Nov 2026 AI QA of the same head: uv sync --locked, check_repo, Ruff format/lint, mypy --strict and full db.py test harness passed (851 tests, 72 subtests, 1 authorized-only live S3 skip, 548 s)"
   - "After merging main (PR #14), Ruff format/lint, mypy --strict and 82 storage tests passed on the merged tree"
 remaining_evidence:
-  - "M1 residual (bind ContentLength/checksum on presigned parts) addressed in P3-023 (in review). Still open: ExpectedBucketOwner on S3 calls (L2), thread-safe branding warning handling (L1), and confirm branding bucket and SSE-S3 versus KMS"
+  - "M1 residual (bind ContentLength/checksum on presigned parts) addressed in P3-024 (in review). Still open: ExpectedBucketOwner on S3 calls (L2), thread-safe branding warning handling (L1), and confirm branding bucket and SSE-S3 versus KMS"
   - "Hosted CI and human merge approval of the final PR #15 head"
 release_gates: [independent_review, hosted_ci, human_merge_approval]

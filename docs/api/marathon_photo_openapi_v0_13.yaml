@@ -34,9 +34,9 @@ info:
     p3-011-runtime.md. Independent security review, QA and release gates remain outstanding. P3-012 implements
     individual and atomic bulk photo publication (maximum 100 UUIDs). Both return 204. See p3-012-runtime.md
     for preview readiness, timestamp and audit semantics. P3-013 adds scoped pipeline progress and API
-    usage warnings. P3-014 adds conservative failed-job review and cleanup retry. P3-023 binds each presigned
-    part to its exact byte length and SHA-256 and requires the per-part checksums at completion; S3 rejects
-    any other part body.
+    usage warnings. P3-014 adds conservative failed-job review and cleanup retry. P3-017 implements the
+    read-only organizer photo library, replacing the future-phase listOrganizerPhotos placeholder (OrganizerPhotoPage
+    is retained only as a deprecated unused schema), and adds an optional exact bibNumber roster filter.
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -967,24 +967,69 @@ paths:
         open. Returns UploadBatchView with safe counters.'
   /organizer/events/{eventId}/photos:
     get:
-      x-runtime-status: future-phase
       tags:
-      - Organizer
-      summary: Paginate uploaded photo statuses and previews
-      operationId: listOrganizerPhotos
+      - Photo library
+      summary: List Photos
+      operationId: listEventPhotos
       security:
       - StaffJwt: []
       parameters:
-      - $ref: '#/components/parameters/EventId'
-      - $ref: '#/components/parameters/Cursor'
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Event Id
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: after
+        in: query
+        required: false
+        schema:
+          title: After
+          nullable: true
+          type: string
+          format: uuid
+      - name: publicationStatus
+        in: query
+        required: false
+        schema:
+          title: Publicationstatus
+          nullable: true
+          enum:
+          - hidden
+          - review
+          - published
+          type: string
+      - name: processingStatus
+        in: query
+        required: false
+        schema:
+          title: Processingstatus
+          nullable: true
+          enum:
+          - pending
+          - running
+          - completed
+          - failed
+          type: string
       responses:
         '200':
-          description: Authorized organizer event photo processing/publication metadata; no original object
-            keys.
+          description: Successful Response
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrganizerPhotoPage'
+                $ref: '#/components/schemas/PhotoLibraryList'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -993,13 +1038,21 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
+      x-runtime-status: implemented
       x-required-roles:
         organization:
         - owner
         - admin
         event: []
-      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
-        assignment; selectors never grant permission.
+      x-scope-source: Verified Cognito subject -> active application user, organization and owner/admin
+        membership, rechecked live in the page statement.
+      description: 'Owner/admin organizer photo library for one event, keyset-paged by photo id. Live
+        organization and membership authority shares the page''s statement snapshot under transaction-local
+        tenant FORCE RLS; verified staff identity is rechecked with the existing identity ticket/user
+        SHARE lock. Returns metadata only: hex SHA-256 checksum, size, type, dimensions, capture/upload/publication
+        times, processing and publication status and the uploading photographer''s membership id. Never
+        returns object keys, source filenames or participant data; previews use the signed preview-URL
+        route. Photographers, billing and viewers are refused. No locks on photos or jobs.'
   /organizer/events/{eventId}/photos/{photoId}:
     patch:
       x-runtime-status: implemented
@@ -1728,12 +1781,11 @@ paths:
         - photographer
         event:
         - photographer
-      description: Complete/recover multipart storage with each part's ETag and checksumSha256 (S3 verifies
-        both against the stored parts) under live photographer authorization and the upload window. Commit
-        the completed receipt, canonical validation job and durable publication intent atomically, then
-        send an identifier-only queue message. Replays reuse the job. A completed receipt can still have
-        pending validation; queue failures are recovered asynchronously. Return fixed validation outcomes
-        without storage details.
+      description: Complete/recover multipart storage under live photographer authorization and the upload
+        window. Commit the completed receipt, canonical validation job and durable publication intent
+        atomically, then send an identifier-only queue message. Replays reuse the job. A completed receipt
+        can still have pending validation; queue failures are recovered asynchronously. Return fixed validation
+        outcomes without storage details.
   /organizer/events/{eventId}/uploads/{uploadId}/abort:
     post:
       tags:
@@ -2582,6 +2634,17 @@ paths:
           type: string
           format: uuid
         description: Opaque position from nextCursor; an ordering boundary, never an access capability.
+      - name: bibNumber
+        in: query
+        required: false
+        schema:
+          title: Bibnumber
+          nullable: true
+          type: string
+          maxLength: 32
+          pattern: ^[A-Za-z0-9][A-Za-z0-9-]{0,31}$
+        description: Optional exact bib match (text; leading zeros are significant). Same roster authority
+          as the unfiltered list.
       responses:
         '200':
           description: Up to 100 registrations.
@@ -3181,11 +3244,6 @@ paths:
         - photographer
         event:
         - photographer
-      description: 'Sign one part PUT for an authorized photographer-owned live receipt while the upload
-        window is open. contentLength (1 B to 10 MiB) and checksumSha256 (canonical base64 SHA-256 of
-        the exact part bytes) become SigV4-signed headers: the client must send the same Content-Length
-        and x-amz-checksum-sha256, and S3 refuses a body of any other length or digest. The URL expires
-        within 15 minutes and is never logged or stored.'
   /organizer/events/{eventId}/photos/{photoId}/variants/{variantKind}/url:
     get:
       tags:
@@ -5742,6 +5800,8 @@ components:
         nextCursor:
           type: string
           nullable: true
+      deprecated: true
+      description: 'Deprecated, unused: the v0.12 future-phase placeholder shape. Use PhotoLibraryList.'
     UploadStatus:
       type: object
       additionalProperties: false
@@ -6157,16 +6217,11 @@ components:
           type: string
           pattern: ^(?:[0-9a-fA-F]{32}|"[0-9a-fA-F]{32}")$
           title: Etag
-        checksumSha256:
-          type: string
-          pattern: ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$
-          title: Checksumsha256
       additionalProperties: false
       type: object
       required:
       - partNumber
       - etag
-      - checksumSha256
       title: UploadCompletedPart
     UploadPartRequest:
       properties:
@@ -6175,23 +6230,10 @@ components:
           maximum: 5.0
           minimum: 1.0
           title: Partnumber
-        contentLength:
-          type: integer
-          maximum: 10485760.0
-          minimum: 1.0
-          title: Contentlength
-          description: Exact byte length of this part
-        checksumSha256:
-          type: string
-          pattern: ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$
-          title: Checksumsha256
-          description: Base64 SHA-256 of this part's exact bytes
       additionalProperties: false
       type: object
       required:
       - partNumber
-      - contentLength
-      - checksumSha256
       title: UploadPartRequest
     UploadPartView:
       properties:
@@ -7105,6 +7147,107 @@ components:
       - transitioned
       - delivery
       title: AdminJobRetryView
+    PhotoLibraryItem:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        uploadBatchId:
+          type: string
+          format: uuid
+          title: Uploadbatchid
+        publicationStatus:
+          type: string
+          enum:
+          - hidden
+          - review
+          - published
+          title: Publicationstatus
+        processingStatus:
+          type: string
+          enum:
+          - pending
+          - running
+          - completed
+          - failed
+          title: Processingstatus
+        checksumSha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Checksumsha256
+        byteSize:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Bytesize
+        mimeType:
+          type: string
+          enum:
+          - image/jpeg
+          - image/png
+          - image/webp
+          title: Mimetype
+        widthPx:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Widthpx
+        heightPx:
+          type: integer
+          exclusiveMinimum: 0.0
+          title: Heightpx
+        capturedAt:
+          title: Capturedat
+          nullable: true
+          type: string
+          format: date-time
+        uploadedAt:
+          type: string
+          format: date-time
+          title: Uploadedat
+        publishedAt:
+          title: Publishedat
+          nullable: true
+          type: string
+          format: date-time
+        photographerMembershipId:
+          type: string
+          format: uuid
+          title: Photographermembershipid
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - uploadBatchId
+      - publicationStatus
+      - processingStatus
+      - checksumSha256
+      - byteSize
+      - mimeType
+      - widthPx
+      - heightPx
+      - capturedAt
+      - uploadedAt
+      - publishedAt
+      - photographerMembershipId
+      title: PhotoLibraryItem
+      description: Organizer photo metadata (P3-017). No object keys, filenames or participant data.
+    PhotoLibraryList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/PhotoLibraryItem'
+          type: array
+          maxItems: 100
+          title: Items
+        nextCursor:
+          title: Nextcursor
+          nullable: true
+          type: string
+      type: object
+      required:
+      - items
+      - nextCursor
+      title: PhotoLibraryList
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

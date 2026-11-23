@@ -36,7 +36,7 @@ export const putPart: PutPart = (url, blob, signal, progress, checksumSha256) =>
     xhr.open("PUT", url);
     xhr.withCredentials = false;
     xhr.timeout = 120_000;
-    // Only the signed checksum header (P3-023); the browser sets the signed Content-Length
+    // Only the signed checksum header (P3-024); the browser sets the signed Content-Length
     // from the slice. No application credentials or cookies; Blob slice has no MIME.
     xhr.setRequestHeader("x-amz-checksum-sha256", checksumSha256);
     xhr.upload.onprogress = e => { if (e.lengthComputable) progress(Math.min(e.loaded, blob.size)); };

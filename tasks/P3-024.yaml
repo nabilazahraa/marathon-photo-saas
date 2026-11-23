@@ -1,0 +1,33 @@
+id: P3-024
+phase: P3
+title: Close production_aws review blockers (P3-002 N1/N2, P3-004 part binding, P3-007 M1, cleanup IAM) and browser-upload CORS
+status: in_review
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-002, P3-004, P3-007, P3-010, P3-023]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [infra/lib/, infra/test/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/schemas.py, apps/api/src/marathon_api/routers/uploads.py, apps/api/src/marathon_api/worker/validation.py, apps/api/tests/, apps/web/src/lib/, apps/web/src/server/upload-control.ts, apps/web/tests/, docs/api/, docs/architecture/, docs/exec-plans/, tasks/]
+acceptance:
+  - "P3-002 N1: the security foundation creates an account IAM Access Analyzer. An enabled EventBridge rule sends ACTIVE external-access findings to a foundation-owned SNS topic, using a private NoEcho email parameter. The execution role is denied access-analyzer:* and any change to that topic or rule"
+  - "P3-002 N2: every runtime-boundary S3 grant requires s3:ResourceAccount = the deploying account"
+  - "The execution policy grants the actions needed for the P3-010 cleanup function, its EventBridge rule and the Lambda invoke permission. Without them the application deploy would fail. A test checks every named Lambda function and rule in the synthesized stack against these grants"
+  - "P3-004: multipart uploads are created with ChecksumAlgorithm=SHA256. Each presigned part signs Content-Length and x-amz-checksum-sha256, completion sends each part's checksum, and S3 rejects any other part body. API, BFF and browser uploader are updated. OpenAPI v0.14 is additive, and v0.5-v0.13 stay byte-identical"
+  - "Browser part uploads: an optional UploadOrigin parameter (empty by default, so no CORS rule) adds one CORS rule to the originals bucket only. The rule allows PUT from that exact origin (https, or http://localhost for local development) with only the x-amz-checksum-sha256 header, and exposes ETag. The previews bucket gets no CORS. The execution policy grants s3:Get/PutBucketCORS"
+  - "P3-007 M1: MAX_ORIGINAL_PIXELS is 40 MP, under half the 857/1008 MB progressive decode peaks measured at 80 MP. JPEG scan count (limit 64) and decoder mode (L/RGB/CMYK) are checked before any pixel decode"
+verification:
+  - python3 scripts/check_repo.py
+  - "cd infra && npm test"
+  - "cd apps/web && npm test && npx tsc --noEmit"
+  - uv run --project apps/api ruff format --check apps/api docs/api
+  - uv run --project apps/api ruff check apps/api docs/api
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+remaining_evidence:
+  - "No AWS changes. Each production_aws step (foundation, bootstrap, asset/change-set preparation, application deploy with worker disabled, outbound alert tests) still needs its own recorded owner decision"
+  - "Browser uploads to a deployed stack still need the other P3-002 items: the API assuming UploadRole for multipart operations, s3:GetObject for HeadObject on originals, and preview-signing permissions. No API compute is in this stack. The UploadOrigin value is an owner decision supplied at deploy time"
+  - "A live browser PUT through CORS to S3 has not been exercised; it needs an authorized deployed bucket"
+  - "N1 monitoring is detective. Trust and resource-policy diff review of every change set remains a deploy step. Confirm the security-alert subscription and that a finding is delivered after the foundation deploy"
+  - "P3-007 M1 sub-item not done here: per-photographer validation concurrency. Worker reserved concurrency stays 2 and the worker stays disabled until its own enablement decision"
+  - "P3-004 L1/L2 (thread-safe branding warnings, ExpectedBucketOwner) remain open and are not production_aws blockers in the review evidence"
+  - "Independent AI security review and full QA of the exact head, hosted CI, and nabilazahraa's exact-head approval"
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

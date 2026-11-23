@@ -91,7 +91,7 @@ export class DevStack extends Stack {
       return result;
     };
     const originals = bucket('Originals');
-    // Browser part uploads (P3-023): one exact dashboard origin, PUT only, only the signed
+    // Browser part uploads (P3-024): one exact dashboard origin, PUT only, only the signed
     // checksum header (browsers set Content-Length themselves), ETag readable for completion.
     // Empty by default: no CORS rule exists until the owner-approved origin is supplied.
     const uploadOrigin = new CfnParameter(this, 'UploadOrigin', {

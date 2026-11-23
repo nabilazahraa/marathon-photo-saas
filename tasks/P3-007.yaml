@@ -56,7 +56,7 @@ verification_evidence:
   - "23 Nov 2026 independent full QA of the same head: check_repo, Ruff, mypy --strict and full db.py test harness passed (1059 tests, 72 subtests, 1 authorized-only skip, 915 s)"
   - "schema_or_security_invariant reviewed by the independent AI reviewer under the owner rule (gate reviewable by an independent reviewer per AGENTS.md)"
 remaining_evidence:
-  - "M1 addressed in P3-023 (in review): 40 MP cap, scan limit and mode check; per-photographer validation concurrency remains open. Original item: lower MAX_ORIGINAL_PIXELS (about 40-50 MP) or raise Lambda memory, bound progressive scans, check mode before load()"
+  - "M1 addressed in P3-024 (in review): 40 MP cap, scan limit and mode check; per-photographer validation concurrency remains open. Original item: lower MAX_ORIGINAL_PIXELS (about 40-50 MP) or raise Lambda memory, bound progressive scans, check mode before load()"
   - "M2: migration narrowing app/worker INSERT on photos and photo_usage_events to lease-held acceptance (with P3-003 L1)"
   - "M3: confirm P3-010 cleanup covers dead_letter originals during PR #21 review; L1-L5 in the evidence file"
   - Hosted CI and exact-head human approval of the final PR #18 head

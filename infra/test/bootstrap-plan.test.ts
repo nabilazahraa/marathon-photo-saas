@@ -201,7 +201,7 @@ test('execution grants cover every named Lambda function and EventBridge rule in
   for (const action of ['events:PutRule', 'events:PutTargets', 'events:RemoveTargets', 'events:DeleteRule', 'events:DescribeRule']) {
     assert.ok(allowed(action, ruleArn('marathon-photo-dev-upload-cleanup')), `${action} missing for cleanup rule`);
   }
-  // P3-023 browser uploads: CloudFormation must be able to set the originals bucket CORS rule.
+  // P3-024 browser uploads: CloudFormation must be able to set the originals bucket CORS rule.
   for (const action of ['s3:PutBucketCORS', 's3:GetBucketCORS']) {
     assert.ok(allowed(action, 'arn:aws:s3:::marathonphotodev-originals1a2b3c4d'), action);
   }

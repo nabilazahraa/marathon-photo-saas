@@ -1,10 +1,10 @@
-/** P3-006/007/010/023, OpenAPI v0.13. No provider handles or application credentials. */
+/** P3-006/007/010/024, OpenAPI v0.14. No provider handles or application credentials. */
 export const PART_BYTES = 10 * 1024 * 1024;
 export const MAX_FILE_BYTES = 5 * PART_BYTES;
 export const MAX_FILES = 2000;
 export const UPLOAD_CONCURRENCY = 3;
 export const ETAG = /^(?:[0-9a-fA-F]{32}|"[0-9a-fA-F]{32}")$/;
-/** Canonical base64 SHA-256, as S3's x-amz-checksum-sha256 header (P3-023). */
+/** Canonical base64 SHA-256, as S3's x-amz-checksum-sha256 header (P3-024). */
 export const SHA256_BASE64 = /^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/;
 export function hexToBase64(hex: string): string {
   if (!/^[a-f0-9]{64}$/.test(hex)) throw new UploadFailure("invalid");

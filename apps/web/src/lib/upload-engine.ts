@@ -198,7 +198,7 @@ export class UploadEngine {
         check();
         if (row.plan.parts.some(p => p.partNumber === range.partNumber)) continue;
         row.state = "uploading"; row.loaded = this.confirmedBytes(row); this.notify();
-        // The URL is bound to this exact slice: S3 refuses any other length or SHA-256 (P3-023).
+        // The URL is bound to this exact slice: S3 refuses any other length or SHA-256 (P3-024).
         const checksumSha256 = hexToBase64(row.plan.hashes[range.partNumber - 1]!);
         const signed = await this.call<SignedPart>({ operation: "signPart", uploadId: row.plan.id, partNumber: range.partNumber, contentLength: range.end - range.start, checksumSha256 });
         check();

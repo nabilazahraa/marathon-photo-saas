@@ -1,18 +1,32 @@
 id: P3-017
 phase: P3
 title: Organizer photo library, match review and pipeline dashboard
-status: planned
+status: implemented
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-011, P3-012, P3-013, P2-015]
 approvals_required: []
-allowed_paths: [apps/web/]
+allowed_paths: [apps/web/, apps/api/src/marathon_api/routers/photo_library.py, apps/api/src/marathon_api/routers/organizer.py, apps/api/src/marathon_api/routers/roster.py, apps/api/src/marathon_api/schemas.py, apps/api/tests/, docs/api/, docs/exec-plans/]
 acceptance:
   - Organizers browse thumbnails and previews, publish or hide photos, and see processing status
   - "FR-UPL-03: checksum, photographer and capture time visible per photo"
   - Review queue to approve, reject or correct bib matches with reasons
   - Pipeline progress and allowance warning visible per event
   - Photographers cannot reach review, roster or usage screens
+scope_expansion: "23 Nov 2026 (session acting for nabilazahraa): no API listed an event's photos, so P3-017 adds read-only GET /v1/organizer/events/{eventId}/photos (owner/admin, metadata only) and an optional exact bibNumber filter on the roster list for bib correction; contract v0.13 replaces the future-phase listOrganizerPhotos placeholder (operationId listEventPhotos, `after` cursor, PhotoLibraryList; OrganizerPhotoPage kept as deprecated) and adds the optional roster filter. 23 Nov 2026 owner decision (nabilazahraa, active conversation): photographerName is removed from PhotoLibraryItem because the API role has no SELECT on marathon.app_users; FR-UPL-03 photographer attribution is met by photographerMembershipId, and no grant/migration is added"
 verification:
   - cd apps/web && npm run typecheck && npm test && npm run build
+  - uv run --project apps/api ruff format --check apps/api
+  - uv run --project apps/api ruff check apps/api
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+verification_evidence:
+  - "23 Nov 2026 AI independent review (owner rule, AGENTS.md) of 371b15eed57be5c3ee6b5254e71eede96052adeb: PASS WITH FINDINGS, two Low; contract wording fixed in 930acbf; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-017.md"
+  - "23 Nov 2026 fresh AI review/QA of CI fix (80d5104, ce9c004) at ce9c004cfbe92db3dce7179d6da86fc64f654078: PASS WITH FINDINGS, two Low; see docs/exec-plans/p3-ai-review-evidence/P3-017.md"
+  - "apps/web typecheck, npm test (302 passed) and build; API Ruff, mypy --strict and contract tests; check_repo"
+remaining_evidence:
+  - "L2 no race test for revocation between event_scope and the tenant transaction"
+  - "Thumbnail URLs are minted sequentially because the preview-URL route uses a staff write admission slot; a batch thumbnail endpoint is a follow-up"
+  - "L1 (CI-fix review) roster test setup inserts sit outside the cleanup try"
+  - New PostgreSQL tests run in hosted CI; exact-head human approval of the final PR head
 release_gates: [independent_review, hosted_ci, human_merge_approval]

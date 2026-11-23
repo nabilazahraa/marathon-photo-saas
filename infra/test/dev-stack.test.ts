@@ -358,7 +358,7 @@ test('upload recovery schedule and separate function stay disabled with explicit
   assert.ok(!policies.some(s => (Array.isArray(s.Action) ? s.Action : [s.Action]).includes('s3:ListBucket')));
 });
 
-test('browser part-upload CORS is opt-in, originals-only, exact-origin PUT with the checksum header (P3-023)', () => {
+test('browser part-upload CORS is opt-in, originals-only, exact-origin PUT with the checksum header (P3-024)', () => {
   const buckets = Object.entries(resources).filter(([, r]) => r.Type === 'AWS::S3::Bucket');
   const withCors = buckets.filter(([, r]) => r.Properties!.CorsConfiguration);
   assert.equal(withCors.length, 1);

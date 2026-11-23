@@ -1,4 +1,4 @@
-"""Generate v0.13 from preserved v0.12 and the live P3-023 part-integrity schemas."""
+"""Generate v0.14 from preserved v0.13 and the live P3-024 part-integrity schemas."""
 
 import runpy
 from pathlib import Path
@@ -14,10 +14,10 @@ BASE = "/organizer/events/{eventId}/uploads/{uploadId}"
 
 def build():
     helpers = runpy.run_path(str(HERE / "update_p3_006_contract.py"))
-    spec = yaml.safe_load((HERE / "marathon_photo_openapi_v0_12.yaml").read_text(encoding="utf-8"))
-    spec["info"]["version"] = "0.13.0"
+    spec = yaml.safe_load((HERE / "marathon_photo_openapi_v0_13.yaml").read_text(encoding="utf-8"))
+    spec["info"]["version"] = "0.14.0"
     spec["info"]["description"] += (
-        " P3-023 binds each presigned part to its exact byte length and SHA-256 and requires "
+        " P3-024 binds each presigned part to its exact byte length and SHA-256 and requires "
         "the per-part checksums at completion; S3 rejects any other part body."
     )
     app = FastAPI()
@@ -42,6 +42,6 @@ def build():
 
 
 if __name__ == "__main__":
-    (HERE / "marathon_photo_openapi_v0_13.yaml").write_text(
+    (HERE / "marathon_photo_openapi_v0_14.yaml").write_text(
         yaml.safe_dump(build(), sort_keys=False, allow_unicode=True, width=100), encoding="utf-8"
     )

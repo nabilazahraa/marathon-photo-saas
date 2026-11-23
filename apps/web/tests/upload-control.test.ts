@@ -94,7 +94,7 @@ describe("upload control: scope, CSRF and privacy", () => {
   });
 });
 
-describe("upload control: exact v0.13 contracts", () => {
+describe("upload control: exact v0.14 contracts", () => {
   it("uses only the supported paths and precise request bodies", async () => {
     const h = setup(); for (const command of commands) assert.equal((await h.run(command)).status, 200);
     const paths = h.calls.filter(c => !c.path.endsWith(eventId) && !c.path.endsWith("organizations"));
@@ -116,7 +116,7 @@ describe("upload control: exact v0.13 contracts", () => {
   });
   const invalid = [null, {}, { operation: "pipeline-progress" }, { operation: "PUT", path: "/upload-window", isOpen: true }, { operation: "window", url: "https://evil.example.invalid" }, { operation: "createBatch", batchId: eventId.replace("4000", "1000") }, { operation: "batch", batchId: "../x" }, { operation: "createSession", batchId, uploadId, sourceFilename: "../x.jpg" }, { operation: "createSession", batchId, uploadId, sourceFilename: "bad\n.jpg" }, { operation: "createSession", batchId, uploadId, sourceFilename: "x".repeat(256) }, { operation: "signPart", uploadId, partNumber: 6 }, { operation: "signPart", uploadId, partNumber: "1" }, { operation: "completeUpload", uploadId, parts: [] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 2, etag }, { partNumber: 1, etag }] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag }, { partNumber: 1, etag }] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag: "guessed" }] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag, objectKey: "forbidden" }] }];
   for (const [index, value] of invalid.entries()) it(`rejects unsupported or malformed command ${index + 1}`, () => assert.throws(() => parseUploadCommand(value)));
-  // P3-023: the signed length and SHA-256 must be exact, canonical and present at both steps.
+  // P3-024: the signed length and SHA-256 must be exact, canonical and present at both steps.
   const sign = { operation: "signPart", uploadId, partNumber: 1, contentLength: 9, checksumSha256: CHECKSUM };
   const integrity = [{ contentLength: 0 }, { contentLength: PART_BYTES + 1 }, { contentLength: 1.5 }, { contentLength: "9" }, { contentLength: undefined },
     { checksumSha256: "a".repeat(64) }, { checksumSha256: CHECKSUM.slice(0, -1) }, { checksumSha256: CHECKSUM.replace("g=", "h=") }, { checksumSha256: undefined }]

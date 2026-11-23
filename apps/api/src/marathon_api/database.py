@@ -333,6 +333,18 @@ class WorkerDatabase:
                         {principal},'marathon.event_bib_rules','INSERT,UPDATE')
                       AND NOT pg_catalog.has_any_column_privilege(
                         {principal},'marathon.event_upload_windows','INSERT,UPDATE')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.participant_consent_events','SELECT')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.face_enrollments','SELECT')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.photo_registration_matches','INSERT,UPDATE')
+                      AND NOT pg_catalog.has_any_column_privilege(
+                        {principal},'marathon.photo_match_reviews','INSERT,UPDATE')
+                      AND NOT pg_catalog.has_column_privilege(
+                        {principal},'marathon.photos','original_object_key','UPDATE')
+                      AND NOT pg_catalog.has_column_privilege(
+                        {principal},'marathon.photos','publication_status','UPDATE')
                     """)
                 ):
                     raise RuntimeError("Worker privacy migration is missing or unsafe")

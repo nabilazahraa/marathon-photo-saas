@@ -28,7 +28,7 @@ def build():
     app = FastAPI()
     app.include_router(uploads.router, prefix="/organizer")
     spec["components"]["schemas"].update(
-        historical["without_p3_023"](historical["oas30"](app.openapi()["components"]["schemas"]))
+        historical["without_p3_024"](historical["oas30"](app.openapi()["components"]["schemas"]))
     )
     base = "/organizer/events/{eventId}"
     descriptions = {

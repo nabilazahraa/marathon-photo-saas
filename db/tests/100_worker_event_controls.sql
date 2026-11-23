@@ -169,7 +169,25 @@ INSERT INTO marathon.detected_bibs
 VALUES ('a3400000-0000-4000-8000-000000000001',
  '10000000-0000-4000-8000-000000000001','13000000-0000-4000-8000-000000000001',
  '16000000-0000-4000-8000-000000000001','1001','1001');
+-- 0016: the worker contributes matches only through contribute_photo_match.
 SET LOCAL ROLE marathon_worker_role;
+DO $test$
+BEGIN
+ BEGIN
+  INSERT INTO marathon.photo_registration_matches
+   (id,organization_id,event_id,photo_id,registration_id,source_kind,detected_bib_id)
+  VALUES ('a3500000-0000-4000-8000-000000000009',
+   '10000000-0000-4000-8000-000000000001','13000000-0000-4000-8000-000000000001',
+   '16000000-0000-4000-8000-000000000001','14000000-0000-4000-8000-000000000001',
+   'bib','a3400000-0000-4000-8000-000000000001');
+  RAISE EXCEPTION 'worker direct match insert accepted';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;
+ END;
+END;
+$test$;
+RESET ROLE;
+-- The invoker match triggers are exercised by the API role, which keeps review columns.
+SET LOCAL ROLE marathon_app_role;
 INSERT INTO marathon.photo_registration_matches
  (id,organization_id,event_id,photo_id,registration_id,source_kind,detected_bib_id)
 VALUES ('a3500000-0000-4000-8000-000000000001',

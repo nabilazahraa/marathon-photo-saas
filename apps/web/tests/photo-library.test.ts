@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  allowanceLabel,
+  libraryPath,
+  matchesPath,
+  parseCorrectionForm,
+  parsePublicationForm,
+  parseReviewForm,
+  publicationFilter,
+  registrationByBibPath,
+  safeImageUrl,
+} from "../src/lib/photo-library.ts";
+import { eventNav, roleAllows } from "../src/lib/roles.ts";
+
+const EVENT = "20000000-0000-4000-8000-000000000001";
+const PHOTO = "30000000-0000-4000-8000-000000000001";
+const MATCH = "40000000-0000-4000-8000-000000000001";
+const TOKEN = "a".repeat(64);
+
+function form(fields: Record<string, string | string[]>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    for (const item of Array.isArray(value) ? value : [value]) data.append(key, item);
+  }
+  return data;
+}
+
+describe("organizer photo library", () => {
+  it("is owner/admin only in navigation; photographers never see review, roster or usage", () => {
+    for (const role of ["owner", "admin"] as const) assert.ok(roleAllows(role, "review"));
+    for (const role of ["billing", "photographer", "viewer"] as const) assert.equal(roleAllows(role, "review"), false);
+    const photographer = eventNav("photographer", "/e").map((i) => i.href);
+    assert.deepEqual(photographer.filter((h) => /photos|review|roster|pricing/.test(h)), []);
+    assert.ok(eventNav("owner", "/e").some((i) => i.href === "/e/photos"));
+  });
+
+  it("forwards only allowlisted filters and canonical cursors", () => {
+    assert.equal(publicationFilter("published"), "published");
+    assert.equal(publicationFilter("deleted"), null);
+    assert.equal(libraryPath(EVENT, null, null), `/v1/organizer/events/${EVENT}/photos?limit=24`);
+    assert.equal(
+      libraryPath(EVENT, "review", PHOTO),
+      `/v1/organizer/events/${EVENT}/photos?limit=24&publicationStatus=review&after=${PHOTO}`,
+    );
+    assert.equal(matchesPath(EVENT, null), `/v1/organizer/events/${EVENT}/matches?limit=50`);
+    assert.equal(registrationByBibPath(EVENT, "0042"), `/v1/organizer/events/${EVENT}/registrations?bibNumber=0042`);
+  });
+
+  it("renders only https signed preview URLs without credentials", () => {
+    assert.equal(safeImageUrl("https://bucket.s3.amazonaws.com/k?X-Amz-Signature=x"), "https://bucket.s3.amazonaws.com/k?X-Amz-Signature=x");
+    for (const bad of ["javascript:alert(1)", "http://x.invalid/a", "https://u:p@x.invalid/a", "", null, 3]) {
+      assert.equal(safeImageUrl(bad), null);
+    }
+  });
+
+  it("validates bulk publication", () => {
+    const parsed = parsePublicationForm(form({ publicationStatus: "published", photoId: [PHOTO, PHOTO.toUpperCase()] }));
+    assert.deepEqual(parsed, { status: "published", photoIds: [PHOTO] });
+    assert.throws(() => parsePublicationForm(form({ publicationStatus: "published" })));
+    assert.throws(() => parsePublicationForm(form({ publicationStatus: "deleted", photoId: PHOTO })));
+    assert.throws(() => parsePublicationForm(form({ publicationStatus: "hidden", photoId: "../x" })));
+    const many = Array.from({ length: 101 }, (_, i) => `30000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    assert.throws(() => parsePublicationForm(form({ publicationStatus: "hidden", photoId: many })));
+  });
+
+  it("validates reviews with reasons and tokens", () => {
+    const ok = parseReviewForm(form({ action: "approve", matchId: MATCH, expectedDecision: "candidate", reviewToken: TOKEN, reason: " bib clearly visible " }));
+    assert.deepEqual(ok, { action: "approve", matchId: MATCH, body: { expectedDecision: "candidate", reviewToken: TOKEN, reason: "bib clearly visible" } });
+    const base = { action: "reject", matchId: MATCH, expectedDecision: "candidate", reviewToken: TOKEN, reason: "x" };
+    assert.throws(() => parseReviewForm(form({ ...base, action: "delete" })));
+    assert.throws(() => parseReviewForm(form({ ...base, reviewToken: "zz" })));
+    assert.throws(() => parseReviewForm(form({ ...base, reason: "" })));
+    assert.throws(() => parseReviewForm(form({ ...base, reason: "line\nbreak" })));
+    assert.throws(() => parseReviewForm(form({ ...base, reason: "x".repeat(501) })));
+    assert.throws(() => parseReviewForm(form({ ...base, expectedDecision: "deleted" })));
+  });
+
+  it("validates bib corrections; leading zeros kept", () => {
+    const ok = parseCorrectionForm(form({ detectedBibId: MATCH, correctedBibNumber: "0042", expectedCorrectedBibNumber: "", correctionToken: TOKEN, reason: "smudged" }));
+    assert.deepEqual(ok.body, { correctedBibNumber: "0042", expectedCorrectedBibNumber: null, correctionToken: TOKEN, reason: "smudged" });
+    const base = { detectedBibId: MATCH, correctedBibNumber: "42", correctionToken: TOKEN, reason: "x" };
+    assert.throws(() => parseCorrectionForm(form({ ...base, correctedBibNumber: "-1" })));
+    assert.throws(() => parseCorrectionForm(form({ ...base, correctedBibNumber: "4 2" })));
+    assert.throws(() => parseCorrectionForm(form({ ...base, detectedBibId: "x" })));
+  });
+
+  it("shows fixed allowance messages only", () => {
+    assert.equal(allowanceLabel("none"), null);
+    assert.equal(allowanceLabel(null), null);
+    assert.match(allowanceLabel("exceeded")!, /exceeds/);
+    assert.equal(allowanceLabel("<b>"), null);
+  });
+});
