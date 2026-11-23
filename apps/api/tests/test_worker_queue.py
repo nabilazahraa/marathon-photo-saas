@@ -137,6 +137,10 @@ def test_lambda_startup_failure_reports_all_records_without_sdk_errors(monkeypat
         "postgresql://synthetic_worker:synthetic@db.example.invalid:5432/marathon",
         "postgresql://synthetic_worker:synthetic@10.0.0.5/marathon?sslmode=prefer",
         "not a dsn",
+        "postgresql+psycopg://u:p@localhost/db?host=db.example.invalid",
+        "postgresql+psycopg://u:p@localhost/db?hostaddr=10.0.0.1",
+        "postgresql+psycopg://u:p@localhost/db?host=/tmp",
+        "postgresql+psycopg://u:p@localhost/db?service=synthetic",
     ],
 )
 def test_lambda_rejects_non_loopback_environment_dsn(monkeypatch, dsn):
@@ -159,6 +163,20 @@ def test_lambda_loopback_dsn_detection():
     assert entry._loopback_dsn("postgresql+psycopg://u:p@127.0.0.1:5432/x")
     assert not entry._loopback_dsn("postgresql://u:p@localhost.example.invalid/x")
     assert not entry._loopback_dsn("postgresql://u:p@/x?host=/tmp")
+    assert not entry._loopback_dsn("postgresql://u:p@localhost/x?sslmode=disable")
+
+
+def test_lambda_rejects_environment_dsn_inside_lambda(monkeypatch):
+    import marathon_api.worker.lambda_handler as entry
+
+    monkeypatch.setenv("AWS_LAMBDA_FUNCTION_NAME", "synthetic-worker")
+    monkeypatch.setenv("MARATHON_WORKER_DSN", "postgresql://u:p@localhost/marathon_photo_test_x")
+    entry._runtime.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="worker_configuration_unavailable"):
+            entry._runtime()
+    finally:
+        entry._runtime.cache_clear()
 
 
 def test_worker_settings_bound_retry_configuration():

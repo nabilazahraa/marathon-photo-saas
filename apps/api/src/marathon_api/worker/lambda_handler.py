@@ -100,10 +100,13 @@ def _secret_dsn(client: Any) -> str:
 
 def _loopback_dsn(dsn: str) -> bool:
     try:
-        host = make_url(dsn).host
+        url = make_url(dsn)
     except Exception:
         return False
-    return host in {"localhost", "127.0.0.1", "::1"}
+    # Query parameters such as host/hostaddr/service override the URL host in libpq.
+    if url.query:
+        return False
+    return url.host in {"localhost", "127.0.0.1", "::1"}
 
 
 @lru_cache(maxsize=1)
@@ -119,7 +122,7 @@ def _runtime() -> tuple[Worker, SQSQueue, str, SQSQueue | None, str]:
         ignore_configured_endpoint_urls=True,
     )
     dsn = os.environ.get("MARATHON_WORKER_DSN")
-    if dsn and not _loopback_dsn(dsn):
+    if dsn and (os.environ.get("AWS_LAMBDA_FUNCTION_NAME") or not _loopback_dsn(dsn)):
         # Deployed workers read credentials from Secrets Manager with verify-full TLS.
         # A plain environment DSN is accepted only for local loopback testing.
         raise RuntimeError("worker_configuration_unavailable")
