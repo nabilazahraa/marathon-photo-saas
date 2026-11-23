@@ -22,10 +22,11 @@ verification:
   - uv run --project apps/api python scripts/db.py test
 verification_evidence:
   - "23 Nov 2026 AI independent review (owner rule, AGENTS.md) of 371b15eed57be5c3ee6b5254e71eede96052adeb: PASS WITH FINDINGS, two Low; contract wording fixed in 930acbf; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-017.md"
+  - "23 Nov 2026 fresh AI review/QA of CI fix (80d5104, ce9c004) at ce9c004cfbe92db3dce7179d6da86fc64f654078: PASS WITH FINDINGS, two Low; see docs/exec-plans/p3-ai-review-evidence/P3-017.md"
   - "apps/web typecheck, npm test (302 passed) and build; API Ruff, mypy --strict and contract tests; check_repo"
 remaining_evidence:
   - "L2 no race test for revocation between event_scope and the tenant transaction"
   - "Thumbnail URLs are minted sequentially because the preview-URL route uses a staff write admission slot; a batch thumbnail endpoint is a follow-up"
-  - "Fresh AI independent review/QA of the CI fix 80d5104 (photographerName removal, tenant-matrix photo route, roster test cleanup)"
+  - "L1 (CI-fix review) roster test setup inserts sit outside the cleanup try"
   - New PostgreSQL tests run in hosted CI; exact-head human approval of the final PR head
 release_gates: [independent_review, hosted_ci, human_merge_approval]
