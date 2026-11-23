@@ -503,7 +503,9 @@ def test_startup_rejects_current_head_security_drift(rematch_case, drift, repair
     w = rematch_case
     sql(drift)
     try:
-        with pytest.raises(RuntimeError, match="Bib matching security"):
+        # Since 0016 the worker privacy check also rejects match-table UPDATE grants,
+        # so that drift may fail closed on the earlier check.
+        with pytest.raises(RuntimeError, match="Bib matching security|Worker privacy migration"):
             verify_matching(w["db"])
     finally:
         sql(repair)
