@@ -1,0 +1,24 @@
+id: P3-023
+phase: P3
+title: Narrow inherited v0.2 service grants
+status: implemented
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-003, P3-007, P3-009, P3-015]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/database.py, apps/api/tests/, docs/exec-plans/]
+acceptance:
+  - "P3-003 L1: worker cannot read participant_consent_events or face_enrollments and cannot write photo_registration_matches or update photos"
+  - "P3-009 L1: worker has no match decision/review column grants; matches only via contribute_photo_match"
+  - "P3-007 M2: app cannot insert photos or usage events or update original_count; photo updates limited to publication columns"
+  - "P3-015 L3: app cannot write event_ai_configs"
+  - Worker startup verification fails closed without 0016; full harness passes
+verification:
+  - uv run --project apps/api ruff format --check apps/api scripts db/migrations
+  - uv run --project apps/api ruff check apps/api scripts db/migrations
+  - uv run --project apps/api mypy --strict apps/api/src
+  - uv run --project apps/api python scripts/db.py test
+remaining_evidence:
+  - "P3-007 M2 remainder: worker photo/usage INSERT is not yet bound to a held validation lease by a database guard (acceptance code and the 0011 trigger enforce it)"
+  - Independent security review, full harness, hosted CI and exact-head human approval
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
