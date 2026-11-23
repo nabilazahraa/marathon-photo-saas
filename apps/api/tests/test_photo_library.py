@@ -92,6 +92,14 @@ def test_roster_exact_bib_filter_keeps_leading_zeros_and_scope(case):
             "email_normalized) VALUES (%s,%s,%s,%s,%s)",
             (rows[bib], w["org"], w["event"], bib, f"runner-{bib}@example.invalid"),
         )
+    try:
+        _assert_exact_bib_filter(w, rows)
+    finally:
+        # The shared workflow teardown does not know about registrations.
+        sql("DELETE FROM marathon.registrations WHERE organization_id=%s", (w["org"],))
+
+
+def _assert_exact_bib_filter(w, rows):
     result = call(w, "GET", "registrations?bibNumber=0042", actor="owner")
     assert result.status_code == 200, result.text
     assert [i["id"] for i in result.json()["items"]] == [str(rows["0042"])]

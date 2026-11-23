@@ -129,7 +129,7 @@ export default async function PhotosPage({
                         <span className="badge">{publicationLabel(photo.publicationStatus)}</span>{" "}
                         <small className="muted">{processingLabel(photo.processingStatus)}</small>
                       </td>
-                      <td>{photo.photographerName ?? <small className="muted">Unnamed photographer</small>}</td>
+                      <td><code title={photo.photographerMembershipId}>{photo.photographerMembershipId.slice(0, 8)}…</code></td>
                       <td>{photo.capturedAt ? photo.capturedAt.slice(0, 16).replace("T", " ") : <small className="muted">Unknown</small>}</td>
                       <td><code title={photo.checksumSha256}>{photo.checksumSha256.slice(0, 12)}…</code></td>
                     </tr>

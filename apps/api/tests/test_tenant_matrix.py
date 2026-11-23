@@ -209,6 +209,7 @@ def attacks(victim: Tenant):
         ),
         ("GET", f"{et}/orders", f"{e}/orders", {}, 404),
         ("GET", f"{et}/matches", f"{e}/matches", {}, 404),
+        ("GET", f"{et}/photos", f"{e}/photos", {}, 404),
         (
             "PATCH",
             f"{et}/photos/{{photo_id}}",

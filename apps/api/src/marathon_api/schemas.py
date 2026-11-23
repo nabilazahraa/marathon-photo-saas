@@ -792,7 +792,6 @@ class PhotoLibraryItem(ResponseModel):
     uploaded_at: datetime
     published_at: datetime | None
     photographer_membership_id: UUID
-    photographer_name: str | None
 
 
 class PhotoLibraryList(ResponseModel):

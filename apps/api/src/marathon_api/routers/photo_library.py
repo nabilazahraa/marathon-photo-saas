@@ -31,14 +31,11 @@ WITH authority AS (
 SELECT p.id,p.upload_batch_id,p.publication_status,p.processing_status,
   encode(p.original_sha256,'hex') AS checksum_sha256,p.byte_size,p.mime_type,
   p.width_px,p.height_px,p.captured_at,p.created_at AS uploaded_at,p.published_at,
-  b.uploader_membership_id AS photographer_membership_id,u.display_name AS photographer_name
+  b.uploader_membership_id AS photographer_membership_id
 FROM authority
 CROSS JOIN marathon.photos p
 JOIN marathon.photo_upload_batches b
   ON (b.organization_id,b.event_id,b.id)=(p.organization_id,p.event_id,p.upload_batch_id)
-LEFT JOIN marathon.organization_memberships pm
-  ON pm.organization_id=b.organization_id AND pm.id=b.uploader_membership_id
-LEFT JOIN marathon.app_users u ON u.id=pm.user_id
 WHERE p.organization_id=:org AND p.event_id=:event
   AND (CAST(:after AS uuid) IS NULL OR p.id>CAST(:after AS uuid))
   AND (CAST(:publication AS text) IS NULL OR p.publication_status=CAST(:publication AS text))

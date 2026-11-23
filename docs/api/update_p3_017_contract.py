@@ -17,7 +17,7 @@ DESCRIPTION = (
     "transaction-local tenant FORCE RLS; verified staff identity is rechecked with the "
     "existing identity ticket/user SHARE lock. Returns metadata only: hex SHA-256 checksum, "
     "size, type, dimensions, capture/upload/publication times, processing and publication "
-    "status and the uploading photographer's membership id and display name. Never returns "
+    "status and the uploading photographer's membership id. Never returns "
     "object keys, source filenames or participant data; previews use the signed preview-URL "
     "route. Photographers, billing and viewers are refused. No locks on photos or jobs."
 )

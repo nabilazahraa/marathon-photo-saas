@@ -1050,9 +1050,9 @@ paths:
         organization and membership authority shares the page''s statement snapshot under transaction-local
         tenant FORCE RLS; verified staff identity is rechecked with the existing identity ticket/user
         SHARE lock. Returns metadata only: hex SHA-256 checksum, size, type, dimensions, capture/upload/publication
-        times, processing and publication status and the uploading photographer''s membership id and display
-        name. Never returns object keys, source filenames or participant data; previews use the signed
-        preview-URL route. Photographers, billing and viewers are refused. No locks on photos or jobs.'
+        times, processing and publication status and the uploading photographer''s membership id. Never
+        returns object keys, source filenames or participant data; previews use the signed preview-URL
+        route. Photographers, billing and viewers are refused. No locks on photos or jobs.'
   /organizer/events/{eventId}/photos/{photoId}:
     patch:
       x-runtime-status: implemented
@@ -7213,10 +7213,6 @@ components:
           type: string
           format: uuid
           title: Photographermembershipid
-        photographerName:
-          title: Photographername
-          nullable: true
-          type: string
       additionalProperties: false
       type: object
       required:
@@ -7233,7 +7229,6 @@ components:
       - uploadedAt
       - publishedAt
       - photographerMembershipId
-      - photographerName
       title: PhotoLibraryItem
       description: Organizer photo metadata (P3-017). No object keys, filenames or participant data.
     PhotoLibraryList:

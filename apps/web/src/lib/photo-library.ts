@@ -19,7 +19,6 @@ export interface LibraryPhoto {
   uploadedAt: string;
   publishedAt: string | null;
   photographerMembershipId: string;
-  photographerName: string | null;
 }
 
 export interface LibraryPage {
