@@ -201,8 +201,12 @@ test('execution grants cover every named Lambda function and EventBridge rule in
   for (const action of ['events:PutRule', 'events:PutTargets', 'events:RemoveTargets', 'events:DeleteRule', 'events:DescribeRule']) {
     assert.ok(allowed(action, ruleArn('marathon-photo-dev-upload-cleanup')), `${action} missing for cleanup rule`);
   }
+  // P3-023 browser uploads: CloudFormation must be able to set the originals bucket CORS rule.
+  for (const action of ['s3:PutBucketCORS', 's3:GetBucketCORS']) {
+    assert.ok(allowed(action, 'arn:aws:s3:::marathonphotodev-originals1a2b3c4d'), action);
+  }
   const ceiling = policies.ExecutionBoundary!.Statement[0].Action;
-  assert.ok(['events:PutRule', 'lambda:AddPermission'].every(a => ceiling.includes(a)));
+  assert.ok(['events:PutRule', 'lambda:AddPermission', 's3:PutBucketCORS'].every(a => ceiling.includes(a)));
   // Denied actions stay outside the ceiling, so the boundary needs no duplicate denies.
   const boundaryActions = policies.ExecutionBoundary!.Statement.flatMap((s: any) => s.Action);
   assert.ok(policies.ExecutionBoundary!.Statement.every((s: any) => s.Effect === 'Allow'));

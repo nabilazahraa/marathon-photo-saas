@@ -92,7 +92,7 @@ remaining_evidence:
   - Code and synth can proceed; deploy waits for production_aws approval
   - "Addressed in P3-023 (in review): AI review N1 (execution role can still change runtime-role trust and bucket/queue/topic resource policies; the permissions boundary does not limit who can assume a role) needs an SCP or IAM Access Analyzer external-access alert plus trust/resource-policy diff review on every deploy; correct the 'within the ceiling' wording in docs/architecture/p3-002-bootstrap-security.md"
   - "Addressed in P3-023 (in review): AI review N2, add s3:ResourceAccount conditions to the runtime boundary S3 statements so bucket-name wildcards cannot match another account's buckets"
-  - "Before any upload deployment: S3 CORS for browser part uploads (with ETag exposed), the API assuming UploadRole for multipart operations, s3:GetObject for HeadObject on originals, and preview-signing permissions are not yet in the stack"
+  - "Before any upload deployment: S3 CORS for browser part uploads is added in P3-023 (in review; opt-in UploadOrigin parameter). Still open: the API assuming UploadRole for multipart operations, s3:GetObject for HeadObject on originals, and preview-signing permissions are not yet in the stack"
   - "P3-003 worker migration, narrowed grants and runtime principal validation; no hosted bootstrap or RLS verification has occurred"
   - "Hosted RDS engine orderability, migration compatibility, effective roles, TLS, restore, IAM and network verification after approval"
   - "F4: SNS destination/confirmation needs explicit owner approval before initial cost-incurring deployment; SNS confirmation, budget/alarm delivery and initial billing-alert coverage remain unverified; retained alert path requires custody after teardown"

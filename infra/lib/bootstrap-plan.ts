@@ -55,7 +55,7 @@ export function securityPolicies(): Record<string, Document> {
       's3:GetEncryptionConfiguration', 's3:PutEncryptionConfiguration', 's3:GetBucketOwnershipControls',
       's3:PutBucketOwnershipControls', 's3:GetLifecycleConfiguration', 's3:PutLifecycleConfiguration',
       's3:GetBucketTagging', 's3:PutBucketTagging', 's3:GetBucketLocation', 's3:GetBucketAcl',
-      's3:GetBucketVersioning', 's3:ListBucket'],
+      's3:GetBucketVersioning', 's3:ListBucket', 's3:GetBucketCORS', 's3:PutBucketCORS'],
     [sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*'), sub('arn:${AWS::Partition}:s3:::marathonphotodev-previews*')]),
     allow('Queues', ['sqs:CreateQueue', 'sqs:DeleteQueue', 'sqs:GetQueueAttributes', 'sqs:GetQueueUrl',
       'sqs:SetQueueAttributes', 'sqs:TagQueue', 'sqs:UntagQueue', 'sqs:ListQueueTags'],
