@@ -43,7 +43,10 @@ test('CloudFormation can read default RDS engine parameters during parameter-gro
   const boundary = policies.ExecutionBoundary!.Statement.find((s: any) =>
     s.Sid === 'RegionalServiceCeiling');
   assert.ok(boundary);
-  assert.ok(boundary.Action.includes('rds:DescribeEngineDefaultParameters'));
+  const elevated = policies.ExecutionBoundary!.Statement.find((s: any) =>
+    s.Sid === 'TemporaryStage3ServiceCeiling');
+  assert.ok(elevated);
+  assert.ok(elevated.Action.includes('rds:*'));
 });
 
 test('temporary P3-002 service elevation excludes IAM/Budgets and explicitly protects existing resources', () => {
