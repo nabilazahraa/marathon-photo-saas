@@ -24,6 +24,8 @@ export const NOTICES = {
   publication_saved: "Publication status updated.",
   match_reviewed: "Match review saved.",
   bib_corrected: "Bib corrected. Matches are being re-evaluated.",
+  retry_queued: "Retry queued. The cleanup job is pending again.",
+  retry_unchanged: "That job was already pending; nothing changed.",
 } as const;
 
 export const ERRORS = {
@@ -37,6 +39,7 @@ export const ERRORS = {
   unavailable: "This feature is not available right now.",
   failed: "Something went wrong. Try again.",
   stale: "That item changed since the page loaded, or is not ready. Refresh and try again.",
+  retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
 } as const;
 
 export type NoticeCode = keyof typeof NOTICES;

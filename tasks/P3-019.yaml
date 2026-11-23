@@ -2,7 +2,7 @@ id: P3-019
 phase: P3
 title: Bib recognition benchmark on the consenting dataset
 status: planned
-human_owner: Shaheer Tariq
+human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-009, P3-002]
 approvals_required: [real_participant_data, production_aws, retention_deletion]
