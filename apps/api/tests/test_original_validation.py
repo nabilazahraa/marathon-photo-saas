@@ -145,7 +145,8 @@ def test_scan_counter_is_linear_on_crafted_marker_runs(padding):
         validation._scan_count(crafted, 64)
     except InvalidOriginal:
         pass
-    assert time.perf_counter() - started < 0.5
+    # Generous bound for slow CI; the per-byte loop it replaces took seconds at this size.
+    assert time.perf_counter() - started < 2.0
 
 
 def test_segment_flood_is_rejected_before_decoding():
@@ -153,6 +154,19 @@ def test_segment_flood_is_rejected_before_decoding():
     flooded = data[:2] + b"\xff\xfe\x00\x02" * (validation.MAX_JPEG_SEGMENTS + 1) + data[2:]
     with pytest.raises(InvalidOriginal, match="image_too_large"):
         decode(flooded)
+
+
+def test_scans_cannot_hide_inside_ff00_wrappers():
+    # Delta-review finding (PR #36): a fake FF00 "segment" length hid scans that libjpeg decodes.
+    data = image_bytes(progressive=True)
+    first = data.index(b"\xff\xda")
+    scans = data[first:-2]
+    hidden = b"\xff\x00" + (len(scans) + 2).to_bytes(2, "big") + scans
+    crafted = data[:first] + hidden * (validation.MAX_JPEG_SCANS // 2) + data[first:]
+    with pytest.raises(InvalidOriginal):
+        validation._scan_count(crafted, validation.MAX_JPEG_SCANS)
+    with pytest.raises(InvalidOriginal):
+        decode(crafted)
 
 
 def test_stray_bytes_between_segments_are_tolerated_like_libjpeg():

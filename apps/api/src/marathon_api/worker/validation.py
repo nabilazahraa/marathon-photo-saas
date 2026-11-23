@@ -126,6 +126,10 @@ def _scan_count(data: bytes, limit: int) -> int:
             raise InvalidOriginal("image_too_large")
         if marker == 0x01 or 0xD0 <= marker <= 0xD7:
             continue
+        # libjpeg discards FF00 between segments and keeps scanning inside what we would
+        # skip as its "length", so treating it as a segment could hide scans (PR #36).
+        if marker == 0x00:
+            raise InvalidOriginal()
         if position + 2 > size:
             raise InvalidOriginal()
         length = int.from_bytes(data[position : position + 2], "big")

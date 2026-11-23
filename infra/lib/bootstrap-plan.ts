@@ -71,7 +71,8 @@ export function securityPolicies(): Record<string, Document> {
       { StringEquals: { 'lambda:Principal': 'events.amazonaws.com' } }),
     allow('CleanupInvokePolicyLifecycle', ['lambda:RemovePermission', 'lambda:GetPolicy'], workerFunctions[1]),
     allow('CleanupScheduleTarget', ['events:PutTargets'], cleanupRule,
-      { ArnEquals: { 'events:TargetArn': workerFunctions[1] } }),
+      // Multivalued key: every target in the request must be the cleanup function.
+      { 'ForAllValues:ArnEquals': { 'events:TargetArn': workerFunctions[1] }, Null: { 'events:TargetArn': 'false' } }),
     allow('CleanupSchedule', ['events:PutRule', 'events:DeleteRule', 'events:DescribeRule',
       'events:RemoveTargets', 'events:ListTargetsByRule',
       'events:TagResource', 'events:UntagResource', 'events:ListTagsForResource'], cleanupRule),

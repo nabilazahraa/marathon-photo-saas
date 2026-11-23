@@ -30,7 +30,9 @@ remaining_evidence:
   - "P3-007 M1 sub-item not done here: per-photographer validation concurrency. Worker reserved concurrency stays 2 and the worker stays disabled until its own enablement decision"
   - "P3-004 L1/L2 (thread-safe branding warnings, ExpectedBucketOwner) remain open and are not production_aws blockers in the review evidence"
   - "23 Nov 2026 AI independent security review and QA (owner rule, AGENTS.md) of head c972ee0aa45c6103c88fa752705ae42cd1e07d7b: PASS WITH FINDINGS, no Critical or High. Both Medium findings and two Lows were fixed after review; see docs/exec-plans/p3-ai-review-evidence/P3-024.md"
-  - "AI delta review and QA of the post-review head (merge with main, P3-024 renumbering, review fixes), then hosted CI and nabilazahraa's exact-head approval"
+  - "23 Nov 2026 AI delta review and QA of df89ce1 (merge, renumbering, review fixes): PASS WITH FINDINGS; the Medium FF00 scan-hiding bypass and the Low multivalued TargetArn finding were fixed afterwards (see the evidence file)"
+  - "Hosted CI and nabilazahraa's exact-head approval"
+  - "Before deployment, confirm the cleanup AddPermission and PutTargets conditions with the IAM policy simulator"
   - "Before the foundation deploy, check for an existing account analyzer and the analyzer quota (for example from Security Hub or Control Tower)"
   - "Owner decision when supplying UploadOrigin: whether http://localhost may be used on the deployed bucket"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
