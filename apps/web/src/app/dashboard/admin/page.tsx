@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Flash, type SearchParams } from "../../../components/Flash.tsx";
@@ -33,6 +34,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <main>
       <h1>Platform admin</h1>
       <Flash params={params} />
+      <p><Link href="/dashboard/admin/jobs">Failed jobs</Link></p>
 
       <h2>Organizations</h2>
       <div className="table-wrap">
