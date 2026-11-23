@@ -33,6 +33,6 @@ remaining_evidence:
   - "23 Nov 2026 AI delta review and QA of df89ce1 (merge, renumbering, review fixes): PASS WITH FINDINGS; the Medium FF00 scan-hiding bypass and the Low multivalued TargetArn finding were fixed afterwards (see the evidence file)"
   - "Hosted CI and nabilazahraa's exact-head approval"
   - "Before deployment, confirm the cleanup AddPermission and PutTargets conditions with the IAM policy simulator"
-  - "Before the foundation deploy, check for an existing account analyzer and the analyzer quota (for example from Security Hub or Control Tower)"
+  - "Existing analyzer: nabilazahraa stated on 23 Nov 2026 that the development account has no IAM Access Analyzer, so the foundation's account analyzer will not collide with one. This is an owner statement, not checked in AWS by this task"
   - "Owner decision when supplying UploadOrigin: whether http://localhost may be used on the deployed bucket"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
