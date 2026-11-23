@@ -46,6 +46,35 @@ test('CloudFormation can read default RDS engine parameters during parameter-gro
   assert.ok(boundary.Action.includes('rds:DescribeEngineDefaultParameters'));
 });
 
+test('temporary P3-002 service elevation excludes IAM/Budgets and explicitly protects existing resources', () => {
+  const ceiling = policies.ExecutionBoundary!.Statement;
+  const temporary = ceiling.find((s: any) => s.Sid === 'TemporaryStage3ServiceCeiling');
+  assert.ok(temporary);
+  assert.equal(temporary.Effect, 'Allow');
+  assert.equal(temporary.Resource, '*');
+  assert.deepEqual(temporary.Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
+  assert.deepEqual(temporary.Action, [
+    'ec2:*', 'rds:*', 's3:*', 'sqs:*', 'sns:*', 'lambda:*',
+    'events:*', 'cloudwatch:*', 'logs:*', 'secretsmanager:*',
+  ]);
+  assert.ok(temporary.Action.every((action: string) =>
+    !action.startsWith('iam:') && !action.startsWith('budgets:') && !action.startsWith('cloudformation:')));
+
+  const protectDB = ceiling.find((s: any) => s.Sid === 'ProtectExistingDatabase1');
+  assert.deepEqual(protectDB.Action, ['rds:*']);
+  assert.equal(protectDB.Effect, 'Deny');
+  assert.deepEqual(protectDB.Resource,
+    { 'Fn::Sub': 'arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:database-1' });
+  const protectAssets = ceiling.find((s: any) => s.Sid === 'ProtectBootstrapAssets');
+  assert.equal(protectAssets.Effect, 'Deny');
+  assert.match(JSON.stringify(protectAssets.Resource), /cdk-hnb659fds-assets-/);
+  assert.ok(protectAssets.Action.includes('s3:DeleteBucket'));
+  const protectAlerts = ceiling.find((s: any) => s.Sid === 'ProtectSecurityAlertsTemporary');
+  assert.equal(protectAlerts.Effect, 'Deny');
+  assert.deepEqual(protectAlerts.Action, ['sns:*', 'events:*']);
+  assert.ok(ceiling.filter((s: any) => s.Sid.startsWith('Protect')).every((s: any) => s.Effect === 'Deny'));
+});
+
 test('foundation and bootstrap contain no budget resources, grants or execution-boundary actions', () => {
   for (const plan of [foundation, bootstrap, policies]) {
     assert.doesNotMatch(JSON.stringify(plan), /AWS::Budgets::|budgets:|budgets\.amazonaws\.com|MonthlyBudget/);
@@ -94,7 +123,9 @@ test('every bootstrap role has a pre-existing boundary, without IAM policy creat
     for (const s of p.Statement.filter((s: any) => s.Effect === 'Allow')) {
       const actions = Array.isArray(s.Action) ? s.Action : [s.Action];
       assert.ok(!actions.some((a: string) => /iam:(AttachRolePolicy|CreatePolicy|CreatePolicyVersion|DeleteRolePermissionsBoundary|CreateUser|CreateAccessKey|CreateServiceLinkedRole)/.test(a)));
-      assert.ok(actions.every((a: string) => !a.includes('*')));
+      if (s.Sid !== 'TemporaryStage3ServiceCeiling') {
+        assert.ok(actions.every((a: string) => !a.includes('*')));
+      }
     }
   }
 });
