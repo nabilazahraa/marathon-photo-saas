@@ -1,4 +1,4 @@
-"""Generate additive v0.13 from preserved v0.12 and the live photo library router."""
+"""Generate v0.13 from preserved v0.12: implements the future-phase photo list placeholder."""
 
 import copy
 import re
@@ -27,7 +27,11 @@ def build():
     helpers = runpy.run_path(str(HERE / "update_p3_006_contract.py"))
     spec = yaml.safe_load((HERE / "marathon_photo_openapi_v0_12.yaml").read_text(encoding="utf-8"))
     spec["info"]["version"] = "0.13.0"
-    spec["info"]["description"] += " P3-017 adds the read-only organizer photo library."
+    spec["info"]["description"] += (
+        " P3-017 implements the read-only organizer photo library, replacing the future-phase"
+        " listOrganizerPhotos placeholder (OrganizerPhotoPage is retained only as a deprecated"
+        " unused schema), and adds an optional exact bibNumber roster filter."
+    )
     app = FastAPI()
     app.include_router(organizer.router)
     app.include_router(roster.router)
@@ -38,6 +42,12 @@ def build():
             if prop.get("nullable") and "enum" in prop:
                 prop["enum"].append(None)
         spec["components"]["schemas"][name] = schema
+    legacy = spec["components"]["schemas"].get("OrganizerPhotoPage")
+    if legacy is not None:
+        legacy["deprecated"] = True
+        legacy["description"] = (
+            "Deprecated, unused: the v0.12 future-phase placeholder shape. Use PhotoLibraryList."
+        )
     path = "/v1/organizer/events/{event_id}/photos"
     target = re.sub(r"\{([a-z_]+)\}", lambda m: "{" + helpers["camel"](m[1]) + "}", path)
     operation = helpers["oas30"](copy.deepcopy(live["paths"][path]["get"]))

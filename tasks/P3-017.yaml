@@ -13,7 +13,7 @@ acceptance:
   - Review queue to approve, reject or correct bib matches with reasons
   - Pipeline progress and allowance warning visible per event
   - Photographers cannot reach review, roster or usage screens
-scope_expansion: "23 Nov 2026 (session acting for nabilazahraa): no API listed an event's photos, so P3-017 adds read-only GET /v1/organizer/events/{eventId}/photos (owner/admin, metadata only) and an optional exact bibNumber filter on the roster list for bib correction; contract v0.13 additive"
+scope_expansion: "23 Nov 2026 (session acting for nabilazahraa): no API listed an event's photos, so P3-017 adds read-only GET /v1/organizer/events/{eventId}/photos (owner/admin, metadata only) and an optional exact bibNumber filter on the roster list for bib correction; contract v0.13 replaces the future-phase listOrganizerPhotos placeholder (operationId listEventPhotos, `after` cursor, PhotoLibraryList; OrganizerPhotoPage kept as deprecated) and adds the optional roster filter"
 verification:
   - cd apps/web && npm run typecheck && npm test && npm run build
   - uv run --project apps/api ruff format --check apps/api

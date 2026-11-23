@@ -34,8 +34,9 @@ info:
     p3-011-runtime.md. Independent security review, QA and release gates remain outstanding. P3-012 implements
     individual and atomic bulk photo publication (maximum 100 UUIDs). Both return 204. See p3-012-runtime.md
     for preview readiness, timestamp and audit semantics. P3-013 adds scoped pipeline progress and API
-    usage warnings. P3-014 adds conservative failed-job review and cleanup retry. P3-017 adds the read-only
-    organizer photo library.
+    usage warnings. P3-014 adds conservative failed-job review and cleanup retry. P3-017 implements the
+    read-only organizer photo library, replacing the future-phase listOrganizerPhotos placeholder (OrganizerPhotoPage
+    is retained only as a deprecated unused schema), and adds an optional exact bibNumber roster filter.
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -5799,6 +5800,8 @@ components:
         nextCursor:
           type: string
           nullable: true
+      deprecated: true
+      description: 'Deprecated, unused: the v0.12 future-phase placeholder shape. Use PhotoLibraryList.'
     UploadStatus:
       type: object
       additionalProperties: false
