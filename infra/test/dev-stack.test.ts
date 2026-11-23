@@ -159,8 +159,14 @@ test('database is PostgreSQL 17.11, encrypted, isolated, TLS-only and protected 
   assert.equal(db.DeletionPolicy, 'Snapshot');
   assert.equal(db.UpdateReplacePolicy, 'Snapshot');
   template.hasResourceProperties('AWS::RDS::DBParameterGroup', {
-    Family: 'postgres17', Parameters: Match.objectLike({ 'rds.force_ssl': '1', log_statement: 'none', log_min_error_statement: 'panic' }),
-  });
+  Family: 'postgres17',
+  Parameters: Match.objectLike({
+    'rds.force_ssl': '1',
+    log_statement: 'none',
+    log_min_error_statement: 'panic',
+    log_min_messages: 'fatal',
+  }),
+});
   const parameterGroups = Object.entries(resources).filter(([, r]) => r.Type === 'AWS::RDS::DBParameterGroup');
   assert.equal(parameterGroups.length, 1);
   assert.deepEqual(db.Properties!.DBParameterGroupName, { Ref: parameterGroups[0]![0] });

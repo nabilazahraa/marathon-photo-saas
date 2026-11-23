@@ -150,7 +150,7 @@ export class DevStack extends Stack {
           'rds.force_ssl': '1', 'log_statement': 'none',
           // SQL and parameter values can contain personal data. Do not export database logs.
           'log_min_error_statement': 'panic', 'log_min_duration_statement': '-1',
-          'log_min_messages': 'panic', 'log_error_verbosity': 'terse',
+          'log_min_messages': 'fatal', 'log_error_verbosity': 'terse',
           'log_parameter_max_length_on_error': '0',
         },
       }),
