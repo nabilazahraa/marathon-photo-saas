@@ -9,6 +9,27 @@ const { foundation, bootstrap } = bootstrapPlan();
 const policies = securityPolicies();
 const execution = Object.entries(policies).filter(([name]) => name.startsWith('ExecutionPermissions'))
   .flatMap(([, doc]) => doc.Statement);
+test('execution role can read only the required CDK bootstrap version parameter', () => {
+  const grants = execution.filter((s: any) =>
+    s.Action.includes('ssm:GetParameters'));
+
+  assert.deepEqual(grants, [{
+    Sid: 'BootstrapVersionRead',
+    Effect: 'Allow',
+    Action: ['ssm:GetParameters'],
+    Resource: {
+      'Fn::Sub':
+        'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/cdk-bootstrap/hnb659fds/version',
+    },
+  }]);
+
+  const boundary = policies.ExecutionBoundary!.Statement.find(
+    (s: any) => s.Sid === 'RegionalServiceCeiling'
+  );
+
+  assert.ok(boundary);
+  assert.ok(boundary.Action.includes('ssm:GetParameters'));
+});
 
 test('foundation and bootstrap contain no budget resources, grants or execution-boundary actions', () => {
   for (const plan of [foundation, bootstrap, policies]) {
