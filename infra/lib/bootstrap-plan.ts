@@ -10,6 +10,10 @@ const arn = (service: string, resource: string, region = '${AWS::Region}'): Docu
 const policyArn = (name: string): Document => arn('iam', `policy/marathon-photo/dev/${name}`, '');
 const runtimeRoles = ['Worker', 'DemoApi', 'Upload'].map(name =>
   arn('iam', `role/marathon-photo/dev/MarathonPhotoDev-${name}`, ''));
+// CloudFormation may check a named role before its configured IAM path has been resolved.
+// Limit root-path fallback to GetRole and DeleteRole for these exact project role names.
+const rootPathRuntimeRoles = ['Worker', 'DemoApi', 'Upload'].map(name =>
+  arn('iam', `role/MarathonPhotoDev-${name}`, ''));
 const executionRoleArn = arn('iam', 'role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}', '');
 const assetsArn = sub('arn:${AWS::Partition}:s3:::cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}');
 const assetObjects = sub('arn:${AWS::Partition}:s3:::cdk-hnb659fds-assets-${AWS::AccountId}-${AWS::Region}/*');
@@ -118,6 +122,10 @@ export function securityPolicies(): Record<string, Document> {
     allow('ManageRuntimeInlinePermissions', ['iam:GetRole', 'iam:DeleteRole', 'iam:UpdateAssumeRolePolicy',
       'iam:UpdateRole', 'iam:TagRole', 'iam:UntagRole', 'iam:ListRoleTags', 'iam:PutRolePolicy',
       'iam:GetRolePolicy', 'iam:DeleteRolePolicy', 'iam:ListRolePolicies', 'iam:ListAttachedRolePolicies'], runtimeRoles),
+    // CFN role lifecycle handlers may authorize GetRole/DeleteRole against the
+    // root-path name while probing or rolling back a not-yet-visible IAM role.
+    // Do not allow creation, policy edits or boundary changes on these fallback ARNs.
+    allow('ExactNamedRoleLookupAndRollback', ['iam:GetRole', 'iam:DeleteRole'], rootPathRuntimeRoles),
     allow('PassWorkerToLambda', ['iam:PassRole'], [runtimeRoles[0]],
       { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } }),
     allow('ReadPackagedAssets', ['s3:GetObject', 's3:GetObjectVersion'], assetObjects),

@@ -107,6 +107,43 @@ test('PassRole is exactly bounded at both delegation hops; IAM writes require ru
   assert.match(JSON.stringify(deployment[0].Resource), /stack\/MarathonPhotoDev\/\*/);
 });
 
+test('CloudFormation role lookup and rollback permit only fixed root-path names', () => {
+  const permitted = ['Worker', 'DemoApi', 'Upload'];
+  const lookup = execution.find((s: any) => s.Sid === 'ExactNamedRoleLookupAndRollback');
+  assert.ok(lookup);
+  assert.deepEqual(lookup.Action, ['iam:GetRole', 'iam:DeleteRole']);
+  assert.deepEqual(lookup.Resource.map((r: any) => r['Fn::Sub']), permitted.map(name =>
+    'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/MarathonPhotoDev-' + name));
+  const ceiling = policies.ExecutionBoundary!.Statement.find((s: any) =>
+    s.Sid === 'ExactNamedRoleLookupAndRollback');
+  assert.deepEqual(ceiling, lookup, 'permissions boundary must grant identical fallback scope');
+
+  const permits = (action: string, resource: string) => execution.some((s: any) =>
+    s.Effect === 'Allow' && s.Action.includes(action) &&
+    [s.Resource].flat().some((r: any) => {
+      const pattern = (r['Fn::Sub'] as string)
+        .replace('${AWS::Partition}', 'aws')
+        .replace('${AWS::AccountId}', '089296488629');
+      return pattern === resource;
+    }));
+  for (const name of permitted) {
+    const root = 'arn:aws:iam::089296488629:role/MarathonPhotoDev-' + name;
+    const nested = 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-' + name;
+    for (const action of ['iam:GetRole', 'iam:DeleteRole']) {
+      assert.ok(permits(action, root), 'missing root fallback: ' + action + ' ' + name);
+      assert.ok(permits(action, nested), 'missing canonical path: ' + action + ' ' + name);
+    }
+    for (const action of ['iam:CreateRole', 'iam:PutRolePolicy', 'iam:UpdateAssumeRolePolicy',
+      'iam:PutRolePermissionsBoundary', 'iam:DeleteRolePermissionsBoundary']) {
+      assert.ok(!permits(action, root), 'root-path fallback must not allow ' + action);
+    }
+  }
+  for (const action of ['iam:GetRole', 'iam:DeleteRole']) {
+    assert.ok(!permits(action, 'arn:aws:iam::089296488629:role/database-1'));
+    assert.ok(!permits(action, 'arn:aws:iam::089296488629:role/MarathonPhotoDev-Admin'));
+  }
+});
+
 test('mapping creation uses wildcard resource only with the exact worker ARN and approved region', () => {
   const creation = execution.filter((s: any) => s.Action.includes('lambda:CreateEventSourceMapping'));
   assert.deepEqual(creation, [{
