@@ -113,8 +113,6 @@ export function securityPolicies(): Record<string, Document> {
     arn('sns', 'MarathonPhotoDev-Alerts*')),
     allow('AlertSubscriptionLifecycle', ['sns:GetSubscriptionAttributes', 'sns:SetSubscriptionAttributes',
       'sns:Unsubscribe'], arn('sns', 'MarathonPhotoDev-Alerts*')),
-    allow('Budget', ['budgets:ModifyBudget', 'budgets:ViewBudget', 'budgets:TagResource',
-      'budgets:UntagResource', 'budgets:ListTagsForResource'], arn('budgets', 'budget/MarathonPhotoDev', '')),
     allow('CreateBoundedRuntimeRoles', ['iam:CreateRole', 'iam:PutRolePermissionsBoundary'], runtimeRoles,
       { ArnEquals: { 'iam:PermissionsBoundary': policyArn('RuntimeBoundary') } }),
     allow('ManageRuntimeInlinePermissions', ['iam:GetRole', 'iam:DeleteRole', 'iam:UpdateAssumeRolePolicy',

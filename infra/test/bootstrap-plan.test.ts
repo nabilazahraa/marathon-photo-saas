@@ -10,6 +10,12 @@ const policies = securityPolicies();
 const execution = Object.entries(policies).filter(([name]) => name.startsWith('ExecutionPermissions'))
   .flatMap(([, doc]) => doc.Statement);
 
+test('foundation and bootstrap contain no budget resources, grants or execution-boundary actions', () => {
+  for (const plan of [foundation, bootstrap, policies]) {
+    assert.doesNotMatch(JSON.stringify(plan), /AWS::Budgets::|budgets:|budgets\.amazonaws\.com|MonthlyBudget/);
+  }
+});
+
 test('bootstrap keeps version contract and restricts operator trust; unused roles are disabled', () => {
   assert.equal(bootstrap.Outputs.BootstrapVersion.Value, '34');
   assert.equal(bootstrap.Resources.CdkBootstrapVersion.Properties.Value, '34');

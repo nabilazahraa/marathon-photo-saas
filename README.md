@@ -101,18 +101,17 @@ npm run synth
 ```
 
 Local synthesis needs no AWS credentials. The stack contains private encrypted buckets,
-SQS/DLQ, a disabled Lambda shell, private PostgreSQL 17 RDS, separate Secrets Manager
-LOGIN secrets, scoped IAM, monitoring and a USD 150 monthly warning budget, with
-50/80/100% alerts at USD 75/120/150. It does not
+SQS/DLQ, a disabled Lambda shell, private PostgreSQL 17.11 RDS, separate Secrets Manager
+LOGIN secrets, scoped IAM, seven CloudWatch alarms and retained operational SNS
+alerts. As requested on 23 November 2026, the stack creates no AWS Budgets resource
+and grants no budget permissions. Billing monitoring must be verified separately. It does not
 install a worker implementation or bootstrap the hosted database. P3-003/P3-004/P3-005/
 P3-009 integration and review remain necessary. No resources have been deployed;
 deployment requires separately recorded `production_aws` approval for the development
-account and `us-east-1`. Shaheer Tariq requested the budget increase on 20 November
-2026. The later [Phase 3 ownership decision](docs/exec-plans/phase-3-governance.md)
-assigns implementation, review coordination and final human approvals to Shaheer;
-Nabila will not participate in Phase 3. Formal budget acceptance now belongs in
-Shaheer's separate `production_aws` approval; no bootstrap or deployment is
-authorized by the ownership change. Independent review/QA, hosted CI and exact-head
+account and `us-east-1`. The current [Phase 3 ownership decision](docs/exec-plans/phase-3-governance.md)
+assigns implementation, review coordination and final human approvals to
+nabilazahraa from 22 November 2026. The local readiness correction grants no
+bootstrap or deployment approval. Independent review/QA, hosted CI and exact-head
 approval remain mandatory.
 The CDK dependency advisory is corrected locally by the 22 November follow-up;
 verification and remaining independent review gates are in `infra/README.md`.

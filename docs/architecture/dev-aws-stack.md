@@ -1,5 +1,9 @@
 # Phase 3 development AWS stack
 
+23 November 2026 readiness correction: PostgreSQL 17.11; no stack budget or
+budget permissions. See the [verification report](../exec-plans/stage3-deployment-readiness-2026-11-23.md)
+for current checks and remaining gates. Earlier evidence below is historical.
+
 **P3-002: initially implemented locally on 19 November 2026; budget amended locally
 on 20 November 2026; security remediation on 20 November 2026. Not deployed or
 independently approved. The original independent review verdict is FAIL.** Sources:
@@ -18,20 +22,20 @@ the repository. This document does not grant `production_aws` approval.
 | Storage | Separate originals and preview buckets; SSE-S3; all public access blocked; bucket-owner-enforced ACL ownership; TLS >=1.2; no notifications, access logs or public delivery |
 | Prefix contract | Originals bucket: `originals/` and reserved `branding/`; preview bucket: `thumbnails/`, `previews/`. Server-generated tenant/event suffixes belong to P3-004; no client path segments |
 | Lifecycle | Abort incomplete multipart uploads after one day in both buckets; no object-age expiration, versioning or automatic bucket emptying; retain each bucket/queue transport policy on deletion and replacement |
-| Queue | Standard SQS, SSE-SQS, TLS-only, 4-day retention, 20-second long poll, 720-second visibility; after 5 receives send to the 14-day DLQ; only this source queue may use that DLQ |
+| Queue | Standard SQS, SSE-SQS, TLS-only, 4-day retention, 20-second long poll, 720-second visibility; after 20 receives send to the 14-day DLQ; only this source queue may use that DLQ |
 | Worker shell | Python 3.13 ARM64 Lambda, 1 GiB, 120 seconds; private VPC, batch size 1, partial-batch response configuration, maximum concurrency 2 when enabled |
 | Safe defaults | Event source disabled; reserved Lambda concurrency 0; inline placeholder raises a generic error; biometrics disabled; no application processing |
-| Database | RDS PostgreSQL 17.6 initially, automatic minor upgrades, `db.t4g.micro`, Single-AZ, encrypted gp3 20 GiB, bounded growth to 30 GiB, TLS required, private isolated subnets, no public endpoint access |
+| Database | RDS PostgreSQL 17.11 initially, automatic minor upgrades, `db.t4g.micro`, Single-AZ, encrypted gp3 20 GiB, bounded growth to 30 GiB, TLS required, private isolated subnets, no public endpoint access |
 | Database protection | Deletion protection, snapshot removal/replacement policy, one-day automated backups retained on deletion; no destructive test access |
 | Secrets | Separate generated app, identity, worker and public LOGIN secrets plus privileged bootstrap secret, named under `marathon-photo/dev/`; default AWS-managed encryption; all retained; no password outputs |
-| Operations | Seven-day Lambda logs; queue age, DLQ depth, worker errors/throttles and RDS CPU/free-space alarms; three-widget dashboard; retained SNS topic/policy and required approved email subscription |
-| Budget | Retained account-wide USD 150/month actual-cost alerts above 50% (USD 75), 80% (USD 120), 100% (USD 150); retained SNS delivery path; no automatic spend cutoff |
+| Operations | Seven-day Lambda logs; seven alarms for queue age, DLQ depth, worker errors/throttles, cleanup errors and RDS CPU/free space; dashboard; retained SNS topic/policy and required approved email subscription |
+| Billing monitoring | No AWS Budgets resource or budget permissions; verify a separately managed billing-alert path before deployment. Seven operational CloudWatch alarms use retained SNS alerts |
 
 Every CloudFormation resource that supports tags has `env=dev`,
 `project=marathon-photo`, `task=P3-002`; tag assertions include all such types in
 this template. Routes, policies, attachments, security-group rules and the dashboard
-do not expose tags in their CloudFormation resource schema. The account-wide budget
-intentionally includes NAT/shared/retained costs even where tags do not propagate.
+do not expose tags in their CloudFormation resource schema. Separately managed
+billing monitoring must cover shared and retained costs where tags do not propagate.
 
 One NAT gateway is a development cost and availability choice, not a production
 design. It provides HTTPS egress to SQS, Secrets Manager, CloudWatch and Rekognition
@@ -169,7 +173,7 @@ P3-005 must never log the SQS event body, object keys, locator, participant fiel
 credentials or SQL exceptions. The shell logs only a generic failure if invoked.
 No participant data, tokens or passwords appear in template outputs.
 
-SNS receives metric and budget notifications through one email subscription.
+SNS receives operational metric notifications through one email subscription.
 `ApprovedAlertEmail` is a required, syntactically validated, **NoEcho** deployment
 parameter without a default. `AlertDestinationApproval` is a separate required
 approval-reference parameter; its nonempty value is not itself evidence of owner
@@ -181,8 +185,8 @@ shell history, committed parameter file or CI log. Only the safe approval refere
 is output. Synthetic `.invalid` addresses in format-validation tests are never
 subscription values and must never be supplied to a deployment.
 
-**Before the initial cost-incurring deployment**, Shaheer must approve the monitored
-destination, its operator, USD 150 budget and confirmation/delivery procedure.
+**Before the initial cost-incurring deployment**, nabilazahraa must approve the monitored
+destination, its operator, billing coverage and confirmation/delivery procedure.
 That authorization must explicitly include the outbound SNS subscription
 confirmation request; creating the subscription sends that request automatically.
 Deploying this disabled stack still starts RDS/NAT charges. A destination parameter
@@ -197,45 +201,36 @@ Under separate authorization for outbound messages, the destination owner must
 follow the SNS **Confirm subscription** link and an operator must verify an actual
 subscription ARN and `PendingConfirmation = false`, not a pending confirmation
 placeholder. Check that no unintended subscriptions exist. Then authorize a safe
-synthetic topic delivery test and a CloudWatch test-alarm delivery; separately
-verify the AWS Budgets publisher policy, all three subscribers and actual budget
-delivery using an authorized controlled budget test or observed threshold event.
-An SNS test alone does not verify the Budgets service publisher. Do not change the
-live USD 75/120/150 thresholds to manufacture evidence, spend money to cross them,
-publish a message, set alarm state or resend confirmation without authorization.
+synthetic topic delivery test and a CloudWatch test-alarm delivery. Separately
+verify billing-alert coverage through its approved operator; this stack creates
+no budget or Budgets publisher permission. Do not publish a message, set alarm
+state or resend confirmation without authorization.
 Record sanitized timestamps/results, destination approval reference and failures;
 keep the email, confirmation token and message contents out of logs/commits.
-AWS documents the [SNS confirmation requirement](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-sns-policy.html).
+AWS documents the [SNS confirmation requirement](https://docs.aws.amazon.com/sns/latest/dg/sns-email-notifications.html).
 
-The budget, topic, topic policy and subscription all have **Retain** for deletion
-and replacement. This preserves an independent account-wide cost-notification path
-after application teardown while retained buckets/queues/secrets/backups incur
-charges. A named operator must own and periodically verify that orphaned path;
-retention alone does not prove continued delivery. Do not unsubscribe or remove
-the budget/topic until retained charges stop or an approved replacement is tested.
+The operational SNS topic, topic policy and subscription all have **Retain** for
+deletion and replacement. Assign custody and verify delivery after teardown;
+retention alone does not prove it. Separately managed billing alerts must continue
+while retained buckets/queues/secrets/backups incur charges. There is no stack
+budget to retain or import.
 No subscriptions, confirmations, test messages or cloud changes occurred locally.
 Updates/replacements must inventory any retained old subscriptions and remove an
 obsolete destination only under its explicit owner-approved reconciliation plan.
 CloudWatch alarms cover DLQ visible count >=1, oldest queue message >=900 seconds,
-worker errors/throttles >=1, database free storage <5 GiB and CPU >=80%, each over
+worker errors/throttles and cleanup errors >=1, database free storage <5 GiB and CPU >=80%, each over
 five minutes. Partial-batch failures may not increment Lambda Errors: queue age/DLQ
 and P3-005 safe application metrics remain necessary. Missing metrics do not alarm.
 
-Shaheer Tariq requested increasing P3-001 #20 from USD 100 to USD 150/month on
-**20 November 2026**. The local CDK configuration implements that request. The
-19 November owner approval covered the original USD 100 budget; it does not
-approve this amendment. The later 20 November Phase 3 ownership decision assigns
-the owner-only `production_aws` gate and formal budget acceptance to Shaheer; Nabila
-will not participate in Phase 3. Independent security review/QA, hosted CI and
-exact-head approval remain required. No bootstrap/deployment approval is recorded
-by the budget request or ownership change; see
-[Phase 3 governance](../exec-plans/phase-3-governance.md).
+Historically, Shaheer Tariq requested increasing P3-001 #20 from USD 100 to USD
+150/month on **20 November 2026**. The 23 November correction removes that stack
+budget and its publishing/management permissions. Current owner-only gates and
+final human approval belong to nabilazahraa under the 22 November governance
+decision. The historical budget request grants no deployment approval.
 
-Budget alerts are delayed, account-wide warnings, **not a hard USD 150 spending
-limit**. At USD 75, inspect queue/DLQ, storage and spend attribution; at USD 120,
-pause new benchmark submissions and review projected spend; at USD 150, request
-owner direction for authorized shutdown/cleanup. These are operating guidance,
-not automated budget actions. Disabling Lambda does not stop RDS/NAT charges.
+Disabling Lambda does not stop RDS/NAT charges. Operational alarms do not monitor
+account spending. Review separately managed billing alerts and projected costs
+before any authorized exercise or shutdown.
 
 ## Cost estimate (USD, us-east-1, 730 hours/month)
 
@@ -251,8 +246,8 @@ instance/storage figures were read from the public regional
 | RDS instance | db.t4g.micro Single-AZ × 730h × USD 0.016/h | 11.68 |
 | RDS gp3 | 20 GiB × USD 0.115/GiB-month | 2.30 |
 | Secrets Manager | 5 × USD 0.40/month | 2.00 |
-| CloudWatch alarms/dashboard | 6 standard alarms + 1 dashboard, conservative no free tier | 3.60 |
-| **Idle planning subtotal** | Excludes variable services and retained backups | **56.08** |
+| CloudWatch alarms/dashboard | 7 standard alarms + 1 dashboard, conservative no free tier | 3.70 |
+| **Idle planning subtotal** | Excludes variable services and retained backups | **56.18** |
 
 Sources: [VPC and public IPv4](https://aws.amazon.com/vpc/pricing/),
 [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/pricing/),
@@ -274,8 +269,8 @@ requests, logs, secret reads, NAT processing and small cross-AZ transfers: rough
 50,000 one-pass DetectText calls alone are about USD 50; 50,000 photos at the same
 size add roughly USD 12.35/month of storage and about USD 6.67 Lambda at the example
 duration, before retries/requests/network costs. Including idle infrastructure,
-that example totals about USD 125.10, leaving USD 24.90 under the requested
-USD 150 budget before variable costs. This arithmetic uses the existing planning
+that example totals about USD 125.20 before variable costs. The former stack
+budget is removed; no spending cap is provided. This arithmetic uses the existing planning
 rates; it is not measured capacity or approval for a 50k run.
 The remediation adds no compute/network capacity. Notification requests/deliveries
 remain variable costs under [SNS pricing](https://aws.amazon.com/sns/pricing/),
@@ -323,17 +318,17 @@ For an authorized teardown:
 4. Explicitly review and disable RDS deletion protection before an authorized
    `cdk destroy`. Removal produces a final snapshot, retains automated backups and
    secrets/buckets/queues and their transport policies, and removes
-   Lambda/network/NAT/operational alarms/dashboard. The budget, topic, topic policy
-   and approved subscription are retained for continuing cost notifications.
+   Lambda/network/NAT/operational alarms/dashboard. The SNS topic, topic policy
+   and approved subscription are retained; independent billing monitoring stays
+   outside this stack.
    Verify the final snapshot succeeded before network removal.
 5. Inventory retained/orphaned resources, final/automated snapshots, secrets and
    any CDK bootstrap assets. They still incur charges. Recreating the fixed-name
    processing queue after retention needs a reviewed import/reconciliation plan;
    do not blindly redeploy or delete it.
-6. Assign custody of the retained budget/topic/policy/subscription, verify actual
-   delivery after teardown and reconcile/import them before another deployment of
-   the fixed budget name. Do not remove that independent cost-notification path
-   while retained resources remain. Delete retained resources only under explicit
+6. Assign custody of the retained SNS topic/policy/subscription, verify actual
+   delivery after teardown and reconcile/import them before another deployment.
+   Verify separate billing coverage while retained resources remain. Delete retained resources only under explicit
    owner-authorized retention/deletion instructions, then verify billing and record
    the sanitized inventory. Retaining TLS policies does not grant data access or
    satisfy deletion deadlines; verify both policies and resource attachments after
