@@ -47,8 +47,11 @@ describe("multipart slicing, progress and response recovery", () => {
     const ranges = partRanges(size); assert.deepEqual(h.puts.map(p => p.blob.size), ranges.map(p => p.end - p.start));
     for (const p of h.puts) assert.equal(new Uint8Array(await p.blob.arrayBuffer())[0], 7);
     const complete = h.commands.find(c => c.operation === "completeUpload");
-    assert.deepEqual(complete, { operation: "completeUpload", uploadId: row.plan.id, parts: ranges.map(r => ({ partNumber: r.partNumber, etag: ETAG_VALUE })) });
-    assert.deepEqual(h.commands.filter(c => c.operation === "signPart").map(c => c.partNumber), ranges.map(r => r.partNumber));
+    // P3-024: each signed part and completion carries the exact slice length and SHA-256.
+    const digests = await Promise.all(ranges.map(async r => Buffer.from(await crypto.subtle.digest("SHA-256", await file.slice(r.start, r.end).arrayBuffer())).toString("base64")));
+    assert.deepEqual(complete, { operation: "completeUpload", uploadId: row.plan.id, parts: ranges.map((r, i) => ({ partNumber: r.partNumber, etag: ETAG_VALUE, checksumSha256: digests[i] })) });
+    assert.deepEqual(h.commands.filter(c => c.operation === "signPart").map(c => c.operation === "signPart" && [c.partNumber, c.contentLength, c.checksumSha256]), ranges.map((r, i) => [r.partNumber, r.end - r.start, digests[i]]));
+    assert.deepEqual(h.puts.map(p => p.checksumSha256), digests);
   });
   it("shows byte progress only when the storage transport reports it", async () => {
     let release!: () => void;

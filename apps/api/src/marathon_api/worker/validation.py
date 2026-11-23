@@ -14,7 +14,13 @@ from marathon_api.storage import _redact_storage_logs
 
 MAX_ORIGINAL_BYTES = 50 * 1024 * 1024
 # Bound decoded memory as well as compressed bytes. No process-global Pillow changes.
-MAX_ORIGINAL_PIXELS = 80_000_000
+# P3-007 M1: 80 MP progressive decodes peaked near 857 MB (RGB) and 1008 MB (CMYK) in
+# the P3-008 measurement, too close to the 1024 MB worker. 40 MP halves that peak.
+MAX_ORIGINAL_PIXELS = 40_000_000
+# Progressive decode cost grows with scan count, which libjpeg does not bound. Encoders
+# emit about 10 scans (mozjpeg rarely more than 20); far more indicates a crafted file.
+MAX_JPEG_SCANS = 64
+ALLOWED_MODES = frozenset({"L", "RGB", "CMYK"})
 
 
 class InvalidOriginal(ValueError):
@@ -86,6 +92,61 @@ def _capture_time(image: Image.Image, event_timezone: ZoneInfo) -> datetime | No
     return None
 
 
+# Linear scanners: no per-byte Python loops and no backtracking quantifier on 0xFF runs.
+_FILL = re.compile(rb"\xff*")
+# A marker inside entropy-coded data: 0xFF followed by anything but stuffing, fill or RSTn.
+_ENTROPY_END = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
+# Real files carry tens of header segments; a flood of tiny ones only costs CPU.
+MAX_JPEG_SEGMENTS = 4096
+
+
+def _scan_count(data: bytes, limit: int) -> int:
+    """Count SOS markers by walking JPEG segments, stopping once the limit is exceeded.
+
+    Runs before any pixel decode. Like libjpeg, stray bytes between segments are
+    skipped to the next 0xFF. The full decode below remains the authority on
+    everything else.
+    """
+    if not data.startswith(b"\xff\xd8"):
+        raise InvalidOriginal()
+    position, scans, segments, size = 2, 0, 0, len(data)
+    while True:
+        start = data.find(b"\xff", position)
+        if start < 0:
+            raise InvalidOriginal()
+        position = _FILL.match(data, start).end()  # type: ignore[union-attr]
+        if position >= size:
+            raise InvalidOriginal()
+        marker = data[position]
+        position += 1
+        if marker == 0xD9:
+            return scans
+        segments += 1
+        if segments > MAX_JPEG_SEGMENTS:
+            raise InvalidOriginal("image_too_large")
+        if marker == 0x01 or 0xD0 <= marker <= 0xD7:
+            continue
+        # libjpeg discards FF00 between segments and keeps scanning inside what we would
+        # skip as its "length", so treating it as a segment could hide scans (PR #36).
+        if marker == 0x00:
+            raise InvalidOriginal()
+        if position + 2 > size:
+            raise InvalidOriginal()
+        length = int.from_bytes(data[position : position + 2], "big")
+        if length < 2:
+            raise InvalidOriginal()
+        position += length
+        if marker != 0xDA:
+            continue
+        scans += 1
+        if scans > limit:
+            return scans
+        found = _ENTROPY_END.search(data, position)
+        if found is None:
+            raise InvalidOriginal()
+        position = found.start()
+
+
 def validate_original(data: bytes, *, event_timezone: ZoneInfo) -> ImageMetadata:
     """Fully decode JPEG bytes, keep originals unchanged, compute SHA-256 ourselves."""
     if not data:
@@ -101,6 +162,11 @@ def validate_original(data: bytes, *, event_timezone: ZoneInfo) -> ImageMetadata
                 if image.format != "JPEG":
                     raise InvalidOriginal("unsupported_format")
                 if image.width * image.height > MAX_ORIGINAL_PIXELS:
+                    raise InvalidOriginal("image_too_large")
+                # Header-only checks; nothing below decodes pixels before they pass.
+                if image.mode not in ALLOWED_MODES:
+                    raise InvalidOriginal("unsupported_format")
+                if _scan_count(data, MAX_JPEG_SCANS) > MAX_JPEG_SCANS:
                     raise InvalidOriginal("image_too_large")
                 # verify() checks the container; load() below actually decodes the pixels.
                 image.verify()

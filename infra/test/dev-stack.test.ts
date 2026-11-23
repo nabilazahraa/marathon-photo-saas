@@ -357,3 +357,23 @@ test('upload recovery schedule and separate function stay disabled with explicit
   assert.match(JSON.stringify(rule.Targets[0].Input), /cleanup_limit/);
   assert.ok(!policies.some(s => (Array.isArray(s.Action) ? s.Action : [s.Action]).includes('s3:ListBucket')));
 });
+
+test('browser part-upload CORS is opt-in, originals-only, exact-origin PUT with the checksum header (P3-024)', () => {
+  const buckets = Object.entries(resources).filter(([, r]) => r.Type === 'AWS::S3::Bucket');
+  const withCors = buckets.filter(([, r]) => r.Properties!.CorsConfiguration);
+  assert.equal(withCors.length, 1);
+  const [id, bucket] = withCors[0]!;
+  assert.match(id, /^Originals/);
+  const [condition, rules, otherwise] = bucket.Properties!.CorsConfiguration['Fn::If'];
+  assert.equal(condition, 'BrowserUploadsEnabled');
+  assert.deepEqual(otherwise, { Ref: 'AWS::NoValue' });
+  assert.deepEqual(rules, { CorsRules: [{ Id: 'BrowserPartUploads', AllowedMethods: ['PUT'],
+    AllowedOrigins: [{ Ref: 'UploadOrigin' }], AllowedHeaders: ['x-amz-checksum-sha256'], ExposedHeaders: ['ETag'], MaxAge: 600 }] });
+  assert.deepEqual(json.Conditions.BrowserUploadsEnabled, { 'Fn::Not': [{ 'Fn::Equals': [{ Ref: 'UploadOrigin' }, ''] }] });
+  const parameter = json.Parameters.UploadOrigin;
+  assert.equal(parameter.Default, '');
+  const pattern = new RegExp(parameter.AllowedPattern);
+  for (const ok of ['', 'https://dashboard.example.invalid', 'https://a.example.invalid:8443', 'http://localhost:3000']) assert.ok(pattern.test(ok), ok);
+  for (const bad of ['*', 'https://*.example.invalid', 'http://dashboard.example.invalid', 'https://example.invalid/path',
+    'https://example.invalid,https://evil.invalid', 'null', 'https://localhost.evil.invalid@x', 'http://localhost.evil.invalid']) assert.ok(!pattern.test(bad), bad);
+});

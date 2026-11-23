@@ -11,9 +11,10 @@ const batchId = "30000000-0000-4000-8000-000000000001";
 const uploadId = "40000000-0000-4000-8000-000000000001";
 const origin = "https://dashboard.example.invalid";
 const etag = '"0123456789abcdef0123456789abcdef"';
+const CHECKSUM = "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg=";
 const session = { id: uploadId, uploadBatchId: batchId, status: "uploading", expiresAt: "2026-11-22T00:00:00Z", completedAt: null, partSizeBytes: PART_BYTES, maxFileSizeBytes: MAX_FILE_BYTES, validationStatus: null, validationErrorCode: null };
 const batch = { id: batchId, eventId, status: "uploading", originalCount: 0, sessions: [session] };
-const commands: UploadCommand[] = [{ operation: "window" }, { operation: "createBatch", batchId }, { operation: "batch", batchId }, { operation: "completeBatch", batchId }, { operation: "createSession", batchId, uploadId, sourceFilename: "synthetic.jpg" }, { operation: "session", uploadId }, { operation: "signPart", uploadId, partNumber: 1 }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag }] }, { operation: "abortUpload", uploadId }];
+const commands: UploadCommand[] = [{ operation: "window" }, { operation: "createBatch", batchId }, { operation: "batch", batchId }, { operation: "completeBatch", batchId }, { operation: "createSession", batchId, uploadId, sourceFilename: "synthetic.jpg" }, { operation: "session", uploadId }, { operation: "signPart", uploadId, partNumber: 1, contentLength: 9, checksumSha256: CHECKSUM }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag, checksumSha256: CHECKSUM }] }, { operation: "abortUpload", uploadId }];
 function setup(options: { role?: string; memberOrg?: string; returnedOrg?: string; returnedEvent?: string; error?: number; eventError?: number; extra?: object; session?: boolean; windowOpen?: boolean } = {}) {
   const calls: { path: string; method: string; body: unknown }[] = [];
   const client = createApiClient({ baseUrl: "https://api.example.invalid", token: "synthetic-server-held-token", fetchImpl: async (url, init) => {
@@ -93,7 +94,7 @@ describe("upload control: scope, CSRF and privacy", () => {
   });
 });
 
-describe("upload control: exact v0.11 contracts", () => {
+describe("upload control: exact v0.14 contracts", () => {
   it("uses only the supported paths and precise request bodies", async () => {
     const h = setup(); for (const command of commands) assert.equal((await h.run(command)).status, 200);
     const paths = h.calls.filter(c => !c.path.endsWith(eventId) && !c.path.endsWith("organizations"));
@@ -105,8 +106,8 @@ describe("upload control: exact v0.11 contracts", () => {
       { path: `${base}/upload-batches/${batchId}/complete`, method: "POST", body: undefined },
       { path: `${base}/upload-batches/${batchId}/sessions`, method: "POST", body: { uploadId, sourceFilename: "synthetic.jpg" } },
       { path: `${base}/uploads/${uploadId}`, method: "GET", body: undefined },
-      { path: `${base}/uploads/${uploadId}/parts`, method: "POST", body: { partNumber: 1 } },
-      { path: `${base}/uploads/${uploadId}/complete`, method: "POST", body: { parts: [{ partNumber: 1, etag }] } },
+      { path: `${base}/uploads/${uploadId}/parts`, method: "POST", body: { partNumber: 1, contentLength: 9, checksumSha256: CHECKSUM } },
+      { path: `${base}/uploads/${uploadId}/complete`, method: "POST", body: { parts: [{ partNumber: 1, etag, checksumSha256: CHECKSUM }] } },
       { path: `${base}/uploads/${uploadId}/abort`, method: "POST", body: undefined },
     ]);
   });
@@ -115,7 +116,15 @@ describe("upload control: exact v0.11 contracts", () => {
   });
   const invalid = [null, {}, { operation: "pipeline-progress" }, { operation: "PUT", path: "/upload-window", isOpen: true }, { operation: "window", url: "https://evil.example.invalid" }, { operation: "createBatch", batchId: eventId.replace("4000", "1000") }, { operation: "batch", batchId: "../x" }, { operation: "createSession", batchId, uploadId, sourceFilename: "../x.jpg" }, { operation: "createSession", batchId, uploadId, sourceFilename: "bad\n.jpg" }, { operation: "createSession", batchId, uploadId, sourceFilename: "x".repeat(256) }, { operation: "signPart", uploadId, partNumber: 6 }, { operation: "signPart", uploadId, partNumber: "1" }, { operation: "completeUpload", uploadId, parts: [] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 2, etag }, { partNumber: 1, etag }] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag }, { partNumber: 1, etag }] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag: "guessed" }] }, { operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag, objectKey: "forbidden" }] }];
   for (const [index, value] of invalid.entries()) it(`rejects unsupported or malformed command ${index + 1}`, () => assert.throws(() => parseUploadCommand(value)));
+  // P3-024: the signed length and SHA-256 must be exact, canonical and present at both steps.
+  const sign = { operation: "signPart", uploadId, partNumber: 1, contentLength: 9, checksumSha256: CHECKSUM };
+  const integrity = [{ contentLength: 0 }, { contentLength: PART_BYTES + 1 }, { contentLength: 1.5 }, { contentLength: "9" }, { contentLength: undefined },
+    { checksumSha256: "a".repeat(64) }, { checksumSha256: CHECKSUM.slice(0, -1) }, { checksumSha256: CHECKSUM.replace("g=", "h=") }, { checksumSha256: undefined }]
+    .map(change => ({ ...sign, ...change }));
+  integrity.push({ operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag }] } as never);
+  integrity.push({ operation: "completeUpload", uploadId, parts: [{ partNumber: 1, etag, checksumSha256: "x" }] } as never);
+  for (const [index, value] of integrity.entries()) it(`rejects part-integrity violation ${index + 1}`, () => assert.throws(() => parseUploadCommand(value)));
   for (const url of ["http://storage.example.invalid/x", "https://user:pass@storage.example.invalid/x", "https://storage.example.invalid/x#fragment"]) it(`rejects unsafe signing response ${url}`, async () => {
-    const h = setup({ extra: { url } }); assert.equal((await h.run({ operation: "signPart", uploadId, partNumber: 1 })).status, 422);
+    const h = setup({ extra: { url } }); assert.equal((await h.run({ operation: "signPart", uploadId, partNumber: 1, contentLength: 9, checksumSha256: CHECKSUM })).status, 422);
   });
 });

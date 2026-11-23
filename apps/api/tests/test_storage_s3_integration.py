@@ -4,6 +4,8 @@ Never provisions resources or deletes objects. Successful probes leave synthetic
 for owner-controlled retention/cleanup; aborted multipart data is discarded by S3.
 """
 
+import base64
+import hashlib
 import os
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -58,10 +60,14 @@ def test_existing_p3_002_development_buckets():
         upload = store.initiate_multipart()
         completed = False
         try:
-            url = store.presign_part(upload, 1, expires_in=60)
-            with urlopen(Request(url, data=data, method="PUT"), timeout=30) as response:
-                etag = response.headers["ETag"]
-            store.complete_multipart(upload, [CompletedPart(1, etag)])
+            checksum = base64.b64encode(hashlib.sha256(data).digest()).decode()
+            url = store.presign_part(
+                upload, 1, content_length=len(data), checksum_sha256=checksum, expires_in=60
+            )
+            headers = {"x-amz-checksum-sha256": checksum}
+            with urlopen(Request(url, data=data, method="PUT", headers=headers), timeout=30) as r:
+                etag = r.headers["ETag"]
+            store.complete_multipart(upload, [CompletedPart(1, etag, checksum)])
             completed = True
             if store.get(upload.key) != data:
                 pytest.fail("Live S3 multipart roundtrip failed", pytrace=False)

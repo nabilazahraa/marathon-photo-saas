@@ -1,5 +1,5 @@
 import {
-  ArnFormat, CfnOutput, CfnParameter, CfnRule, Duration, Fn,
+  ArnFormat, Aws, CfnCondition, CfnOutput, CfnParameter, CfnRule, Duration, Fn,
   RemovalPolicy, Stack, StackProps, Tags,
   aws_budgets as budgets, aws_cloudwatch as cloudwatch,
   aws_cloudwatch_actions as actions, aws_ec2 as ec2, aws_iam as iam,
@@ -91,6 +91,23 @@ export class DevStack extends Stack {
       return result;
     };
     const originals = bucket('Originals');
+    // Browser part uploads (P3-024): one exact dashboard origin, PUT only, only the signed
+    // checksum header (browsers set Content-Length themselves), ETag readable for completion.
+    // Empty by default: no CORS rule exists until the owner-approved origin is supplied.
+    const uploadOrigin = new CfnParameter(this, 'UploadOrigin', {
+      type: 'String', default: '',
+      allowedPattern: '^$|^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[0-9]{1,5})?$|^http://localhost(:[0-9]{1,5})?$',
+      description: 'Exact dashboard origin allowed to PUT presigned original parts (https, or http://localhost for local development). Empty disables browser uploads.',
+    });
+    const browserUploads = new CfnCondition(this, 'BrowserUploadsEnabled', {
+      expression: Fn.conditionNot(Fn.conditionEquals(uploadOrigin.valueAsString, '')),
+    });
+    (originals.node.defaultChild as s3.CfnBucket).addPropertyOverride('CorsConfiguration', Fn.conditionIf(
+      browserUploads.logicalId,
+      { CorsRules: [{ Id: 'BrowserPartUploads', AllowedMethods: ['PUT'], AllowedOrigins: [uploadOrigin.valueAsString],
+        AllowedHeaders: ['x-amz-checksum-sha256'], ExposedHeaders: ['ETag'], MaxAge: 600 }] },
+      Aws.NO_VALUE,
+    ));
     const previews = bucket('Previews');
     // No S3 notifications: only the authorized complete API enqueues jobs (#24).
 

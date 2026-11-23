@@ -29,6 +29,9 @@ FORMATS = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP"}
 MAX_BRANDING_BYTES = 2 * 1024 * 1024
 MAX_BRANDING_PIXELS = 16_000_000
 MAX_PRESIGN_SECONDS = 900
+# P3-004: each presigned part binds its exact byte length and SHA-256 (S3 rejects others).
+MAX_PART_BYTES = 10 * 1024 * 1024
+_SHA256_B64 = re.compile(r"[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=")
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _KEY = re.compile(
     rf"(?P<namespace>originals|previews|thumbnails|branding)/(?P<org>{_UUID})/"
@@ -162,6 +165,7 @@ class MultipartUpload:
 class CompletedPart:
     number: int
     etag: str = field(repr=False)
+    checksum_sha256: str = field(repr=False)
 
 
 class ObjectStorage(Protocol):
@@ -174,7 +178,13 @@ class ObjectStorage(Protocol):
     def initiate_multipart(self) -> MultipartUpload: ...
 
     def presign_part(
-        self, upload: MultipartUpload, number: int, *, expires_in: int = MAX_PRESIGN_SECONDS
+        self,
+        upload: MultipartUpload,
+        number: int,
+        *,
+        content_length: int,
+        checksum_sha256: str,
+        expires_in: int = MAX_PRESIGN_SECONDS,
     ) -> str: ...
 
     def complete_multipart(self, upload: MultipartUpload, parts: list[CompletedPart]) -> None: ...
@@ -261,7 +271,13 @@ class LocalDiskStorage:
         raise StorageError()
 
     def presign_part(
-        self, upload: MultipartUpload, number: int, *, expires_in: int = MAX_PRESIGN_SECONDS
+        self,
+        upload: MultipartUpload,
+        number: int,
+        *,
+        content_length: int,
+        checksum_sha256: str,
+        expires_in: int = MAX_PRESIGN_SECONDS,
     ) -> str:
         raise StorageError()
 
@@ -413,6 +429,8 @@ class S3Storage:
             **self._location(key),
             ContentType="application/octet-stream",
             ServerSideEncryption="AES256",
+            # Every part must then carry, and S3 must verify, its own SHA-256.
+            ChecksumAlgorithm="SHA256",
         )
         return MultipartUpload(key, result["UploadId"])
 
@@ -429,7 +447,13 @@ class S3Storage:
         return {**location, "UploadId": upload.upload_id}
 
     def presign_part(
-        self, upload: MultipartUpload, number: int, *, expires_in: int = MAX_PRESIGN_SECONDS
+        self,
+        upload: MultipartUpload,
+        number: int,
+        *,
+        content_length: int,
+        checksum_sha256: str,
+        expires_in: int = MAX_PRESIGN_SECONDS,
     ) -> str:
         location = self._upload_location(upload)
         if (
@@ -437,12 +461,23 @@ class S3Storage:
             or not 1 <= number <= 10_000
             or type(expires_in) is not int
             or not 1 <= expires_in <= MAX_PRESIGN_SECONDS
+            or type(content_length) is not int
+            or not 1 <= content_length <= MAX_PART_BYTES
+            or not isinstance(checksum_sha256, str)
+            or not _SHA256_B64.fullmatch(checksum_sha256)
         ):
             raise InvalidStorageInput()
+        # Both become SigV4 signed headers: S3 refuses a PUT with any other length or a
+        # body whose SHA-256 differs, so a URL cannot carry more or different bytes.
         result: str = self._call(
             "generate_presigned_url",
             ClientMethod="upload_part",
-            Params={**location, "PartNumber": number},
+            Params={
+                **location,
+                "PartNumber": number,
+                "ContentLength": content_length,
+                "ChecksumSHA256": checksum_sha256,
+            },
             ExpiresIn=expires_in,
             HttpMethod="PUT",
         )
@@ -458,13 +493,20 @@ class S3Storage:
                 type(part.number) is not int
                 or not previous < part.number <= 10_000
                 or not re.fullmatch(r'(?:[0-9a-fA-F]{32}|"[0-9a-fA-F]{32}")', part.etag)
+                or not isinstance(part.checksum_sha256, str)
+                or not _SHA256_B64.fullmatch(part.checksum_sha256)
             ):
                 raise InvalidStorageInput()
             previous = part.number
         self._call(
             "complete_multipart_upload",
             **location,
-            MultipartUpload={"Parts": [{"PartNumber": p.number, "ETag": p.etag} for p in parts]},
+            MultipartUpload={
+                "Parts": [
+                    {"PartNumber": p.number, "ETag": p.etag, "ChecksumSHA256": p.checksum_sha256}
+                    for p in parts
+                ]
+            },
         )
 
     def abort_multipart(self, upload: MultipartUpload) -> None:

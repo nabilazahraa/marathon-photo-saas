@@ -13,7 +13,7 @@ from sqlalchemy.exc import DBAPIError
 from test_original_validation import image_bytes
 from test_upload_cleanup import cleanup_case as _cleanup_case  # noqa: F401
 from test_upload_cleanup import expired, finish_jobs, head, reject, seal
-from test_upload_workflow import PARTS, call, location, sql
+from test_upload_workflow import PART, PARTS, call, location, sql
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_validation_pipeline import message, stored, upload
 from test_validation_pipeline import pipeline_case as _pipeline_case  # noqa: F401
@@ -365,7 +365,9 @@ def test_expiry_wins_completion_and_terminal_identity_cannot_resume(durable):
     assert replay.status_code == 200
     assert replay.json()["id"] == uid
     assert replay.json()["status"] == "expired"
-    assert call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1}).status_code == 409
+    assert (
+        call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1, **PART}).status_code == 409
+    )
     with pytest.raises(psycopg.Error):
         sql(
             "UPDATE marathon.photo_upload_sessions SET "

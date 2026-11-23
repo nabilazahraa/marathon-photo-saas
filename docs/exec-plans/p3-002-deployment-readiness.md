@@ -14,13 +14,15 @@ head/template hashes and authorization for each cloud change before its commands
 | Account / region | Match the privately supplied approved development account using `marathon-dev`; all regional commands use `us-east-1`. Account ID stays outside Git |
 | Bootstrap | Approve [restricted templates and commands](../architecture/p3-002-bootstrap-security.md); no default AdministratorAccess bootstrap. Exact operator trust, five bounded roles, private encrypted/versioned asset bucket with retained TLS policy; no lookup/image capability |
 | AWS permissions | Approved security operator creates the eight foundation policies and bootstrap resources; ordinary operator may assume only file-publishing/deploy roles. Deploy role passes only the exact CFN execution role; execution role passes only the worker role to Lambda. Validate effective policies, boundaries, tag-on-create/rollback, RDS service-linked role and negative IAM cases |
-| Notifications / costs | Approve actual monitored destination and confirmation request; privately provide required `ApprovedAlertEmail` and `AlertDestinationApproval`. Verify independent billing-alert coverage during confirmation window, then actual SNS/CloudWatch/Budgets delivery. USD 150 budget / alerts USD 75, 120, 150; warnings, not spending caps |
+| Notifications / costs | Approve actual monitored destinations and confirmation requests; privately provide required `ApprovedAlertEmail`, `AlertDestinationApproval` and the foundation's `SecurityAlertEmail` (external-access findings, P3-024). Optional `UploadOrigin` (exact approved dashboard origin) enables the originals-bucket CORS rule for browser part uploads; leave it empty for the initial worker-disabled deploy unless the owner approves an origin. Verify independent billing-alert coverage during confirmation window, then actual SNS/CloudWatch/Budgets delivery. USD 150 budget / alerts USD 75, 120, 150; warnings, not spending caps |
 | Integration | Deploy disabled worker initially. P3-003 database grants/bootstrap, P3-004 storage adapter, P3-005 packaged worker and P3-009 OCR remain reviewed integration work; no route, handler or database migration is invented here |
 
 ## Expected resources and cost
 
-Offline render: **8 foundation policies + 8 bootstrap resources + 72 application
-resources**. Application: VPC/two AZs/six subnets, one NAT and S3 endpoint, two
+Offline render: **8 foundation policies + 5 foundation monitoring resources (IAM
+Access Analyzer, EventBridge rule, SNS topic/policy/subscription; P3-024) + 8 bootstrap
+resources + 72 application resources**. The account analyzer for external access is free; SNS email is
+negligible. Application: VPC/two AZs/six subnets, one NAT and S3 endpoint, two
 private S3 buckets, SQS/DLQ, disabled ARM64 Python Lambda/mapping, private encrypted
 PostgreSQL 17.6 RDS, five generated secrets, three bounded runtime roles, logs,
 six alarms/dashboard, retained budget/SNS topic/policy/subscription. No API compute

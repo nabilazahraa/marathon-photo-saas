@@ -1,4 +1,4 @@
-import { fileProblem, partRanges, UPLOAD_CONCURRENCY, MAX_FILES, ETAG, UploadFailure, type UploadBatch, type UploadSession, type UploadWindow, type SignedPart, type UploadErrorCode } from "./upload-contract.ts";
+import { fileProblem, hexToBase64, partRanges, UPLOAD_CONCURRENCY, MAX_FILES, ETAG, UploadFailure, type UploadBatch, type UploadSession, type UploadWindow, type SignedPart, type UploadErrorCode } from "./upload-contract.ts";
 import { fingerprint, UploadPlanStore, type FilePlan, type UploadPlan } from "./upload-storage.ts";
 import type { PutPart, UploadApi } from "./upload-transport.ts";
 
@@ -198,11 +198,13 @@ export class UploadEngine {
         check();
         if (row.plan.parts.some(p => p.partNumber === range.partNumber)) continue;
         row.state = "uploading"; row.loaded = this.confirmedBytes(row); this.notify();
-        const signed = await this.call<SignedPart>({ operation: "signPart", uploadId: row.plan.id, partNumber: range.partNumber });
+        // The URL is bound to this exact slice: S3 refuses any other length or SHA-256 (P3-024).
+        const checksumSha256 = hexToBase64(row.plan.hashes[range.partNumber - 1]!);
+        const signed = await this.call<SignedPart>({ operation: "signPart", uploadId: row.plan.id, partNumber: range.partNumber, contentLength: range.end - range.start, checksumSha256 });
         check();
         if (signed.partNumber !== range.partNumber) throw new UploadFailure("invalid");
         const confirmed = this.confirmedBytes(row);
-        const etag = await this.put(signed.url, row.file!.slice(range.start, range.end), controller.signal, loaded => { row.loaded = confirmed + Math.max(0, Math.min(loaded, range.end - range.start)); this.notify(); });
+        const etag = await this.put(signed.url, row.file!.slice(range.start, range.end), controller.signal, loaded => { row.loaded = confirmed + Math.max(0, Math.min(loaded, range.end - range.start)); this.notify(); }, checksumSha256);
         if (!ETAG.test(etag)) throw new UploadFailure("etag");
         row.plan.parts.push({ partNumber: range.partNumber, etag }); row.plan.parts.sort((a, b) => a.partNumber - b.partNumber);
         // Checkpoint the actual ETag before advancing; a lost response re-PUTs this part.
@@ -210,7 +212,7 @@ export class UploadEngine {
       }
       check();
       if (row.plan.parts.length !== partRanges(row.plan.size).length) throw new UploadFailure("invalid");
-      this.applySession(row, await this.call<UploadSession>({ operation: "completeUpload", uploadId: row.plan.id, parts: row.plan.parts.map(p => ({ ...p })) }));
+      this.applySession(row, await this.call<UploadSession>({ operation: "completeUpload", uploadId: row.plan.id, parts: row.plan.parts.map(p => ({ ...p, checksumSha256: hexToBase64(row.plan.hashes[p.partNumber - 1]!) })) }));
     } catch (e) {
       row.loaded = this.confirmedBytes(row);
       if (controller.signal.aborted || this.#disposed || this.lifetime.signal.aborted) row.state = "paused";

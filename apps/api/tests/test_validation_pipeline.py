@@ -17,6 +17,7 @@ from sqlalchemy.exc import DBAPIError
 from test_original_validation import image_bytes
 from test_upload_workflow import (
     PARTS,
+    SHA,
     batch,
     call,
     completion,
@@ -84,6 +85,7 @@ def upload(w, *, filename="synthetic.jpg", bid=None, finish=True):
             "Key": ANY,
             "ContentType": "application/octet-stream",
             "ServerSideEncryption": "AES256",
+            "ChecksumAlgorithm": "SHA256",
         },
     )
     response = call(
@@ -384,7 +386,9 @@ def test_validation_pipeline_concurrent_completion_creates_one_intent(pipeline_c
         {},
         {
             **location(uid, True),
-            "MultipartUpload": {"Parts": [{"PartNumber": 1, "ETag": "a" * 32}]},
+            "MultipartUpload": {
+                "Parts": [{"PartNumber": 1, "ETag": "a" * 32, "ChecksumSHA256": SHA}]
+            },
         },
     )
     w["stub"].add_response("head_object", {"ContentLength": 100}, location(uid))
@@ -586,7 +590,9 @@ def test_validation_pipeline_pins_completion_etag_and_rejects_replacement(pipeli
         {},
         {
             **location(uid, True),
-            "MultipartUpload": {"Parts": [{"PartNumber": 1, "ETag": "a" * 32}]},
+            "MultipartUpload": {
+                "Parts": [{"PartNumber": 1, "ETag": "a" * 32, "ChecksumSHA256": SHA}]
+            },
         },
     )
     tag = '"expected-tag"'

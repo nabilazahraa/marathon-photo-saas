@@ -1,6 +1,7 @@
 """Synthetic images only: full decode, JPEG policy, metadata and resource bounds."""
 
 import hashlib
+import time
 from datetime import UTC, datetime
 from io import BytesIO
 from zoneinfo import ZoneInfo
@@ -85,6 +86,99 @@ def test_compressed_and_decoded_size_limits(monkeypatch):
         decode(data)
     monkeypatch.setattr(validation, "MAX_ORIGINAL_PIXELS", 32 * 24)
     assert decode(data).byte_size == len(data)
+
+
+def test_pixel_cap_fits_the_1024_mb_worker():
+    # P3-007 M1: 80 MP progressive decodes measured near the 1024 MB Lambda limit.
+    assert validation.MAX_ORIGINAL_PIXELS == 40_000_000
+
+
+def test_scan_count_walks_segments_without_decoding():
+    assert validation._scan_count(image_bytes(), 64) == 1
+    progressive = validation._scan_count(image_bytes(progressive=True), 64)
+    assert 1 < progressive <= 64
+    # Stops counting once over the limit.
+    assert validation._scan_count(image_bytes(progressive=True), 1) == 2
+    with pytest.raises(InvalidOriginal):
+        validation._scan_count(b"\xff\xd8\xff\xda\x00\x08", 64)
+
+
+def test_progressive_scan_limit_is_enforced_before_decoding(monkeypatch):
+    data = image_bytes(progressive=True)
+    scans = validation._scan_count(data, 1000)
+    monkeypatch.setattr(validation, "MAX_JPEG_SCANS", scans)
+    assert decode(data).byte_size == len(data)
+    monkeypatch.setattr(validation, "MAX_JPEG_SCANS", scans - 1)
+    monkeypatch.setattr(ImageFile.ImageFile, "load", lambda self: pytest.fail("decoded pixels"))
+    with pytest.raises(InvalidOriginal, match="image_too_large"):
+        decode(data)
+
+
+def test_crafted_scan_flood_is_rejected():
+    data = image_bytes(progressive=True)
+    start = data.rindex(b"\xff\xda")
+    scan = data[start:-2]  # Final scan up to, not including, EOI.
+    flooded = data[:-2] + scan * (validation.MAX_JPEG_SCANS + 1) + b"\xff\xd9"
+    assert len(flooded) < validation.MAX_ORIGINAL_BYTES
+    with pytest.raises(InvalidOriginal, match="image_too_large"):
+        decode(flooded)
+
+
+@pytest.mark.parametrize(
+    "padding",
+    [
+        b"\xff\x00" * 2_500_000,
+        b"\xff" * 5_000_000,
+        b"\xff\xd0" * 2_500_000,
+        b"\xff\xfe\x00\x02" * 1_250_000,
+    ],
+    ids=["stuffing", "fill", "restart", "segment-flood"],
+)
+def test_scan_counter_is_linear_on_crafted_marker_runs(padding):
+    # Review finding (PR #36): per-byte Python loops let crafted 0xFF runs burn seconds.
+    header = image_bytes()
+    scan = header.index(b"\xff\xda")
+    length = int.from_bytes(header[scan + 2 : scan + 4], "big")
+    crafted = header[: scan + 2 + length] + padding + b"\xff\xd9"
+    started = time.perf_counter()
+    try:
+        validation._scan_count(crafted, 64)
+    except InvalidOriginal:
+        pass
+    # Generous bound for slow CI; the per-byte loop it replaces took seconds at this size.
+    assert time.perf_counter() - started < 2.0
+
+
+def test_segment_flood_is_rejected_before_decoding():
+    data = image_bytes()
+    flooded = data[:2] + b"\xff\xfe\x00\x02" * (validation.MAX_JPEG_SEGMENTS + 1) + data[2:]
+    with pytest.raises(InvalidOriginal, match="image_too_large"):
+        decode(flooded)
+
+
+def test_scans_cannot_hide_inside_ff00_wrappers():
+    # Delta-review finding (PR #36): a fake FF00 "segment" length hid scans that libjpeg decodes.
+    data = image_bytes(progressive=True)
+    first = data.index(b"\xff\xda")
+    scans = data[first:-2]
+    hidden = b"\xff\x00" + (len(scans) + 2).to_bytes(2, "big") + scans
+    crafted = data[:first] + hidden * (validation.MAX_JPEG_SCANS // 2) + data[first:]
+    with pytest.raises(InvalidOriginal):
+        validation._scan_count(crafted, validation.MAX_JPEG_SCANS)
+    with pytest.raises(InvalidOriginal):
+        decode(crafted)
+
+
+def test_stray_bytes_between_segments_are_tolerated_like_libjpeg():
+    data = image_bytes()
+    scan = data.index(b"\xff\xda")
+    assert validation._scan_count(data[:scan] + b"\x00\x00" + data[scan:], 64) == 1
+
+
+def test_decoder_mode_is_checked_before_pixels_load(monkeypatch):
+    monkeypatch.setattr(validation, "ALLOWED_MODES", frozenset({"RGB"}))
+    with pytest.raises(InvalidOriginal, match="unsupported_format"):
+        decode(image_bytes(mode="L"))
 
 
 @pytest.mark.parametrize(
