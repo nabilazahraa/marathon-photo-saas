@@ -103,7 +103,9 @@ export class DevStack extends Stack {
       encryption: sqs.QueueEncryption.SQS_MANAGED, enforceSSL: true,
       visibilityTimeout: Duration.seconds(720), retentionPeriod: Duration.days(4),
       receiveMessageWaitTime: Duration.seconds(20),
-      deadLetterQueue: { queue: dlq, maxReceiveCount: 5 },
+      // Receives are not attempts (lease waits, guard rejections, outages and duplicate
+      // publishes also consume them), so stay well above the database budget of 5 (P3-005 M3).
+      deadLetterQueue: { queue: dlq, maxReceiveCount: 20 },
       removalPolicy: RemovalPolicy.RETAIN,
     });
     for (const item of [queue, dlq]) {
@@ -295,6 +297,12 @@ export class DevStack extends Stack {
         organization_id: cleanupOrganization.valueAsString, event_id: cleanupEvent.valueAsString,
         cleanup_uploads: true, cleanup_limit: 25, limit: 100,
       }), retryAttempts: 2, maxEventAge: Duration.hours(1), deadLetterQueue: dlq,
+    }));
+    // Only SQS redrive and the cleanup rule's failed deliveries may land in the DLQ (P3-005 M3).
+    dlq.addToResourcePolicy(new iam.PolicyStatement({
+      sid: 'DenyDirectDeadLetterSend', effect: iam.Effect.DENY, principals: [new iam.AnyPrincipal()],
+      actions: ['sqs:SendMessage'], resources: [dlq.queueArn],
+      conditions: { ArnNotEquals: { 'aws:SourceArn': cleanupSchedule.ruleArn } },
     }));
     // Function code must never be able to manipulate Lambda's networking permissions.
     workerRole.addToPolicy(new iam.PolicyStatement({

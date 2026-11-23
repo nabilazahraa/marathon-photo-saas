@@ -15,7 +15,7 @@ from test_previews import process
 from test_upload_cleanup import finish_jobs, seal, view
 from test_upload_workflow import batch, call, sql
 from test_upload_workflow import workflow as _workflow  # noqa: F401
-from test_validation_pipeline import message, stored, upload
+from test_validation_pipeline import exhaust, message, stored, upload
 from test_validation_pipeline import pipeline_case as _pipeline_case  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
@@ -121,6 +121,7 @@ def test_pipeline_progress_receipts_acceptance_mixed_outcomes_and_cleanup(progre
     stored(w, duplicate, image_bytes())
     assert w["worker"].process(message(w, duplicate)).state == "completed"
     _, dead = upload(w, bid=bid)
+    exhaust(dead)
     assert w["worker"].reconcile_dead_letter(message(w, dead)).state == "completed"
     c = counts(w, bid, actor="photo")
     expected = {

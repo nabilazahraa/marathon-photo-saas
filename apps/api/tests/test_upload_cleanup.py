@@ -19,6 +19,7 @@ from test_original_validation import image_bytes
 from test_upload_workflow import PARTS, batch, call, location, sql
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_validation_pipeline import (
+    exhaust,
     message,
     stored,
     upload,
@@ -163,6 +164,7 @@ def test_terminal_failure_batches(cleanup_case, kind):
     else:
         bid, uid = upload(w)
         if kind == "validation_dead_letter":
+            exhaust(uid)
             assert w["worker"].reconcile_dead_letter(message(w, uid)).state == "completed"
         else:
             stored(w, uid, image_bytes())

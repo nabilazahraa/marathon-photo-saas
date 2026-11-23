@@ -131,6 +131,36 @@ def test_lambda_startup_failure_reports_all_records_without_sdk_errors(monkeypat
     assert "synthetic-private-startup-error" not in caplog.text
 
 
+@pytest.mark.parametrize(
+    "dsn",
+    [
+        "postgresql://synthetic_worker:synthetic@db.example.invalid:5432/marathon",
+        "postgresql://synthetic_worker:synthetic@10.0.0.5/marathon?sslmode=prefer",
+        "not a dsn",
+    ],
+)
+def test_lambda_rejects_non_loopback_environment_dsn(monkeypatch, dsn):
+    """P3-005 M1: deployed workers must use the Secrets Manager verify-full path."""
+    import marathon_api.worker.lambda_handler as entry
+
+    monkeypatch.setenv("MARATHON_WORKER_DSN", dsn)
+    entry._runtime.cache_clear()
+    try:
+        with pytest.raises(RuntimeError, match="worker_configuration_unavailable"):
+            entry._runtime()
+    finally:
+        entry._runtime.cache_clear()
+
+
+def test_lambda_loopback_dsn_detection():
+    import marathon_api.worker.lambda_handler as entry
+
+    assert entry._loopback_dsn("postgresql://u:p@localhost/marathon_photo_test_x")
+    assert entry._loopback_dsn("postgresql+psycopg://u:p@127.0.0.1:5432/x")
+    assert not entry._loopback_dsn("postgresql://u:p@localhost.example.invalid/x")
+    assert not entry._loopback_dsn("postgresql://u:p@/x?host=/tmp")
+
+
 def test_worker_settings_bound_retry_configuration():
     from marathon_api.settings import WorkerSettings
 

@@ -325,5 +325,10 @@ class Worker:
                 return Outcome("completed")
             if row["status"] == "running" and row["lease_expires_at"] > row["db_now"]:
                 return Outcome("retry", self.lease_seconds)
+            # SQS receives are not attempts (lease waits, guard rejections, outages and
+            # duplicate publishes also consume them). Leave a job with attempt budget for
+            # the scoped recovery sweep instead of exhausting it here.
+            if row["attempt_count"] < min(row["max_attempts"], self.max_attempts):
+                return Outcome("completed")
             self._dead_letter(session, _params(message), ErrorCode.TRANSPORT_EXHAUSTED)
         return Outcome("completed")

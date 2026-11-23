@@ -6,7 +6,7 @@ from functools import lru_cache
 from typing import Any
 
 from pydantic import SecretStr
-from sqlalchemy import URL
+from sqlalchemy import URL, make_url
 
 from marathon_api.database import WorkerDatabase
 from marathon_api.storage import S3Storage, _redact_storage_logs
@@ -98,6 +98,14 @@ def _secret_dsn(client: Any) -> str:
     ).render_as_string(hide_password=False)
 
 
+def _loopback_dsn(dsn: str) -> bool:
+    try:
+        host = make_url(dsn).host
+    except Exception:
+        return False
+    return host in {"localhost", "127.0.0.1", "::1"}
+
+
 @lru_cache(maxsize=1)
 def _runtime() -> tuple[Worker, SQSQueue, str, SQSQueue | None, str]:
     import boto3  # type: ignore[import-untyped]
@@ -111,6 +119,10 @@ def _runtime() -> tuple[Worker, SQSQueue, str, SQSQueue | None, str]:
         ignore_configured_endpoint_urls=True,
     )
     dsn = os.environ.get("MARATHON_WORKER_DSN")
+    if dsn and not _loopback_dsn(dsn):
+        # Deployed workers read credentials from Secrets Manager with verify-full TLS.
+        # A plain environment DSN is accepted only for local loopback testing.
+        raise RuntimeError("worker_configuration_unavailable")
     if not dsn:
         dsn = _secret_dsn(boto3.client("secretsmanager", config=config))
     settings = PreviewWorkerSettings(worker_dsn=SecretStr(dsn))

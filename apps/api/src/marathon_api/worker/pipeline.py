@@ -455,6 +455,9 @@ class PipelineWorker(Worker):
                         and row["lease_expires_at"] > row["db_now"]
                     ):
                         return Outcome("retry", self.lease_seconds)
+                    # Receives are not attempts; publication replay recovers budgeted work.
+                    if row["attempt_count"] < min(row["max_attempts"], self.max_attempts):
+                        return Outcome("completed")
                     self._reject(session, canonical, "transport_exhausted", dead=True)
                 else:
                     if row["cleanup_status"] not in {"pending", "running"}:
@@ -464,6 +467,8 @@ class PipelineWorker(Worker):
                         and row["cleanup_lease_expires_at"] > row["db_now"]
                     ):
                         return Outcome("retry", self.lease_seconds)
+                    if row["cleanup_attempt_count"] < self.max_attempts:
+                        return Outcome("completed")
                     session.execute(
                         text("""UPDATE marathon.photo_validation_jobs
                         SET cleanup_status='dead_letter',
