@@ -195,8 +195,6 @@ export function securityPolicies(): Record<string, Document> {
   // actions, so repeating the denies here would only consume the 6,144-character quota.
   const identityStatements = execution.Statement.filter((s: Document) => s.Effect === 'Allow'
     && s.Action.every((a: string) => a.startsWith('iam:')));
-  const serviceActions = [...new Set<string>(execution.Statement.filter((s: Document) => s.Effect === 'Allow')
-    .flatMap((s: Document) => s.Action).filter((a: string) => !a.startsWith('iam:')))];
   // TEMPORARY P3-002 RECOVERY: the execution role may attach AWS PowerUserAccess
   // only during the approved disabled-worker CREATE. This ceiling allows core
   // service operations in us-east-1 but never broad IAM or Budgets permissions.
