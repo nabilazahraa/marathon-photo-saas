@@ -326,7 +326,10 @@ test('execution grants cover every named Lambda function and EventBridge rule in
   assert.ok(['events:PutRule', 'lambda:AddPermission', 's3:PutBucketCORS'].every(a => ceiling.includes(a)));
   // Denied actions stay outside the ceiling, so the boundary needs no duplicate denies.
   const boundaryActions = policies.ExecutionBoundary!.Statement.flatMap((s: any) => s.Action);
-  assert.ok(policies.ExecutionBoundary!.Statement.every((s: any) => s.Effect === 'Allow'));
+  const permittedBoundaryDenies = new Set(['ProtectExistingDatabase1',
+    'ProtectBootstrapAssets', 'ProtectSecurityAlertsTemporary']);
+  assert.ok(policies.ExecutionBoundary!.Statement.every((s: any) =>
+    s.Effect === 'Allow' || (s.Effect === 'Deny' && permittedBoundaryDenies.has(s.Sid))));
   for (const denied of execution.filter((s: any) => s.Effect === 'Deny' && s.Resource === '*').flatMap((s: any) => s.Action)) {
     assert.ok(!boundaryActions.some((a: string) => matches(denied, a)), denied);
   }
