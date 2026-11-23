@@ -113,30 +113,29 @@ test('CloudFormation role lookup and rollback permit only fixed root-path names'
   assert.ok(lookup);
   assert.deepEqual(lookup.Action, ['iam:GetRole', 'iam:DeleteRole']);
   assert.deepEqual(lookup.Resource.map((r: any) => r['Fn::Sub']), permitted.map(name =>
-    `arn:${AWS::Partition}:iam::${AWS::AccountId}:role/MarathonPhotoDev-${name}`));
+    'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/MarathonPhotoDev-' + name));
   const ceiling = policies.ExecutionBoundary!.Statement.find((s: any) =>
     s.Sid === 'ExactNamedRoleLookupAndRollback');
   assert.deepEqual(ceiling, lookup, 'permissions boundary must grant identical fallback scope');
 
-  const all = [...execution];
-  const permits = (action: string, resource: string) => all.some((s: any) =>
+  const permits = (action: string, resource: string) => execution.some((s: any) =>
     s.Effect === 'Allow' && s.Action.includes(action) &&
     [s.Resource].flat().some((r: any) => {
       const pattern = (r['Fn::Sub'] as string)
-        .replace(/\\$\\{AWS::Partition\\}/g, 'aws')
-        .replace(/\\$\\{AWS::AccountId\\}/g, '089296488629');
+        .replace('${AWS::Partition}', 'aws')
+        .replace('${AWS::AccountId}', '089296488629');
       return pattern === resource;
     }));
   for (const name of permitted) {
-    const root = `arn:aws:iam::089296488629:role/MarathonPhotoDev-${name}`;
-    const nested = `arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-${name}`;
+    const root = 'arn:aws:iam::089296488629:role/MarathonPhotoDev-' + name;
+    const nested = 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-' + name;
     for (const action of ['iam:GetRole', 'iam:DeleteRole']) {
-      assert.ok(permits(action, root), `missing root fallback: ${action} ${name}`);
-      assert.ok(permits(action, nested), `missing canonical path: ${action} ${name}`);
+      assert.ok(permits(action, root), 'missing root fallback: ' + action + ' ' + name);
+      assert.ok(permits(action, nested), 'missing canonical path: ' + action + ' ' + name);
     }
     for (const action of ['iam:CreateRole', 'iam:PutRolePolicy', 'iam:UpdateAssumeRolePolicy',
       'iam:PutRolePermissionsBoundary', 'iam:DeleteRolePermissionsBoundary']) {
-      assert.ok(!permits(action, root), `root-path fallback must not allow ${action}`);
+      assert.ok(!permits(action, root), 'root-path fallback must not allow ' + action);
     }
   }
   for (const action of ['iam:GetRole', 'iam:DeleteRole']) {
