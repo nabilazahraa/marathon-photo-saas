@@ -312,8 +312,14 @@ class Worker:
         except Exception:
             return Outcome("retry", self.backoff_cap_seconds)
 
-    def reconcile_dead_letter(self, message: ProcessingMessage) -> Outcome:
-        """Separate DLQ entrypoint: no processing and no overwriting a live lease."""
+    def reconcile_dead_letter(
+        self, message: ProcessingMessage, *, replayable: bool = True
+    ) -> Outcome:
+        """Separate DLQ entrypoint: no processing and no overwriting a live lease.
+
+        ``replayable`` is False when the job's durable publication can no longer be
+        replayed (dead-lettered or out of attempts); the job is then exhausted.
+        """
         with self.database.tenant(message.organization_id) as session:
             mutation_timeouts(session)
             row = (
@@ -325,5 +331,10 @@ class Worker:
                 return Outcome("completed")
             if row["status"] == "running" and row["lease_expires_at"] > row["db_now"]:
                 return Outcome("retry", self.lease_seconds)
+            # SQS receives are not attempts (lease waits, guard rejections, outages and
+            # duplicate publishes also consume them). Leave a job with attempt budget for
+            # the scoped recovery sweep instead of exhausting it here.
+            if replayable and row["attempt_count"] < min(row["max_attempts"], self.max_attempts):
+                return Outcome("completed")
             self._dead_letter(session, _params(message), ErrorCode.TRANSPORT_EXHAUSTED)
         return Outcome("completed")

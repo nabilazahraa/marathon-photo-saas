@@ -169,6 +169,15 @@ def job_state(w, uid):
     )[0]
 
 
+def exhaust(uid):
+    """SQS receives are not attempts: spend the budget before a DLQ delivery exhausts it."""
+    sql(
+        "UPDATE marathon.photo_validation_jobs SET attempt_count=max_attempts "
+        "WHERE upload_session_id=%s",
+        (uid,),
+    )
+
+
 def due(uid, *, cleanup=False, lease=False):
     column = (
         ("cleanup_lease_expires_at" if lease else "cleanup_next_attempt_at")
@@ -744,3 +753,33 @@ def test_validation_pipeline_overlapping_publications_both_retry_then_converge(p
         assert sql(f"SELECT count(*) FROM marathon.{table} WHERE event_id=%s", (w["event"],)) == [
             (count,)
         ]
+
+
+def test_dlq_delivery_leaves_budgeted_validation_for_replay(pipeline_case):
+    w = pipeline_case
+    _, uid = upload(w)
+    msg = message(w, uid)
+    assert w["worker"].reconcile_dead_letter(msg).state == "completed"
+    assert job_state(w, uid)[:3] == ("queued", None, 0)
+    exhaust(uid)
+    assert w["worker"].reconcile_dead_letter(msg).state == "completed"
+    assert job_state(w, uid)[:2] == ("dead_letter", "transport_exhausted")
+
+
+@pytest.mark.parametrize("publication", ["dead_letter", "spent"])
+def test_dlq_exhausts_budgeted_validation_when_publication_cannot_replay(
+    pipeline_case, publication
+):
+    """Review F2: never strand a budgeted job whose durable publication is exhausted."""
+    w = pipeline_case
+    _, uid = upload(w)
+    msg = message(w, uid)
+    sql(
+        "UPDATE marathon.job_publications SET "
+        + ("status='dead_letter'" if publication == "dead_letter" else "attempt_count=5")
+        + " WHERE id=%s",
+        (msg.job_id,),
+    )
+    assert job_state(w, uid)[2] == 0
+    assert w["worker"].reconcile_dead_letter(msg).state == "completed"
+    assert job_state(w, uid)[:2] == ("dead_letter", "transport_exhausted")

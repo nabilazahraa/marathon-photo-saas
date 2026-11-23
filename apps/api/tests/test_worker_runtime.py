@@ -382,12 +382,22 @@ def test_dlq_reconciles_outages_and_respects_live_leases(worker_database, photo)
     assert isinstance(worker.claim(msg), Job)
     assert worker.reconcile_dead_letter(msg).state == "retry"
     expire(msg)
+    # Attempt 1 of 5: receives are not attempts, so the job stays for scoped recovery.
     assert worker.reconcile_dead_letter(msg).state == "completed"
-    assert state(db, msg)["last_error_code"] == "transport_exhausted"
-    assert worker.reconcile_dead_letter(msg).state == "completed"
+    assert state(db, msg)["status"] == "running"
+    assert state(db, msg)["last_error_code"] is None
     queued = make_job(db, photo, processing_version=2)
     assert worker.reconcile_dead_letter(queued).state == "completed"
+    assert state(db, queued)["status"] == "queued"
     assert state(db, queued)["attempt_count"] == 0
+    # Only a spent attempt budget is exhausted by DLQ delivery.
+    spent = make_job(db, photo, processing_version=3, max_attempts=1)
+    assert isinstance(worker.claim(spent), Job)
+    expire(spent)
+    assert worker.reconcile_dead_letter(spent).state == "completed"
+    assert state(db, spent)["status"] == "dead_letter"
+    assert state(db, spent)["last_error_code"] == "transport_exhausted"
+    assert worker.reconcile_dead_letter(spent).state == "completed"
 
 
 def test_missing_processor_and_biometrics_fail_closed(worker_database, photo):
