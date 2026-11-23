@@ -1,15 +1,21 @@
 id: P3-018
 phase: P3
 title: Platform-admin failed jobs web view
-status: planned
-human_owner: Shaheer Tariq
+status: implemented
+human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-014, P2-014]
 approvals_required: []
-allowed_paths: [apps/web/]
+allowed_paths: [apps/web/, docs/exec-plans/]
 acceptance:
   - "FR-OPS-01/02: admins list failed and dead-lettered jobs across organizations without participant data or object keys"
   - Retry with confirmation; result visible
 verification:
   - cd apps/web && npm run typecheck && npm test && npm run build
+verification_evidence:
+  - "23 Nov 2026 AI independent review (owner rule, AGENTS.md) of 7c5f2fc83283dc71926adc909d8531af97f34183: PASS, Low/Info only; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-018.md"
+  - "apps/web typecheck, npm test (295 passed) and build pass; check_repo passes"
+remaining_evidence:
+  - "Tests cover library functions only (labels, cursor, retry form); no component or server-action integration test"
+  - Hosted CI and human merge approval of the final PR head
 release_gates: [independent_review, hosted_ci, human_merge_approval]

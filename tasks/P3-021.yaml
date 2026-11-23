@@ -2,7 +2,7 @@ id: P3-021
 phase: P3
 title: Photo deletion
 status: planned
-human_owner: Shaheer Tariq
+human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-012, P3-003]
 approvals_required: [retention_deletion, schema_or_security_invariant]
