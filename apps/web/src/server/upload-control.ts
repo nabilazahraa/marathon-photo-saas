@@ -2,7 +2,7 @@ import "server-only";
 import { ApiError, type ApiClient } from "../lib/api-client.ts";
 import { parseUuid } from "../lib/ids.ts";
 import type { OrganizerEvent, OrganizationMembership } from "../lib/types.ts";
-import { ETAG, MAX_FILES, MAX_FILE_BYTES, PART_BYTES, VALIDATION_CODES, type UploadBatch, type UploadCommand, type UploadSession, type UploadWindow, type SignedPart } from "../lib/upload-contract.ts";
+import { ETAG, MAX_FILES, MAX_FILE_BYTES, PART_BYTES, SHA256_BASE64, VALIDATION_CODES, type UploadBatch, type UploadCommand, type UploadSession, type UploadWindow, type SignedPart } from "../lib/upload-contract.ts";
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const object = (v: unknown): Record<string, unknown> => {
@@ -33,14 +33,16 @@ export function parseUploadCommand(value: unknown): UploadCommand {
       identifier(v.uploadId); keys.push("uploadId"); break;
     case "signPart":
       identifier(v.uploadId); requireValue(Number.isInteger(v.partNumber) && (v.partNumber as number) >= 1 && (v.partNumber as number) <= 5);
-      keys.push("uploadId", "partNumber"); break;
+      requireValue(Number.isInteger(v.contentLength) && (v.contentLength as number) >= 1 && (v.contentLength as number) <= PART_BYTES);
+      requireValue(typeof v.checksumSha256 === "string" && SHA256_BASE64.test(v.checksumSha256));
+      keys.push("uploadId", "partNumber", "contentLength", "checksumSha256"); break;
     case "completeUpload": {
       identifier(v.uploadId);
       requireValue(Array.isArray(v.parts) && v.parts.length >= 1 && v.parts.length <= 5);
       let previous = 0;
       for (const item of v.parts as unknown[]) {
         const p = object(item);
-        requireValue(Object.keys(p).length === 2 && Number.isInteger(p.partNumber) && (p.partNumber as number) > previous && (p.partNumber as number) <= 5 && typeof p.etag === "string" && ETAG.test(p.etag));
+        requireValue(Object.keys(p).length === 3 && Number.isInteger(p.partNumber) && (p.partNumber as number) > previous && (p.partNumber as number) <= 5 && typeof p.etag === "string" && ETAG.test(p.etag) && typeof p.checksumSha256 === "string" && SHA256_BASE64.test(p.checksumSha256));
         previous = p.partNumber as number;
       }
       keys.push("uploadId", "parts"); break;
@@ -98,7 +100,7 @@ async function dispatch(client: ApiClient, eventId: string, c: UploadCommand): P
     return batchView(result, eventId, c.batchId);
   }
   if (c.operation === "signPart") {
-    const v = object(await client.send("POST", `${base}/uploads/${c.uploadId}/parts`, { body: { partNumber: c.partNumber } }));
+    const v = object(await client.send("POST", `${base}/uploads/${c.uploadId}/parts`, { body: { partNumber: c.partNumber, contentLength: c.contentLength, checksumSha256: c.checksumSha256 } }));
     requireValue(v.partNumber === c.partNumber && typeof v.url === "string" && Number.isInteger(v.expiresIn) && (v.expiresIn as number) > 0 && (v.expiresIn as number) <= 900);
     const url = new URL(v.url as string);
     requireValue(url.protocol === "https:" && !url.username && !url.password && !url.hash);

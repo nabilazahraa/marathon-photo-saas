@@ -683,7 +683,13 @@ def sign_part(
         if row.status in LIVE:
             ttl = min(900, int((row.expires_at - _now(session)).total_seconds()))
             if ttl > 0:
-                url = storage.presign_part(_handle(row), body.part_number, expires_in=ttl)
+                url = storage.presign_part(
+                    _handle(row),
+                    body.part_number,
+                    content_length=body.content_length,
+                    checksum_sha256=body.checksum_sha256,
+                    expires_in=ttl,
+                )
                 row.status = "uploading"
                 result = UploadPartView(part_number=body.part_number, url=url, expires_in=ttl)
         # Commit expiry before reporting a conflict.
@@ -714,7 +720,8 @@ def complete_session(
                 head = storage.head(row.object_key)
             except StorageNotFound:
                 storage.complete_multipart(
-                    _handle(row), [CompletedPart(p.part_number, p.etag) for p in body.parts]
+                    _handle(row),
+                    [CompletedPart(p.part_number, p.etag, p.checksum_sha256) for p in body.parts],
                 )
                 head = storage.head(row.object_key)
             if not 0 < head.size <= MAX_ORIGINAL_BYTES:

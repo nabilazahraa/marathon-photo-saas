@@ -19,6 +19,13 @@ const deny = (Sid: string, Action: string[], Resource: unknown, Condition?: Docu
   ({ ...allow(Sid, Action, Resource, Condition), Effect: 'Deny' });
 const document = (Statement: Document[]): Document => ({ Version: '2012-10-17', Statement });
 const region = { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } };
+// Bucket ARNs carry no account ID; pin S3 grants to this account's buckets (P3-002 N2).
+const ownBuckets = { StringEquals: { 'aws:RequestedRegion': 'us-east-1', 's3:ResourceAccount': sub('${AWS::AccountId}') } };
+const workerFunctions = ['worker', 'upload-cleanup'].map(name => arn('lambda', `function:marathon-photo-dev-${name}`));
+const cleanupRule = arn('events', 'rule/marathon-photo-dev-upload-cleanup');
+// Foundation-owned external-access monitoring (P3-002 N1). The execution role cannot edit it.
+const securityTopicName = 'MarathonPhotoDev-SecurityAlerts';
+const securityRuleName = 'marathon-photo-dev-external-access';
 
 export function securityPolicies(): Record<string, Document> {
   const networkResource = arn('ec2', '*');
@@ -56,7 +63,12 @@ export function securityPolicies(): Record<string, Document> {
     allow('WorkerInfrastructure', ['lambda:CreateFunction', 'lambda:DeleteFunction', 'lambda:GetFunction',
       'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode', 'lambda:UpdateFunctionConfiguration',
       'lambda:PutFunctionConcurrency', 'lambda:DeleteFunctionConcurrency', 'lambda:GetFunctionConcurrency',
-      'lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags'], arn('lambda', 'function:marathon-photo-dev-worker')),
+      'lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags'], workerFunctions),
+    // The disabled cleanup schedule invokes its function through a resource policy (P3-010).
+    allow('CleanupInvokePermission', ['lambda:AddPermission', 'lambda:RemovePermission', 'lambda:GetPolicy'], workerFunctions[1]),
+    allow('CleanupSchedule', ['events:PutRule', 'events:DeleteRule', 'events:DescribeRule',
+      'events:PutTargets', 'events:RemoveTargets', 'events:ListTargetsByRule',
+      'events:TagResource', 'events:UntagResource', 'events:ListTagsForResource'], cleanupRule),
     // Create has no resource-level authorization; all four actions support FunctionArn.
     // See https://docs.aws.amazon.com/service-authorization/latest/reference/list_lambda.html
     allow('CreateWorkerMapping', ['lambda:CreateEventSourceMapping'], '*', {
@@ -110,6 +122,8 @@ export function securityPolicies(): Record<string, Document> {
     deny('NeverEditSecurityFoundation', ['iam:CreatePolicy', 'iam:CreatePolicyVersion', 'iam:DeletePolicy',
       'iam:DeletePolicyVersion', 'iam:SetDefaultPolicyVersion', 'iam:AttachRolePolicy',
       'iam:DetachRolePolicy', 'iam:CreateUser', 'iam:CreateAccessKey', 'iam:CreateServiceLinkedRole'], '*'),
+    deny('NeverEditSecurityMonitoring', ['access-analyzer:*'], '*'),
+    deny('NeverEditSecurityAlerts', ['sns:*', 'events:*'], [arn('sns', securityTopicName), arn('events', `rule/${securityRuleName}`)]),
   ]);
   const deploy = document([
     allow('OnlyApplicationStack', ['cloudformation:CreateChangeSet', 'cloudformation:DescribeChangeSet',
@@ -131,14 +145,14 @@ export function securityPolicies(): Record<string, Document> {
   ]);
   // Ceiling only: inline role policies still narrow grants to actual resources.
   const runtime = document([
-    allow('OriginalReads', ['s3:GetObject'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), region),
+    allow('OriginalReads', ['s3:GetObject'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), ownBuckets),
     allow('OriginalConditionalDeletes', ['s3:DeleteObject'],
       sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'),
-      { ...region, Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } }),
+      { ...ownBuckets, Null: { 's3:if-match': 'false' }, StringNotEquals: { 's3:if-match': '*' } }),
     allow('OriginalUploads', ['s3:PutObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts'],
-      sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), region),
+      sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), ownBuckets),
     allow('VariantWrites', ['s3:PutObject'], ['previews', 'thumbnails'].map(prefix =>
-      sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), region),
+      sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
     allow('ProcessingQueue', ['sqs:SendMessage', 'sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility',
       'sqs:GetQueueAttributes', 'sqs:GetQueueUrl'], arn('sqs', 'marathon-photo-dev-processing')),
     allow('RuntimeSecretsOnly', ['secretsmanager:GetSecretValue'], ['app', 'identity', 'worker', 'public'].map(component =>
@@ -162,7 +176,10 @@ export function securityPolicies(): Record<string, Document> {
     statements.push(statement);
   }
   executionParts[`ExecutionPermissions${Object.keys(executionParts).length + 1}`] = document(statements);
-  const identityStatements = execution.Statement.filter((s: Document) => s.Action.every((a: string) => a.startsWith('iam:')));
+  // Explicit denies stay in ExecutionPermissions, where they apply; the ceiling omits those
+  // actions, so repeating the denies here would only consume the 6,144-character quota.
+  const identityStatements = execution.Statement.filter((s: Document) => s.Effect === 'Allow'
+    && s.Action.every((a: string) => a.startsWith('iam:')));
   const serviceActions = [...new Set<string>(execution.Statement.filter((s: Document) => s.Effect === 'Allow')
     .flatMap((s: Document) => s.Action).filter((a: string) => !a.startsWith('iam:')))];
   const executionBoundary = document([
@@ -170,6 +187,40 @@ export function securityPolicies(): Record<string, Document> {
   ]);
   return { ...executionParts, ExecutionBoundary: executionBoundary, DeploymentBoundary: deploy, FilePublishingBoundary: file,
     RuntimeBoundary: runtime, DisabledBoundary: document([deny('Disabled', ['*'], '*')]) };
+}
+
+/**
+ * P3-002 N1: the execution role can still edit runtime-role trust and bucket/queue/topic
+ * policies. An account analyzer reports any resulting external access; EventBridge forwards
+ * active findings to a foundation-owned topic that the execution role is denied editing.
+ * Detective, not preventive: deploy-time trust/resource-policy diff review still applies.
+ */
+function externalAccessMonitoring(): Document {
+  const retain = { DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain' };
+  return {
+    ExternalAccessAnalyzer: { Type: 'AWS::AccessAnalyzer::Analyzer', ...retain,
+      Properties: { AnalyzerName: 'MarathonPhotoDev-ExternalAccess', Type: 'ACCOUNT' } },
+    SecurityAlerts: { Type: 'AWS::SNS::Topic', ...retain, Properties: { TopicName: securityTopicName } },
+    SecurityAlertSubscription: { Type: 'AWS::SNS::Subscription', ...retain, Properties: {
+      TopicArn: { Ref: 'SecurityAlerts' }, Protocol: 'email', Endpoint: { Ref: 'SecurityAlertEmail' } } },
+    SecurityAlertsPolicy: { Type: 'AWS::SNS::TopicPolicy', ...retain, Properties: {
+      Topics: [{ Ref: 'SecurityAlerts' }],
+      PolicyDocument: document([
+        { Sid: 'ExternalAccessFindingsOnly', Effect: 'Allow', Principal: { Service: 'events.amazonaws.com' },
+          Action: 'sns:Publish', Resource: { Ref: 'SecurityAlerts' },
+          Condition: { ArnEquals: { 'aws:SourceArn': { 'Fn::GetAtt': ['ExternalAccessFindings', 'Arn'] } } } },
+        { Sid: 'EnforceTLS', Effect: 'Deny', Principal: '*', Action: 'sns:Publish', Resource: { Ref: 'SecurityAlerts' },
+          Condition: { Bool: { 'aws:SecureTransport': 'false' } } },
+      ]),
+    } },
+    ExternalAccessFindings: { Type: 'AWS::Events::Rule', ...retain, Properties: {
+      Name: securityRuleName, State: 'ENABLED',
+      Description: 'Active IAM Access Analyzer external-access findings for the development account',
+      EventPattern: { source: ['aws.access-analyzer'], 'detail-type': ['Access Analyzer Finding'],
+        detail: { status: ['ACTIVE'] } },
+      Targets: [{ Id: 'SecurityAlerts', Arn: { Ref: 'SecurityAlerts' } }],
+    } },
+  };
 }
 
 /** Reads a pinned local CLI template; performs no AWS calls or credential lookups. */
@@ -181,16 +232,23 @@ export function bootstrapPlan(): { foundation: Document; bootstrap: Document } {
   const foundation = {
     AWSTemplateFormatVersion: '2010-09-09',
     Description: 'P3-002 security-admin-owned policies. Local design, separate approval required.',
-    Parameters: { ApprovedDevAccount: { Type: 'String', AllowedPattern: '[0-9]{12}' } },
+    Parameters: {
+      ApprovedDevAccount: { Type: 'String', AllowedPattern: '[0-9]{12}' },
+      SecurityAlertEmail: { Type: 'String', NoEcho: true, MinLength: 3, MaxLength: 254, AllowedPattern: '[^\\s@]+@[^\\s@]+\\.[^\\s@]+',
+        Description: 'Owner-approved monitored address for external-access findings; supply privately, never in source.' },
+    },
     Rules: { DevelopmentOnly: { Assertions: [{ Assert: { 'Fn::Equals': [
       { Ref: 'AWS::AccountId' }, { Ref: 'ApprovedDevAccount' },
     ] }, AssertDescription: 'Only the approved development account.' }, { Assert: { 'Fn::Equals': [
       { Ref: 'AWS::Region' }, 'us-east-1',
     ] }, AssertDescription: 'Only us-east-1.' }] } },
-    Resources: Object.fromEntries(Object.entries(policies).map(([name, PolicyDocument]) => [name, {
-      Type: 'AWS::IAM::ManagedPolicy', DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain',
-      Properties: { ManagedPolicyName: name, Path: '/marathon-photo/dev/', PolicyDocument },
-    }])),
+    Resources: {
+      ...Object.fromEntries(Object.entries(policies).map(([name, PolicyDocument]) => [name, {
+        Type: 'AWS::IAM::ManagedPolicy', DeletionPolicy: 'Retain', UpdateReplacePolicy: 'Retain',
+        Properties: { ManagedPolicyName: name, Path: '/marathon-photo/dev/', PolicyDocument },
+      }])),
+      ...externalAccessMonitoring(),
+    },
   };
   bootstrap.Description = 'P3-002 restricted CDK bootstrap plan; owner/security approval required before use';
   bootstrap.Parameters.BootstrapVariant.Default = 'MarathonPhoto P3-002 restricted v1';

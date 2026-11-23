@@ -87,6 +87,48 @@ def test_compressed_and_decoded_size_limits(monkeypatch):
     assert decode(data).byte_size == len(data)
 
 
+def test_pixel_cap_fits_the_1024_mb_worker():
+    # P3-007 M1: 80 MP progressive decodes measured near the 1024 MB Lambda limit.
+    assert validation.MAX_ORIGINAL_PIXELS == 40_000_000
+
+
+def test_scan_count_walks_segments_without_decoding():
+    assert validation._scan_count(image_bytes(), 64) == 1
+    progressive = validation._scan_count(image_bytes(progressive=True), 64)
+    assert 1 < progressive <= 64
+    # Stops counting once over the limit.
+    assert validation._scan_count(image_bytes(progressive=True), 1) == 2
+    with pytest.raises(InvalidOriginal):
+        validation._scan_count(b"\xff\xd8\xff\xda\x00\x08", 64)
+
+
+def test_progressive_scan_limit_is_enforced_before_decoding(monkeypatch):
+    data = image_bytes(progressive=True)
+    scans = validation._scan_count(data, 1000)
+    monkeypatch.setattr(validation, "MAX_JPEG_SCANS", scans)
+    assert decode(data).byte_size == len(data)
+    monkeypatch.setattr(validation, "MAX_JPEG_SCANS", scans - 1)
+    monkeypatch.setattr(ImageFile.ImageFile, "load", lambda self: pytest.fail("decoded pixels"))
+    with pytest.raises(InvalidOriginal, match="image_too_large"):
+        decode(data)
+
+
+def test_crafted_scan_flood_is_rejected():
+    data = image_bytes(progressive=True)
+    start = data.rindex(b"\xff\xda")
+    scan = data[start:-2]  # Final scan up to, not including, EOI.
+    flooded = data[:-2] + scan * (validation.MAX_JPEG_SCANS + 1) + b"\xff\xd9"
+    assert len(flooded) < validation.MAX_ORIGINAL_BYTES
+    with pytest.raises(InvalidOriginal, match="image_too_large"):
+        decode(flooded)
+
+
+def test_decoder_mode_is_checked_before_pixels_load(monkeypatch):
+    monkeypatch.setattr(validation, "ALLOWED_MODES", frozenset({"RGB"}))
+    with pytest.raises(InvalidOriginal, match="unsupported_format"):
+        decode(image_bytes(mode="L"))
+
+
 @pytest.mark.parametrize(
     "tags,zone,expected",
     [

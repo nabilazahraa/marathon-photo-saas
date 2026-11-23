@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { App } from 'aws-cdk-lib';
+import { Template } from 'aws-cdk-lib/assertions';
 import { bootstrapPlan, securityPolicies } from '../lib/bootstrap-plan';
+import { DevStack } from '../lib/dev-stack';
 
 const { foundation, bootstrap } = bootstrapPlan();
 const policies = securityPolicies();
@@ -142,6 +145,7 @@ test('bootstrap asset bucket remains private, encrypted, versioned and retains T
 test('generated foundation policies fit quotas and generated templates contain no dangling references', () => {
   for (const [name, resource] of Object.entries(foundation.Resources) as [string, any][]) {
     assert.equal(resource.DeletionPolicy, 'Retain');
+    if (resource.Type !== 'AWS::IAM::ManagedPolicy') continue;
     const resolved = JSON.stringify(resource.Properties.PolicyDocument).replace(/\$\{AWS::Partition\}/g, 'aws')
       .replace(/\$\{AWS::AccountId\}/g, '000000000000').replace(/\$\{AWS::Region\}/g, 'us-east-1');
     assert.ok(resolved.replace(/\s/g, '').length <= 6144, `${name} exceeds managed-policy size limit`);
@@ -160,4 +164,81 @@ test('generated foundation policies fit quotas and generated templates contain n
     for (const child of Object.values(value)) visit(child);
   };
   visit(bootstrap);
+  known.clear();
+  for (const name of [...Object.keys(foundation.Resources), ...Object.keys(foundation.Parameters),
+    'AWS::AccountId', 'AWS::Region', 'AWS::Partition']) known.add(name);
+  visit(foundation);
+});
+
+// Resolve each grant to a concrete ARN glob and test it against a concrete target ARN.
+const concrete = (value: any): string => (typeof value === 'string' ? value : value['Fn::Sub'])
+  .replace(/\$\{AWS::Partition\}/g, 'aws').replace(/\$\{AWS::Region\}/g, 'us-east-1')
+  .replace(/\$\{AWS::AccountId\}/g, '000000000000');
+const matches = (pattern: string, target: string): boolean => new RegExp(`^${pattern.split('*')
+  .map(part => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`).test(target);
+const allowed = (action: string, target: string): boolean => execution.some((s: any) => s.Effect === 'Allow'
+  && s.Action.includes(action) && [s.Resource].flat().some((r: any) => matches(concrete(r), target)));
+const lambdaArn = (name: string) => `arn:aws:lambda:us-east-1:000000000000:function:${name}`;
+const ruleArn = (name: string) => `arn:aws:events:us-east-1:000000000000:rule/${name}`;
+const topicArn = 'arn:aws:sns:us-east-1:000000000000:MarathonPhotoDev-SecurityAlerts';
+
+test('execution grants cover every named Lambda function and EventBridge rule in the dev stack', () => {
+  const stack = Template.fromStack(new DevStack(new App(), 'CoverageDev', { env: { region: 'us-east-1' } })).toJSON();
+  const all = Object.values(stack.Resources) as any[];
+  const functions = all.filter(r => r.Type === 'AWS::Lambda::Function').map(r => r.Properties.FunctionName);
+  const rules = all.filter(r => r.Type === 'AWS::Events::Rule').map(r => r.Properties.Name);
+  assert.deepEqual(functions.sort(), ['marathon-photo-dev-upload-cleanup', 'marathon-photo-dev-worker']);
+  assert.deepEqual(rules, ['marathon-photo-dev-upload-cleanup']);
+  for (const name of functions) {
+    for (const action of ['lambda:CreateFunction', 'lambda:UpdateFunctionConfiguration', 'lambda:PutFunctionConcurrency', 'lambda:DeleteFunction']) {
+      assert.ok(allowed(action, lambdaArn(name)), `${action} missing for ${name}`);
+    }
+  }
+  for (const action of ['lambda:AddPermission', 'lambda:RemovePermission']) {
+    assert.ok(allowed(action, lambdaArn('marathon-photo-dev-upload-cleanup')));
+    assert.ok(!allowed(action, lambdaArn('marathon-photo-dev-worker')), 'worker gets no resource-policy edits');
+  }
+  for (const action of ['events:PutRule', 'events:PutTargets', 'events:RemoveTargets', 'events:DeleteRule', 'events:DescribeRule']) {
+    assert.ok(allowed(action, ruleArn('marathon-photo-dev-upload-cleanup')), `${action} missing for cleanup rule`);
+  }
+  const ceiling = policies.ExecutionBoundary!.Statement[0].Action;
+  assert.ok(['events:PutRule', 'lambda:AddPermission'].every(a => ceiling.includes(a)));
+  // Denied actions stay outside the ceiling, so the boundary needs no duplicate denies.
+  const boundaryActions = policies.ExecutionBoundary!.Statement.flatMap((s: any) => s.Action);
+  assert.ok(policies.ExecutionBoundary!.Statement.every((s: any) => s.Effect === 'Allow'));
+  for (const denied of execution.filter((s: any) => s.Effect === 'Deny' && s.Resource === '*').flatMap((s: any) => s.Action)) {
+    assert.ok(!boundaryActions.some((a: string) => matches(denied, a)), denied);
+  }
+});
+
+test('foundation reports external access to a topic and rule the execution role cannot edit (P3-002 N1)', () => {
+  const r = foundation.Resources;
+  assert.deepEqual(r.ExternalAccessAnalyzer.Properties, { AnalyzerName: 'MarathonPhotoDev-ExternalAccess', Type: 'ACCOUNT' });
+  assert.deepEqual(r.ExternalAccessFindings.Properties.EventPattern,
+    { source: ['aws.access-analyzer'], 'detail-type': ['Access Analyzer Finding'], detail: { status: ['ACTIVE'] } });
+  assert.equal(r.ExternalAccessFindings.Properties.State, 'ENABLED');
+  assert.deepEqual(r.ExternalAccessFindings.Properties.Targets, [{ Id: 'SecurityAlerts', Arn: { Ref: 'SecurityAlerts' } }]);
+  assert.deepEqual(r.SecurityAlertSubscription.Properties.Endpoint, { Ref: 'SecurityAlertEmail' });
+  assert.equal(foundation.Parameters.SecurityAlertEmail.NoEcho, true);
+  assert.equal(foundation.Parameters.SecurityAlertEmail.Default, undefined);
+  const [publish, tls] = r.SecurityAlertsPolicy.Properties.PolicyDocument.Statement;
+  assert.deepEqual(publish.Principal, { Service: 'events.amazonaws.com' });
+  assert.deepEqual(publish.Condition, { ArnEquals: { 'aws:SourceArn': { 'Fn::GetAtt': ['ExternalAccessFindings', 'Arn'] } } });
+  assert.equal(tls.Effect, 'Deny');
+  for (const action of ['sns:SetTopicAttributes', 'sns:DeleteTopic', 'sns:Unsubscribe']) {
+    assert.ok(!allowed(action, topicArn), `${action} must not reach the security topic`);
+  }
+  assert.ok(!allowed('events:PutRule', ruleArn('marathon-photo-dev-external-access')));
+  assert.ok(!execution.some((s: any) => s.Effect === 'Allow' && s.Action.some((a: string) => a.startsWith('access-analyzer:'))));
+  const denies = execution.filter((s: any) => s.Effect === 'Deny').map((s: any) => s.Sid);
+  assert.ok(denies.includes('NeverEditSecurityMonitoring') && denies.includes('NeverEditSecurityAlerts'));
+});
+
+test('every runtime-boundary S3 grant is pinned to this account (P3-002 N2)', () => {
+  const s3 = policies.RuntimeBoundary!.Statement.filter((s: any) => s.Effect === 'Allow' && s.Action.some((a: string) => a.startsWith('s3:')));
+  assert.equal(s3.length, 4);
+  for (const statement of s3) {
+    assert.deepEqual(statement.Condition.StringEquals['s3:ResourceAccount'], { 'Fn::Sub': '${AWS::AccountId}' }, statement.Sid);
+    assert.equal(statement.Condition.StringEquals['aws:RequestedRegion'], 'us-east-1');
+  }
 });

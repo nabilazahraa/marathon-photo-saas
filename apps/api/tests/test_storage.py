@@ -1,5 +1,7 @@
 """Credential-free storage behavior, SDK contract, privacy and S9 image validation."""
 
+import base64
+import hashlib
 import logging
 import os
 from io import BytesIO
@@ -38,6 +40,10 @@ from marathon_api.storage import (
     image_matches,
     reencode_branding,
 )
+
+# Synthetic P3-004 part checksum: canonical base64 SHA-256 of b"synthetic".
+SHA = base64.b64encode(hashlib.sha256(b"synthetic").digest()).decode()
+PART = {"content_length": 9, "checksum_sha256": SHA}
 
 
 def image_bytes(format="PNG", *, metadata=False):
@@ -226,8 +232,10 @@ def test_foreign_scope_and_wrong_namespace_denied(storage, tmp_path, scope):
                 store.head(key)
         upload = MultipartUpload(key, uuid4().hex)
         for action in (
-            lambda upload=upload: storage.presign_part(upload, 1),
-            lambda upload=upload: storage.complete_multipart(upload, [CompletedPart(1, "a" * 32)]),
+            lambda upload=upload: storage.presign_part(upload, 1, **PART),
+            lambda upload=upload: storage.complete_multipart(
+                upload, [CompletedPart(1, "a" * 32, SHA)]
+            ),
             lambda upload=upload: storage.abort_multipart(upload),
         ):
             with pytest.raises(InvalidStorageInput):
@@ -289,6 +297,7 @@ def test_s3_multipart_lifecycle(sdk, storage):
             "Key": ANY,
             "ContentType": "application/octet-stream",
             "ServerSideEncryption": "AES256",
+            "ChecksumAlgorithm": "SHA256",
         },
     )
     upload = storage.initiate_multipart()
@@ -301,10 +310,10 @@ def test_s3_multipart_lifecycle(sdk, storage):
         {},
         {
             **location,
-            "MultipartUpload": {"Parts": [{"PartNumber": 1, "ETag": etag}]},
+            "MultipartUpload": {"Parts": [{"PartNumber": 1, "ETag": etag, "ChecksumSHA256": SHA}]},
         },
     )
-    storage.complete_multipart(upload, [CompletedPart(1, etag)])
+    storage.complete_multipart(upload, [CompletedPart(1, etag, SHA)])
     stub.add_response("abort_multipart_upload", {}, location)
     stub.add_client_error("list_parts", "NoSuchUpload", expected_params={**location, "MaxParts": 1})
     storage.abort_multipart(upload)
@@ -317,7 +326,7 @@ def test_s3_multipart_lifecycle(sdk, storage):
 def test_presign_limits(storage, scope, number, expiry):
     upload = MultipartUpload(generate_key(*scope, Namespace.ORIGINALS), uuid4().hex)
     with pytest.raises(InvalidStorageInput):
-        storage.presign_part(upload, number, expires_in=expiry)
+        storage.presign_part(upload, number, expires_in=expiry, **PART)
 
 
 @pytest.mark.parametrize("expiry", [1, 900])
@@ -331,7 +340,7 @@ def test_real_sdk_presigning_is_sigv4_single_part_and_operation(monkeypatch, sco
     with caplog.at_level(logging.DEBUG):
         store = S3Storage("synthetic-originals", "synthetic-previews", *scope)
         upload = MultipartUpload(generate_key(*scope, Namespace.ORIGINALS), uuid4().hex)
-        url = store.presign_part(upload, 3, expires_in=expiry)
+        url = store.presign_part(upload, 3, expires_in=expiry, **PART)
     parsed = urlparse(url)
     query = parse_qs(parsed.query)
     assert parsed.scheme == "https" and parsed.path == "/" + upload.key
@@ -348,12 +357,12 @@ def test_real_sdk_presigning_is_sigv4_single_part_and_operation(monkeypatch, sco
     "parts",
     [
         [],
-        [CompletedPart(0, "a" * 32)],
-        [CompletedPart(1, "unsafe")],
-        [CompletedPart(1, "a" * 32)] * 2,
-        [CompletedPart(2, "a" * 32), CompletedPart(1, "a" * 32)],
-        [CompletedPart(10001, "a" * 32)],
-        [CompletedPart(True, "a" * 32)],
+        [CompletedPart(0, "a" * 32, SHA)],
+        [CompletedPart(1, "unsafe", SHA)],
+        [CompletedPart(1, "a" * 32, SHA)] * 2,
+        [CompletedPart(2, "a" * 32, SHA), CompletedPart(1, "a" * 32, SHA)],
+        [CompletedPart(10001, "a" * 32, SHA)],
+        [CompletedPart(True, "a" * 32, SHA)],
     ],
 )
 def test_multipart_bad_completion_denied(storage, scope, parts):
@@ -365,7 +374,7 @@ def test_multipart_bad_completion_denied(storage, scope, parts):
 def test_multipart_branding_bypass_denied(storage, scope):
     upload = MultipartUpload(generate_key(*scope, Namespace.BRANDING), uuid4().hex)
     with pytest.raises(InvalidStorageInput):
-        storage.presign_part(upload, 1)
+        storage.presign_part(upload, 1, **PART)
 
 
 @pytest.mark.parametrize(
@@ -533,9 +542,9 @@ def test_all_sdk_failure_surfaces_sanitized(scope, operation, caplog):
         "head_object": lambda: store.head(key),
         "get_object": lambda: store.get(key),
         "create_multipart_upload": store.initiate_multipart,
-        "generate_presigned_url": lambda: store.presign_part(upload, 1),
+        "generate_presigned_url": lambda: store.presign_part(upload, 1, **PART),
         "complete_multipart_upload": lambda: store.complete_multipart(
-            upload, [CompletedPart(1, "a" * 32)]
+            upload, [CompletedPart(1, "a" * 32, SHA)]
         ),
         "abort_multipart_upload": lambda: store.abort_multipart(upload),
     }
@@ -554,7 +563,7 @@ def test_branding_put_rejects_before_s3_request(storage, scope):
 def test_invalid_upload_handle(storage, scope, upload_id):
     upload = MultipartUpload(generate_key(*scope, Namespace.ORIGINALS), upload_id)
     with pytest.raises(InvalidStorageInput):
-        storage.presign_part(upload, 1)
+        storage.presign_part(upload, 1, **PART)
 
 
 def test_local_symlink_escape(tmp_path, scope):

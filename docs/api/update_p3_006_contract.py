@@ -21,6 +21,25 @@ def camel(value: str) -> str:
     return head + "".join(word.title() for word in tail)
 
 
+# P3-023 part-integrity fields are documented from v0.13; earlier contracts stay frozen.
+P3_023_FIELDS = {
+    "UploadPartRequest": ["contentLength", "checksumSha256"],
+    "UploadCompletedPart": ["checksumSha256"],
+}
+
+
+def without_p3_023(schemas: dict[str, Any]) -> dict[str, Any]:
+    for name, fields in P3_023_FIELDS.items():
+        schema = schemas.get(name)
+        if schema is None:
+            continue
+        for field in fields:
+            schema["properties"].pop(field, None)
+            if field in schema.get("required", []):
+                schema["required"].remove(field)
+    return schemas
+
+
 def oas30(value: Any) -> Any:
     if isinstance(value, list):
         return [oas30(item) for item in value]
@@ -74,7 +93,7 @@ def build() -> dict[str, Any]:
     }.items():
         for field in fields:
             generated["components"]["schemas"][name]["properties"].pop(field, None)
-    spec["components"]["schemas"].update(oas30(generated["components"]["schemas"]))
+    spec["components"]["schemas"].update(without_p3_023(oas30(generated["components"]["schemas"])))
     for path, methods in generated["paths"].items():
         if path.endswith("/upload-batches/{batch_id}/complete"):
             continue  # P3-010 is documented separately; keep historical v0.5 unchanged.

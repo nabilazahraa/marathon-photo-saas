@@ -269,8 +269,18 @@ class UploadBatchView(ResponseModel):
     sessions: list[UploadSessionView] = Field(default_factory=list)
 
 
+# Canonical base64 of a 32-byte SHA-256 digest, as S3's x-amz-checksum-sha256 header.
+SHA256_BASE64 = r"^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$"
+
+
 class UploadPartRequest(UploadRequest):
     part_number: int = Field(strict=True, ge=1, le=5)
+    content_length: int = Field(
+        strict=True, ge=1, le=10 * 1024 * 1024, description="Exact byte length of this part"
+    )
+    checksum_sha256: str = Field(
+        pattern=SHA256_BASE64, description="Base64 SHA-256 of this part's exact bytes"
+    )
 
 
 class UploadPartView(ResponseModel):
@@ -279,8 +289,10 @@ class UploadPartView(ResponseModel):
     expires_in: int
 
 
-class UploadCompletedPart(UploadPartRequest):
+class UploadCompletedPart(UploadRequest):
+    part_number: int = Field(strict=True, ge=1, le=5)
     etag: str = Field(pattern=r'^(?:[0-9a-fA-F]{32}|"[0-9a-fA-F]{32}")$')
+    checksum_sha256: str = Field(pattern=SHA256_BASE64)
 
 
 class UploadComplete(UploadRequest):

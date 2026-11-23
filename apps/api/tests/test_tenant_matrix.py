@@ -15,6 +15,7 @@ import pytest
 from conftest import EVENT_A, EVENT_B, ORG_A, ORG_B, TestVerifier
 from fastapi.testclient import TestClient
 from test_events import PNG
+from test_upload_workflow import PART, PARTS
 
 from marathon_api.main import create_app
 
@@ -311,14 +312,14 @@ def attacks(victim: Tenant):
             "POST",
             f"{et}/uploads/{{upload_id}}/parts",
             f"{e}/uploads/{victim.batch}/parts",
-            {"json": {"partNumber": 1}},
+            {"json": {"partNumber": 1, **PART}},
             404,
         ),
         (
             "POST",
             f"{et}/uploads/{{upload_id}}/complete",
             f"{e}/uploads/{victim.batch}/complete",
-            {"json": {"parts": [{"partNumber": 1, "etag": "a" * 32}]}},
+            {"json": PARTS},
             404,
         ),
         ("POST", f"{et}/uploads/{{upload_id}}/abort", f"{e}/uploads/{victim.batch}/abort", {}, 404),

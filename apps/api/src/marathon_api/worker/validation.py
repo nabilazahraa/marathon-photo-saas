@@ -14,7 +14,13 @@ from marathon_api.storage import _redact_storage_logs
 
 MAX_ORIGINAL_BYTES = 50 * 1024 * 1024
 # Bound decoded memory as well as compressed bytes. No process-global Pillow changes.
-MAX_ORIGINAL_PIXELS = 80_000_000
+# P3-007 M1: 80 MP progressive decodes peaked near 857 MB (RGB) and 1008 MB (CMYK) in
+# the P3-008 measurement, too close to the 1024 MB worker. 40 MP halves that peak.
+MAX_ORIGINAL_PIXELS = 40_000_000
+# Progressive decode cost grows with scan count, which libjpeg does not bound. Encoders
+# emit about 10 scans (mozjpeg rarely more than 20); far more indicates a crafted file.
+MAX_JPEG_SCANS = 64
+ALLOWED_MODES = frozenset({"L", "RGB", "CMYK"})
 
 
 class InvalidOriginal(ValueError):
@@ -86,6 +92,52 @@ def _capture_time(image: Image.Image, event_timezone: ZoneInfo) -> datetime | No
     return None
 
 
+def _scan_count(data: bytes, limit: int) -> int:
+    """Count SOS markers by walking JPEG segments, stopping once the limit is exceeded.
+
+    Runs before any pixel decode. Malformed segment structure is rejected; the full
+    decode below remains the authority on everything else.
+    """
+    if not data.startswith(b"\xff\xd8"):
+        raise InvalidOriginal()
+    position, scans, size = 2, 0, len(data)
+    while position < size:
+        if data[position] != 0xFF:
+            raise InvalidOriginal()
+        while position < size and data[position] == 0xFF:
+            position += 1  # Fill bytes may precede any marker.
+        if position >= size:
+            raise InvalidOriginal()
+        marker = data[position]
+        position += 1
+        if marker == 0xD9:
+            return scans
+        if marker == 0x01 or 0xD0 <= marker <= 0xD7:
+            continue
+        if position + 2 > size:
+            raise InvalidOriginal()
+        length = int.from_bytes(data[position : position + 2], "big")
+        if length < 2:
+            raise InvalidOriginal()
+        position += length
+        if marker != 0xDA:
+            continue
+        scans += 1
+        if scans > limit:
+            return scans
+        # Entropy-coded data ends at the first marker other than stuffing or RSTn.
+        while True:
+            position = data.find(b"\xff", position)
+            if position < 0 or position + 1 >= size:
+                raise InvalidOriginal()
+            following = data[position + 1]
+            if following == 0x00 or 0xD0 <= following <= 0xD7 or following == 0xFF:
+                position += 1 if following == 0xFF else 2
+                continue
+            break
+    raise InvalidOriginal()
+
+
 def validate_original(data: bytes, *, event_timezone: ZoneInfo) -> ImageMetadata:
     """Fully decode JPEG bytes, keep originals unchanged, compute SHA-256 ourselves."""
     if not data:
@@ -101,6 +153,11 @@ def validate_original(data: bytes, *, event_timezone: ZoneInfo) -> ImageMetadata
                 if image.format != "JPEG":
                     raise InvalidOriginal("unsupported_format")
                 if image.width * image.height > MAX_ORIGINAL_PIXELS:
+                    raise InvalidOriginal("image_too_large")
+                # Header-only checks; nothing below decodes pixels before they pass.
+                if image.mode not in ALLOWED_MODES:
+                    raise InvalidOriginal("unsupported_format")
+                if _scan_count(data, MAX_JPEG_SCANS) > MAX_JPEG_SCANS:
                     raise InvalidOriginal("image_too_large")
                 # verify() checks the container; load() below actually decodes the pixels.
                 image.verify()

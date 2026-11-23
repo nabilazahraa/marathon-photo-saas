@@ -1,12 +1,19 @@
-/** P3-006/007/010, OpenAPI v0.11. No provider handles or application credentials. */
+/** P3-006/007/010/023, OpenAPI v0.13. No provider handles or application credentials. */
 export const PART_BYTES = 10 * 1024 * 1024;
 export const MAX_FILE_BYTES = 5 * PART_BYTES;
 export const MAX_FILES = 2000;
 export const UPLOAD_CONCURRENCY = 3;
 export const ETAG = /^(?:[0-9a-fA-F]{32}|"[0-9a-fA-F]{32}")$/;
+/** Canonical base64 SHA-256, as S3's x-amz-checksum-sha256 header (P3-023). */
+export const SHA256_BASE64 = /^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/;
+export function hexToBase64(hex: string): string {
+  if (!/^[a-f0-9]{64}$/.test(hex)) throw new UploadFailure("invalid");
+  return btoa(String.fromCharCode(...hex.match(/../g)!.map(b => parseInt(b, 16))));
+}
 export const VALIDATION_CODES = ["invalid_image", "unsupported_format", "image_too_large", "authority_revoked", "missing_original", "object_changed", "duplicate", "processing_failed", "retries_exhausted", "transport_exhausted"] as const;
 export type ValidationCode = typeof VALIDATION_CODES[number];
 export interface CompletedPart { partNumber: number; etag: string }
+export interface VerifiedPart extends CompletedPart { checksumSha256: string }
 export interface UploadWindow { eventId: string; isOpen: boolean }
 export interface UploadSession {
   id: string;
@@ -39,8 +46,8 @@ export type UploadCommand =
   | { operation: "createSession"; batchId: string; uploadId: string; sourceFilename: string }
   | { operation: "session"; uploadId: string }
   | { operation: "abortUpload"; uploadId: string }
-  | { operation: "signPart"; uploadId: string; partNumber: number }
-  | { operation: "completeUpload"; uploadId: string; parts: CompletedPart[] };
+  | { operation: "signPart"; uploadId: string; partNumber: number; contentLength: number; checksumSha256: string }
+  | { operation: "completeUpload"; uploadId: string; parts: VerifiedPart[] };
 
 export type UploadErrorCode = "authentication" | "permission" | "unavailable" | "conflict" | "invalid" | "storage" | "etag" | "mismatch" | "capacity" | "persistence";
 export class UploadFailure extends Error {

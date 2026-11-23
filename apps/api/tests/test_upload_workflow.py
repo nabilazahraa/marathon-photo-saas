@@ -1,5 +1,7 @@
 """P3-006: real PostgreSQL/RLS/identity tickets and credential-free S3 Stubber."""
 
+import base64
+import hashlib
 import os
 import secrets
 from concurrent.futures import ThreadPoolExecutor
@@ -181,6 +183,7 @@ def session(w, bid=None):
             "Key": ANY,
             "ContentType": "application/octet-stream",
             "ServerSideEncryption": "AES256",
+            "ChecksumAlgorithm": "SHA256",
         },
     )
     response = call(w, "POST", f"upload-batches/{bid}/sessions", body={"uploadId": uid})
@@ -201,7 +204,10 @@ def location(uid, multipart=False):
     }
 
 
-PARTS = {"parts": [{"partNumber": 1, "etag": "a" * 32}]}
+# Synthetic P3-004 part checksum: canonical base64 SHA-256 of b"synthetic".
+SHA = base64.b64encode(hashlib.sha256(b"synthetic").digest()).decode()
+PART = {"contentLength": 9, "checksumSha256": SHA}
+PARTS = {"parts": [{"partNumber": 1, "etag": "a" * 32, "checksumSha256": SHA}]}
 
 
 def completion(w, uid, *, size=10, recovered=False):
@@ -212,7 +218,9 @@ def completion(w, uid, *, size=10, recovered=False):
             {},
             {
                 **location(uid, True),
-                "MultipartUpload": {"Parts": [{"PartNumber": 1, "ETag": "a" * 32}]},
+                "MultipartUpload": {
+                    "Parts": [{"PartNumber": 1, "ETag": "a" * 32, "ChecksumSHA256": SHA}]
+                },
             },
         )
     w["stub"].add_response("head_object", {"ContentLength": size}, location(uid))
@@ -286,7 +294,9 @@ def test_closed_window_blocks_creation_signing_completion_but_allows_abort(workf
         ).status_code
         == 409
     )
-    assert call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1}).status_code == 409
+    assert (
+        call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1, **PART}).status_code == 409
+    )
     assert call(w, "POST", f"uploads/{uid}/complete", body=PARTS).status_code == 409
     assert call(w, "GET", f"uploads/{uid}").status_code == 200
     w["stub"].add_response("abort_multipart_upload", {}, location(uid, True))
@@ -317,7 +327,7 @@ def test_idempotency_resume_signed_parts_completion_and_no_billing(workflow, cap
         (uid,),
     )
     for part in [1, 2, 1]:
-        response = call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": part})
+        response = call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": part, **PART})
         assert response.status_code == 200
         assert response.json()["expiresIn"] <= 900
         assert "X-Amz-Signature=" in response.json()["url"]
@@ -366,7 +376,7 @@ def test_revoked_authority_cannot_complete_or_resume(workflow, state):
     sql(statement, (value,))
     for method, path, body in [
         ("POST", f"uploads/{uid}/complete", PARTS),
-        ("POST", f"uploads/{uid}/parts", {"partNumber": 1}),
+        ("POST", f"uploads/{uid}/parts", {"partNumber": 1, **PART}),
         ("GET", f"upload-batches/{bid}", None),
         ("POST", f"uploads/{uid}/abort", None),
     ]:
@@ -396,7 +406,7 @@ def test_expiry_persists_and_cannot_be_extended(workflow, entry):
         "get": ("GET", f"uploads/{uid}", None),
         "batch": ("GET", f"upload-batches/{bid}", None),
         "complete": ("POST", f"uploads/{uid}/complete", PARTS),
-        "part": ("POST", f"uploads/{uid}/parts", {"partNumber": 1}),
+        "part": ("POST", f"uploads/{uid}/parts", {"partNumber": 1, **PART}),
         "create": ("POST", f"upload-batches/{bid}/sessions", {"uploadId": uid}),
     }[entry]
     result = call(w, method, path, body=body)
@@ -418,7 +428,9 @@ def test_expiry_provider_failure_still_denies_and_persists(workflow):
     w["stub"].add_client_error(
         "abort_multipart_upload", "ServiceUnavailable", expected_params=location(uid, True)
     )
-    assert call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1}).status_code == 409
+    assert (
+        call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1, **PART}).status_code == 409
+    )
     assert sql("SELECT status FROM marathon.photo_upload_sessions WHERE id=%s", (uid,)) == [
         ("expired",)
     ]
@@ -443,7 +455,7 @@ def test_two_tenant_cross_event_and_other_uploader_denied(workflow, actor, event
         ("GET", f"upload-batches/{bid}", None),
         ("GET", f"uploads/{uid}", None),
         ("POST", f"uploads/{uid}/complete", PARTS),
-        ("POST", f"uploads/{uid}/parts", {"partNumber": 1}),
+        ("POST", f"uploads/{uid}/parts", {"partNumber": 1, **PART}),
         ("POST", f"uploads/{uid}/abort", None),
         ("POST", f"upload-batches/{bid}/sessions", {"uploadId": str(uuid4())}),
     ]:
@@ -517,10 +529,10 @@ def test_empty_oversized_receipts_not_completed_or_billed(workflow, size):
     "body",
     [
         {"parts": []},
-        {"parts": [{"partNumber": 0, "etag": "a" * 32}]},
-        {"parts": [{"partNumber": 1, "etag": "secret"}]},
+        {"parts": [{"partNumber": 0, "etag": "a" * 32, "checksumSha256": SHA}]},
+        {"parts": [{"partNumber": 1, "etag": "secret", "checksumSha256": SHA}]},
         {"parts": PARTS["parts"] * 2},
-        {"parts": [{"partNumber": n, "etag": "a" * 32} for n in [2, 1]]},
+        {"parts": [{"partNumber": n, "etag": "a" * 32, "checksumSha256": SHA} for n in [2, 1]]},
         {**PARTS, "objectKey": "forged"},
     ],
 )
@@ -572,7 +584,9 @@ def test_aborted_session_is_terminal_and_session_uuid_cannot_move_batches(workfl
         expected_params={**location(uid, True), "MaxParts": 1},
     )
     assert call(w, "POST", f"uploads/{uid}/abort").json()["status"] == "aborted"
-    assert call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1}).status_code == 409
+    assert (
+        call(w, "POST", f"uploads/{uid}/parts", body={"partNumber": 1, **PART}).status_code == 409
+    )
     assert call(w, "POST", f"uploads/{uid}/complete", body=PARTS).status_code == 409
     replay = call(w, "POST", f"upload-batches/{bid}/sessions", body={"uploadId": uid})
     assert replay.status_code == 200 and replay.json()["status"] == "aborted"
@@ -675,7 +689,7 @@ def test_resume_uses_persistent_state_in_a_new_application_instance(workflow):
         signed = restarted.post(
             f"/v1/organizer/events/{w['event']}/uploads/{uid}/parts",
             headers={"Authorization": "Bearer photo"},
-            json={"partNumber": 1},
+            json={"partNumber": 1, **PART},
         )
         assert signed.status_code == 200 and "X-Amz-Signature=" in signed.json()["url"]
 
@@ -749,7 +763,9 @@ def test_completion_holds_authorization_locks_through_provider_call(
 def test_invalid_part_numbers_do_not_contact_storage(workflow, part):
     window(workflow)
     assert (
-        call(workflow, "POST", f"uploads/{uuid4()}/parts", body={"partNumber": part}).status_code
+        call(
+            workflow, "POST", f"uploads/{uuid4()}/parts", body={"partNumber": part, **PART}
+        ).status_code
         == 422
     )
 

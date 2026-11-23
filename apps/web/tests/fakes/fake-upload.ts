@@ -19,7 +19,7 @@ export function harness(options: { storage?: MemoryPlanStorage; put?: PutPart; i
   const storage = options.storage ?? new MemoryPlanStorage();
   const commands: UploadCommand[] = [];
   const sessions = new Map<string, UploadSession>();
-  const puts: { url: string; blob: Blob }[] = [];
+  const puts: { url: string; blob: Blob; checksumSha256: string }[] = [];
   const batches = new Map<string, UploadBatch>();
   let open = true;
   const snapshot = <T>(v: T): T => structuredClone(v);
@@ -63,9 +63,9 @@ export function harness(options: { storage?: MemoryPlanStorage; put?: PutPart; i
     }
     return snapshot(result) as T;
   };
-  const put: PutPart = async (url, blob, signal, progress) => {
-    puts.push({ url, blob });
-    if (options.put) return options.put(url, blob, signal, progress);
+  const put: PutPart = async (url, blob, signal, progress, checksumSha256) => {
+    puts.push({ url, blob, checksumSha256 });
+    if (options.put) return options.put(url, blob, signal, progress, checksumSha256);
     signal.throwIfAborted(); progress(blob.size); return ETAG_VALUE;
   };
   const store = new UploadPlanStore(storage, OWNER, ORG, EVENT);
