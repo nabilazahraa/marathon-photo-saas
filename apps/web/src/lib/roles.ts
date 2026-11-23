@@ -11,7 +11,7 @@ export const EVENT_ROLES = ["manager", "editor", "photographer", "viewer"] as co
 export type EventRole = (typeof EVENT_ROLES)[number];
 
 /** Capabilities as named by the API's authorize_event. */
-export type Capability = "metadata" | "manage" | "staff" | "roster" | "billing" | "upload";
+export type Capability = "metadata" | "manage" | "staff" | "roster" | "billing" | "upload" | "review";
 
 export function isMembershipRole(value: unknown): value is MembershipRole {
   return typeof value === "string" && (MEMBERSHIP_ROLES as readonly string[]).includes(value);
@@ -32,6 +32,7 @@ export function roleAllows(role: MembershipRole, capability: Capability): boolea
     case "manage":
     case "staff":
     case "roster":
+    case "review":
       return false;
   }
 }
@@ -52,6 +53,10 @@ export function organizationNav(role: MembershipRole, orgBase: string): NavItem[
 export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {
   const items: NavItem[] = [{ href: eventBase, label: "Overview" }];
   if (roleAllows(role, "upload")) items.push({ href: `${eventBase}/upload`, label: "Upload" });
+  if (roleAllows(role, "review")) {
+    items.push({ href: `${eventBase}/photos`, label: "Photos" });
+    items.push({ href: `${eventBase}/review`, label: "Match review" });
+  }
   if (roleAllows(role, "roster")) items.push({ href: `${eventBase}/roster`, label: "Roster" });
   if (roleAllows(role, "staff")) items.push({ href: `${eventBase}/staff`, label: "Event staff" });
   if (roleAllows(role, "billing")) {
