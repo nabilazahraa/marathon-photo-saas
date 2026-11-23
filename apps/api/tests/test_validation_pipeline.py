@@ -764,3 +764,22 @@ def test_dlq_delivery_leaves_budgeted_validation_for_replay(pipeline_case):
     exhaust(uid)
     assert w["worker"].reconcile_dead_letter(msg).state == "completed"
     assert job_state(w, uid)[:2] == ("dead_letter", "transport_exhausted")
+
+
+@pytest.mark.parametrize("publication", ["dead_letter", "spent"])
+def test_dlq_exhausts_budgeted_validation_when_publication_cannot_replay(
+    pipeline_case, publication
+):
+    """Review F2: never strand a budgeted job whose durable publication is exhausted."""
+    w = pipeline_case
+    _, uid = upload(w)
+    msg = message(w, uid)
+    sql(
+        "UPDATE marathon.job_publications SET "
+        + ("status='dead_letter'" if publication == "dead_letter" else "attempt_count=5")
+        + " WHERE id=%s",
+        (msg.job_id,),
+    )
+    assert job_state(w, uid)[2] == 0
+    assert w["worker"].reconcile_dead_letter(msg).state == "completed"
+    assert job_state(w, uid)[:2] == ("dead_letter", "transport_exhausted")
