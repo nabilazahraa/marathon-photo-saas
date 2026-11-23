@@ -426,14 +426,17 @@ class PipelineWorker(Worker):
         except Exception:
             return Outcome("retry", self.backoff_cap_seconds)
 
-    def reconcile_dead_letter(self, message: ProcessingMessage) -> Outcome:
+    def reconcile_dead_letter(
+        self, message: ProcessingMessage, *, replayable: bool = True
+    ) -> Outcome:
         try:
             publication = self._publication(message)
             # A budgeted job is left for recovery only while its publication can still be
             # replayed (publication.py dead-letters it after 5 sends); otherwise exhaust it
             # visibly instead of stranding it queued.
-            replayable = publication is None or (
-                publication["status"] != "dead_letter" and publication["attempt_count"] < 5
+            replayable = replayable and (
+                publication is None
+                or (publication["status"] != "dead_letter" and publication["attempt_count"] < 5)
             )
             if publication is None or publication["purpose"] == "processing":
                 return super().reconcile_dead_letter(message, replayable=replayable)
