@@ -8,9 +8,10 @@ depends_on: [P3-003, P3-007, P3-009, P3-015]
 approvals_required: [schema_or_security_invariant]
 allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/database.py, apps/api/tests/, docs/exec-plans/]
 acceptance:
-  - "P3-003 L1: worker cannot read participant_consent_events or face_enrollments and cannot write photo_registration_matches or update photos"
+  - "P3-003 L1: worker cannot read participant_consent_events or face_enrollments, cannot write photo_registration_matches, and may update only photos.processing_status (needed for FOR UPDATE row locks)"
   - "P3-009 L1: worker has no match decision/review column grants; matches only via contribute_photo_match"
-  - "P3-007 M2: app cannot insert photos or usage events or update original_count; photo updates limited to publication columns"
+  - "P3-007 M2: app cannot insert photos or usage events or insert/update original_count; photo updates limited to publication columns"
+  - "App match updates limited to decision/review columns (no re-pointing)"
   - "P3-015 L3: app cannot write event_ai_configs"
   - Worker startup verification fails closed without 0016; full harness passes
 verification:
