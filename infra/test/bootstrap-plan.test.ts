@@ -205,6 +205,11 @@ test('execution grants cover every named Lambda function and EventBridge rule in
   for (const action of ['s3:PutBucketCORS', 's3:GetBucketCORS']) {
     assert.ok(allowed(action, 'arn:aws:s3:::marathonphotodev-originals1a2b3c4d'), action);
   }
+  // Review finding (PR #36): resource-policy and target edits are pinned to the schedule.
+  const grant = (action: string) => execution.filter((s: any) => s.Effect === 'Allow' && s.Action.includes(action));
+  assert.deepEqual(grant('lambda:AddPermission').map((s: any) => s.Condition), [{ StringEquals: { 'lambda:Principal': 'events.amazonaws.com' } }]);
+  assert.deepEqual(grant('events:PutTargets').map((s: any) => concrete(s.Condition.ArnEquals['events:TargetArn'])),
+    [lambdaArn('marathon-photo-dev-upload-cleanup')]);
   const ceiling = policies.ExecutionBoundary!.Statement[0].Action;
   assert.ok(['events:PutRule', 'lambda:AddPermission', 's3:PutBucketCORS'].every(a => ceiling.includes(a)));
   // Denied actions stay outside the ceiling, so the boundary needs no duplicate denies.

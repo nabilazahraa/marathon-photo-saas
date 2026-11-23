@@ -1,6 +1,7 @@
 """Synthetic images only: full decode, JPEG policy, metadata and resource bounds."""
 
 import hashlib
+import time
 from datetime import UTC, datetime
 from io import BytesIO
 from zoneinfo import ZoneInfo
@@ -121,6 +122,43 @@ def test_crafted_scan_flood_is_rejected():
     assert len(flooded) < validation.MAX_ORIGINAL_BYTES
     with pytest.raises(InvalidOriginal, match="image_too_large"):
         decode(flooded)
+
+
+@pytest.mark.parametrize(
+    "padding",
+    [
+        b"\xff\x00" * 2_500_000,
+        b"\xff" * 5_000_000,
+        b"\xff\xd0" * 2_500_000,
+        b"\xff\xfe\x00\x02" * 1_250_000,
+    ],
+    ids=["stuffing", "fill", "restart", "segment-flood"],
+)
+def test_scan_counter_is_linear_on_crafted_marker_runs(padding):
+    # Review finding (PR #36): per-byte Python loops let crafted 0xFF runs burn seconds.
+    header = image_bytes()
+    scan = header.index(b"\xff\xda")
+    length = int.from_bytes(header[scan + 2 : scan + 4], "big")
+    crafted = header[: scan + 2 + length] + padding + b"\xff\xd9"
+    started = time.perf_counter()
+    try:
+        validation._scan_count(crafted, 64)
+    except InvalidOriginal:
+        pass
+    assert time.perf_counter() - started < 0.5
+
+
+def test_segment_flood_is_rejected_before_decoding():
+    data = image_bytes()
+    flooded = data[:2] + b"\xff\xfe\x00\x02" * (validation.MAX_JPEG_SEGMENTS + 1) + data[2:]
+    with pytest.raises(InvalidOriginal, match="image_too_large"):
+        decode(flooded)
+
+
+def test_stray_bytes_between_segments_are_tolerated_like_libjpeg():
+    data = image_bytes()
+    scan = data.index(b"\xff\xda")
+    assert validation._scan_count(data[:scan] + b"\x00\x00" + data[scan:], 64) == 1
 
 
 def test_decoder_mode_is_checked_before_pixels_load(monkeypatch):

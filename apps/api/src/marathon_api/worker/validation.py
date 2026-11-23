@@ -92,26 +92,38 @@ def _capture_time(image: Image.Image, event_timezone: ZoneInfo) -> datetime | No
     return None
 
 
+# Linear scanners: no per-byte Python loops and no backtracking quantifier on 0xFF runs.
+_FILL = re.compile(rb"\xff*")
+# A marker inside entropy-coded data: 0xFF followed by anything but stuffing, fill or RSTn.
+_ENTROPY_END = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
+# Real files carry tens of header segments; a flood of tiny ones only costs CPU.
+MAX_JPEG_SEGMENTS = 4096
+
+
 def _scan_count(data: bytes, limit: int) -> int:
     """Count SOS markers by walking JPEG segments, stopping once the limit is exceeded.
 
-    Runs before any pixel decode. Malformed segment structure is rejected; the full
-    decode below remains the authority on everything else.
+    Runs before any pixel decode. Like libjpeg, stray bytes between segments are
+    skipped to the next 0xFF. The full decode below remains the authority on
+    everything else.
     """
     if not data.startswith(b"\xff\xd8"):
         raise InvalidOriginal()
-    position, scans, size = 2, 0, len(data)
-    while position < size:
-        if data[position] != 0xFF:
+    position, scans, segments, size = 2, 0, 0, len(data)
+    while True:
+        start = data.find(b"\xff", position)
+        if start < 0:
             raise InvalidOriginal()
-        while position < size and data[position] == 0xFF:
-            position += 1  # Fill bytes may precede any marker.
+        position = _FILL.match(data, start).end()  # type: ignore[union-attr]
         if position >= size:
             raise InvalidOriginal()
         marker = data[position]
         position += 1
         if marker == 0xD9:
             return scans
+        segments += 1
+        if segments > MAX_JPEG_SEGMENTS:
+            raise InvalidOriginal("image_too_large")
         if marker == 0x01 or 0xD0 <= marker <= 0xD7:
             continue
         if position + 2 > size:
@@ -125,17 +137,10 @@ def _scan_count(data: bytes, limit: int) -> int:
         scans += 1
         if scans > limit:
             return scans
-        # Entropy-coded data ends at the first marker other than stuffing or RSTn.
-        while True:
-            position = data.find(b"\xff", position)
-            if position < 0 or position + 1 >= size:
-                raise InvalidOriginal()
-            following = data[position + 1]
-            if following == 0x00 or 0xD0 <= following <= 0xD7 or following == 0xFF:
-                position += 1 if following == 0xFF else 2
-                continue
-            break
-    raise InvalidOriginal()
+        found = _ENTROPY_END.search(data, position)
+        if found is None:
+            raise InvalidOriginal()
+        position = found.start()
 
 
 def validate_original(data: bytes, *, event_timezone: ZoneInfo) -> ImageMetadata:

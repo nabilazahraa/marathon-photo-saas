@@ -348,6 +348,8 @@ def test_real_sdk_presigning_is_sigv4_single_part_and_operation(monkeypatch, sco
     assert query["X-Amz-Algorithm"] == ["AWS4-HMAC-SHA256"]
     assert query["X-Amz-Expires"] == [str(expiry)]
     assert query["partNumber"] == ["3"] and query["uploadId"] == [upload.upload_id]
+    # P3-024: length and checksum are signed, so a PUT without them, or with others, fails.
+    assert query["X-Amz-SignedHeaders"] == ["content-length;host;x-amz-checksum-sha256"]
     assert upload.key not in caplog.text and url not in caplog.text
     assert query["X-Amz-Security-Token"][0] not in caplog.text
     assert not any("AWS4-HMAC-SHA256" in record.getMessage() for record in caplog.records)

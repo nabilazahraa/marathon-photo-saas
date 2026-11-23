@@ -65,9 +65,15 @@ export function securityPolicies(): Record<string, Document> {
       'lambda:PutFunctionConcurrency', 'lambda:DeleteFunctionConcurrency', 'lambda:GetFunctionConcurrency',
       'lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags'], workerFunctions),
     // The disabled cleanup schedule invokes its function through a resource policy (P3-010).
-    allow('CleanupInvokePermission', ['lambda:AddPermission', 'lambda:RemovePermission', 'lambda:GetPolicy'], workerFunctions[1]),
+    // Only EventBridge may be granted invoke, and the rule may target only the cleanup
+    // function, so a change set cannot open the function or forward events elsewhere.
+    allow('CleanupInvokePermission', ['lambda:AddPermission'], workerFunctions[1],
+      { StringEquals: { 'lambda:Principal': 'events.amazonaws.com' } }),
+    allow('CleanupInvokePolicyLifecycle', ['lambda:RemovePermission', 'lambda:GetPolicy'], workerFunctions[1]),
+    allow('CleanupScheduleTarget', ['events:PutTargets'], cleanupRule,
+      { ArnEquals: { 'events:TargetArn': workerFunctions[1] } }),
     allow('CleanupSchedule', ['events:PutRule', 'events:DeleteRule', 'events:DescribeRule',
-      'events:PutTargets', 'events:RemoveTargets', 'events:ListTargetsByRule',
+      'events:RemoveTargets', 'events:ListTargetsByRule',
       'events:TagResource', 'events:UntagResource', 'events:ListTagsForResource'], cleanupRule),
     // Create has no resource-level authorization; all four actions support FunctionArn.
     // See https://docs.aws.amazon.com/service-authorization/latest/reference/list_lambda.html
