@@ -21,6 +21,9 @@ export const NOTICES = {
     "Staff sign-in is unavailable. Ask the operator to check the authentication configuration.",
   signin_failed: "Sign-in did not complete. Try again.",
   session_ended: "Your session has ended. Sign in again.",
+  publication_saved: "Publication status updated.",
+  match_reviewed: "Match review saved.",
+  bib_corrected: "Bib corrected. Matches are being re-evaluated.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
   retry_unchanged: "That job was already pending; nothing changed.",
 } as const;
@@ -35,6 +38,7 @@ export const ERRORS = {
   unsupported: "That file type is not supported.",
   unavailable: "This feature is not available right now.",
   failed: "Something went wrong. Try again.",
+  stale: "That item changed since the page loaded, or is not ready. Refresh and try again.",
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
 } as const;
 

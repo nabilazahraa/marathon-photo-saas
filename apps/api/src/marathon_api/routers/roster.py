@@ -6,10 +6,10 @@ one transaction. After commit, failure or discard, personal fields in the staged
 are purged; row numbers, statuses and error codes remain as the report.
 """
 
-from typing import Any, cast
+from typing import Annotated, Any, cast
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Query, Request
 from sqlalchemy import CursorResult, and_, func, insert, select, text, update
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
@@ -322,7 +322,14 @@ def discard_roster_import(
 
 @router.get("/events/{event_id}/registrations", response_model=RegistrationList)
 def list_registrations(
-    event_id: UUID, actor: StaffDep, context: ContextDep, cursor: UUID | None = None
+    event_id: UUID,
+    actor: StaffDep,
+    context: ContextDep,
+    cursor: UUID | None = None,
+    bib_number: Annotated[
+        str | None,
+        Query(alias="bibNumber", max_length=32, pattern=r"^[A-Za-z0-9][A-Za-z0-9-]{0,31}$"),
+    ] = None,
 ) -> RegistrationList:
     org, _ = event_scope(context, actor, event_id, "roster")
     with context.db.tenant(org) as session:
@@ -332,6 +339,9 @@ def list_registrations(
         )
         if cursor is not None:
             query = query.where(Registration.id > cursor)
+        if bib_number is not None:
+            # Exact text match: bibs keep leading zeros (P3-009).
+            query = query.where(Registration.bib_number == bib_number)
         rows = list(session.scalars(query.order_by(Registration.id).limit(101)))
         return RegistrationList(
             items=[
