@@ -2,7 +2,7 @@ id: P3-018
 phase: P3
 title: Platform-admin failed jobs web view
 status: planned
-human_owner: Shaheer Tariq
+human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-014, P2-014]
 approvals_required: []
