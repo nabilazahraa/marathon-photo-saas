@@ -96,7 +96,7 @@ export function securityPolicies(): Record<string, Document> {
       'rds:ResetDBParameterGroup', 'rds:CreateDBSnapshot', 'rds:AddTagsToResource', 'rds:RemoveTagsFromResource',
       'rds:ListTagsForResource'], ['db', 'subgrp', 'pg', 'snapshot'].map(type => arn('rds', `${type}:marathonphotodev-*`))),
     allow('DatabaseRead', ['rds:DescribeDBInstances', 'rds:DescribeDBSubnetGroups', 'rds:DescribeDBParameterGroups',
-      'rds:DescribeDBParameters', 'rds:DescribeDBSnapshots', 'rds:DescribeDBEngineVersions',
+      'rds:DescribeDBParameters', 'rds:DescribeEngineDefaultParameters', 'rds:DescribeDBSnapshots', 'rds:DescribeDBEngineVersions',
       'rds:DescribeOrderableDBInstanceOptions'], '*', region),
     allow('SecretInfrastructure', ['secretsmanager:CreateSecret', 'secretsmanager:DescribeSecret',
       'secretsmanager:GetSecretValue', 'secretsmanager:PutSecretValue', 'secretsmanager:UpdateSecret',
@@ -195,10 +195,28 @@ export function securityPolicies(): Record<string, Document> {
   // actions, so repeating the denies here would only consume the 6,144-character quota.
   const identityStatements = execution.Statement.filter((s: Document) => s.Effect === 'Allow'
     && s.Action.every((a: string) => a.startsWith('iam:')));
-  const serviceActions = [...new Set<string>(execution.Statement.filter((s: Document) => s.Effect === 'Allow')
-    .flatMap((s: Document) => s.Action).filter((a: string) => !a.startsWith('iam:')))];
+  // TEMPORARY P3-002 RECOVERY: the execution role may attach AWS PowerUserAccess
+  // only during the approved disabled-worker CREATE. This ceiling allows core
+  // service operations in us-east-1 but never broad IAM or Budgets permissions.
+  // Remove this statement and detach PowerUserAccess immediately after validation.
+  const temporaryStage3Actions = ['ec2:*', 'rds:*', 's3:*', 'sqs:*', 'sns:*',
+    'lambda:*', 'events:*', 'cloudwatch:*', 'logs:*', 'secretsmanager:*'];
   const executionBoundary = document([
-    allow('RegionalServiceCeiling', serviceActions, '*', region), ...identityStatements,
+    // Keep the CDK version read; the temporary service ceiling replaces the
+    // long enumerated per-service boundary for this deployment window only.
+    allow('RegionalServiceCeiling', ['ssm:GetParameters'], '*', region),
+    allow('TemporaryStage3ServiceCeiling', temporaryStage3Actions, '*', region),
+    ...identityStatements,
+    // A temporary PowerUser grant must not permit writes to the pre-existing DB.
+    deny('ProtectExistingDatabase1', ['rds:*'], arn('rds', 'db:database-1')),
+    // CDK's already-deployed encrypted asset bucket must never be reconfigured.
+    deny('ProtectBootstrapAssets', ['s3:DeleteBucket', 's3:PutBucketPolicy',
+      's3:DeleteBucketPolicy', 's3:PutBucketPublicAccessBlock',
+      's3:PutBucketVersioning', 's3:PutBucketEncryption',
+      's3:PutBucketOwnershipControls', 's3:PutLifecycleConfiguration'], assetsArn),
+    // These are separate security-admin resources, not deployment assets.
+    deny('ProtectSecurityAlertsTemporary', ['sns:*', 'events:*'],
+      [arn('sns', securityTopicName), arn('events', `rule/${securityRuleName}`)]),
   ]);
   return { ...executionParts, ExecutionBoundary: executionBoundary, DeploymentBoundary: deploy, FilePublishingBoundary: file,
     RuntimeBoundary: runtime, DisabledBoundary: document([deny('Disabled', ['*'], '*')]) };

@@ -31,6 +31,53 @@ test('execution role can read only the required CDK bootstrap version parameter'
   assert.ok(boundary.Action.includes('ssm:GetParameters'));
 });
 
+test('CloudFormation can read default RDS engine parameters during parameter-group creation', () => {
+  const grants = execution.filter((s: any) => s.Action.includes('rds:DescribeEngineDefaultParameters'));
+  assert.equal(grants.length, 1);
+  assert.equal(grants[0].Sid, 'DatabaseRead');
+  assert.equal(grants[0].Effect, 'Allow');
+  // AWS RDS DescribeEngineDefaultParameters does not support resource-scoped authorization.
+  assert.equal(grants[0].Resource, '*');
+  assert.deepEqual(grants[0].Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
+
+  const boundary = policies.ExecutionBoundary!.Statement.find((s: any) =>
+    s.Sid === 'RegionalServiceCeiling');
+  assert.ok(boundary);
+  const elevated = policies.ExecutionBoundary!.Statement.find((s: any) =>
+    s.Sid === 'TemporaryStage3ServiceCeiling');
+  assert.ok(elevated);
+  assert.ok(elevated.Action.includes('rds:*'));
+});
+
+test('temporary P3-002 service elevation excludes IAM/Budgets and explicitly protects existing resources', () => {
+  const ceiling = policies.ExecutionBoundary!.Statement;
+  const temporary = ceiling.find((s: any) => s.Sid === 'TemporaryStage3ServiceCeiling');
+  assert.ok(temporary);
+  assert.equal(temporary.Effect, 'Allow');
+  assert.equal(temporary.Resource, '*');
+  assert.deepEqual(temporary.Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
+  assert.deepEqual(temporary.Action, [
+    'ec2:*', 'rds:*', 's3:*', 'sqs:*', 'sns:*', 'lambda:*',
+    'events:*', 'cloudwatch:*', 'logs:*', 'secretsmanager:*',
+  ]);
+  assert.ok(temporary.Action.every((action: string) =>
+    !action.startsWith('iam:') && !action.startsWith('budgets:') && !action.startsWith('cloudformation:')));
+
+  const protectDB = ceiling.find((s: any) => s.Sid === 'ProtectExistingDatabase1');
+  assert.deepEqual(protectDB.Action, ['rds:*']);
+  assert.equal(protectDB.Effect, 'Deny');
+  assert.deepEqual(protectDB.Resource,
+    { 'Fn::Sub': 'arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:database-1' });
+  const protectAssets = ceiling.find((s: any) => s.Sid === 'ProtectBootstrapAssets');
+  assert.equal(protectAssets.Effect, 'Deny');
+  assert.match(JSON.stringify(protectAssets.Resource), /cdk-hnb659fds-assets-/);
+  assert.ok(protectAssets.Action.includes('s3:DeleteBucket'));
+  const protectAlerts = ceiling.find((s: any) => s.Sid === 'ProtectSecurityAlertsTemporary');
+  assert.equal(protectAlerts.Effect, 'Deny');
+  assert.deepEqual(protectAlerts.Action, ['sns:*', 'events:*']);
+  assert.ok(ceiling.filter((s: any) => s.Sid.startsWith('Protect')).every((s: any) => s.Effect === 'Deny'));
+});
+
 test('foundation and bootstrap contain no budget resources, grants or execution-boundary actions', () => {
   for (const plan of [foundation, bootstrap, policies]) {
     assert.doesNotMatch(JSON.stringify(plan), /AWS::Budgets::|budgets:|budgets\.amazonaws\.com|MonthlyBudget/);
@@ -79,7 +126,9 @@ test('every bootstrap role has a pre-existing boundary, without IAM policy creat
     for (const s of p.Statement.filter((s: any) => s.Effect === 'Allow')) {
       const actions = Array.isArray(s.Action) ? s.Action : [s.Action];
       assert.ok(!actions.some((a: string) => /iam:(AttachRolePolicy|CreatePolicy|CreatePolicyVersion|DeleteRolePermissionsBoundary|CreateUser|CreateAccessKey|CreateServiceLinkedRole)/.test(a)));
-      assert.ok(actions.every((a: string) => !a.includes('*')));
+      if (s.Sid !== 'TemporaryStage3ServiceCeiling') {
+        assert.ok(actions.every((a: string) => !a.includes('*')));
+      }
     }
   }
 });
@@ -276,11 +325,17 @@ test('execution grants cover every named Lambda function and EventBridge rule in
   assert.equal(targets.length, 1);
   assert.equal(concrete(targets[0].Condition['ForAllValues:ArnEquals']['events:TargetArn']), lambdaArn('marathon-photo-dev-upload-cleanup'));
   assert.deepEqual(targets[0].Condition.Null, { 'events:TargetArn': 'false' });
-  const ceiling = policies.ExecutionBoundary!.Statement[0].Action;
-  assert.ok(['events:PutRule', 'lambda:AddPermission', 's3:PutBucketCORS'].every(a => ceiling.includes(a)));
+  // During the temporary deployment window, the boundary permits these
+  // service actions through explicit service-wide prefixes, not a long action list.
+  const ceiling = policies.ExecutionBoundary!.Statement.find((s: any) =>
+    s.Sid === 'TemporaryStage3ServiceCeiling')!.Action;
+  assert.ok(['events:*', 'lambda:*', 's3:*'].every(a => ceiling.includes(a)));
   // Denied actions stay outside the ceiling, so the boundary needs no duplicate denies.
   const boundaryActions = policies.ExecutionBoundary!.Statement.flatMap((s: any) => s.Action);
-  assert.ok(policies.ExecutionBoundary!.Statement.every((s: any) => s.Effect === 'Allow'));
+  const permittedBoundaryDenies = new Set(['ProtectExistingDatabase1',
+    'ProtectBootstrapAssets', 'ProtectSecurityAlertsTemporary']);
+  assert.ok(policies.ExecutionBoundary!.Statement.every((s: any) =>
+    s.Effect === 'Allow' || (s.Effect === 'Deny' && permittedBoundaryDenies.has(s.Sid))));
   for (const denied of execution.filter((s: any) => s.Effect === 'Deny' && s.Resource === '*').flatMap((s: any) => s.Action)) {
     assert.ok(!boundaryActions.some((a: string) => matches(denied, a)), denied);
   }
