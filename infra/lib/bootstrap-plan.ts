@@ -197,8 +197,26 @@ export function securityPolicies(): Record<string, Document> {
     && s.Action.every((a: string) => a.startsWith('iam:')));
   const serviceActions = [...new Set<string>(execution.Statement.filter((s: Document) => s.Effect === 'Allow')
     .flatMap((s: Document) => s.Action).filter((a: string) => !a.startsWith('iam:')))];
+  // TEMPORARY P3-002 RECOVERY: the execution role may attach AWS PowerUserAccess
+  // only during the approved disabled-worker CREATE. This ceiling allows core
+  // service operations in us-east-1 but never broad IAM or Budgets permissions.
+  // Remove this statement and detach PowerUserAccess immediately after validation.
+  const temporaryStage3Actions = ['ec2:*', 'rds:*', 's3:*', 'sqs:*', 'sns:*',
+    'lambda:*', 'events:*', 'cloudwatch:*', 'logs:*', 'secretsmanager:*'];
   const executionBoundary = document([
-    allow('RegionalServiceCeiling', serviceActions, '*', region), ...identityStatements,
+    allow('RegionalServiceCeiling', serviceActions, '*', region),
+    allow('TemporaryStage3ServiceCeiling', temporaryStage3Actions, '*', region),
+    ...identityStatements,
+    // A temporary PowerUser grant must not permit writes to the pre-existing DB.
+    deny('ProtectExistingDatabase1', ['rds:*'], arn('rds', 'db:database-1')),
+    // CDK's already-deployed encrypted asset bucket must never be reconfigured.
+    deny('ProtectBootstrapAssets', ['s3:DeleteBucket', 's3:PutBucketPolicy',
+      's3:DeleteBucketPolicy', 's3:PutBucketPublicAccessBlock',
+      's3:PutBucketVersioning', 's3:PutBucketEncryption',
+      's3:PutBucketOwnershipControls', 's3:PutLifecycleConfiguration'], assetsArn),
+    // These are separate security-admin resources, not deployment assets.
+    deny('ProtectSecurityAlertsTemporary', ['sns:*', 'events:*'],
+      [arn('sns', securityTopicName), arn('events', `rule/${securityRuleName}`)]),
   ]);
   return { ...executionParts, ExecutionBoundary: executionBoundary, DeploymentBoundary: deploy, FilePublishingBoundary: file,
     RuntimeBoundary: runtime, DisabledBoundary: document([deny('Disabled', ['*'], '*')]) };
