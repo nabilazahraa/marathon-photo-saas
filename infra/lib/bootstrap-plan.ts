@@ -121,6 +121,8 @@ export function securityPolicies(): Record<string, Document> {
     allow('PassWorkerToLambda', ['iam:PassRole'], [runtimeRoles[0]],
       { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } }),
     allow('ReadPackagedAssets', ['s3:GetObject', 's3:GetObjectVersion'], assetObjects),
+    allow('BootstrapVersionRead', ['ssm:GetParameters'],
+      arn('ssm', 'parameter/cdk-bootstrap/hnb659fds/version')),
     // RDS requires this service-linked role on accounts that do not already have it.
     // Its existence must be established by the security operator before deployment.
     deny('NeverRemoveBoundary', ['iam:DeleteRolePermissionsBoundary'], '*'),
