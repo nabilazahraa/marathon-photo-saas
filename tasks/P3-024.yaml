@@ -1,7 +1,7 @@
 id: P3-024
 phase: P3
 title: Close production_aws review blockers (P3-002 N1/N2, P3-004 part binding, P3-007 M1, cleanup IAM) and browser-upload CORS
-status: in_review
+status: approved
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-002, P3-004, P3-007, P3-010, P3-023]
@@ -31,8 +31,9 @@ remaining_evidence:
   - "P3-004 L1/L2 (thread-safe branding warnings, ExpectedBucketOwner) remain open and are not production_aws blockers in the review evidence"
   - "23 Nov 2026 AI independent security review and QA (owner rule, AGENTS.md) of head c972ee0aa45c6103c88fa752705ae42cd1e07d7b: PASS WITH FINDINGS, no Critical or High. Both Medium findings and two Lows were fixed after review; see docs/exec-plans/p3-ai-review-evidence/P3-024.md"
   - "23 Nov 2026 AI delta review and QA of df89ce1 (merge, renumbering, review fixes): PASS WITH FINDINGS; the Medium FF00 scan-hiding bypass and the Low multivalued TargetArn finding were fixed afterwards (see the evidence file)"
-  - "Hosted CI and nabilazahraa's exact-head approval"
+  - "Hosted CI passed on e28cfebe248d9f8a850e4c8856b34dd663adfdde (api-and-database, infra, web, secrets, checks)"
+  - "23 Nov 2026 exact-head human approval: nabilazahraa approved PR #36 ('pr is approved') with head e28cfebe248d9f8a850e4c8856b34dd663adfdde, the SHA presented to her for approval. This approval grants no production_aws decision"
   - "Before deployment, confirm the cleanup AddPermission and PutTargets conditions with the IAM policy simulator"
   - "Existing analyzer: nabilazahraa stated on 23 Nov 2026 that the development account has no IAM Access Analyzer, so the foundation's account analyzer will not collide with one. This is an owner statement, not checked in AWS by this task"
-  - "Owner decision when supplying UploadOrigin: whether http://localhost may be used on the deployed bucket"
+  - "Owner decision 23 Nov 2026 (nabilazahraa): http://localhost is acceptable as UploadOrigin for development for now; it must be replaced with the real dashboard origin before any client handover"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
