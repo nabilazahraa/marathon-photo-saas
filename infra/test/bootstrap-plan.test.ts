@@ -322,8 +322,11 @@ test('execution grants cover every named Lambda function and EventBridge rule in
   assert.equal(targets.length, 1);
   assert.equal(concrete(targets[0].Condition['ForAllValues:ArnEquals']['events:TargetArn']), lambdaArn('marathon-photo-dev-upload-cleanup'));
   assert.deepEqual(targets[0].Condition.Null, { 'events:TargetArn': 'false' });
-  const ceiling = policies.ExecutionBoundary!.Statement[0].Action;
-  assert.ok(['events:PutRule', 'lambda:AddPermission', 's3:PutBucketCORS'].every(a => ceiling.includes(a)));
+  // During the temporary deployment window, the boundary permits these
+  // service actions through explicit service-wide prefixes, not a long action list.
+  const ceiling = policies.ExecutionBoundary!.Statement.find((s: any) =>
+    s.Sid === 'TemporaryStage3ServiceCeiling')!.Action;
+  assert.ok(['events:*', 'lambda:*', 's3:*'].every(a => ceiling.includes(a)));
   // Denied actions stay outside the ceiling, so the boundary needs no duplicate denies.
   const boundaryActions = policies.ExecutionBoundary!.Statement.flatMap((s: any) => s.Action);
   const permittedBoundaryDenies = new Set(['ProtectExistingDatabase1',
