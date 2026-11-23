@@ -404,7 +404,7 @@ class PipelineWorker(Worker):
             mutation_timeouts(session)
             return (
                 session.execute(
-                    text("""SELECT purpose,validation_job_id,rematch_page_id
+                    text("""SELECT purpose,validation_job_id,rematch_page_id,status,attempt_count
                 FROM marathon.job_publications
                 WHERE organization_id=:org AND event_id=:event AND id=:id"""),
                     _params(message),
@@ -426,11 +426,20 @@ class PipelineWorker(Worker):
         except Exception:
             return Outcome("retry", self.backoff_cap_seconds)
 
-    def reconcile_dead_letter(self, message: ProcessingMessage) -> Outcome:
+    def reconcile_dead_letter(
+        self, message: ProcessingMessage, *, replayable: bool = True
+    ) -> Outcome:
         try:
             publication = self._publication(message)
+            # A budgeted job is left for recovery only while its publication can still be
+            # replayed (publication.py dead-letters it after 5 sends); otherwise exhaust it
+            # visibly instead of stranding it queued.
+            replayable = replayable and (
+                publication is None
+                or (publication["status"] != "dead_letter" and publication["attempt_count"] < 5)
+            )
             if publication is None or publication["purpose"] == "processing":
-                return super().reconcile_dead_letter(message)
+                return super().reconcile_dead_letter(message, replayable=replayable)
             if publication["purpose"] == "bib_rematch":
                 with self.database.tenant(message.organization_id) as session:
                     session.execute(
@@ -455,6 +464,11 @@ class PipelineWorker(Worker):
                         and row["lease_expires_at"] > row["db_now"]
                     ):
                         return Outcome("retry", self.lease_seconds)
+                    # Receives are not attempts; publication replay recovers budgeted work.
+                    if replayable and row["attempt_count"] < min(
+                        row["max_attempts"], self.max_attempts
+                    ):
+                        return Outcome("completed")
                     self._reject(session, canonical, "transport_exhausted", dead=True)
                 else:
                     if row["cleanup_status"] not in {"pending", "running"}:
@@ -464,6 +478,8 @@ class PipelineWorker(Worker):
                         and row["cleanup_lease_expires_at"] > row["db_now"]
                     ):
                         return Outcome("retry", self.lease_seconds)
+                    if replayable and row["cleanup_attempt_count"] < self.max_attempts:
+                        return Outcome("completed")
                     session.execute(
                         text("""UPDATE marathon.photo_validation_jobs
                         SET cleanup_status='dead_letter',
