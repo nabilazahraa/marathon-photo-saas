@@ -96,7 +96,7 @@ export function securityPolicies(): Record<string, Document> {
       'rds:ResetDBParameterGroup', 'rds:CreateDBSnapshot', 'rds:AddTagsToResource', 'rds:RemoveTagsFromResource',
       'rds:ListTagsForResource'], ['db', 'subgrp', 'pg', 'snapshot'].map(type => arn('rds', `${type}:marathonphotodev-*`))),
     allow('DatabaseRead', ['rds:DescribeDBInstances', 'rds:DescribeDBSubnetGroups', 'rds:DescribeDBParameterGroups',
-      'rds:DescribeDBParameters', 'rds:DescribeDBSnapshots', 'rds:DescribeDBEngineVersions',
+      'rds:DescribeDBParameters', 'rds:DescribeEngineDefaultParameters', 'rds:DescribeDBSnapshots', 'rds:DescribeDBEngineVersions',
       'rds:DescribeOrderableDBInstanceOptions'], '*', region),
     allow('SecretInfrastructure', ['secretsmanager:CreateSecret', 'secretsmanager:DescribeSecret',
       'secretsmanager:GetSecretValue', 'secretsmanager:PutSecretValue', 'secretsmanager:UpdateSecret',
