@@ -31,6 +31,21 @@ test('execution role can read only the required CDK bootstrap version parameter'
   assert.ok(boundary.Action.includes('ssm:GetParameters'));
 });
 
+test('CloudFormation can read default RDS engine parameters during parameter-group creation', () => {
+  const grants = execution.filter((s: any) => s.Action.includes('rds:DescribeEngineDefaultParameters'));
+  assert.equal(grants.length, 1);
+  assert.equal(grants[0].Sid, 'DatabaseRead');
+  assert.equal(grants[0].Effect, 'Allow');
+  // AWS RDS DescribeEngineDefaultParameters does not support resource-scoped authorization.
+  assert.equal(grants[0].Resource, '*');
+  assert.deepEqual(grants[0].Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
+
+  const boundary = policies.ExecutionBoundary!.Statement.find((s: any) =>
+    s.Sid === 'RegionalServiceCeiling');
+  assert.ok(boundary);
+  assert.ok(boundary.Action.includes('rds:DescribeEngineDefaultParameters'));
+});
+
 test('foundation and bootstrap contain no budget resources, grants or execution-boundary actions', () => {
   for (const plan of [foundation, bootstrap, policies]) {
     assert.doesNotMatch(JSON.stringify(plan), /AWS::Budgets::|budgets:|budgets\.amazonaws\.com|MonthlyBudget/);
