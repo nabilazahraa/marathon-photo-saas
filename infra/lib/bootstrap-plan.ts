@@ -90,6 +90,10 @@ export function securityPolicies(): Record<string, Document> {
       'lambda:UpdateEventSourceMapping', 'lambda:DeleteEventSourceMapping'], arn('lambda', 'event-source-mapping:*'), {
       ...region, ArnEquals: { 'lambda:FunctionArn': arn('lambda', 'function:marathon-photo-dev-worker') },
     }),
+    // Mapping tag lifecycle APIs support resource ARNs, but not lambda:FunctionArn.
+    // See https://docs.aws.amazon.com/service-authorization/latest/reference/list_lambda.html
+    allow('WorkerMappingTagging', ['lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags'],
+      arn('lambda', 'event-source-mapping:*'), region),
     allow('DatabaseInfrastructure', ['rds:CreateDBInstance', 'rds:DeleteDBInstance', 'rds:ModifyDBInstance',
       'rds:CreateDBSubnetGroup', 'rds:DeleteDBSubnetGroup', 'rds:ModifyDBSubnetGroup',
       'rds:CreateDBParameterGroup', 'rds:DeleteDBParameterGroup', 'rds:ModifyDBParameterGroup',
@@ -112,6 +116,9 @@ export function securityPolicies(): Record<string, Document> {
       'cloudwatch:TagResource', 'cloudwatch:UntagResource', 'cloudwatch:ListTagsForResource'], arn('cloudwatch', 'alarm:marathon-photo-dev-*')),
     allow('Dashboard', ['cloudwatch:PutDashboard', 'cloudwatch:GetDashboard', 'cloudwatch:DeleteDashboards'],
       arn('cloudwatch', 'dashboard/MarathonPhotoDev', '')),
+    // Dashboards use global ARNs; authorize tag APIs through the approved regional endpoint.
+    allow('DashboardTagging', ['cloudwatch:TagResource', 'cloudwatch:UntagResource', 'cloudwatch:ListTagsForResource'],
+      arn('cloudwatch', 'dashboard/MarathonPhotoDev', ''), region),
     allow('AlertTopic', ['sns:CreateTopic', 'sns:DeleteTopic', 'sns:GetTopicAttributes', 'sns:SetTopicAttributes',
       'sns:TagResource', 'sns:UntagResource', 'sns:ListTagsForResource', 'sns:Subscribe', 'sns:ListSubscriptionsByTopic'],
     arn('sns', 'MarathonPhotoDev-Alerts*')),
@@ -191,15 +198,21 @@ export function securityPolicies(): Record<string, Document> {
     statements.push(statement);
   }
   executionParts[`ExecutionPermissions${Object.keys(executionParts).length + 1}`] = document(statements);
+  // R1: observed early recovery probes use these two root names, never Upload.
+  const rootRecoveryReads = allow('RootRecoveryPolicyReads',
+    ['iam:ListRolePolicies', 'iam:ListAttachedRolePolicies'], rootPathRuntimeRoles.slice(0, 2));
+  // Preserve the reviewed three-policy partition and bootstrap attachments. The
+  // resolved managed-policy quota tests still check this exact final addition.
+  executionParts[`ExecutionPermissions${Object.keys(executionParts).length}`]!.Statement.push(rootRecoveryReads);
   // Explicit denies stay in ExecutionPermissions, where they apply; the ceiling omits those
   // actions, so repeating the denies here would only consume the 6,144-character quota.
   const identityStatements = execution.Statement.filter((s: Document) => s.Effect === 'Allow'
-    && s.Action.every((a: string) => a.startsWith('iam:')));
+    && s.Action.every((a: string) => a.startsWith('iam:'))).concat(rootRecoveryReads);
   const serviceActions = [...new Set<string>(execution.Statement.filter((s: Document) => s.Effect === 'Allow')
     .flatMap((s: Document) => s.Action).filter((a: string) => !a.startsWith('iam:')))];
   const executionBoundary = document([
     allow('RegionalServiceCeiling', serviceActions, '*', region), ...identityStatements,
-  ]);
+  ].map(({ Sid: _sid, ...authorization }: Document) => authorization)); // Optional IDs only; no scope compaction.
   return { ...executionParts, ExecutionBoundary: executionBoundary, DeploymentBoundary: deploy, FilePublishingBoundary: file,
     RuntimeBoundary: runtime, DisabledBoundary: document([deny('Disabled', ['*'], '*')]) };
 }

@@ -1,0 +1,1557 @@
+{
+  "date": "2026-11-24",
+  "branch": "task/P3-002-mapping-tag-resource",
+  "baseline_and_unchanged_head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+  "fifth_deployment_readiness": "FAIL",
+  "candidate_full_lifecycle_readiness": "UNVERIFIED",
+  "scope": {
+    "application_resources": 75,
+    "regional_provider_types": 34,
+    "alarms": 7,
+    "budgets": 0,
+    "postgresql": "17.11",
+    "log_min_messages": "fatal",
+    "workers_and_cleanup_activation": "DISABLED"
+  },
+  "checks": [
+    {
+      "check": "test",
+      "exit_code": 0
+    },
+    {
+      "check": "bootstrap-plan",
+      "exit_code": 0
+    },
+    {
+      "check": "synth",
+      "exit_code": 0
+    },
+    {
+      "command": "python scripts/check_repo.py",
+      "exit_code": 0,
+      "stdout": "OK repository conventions, task YAML and frozen v0.2 baseline"
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "stdout": ""
+    }
+  ],
+  "infra_tests": {
+    "passed": 34,
+    "failed": 0,
+    "skipped": 0,
+    "strict_typescript_build": "PASS"
+  },
+  "cfn_lint": {
+    "version": "1.60.1",
+    "exit_code": 4,
+    "errors": 0,
+    "warnings": [
+      {
+        "Filename": "infra\\cdk.out\\MarathonPhotoDev.template.json",
+        "Id": "f5f419bb-58c8-bf50-6254-e706b848e175",
+        "Level": "Warning",
+        "Location": {
+          "End": {
+            "ColumnNumber": 25,
+            "LineNumber": 2630
+          },
+          "Path": [
+            "Resources",
+            "Worker11F36D0F",
+            "DependsOn",
+            5
+          ],
+          "Start": {
+            "ColumnNumber": 5,
+            "LineNumber": 2630
+          }
+        },
+        "Message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/Worker11F36D0F/Properties/Role'",
+        "ParentId": null,
+        "Rule": {
+          "Description": "Check if DependsOn is specified if not needed. A Ref or a Fn::GetAtt already is an implicit dependency.",
+          "Id": "W3005",
+          "ShortDescription": "Check obsolete DependsOn configuration for Resources",
+          "Source": "https://aws.amazon.com/blogs/devops/optimize-aws-cloudformation-templates/"
+        }
+      },
+      {
+        "Filename": "infra\\cdk.out\\MarathonPhotoDev.template.json",
+        "Id": "bebebd80-9078-77af-151c-0e425b3fbd1b",
+        "Level": "Warning",
+        "Location": {
+          "End": {
+            "ColumnNumber": 25,
+            "LineNumber": 2792
+          },
+          "Path": [
+            "Resources",
+            "UploadCleanup938E33F2",
+            "DependsOn",
+            5
+          ],
+          "Start": {
+            "ColumnNumber": 5,
+            "LineNumber": 2792
+          }
+        },
+        "Message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/UploadCleanup938E33F2/Properties/Role'",
+        "ParentId": null,
+        "Rule": {
+          "Description": "Check if DependsOn is specified if not needed. A Ref or a Fn::GetAtt already is an implicit dependency.",
+          "Id": "W3005",
+          "ShortDescription": "Check obsolete DependsOn configuration for Resources",
+          "Source": "https://aws.amazon.com/blogs/devops/optimize-aws-cloudformation-templates/"
+        }
+      }
+    ]
+  },
+  "cloudformation_validate_template": {
+    "results": [
+      {
+        "template": "application",
+        "exit_code": 0
+      },
+      {
+        "template": "foundation",
+        "exit_code": 0
+      },
+      {
+        "template": "bootstrap",
+        "exit_code": 0
+      }
+    ],
+    "capabilities": {
+      "application": [
+        "CAPABILITY_NAMED_IAM"
+      ],
+      "foundation": [
+        "CAPABILITY_NAMED_IAM"
+      ],
+      "bootstrap": [
+        "CAPABILITY_NAMED_IAM"
+      ]
+    },
+    "note": "Read-only validation of minified JSON-identical templates; no stack/change-set creation or resource authorization test."
+  },
+  "access_analyzer": {
+    "validated_policy_documents": 26,
+    "errors": 0,
+    "warnings": 2,
+    "results": [
+      {
+        "policy": "ExecutionPermissions1",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "ExecutionPermissions2",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "ExecutionPermissions3",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "ExecutionBoundary",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "DeploymentBoundary",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "FilePublishingBoundary",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "RuntimeBoundary",
+        "status": "VALIDATED",
+        "findings": [
+          {
+            "type": "WARNING",
+            "code": "WILDCARD_WITHOUT_LIKE_OPERATOR",
+            "details": "Your condition value includes a * or ? character. If you meant to use a wildcard (*, ?), update the condition operator to include Like."
+          }
+        ]
+      },
+      {
+        "policy": "DisabledBoundary",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-OriginalsPolicyF3AD4964",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-PreviewsPolicy713A1F85",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-ProcessingDeadLetterPolicy1EE9E753",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-ProcessingPolicyB583F103",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-DemoApiRole645D9D3A-trust",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-DemoApiRoleDefaultPolicy5BF8A044",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-UploadRole66CFAE20-trust",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-UploadRoleDefaultPolicy918CA478",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-WorkerRole8DD27D41-trust",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "application-WorkerRoleDefaultPolicy1750E153",
+        "status": "VALIDATED",
+        "findings": [
+          {
+            "type": "WARNING",
+            "code": "WILDCARD_WITHOUT_LIKE_OPERATOR",
+            "details": "Your condition value includes a * or ? character. If you meant to use a wildcard (*, ?), update the condition operator to include Like."
+          }
+        ]
+      },
+      {
+        "policy": "application-AlertsPolicy425C338D",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "foundation-SecurityAlertsPolicy",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "bootstrap-StagingBucketPolicy",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "bootstrap-FilePublishingRole-trust",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "bootstrap-ImagePublishingRole-trust",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "bootstrap-LookupRole-trust",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "bootstrap-DeploymentActionRole-trust",
+        "status": "VALIDATED",
+        "findings": []
+      },
+      {
+        "policy": "bootstrap-CloudFormationExecutionRole-trust",
+        "status": "VALIDATED",
+        "findings": []
+      }
+    ],
+    "warning_explanation": "Existing literal StringNotEquals s3:if-match value * rejects wildcard ETags; do not replace with a Like operator."
+  },
+  "live_readonly_iam": {
+    "account_matches_authorized_target": true,
+    "region": "us-east-1",
+    "roles": [
+      {
+        "role_kind": "cfn-exec",
+        "status": "READ",
+        "boundary_name": "ExecutionBoundary",
+        "attached_policy_names": [
+          "ExecutionPermissions3",
+          "ExecutionPermissions2",
+          "ExecutionPermissions1"
+        ],
+        "attachment_read_available": true,
+        "inline_policy_names": [],
+        "inline_read_available": true
+      },
+      {
+        "role_kind": "deploy",
+        "status": "READ",
+        "boundary_name": "DeploymentBoundary",
+        "attached_policy_names": [
+          "DeploymentBoundary"
+        ],
+        "attachment_read_available": true,
+        "inline_policy_names": [],
+        "inline_read_available": true
+      },
+      {
+        "role_kind": "file-publishing",
+        "status": "READ",
+        "boundary_name": "FilePublishingBoundary",
+        "attached_policy_names": [
+          "FilePublishingBoundary"
+        ],
+        "attachment_read_available": true,
+        "inline_policy_names": [],
+        "inline_read_available": true
+      },
+      {
+        "role_kind": "lookup",
+        "status": "READ",
+        "boundary_name": "DisabledBoundary",
+        "attached_policy_names": [
+          "DisabledBoundary"
+        ],
+        "attachment_read_available": true,
+        "inline_policy_names": [],
+        "inline_read_available": true
+      },
+      {
+        "role_kind": "image-publishing",
+        "status": "READ_AFTER_TIMEOUT_RETRY",
+        "boundary_name": "DisabledBoundary",
+        "attached_policy_names": [
+          "DisabledBoundary"
+        ],
+        "attachment_read_available": true,
+        "inline_policy_names": [],
+        "inline_read_available": true
+      }
+    ],
+    "policies": [
+      {
+        "name": "ExecutionBoundary",
+        "default_version": "v6",
+        "status": "READ",
+        "matches_local_generated_policy": true
+      },
+      {
+        "name": "ExecutionPermissions3",
+        "default_version": "v5",
+        "status": "READ",
+        "matches_local_generated_policy": true
+      },
+      {
+        "name": "ExecutionPermissions2",
+        "default_version": "v2",
+        "status": "READ",
+        "matches_local_generated_policy": false
+      },
+      {
+        "name": "ExecutionPermissions1",
+        "default_version": "v1",
+        "status": "READ",
+        "matches_local_generated_policy": true
+      },
+      {
+        "name": "DeploymentBoundary",
+        "default_version": "v1",
+        "status": "READ",
+        "matches_local_generated_policy": true
+      },
+      {
+        "name": "FilePublishingBoundary",
+        "default_version": "v1",
+        "status": "READ",
+        "matches_local_generated_policy": true
+      },
+      {
+        "name": "DisabledBoundary",
+        "default_version": "v1",
+        "status": "READ",
+        "matches_local_generated_policy": true
+      }
+    ],
+    "status": "READ_ONLY_INSPECTION_COMPLETE"
+  },
+  "live_policy_difference": {
+    "live_matches_base": true,
+    "missing_local_statement_sids": [
+      "WorkerMappingTagging"
+    ],
+    "extra_live_statement_sids": [],
+    "modified_statement_sids": []
+  },
+  "live_trust_shape": [
+    {
+      "role_kind": "cfn-exec",
+      "statement_count": 1,
+      "cloudformation_service_only": true
+    },
+    {
+      "role_kind": "deploy",
+      "statement_count": 1,
+      "same_account_root_principal": true,
+      "exact_same_account_role_condition": true,
+      "external_id_absent_condition": true
+    },
+    {
+      "role_kind": "file-publishing",
+      "statement_count": 1,
+      "same_account_root_principal": true,
+      "exact_same_account_role_condition": true,
+      "external_id_absent_condition": true
+    },
+    {
+      "role_kind": "lookup",
+      "statement_count": 1,
+      "deny_assumption": true
+    },
+    {
+      "role_kind": "image-publishing",
+      "statement_count": 1,
+      "deny_assumption": true,
+      "read_retry": "First attempt connect timeout; retry succeeded."
+    }
+  ],
+  "prerequisites": {
+    "rds_service_linked_role_present": true,
+    "runtime_boundary_matches_local": true,
+    "policy_versions": {
+      "ExecutionPermissions2": {
+        "version_count": 2,
+        "default_version": "v2"
+      },
+      "ExecutionBoundary": {
+        "version_count": 2,
+        "default_version": "v6"
+      }
+    }
+  },
+  "mapping_simulations": {
+    "live": [
+      {
+        "action": "lambda:TagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:UntagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:ListTags",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      }
+    ],
+    "candidate_per_resource": [
+      {
+        "action": "lambda:TagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "allowed",
+        "missing_context": [],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:TagResource",
+        "resource": "arn:aws:lambda:us-east-1:111111111111:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:TagResource",
+        "resource": "arn:aws:lambda:us-west-2:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:TagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:function:unrelated-function",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:UntagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "allowed",
+        "missing_context": [],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:UntagResource",
+        "resource": "arn:aws:lambda:us-east-1:111111111111:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:UntagResource",
+        "resource": "arn:aws:lambda:us-west-2:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:UntagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:function:unrelated-function",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:ListTags",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "allowed",
+        "missing_context": [],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:ListTags",
+        "resource": "arn:aws:lambda:us-east-1:111111111111:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:ListTags",
+        "resource": "arn:aws:lambda:us-west-2:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:ListTags",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:function:unrelated-function",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": true
+        },
+        "organizations_detail": null
+      }
+    ],
+    "candidate_wrong_requested_region": [
+      {
+        "action": "lambda:TagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": false
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:UntagResource",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": false
+        },
+        "organizations_detail": null
+      },
+      {
+        "action": "lambda:ListTags",
+        "resource": "arn:aws:lambda:us-east-1:APPROVED_ACCOUNT:event-source-mapping:11111111-2222-4333-8444-555555555555",
+        "decision": "implicitDeny",
+        "missing_context": [
+          "aws:RequestTag/project",
+          "iam:PermissionsBoundary",
+          "aws:ResourceTag/project",
+          "events:TargetArn",
+          "lambda:FunctionArn",
+          "aws:ResourceTag/env",
+          "aws:RequestTag/env",
+          "ec2:CreateAction",
+          "lambda:Principal",
+          "iam:PassedToService"
+        ],
+        "boundary": {
+          "AllowedByPermissionsBoundary": false
+        },
+        "organizations_detail": null
+      }
+    ],
+    "note": "Use ResourceSpecificResults for mixed positive/negative runs. IAM simulation does not execute operations or establish all organization, session, resource-policy or service request behavior."
+  },
+  "negative_guard_simulations": [
+    {
+      "guard": "database-1",
+      "status": "SIMULATED",
+      "results": [
+        {
+          "action": "rds:DeleteDBInstance",
+          "resource": "arn:aws:rds:us-east-1:APPROVED_ACCOUNT:db:database-1",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "rds:ModifyDBInstance",
+          "resource": "arn:aws:rds:us-east-1:APPROVED_ACCOUNT:db:database-1",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "guard": "bootstrap-bucket",
+      "status": "SIMULATED",
+      "results": [
+        {
+          "action": "s3:DeleteBucket",
+          "resource": "arn:aws:s3:::cdk-hnb659fds-assets-APPROVED_ACCOUNT-us-east-1",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "s3:PutBucketPolicy",
+          "resource": "arn:aws:s3:::cdk-hnb659fds-assets-APPROVED_ACCOUNT-us-east-1",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "s3:PutBucketPublicAccessBlock",
+          "resource": "arn:aws:s3:::cdk-hnb659fds-assets-APPROVED_ACCOUNT-us-east-1",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "guard": "security-topic",
+      "status": "SIMULATED",
+      "results": [
+        {
+          "action": "sns:DeleteTopic",
+          "resource": "arn:aws:sns:us-east-1:APPROVED_ACCOUNT:MarathonPhotoDev-SecurityAlerts",
+          "decision": "explicitDeny"
+        },
+        {
+          "action": "sns:SetTopicAttributes",
+          "resource": "arn:aws:sns:us-east-1:APPROVED_ACCOUNT:MarathonPhotoDev-SecurityAlerts",
+          "decision": "explicitDeny"
+        }
+      ]
+    },
+    {
+      "guard": "security-rule",
+      "status": "SIMULATED",
+      "results": [
+        {
+          "action": "events:PutRule",
+          "resource": "arn:aws:events:us-east-1:APPROVED_ACCOUNT:rule/marathon-photo-dev-external-access",
+          "decision": "explicitDeny"
+        },
+        {
+          "action": "events:DeleteRule",
+          "resource": "arn:aws:events:us-east-1:APPROVED_ACCOUNT:rule/marathon-photo-dev-external-access",
+          "decision": "explicitDeny"
+        }
+      ]
+    },
+    {
+      "guard": "security-foundation",
+      "status": "SIMULATED",
+      "results": [
+        {
+          "action": "iam:CreatePolicyVersion",
+          "resource": "arn:aws:iam::APPROVED_ACCOUNT:policy/marathon-photo/dev/ExecutionBoundary",
+          "decision": "explicitDeny"
+        }
+      ]
+    },
+    {
+      "guard": "budget",
+      "status": "SIMULATED",
+      "results": [
+        {
+          "action": "budgets:ModifyBudget",
+          "resource": "arn:aws:budgets::APPROVED_ACCOUNT:budget/audit-synthetic-budget",
+          "decision": "implicitDeny"
+        }
+      ]
+    },
+    {
+      "guard": "protected-stacks",
+      "status": "SIMULATED",
+      "results": [
+        {
+          "action": "cloudformation:UpdateStack",
+          "resource": "arn:aws:cloudformation:us-east-1:APPROVED_ACCOUNT:stack/CDKToolkit/audit",
+          "decision": "implicitDeny"
+        },
+        {
+          "action": "cloudformation:UpdateStack",
+          "resource": "arn:aws:cloudformation:us-east-1:APPROVED_ACCOUNT:stack/MarathonPhotoDevSecurityFoundation/audit",
+          "decision": "implicitDeny"
+        }
+      ]
+    }
+  ],
+  "generated_comparison": {
+    "base": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+    "added": [],
+    "removed": [],
+    "modified": [
+      "ExecutionPermissions2"
+    ],
+    "executionBoundaryIdentical": true,
+    "bootstrapIdentical": true,
+    "changeFromStartingSnapshot": "Only lambda:UntagResource and lambda:ListTags added to the existing WorkerMappingTagging statement",
+    "applicationTemplateIdenticalToBaseAndStartingSnapshot": true,
+    "artifacts": {
+      "application": {
+        "sha256": "6a5e05c4d5c4d26b825d413e1f52fdccc0b8fe70560fc80150cf0a330f2d4459",
+        "bytes": 74896,
+        "resources": 75
+      },
+      "foundation": {
+        "sha256": "06633d04ba3f05dff3047c9a73875e8a75b85e8ceed92641b46f339e88c09cac",
+        "bytes": 52682,
+        "resources": 13
+      },
+      "bootstrap": {
+        "sha256": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814",
+        "bytes": 11886,
+        "resources": 8
+      }
+    }
+  },
+  "policy_sizes": {
+    "base": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 3897,
+      "ExecutionPermissions3": 3735,
+      "ExecutionBoundary": 5936,
+      "DeploymentBoundary": 1602,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    },
+    "starting": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 4116,
+      "ExecutionPermissions3": 3735,
+      "ExecutionBoundary": 5936,
+      "DeploymentBoundary": 1602,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    },
+    "final": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 4157,
+      "ExecutionPermissions3": 3735,
+      "ExecutionBoundary": 5936,
+      "DeploymentBoundary": 1602,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    },
+    "inline_role_totals": {
+      "DemoApiRole645D9D3A": 770,
+      "UploadRole66CFAE20": 210,
+      "WorkerRole8DD27D41": 2143
+    },
+    "trust_sizes": {
+      "DemoApiRole645D9D3A": 266,
+      "UploadRole66CFAE20": 180,
+      "WorkerRole8DD27D41": 130
+    }
+  },
+  "template_sizes": {
+    "application": {
+      "pretty_bytes": 74896,
+      "minified_bytes": 50825,
+      "resource_count": 75
+    },
+    "foundation": {
+      "pretty_bytes": 52682,
+      "minified_bytes": 29691,
+      "resource_count": 13
+    },
+    "bootstrap": {
+      "pretty_bytes": 11886,
+      "minified_bytes": 7144,
+      "resource_count": 8
+    }
+  },
+  "snapshot": {
+    "audit_start_file_count": 519,
+    "existing_files_modified_since_audit_start": [
+      "infra/lib/bootstrap-plan.ts",
+      "infra/test/bootstrap-plan.test.ts",
+      "tasks/P3-002.yaml"
+    ],
+    "cleanup_script_unchanged": true,
+    "staged_changes": false,
+    "candidate_file_sha256": {
+      "infra/lib/bootstrap-plan.ts": "0baaf4e92cfcb7e9031d919bbc22d8f21916018ea02ded33ea6c83a0c1674f74",
+      "infra/test/bootstrap-plan.test.ts": "7a42b8f4486db43625271a3ff3b7af109272cd63e512bb0eea323f8c574eee4c",
+      "tasks/P3-002.yaml": "715275f93e8f96b48ce0da29fe0f0cf387a169c6e35193eb65e5cfe32486ed67",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/README.md": "696373c372a7a38a3779143db11c5a70aaf1bb73f54cffaa8e68bbd3b5c22c9f",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/inventory-and-matrix.md": "c360fe1eeefc2714c5d7884d2d8a1e61565583288453d6531407dc4f428312a5",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/permission-matrix.json": "351e45de7fec0a27eb794364d107160bedc3f0e6584ef12c809e503bc9e8ac25"
+    }
+  },
+  "public_source_retrieval": {
+    "date": "2026-11-24",
+    "schema_archive_url": "https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip",
+    "schema_archive_sha256": "856bab79b39efc00b0c7a585ef375b310c26f8e8839a774f0be52b045ecf5782",
+    "authorization_data": [
+      {
+        "service": "access-analyzer",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/access-analyzer/access-analyzer.json",
+        "version": "v1.5",
+        "sha256": "5cb4e31056839bc58849742bd966055d0e508663c17386a16764ec149389665a"
+      },
+      {
+        "service": "cloudformation",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/cloudformation/cloudformation.json",
+        "version": "v1.5",
+        "sha256": "04b63733bfef05cd5f5d53ed7230c3f1b0853b82bcbd68c2b2dc699b0496ac4a"
+      },
+      {
+        "service": "cloudwatch",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/cloudwatch/cloudwatch.json",
+        "version": "v1.5",
+        "sha256": "7a2aea6adb4c4e14960e35897c74a01945d064d1b77bca6321a63f526c54dba3"
+      },
+      {
+        "service": "docdb-elastic",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/docdb-elastic/docdb-elastic.json",
+        "version": "v1.5",
+        "sha256": "a54b3576795ecb157b6e9697a1cedb3246a41b7603571da5e815848e1d74666b"
+      },
+      {
+        "service": "ec2",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/ec2/ec2.json",
+        "version": "v1.5",
+        "sha256": "18154e8e8044206cc9c169041db5bd0ee87d980a645e15eacf1851659869d678"
+      },
+      {
+        "service": "ecr",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/ecr/ecr.json",
+        "version": "v1.5",
+        "sha256": "bd92badabf8462ee76fa92f8914d8957a148747e35475e822efaba178651a064"
+      },
+      {
+        "service": "elasticfilesystem",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/elasticfilesystem/elasticfilesystem.json",
+        "version": "v1.5",
+        "sha256": "d9b274d8b9856c2df28d41086e27985cb29e73ff46883dfecb9d5dcedd8fbed4"
+      },
+      {
+        "service": "events",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/events/events.json",
+        "version": "v1.5",
+        "sha256": "75c9ea5e8dff4d4c0973593bbe219d68ce7be1b04f3b179fde2933d49b33276c"
+      },
+      {
+        "service": "firehose",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/firehose/firehose.json",
+        "version": "v1.5",
+        "sha256": "51442837b434b49384d263663b17cbb7b618fefb2dfc0c9062aeeeac66bd060c"
+      },
+      {
+        "service": "iam",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/iam/iam.json",
+        "version": "v1.5",
+        "sha256": "39267fc0034910ef6754052b39719e7ffc86c446ba3e9a9834436bcc7d4a4ba6"
+      },
+      {
+        "service": "kms",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/kms/kms.json",
+        "version": "v1.5",
+        "sha256": "8b6fbeb7814c23d6d5c67ab48ac793e9fce6133ca3fb50ee8b9b195081cfa649"
+      },
+      {
+        "service": "lambda",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/lambda/lambda.json",
+        "version": "v1.5",
+        "sha256": "4500c4245dddee8908caff0c9544e95815aa010c5039a9d8f188567cd615c719"
+      },
+      {
+        "service": "logs",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/logs/logs.json",
+        "version": "v1.5",
+        "sha256": "3c39d1980daecdcd70b6facfcde895c6018266cedd5de3fa7ecc1f2b883cd31a"
+      },
+      {
+        "service": "rds",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/rds/rds.json",
+        "version": "v1.5",
+        "sha256": "ceba50b061818b19e549760c9deacdcd9961e824f7d0a05225eff1c222e255cc"
+      },
+      {
+        "service": "redshift-serverless",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/redshift-serverless/redshift-serverless.json",
+        "version": "v1.5",
+        "sha256": "f28a677325f35bbe0c3795932ef0bbfee765590b7661ddabd7a8af85c156139d"
+      },
+      {
+        "service": "redshift",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/redshift/redshift.json",
+        "version": "v1.5",
+        "sha256": "4f28ded18f529b33b27ed098294b221c41af7c681103e0fb82cea2b1fd825ec4"
+      },
+      {
+        "service": "rekognition",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/rekognition/rekognition.json",
+        "version": "v1.5",
+        "sha256": "cdd85128c7b463dd5517e07242a7519ca72dda452f237142e184b7e61172da55"
+      },
+      {
+        "service": "s3",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/s3/s3.json",
+        "version": "v1.5",
+        "sha256": "42a0406559f357e77fad1e4a77c1d3d9aa62bc90da4dd990c13149ae92147c6d"
+      },
+      {
+        "service": "s3files",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/s3files/s3files.json",
+        "version": "v1.5",
+        "sha256": "1fc9580122a899884d46e7159c48983e8ff2680288d534c63a47c3fa0d8c7276"
+      },
+      {
+        "service": "s3tables",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/s3tables/s3tables.json",
+        "version": "v1.5",
+        "sha256": "696cc93f4a16171df6eae3c9771825a5319c4180cd8b7646bf00fbb3cdaa3abd"
+      },
+      {
+        "service": "secretsmanager",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/secretsmanager/secretsmanager.json",
+        "version": "v1.5",
+        "sha256": "4849495f1d4085021d9b9380b2cdb2e8874d67456aa3d29393485eb469b1308b"
+      },
+      {
+        "service": "sns",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/sns/sns.json",
+        "version": "v1.5",
+        "sha256": "36396847c543959df076d04811fa0fc7895a19ab31d946b3aacd0464c4433ed3"
+      },
+      {
+        "service": "sqs",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/sqs/sqs.json",
+        "version": "v1.5",
+        "sha256": "ab3025f946395ff6dface0582385527a45435b149fdd3e99e3ee9e3d2eafd541"
+      },
+      {
+        "service": "ssm",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/ssm/ssm.json",
+        "version": "v1.5",
+        "sha256": "933c5f3629115041fb0f1692c1c0deaae51efce1c6a8eba1e3a1329c4b3115c5"
+      },
+      {
+        "service": "sts",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/sts/sts.json",
+        "version": "v1.5",
+        "sha256": "ecfa9428563f5e3591a8badf5781c34a37e9ef01c60fb533369353dd886cdf3b"
+      },
+      {
+        "service": "vpc-lattice",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/vpc-lattice/vpc-lattice.json",
+        "version": "v1.5",
+        "sha256": "ab739d4784be001b9a626712ed036deab5d0fc7475b58ebb20b355bdd589c595"
+      },
+      {
+        "service": "vpce",
+        "url": "https://servicereference.us-east-1.amazonaws.com/v1/vpce/vpce.json",
+        "version": "v1.5",
+        "sha256": "0ded771f0a7261201b0980d6309986de28473396dbbb61e336d14537b85c439e"
+      }
+    ]
+  },
+  "unavailable_or_unproved_checks": [
+    "Full regional handler invocation branches and default-feature reads",
+    "Actual physical-resource ownership, retained-resource inventory and EC2 multi-resource tag contexts",
+    "Exact operator ARN approval record",
+    "Organizations SCP/RCP, session policies and VPC endpoint/resource policy intersections",
+    "Deployment/change-set creation/execution intentionally not run",
+    "Independent review/full QA, hosted CI and exact-head human/owner AWS approval remain outstanding"
+  ],
+  "aws_operations": "Read-only STS/IAM inspection, IAM simulations, Access Analyzer policy validation and CloudFormation ValidateTemplate only; no resource modification, stack/change-set operation, secret retrieval, database or budget operation.",
+  "publication_operations": "None; no commit, push, merge or PR.",
+  "historical_fields_note": "Top-level checks/AWS simulations/policy sizes and remediation section are historical snapshots; r1_implementation is the latest local R1 record. No new live validation.",
+  "remediation": {
+    "date": "2026-11-24",
+    "branch": "task/P3-002-mapping-tag-resource",
+    "head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+    "F1": "locally remediated; fresh independent review/QA pending",
+    "F2": "not closed; dispositions complete",
+    "commands": {
+      "infra-tests": {
+        "command": "F:\\npm.cmd test",
+        "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+        "exit_code": 0,
+        "seconds": 11.703
+      },
+      "typescript-build": {
+        "command": "F:\\npm.cmd run build",
+        "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+        "exit_code": 0,
+        "seconds": 5.187
+      },
+      "bootstrap-plan": {
+        "command": "F:\\npm.cmd run bootstrap:plan",
+        "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+        "exit_code": 0,
+        "seconds": 5.5
+      },
+      "synth": {
+        "command": "F:\\npm.cmd run synth -- --output .tools/p3-002-remediation/candidate-assembly --notices false",
+        "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+        "exit_code": 0,
+        "seconds": 4.938
+      },
+      "whitespace": {
+        "command": "git diff --check",
+        "cwd": "E:\\marathon\\marathon_photo_deploy",
+        "exit_code": 0,
+        "seconds": 0.047
+      },
+      "repository-integrity": {
+        "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe scripts/check_repo.py",
+        "cwd": "E:\\marathon\\marathon_photo_deploy",
+        "exit_code": 0,
+        "seconds": 0.672
+      },
+      "dependency-audit-online": {
+        "command": "F:\\npm.cmd audit --audit-level=moderate --offline=false --json --cache .tools/p3-002-remediation/npm-cache",
+        "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+        "exit_code": 0,
+        "seconds": 1.078
+      },
+      "cfn-lint": {
+        "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -c \"from cfnlint.runner import main; main()\" -t E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-remediation\\candidate-assembly\\MarathonPhotoDev.template.json .tools/bootstrap-plan/foundation.json .tools/bootstrap-plan/bootstrap.json -r us-east-1 -f json",
+        "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+        "exit_code": 4,
+        "seconds": 4.704
+      }
+    },
+    "infra_tests": {
+      "passed": 35,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0
+    },
+    "scope_tests": {
+      "passed": 57,
+      "failed": 0,
+      "kind": "local model, not AWS IAM simulation"
+    },
+    "verification": {
+      "comparisons": {
+        "HEAD": {
+          "foundation": {
+            "old_resource_count": 13,
+            "new_resource_count": 13,
+            "modified_resources": [
+              "ExecutionPermissions2",
+              "ExecutionPermissions3"
+            ],
+            "non_resource_content_identical": true,
+            "old_canonical_sha256": "0a4b221c46fe8369e452c5bb66f28919ce2b15605a95d73919cd10412b0e3d8c",
+            "new_canonical_sha256": "079d13f7f3d416f93a01a83bb1b350b83f5c4f220adc46d6bbd2a3c207ed7973"
+          },
+          "bootstrap": {
+            "old_resource_count": 8,
+            "new_resource_count": 8,
+            "modified_resources": [],
+            "non_resource_content_identical": true,
+            "old_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+            "new_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6"
+          },
+          "application": {
+            "old_resource_count": 75,
+            "new_resource_count": 75,
+            "modified_resources": [],
+            "non_resource_content_identical": true,
+            "old_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+            "new_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491"
+          },
+          "all_boundaries_unchanged": true,
+          "added_statements": {
+            "ExecutionPermissions2": [
+              {
+                "Sid": "WorkerMappingTagging",
+                "Effect": "Allow",
+                "Action": [
+                  "lambda:TagResource",
+                  "lambda:UntagResource",
+                  "lambda:ListTags"
+                ],
+                "Resource": {
+                  "Fn::Sub": "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:event-source-mapping:*"
+                },
+                "Condition": {
+                  "StringEquals": {
+                    "aws:RequestedRegion": "us-east-1"
+                  }
+                }
+              }
+            ],
+            "ExecutionPermissions3": [
+              {
+                "Sid": "DashboardTagging",
+                "Effect": "Allow",
+                "Action": [
+                  "cloudwatch:TagResource",
+                  "cloudwatch:UntagResource",
+                  "cloudwatch:ListTagsForResource"
+                ],
+                "Resource": {
+                  "Fn::Sub": "arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/MarathonPhotoDev"
+                },
+                "Condition": {
+                  "StringEquals": {
+                    "aws:RequestedRegion": "us-east-1"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "previously_reviewed_candidate": {
+          "foundation": {
+            "old_resource_count": 13,
+            "new_resource_count": 13,
+            "modified_resources": [
+              "ExecutionPermissions3"
+            ],
+            "non_resource_content_identical": true,
+            "old_canonical_sha256": "7c61c86ab97f68606c556807bd2a04a5c258bf7366eb0efa5b8069c6c5b138ee",
+            "new_canonical_sha256": "079d13f7f3d416f93a01a83bb1b350b83f5c4f220adc46d6bbd2a3c207ed7973"
+          },
+          "bootstrap": {
+            "old_resource_count": 8,
+            "new_resource_count": 8,
+            "modified_resources": [],
+            "non_resource_content_identical": true,
+            "old_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+            "new_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6"
+          },
+          "application": {
+            "old_resource_count": 75,
+            "new_resource_count": 75,
+            "modified_resources": [],
+            "non_resource_content_identical": true,
+            "old_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+            "new_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491"
+          },
+          "all_boundaries_unchanged": true,
+          "added_statements": {
+            "ExecutionPermissions3": [
+              {
+                "Sid": "DashboardTagging",
+                "Effect": "Allow",
+                "Action": [
+                  "cloudwatch:TagResource",
+                  "cloudwatch:UntagResource",
+                  "cloudwatch:ListTagsForResource"
+                ],
+                "Resource": {
+                  "Fn::Sub": "arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/MarathonPhotoDev"
+                },
+                "Condition": {
+                  "StringEquals": {
+                    "aws:RequestedRegion": "us-east-1"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "current_raw_hashes": {
+        "application": "6a5e05c4d5c4d26b825d413e1f52fdccc0b8fe70560fc80150cf0a330f2d4459",
+        "foundation": "3f2396730f5cf4739bf411cc0a2b3121c4969fe4ff25d5cebbb7804400659289",
+        "bootstrap": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814"
+      },
+      "scope_cases_passed": 57,
+      "scope_cases_failed": 0,
+      "frozen_files": 10,
+      "managed_policy_sizes": {
+        "ExecutionPermissions1": 4124,
+        "ExecutionPermissions2": 4157,
+        "ExecutionPermissions3": 4013,
+        "ExecutionBoundary": 5936,
+        "DeploymentBoundary": 1602,
+        "FilePublishingBoundary": 469,
+        "RuntimeBoundary": 2687,
+        "DisabledBoundary": 103
+      },
+      "boundary_canonical_sha256": "9eb17cce2c4040cda086e49c39bb28e3f2d069154e64b64d0579e7492bca853f",
+      "review_report_unchanged_sha256": "b12cbc7452436f30a20cea46209f4b504e86cd1c7bb895ba9eec100095370df4",
+      "F2_disposition_rows": 183,
+      "F2_counts": {
+        "3": 131,
+        "1": 3,
+        "2": 16,
+        "4": 33
+      },
+      "conditional_proposals": {
+        "status": "CONDITIONAL_PROPOSAL_ONLY_NOT_IMPLEMENTED_NOT_APPROVED",
+        "reason": "Archived RDS update path; current regional equivalence/error behavior still needs evidence. Boundary invariant forbids adding these actions in this task.",
+        "conditional_identity_statements": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "rds:DescribeEvents"
+            ],
+            "Resource": "*",
+            "Condition": {
+              "StringEquals": {
+                "aws:RequestedRegion": "us-east-1"
+              }
+            }
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "rds:RebootDBInstance"
+            ],
+            "Resource": {
+              "Fn::Sub": "arn:${AWS::Partition}:rds:us-east-1:${AWS::AccountId}:db:${ReviewedDbInstanceIdentifier}"
+            },
+            "Condition": {
+              "StringEquals": {
+                "aws:RequestedRegion": "us-east-1"
+              }
+            }
+          }
+        ],
+        "minimum_ceiling_action_additions_if_separately_approved": [
+          "rds:DescribeEvents",
+          "rds:RebootDBInstance"
+        ],
+        "current_boundary_characters": 5936,
+        "hypothetical_existing_ceiling_with_two_actions_characters": 5980,
+        "limitations": [
+          "DescribeEvents has no resource-level scope; wildcard Resource is read-only and endpoint-conditioned.",
+          "ReviewedDbInstanceIdentifier is a required future privately verified physical ID, not an added deployment parameter.",
+          "An approved narrower resource-scoped ceiling statement is preferable if quota permits; no boundary change was made.",
+          "Other class-2 and class-4 actions need separate call necessity, supported ARN/condition, quota and approval decisions."
+        ]
+      }
+    },
+    "independent_report_preserved": true,
+    "report": "docs/exec-plans/p3-002-f1-f2-remediation-2026-11-24.md",
+    "aws_api_calls": false,
+    "aws_resource_changes": false,
+    "publication_operations": false,
+    "candidate_file_sha256": {
+      "infra/lib/bootstrap-plan.ts": "757c8098466731b1c7ca107e21fc80056ca927e200d14857331c344bdc845af1",
+      "infra/test/bootstrap-plan.test.ts": "8cacc0d3de52357cd6a9c19ceb66f916da606b74eb94841c32c780d746639059",
+      "tasks/P3-002.yaml": "6c8da0dd82237b7ba173b8717d33b83bb8996d99451ea6d8e0f8a2a511c0b12f",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/inventory-and-matrix.md": "2b3b6dd993afa350500a387339a17e0e96eecba9e2ccb39f4b6bca7dda2dd644",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.json": "0de83372545dc8f4e9ef19b8f9bda28434f5faf285a8f8430204c3fa700c9477",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.md": "cc394620a418477707dbf7d1a0b4934d85d1d0ecebb898c3d5f746df1a5e9499",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/permission-matrix.json": "63a928095d0a9872287c2769f809ebc05e7bf07878d964a524e8937940a32498",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/README.md": "5837b20f45f927ac69fd1ec95baf5db1580c176510f205b25174afb14f293542"
+    },
+    "privacy": "public or synthetic/pseudo-parameter evidence only; no credentials, secret values or private account/operator/notification identifiers introduced"
+  },
+  "r1_implementation": {
+    "date": "2026-11-24",
+    "head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+    "status": "IMPLEMENTED_LOCALLY_PENDING_FRESH_INDEPENDENT_REVIEW_QA",
+    "authorization": {
+      "source": "Explicit user instruction in active conversation",
+      "delegation_statement": "Nabila has delegated review and approval authority to me.",
+      "exact_local_authorization": "I explicitly authorize the local implementation of the exact proposed R1 IAM recovery patch documented in: docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "scope": "Local R1 implementation and testing only; no AWS, Git staging/publication, merge or deployment.",
+      "governance": "No explicit AGENTS prohibition on delegated local implementation/testing. Owner-only gates and final exact-head human approval remain reserved to nabilazahraa. This records user authorization, not an independent approval or an owner-only gate decision."
+    },
+    "patch_sha256": "86c53e6c2a1bb7ffefc5783856b63732e17d7409211e299565e47a6dd370171d",
+    "identity_delta": "ExecutionPermissions3/RootRecoveryPolicyReads: ListRolePolicies and ListAttachedRolePolicies on only root Worker and DemoApi in stack account.",
+    "boundary_delta": "Omit only five existing optional top-level Statement.Sid keys; append identical exact R1 authorization without Sid.",
+    "only_effective_additions": [
+      {
+        "action": "iam:ListAttachedRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-Worker"
+      },
+      {
+        "action": "iam:ListRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-Worker"
+      },
+      {
+        "action": "iam:ListAttachedRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-DemoApi"
+      },
+      {
+        "action": "iam:ListRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-DemoApi"
+      }
+    ],
+    "policy_sizes": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 4157,
+      "ExecutionPermissions3": 4257,
+      "ExecutionBoundary": 5977,
+      "DeploymentBoundary": 1602,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    },
+    "boundary_remaining_characters": 167,
+    "infra_tests": {
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "exit_code": 0
+    },
+    "authorization_scope_checks": {
+      "passed": 1029,
+      "failed": 0,
+      "exit_code": 0,
+      "new_AWS_calls": false
+    },
+    "compaction_authorization_equivalent": true,
+    "application_and_bootstrap_unchanged": true,
+    "controls_preserved": "WorkerMappingTagging; DashboardTagging; exact mapping FunctionArn conditions; all explicit denies/trust and four other boundaries; PostgreSQL17.11/prior RDS fixes; zero concurrency; disabled mapping/schedule; seven alarms; P3-023/P3-024.",
+    "live_validation": "NOT_RUN. Previous independent AWS simulation/history remains historical; handler selection/fatality after GetRole fix is unverified.",
+    "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+    "five_unresolved_actions": [
+      "ec2:DescribeInstances",
+      "ec2:DescribeVpcEncryptionControls",
+      "lambda:GetFunctionScalingConfig",
+      "logs:GetDataProtectionPolicy",
+      "ec2:DescribeAccountAttributes"
+    ],
+    "conditional_retry_update_paths": "No speculative grants; retained in residual-risk register.",
+    "independent_review_qa": "PENDING for exact applied patch; implementing-session results cannot approve themselves.",
+    "owner_only_and_release_gates": "Unchanged; no production_aws, retention_deletion or final exact-head approval granted.",
+    "report": "docs/exec-plans/p3-002-r1-local-implementation-2026-11-24.md",
+    "evidence": "docs/exec-plans/p3-002-r1-implementation-evidence/verification-results.json",
+    "residual_risks": "docs/exec-plans/p3-002-r1-residual-risk-register-2026-11-24.md",
+    "custody_plan": "docs/exec-plans/p3-002-r1-resource-custody-plan-2026-11-24.md",
+    "AWS_operations": false,
+    "Git_publication": false,
+    "stack_split_assessment": "Deferred by user; no architecture/source change undertaken."
+  }
+}

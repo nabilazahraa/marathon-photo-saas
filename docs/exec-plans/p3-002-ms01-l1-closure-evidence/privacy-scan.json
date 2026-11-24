@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-25",
+  "command": "python infra/.tools/p3-002-ms01-l1-remediation/publication.py",
+  "allowlist_count": 35,
+  "scanned_files": 33,
+  "missing_files": [
+    "docs/exec-plans/p3-002-ms01-l1-independent-delta-review-2026-11-25.md",
+    "docs/exec-plans/p3-002-ms01-l1-independent-delta-review-evidence-2026-11-25.json"
+  ],
+  "findings": [],
+  "finding_count": 0,
+  "coverage": "Entire present contents, not only Git diff; account IDs, private notification email, credential/token/private-key patterns, credential database URLs, private RDS/VPCE endpoints. Manual contextual review and independent delta scan supplement pattern checks.",
+  "values_disclosed": false,
+  "status": "PENDING_MISSING_FILES",
+  "self_scan": "Output contains only file paths/category/count/status and this fixed description; final independent scan covers completed evidence and report."
+}
