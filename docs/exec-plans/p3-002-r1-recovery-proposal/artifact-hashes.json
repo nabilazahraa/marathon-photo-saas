@@ -1,0 +1,222 @@
+{
+  "status": "UNAPPLIED_APPROVAL_BLOCKED_PROPOSAL",
+  "branch": "task/P3-002-mapping-tag-resource",
+  "HEAD": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+  "new_publication_artifacts": [
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/local-scope-cases.json",
+      "bytes": 220223,
+      "sha256": "26b8bb7be244967cd5dae11f733d9b33b5b3960c1cda6670222483829af4076e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/preserved-input-hashes.json",
+      "bytes": 3828,
+      "sha256": "6bbce5a689735ac085e280f176146269326da7d701e195a33b5b74efdde40eac"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "bytes": 8643,
+      "sha256": "86c53e6c2a1bb7ffefc5783856b63732e17d7409211e299565e47a6dd370171d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/verification-results.json",
+      "bytes": 12490,
+      "sha256": "8fc509ef23f1fb02703f7c1ed407059631c841b9608a673bdae0c2c76695651c"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-remediation-2026-11-24.md",
+      "bytes": 19434,
+      "sha256": "fbf031abda9a75cb58317d3fca821913ac9955ec6d37973fc8f8165b4571a7a0"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-residual-risk-register-2026-11-24.md",
+      "bytes": 12023,
+      "sha256": "de96cf2f2ec1d9b3e3479e69c319959e4efa332984e56745739396d3868d2545"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-resource-custody-plan-2026-11-24.md",
+      "bytes": 18157,
+      "sha256": "9581caa609863855c0cc2828fb56890c3b6e9feab1a7a0ca23738c29c504c4a1"
+    }
+  ],
+  "ignored_local_reproduction_helpers_and_logs": [
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/cfn-lint-corrected.log",
+      "bytes": 2409,
+      "sha256": "695b5f622c000fa35b16bbf686394bd0affcdd067faa9c369129441199aec072"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/cfn-lint-current-and-proposal.log",
+      "bytes": 124,
+      "sha256": "b314bb1d779064508ec2fef5a55342d09539c5484b2e030c3acd900bb6e7b2c0"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/current-bootstrap-plan.log",
+      "bytes": 237,
+      "sha256": "cc78e150e97182ecbe1a5900bb997d2b766da404a9611b166b60c3603a879c48"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/current-infra-tests.log",
+      "bytes": 3859,
+      "sha256": "734c661dfcfed84637cdc5ef8709485482b07f27f2fb61b66de0c2db6fbf4910"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/current-synth.log",
+      "bytes": 245,
+      "sha256": "4c7175938f7fe694111c5032c61738ca877ad7b164640a38c033b8a4725615f8"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/current-typescript-build.log",
+      "bytes": 64,
+      "sha256": "4a55e5a202afb9020bf533a880aff3d8bd202c576ed5327258e9aa3dabf1c005"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/dependency-audit.log",
+      "bytes": 360,
+      "sha256": "13194d576ea98d6cb98f38d1c694c8be3145fbbdf506961cce206da4321053bf"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/final-no-staging.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/final-repository-integrity.log",
+      "bytes": 63,
+      "sha256": "eaa72e486b9857e682347135476ba93769955063cdd91ff7df6ee31c649f7f78"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/final-strict-unapplied-patch.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/final-whitespace.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/finalize.py",
+      "bytes": 3992,
+      "sha256": "69030883b824a7a5338bc4b24aefc5110b1fc0aa1c4d7ac3ed89cbee967519a2"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/no-staging.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/prepare_proposal.py",
+      "bytes": 8710,
+      "sha256": "6fc584e983e93f8e93dd6aa6b90bf0a259b80b800d91482c3e43f87815ddf59b"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/render-head.cjs",
+      "bytes": 1298,
+      "sha256": "08dd2045fb43861f6ade5aed47c34a77f1c673854b78279719c115239448f4b1"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/render-head.log",
+      "bytes": 69,
+      "sha256": "fad7f25ad0e699ad23c5f6e27dfbf70d3a93ba8465d687587da15765d5d8e68a"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/repository-integrity.log",
+      "bytes": 63,
+      "sha256": "eaa72e486b9857e682347135476ba93769955063cdd91ff7df6ee31c649f7f78"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/run_checks.py",
+      "bytes": 2674,
+      "sha256": "9ce9421d51707ba1ffafc19063c3d21d1343e7b74901abc176ff13c982547af9"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/strict-patch-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/unapplied-patch-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/verify_proposal.py",
+      "bytes": 12617,
+      "sha256": "c0509e77f3f9f8a36fbfd0e0c741552348ce441e11a7924c7bdd80d67d5dcff4"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/virtual-check.cjs",
+      "bytes": 2934,
+      "sha256": "58d82d09d3ff25241af3cce48d9f72d3fce81e51de472c0a93eae8666b1e949c"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/virtual-proposal-strict-check.log",
+      "bytes": 164,
+      "sha256": "cd3ae58b2b312362f16dc3ecb36c50c0ef3f9eac99afbb155ffda8064816417d"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/virtual-proposal-tests.log",
+      "bytes": 3913,
+      "sha256": "0894d9b0b434a754e6f7b29076939460d6eb11834376db095eff6d4c02ccdf99"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/virtual-tests.log",
+      "bytes": 7736,
+      "sha256": "3e6916a3342b6829627849addc4507124b12d3bc0f4b196ca9df3fd2f0e5ffbd"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-proposal/whitespace.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "ignored_final_checks": {
+    "path": "infra/.tools/p3-002-r1-proposal/final-checks.json",
+    "bytes": 1522,
+    "sha256": "db802ceaf8f823c6d1f6fe4db69d1ca7a37bdc4ba84b2710a197cf1b131ee4e7"
+  },
+  "final_checks": {
+    "initial-finalize": {
+      "command": "python infra/.tools/p3-002-r1-proposal/finalize.py",
+      "exit_code": 1,
+      "result": "New-artifact reader used Windows cp1252 for UTF-8 prose; corrected helper to explicit UTF-8. No project-source change."
+    },
+    "second-finalize": {
+      "command": "python infra/.tools/p3-002-r1-proposal/finalize.py",
+      "exit_code": 1,
+      "result": "Forward link to the not-yet-written hash manifest failed existence check; exempted only that known output while constructing it."
+    },
+    "final-repository-integrity": {
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe scripts/check_repo.py",
+      "exit_code": 0,
+      "log": "final-repository-integrity.log"
+    },
+    "final-whitespace": {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "log": "final-whitespace.log"
+    },
+    "final-no-staging": {
+      "command": "git diff --cached --exit-code",
+      "exit_code": 0,
+      "log": "final-no-staging.log"
+    },
+    "final-strict-unapplied-patch": {
+      "command": "git apply --check docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "exit_code": 0,
+      "log": "final-strict-unapplied-patch.log"
+    },
+    "final-file-preservation": {
+      "exit_code": 0,
+      "files": 528,
+      "result": "All starting manifest raw hashes unchanged; excluded cleanup script never read/hashed"
+    },
+    "new-artifact-text-checks": {
+      "exit_code": 0,
+      "result": "Markdown whitespace, balanced fences, local links and private-account scan pass"
+    }
+  },
+  "preexisting_files_changed_by_this_session": [],
+  "scope_note": "Source/tests/task/prior evidence preserved. Existing three tracked deltas predate this proposal. Excluded cleanup script has no content hash here. This manifest omits its own recursive hash."
+}

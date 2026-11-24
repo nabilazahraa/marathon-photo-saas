@@ -1,0 +1,265 @@
+{
+  "status": "IMPLEMENTED_LOCALLY_PENDING_INDEPENDENT_REVIEW_QA",
+  "branch": "task/P3-002-mapping-tag-resource",
+  "HEAD": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+  "exact_patch_sha256": "86c53e6c2a1bb7ffefc5783856b63732e17d7409211e299565e47a6dd370171d",
+  "changed_existing_files": [
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/README.md",
+      "bytes": 26343,
+      "sha256": "093219264e3d0e0e4c3690f8977038ea827e27cbd620c57bb9798b6bab7d498b",
+      "before_sha256": "5837b20f45f927ac69fd1ec95baf5db1580c176510f205b25174afb14f293542",
+      "before_bytes": 24139
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/inventory-and-matrix.md",
+      "bytes": 81329,
+      "sha256": "75806e4f24e6092d100d6dcb181d8ecd88add067f1a5f06099e1f805c18f5b6d",
+      "before_sha256": "2b3b6dd993afa350500a387339a17e0e96eecba9e2ccb39f4b6bca7dda2dd644",
+      "before_bytes": 80407
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.json",
+      "bytes": 751793,
+      "sha256": "876042ee574e3dba4a90e1d548c2593fda9b8e13d1715f56b9113db31e0d45d3",
+      "before_sha256": "0de83372545dc8f4e9ef19b8f9bda28434f5faf285a8f8430204c3fa700c9477",
+      "before_bytes": 765533
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.md",
+      "bytes": 125010,
+      "sha256": "cdf80cd760b830a90a0a783b9a852ff8a34b04f9e525dc48e30dbe0f15b2c2cc",
+      "before_sha256": "cc394620a418477707dbf7d1a0b4934d85d1d0ecebb898c3d5f746df1a5e9499",
+      "before_bytes": 124202
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/permission-matrix.json",
+      "bytes": 5605062,
+      "sha256": "8bb0d5bf85fc4c0c54169bf72eba1c0c800817bb6def8c562bad4f62f570860c",
+      "before_sha256": "63a928095d0a9872287c2769f809ebc05e7bf07878d964a524e8937940a32498",
+      "before_bytes": 5690488
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/validation-results.json",
+      "bytes": 55356,
+      "sha256": "bf10d7b8b94255b78e8fbbdcef0d393fea6c8c8f1e23b379ed201c724e9c4ea2",
+      "before_sha256": "37c4bdd2e4a9ec45655be0587b796d31754495989f7aca7c1bcf33fc0028774e",
+      "before_bytes": 52653
+    },
+    {
+      "path": "infra/lib/bootstrap-plan.ts",
+      "bytes": 27296,
+      "sha256": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+      "before_sha256": "757c8098466731b1c7ca107e21fc80056ca927e200d14857331c344bdc845af1",
+      "before_bytes": 26642
+    },
+    {
+      "path": "infra/test/bootstrap-plan.test.ts",
+      "bytes": 32242,
+      "sha256": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+      "before_sha256": "8cacc0d3de52357cd6a9c19ceb66f916da606b74eb94841c32c780d746639059",
+      "before_bytes": 28402
+    },
+    {
+      "path": "tasks/P3-002.yaml",
+      "bytes": 23784,
+      "sha256": "6050f45716130d170d213fa1fe63091e1f80533110998d0da534951520480890",
+      "before_sha256": "6c8da0dd82237b7ba173b8717d33b83bb8996d99451ea6d8e0f8a2a511c0b12f",
+      "before_bytes": 21720
+    }
+  ],
+  "new_report_and_evidence": [
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/local-authorization.json",
+      "bytes": 746,
+      "sha256": "81b3f9323da4be8218a2e565a1c2ec97212e162581b86218b5e888fb11fa8c59"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/local-scope-cases.json",
+      "bytes": 220223,
+      "sha256": "26b8bb7be244967cd5dae11f733d9b33b5b3960c1cda6670222483829af4076e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/preimplementation-input-hashes.json",
+      "bytes": 5355,
+      "sha256": "44901683cfb3385a5593f7b06aaa84618d4f667e84f04bb0df953ebc001247e7"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/verification-results.json",
+      "bytes": 11224,
+      "sha256": "e5a051165cf1d5e8116960aebd6aa417d8f0c3f8e84e09df3ef89856db991c26"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-local-implementation-2026-11-24.md",
+      "bytes": 16906,
+      "sha256": "e011a3e491395b0b3d6a1fc813de664976fd136579b2e23a09db2ca4d068a729"
+    }
+  ],
+  "ignored_helpers_logs_and_checks": [
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/bootstrap-plan.log",
+      "bytes": 237,
+      "sha256": "cc78e150e97182ecbe1a5900bb997d2b766da404a9611b166b60c3603a879c48"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/cfn-lint.log",
+      "bytes": 2405,
+      "sha256": "14e5c87f9a78d03a9edb0f98e26e5292416fe5df7269e80ba286ff155548a2c0"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/commands.json",
+      "bytes": 2738,
+      "sha256": "487b862b724d6f7093043d290b2d5cd8ed401940675c0941c280871b5f1ece26"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/dependency-audit.log",
+      "bytes": 360,
+      "sha256": "13194d576ea98d6cb98f38d1c694c8be3145fbbdf506961cce206da4321053bf"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/exact-patch-reverse-check.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/final-authorization-semantic-preservation.log",
+      "bytes": 1035,
+      "sha256": "251b952acd00ad3728e7485fb8d6d629df2fab1809d6777102c798ec9f8da4ab"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/final-checks.json",
+      "bytes": 1661,
+      "sha256": "0864550171c87b203bee1bf343475c319af165d5f9a0a5f38db52159fee146d4"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/final-exact-applied-patch.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/final-no-staging.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/final-repository-integrity.log",
+      "bytes": 63,
+      "sha256": "eaa72e486b9857e682347135476ba93769955063cdd91ff7df6ee31c649f7f78"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/final-whitespace.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/finalize.py",
+      "bytes": 6171,
+      "sha256": "c71066393ac821b68a39d3a9ea5372de0d5e65ffcf39545983cc6f4f1f0053c2"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/infra-tests.log",
+      "bytes": 4072,
+      "sha256": "01310857e8673979705d30b8d1bd3bcf0e518c018a327b14ee5abe02d534b2d7"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/no-staging.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/preflight.json",
+      "bytes": 852,
+      "sha256": "bd03e41739b3b89106b34dd13629ee537fd4da38530da9cd724967ea81e1f301"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/preflight.py",
+      "bytes": 2217,
+      "sha256": "6e957bf46a5bc1d271e841a11ec4e5dbf6d77222b33c32cbd061cbfe77cbed33"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/repository-integrity.log",
+      "bytes": 63,
+      "sha256": "eaa72e486b9857e682347135476ba93769955063cdd91ff7df6ee31c649f7f78"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/run_checks.py",
+      "bytes": 2096,
+      "sha256": "3b0f3f280b105149f01dade97f883dfeb8a6bd00ffbc0fb38f752c64ccc8e85c"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/starting-manifest.json",
+      "bytes": 90297,
+      "sha256": "2068a7b1bb65e7ae2a8b95a81084aa80d212b4542e19953ac0c977539cbf5bda"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/synth.log",
+      "bytes": 243,
+      "sha256": "6f41d1a08ca426feda7ff67c1d3a915562cfe6ce327e3c804e1c658df12f8956"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/typescript-build.log",
+      "bytes": 64,
+      "sha256": "4a55e5a202afb9020bf533a880aff3d8bd202c576ed5327258e9aa3dabf1c005"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/update_audit.py",
+      "bytes": 7908,
+      "sha256": "0c042d3329f67031c52f23c8b2e8655cab59898290223d0a6e3052794bd0d2dc"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/verify_implementation.py",
+      "bytes": 5479,
+      "sha256": "d9739ee2d9efd018e269a178f9538eb1e43cf65fc432528fa7bb21db2972571c"
+    },
+    {
+      "path": "infra/.tools/p3-002-r1-implementation/whitespace.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "final_checks": {
+    "authorization-semantic-preservation": {
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe infra/.tools/p3-002-r1-implementation/verify_implementation.py",
+      "exit_code": 0,
+      "log": "final-authorization-semantic-preservation.log"
+    },
+    "repository-integrity": {
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe scripts/check_repo.py",
+      "exit_code": 0,
+      "log": "final-repository-integrity.log"
+    },
+    "whitespace": {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "log": "final-whitespace.log"
+    },
+    "no-staging": {
+      "command": "git diff --cached --exit-code",
+      "exit_code": 0,
+      "log": "final-no-staging.log"
+    },
+    "exact-applied-patch": {
+      "command": "git apply --reverse --check docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "exit_code": 0,
+      "log": "final-exact-applied-patch.log"
+    },
+    "audit-task-consistency": {
+      "exit_code": 0,
+      "result": "Current policy catalog/sizes/boundary references agree with applied output; original 183 disposition rows/counts retained; task approvals/release gates/dependencies preserved."
+    },
+    "file-preservation": {
+      "exit_code": 0,
+      "starting_files": 536,
+      "authorized_changed_existing_files": 9,
+      "unchanged_files": 527,
+      "frozen_HEAD_worktree_files": 10,
+      "prior_independent_and_proposal_evidence": "UNCHANGED",
+      "excluded_cleanup_script": "Not opened, hashed, edited or executed"
+    },
+    "new-document-checks": {
+      "exit_code": 0,
+      "result": "Whitespace, balanced fences, report links, key file hashes and private-account scan pass."
+    }
+  },
+  "scope": "Local implementation/testing/documentation only. No AWS, Git staging/publication, merge/deploy or stack split. Prior independent/proposal evidence unchanged. This manifest omits its own recursive hash."
+}

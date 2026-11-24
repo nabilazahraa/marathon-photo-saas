@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { bootstrapPlan, securityPolicies } from '../lib/bootstrap-plan';
 import { DevStack } from '../lib/dev-stack';
+
+const withoutStatementIds = (statements: any[]) => statements.map(({ Sid: _sid, ...statement }: any) => statement);
 
 const { foundation, bootstrap } = bootstrapPlan();
 const policies = securityPolicies();
@@ -24,7 +27,7 @@ test('execution role can read only the required CDK bootstrap version parameter'
   }]);
 
   const boundary = policies.ExecutionBoundary!.Statement.find(
-    (s: any) => s.Sid === 'RegionalServiceCeiling'
+    (s: any) => s.Action.includes('lambda:CreateFunction')
   );
 
   assert.ok(boundary);
@@ -41,7 +44,7 @@ test('CloudFormation can read default RDS engine parameters during parameter-gro
   assert.deepEqual(grants[0].Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
 
   const boundary = policies.ExecutionBoundary!.Statement.find((s: any) =>
-    s.Sid === 'RegionalServiceCeiling');
+    s.Action.includes('lambda:CreateFunction'));
   assert.ok(boundary);
   assert.ok(boundary.Action.includes('rds:DescribeEngineDefaultParameters'));
   assert.deepEqual(boundary.Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
@@ -50,7 +53,7 @@ test('CloudFormation can read default RDS engine parameters during parameter-gro
 test('execution boundary permits only enumerated regional service actions and scoped IAM grants', () => {
   const statements = policies.ExecutionBoundary!.Statement;
   const [regional, ...identity] = statements;
-  assert.equal(regional.Sid, 'RegionalServiceCeiling');
+  assert.equal(regional.Sid, undefined);
   assert.equal(regional.Effect, 'Allow');
   assert.equal(regional.Resource, '*');
   assert.deepEqual(regional.Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
@@ -61,8 +64,8 @@ test('execution boundary permits only enumerated regional service actions and sc
   assert.deepEqual([...regional.Action].sort(), [...serviceActions].sort());
   assert.ok(regional.Action.every((action: string) => !action.includes('*')
     && !action.startsWith('iam:') && !action.startsWith('budgets:') && !action.startsWith('cloudformation:')));
-  assert.deepEqual(identity, allowed.filter((s: any) =>
-    s.Action.every((action: string) => action.startsWith('iam:'))));
+  assert.deepEqual(identity, withoutStatementIds(allowed.filter((s: any) =>
+    s.Action.every((action: string) => action.startsWith('iam:')))));
 });
 
 test('foundation and bootstrap contain no budget resources, grants or execution-boundary actions', () => {
@@ -132,7 +135,7 @@ test('PassRole is exactly bounded at both delegation hops; IAM writes require ru
     Resource: [{ 'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/marathon-photo/dev/MarathonPhotoDev-Worker' }],
     Condition: { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } },
   }]);
-  assert.deepEqual(policies.ExecutionBoundary!.Statement.filter((s: any) => s.Action.includes('iam:PassRole')), runtimePass);
+  assert.deepEqual(policies.ExecutionBoundary!.Statement.filter((s: any) => s.Action.includes('iam:PassRole')), withoutStatementIds(runtimePass));
   const create = execution.find((s: any) => s.Action.includes('iam:CreateRole'));
   assert.equal(create.Resource.length, 3);
   assert.match(JSON.stringify(create.Condition.ArnEquals['iam:PermissionsBoundary']), /RuntimeBoundary/);
@@ -143,26 +146,26 @@ test('PassRole is exactly bounded at both delegation hops; IAM writes require ru
 
 test('CloudFormation role lookup and rollback permit only fixed root-path names', () => {
   const permitted = ['Worker', 'DemoApi', 'Upload'];
-  const lookup = execution.find((s: any) => s.Sid === 'ExactNamedRoleLookupAndRollback');
+  const lookup = execution.find((s: any) => s.Action.length === 2 && s.Action.includes('iam:GetRole') && s.Action.includes('iam:DeleteRole'));
   assert.ok(lookup);
   assert.deepEqual(lookup.Action, ['iam:GetRole', 'iam:DeleteRole']);
   assert.deepEqual(lookup.Resource.map((r: any) => r['Fn::Sub']), permitted.map(name =>
     'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/MarathonPhotoDev-' + name));
   const ceiling = policies.ExecutionBoundary!.Statement.find((s: any) =>
-    s.Sid === 'ExactNamedRoleLookupAndRollback');
-  assert.deepEqual(ceiling, lookup, 'permissions boundary must grant identical fallback scope');
+    s.Action.length === 2 && s.Action.includes('iam:GetRole') && s.Action.includes('iam:DeleteRole'));
+  assert.deepEqual(ceiling, withoutStatementIds([lookup])[0], 'permissions boundary must grant identical fallback scope');
 
   const permits = (action: string, resource: string) => execution.some((s: any) =>
     s.Effect === 'Allow' && s.Action.includes(action) &&
     [s.Resource].flat().some((r: any) => {
       const pattern = (r['Fn::Sub'] as string)
         .replace('${AWS::Partition}', 'aws')
-        .replace('${AWS::AccountId}', '089296488629');
+        .replace('${AWS::AccountId}', '000000000000');
       return pattern === resource;
     }));
   for (const name of permitted) {
-    const root = 'arn:aws:iam::089296488629:role/MarathonPhotoDev-' + name;
-    const nested = 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-' + name;
+    const root = 'arn:aws:iam::000000000000:role/MarathonPhotoDev-' + name;
+    const nested = 'arn:aws:iam::000000000000:role/marathon-photo/dev/MarathonPhotoDev-' + name;
     for (const action of ['iam:GetRole', 'iam:DeleteRole']) {
       assert.ok(permits(action, root), 'missing root fallback: ' + action + ' ' + name);
       assert.ok(permits(action, nested), 'missing canonical path: ' + action + ' ' + name);
@@ -173,8 +176,8 @@ test('CloudFormation role lookup and rollback permit only fixed root-path names'
     }
   }
   for (const action of ['iam:GetRole', 'iam:DeleteRole']) {
-    assert.ok(!permits(action, 'arn:aws:iam::089296488629:role/database-1'));
-    assert.ok(!permits(action, 'arn:aws:iam::089296488629:role/MarathonPhotoDev-Admin'));
+    assert.ok(!permits(action, 'arn:aws:iam::000000000000:role/database-1'));
+    assert.ok(!permits(action, 'arn:aws:iam::000000000000:role/MarathonPhotoDev-Admin'));
   }
 });
 
@@ -280,6 +283,152 @@ const lambdaArn = (name: string) => `arn:aws:lambda:us-east-1:000000000000:funct
 const ruleArn = (name: string) => `arn:aws:events:us-east-1:000000000000:rule/${name}`;
 const topicArn = 'arn:aws:sns:us-east-1:000000000000:MarathonPhotoDev-SecurityAlerts';
 
+test('dashboard tagging uses its exact global ARN and the approved endpoint in both identity and boundary', () => {
+  const taggingActions = ['cloudwatch:TagResource', 'cloudwatch:UntagResource', 'cloudwatch:ListTagsForResource'];
+  const grant = execution.find((s: any) => s.Sid === 'DashboardTagging');
+  assert.deepEqual(grant, {
+    Sid: 'DashboardTagging', Effect: 'Allow', Action: taggingActions,
+    Resource: { 'Fn::Sub': 'arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/MarathonPhotoDev' },
+    Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } },
+  });
+  const template = Template.fromStack(new DevStack(new App(), 'MarathonPhotoDev', { env: { region: 'us-east-1' } })).toJSON();
+  const dashboards = Object.values(template.Resources).filter((r: any) => r.Type === 'AWS::CloudWatch::Dashboard') as any[];
+  assert.equal(dashboards.length, 1);
+  assert.equal(dashboards[0].Properties.DashboardName, 'MarathonPhotoDev');
+  assert.ok(dashboards[0].Properties.Tags.length > 0);
+
+  // A focused local evaluator: fail if an applicable statement uses an unmodelled condition.
+  // Unlike allowed(), this checks the request endpoint, denies and boundary intersection.
+  const matchesRequest = (s: any, action: string, target: string, requestedRegion?: string): boolean => {
+    if (!s.Action.some((a: string) => matches(a, action))) return false;
+    if (![s.Resource].flat().some((r: any) => matches(concrete(r), target))) return false;
+    for (const [operator, entries] of Object.entries(s.Condition ?? {}) as [string, Record<string, string>][]) {
+      assert.equal(operator, 'StringEquals');
+      for (const [key, expected] of Object.entries(entries)) {
+        assert.equal(key, 'aws:RequestedRegion');
+        if (requestedRegion !== expected) return false;
+      }
+    }
+    return true;
+  };
+  const boundary = policies.ExecutionBoundary!.Statement;
+  const permits = (action: string, target: string, requestedRegion?: string): boolean => {
+    const applies = (s: any) => matchesRequest(s, action, target, requestedRegion);
+    return ![...execution, ...boundary].some((s: any) => s.Effect === 'Deny' && applies(s))
+      && execution.some((s: any) => s.Effect === 'Allow' && applies(s))
+      && boundary.some((s: any) => s.Effect === 'Allow' && applies(s));
+  };
+  const target = 'arn:aws:cloudwatch::000000000000:dashboard/MarathonPhotoDev';
+  const ceiling = boundary.find((s: any) => s.Action.includes('lambda:CreateFunction'));
+  for (const action of taggingActions) {
+    assert.ok(permits(action, target, 'us-east-1'));
+    assert.ok(!permits(action, target, 'us-west-2'));
+    assert.ok(!permits(action, target));
+    assert.equal(ceiling.Action.filter((entry: string) => entry === action).length, 1);
+    for (const unrelated of [
+      target.replace('000000000000', '111111111111'),
+      target + '-other',
+      target.replace('MarathonPhotoDev', 'Unrelated'),
+      target.replace('cloudwatch::', 'cloudwatch:us-east-1:'),
+      'arn:aws:cloudwatch:us-east-1:000000000000:alarm:unrelated-alarm',
+    ]) assert.ok(!permits(action, unrelated, 'us-east-1'), `unexpected ${action}: ${unrelated}`);
+  }
+  for (const action of ['cloudwatch:PutMetricAlarm', 'cloudwatch:DeleteAlarms', 'cloudwatch:PutMetricData']) {
+    assert.ok(!permits(action, target, 'us-east-1'));
+  }
+});
+
+
+test('R1 recovery lists allow only the observed Worker and DemoApi root roles in both policy layers', () => {
+  const actions = ['iam:ListRolePolicies', 'iam:ListAttachedRolePolicies'];
+  const names = ['Worker', 'DemoApi'];
+  const root = (name: string, account = '000000000000') => `arn:aws:iam::${account}:role/MarathonPhotoDev-${name}`;
+  const grant = execution.find((s: any) => s.Sid === 'RootRecoveryPolicyReads');
+  assert.deepEqual(grant, {
+    Sid: 'RootRecoveryPolicyReads', Effect: 'Allow', Action: actions,
+    Resource: names.map(name => ({ 'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/MarathonPhotoDev-' + name })),
+  });
+  const boundary = policies.ExecutionBoundary!.Statement;
+  assert.deepEqual(boundary.filter((s: any) => s.Action.length === 2 && actions.every(a => s.Action.includes(a))),
+    withoutStatementIds([grant]));
+  const permits = (action: string, resource: string): boolean => {
+    const applies = (s: any): boolean => {
+      if (!s.Action.some((a: string) => matches(a, action))
+        || ![s.Resource].flat().some((r: any) => matches(concrete(r), resource))) return false;
+      // Matching IAM statements with conditions cannot silently become an unconditional allow.
+      if (s.Condition) return false;
+      return true;
+    };
+    return ![...execution, ...boundary].some((s: any) => s.Effect === 'Deny' && applies(s))
+      && execution.some((s: any) => s.Effect === 'Allow' && applies(s))
+      && boundary.some((s: any) => s.Effect === 'Allow' && applies(s));
+  };
+  for (const action of actions) {
+    for (const name of names) assert.ok(permits(action, root(name)));
+    for (const forbidden of [root('Upload'), root('Unrelated'), root('Worker', '111111111111'),
+      root('Worker') + '-other', 'arn:aws:iam::000000000000:role/other/MarathonPhotoDev-Worker']) {
+      assert.ok(!permits(action, forbidden), `unexpected recovery list: ${action} ${forbidden}`);
+    }
+    for (const name of ['Worker', 'DemoApi', 'Upload']) {
+      assert.ok(permits(action, `arn:aws:iam::000000000000:role/marathon-photo/dev/MarathonPhotoDev-${name}`));
+    }
+  }
+  for (const name of ['Worker', 'DemoApi', 'Upload']) {
+    for (const action of ['iam:GetRole', 'iam:DeleteRole']) assert.ok(permits(action, root(name)));
+    for (const action of ['iam:CreateRole', 'iam:GetRolePolicy', 'iam:PutRolePolicy', 'iam:TagRole',
+      'iam:UpdateAssumeRolePolicy', 'iam:PutRolePermissionsBoundary', 'iam:DeleteRolePermissionsBoundary', 'iam:PassRole']) {
+      assert.ok(!permits(action, root(name)), `unexpected root action: ${action} ${name}`);
+    }
+  }
+});
+
+test('execution-boundary compaction changes only optional IDs apart from the exact R1 grant', () => {
+  const statements = policies.ExecutionBoundary!.Statement;
+  assert.ok(statements.every((s: any) => s.Sid === undefined));
+  const originalStatements = statements.filter((s: any) => !(s.Action.length === 2
+    && s.Action.includes('iam:ListRolePolicies') && s.Action.includes('iam:ListAttachedRolePolicies')));
+  assert.equal(originalStatements.length, 5);
+  const originalAuthorization = { ...policies.ExecutionBoundary, Statement: originalStatements };
+  assert.equal(createHash('sha256').update(JSON.stringify(originalAuthorization)).digest('hex'),
+    '9bbbad5a9e88265d24f8ef5d9273313d94eb7154ea5d77d564a45689e3ed82c0', 'all pre-existing actions, resources, conditions, effects and order must remain exact');
+});
+
+test('mapping tag lifecycle grants only tag, untag and list on same-account us-east-1 mapping ARNs', () => {
+  const tagging = execution.filter((s: any) => s.Action.includes('lambda:TagResource'));
+  assert.deepEqual(tagging.map((s: any) => s.Sid).sort(), ['WorkerInfrastructure', 'WorkerMappingTagging']);
+  assert.deepEqual(tagging.find((s: any) => s.Sid === 'WorkerMappingTagging'), {
+    Sid: 'WorkerMappingTagging', Effect: 'Allow', Action: ['lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags'],
+    Resource: { 'Fn::Sub': 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:event-source-mapping:*' },
+    // These APIs do not support lambda:FunctionArn; keep the region condition only.
+    Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } },
+  });
+  assert.deepEqual(tagging.find((s: any) => s.Sid === 'WorkerInfrastructure').Resource,
+    ['worker', 'upload-cleanup'].map(name => ({
+      'Fn::Sub': `arn:\${AWS::Partition}:lambda:\${AWS::Region}:\${AWS::AccountId}:function:marathon-photo-dev-${name}`,
+    })));
+
+  const mappingId = '11111111-2222-4333-8444-555555555555';
+  const mappingArn = `arn:aws:lambda:us-east-1:000000000000:event-source-mapping:${mappingId}`;
+  for (const action of ['lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags']) {
+    assert.ok(allowed(action, mappingArn));
+    for (const unrelated of [
+      mappingArn.replace('000000000000', '111111111111'),
+      mappingArn.replace('us-east-1', 'us-west-2'),
+      lambdaArn('unrelated-function'),
+      'arn:aws:lambda:us-east-1:000000000000:layer:unrelated-layer:1',
+    ]) assert.ok(!allowed(action, unrelated), `unexpected ${action} grant: ${unrelated}`);
+  }
+  for (const action of ['lambda:AddPermission', 'lambda:RemovePermission', 'lambda:InvokeFunction']) {
+    assert.ok(!allowed(action, mappingArn), `unexpected mapping action: ${action}`);
+  }
+
+  const ceiling = policies.ExecutionBoundary!.Statement.find((s: any) => s.Action.includes('lambda:CreateFunction'));
+  for (const action of ['lambda:TagResource', 'lambda:UntagResource', 'lambda:ListTags']) {
+    assert.equal(ceiling.Action.filter((entry: string) => entry === action).length, 1);
+  }
+  assert.ok(ceiling.Action.every((action: string) => !action.includes('*')));
+});
+
 test('execution grants cover every named Lambda function and EventBridge rule in the dev stack', () => {
   const stack = Template.fromStack(new DevStack(new App(), 'CoverageDev', { env: { region: 'us-east-1' } })).toJSON();
   const all = Object.values(stack.Resources) as any[];
@@ -311,7 +460,7 @@ test('execution grants cover every named Lambda function and EventBridge rule in
   assert.equal(concrete(targets[0].Condition['ForAllValues:ArnEquals']['events:TargetArn']), lambdaArn('marathon-photo-dev-upload-cleanup'));
   assert.deepEqual(targets[0].Condition.Null, { 'events:TargetArn': 'false' });
   const ceiling = policies.ExecutionBoundary!.Statement.find((s: any) =>
-    s.Sid === 'RegionalServiceCeiling')!.Action;
+    s.Action.includes('lambda:CreateFunction'))!.Action;
   assert.ok(['events:PutRule', 'lambda:AddPermission', 's3:PutBucketCORS'].every(a => ceiling.includes(a)));
   // Denied actions stay outside the ceiling, so the boundary needs no duplicate denies.
   const boundaryActions = policies.ExecutionBoundary!.Statement.flatMap((s: any) => s.Action);

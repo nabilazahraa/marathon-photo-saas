@@ -1,0 +1,203 @@
+{
+  "status": "LOCAL_REMEDIATION_VERIFIED_PENDING_INDEPENDENT_CONFIRMATION",
+  "date": "2026-11-25",
+  "source_delta": "Exactly five actual-account literals replaced by primary synthetic account; all other test bytes/assertions unchanged.",
+  "test_sha256": "f2c406d6e81960412a68ddd7f5e5fd3af287c254a516ed795dafee0053d0deb6",
+  "scope_cases_passed": 1029,
+  "scope_cases_changed": 0,
+  "template_comparisons": {
+    "foundation": {
+      "complete_semantic_equality": true,
+      "reviewed_canonical_sha256": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+      "current_canonical_sha256": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+      "resource_count": 13
+    },
+    "bootstrap": {
+      "complete_semantic_equality": true,
+      "reviewed_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "current_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "resource_count": 8
+    },
+    "application": {
+      "complete_semantic_equality": true,
+      "reviewed_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+      "current_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+      "resource_count": 75
+    }
+  },
+  "all_security_and_IAM_controls_unchanged": true,
+  "policy_sizes": {
+    "ExecutionPermissions1": 4124,
+    "ExecutionPermissions2": 4157,
+    "ExecutionPermissions3": 4257,
+    "ExecutionBoundary": 5977,
+    "DeploymentBoundary": 1602,
+    "FilePublishingBoundary": 469,
+    "RuntimeBoundary": 2687,
+    "DisabledBoundary": 103
+  },
+  "frozen_HEAD_and_worktree_files": 10,
+  "allowed_existing_changed_files": [
+    "infra/test/bootstrap-plan.test.ts",
+    "tasks/P3-002.yaml"
+  ],
+  "starting_files": 545,
+  "old_independent_and_implementation_evidence": "UNCHANGED",
+  "AWS_calls": false,
+  "finding": "MS-01-L1",
+  "authorization": "Explicit user authorization for MS-01-L1 local remediation/testing and fresh focused independent delta review only.",
+  "branch": "task/P3-002-mapping-tag-resource",
+  "head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+  "commands": [
+    {
+      "name": "infra-tests",
+      "command": "F:\\npm.cmd test",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 19.797,
+      "log": "infra-tests.log"
+    },
+    {
+      "name": "typescript-build",
+      "command": "F:\\npm.cmd run build",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 5.11,
+      "log": "typescript-build.log"
+    },
+    {
+      "name": "bootstrap-plan-generation",
+      "command": "node .tools/p3-002-ms01-l1-remediation/render.cjs",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 0.156,
+      "log": "bootstrap-plan-generation.log"
+    },
+    {
+      "name": "synth",
+      "command": "F:\\npm.cmd run synth -- --output .tools/p3-002-ms01-l1-remediation/assembly --notices false",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 4.969,
+      "log": "synth.log"
+    },
+    {
+      "name": "repository-integrity",
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe scripts/check_repo.py",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.64,
+      "log": "repository-integrity.log"
+    },
+    {
+      "name": "whitespace",
+      "command": "git diff --check",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.047,
+      "log": "whitespace.log"
+    },
+    {
+      "name": "no-staging",
+      "command": "git diff --cached --exit-code",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.031,
+      "log": "no-staging.log"
+    },
+    {
+      "name": "authorization-semantic-proof",
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe infra/.tools/p3-002-ms01-l1-remediation/verify.py",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 1.0,
+      "log": "authorization-semantic-proof.log"
+    },
+    {
+      "name": "final-repository-integrity",
+      "command": "python scripts/check_repo.py",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.734,
+      "log": "final-repository-integrity.log"
+    },
+    {
+      "name": "final-whitespace",
+      "command": "git diff --check",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.047,
+      "log": "final-whitespace.log"
+    },
+    {
+      "name": "final-no-staging",
+      "command": "git diff --cached --exit-code",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.031,
+      "log": "final-no-staging.log"
+    },
+    {
+      "name": "final-authorization-semantic-proof",
+      "command": "python infra\\.tools\\p3-002-ms01-l1-remediation\\verify.py",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.953,
+      "log": "final-authorization-semantic-proof.log"
+    },
+    {
+      "name": "publication-privacy-scan",
+      "command": "python infra\\.tools\\p3-002-ms01-l1-remediation\\publication.py",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 3.094,
+      "log": "publication.log"
+    }
+  ],
+  "tests": {
+    "total": 37,
+    "passed": 37,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_byte_delta": {
+    "date": "2026-11-25",
+    "finding": "MS-01-L1",
+    "path": "infra/test/bootstrap-plan.test.ts",
+    "before_sha256": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+    "after_sha256": "f2c406d6e81960412a68ddd7f5e5fd3af287c254a516ed795dafee0053d0deb6",
+    "replacement_count": 5,
+    "primary_synthetic": "000000000000",
+    "alternate_synthetic": "111111111111",
+    "alternate_occurrences_unchanged": true,
+    "all_other_bytes_unchanged": true,
+    "sensitive_value": "OMITTED",
+    "starting_files": 545,
+    "authorization": "Explicit user authorization for MS-01-L1 local remediation/testing and fresh focused independent delta review only."
+  },
+  "historical_baseline_source_hashes": {
+    "infra/lib/bootstrap-plan.ts": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+    "infra/test/bootstrap-plan.test.ts": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+    "tasks/P3-002.yaml": "6050f45716130d170d213fa1fe63091e1f80533110998d0da534951520480890"
+  },
+  "current_source_hashes": {
+    "infra/lib/bootstrap-plan.ts": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+    "infra/test/bootstrap-plan.test.ts": "f2c406d6e81960412a68ddd7f5e5fd3af287c254a516ed795dafee0053d0deb6",
+    "tasks/P3-002.yaml": "07f2a98ffd67cb9e60ec8e1a74fb7c9b2a1464d1d32ba1c1fc6e2d941a85bf08"
+  },
+  "historical_review_hashes": {
+    "docs/exec-plans/p3-002-final-independent-iam-review.md": "9c3830dccb7ae7e33d68b454a9ad1d0549a6e9645c27efba1348d3961709f3cf",
+    "docs/exec-plans/p3-002-final-independent-iam-review-evidence.json": "87db196cd443978ad1a32465b772aa9887196703f03f3571cab51ca095b9d9e0"
+  },
+  "helper_script_hashes": {
+    "prepare.py": "e8f22fe556ad79ab31dab45c7249d2bfeaa9c3c7e933d6e9328a7c9df216416e",
+    "run_checks.py": "3b58fb7f6b96a08f40b5df3edaaa3ef4088a0d7e0ffd320f87938f54a49fc14e",
+    "verify.py": "1f7b3f35398514ce9f6f755175dcfc6ac46d8a9478af65662aec18bab6542426",
+    "render.cjs": "7bac74f89531de4d24243f2da14dfb90347d47436f5a906429eb1260cce481fe",
+    "publication.py": "899137a24852177e7b6e3e9b956441f4cdbb9b1cfc0df206c20d1124bcb99e8d"
+  },
+  "evidence_provenance": "Fresh local remediation checks. Scope evaluator definitions reused read-only from preserved independent MS-01 helper; separate fresh reviewer supplies independent confirmation. Historical AWS evidence was neither repeated nor changed.",
+  "publication_candidate_count": 35,
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "release": "No owner-only/final exact-head approval or deployment readiness inferred."
+}

@@ -1,0 +1,317 @@
+{
+  "status": "PROPOSAL_ONLY_NOT_APPLIED_NOT_APPROVED",
+  "branch": "task/P3-002-mapping-tag-resource",
+  "HEAD": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+  "comparisons": {
+    "HEAD": {
+      "foundation": {
+        "equal": false,
+        "resources": 13,
+        "modified_resources": [
+          "ExecutionPermissions2",
+          "ExecutionPermissions3",
+          "ExecutionBoundary"
+        ],
+        "before_canonical_sha256": "0a4b221c46fe8369e452c5bb66f28919ce2b15605a95d73919cd10412b0e3d8c",
+        "proposal_canonical_sha256": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+        "non_resource_content_equal": true
+      },
+      "bootstrap": {
+        "equal": true,
+        "resources": 8,
+        "modified_resources": [],
+        "before_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "proposal_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "non_resource_content_equal": true
+      },
+      "application": {
+        "equal": true,
+        "resources": 75,
+        "modified_resources": [],
+        "before_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "proposal_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "non_resource_content_equal": true
+      }
+    },
+    "independently_reviewed_candidate": {
+      "foundation": {
+        "equal": false,
+        "resources": 13,
+        "modified_resources": [
+          "ExecutionPermissions3",
+          "ExecutionBoundary"
+        ],
+        "before_canonical_sha256": "079d13f7f3d416f93a01a83bb1b350b83f5c4f220adc46d6bbd2a3c207ed7973",
+        "proposal_canonical_sha256": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+        "non_resource_content_equal": true
+      },
+      "bootstrap": {
+        "equal": true,
+        "resources": 8,
+        "modified_resources": [],
+        "before_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "proposal_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "non_resource_content_equal": true
+      },
+      "application": {
+        "equal": true,
+        "resources": 75,
+        "modified_resources": [],
+        "before_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "proposal_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "non_resource_content_equal": true
+      }
+    },
+    "current_worktree": {
+      "foundation": {
+        "equal": false,
+        "resources": 13,
+        "modified_resources": [
+          "ExecutionPermissions3",
+          "ExecutionBoundary"
+        ],
+        "before_canonical_sha256": "079d13f7f3d416f93a01a83bb1b350b83f5c4f220adc46d6bbd2a3c207ed7973",
+        "proposal_canonical_sha256": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+        "non_resource_content_equal": true
+      },
+      "bootstrap": {
+        "equal": true,
+        "resources": 8,
+        "modified_resources": [],
+        "before_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "proposal_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "non_resource_content_equal": true
+      },
+      "application": {
+        "equal": true,
+        "resources": 75,
+        "modified_resources": [],
+        "before_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "proposal_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "non_resource_content_equal": true
+      }
+    }
+  },
+  "current_equals_independently_reviewed_candidate": true,
+  "managed_policy_sizes": {
+    "current": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 4157,
+      "ExecutionPermissions3": 4013,
+      "ExecutionBoundary": 5936,
+      "DeploymentBoundary": 1602,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    },
+    "proposal": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 4157,
+      "ExecutionPermissions3": 4257,
+      "ExecutionBoundary": 5977,
+      "DeploymentBoundary": 1602,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    }
+  },
+  "quota": 6144,
+  "boundary_headroom": {
+    "current": 208,
+    "naive_standalone": -4,
+    "compact_without_R1": 379,
+    "proposal": 167
+  },
+  "exact_scope_merge_available": false,
+  "compaction_authorization_equivalent": true,
+  "compact_baseline_canonical_sha256": "9106c6b4abfa9a9c6318d98f6869286f6dd56fa67589449c0049973c5b2a7db3",
+  "proposal_boundary_canonical_sha256": "2c8cf869fec5ebde4e84de5a2060dd5ddfb6bd1dbb6cab15a16a4c31f36ef2cb",
+  "only_effective_additions": [
+    {
+      "action": "iam:ListAttachedRolePolicies",
+      "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-Worker"
+    },
+    {
+      "action": "iam:ListRolePolicies",
+      "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-Worker"
+    },
+    {
+      "action": "iam:ListAttachedRolePolicies",
+      "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-DemoApi"
+    },
+    {
+      "action": "iam:ListRolePolicies",
+      "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-DemoApi"
+    }
+  ],
+  "local_scope_case_count": 1029,
+  "historical_simulations": {
+    "new_AWS_calls": false,
+    "original_compact_decisions_identical": 18,
+    "R1_current_denied": 10,
+    "R1_proposal_allowed": 4,
+    "R1_proposal_denied": 6
+  },
+  "frozen_files": [
+    {
+      "path": "docs/database/marathon_photo_schema_v0_2.sql",
+      "sha256": "d2ffee958fe966e15e9e8051156009a1c2d36d5e7b1fbf5f2c41f4e1a0f056f7",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/20_rls.sql",
+      "sha256": "facf72acd93026d68788d5830b2ca51802e53ff4f3582075dca95e7d27d5f4d3",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/run_tests.py",
+      "sha256": "d7a65ea742285f253114c275e3becde0680a50dfdfc8e8b16e2351026eb56400",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/40_financial.sql",
+      "sha256": "d6e0a4eadf89c5c00bf5603754fe9ee181856a73f275ea37798485f6e1829278",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/README.md",
+      "sha256": "847bbb3739c4f9117023e1b56611f36bac74790d9455fc5c1b173a69e82100ea",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/30_biometrics.sql",
+      "sha256": "f1704788f394f9a73b99922cd3752d783968d34353891f5ef9246eecb483d176",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/_fixtures.sql",
+      "sha256": "cf2e221e9f28a2d0132b32bbe4e557165e43e6da22f91fa215739a1df262bf2a",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/10_constraints.sql",
+      "sha256": "1a674164c6c7c50460847e39680772f74def1dddd1e6f02e237752481e0f206a",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/50_photo_processing.sql",
+      "sha256": "cfa272a68ac0174a8173a2f6db44d3fd2fa61f94ccdab5c1e55b2cddd300055f",
+      "HEAD_and_worktree_match": true
+    },
+    {
+      "path": "docs/database/tests/00_schema_smoke.sql",
+      "sha256": "88cfd46ee9a6a89bc95eed1aa9ff4afc8bb0c9dae6dddfe736b57175a406fae1",
+      "HEAD_and_worktree_match": true
+    }
+  ],
+  "preexisting_files_preserved": 528,
+  "commands": {
+    "current-infra-tests": {
+      "command": "F:\\npm.cmd test",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 11.656,
+      "log": "current-infra-tests.log"
+    },
+    "current-typescript-build": {
+      "command": "F:\\npm.cmd run build",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 5.0,
+      "log": "current-typescript-build.log"
+    },
+    "current-bootstrap-plan": {
+      "command": "F:\\npm.cmd run bootstrap:plan",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 5.484,
+      "log": "current-bootstrap-plan.log"
+    },
+    "current-synth": {
+      "command": "F:\\npm.cmd run synth -- --output .tools/p3-002-r1-proposal/current-assembly --notices false",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 4.875,
+      "log": "current-synth.log"
+    },
+    "virtual-proposal-strict-check": {
+      "command": "node .tools/p3-002-r1-proposal/virtual-check.cjs",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 6.297,
+      "log": "virtual-proposal-strict-check.log"
+    },
+    "virtual-proposal-tests": {
+      "command": "node .tools/p3-002-r1-proposal/virtual-check.cjs tests",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 4.797,
+      "log": "virtual-proposal-tests.log"
+    },
+    "dependency-audit": {
+      "command": "F:\\npm.cmd audit --audit-level=moderate --offline=false --json --cache .tools/p3-002-r1-proposal/npm-cache",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 13.984,
+      "log": "dependency-audit.log"
+    },
+    "cfn-lint-current-and-proposal": {
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -c \"from cfnlint.runner import main; main()\" -t E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-r1-proposal\\current-assembly\\MarathonPhotoDev.template.json .tools/bootstrap-plan/bootstrap.json .tools/bootstrap-plan/foundation.json E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-r1-proposal\\foundation.proposal.json -r us-east-1 -f json",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 1,
+      "seconds": 0.078,
+      "log": "cfn-lint-current-and-proposal.log"
+    },
+    "repository-integrity": {
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe scripts/check_repo.py",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.703,
+      "log": "repository-integrity.log"
+    },
+    "whitespace": {
+      "command": "git diff --check",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.032,
+      "log": "whitespace.log"
+    },
+    "unapplied-patch-check": {
+      "command": "git apply --check --ignore-space-change docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.031,
+      "log": "unapplied-patch-check.log"
+    },
+    "no-staging": {
+      "command": "git diff --cached --exit-code",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "exit_code": 0,
+      "seconds": 0.047,
+      "log": "no-staging.log"
+    },
+    "render-head": {
+      "command": "node .tools/p3-002-r1-proposal/render-head.cjs",
+      "cwd": "E:\\marathon\\marathon_photo_deploy\\infra",
+      "exit_code": 0,
+      "seconds": 4.407,
+      "log": "render-head.log"
+    },
+    "cfn-lint-corrected": {
+      "command": "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe -c \"from cfnlint.runner import main; main()\" -t E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-r1-proposal\\current-assembly\\MarathonPhotoDev.template.json E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\bootstrap-plan\\bootstrap.json E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\bootstrap-plan\\foundation.json E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-r1-proposal\\foundation.proposal.json -r us-east-1 -f json",
+      "cwd": "E:\\marathon\\marathon_photo_deploy",
+      "environment": {
+        "PYTHONPATH": "E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-fifth-deployment-audit\\lint-runtime"
+      },
+      "exit_code": 4,
+      "errors": 0,
+      "warnings": 2,
+      "log": "cfn-lint-corrected.log"
+    },
+    "strict-patch-check": {
+      "command": "git apply --check docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "exit_code": 0,
+      "log": "strict-patch-check.log"
+    }
+  }
+}

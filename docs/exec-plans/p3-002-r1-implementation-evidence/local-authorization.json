@@ -1,0 +1,7 @@
+{
+  "source": "Explicit user instruction in active conversation",
+  "delegation_statement": "Nabila has delegated review and approval authority to me.",
+  "exact_local_authorization": "I explicitly authorize the local implementation of the exact proposed R1 IAM recovery patch documented in: docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+  "scope": "Local R1 implementation and testing only; no AWS, Git staging/publication, merge or deployment.",
+  "governance": "No explicit AGENTS prohibition on delegated local implementation/testing. Owner-only gates and final exact-head human approval remain reserved to nabilazahraa. This records user authorization, not an independent approval or an owner-only gate decision."
+}

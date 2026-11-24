@@ -1,0 +1,152 @@
+[
+  {
+    "path": "AGENTS.md",
+    "bytes": 6460,
+    "sha256": "e3ad5ea3afda7a820136a3d59445194f217c5452c726d6239aff3df82c109fc8"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-deployment-readiness.md",
+    "bytes": 14619,
+    "sha256": "9c144dfbafecccae11a702220906e23deea3403ab72c01f47f9ed788f9b7e669"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-f1-f2-remediation-2026-11-24.md",
+    "bytes": 25732,
+    "sha256": "da36633dc846a5df3eb68943f6643ca85c908dfe070055466004a360d6d7af26"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/README.md",
+    "bytes": 24139,
+    "sha256": "5837b20f45f927ac69fd1ec95baf5db1580c176510f205b25174afb14f293542"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/inventory-and-matrix.md",
+    "bytes": 80407,
+    "sha256": "2b3b6dd993afa350500a387339a17e0e96eecba9e2ccb39f4b6bca7dda2dd644"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.json",
+    "bytes": 765533,
+    "sha256": "0de83372545dc8f4e9ef19b8f9bda28434f5faf285a8f8430204c3fa700c9477"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.md",
+    "bytes": 124202,
+    "sha256": "cc394620a418477707dbf7d1a0b4934d85d1d0ecebb898c3d5f746df1a5e9499"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/permission-matrix.json",
+    "bytes": 5690488,
+    "sha256": "63a928095d0a9872287c2769f809ebc05e7bf07878d964a524e8937940a32498"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/validation-results.json",
+    "bytes": 52653,
+    "sha256": "37c4bdd2e4a9ec45655be0587b796d31754495989f7aca7c1bcf33fc0028774e"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-independent-aws-security-qa-2026-11-24.md",
+    "bytes": 51121,
+    "sha256": "b12cbc7452436f30a20cea46209f4b504e86cd1c7bb895ba9eec100095370df4"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-independent-live-aws-evidence-2026-11-24.json",
+    "bytes": 405286,
+    "sha256": "e2a5323c947011f68ded034cf86729947a97aa09579f03f6e7d94ac136db3932"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-independent-live-aws-security-qa-2026-11-24.md",
+    "bytes": 58007,
+    "sha256": "3d9bf0eddfa94eb5ecb1e8541ef75f74fc00282c90193dd45559602d692a237f"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-local-verification.md",
+    "bytes": 20662,
+    "sha256": "aaaa1544787869f7d63cd4128eeb9ddecb8aff79bb060a4552e19ce6be145f03"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-recovery-proposal/artifact-hashes.json",
+    "bytes": 8599,
+    "sha256": "f1896e5cba089cf35f18960f51fd7293d97138f4b5209a873a84033c17800201"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-recovery-proposal/local-scope-cases.json",
+    "bytes": 220223,
+    "sha256": "26b8bb7be244967cd5dae11f733d9b33b5b3960c1cda6670222483829af4076e"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-recovery-proposal/preserved-input-hashes.json",
+    "bytes": 3828,
+    "sha256": "6bbce5a689735ac085e280f176146269326da7d701e195a33b5b74efdde40eac"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+    "bytes": 8643,
+    "sha256": "86c53e6c2a1bb7ffefc5783856b63732e17d7409211e299565e47a6dd370171d"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-recovery-proposal/verification-results.json",
+    "bytes": 12490,
+    "sha256": "8fc509ef23f1fb02703f7c1ed407059631c841b9608a673bdae0c2c76695651c"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-recovery-remediation-2026-11-24.md",
+    "bytes": 19434,
+    "sha256": "fbf031abda9a75cb58317d3fca821913ac9955ec6d37973fc8f8165b4571a7a0"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-residual-risk-register-2026-11-24.md",
+    "bytes": 12023,
+    "sha256": "de96cf2f2ec1d9b3e3479e69c319959e4efa332984e56745739396d3868d2545"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-r1-resource-custody-plan-2026-11-24.md",
+    "bytes": 18157,
+    "sha256": "9581caa609863855c0cc2828fb56890c3b6e9feab1a7a0ca23738c29c504c4a1"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-security-followup-2026-11-22.md",
+    "bytes": 20425,
+    "sha256": "d868ff7c30b44a493ebae565fabfc4ffa01edea1d78fa5f25dc1cc72a811ef1e"
+  },
+  {
+    "path": "docs/exec-plans/p3-002-security-remediation.md",
+    "bytes": 17036,
+    "sha256": "58ffc885d9effe8e0ac5d8ae0e18e18f1961255d933204f51b8dc4a9b01f3af2"
+  },
+  {
+    "path": "infra/lib/bootstrap-plan.ts",
+    "bytes": 26642,
+    "sha256": "757c8098466731b1c7ca107e21fc80056ca927e200d14857331c344bdc845af1"
+  },
+  {
+    "path": "infra/lib/dev-stack.ts",
+    "bytes": 24891,
+    "sha256": "49e8a7427ab4df9b566795e3385481c773f128bb538550d0e5e813e0159f429a"
+  },
+  {
+    "path": "infra/package-lock.json",
+    "bytes": 10875,
+    "sha256": "b24932e245ebce360911ee2b082771901aacfe2610d86c0d1a10276bdcc228e9"
+  },
+  {
+    "path": "infra/package.json",
+    "bytes": 653,
+    "sha256": "f07c05d1b18a5183130a56bc16f2e52ece509d651cf0cdb061697fcc9e47b936"
+  },
+  {
+    "path": "infra/test/bootstrap-plan.test.ts",
+    "bytes": 28402,
+    "sha256": "8cacc0d3de52357cd6a9c19ceb66f916da606b74eb94841c32c780d746639059"
+  },
+  {
+    "path": "infra/test/dev-stack.test.ts",
+    "bytes": 23625,
+    "sha256": "8de1c70829c7a9616086fc9e497890bc0171ca8164f8a6cbc0f996a7ea2a5ee8"
+  },
+  {
+    "path": "tasks/P3-002.yaml",
+    "bytes": 21720,
+    "sha256": "6c8da0dd82237b7ba173b8717d33b83bb8996d99451ea6d8e0f8a2a511c0b12f"
+  }
+]

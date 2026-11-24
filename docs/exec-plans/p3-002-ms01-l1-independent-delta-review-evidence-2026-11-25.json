@@ -1,0 +1,406 @@
+{
+  "date": "2026-11-25",
+  "reviewer": "Fresh independent AI subagent /root/ms01_l1_delta_reviewer",
+  "reviewer_prompt": "Fresh independent focused MS-01-L1 publication-privacy delta review, not renewed historical AWS investigation. Read AGENTS.md, tasks/P3-001.yaml and prior final IAM review/companion. Independently verify only five inherited actual-account literals in infra/test/bootstrap-plan.test.ts became the consistent primary synthetic account; preserve all assertions/positive/negative coverage and a distinct alternate account. Verify unchanged runtime IAM source, complete templates, prior reports/evidence and protected/frozen controls. Inspect implementer fresh QA and exact final task/closure documents, scan every path in the final publication allowlist without printing sensitive values, and independently decide MS-01-L1 closure and focused publication GO/NO-GO. Use only new review report/companion and a new ignored helper folder. No excluded cleanup-script open/hash/execute/edit; no AWS calls, source/task/prior-evidence changes, delegation, staging, commit, push, PR, merge, history rewrite or deployment. F2 stays open and owner-only/hosted-CI/exact-head approval requirements remain unchanged.",
+  "head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+  "branch": "task/P3-002-mapping-tag-resource",
+  "verdicts": {
+    "MS_01_L1": "CLOSED_FOR_EXACT_REVIEWED_LOCAL_CANDIDATE",
+    "focused_security_QA": "PASS",
+    "bounded_publication_review": "GO",
+    "publication_authorization_supplied": false,
+    "deployment_bootstrap": "NO_GO",
+    "F2": "PARTIALLY_RESOLVED_NOT_CLOSED"
+  },
+  "source_task_hashes": {
+    "before_test_sha256": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+    "after_test_sha256": "f2c406d6e81960412a68ddd7f5e5fd3af287c254a516ed795dafee0053d0deb6",
+    "source_sha256": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+    "task_sha256": "07f2a98ffd67cb9e60ec8e1a74fb7c9b2a1464d1d32ba1c1fc6e2d941a85bf08"
+  },
+  "independent_delta_checks": {
+    "reviewer": "/root/ms01_l1_delta_reviewer",
+    "head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+    "branch": "task/P3-002-mapping-tag-resource",
+    "before_test_sha256": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+    "after_test_sha256": "f2c406d6e81960412a68ddd7f5e5fd3af287c254a516ed795dafee0053d0deb6",
+    "source_sha256": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+    "task_sha256": "07f2a98ffd67cb9e60ec8e1a74fb7c9b2a1464d1d32ba1c1fc6e2d941a85bf08",
+    "exact_five_replacements_only": true,
+    "replaced_lines": [
+      163,
+      167,
+      168,
+      179,
+      180
+    ],
+    "five_sensitive_occurrences_independently_confirmed_at_HEAD": true,
+    "assertion_and_test_counts_preserved": {
+      "tests": 22,
+      "assertions": 145
+    },
+    "primary_alternate_distinct": true,
+    "baseline_manifest_files": 545,
+    "baseline_changes": [
+      "infra/test/bootstrap-plan.test.ts",
+      "tasks/P3-002.yaml"
+    ],
+    "prior_allowlist_unchanged_except_test_task": 26,
+    "protected_raw_hashes_unchanged": 5,
+    "frozen_hashes_and_HEAD_bytes_unchanged": 10,
+    "task_structured_invariants_and_scope_preserved": true,
+    "scope_vector_prior_decision_lineage_compared": 1029,
+    "scope_lineage_method": "Input vectors and expected decisions compared independently to hash-verified old independent decisions. Implementer reran preserved evaluator against fresh policies; reviewer independently proved all complete policy/template objects unchanged. No newly reconstructed evaluator is claimed."
+  },
+  "independent_fresh_checks": {
+    "commands": [
+      {
+        "name": "tests",
+        "command": [
+          "npm.cmd",
+          "test"
+        ],
+        "cwd": "infra",
+        "exit_code": 0,
+        "seconds": 11.25
+      },
+      {
+        "name": "offline-render",
+        "command": [
+          "node",
+          ".tools/p3-002-ms01-l1-delta-review/render.cjs"
+        ],
+        "cwd": "infra",
+        "exit_code": 0,
+        "seconds": 3.781
+      },
+      {
+        "name": "repository",
+        "command": [
+          "python",
+          "scripts/check_repo.py"
+        ],
+        "cwd": ".",
+        "exit_code": 0,
+        "seconds": 0.656
+      },
+      {
+        "name": "whitespace",
+        "command": [
+          "git",
+          "diff",
+          "--check"
+        ],
+        "cwd": ".",
+        "exit_code": 0,
+        "seconds": 0.031
+      },
+      {
+        "name": "index-empty",
+        "command": [
+          "git",
+          "diff",
+          "--cached",
+          "--exit-code"
+        ],
+        "cwd": ".",
+        "exit_code": 0,
+        "seconds": 0.047
+      }
+    ],
+    "tests": 37,
+    "build_included": true,
+    "templates": {
+      "foundation": {
+        "canonical_sha256": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+        "resources": 13,
+        "entire_object_equal_prior_review": true
+      },
+      "bootstrap": {
+        "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "resources": 8,
+        "entire_object_equal_prior_review": true
+      },
+      "application": {
+        "canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "resources": 75,
+        "entire_object_equal_prior_review": true
+      }
+    },
+    "credential_isolation": "All inherited AWS_/CDK_ variables removed; config and credentials absent; metadata disabled. Offline renderer imports pinned local modules and performs no AWS operations."
+  },
+  "final_controls_after_report_and_companion_creation": [
+    {
+      "command": "python scripts/check_repo.py",
+      "exit_code": 0,
+      "seconds": 0.747
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0,
+      "seconds": 0.137
+    },
+    {
+      "command": "git diff --cached --exit-code",
+      "exit_code": 0,
+      "seconds": 0.126
+    }
+  ],
+  "implementer_evidence_reviewed": "Fresh implementer 37-test/build/synth/offline bootstrap-plan/full-three-template equality/1029-scope/repo/frozen/privacy evidence is separately recorded in closure report/evidence. Reviewer independently reran 37 tests/build/offline rendering, compared whole objects and hashes, and checked repo/frozen/privacy. Reviewer did not claim a new independent 1029-case evaluator; unchanged actual generated policies independently bound the privacy-only delta.",
+  "execution_notes": [
+    "Initial local test invocation exited1 due to Node worker spawn EPERM before execution; identical credential-isolated runner with local escalation ran npm test successfully.",
+    "All five child commands then exited0. The runner summary initially exited1 because it expected TAP markers while Node emitted spec-reporter markers. Only reviewer parsing was corrected; summarize_existing.py validated successful existing logs/templates without rerunning tests.",
+    "No AWS CLI/API, role assumption, bootstrap, deployment, change set or live readback occurred. No source/task/prior-evidence edit was made by this reviewer."
+  ],
+  "publication_allowlist": {
+    "source": "docs/exec-plans/p3-002-ms01-l1-closure-evidence/publication-allowlist.json",
+    "count": 35,
+    "paths": [
+      "infra/lib/bootstrap-plan.ts",
+      "infra/test/bootstrap-plan.test.ts",
+      "tasks/P3-002.yaml",
+      "docs/exec-plans/p3-002-f1-f2-remediation-2026-11-24.md",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/README.md",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/inventory-and-matrix.md",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.json",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.md",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/permission-matrix.json",
+      "docs/exec-plans/p3-002-fifth-deployment-iam-audit/validation-results.json",
+      "docs/exec-plans/p3-002-independent-aws-security-qa-2026-11-24.md",
+      "docs/exec-plans/p3-002-independent-live-aws-evidence-2026-11-24.json",
+      "docs/exec-plans/p3-002-independent-live-aws-security-qa-2026-11-24.md",
+      "docs/exec-plans/p3-002-r1-implementation-evidence/artifact-hashes.json",
+      "docs/exec-plans/p3-002-r1-implementation-evidence/local-authorization.json",
+      "docs/exec-plans/p3-002-r1-implementation-evidence/local-scope-cases.json",
+      "docs/exec-plans/p3-002-r1-implementation-evidence/preimplementation-input-hashes.json",
+      "docs/exec-plans/p3-002-r1-implementation-evidence/verification-results.json",
+      "docs/exec-plans/p3-002-r1-local-implementation-2026-11-24.md",
+      "docs/exec-plans/p3-002-r1-recovery-proposal/artifact-hashes.json",
+      "docs/exec-plans/p3-002-r1-recovery-proposal/local-scope-cases.json",
+      "docs/exec-plans/p3-002-r1-recovery-proposal/preserved-input-hashes.json",
+      "docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "docs/exec-plans/p3-002-r1-recovery-proposal/verification-results.json",
+      "docs/exec-plans/p3-002-r1-recovery-remediation-2026-11-24.md",
+      "docs/exec-plans/p3-002-r1-residual-risk-register-2026-11-24.md",
+      "docs/exec-plans/p3-002-r1-resource-custody-plan-2026-11-24.md",
+      "docs/exec-plans/p3-002-final-independent-iam-review.md",
+      "docs/exec-plans/p3-002-final-independent-iam-review-evidence.json",
+      "docs/exec-plans/p3-002-ms01-l1-closure-2026-11-25.md",
+      "docs/exec-plans/p3-002-ms01-l1-closure-evidence/verification-results.json",
+      "docs/exec-plans/p3-002-ms01-l1-closure-evidence/publication-allowlist.json",
+      "docs/exec-plans/p3-002-ms01-l1-closure-evidence/privacy-scan.json",
+      "docs/exec-plans/p3-002-ms01-l1-independent-delta-review-2026-11-25.md",
+      "docs/exec-plans/p3-002-ms01-l1-independent-delta-review-evidence-2026-11-25.json"
+    ],
+    "sha256": "955699ecb46d91ba42aab56134cd732928a76409e149f9ba82e12903ebde9082"
+  },
+  "raw_publication_hashes_excluding_this_companion": [
+    {
+      "path": "infra/lib/bootstrap-plan.ts",
+      "bytes": 27296,
+      "sha256": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747"
+    },
+    {
+      "path": "infra/test/bootstrap-plan.test.ts",
+      "bytes": 32242,
+      "sha256": "f2c406d6e81960412a68ddd7f5e5fd3af287c254a516ed795dafee0053d0deb6"
+    },
+    {
+      "path": "tasks/P3-002.yaml",
+      "bytes": 25516,
+      "sha256": "07f2a98ffd67cb9e60ec8e1a74fb7c9b2a1464d1d32ba1c1fc6e2d941a85bf08"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-f1-f2-remediation-2026-11-24.md",
+      "bytes": 25732,
+      "sha256": "da36633dc846a5df3eb68943f6643ca85c908dfe070055466004a360d6d7af26"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/README.md",
+      "bytes": 26343,
+      "sha256": "093219264e3d0e0e4c3690f8977038ea827e27cbd620c57bb9798b6bab7d498b"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/inventory-and-matrix.md",
+      "bytes": 81329,
+      "sha256": "75806e4f24e6092d100d6dcb181d8ecd88add067f1a5f06099e1f805c18f5b6d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.json",
+      "bytes": 751793,
+      "sha256": "876042ee574e3dba4a90e1d548c2593fda9b8e13d1715f56b9113db31e0d45d3"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.md",
+      "bytes": 125010,
+      "sha256": "cdf80cd760b830a90a0a783b9a852ff8a34b04f9e525dc48e30dbe0f15b2c2cc"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/permission-matrix.json",
+      "bytes": 5605062,
+      "sha256": "8bb0d5bf85fc4c0c54169bf72eba1c0c800817bb6def8c562bad4f62f570860c"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/validation-results.json",
+      "bytes": 55356,
+      "sha256": "bf10d7b8b94255b78e8fbbdcef0d393fea6c8c8f1e23b379ed201c724e9c4ea2"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-independent-aws-security-qa-2026-11-24.md",
+      "bytes": 51121,
+      "sha256": "b12cbc7452436f30a20cea46209f4b504e86cd1c7bb895ba9eec100095370df4"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-independent-live-aws-evidence-2026-11-24.json",
+      "bytes": 405286,
+      "sha256": "e2a5323c947011f68ded034cf86729947a97aa09579f03f6e7d94ac136db3932"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-independent-live-aws-security-qa-2026-11-24.md",
+      "bytes": 58007,
+      "sha256": "3d9bf0eddfa94eb5ecb1e8541ef75f74fc00282c90193dd45559602d692a237f"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/artifact-hashes.json",
+      "bytes": 10803,
+      "sha256": "cf0bee373bf6247f68a47ecdef4629ec4bce28e6c34aefadda3872c33470b501"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/local-authorization.json",
+      "bytes": 746,
+      "sha256": "81b3f9323da4be8218a2e565a1c2ec97212e162581b86218b5e888fb11fa8c59"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/local-scope-cases.json",
+      "bytes": 220223,
+      "sha256": "26b8bb7be244967cd5dae11f733d9b33b5b3960c1cda6670222483829af4076e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/preimplementation-input-hashes.json",
+      "bytes": 5355,
+      "sha256": "44901683cfb3385a5593f7b06aaa84618d4f667e84f04bb0df953ebc001247e7"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/verification-results.json",
+      "bytes": 11224,
+      "sha256": "e5a051165cf1d5e8116960aebd6aa417d8f0c3f8e84e09df3ef89856db991c26"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-local-implementation-2026-11-24.md",
+      "bytes": 16906,
+      "sha256": "e011a3e491395b0b3d6a1fc813de664976fd136579b2e23a09db2ca4d068a729"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/artifact-hashes.json",
+      "bytes": 8599,
+      "sha256": "f1896e5cba089cf35f18960f51fd7293d97138f4b5209a873a84033c17800201"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/local-scope-cases.json",
+      "bytes": 220223,
+      "sha256": "26b8bb7be244967cd5dae11f733d9b33b5b3960c1cda6670222483829af4076e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/preserved-input-hashes.json",
+      "bytes": 3828,
+      "sha256": "6bbce5a689735ac085e280f176146269326da7d701e195a33b5b74efdde40eac"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "bytes": 8643,
+      "sha256": "86c53e6c2a1bb7ffefc5783856b63732e17d7409211e299565e47a6dd370171d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/verification-results.json",
+      "bytes": 12490,
+      "sha256": "8fc509ef23f1fb02703f7c1ed407059631c841b9608a673bdae0c2c76695651c"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-remediation-2026-11-24.md",
+      "bytes": 19434,
+      "sha256": "fbf031abda9a75cb58317d3fca821913ac9955ec6d37973fc8f8165b4571a7a0"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-residual-risk-register-2026-11-24.md",
+      "bytes": 12023,
+      "sha256": "de96cf2f2ec1d9b3e3479e69c319959e4efa332984e56745739396d3868d2545"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-resource-custody-plan-2026-11-24.md",
+      "bytes": 18157,
+      "sha256": "9581caa609863855c0cc2828fb56890c3b6e9feab1a7a0ca23738c29c504c4a1"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-final-independent-iam-review.md",
+      "bytes": 18462,
+      "sha256": "9c3830dccb7ae7e33d68b454a9ad1d0549a6e9645c27efba1348d3961709f3cf"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-final-independent-iam-review-evidence.json",
+      "bytes": 25189,
+      "sha256": "87db196cd443978ad1a32465b772aa9887196703f03f3571cab51ca095b9d9e0"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms01-l1-closure-2026-11-25.md",
+      "bytes": 11380,
+      "sha256": "e204b3e8cde809ca3519ce3f99b2517e9382c76dab4ff407ead7c734f7cdcf0a"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms01-l1-closure-evidence/verification-results.json",
+      "bytes": 8419,
+      "sha256": "3972c654a675050b1f16db3c887d83e52abfc3ae58ae0cbd139fc0c5f45263cb"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms01-l1-closure-evidence/publication-allowlist.json",
+      "bytes": 3308,
+      "sha256": "955699ecb46d91ba42aab56134cd732928a76409e149f9ba82e12903ebde9082"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms01-l1-closure-evidence/privacy-scan.json",
+      "bytes": 900,
+      "sha256": "fada13b32e171dd4c6f694ebd517c6c944f8d755d3b598b3f301c4f1ff2e4a8e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms01-l1-independent-delta-review-2026-11-25.md",
+      "bytes": 10380,
+      "sha256": "c2f1abdba69f7f5706c926bf802cab08a90f7999410a7cd10d91478718927520"
+    }
+  ],
+  "hash_exclusion": "This companion excludes its own hash to avoid recursion. It includes the final reviewer report and every other allowlisted file; its own final content is separately rescanned by verify_delta.py.",
+  "privacy": {
+    "files": 35,
+    "missing": 0,
+    "flags_values_omitted": [],
+    "self_content_scanned_separately_after_write": true,
+    "method": "Exact private account bytes derived in memory from hash-verified baseline and confirmed at HEAD; absence checked across all allowlisted bytes. UUID-aware non-synthetic 12-digit account, AWS access-key/literal-secret, GitHub-token, private-key, JWT, credential database URL, RDS/VPCE endpoint, Cognito-pool and non-example email heuristics plus focused content review. No matched sensitive values are emitted. This is bounded local publication review, not a guarantee about excluded files or history."
+  },
+  "preserved_findings_and_gates": [
+    "MS-01-L2 boundary headroom167 remains disclosed.",
+    "F2 five applicability questions and conditional lifecycle/recovery risks remain open.",
+    "Production AWS, retained-backup retention/deletion, real-participant, biometric and payment gates unchanged.",
+    "Hosted CI on eventual committed head and nabilazahraa final exact-head human approval remain required. This uncommitted review is identified by source/task/package raw hashes; HEAD alone is insufficient."
+  ],
+  "ignored_helper_hashes": [
+    {
+      "path": "infra/.tools/p3-002-ms01-l1-delta-review/render.cjs",
+      "sha256": "e914ac827955242dfc07828073916ee9a4151b6bfb35d40eecc0aaec9a307e91"
+    },
+    {
+      "path": "infra/.tools/p3-002-ms01-l1-delta-review/run_checks.py",
+      "sha256": "e557da53f8bd1c090c140b2996b7adb71666cd020c698d3b28c177934f3124b7"
+    },
+    {
+      "path": "infra/.tools/p3-002-ms01-l1-delta-review/summarize_existing.py",
+      "sha256": "701b0f678faee67d068505928989f35e77a9b1b1fc36e35e65b71e41d3e77263"
+    },
+    {
+      "path": "infra/.tools/p3-002-ms01-l1-delta-review/verify_delta.py",
+      "sha256": "3b84b4657e08f1dba72d0b4e9622e75f87723e93762211d9548c49d0033e7e94"
+    },
+    {
+      "path": "infra/.tools/p3-002-ms01-l1-delta-review/write_companion.py",
+      "sha256": "36cd128b225d23c14b61bed1e73fe16a1258b0de2e1ec4324043705f64d21bba"
+    }
+  ],
+  "report_sha256": "c2f1abdba69f7f5706c926bf802cab08a90f7999410a7cd10d91478718927520"
+}

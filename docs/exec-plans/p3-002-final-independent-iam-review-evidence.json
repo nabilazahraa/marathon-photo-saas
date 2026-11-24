@@ -1,0 +1,648 @@
+{
+  "date": "2026-11-24",
+  "reviewer": "Fresh independent AI subagent /root/ms01_independent_reviewer",
+  "head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+  "branch": "task/P3-002-mapping-tag-resource",
+  "reviewed_worktree_source_hashes": {
+    "infra/lib/bootstrap-plan.ts": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+    "infra/test/bootstrap-plan.test.ts": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+    "tasks/P3-002.yaml": "6050f45716130d170d213fa1fe63091e1f80533110998d0da534951520480890"
+  },
+  "report_sha256": "9c3830dccb7ae7e33d68b454a9ad1d0549a6e9645c27efba1348d3961709f3cf",
+  "verdicts": {
+    "security": "PASS_WITH_FINDINGS",
+    "applicable_local_QA": "PASS_WITH_FINDINGS",
+    "publication": "NO_GO_MS_01_L1",
+    "deployment": "NO_GO",
+    "F2": "PARTIALLY_RESOLVED_NOT_CLOSED"
+  },
+  "reviewer_prompt": "Independently review exact applied WorkerMappingTagging, DashboardTagging and R1 RootRecoveryPolicyReads at the expected branch/head/source hashes; read AGENTS first. Assess exact authorization/patch, Sid-only boundary compaction, denies/trust/restrictions, unchanged75-resource application/8-resource bootstrap, P3-023/P3-024, quotas and task/audit accuracy. Independently run37 tests, build, credential-free synth/render, reconstruct all1029 cases with a fresh evaluator, compare complete templates with HEAD/pre-R1/proposal, check repo/frozen files, online npm audit, cfn-lint and whitespace. Distinguish fresh LOCAL checks from historical AWS evidence. No AWS calls, no source/test/task/governance/prior-evidence edits, no further delegation, no stack split/multistack IAM, no staging/publication/merge/deploy/bootstrap/change sets. Do not open/hash/execute/edit excluded cleanup script. Use new ignored folder; preserve prior evidence. Provide independent security/QA severity findings, exact hashes/commands/exits, scope/conditions/quota proof, exact publication allowlist and publication GO/NO-GO, retain F2/release/live blockers. Owner-only and final exact-head human approval remain nabilazahraa.",
+  "authorization_scope": "User-authorized fresh AI independent local review only; no owner-only or final human approval inferred.",
+  "commands": [
+    {
+      "name": "infra-tests",
+      "command": [
+        "npm.cmd",
+        "test"
+      ],
+      "cwd": "infra",
+      "exit_code": 0,
+      "seconds": 11.1
+    },
+    {
+      "name": "typescript-build",
+      "command": [
+        "npm.cmd",
+        "run",
+        "build"
+      ],
+      "cwd": "infra",
+      "exit_code": 0,
+      "seconds": 5.289
+    },
+    {
+      "name": "render",
+      "command": [
+        "node",
+        ".tools/p3-002-ms01-independent-review/render.cjs"
+      ],
+      "cwd": "infra",
+      "exit_code": 0,
+      "seconds": 0.535
+    },
+    {
+      "name": "synth",
+      "command": [
+        "npm.cmd",
+        "run",
+        "synth",
+        "--",
+        "--output",
+        ".tools/p3-002-ms01-independent-review/assembly",
+        "--notices",
+        "false"
+      ],
+      "cwd": "infra",
+      "exit_code": 0,
+      "seconds": 5.074
+    },
+    {
+      "name": "dependency-audit",
+      "command": [
+        "npm.cmd",
+        "audit",
+        "--audit-level=moderate",
+        "--offline=false",
+        "--json",
+        "--cache",
+        ".tools/p3-002-ms01-independent-review/npm-cache"
+      ],
+      "cwd": "infra",
+      "exit_code": 0,
+      "seconds": 1.617
+    },
+    {
+      "name": "cfn-lint",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+        "-c",
+        "from cfnlint.runner import main; main()",
+        "-t",
+        "E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-ms01-independent-review\\assembly\\MarathonPhotoDev.template.json",
+        "E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-ms01-independent-review\\foundation.current.json",
+        "E:\\marathon\\marathon_photo_deploy\\infra\\.tools\\p3-002-ms01-independent-review\\bootstrap.current.json",
+        "-r",
+        "us-east-1",
+        "-f",
+        "json"
+      ],
+      "cwd": "infra",
+      "exit_code": 4,
+      "seconds": 4.516
+    },
+    {
+      "name": "repository-integrity",
+      "command": [
+        "C:\\Users\\hp\\AppData\\Local\\Programs\\Python\\Python310\\python.exe",
+        "scripts/check_repo.py"
+      ],
+      "cwd": "",
+      "exit_code": 0,
+      "seconds": 0.687
+    },
+    {
+      "name": "whitespace",
+      "command": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "cwd": "",
+      "exit_code": 0,
+      "seconds": 0.048
+    },
+    {
+      "name": "nothing-staged",
+      "command": [
+        "git",
+        "diff",
+        "--cached",
+        "--exit-code"
+      ],
+      "cwd": "",
+      "exit_code": 0,
+      "seconds": 0.042
+    },
+    {
+      "name": "exact-patch-reverse-check",
+      "command": [
+        "git",
+        "apply",
+        "--reverse",
+        "--check",
+        "docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch"
+      ],
+      "cwd": "",
+      "exit_code": 0,
+      "seconds": 0.041
+    },
+    {
+      "name": "independent-verify",
+      "command": [
+        "python",
+        "infra/.tools/p3-002-ms01-independent-review/verify.py"
+      ],
+      "cwd": "",
+      "exit_code": 0
+    },
+    {
+      "name": "independent-reconcile",
+      "command": [
+        "python",
+        "infra/.tools/p3-002-ms01-independent-review/reconcile.py"
+      ],
+      "cwd": "",
+      "exit_code": 0
+    }
+  ],
+  "initial_sandbox": "npm test initially exit1 Node spawn EPERM before test execution; rerun with local escalation exit0. Reviewer helper corrections are described in report.",
+  "verification": {
+    "reviewer": "Fresh independent AI reviewer /root/ms01_independent_reviewer",
+    "head": "0a0c1647edd7d8306bb4e549c62e9de1348ac9c8",
+    "policy_sizes": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 4157,
+      "ExecutionPermissions3": 4257,
+      "ExecutionBoundary": 5977,
+      "DeploymentBoundary": 1602,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    },
+    "templates": {
+      "foundation": {
+        "HEAD": "0a4b221c46fe8369e452c5bb66f28919ce2b15605a95d73919cd10412b0e3d8c",
+        "pre_R1": "079d13f7f3d416f93a01a83bb1b350b83f5c4f220adc46d6bbd2a3c207ed7973",
+        "applied": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+        "resources": 13
+      },
+      "bootstrap": {
+        "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "resources": 8,
+        "entire_template_equal_HEAD": true
+      },
+      "application": {
+        "canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "resources": 75,
+        "entire_template_equal_HEAD_and_pre_R1": true
+      }
+    },
+    "cases": 1029,
+    "groups": {
+      "preserved-tag-scope": 57,
+      "R1-IAM-intersection": 972
+    },
+    "changed": [
+      {
+        "index": 72,
+        "group": "R1-IAM-intersection",
+        "action": "iam:ListAttachedRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-Worker",
+        "context": {},
+        "before": false,
+        "after": true
+      },
+      {
+        "index": 73,
+        "group": "R1-IAM-intersection",
+        "action": "iam:ListRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-Worker",
+        "context": {},
+        "before": false,
+        "after": true
+      },
+      {
+        "index": 99,
+        "group": "R1-IAM-intersection",
+        "action": "iam:ListAttachedRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-DemoApi",
+        "context": {},
+        "before": false,
+        "after": true
+      },
+      {
+        "index": 100,
+        "group": "R1-IAM-intersection",
+        "action": "iam:ListRolePolicies",
+        "resource": "arn:aws:iam::000000000000:role/MarathonPhotoDev-DemoApi",
+        "context": {},
+        "before": false,
+        "after": true
+      }
+    ],
+    "condition_operators_exercised": [
+      "ArnEquals",
+      "StringEquals"
+    ],
+    "new_statements": {
+      "WorkerMappingTagging": {
+        "Sid": "WorkerMappingTagging",
+        "Effect": "Allow",
+        "Action": [
+          "lambda:TagResource",
+          "lambda:UntagResource",
+          "lambda:ListTags"
+        ],
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:event-source-mapping:*"
+        },
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        }
+      },
+      "DashboardTagging": {
+        "Sid": "DashboardTagging",
+        "Effect": "Allow",
+        "Action": [
+          "cloudwatch:TagResource",
+          "cloudwatch:UntagResource",
+          "cloudwatch:ListTagsForResource"
+        ],
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/MarathonPhotoDev"
+        },
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        }
+      },
+      "RootRecoveryPolicyReads": {
+        "Sid": "RootRecoveryPolicyReads",
+        "Effect": "Allow",
+        "Action": [
+          "iam:ListRolePolicies",
+          "iam:ListAttachedRolePolicies"
+        ],
+        "Resource": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/MarathonPhotoDev-Worker"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/MarathonPhotoDev-DemoApi"
+          }
+        ]
+      }
+    },
+    "compaction_authorization_equivalent": true,
+    "exact_proposal_templates": true,
+    "frozen": [
+      {
+        "path": "docs/database/marathon_photo_schema_v0_2.sql",
+        "sha256": "d2ffee958fe966e15e9e8051156009a1c2d36d5e7b1fbf5f2c41f4e1a0f056f7"
+      },
+      {
+        "path": "docs/database/tests/20_rls.sql",
+        "sha256": "facf72acd93026d68788d5830b2ca51802e53ff4f3582075dca95e7d27d5f4d3"
+      },
+      {
+        "path": "docs/database/tests/run_tests.py",
+        "sha256": "d7a65ea742285f253114c275e3becde0680a50dfdfc8e8b16e2351026eb56400"
+      },
+      {
+        "path": "docs/database/tests/40_financial.sql",
+        "sha256": "d6e0a4eadf89c5c00bf5603754fe9ee181856a73f275ea37798485f6e1829278"
+      },
+      {
+        "path": "docs/database/tests/README.md",
+        "sha256": "847bbb3739c4f9117023e1b56611f36bac74790d9455fc5c1b173a69e82100ea"
+      },
+      {
+        "path": "docs/database/tests/30_biometrics.sql",
+        "sha256": "f1704788f394f9a73b99922cd3752d783968d34353891f5ef9246eecb483d176"
+      },
+      {
+        "path": "docs/database/tests/_fixtures.sql",
+        "sha256": "cf2e221e9f28a2d0132b32bbe4e557165e43e6da22f91fa215739a1df262bf2a"
+      },
+      {
+        "path": "docs/database/tests/10_constraints.sql",
+        "sha256": "1a674164c6c7c50460847e39680772f74def1dddd1e6f02e237752481e0f206a"
+      },
+      {
+        "path": "docs/database/tests/50_photo_processing.sql",
+        "sha256": "cfa272a68ac0174a8173a2f6db44d3fd2fa61f94ccdab5c1e55b2cddd300055f"
+      },
+      {
+        "path": "docs/database/tests/00_schema_smoke.sql",
+        "sha256": "88cfd46ee9a6a89bc95eed1aa9ff4afc8bb0c9dae6dddfe736b57175a406fae1"
+      }
+    ],
+    "source_hashes": {
+      "infra/lib/bootstrap-plan.ts": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+      "infra/test/bootstrap-plan.test.ts": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+      "tasks/P3-002.yaml": "6050f45716130d170d213fa1fe63091e1f80533110998d0da534951520480890"
+    }
+  },
+  "reconciliation": {
+    "catalogs_match": true,
+    "unchanged_HEAD_diff": [
+      "tasks/P3-023.yaml",
+      "tasks/P3-024.yaml",
+      "infra/lib/dev-stack.ts",
+      "infra/test/dev-stack.test.ts",
+      "AGENTS.md"
+    ],
+    "unchanged_raw_hashes": {
+      "tasks/P3-023.yaml": "4b493be9d06393c8a45d24283030bf7e058c8e1d4e910a131c0f3b5bf85da58a",
+      "tasks/P3-024.yaml": "5b093983b307398f712d5d62b82b2c2615ebeb2cf1e92bcd5693e9826d4a7320",
+      "infra/lib/dev-stack.ts": "49e8a7427ab4df9b566795e3385481c773f128bb538550d0e5e813e0159f429a",
+      "infra/test/dev-stack.test.ts": "8de1c70829c7a9616086fc9e497890bc0171ca8164f8a6cbc0f996a7ea2a5ee8",
+      "AGENTS.md": "e3ad5ea3afda7a820136a3d59445194f217c5452c726d6239aff3df82c109fc8"
+    },
+    "quotas": [
+      {
+        "template": "application",
+        "resource": "DemoApiRole645D9D3A",
+        "trust_template_characters": 337,
+        "managed_attachments": 0
+      },
+      {
+        "template": "application",
+        "resource": "DemoApiRoleDefaultPolicy5BF8A044",
+        "inline_template_characters": 541
+      },
+      {
+        "template": "application",
+        "resource": "UploadRole66CFAE20",
+        "trust_template_characters": 148,
+        "managed_attachments": 0
+      },
+      {
+        "template": "application",
+        "resource": "UploadRoleDefaultPolicy918CA478",
+        "inline_template_characters": 228
+      },
+      {
+        "template": "application",
+        "resource": "WorkerRole8DD27D41",
+        "trust_template_characters": 130,
+        "managed_attachments": 0
+      },
+      {
+        "template": "application",
+        "resource": "WorkerRoleDefaultPolicy1750E153",
+        "inline_template_characters": 2213
+      },
+      {
+        "template": "bootstrap",
+        "resource": "FilePublishingRole",
+        "trust_template_characters": 307,
+        "managed_attachments": 1
+      },
+      {
+        "template": "bootstrap",
+        "resource": "ImagePublishingRole",
+        "trust_template_characters": 125,
+        "managed_attachments": 1
+      },
+      {
+        "template": "bootstrap",
+        "resource": "LookupRole",
+        "trust_template_characters": 125,
+        "managed_attachments": 1
+      },
+      {
+        "template": "bootstrap",
+        "resource": "DeploymentActionRole",
+        "trust_template_characters": 307,
+        "managed_attachments": 1
+      },
+      {
+        "template": "bootstrap",
+        "resource": "CloudFormationExecutionRole",
+        "trust_template_characters": 138,
+        "managed_attachments": 3
+      }
+    ],
+    "controls": [
+      {
+        "resource": "DatabaseB269D8BB",
+        "engine": "17.11",
+        "deletion_protection": true,
+        "private": true,
+        "encrypted": true,
+        "deletion": "Snapshot",
+        "replacement": "Snapshot"
+      },
+      {
+        "resource": "Worker11F36D0F",
+        "reserved_concurrency": 0
+      },
+      {
+        "resource": "WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661",
+        "enabled": false
+      },
+      {
+        "resource": "UploadCleanup938E33F2",
+        "reserved_concurrency": 0
+      },
+      {
+        "resource": "UploadCleanupSchedule66CEE25C",
+        "state": "DISABLED"
+      }
+    ],
+    "alarms": 7,
+    "publication_account_literal_finding": {
+      "path": "infra/test/bootstrap-plan.test.ts",
+      "lines": [
+        163,
+        167,
+        168,
+        179,
+        180
+      ],
+      "occurrences": 5,
+      "inherited_unchanged_from_HEAD": true,
+      "actual_value_intentionally_omitted": true
+    }
+  },
+  "independent_evaluator": {
+    "method": "New Python evaluator; action/resource wildcard matching, explicit-deny precedence, condition checks and identity/boundary intersection. Existing request vectors reused as input only; decisions recomputed against actual generated policy docs. Complete object equality independently bounds unchanged semantics.",
+    "case_count": 1029,
+    "decision_file_sha256": "0316efff5df27afbc6e4548f32fa5eab212371238930887bb6876db811dab61e",
+    "helper_sha256": "5714ec0f961eff1b61adc9876ab4c5c1f28916605eb522db9f3751289febc499",
+    "finite_local_model_not_AWS": true
+  },
+  "audit_catalog_reconciliation": "All8 foundation policy docs,5 bootstrap role properties,3 application role properties and8 application policy properties exactly equal current fresh templates.",
+  "publication_candidate_allowlist": [
+    {
+      "path": "infra/lib/bootstrap-plan.ts",
+      "sha256": "851597945ea88b1b1f054c6e054446aef50456723ec66af09d1afa0c42ff3747",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "infra/test/bootstrap-plan.test.ts",
+      "sha256": "3117b20c9968d855a2df0bfbfc4736d28197ce6972d9a608ff4a0ccd630b8b99",
+      "disposition": "HOLD_MS_01_L1"
+    },
+    {
+      "path": "tasks/P3-002.yaml",
+      "sha256": "6050f45716130d170d213fa1fe63091e1f80533110998d0da534951520480890",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-f1-f2-remediation-2026-11-24.md",
+      "sha256": "da36633dc846a5df3eb68943f6643ca85c908dfe070055466004a360d6d7af26",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/README.md",
+      "sha256": "093219264e3d0e0e4c3690f8977038ea827e27cbd620c57bb9798b6bab7d498b",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/inventory-and-matrix.md",
+      "sha256": "75806e4f24e6092d100d6dcb181d8ecd88add067f1a5f06099e1f805c18f5b6d",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.json",
+      "sha256": "876042ee574e3dba4a90e1d548c2593fda9b8e13d1715f56b9113db31e0d45d3",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/lifecycle-dispositions.md",
+      "sha256": "cdf80cd760b830a90a0a783b9a852ff8a34b04f9e525dc48e30dbe0f15b2c2cc",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/permission-matrix.json",
+      "sha256": "8bb0d5bf85fc4c0c54169bf72eba1c0c800817bb6def8c562bad4f62f570860c",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-fifth-deployment-iam-audit/validation-results.json",
+      "sha256": "bf10d7b8b94255b78e8fbbdcef0d393fea6c8c8f1e23b379ed201c724e9c4ea2",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-independent-aws-security-qa-2026-11-24.md",
+      "sha256": "b12cbc7452436f30a20cea46209f4b504e86cd1c7bb895ba9eec100095370df4",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-independent-live-aws-evidence-2026-11-24.json",
+      "sha256": "e2a5323c947011f68ded034cf86729947a97aa09579f03f6e7d94ac136db3932",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-independent-live-aws-security-qa-2026-11-24.md",
+      "sha256": "3d9bf0eddfa94eb5ecb1e8541ef75f74fc00282c90193dd45559602d692a237f",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/artifact-hashes.json",
+      "sha256": "cf0bee373bf6247f68a47ecdef4629ec4bce28e6c34aefadda3872c33470b501",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/local-authorization.json",
+      "sha256": "81b3f9323da4be8218a2e565a1c2ec97212e162581b86218b5e888fb11fa8c59",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/local-scope-cases.json",
+      "sha256": "26b8bb7be244967cd5dae11f733d9b33b5b3960c1cda6670222483829af4076e",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/preimplementation-input-hashes.json",
+      "sha256": "44901683cfb3385a5593f7b06aaa84618d4f667e84f04bb0df953ebc001247e7",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-implementation-evidence/verification-results.json",
+      "sha256": "e5a051165cf1d5e8116960aebd6aa417d8f0c3f8e84e09df3ef89856db991c26",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-local-implementation-2026-11-24.md",
+      "sha256": "e011a3e491395b0b3d6a1fc813de664976fd136579b2e23a09db2ca4d068a729",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/artifact-hashes.json",
+      "sha256": "f1896e5cba089cf35f18960f51fd7293d97138f4b5209a873a84033c17800201",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/local-scope-cases.json",
+      "sha256": "26b8bb7be244967cd5dae11f733d9b33b5b3960c1cda6670222483829af4076e",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/preserved-input-hashes.json",
+      "sha256": "6bbce5a689735ac085e280f176146269326da7d701e195a33b5b74efdde40eac",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/r1-exact-unapplied.patch",
+      "sha256": "86c53e6c2a1bb7ffefc5783856b63732e17d7409211e299565e47a6dd370171d",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-proposal/verification-results.json",
+      "sha256": "8fc509ef23f1fb02703f7c1ed407059631c841b9608a673bdae0c2c76695651c",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-recovery-remediation-2026-11-24.md",
+      "sha256": "fbf031abda9a75cb58317d3fca821913ac9955ec6d37973fc8f8165b4571a7a0",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-residual-risk-register-2026-11-24.md",
+      "sha256": "de96cf2f2ec1d9b3e3479e69c319959e4efa332984e56745739396d3868d2545",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-r1-resource-custody-plan-2026-11-24.md",
+      "sha256": "9581caa609863855c0cc2828fb56890c3b6e9feab1a7a0ca23738c29c504c4a1",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-final-independent-iam-review.md",
+      "sha256": "9c3830dccb7ae7e33d68b454a9ad1d0549a6e9645c27efba1348d3961709f3cf",
+      "disposition": "SCOPED_CANDIDATE_NOT_PUBLICATION_AUTHORIZATION"
+    }
+  ],
+  "manifest_self": {
+    "path": "docs/exec-plans/p3-002-final-independent-iam-review-evidence.json",
+    "status": "Explicitly included as supporting review evidence; own hash supplied outside this self-referential document in reviewer completion message."
+  },
+  "exclusions": [
+    "docs/exec-plans/p3-002-multi-stack-architecture-assessment.md",
+    "all cleanup scripts",
+    "raw AWS responses and raw private evidence",
+    "generated templates and assemblies",
+    "ignored tooling/logs/caches",
+    "credentials and private account/destination/endpoint settings",
+    "all unrelated paths outside exact candidate list"
+  ],
+  "publication_finding_value_omitted": true,
+  "AWS_API_calls": false,
+  "source_or_prior_evidence_edits": false,
+  "publication_operations": false,
+  "tooling_hashes": {
+    "bootstrap-plan.head.cjs": "48e5760e13c3ce1de4278f7db6cef1d69e458aa078e0b30b3238eefa5569b70a",
+    "dev-stack.head.cjs": "58ab0c4b6bea4d6862c32994c22631e01b0f23577deaaeee976bffbcc47bcfb9",
+    "finalize.py": "5425b46dcb1315c27357dc215180468896581e949066ba4a7530ac6c8991cdfe",
+    "reconcile.py": "ea6c7acb80e241a8964a09ed066cd94d77b358bb0b7a63c51771d3590a141016",
+    "render.cjs": "c67960c280d00002799d47b1b2ba420dc67716f366a2d6481bfe7be551e5740e",
+    "run_checks.py": "ac34228ce71749115b033b02897af7cff6ae6a6008a2098e1f7d76327b267a73",
+    "verify.py": "5714ec0f961eff1b61adc9876ab4c5c1f28916605eb522db9f3751289febc499"
+  }
+}
