@@ -1,0 +1,71 @@
+id: P3-002-MS-07
+phase: P3
+parent_task: P3-002
+status: proposed
+human_owner: Unassigned; delegated authority confirmation pending
+risk: protected
+baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
+approvals_required:
+- schema_or_security_invariant
+authorization_status: Specification only; not authorized for implementation or AWS operations
+release_gates:
+- independent_security_review
+- independent_full_qa
+- hosted_ci
+- exact_head_human_approval
+security_review_requirements:
+- Fresh independent reviewer must not write/edit the change; retain reviewer prompt, report, head SHA and exact
+  uncommitted hashes where applicable.
+- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies; no
+  F2 closure by stack extraction.
+- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
+  invalidate affected approval.
+remaining_evidence:
+- Explicit authorization to begin bounded implementation; accepted ADR/contracts and dependency evidence.
+- Fresh independent implementation security review/full applicable QA, future exact-head hosted CI and human approval
+  under confirmed authority.
+- F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; applicable owner-only gates and final snapshot contract remain separate.
+title: 'MS-07: Define recovery migration custody and sequential operations'
+depends_on:
+- P3-002-MS-02
+- P3-002-MS-03
+- P3-002-MS-04
+- P3-002-MS-05
+- P3-002-MS-06
+allowed_paths:
+- docs/architecture/
+- docs/exec-plans/
+- tasks/P3-002-MS-07.yaml
+implementation_paths:
+- docs/architecture/dev-aws-stack.md
+- docs/architecture/p3-002-bootstrap-security.md
+- docs/exec-plans/
+acceptance:
+- Document ADR G0-G10 exact sequential gates and stop/advance evidence; no automatic deploy-all or reverse teardown;
+  complete producers survive failed consumers.
+- Cover failed create/update/rollback separately for each stack with exact-target inventory, retention/policy custody,
+  name collisions, import eligibility and drift checks.
+- Document DB deletion protection/Snapshot/automated-backup/final-snapshot recovery and real restore-test plan;
+  each owner retention decision remains separate. Never infer backup approval from prior snapshot approval.
+- Fresh-create versus live-legacy migration decision must be explicit; per-type staged refactor/import eligibility,
+  CLI constraints and no simultaneous property/name/C1 migration changes.
+- Define alternate monitoring before import release, disabled runtime, queue backlog/idempotency/drain authorization,
+  notification side effects, cost owner/spend threshold/recovery deadlines and foundation/bootstrap preservation.
+verification:
+- python scripts/check_repo.py
+- git diff --check
+- Offline tabletop scenarios for failures in all seven stacks, export replacement and live-legacy discovery; record
+  expected stop/custody/recovery evidence.
+- Independent architectural/operational security review of runbook and focused documentation QA; verify links and
+  exact contracts against MS-06.
+testing_requirements:
+- Synthetic tabletop exercises only; distinguish planned live restore/delivery/readback from performed evidence.
+- Full applicable documentation QA under protected gate; prior implementation tests referenced by exact hashes,
+  no invented live success.
+out_of_scope:
+- AWS inventory execution
+- Cleanup scripts
+- Destructive/restore tests on dev
+- Outbound notifications
+- Resource deletion

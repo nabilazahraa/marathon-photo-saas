@@ -1,0 +1,47 @@
+{
+  "artifact_type": "PUBLIC_PROVENANCE_BOUND_EVIDENCE_SUMMARY_V1",
+  "original_artifact": {
+    "path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-evidence-2026-11-25.json",
+    "sha256": "e11b0cda325e946139fd1950ad85214d985f9f50d4355a7fc329f5fa504ed0df",
+    "review_verdict": "PASS WITH FINDINGS for proposed architecture/contracts only",
+    "retained_privately": true
+  },
+  "summary_is_original": false,
+  "derivative_sha256_location": "docs/exec-plans/p3-002-publication-v1/architecture-provenance.json",
+  "omitted_categories": [
+    "Raw execution logs and command diagnostics",
+    "Machine/user-specific absolute paths",
+    "Complete repository-wide preservation inventory",
+    "Raw prompt/tooling/private archival evidence where not essential to the public contract"
+  ],
+  "results_reused_from_accepted_evidence": {
+    "verdict": "PASS WITH FINDINGS for proposed architecture/contracts only",
+    "finding_response": {
+      "Low evidence binding": "Parent supplied complete14-file candidate manifest, exact base/head and method; this companion binds saved report and input artifacts. Parent evidence response, not fabricated independent hash verification.",
+      "Informational": "Snapshot contract, shared-role risk disposition, formal delegated authority recognition and owner/release gates remain open."
+    },
+    "limitations": [
+      "Reviewer had no callable filesystem tools. Parent supplied actual file hashes and verification.",
+      "Initial reviewer attempts were incomplete because document content was unavailable. No incomplete attempt is counted as a passing review. Final report follows direct supply of design content.",
+      "No independent implementation security/full QA, GitHub verification, hash certification or AWS validation is claimed."
+    ],
+    "independent_addendum": {
+      "path": "docs/exec-plans/p3-002-ms02-independent-review-addendum-2026-11-25.md",
+      "sha256": "a3acab66b4b20fe64ffd1a8b628e3922a3477c5f0498cfb0d2206160627ba12f",
+      "disposition": "Low evidence-binding finding addressed at architecture-planning level; filesystem/hash verification remains parent-attributed."
+    },
+    "no_approval_inferred": [
+      "F2 closure",
+      "Infrastructure implementation",
+      "AWS operations",
+      "Owner-only gates",
+      "New exact-head release approval"
+    ]
+  },
+  "limitations": [
+    "Reviewer had no callable filesystem tools. Parent supplied actual file hashes and verification.",
+    "Initial reviewer attempts were incomplete because document content was unavailable. No incomplete attempt is counted as a passing review. Final report follows direct supply of design content.",
+    "No independent implementation security/full QA, GitHub verification, hash certification or AWS validation is claimed."
+  ],
+  "reproducibility": "Public source/tests, exact patch, contracts and selected matrices remain available. Omitted raw evidence is retained locally and is not available in a GitHub checkout. No fresh IAM or CloudTrail investigation is claimed."
+}

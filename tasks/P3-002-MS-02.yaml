@@ -1,0 +1,33 @@
+id: P3-002-MS-02
+phase: P3
+parent_task: P3-002
+title: MS-02 seven-stack architecture and implementation planning baseline
+status: documented
+human_owner: Current requesting user; delegated authority stated, formal confirmation pending
+risk: protected
+baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+depends_on: [P3-002]
+approvals_required: [schema_or_security_invariant]
+allowed_paths: [docs/architecture/adr/, docs/exec-plans/, tasks/P3-002-MS-02.yaml, tasks/P3-002-MS-03.yaml, tasks/P3-002-MS-04.yaml, tasks/P3-002-MS-05.yaml, tasks/P3-002-MS-06.yaml, tasks/P3-002-MS-07.yaml, tasks/P3-002-MS-08.yaml, tasks/P3-002-MS-09.yaml]
+acceptance:
+  - Verify merged PR43/five PR checks and main CI; fast-forward only, preserve local files, create requested branch.
+  - Versioned ADR assigns all75 resources exactly once and defines DAG, exports/imports, names, C1, IAM allowlist, execution roles, recovery and cost/security gates.
+  - Formal MS-03 through MS-09 specifications remain proposed and unapproved.
+  - Fresh independent architecture review limited to design/contracts with prompt/base SHA/candidate hashes/report; no infrastructure QA approval inferred.
+  - Record actual user approval/delegation without fabricating Nabila approval or rewriting existing governance.
+implementation_paths:
+  - docs/architecture/adr/
+  - docs/exec-plans/p3-002-ms02-implementation-plan-v1.md
+  - docs/exec-plans/p3-002-ms02-governance-amendment-2026-11-25.md
+  - docs/exec-plans/p3-002-ms02-repository-sync-2026-11-25.md
+  - tasks/P3-002-MS-02.yaml
+verification:
+  - python scripts/check_repo.py
+  - Validate ownership/counts/types/retention against preserved template, dependency projection and32 export contracts.
+  - Validate new YAML, Markdown relative links, whitespace, hashes and tracked infrastructure/governance preservation.
+remaining_evidence:
+  - Independent architectural verdict is recorded separately; new exact-candidate CI/human approval requires separately authorized publication.
+  - Formal delegated owner-only/final authority confirmation; F2 remains open.
+  - Snapshot naming, shared-role risk disposition, fresh inventory/custody/cost/notification/retention and per-operation AWS approvals remain future gates.
+release_gates: [independent_architecture_review, hosted_ci, exact_head_human_approval]
+scope: Documentation and architecture planning only; no AWS, infrastructure implementation, publication, deletion or merging.

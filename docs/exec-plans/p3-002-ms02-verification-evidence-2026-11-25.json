@@ -1,0 +1,117 @@
+{
+  "artifact_type": "PUBLIC_PROVENANCE_BOUND_EVIDENCE_SUMMARY_V1",
+  "original_artifact": {
+    "path": "docs/exec-plans/p3-002-ms02-verification-evidence-2026-11-25.json",
+    "sha256": "0707603a4494d6b2efe56f3c3544e316d60aafd26ee5c499da9443defda90618",
+    "review_verdict": "Parent architecture verification PASS; independent architecture scope only",
+    "retained_privately": true
+  },
+  "summary_is_original": false,
+  "derivative_sha256_location": "docs/exec-plans/p3-002-publication-v1/architecture-provenance.json",
+  "omitted_categories": [
+    "Raw execution logs and command diagnostics",
+    "Machine/user-specific absolute paths",
+    "Complete repository-wide preservation inventory",
+    "Raw prompt/tooling/private archival evidence where not essential to the public contract"
+  ],
+  "results_reused_from_accepted_evidence": {
+    "checks": {
+      "repo_checker": "PASS: python scripts/check_repo.py",
+      "tracked_whitespace": "PASS: git diff --check",
+      "new_whitespace_relative_links_yaml": "PASS",
+      "future_tasks": "seven proposed, none approved/implemented",
+      "resource_ids_types_retention": "75 distinct, baseline match",
+      "resource_edges": 149,
+      "post_C1_stack_edges": 11,
+      "acyclic_topological_order": [
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "exports": 32,
+      "export_edges_equal_projected_resource_edges": true,
+      "tracked_existing_changes": [],
+      "preserved_assessment_hash_unchanged": true
+    },
+    "ownership_counts": {
+      "MarathonPhotoDevNetwork": 35,
+      "MarathonPhotoDevStorage": 4,
+      "MarathonPhotoDevMessaging": 4,
+      "MarathonPhotoDevDatabase": 9,
+      "MarathonPhotoDevApplication": 4,
+      "MarathonPhotoDevProcessing": 8,
+      "MarathonPhotoDevMonitoring": 11
+    },
+    "post_C1_edges": [
+      [
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevApplication"
+      ],
+      [
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevMonitoring"
+      ],
+      [
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevProcessing"
+      ],
+      [
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication"
+      ],
+      [
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevMonitoring"
+      ],
+      [
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevProcessing"
+      ],
+      [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase"
+      ],
+      [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevProcessing"
+      ],
+      [
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      [
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevApplication"
+      ],
+      [
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevProcessing"
+      ]
+    ],
+    "template_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+    "not_run": [
+      "Infra tests/build/synth/audit: docs-only; not repeated",
+      "AWS",
+      "Historical IAM investigation",
+      "Cleanup-script access",
+      "Git publication"
+    ],
+    "remaining": [
+      "F2 PARTIALLY_RESOLVED_NOT_CLOSED",
+      "New candidate CI/exact-head human approval after separately authorized publication",
+      "Formal owner confirmation for delegated owner-only/final-authority reliance",
+      "Snapshot contract/shared-role risk before rollout",
+      "Fresh authorized inventory/custody/cost/retention/notification/policy evidence",
+      "All applicable operation-specific approvals remain open"
+    ]
+  },
+  "limitations": [
+    "Architecture reviewer was tool-less; input supply and hashes are parent-attributed.",
+    "No infrastructure implementation, live AWS or deployment QA is established by MS-02."
+  ],
+  "reproducibility": "Public source/tests, exact patch, contracts and selected matrices remain available. Omitted raw evidence is retained locally and is not available in a GitHub checkout. No fresh IAM or CloudTrail investigation is claimed."
+}

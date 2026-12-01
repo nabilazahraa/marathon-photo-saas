@@ -1,0 +1,79 @@
+id: P3-002-MS-04
+phase: P3
+parent_task: P3-002
+status: proposed
+human_owner: Unassigned; delegated authority confirmation pending
+risk: protected
+baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
+approvals_required:
+- schema_or_security_invariant
+authorization_status: Specification only; not authorized for implementation or AWS operations
+release_gates:
+- independent_security_review
+- independent_full_qa
+- hosted_ci
+- exact_head_human_approval
+security_review_requirements:
+- Fresh independent reviewer must not write/edit the change; retain reviewer prompt, report, head SHA and exact
+  uncommitted hashes where applicable.
+- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies; no
+  F2 closure by stack extraction.
+- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
+  invalidate affected approval.
+remaining_evidence:
+- Explicit authorization to begin bounded implementation; accepted ADR/contracts and dependency evidence.
+- Fresh independent implementation security review/full applicable QA, future exact-head hosted CI and human approval
+  under confirmed authority.
+- F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; applicable owner-only gates and final snapshot contract remain separate.
+title: 'MS-04: Extract four producer stacks with C1 and v1 contracts'
+depends_on:
+- P3-002-MS-02
+- P3-002-MS-03
+allowed_paths:
+- infra/bin/dev.ts
+- infra/lib/
+- infra/test/
+- docs/architecture/
+- docs/exec-plans/
+- tasks/P3-002-MS-04.yaml
+implementation_paths:
+- infra/bin/dev.ts
+- infra/lib/network-stack.ts
+- infra/lib/storage-stack.ts
+- infra/lib/messaging-stack.ts
+- infra/lib/database-stack.ts
+- infra/lib/stack-contracts.ts
+- infra/test/
+acceptance:
+- Allocate Network35/Storage4/Messaging4/Database9 with bijective baseline mapping, zero missing/duplicate/new runtime
+  resources, and preserve all SG/rules in Network.
+- Implement exact v1 producer names/exports, subnet-AZ pairs, account/region/bootstrap guards; no lookups/custom
+  resources/nested stacks.
+- Apply C1 to exactly both DLQ cleanup-rule conditions, no reverse Processing import; preserve full policy semantics,
+  byQueue/TLS/direct-send restrictions.
+- Preserve RDS17.11/private/encrypted/parameters/deletion protection/Snapshot policies, five independent retained
+  secrets/attachment, bucket/queue policy retention and existing topology/CORS/no-S3-notifications.
+- Intermediate consumer wiring must synthesize/test coherently without duplicate owners; no deployment from a transitional
+  branch. Keep any consumer resources in a documented temporary legacy owner until MS-05.
+verification:
+- cd infra && npm test
+- cd infra && npm run build
+- cd infra && npm run synth -- --output <new-private-evidence-directory>
+- Run npm run bootstrap:plan only in a disposable verification copy so fixed .tools/bootstrap-plan outputs never
+  overwrite preserved evidence.
+- python scripts/check_repo.py
+- git diff --check
+- Compare all56 producer resources against baseline using explicit allowed logical/name/import/C1/metadata changes
+  only; inspect security properties unnormalized.
+- Validate exact export values/unique owners and C1 resolved equality plus negative account/region/rule/bus/wildcard
+  cases.
+testing_requirements:
+- Independent protected security review/full infra QA; assert retention on resources and attached policies separately.
+- Verify both SG egress/ingress pairs, isolated DB routes, one NAT,6 subnets and no secret values in outputs/assets.
+out_of_scope:
+- Deployment
+- Stateful migration/import
+- Schema/LOGIN bootstrap
+- Resource cleanup
+- Worker activation
