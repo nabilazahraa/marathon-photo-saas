@@ -1,14 +1,14 @@
 id: P3-002-MS-04
 phase: P3
 parent_task: P3-002
-status: proposed
+status: in_review
 human_owner: Unassigned; delegated authority confirmation pending
 risk: protected
-baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+baseline_sha: 9d15ef17ca839e97fe5974b4fce9ad9b18e2f716
 design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
 approvals_required:
 - schema_or_security_invariant
-authorization_status: Specification only; not authorized for implementation or AWS operations
+authorization_status: Explicit current-user bounded local MS-04 implementation authorization; no publication or AWS operations
 release_gates:
 - independent_security_review
 - independent_full_qa
@@ -64,7 +64,7 @@ verification:
   overwrite preserved evidence.
 - python scripts/check_repo.py
 - git diff --check
-- Compare all56 producer resources against baseline using explicit allowed logical/name/import/C1/metadata changes
+- Compare all52 producer resources against baseline using explicit allowed logical/name/import/C1/metadata changes
   only; inspect security properties unnormalized.
 - Validate exact export values/unique owners and C1 resolved equality plus negative account/region/rule/bus/wildcard
   cases.
@@ -77,3 +77,10 @@ out_of_scope:
 - Schema/LOGIN bootstrap
 - Resource cleanup
 - Worker activation
+
+local_implementation_record:
+  authorization: Current user explicitly authorized bounded local MS-04 after merged baseline CI; prior delegation remains attributed, not direct Nabila approval.
+  count_correction: Normative ownership register and baseline75 prove Network35+Database9+Storage4+Messaging4=52; prior56 verification reference was an error.
+  transitional_owner: MarathonPhotoDev retains23 consumers until separately authorized MS-05; all transition templates prohibit deployment.
+  governance: Independent protected review/full QA, hosted CI and exact-head human approval remain required; no owner-only gate inferred.
+  source_inventory: docs/exec-plans/p3-002-ms04/implementation-report.md

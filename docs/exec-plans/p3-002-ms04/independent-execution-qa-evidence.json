@@ -1,0 +1,1377 @@
+{
+  "artifact_type": "INDEPENDENT_AI_EXECUTION_QA_MS04_V1",
+  "review_date": "2026-12-01",
+  "reviewer_role": "Fresh independent AI execution QA subagent; did not author or edit implementation",
+  "reviewer_prompt": {
+    "publication_transcript": "Act as fresh independent full applicable MS-04 execution QA; you did not author implementation. User explicitly requests independent QA with actual filesystem/execution access; read the current user authorization attachment and candidate AGENTS.md. Candidate <candidate-worktree>, baseline HEAD 9d15ef17ca839e97fe5974b4fce9ad9b18e2f716, branch task/P3-002-ms04-producer-stacks, 14 uncommitted core files frozen at <private-core-manifest>. Parent generated templates in <private-parent-assembly>; public docs/exec-plans/p3-002-ms04/ bind source/canonical templates/resource mapping. Independently verify actual artifacts and hashes, not just report. Read normative ADR/ownership/export registers/tasks MS04/05/06 and code/test specs. Run full applicable credential-isolated local QA: existing45 untouched tests+11 producer tests =56, TypeScript build, offline cdk synth --no-lookups --quiet with own fresh output, restricted bootstrap rendering in your OWN disposable cwd (never historical fixed outputs), npm audit(public registry), cfn-lint locally via existing pinned Python runtime, repo/frozen checks, whitespace, exact changed-file/default Gitleaks scan and contextual publication privacy as applicable. Existing pinned node_modules copied into candidate; no lock/source changes. Use fresh ignored scratch <independent-private-scratch>. Parent run.py can be read for credential isolation/tool paths but don't reuse outputs or overwrite parent assembly. Strip AWS_/CDK_/GITLEAKS_ env, use nonexistent AWS_CONFIG_FILE/SHARED_CREDENTIALS_FILE, disable metadata/version/notices/telemetry. Use existing cfn-lint runtime and Gitleaks8.24.3 binary. Audit registry npmjs only no AWS. Actual complete producer resource comparison and75 union mapping, exact30 exports/5-edge transitional DAG, subnet/AZ ordering/Network completeness, C1 allow+deny equality and negatives, immutable producer ownership, disabled worker/mapping/rule with asset, full foundation/bootstrap unchanged acceptedMS03 are required. New code original monolith remains unchanged baseline oracle not entry; producer counts35/9/4/4 and23 temporary owner. All5 templates have intentional false deployment rule => lint W8003x5, preserved W3005x2; four imported subnet routeTableId warnings not suppressed. Assess whether tests suffice, report material problems promptly. No historical comprehensive IAM/CloudTrail rerun. No AWS calls, live credentials, MS05/adapters/staging/commit/push/PR/merge, cleanup. NEVER read/hash/execute/modify excluded cleanup script. Do not alter candidate source/tests/parent docs. You may write only independent-execution-qa.md and independent-execution-qa-evidence.json under candidate docs/exec-plans/p3-002-ms04 plus your ignored scratch. Include reviewer prompt, exact baseline, candidate/source/template hashes, actual command exits/test counts/warnings/limits and independent verdict. Public files no concrete machine paths or sensitive raw values. Independent security reviewer runs separately; do not author implementation. Source may be amended only by parent after findings; ask for exact delta review if so. Return actual verdict and artifacts. No owner/release/AWS approval inferred.",
+    "redactions": "Concrete machine paths and private attachment/tool locations replaced with descriptive placeholders; task requirements retained",
+    "followup_requirements": "Parent requested actual entry-point activation-context rejection and before/after raw-core verification; both executed."
+  },
+  "verdict": "PASS for bounded local MS-04 implementation and execution QA; publication authorization, hosted release gates and AWS remain separate",
+  "material_findings": [],
+  "actual_filesystem_and_execution_access": true,
+  "baseline_head": "9d15ef17ca839e97fe5974b4fce9ad9b18e2f716",
+  "candidate_branch": "task/P3-002-ms04-producer-stacks",
+  "candidate_state": "Uncommitted 14-file frozen implementation core; no candidate commit SHA exists beyond baseline HEAD",
+  "source_binding": [
+    {
+      "path": "docs/exec-plans/p3-002-ms04/contract-evidence.json",
+      "raw_sha256": "2daf1ed09d2c913f713bfb7af228b79978c5ad39523d661769080670b80ebfc9",
+      "bytes": 6852,
+      "LF_normalized_sha256": "aca3bff36dde44c00bfbcd479a137620e2a6700221fe9171cbb70082da3670df"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms04/implementation-report.md",
+      "raw_sha256": "112cdd5a91f2572af27e920428258190f9e107cd2e6847addaf62d0535073c18",
+      "bytes": 8455,
+      "LF_normalized_sha256": "c97bc6115c7e37543c2c381b56e3247edbba32bc40b44a8f999ccd6cf2826957"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms04/resource-reconciliation.json",
+      "raw_sha256": "11b3b9966a2b2c26d7f06225a5964106a7952469f44bb425a26c2ea72b2b65e7",
+      "bytes": 67699,
+      "LF_normalized_sha256": "3a5bd102a37caaf3010c8ee52540dd2660a8a6fb1861971c7eea199ca7508635"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms04/verification-evidence.json",
+      "raw_sha256": "efb8321add0d64c95d073c4f1522e4e1d4cd1f8c376db63bc5036ce44c9712a4",
+      "bytes": 11159,
+      "LF_normalized_sha256": "c2e9e78a1b29d38d3c2ea75f0d21792a6fb962eb3f1c531d971fff853f99a393"
+    },
+    {
+      "path": "infra/bin/dev.ts",
+      "raw_sha256": "0c2d7ad9d08e66565e8706113eb5a57e8c344fc5ccae7f9e29ded29e52d0c56f",
+      "bytes": 1744,
+      "LF_normalized_sha256": "9ad461363f5db0f90f012074cffc9c2526b2798dc2539c508917fb255a7addda"
+    },
+    {
+      "path": "infra/lib/database-stack.ts",
+      "raw_sha256": "3d64c1f622ad6fec457add1e6307a63c9db8c739d7f48e543f1c7393185f6f02",
+      "bytes": 5251,
+      "LF_normalized_sha256": "2ebc9d6bac96e85579145df689678970ae65eed167f4ea44d75746889d553b14"
+    },
+    {
+      "path": "infra/lib/messaging-stack.ts",
+      "raw_sha256": "48ec6c67099456cc872b2741b336ed97f9fff7c522a33658c9e773654dc1dfba",
+      "bytes": 3092,
+      "LF_normalized_sha256": "9781656d02e22abbdae34481c299f397a56a9b3417bbc4aec4077441641e3aff"
+    },
+    {
+      "path": "infra/lib/network-stack.ts",
+      "raw_sha256": "b41f99026a60329a714fd27f4b363773ac28ab94e56daacf30e490a29dd23cba",
+      "bytes": 4126,
+      "LF_normalized_sha256": "59046a6b6071175a5cbfcd6123ad372a328164b2128ae727062d790d9deb720b"
+    },
+    {
+      "path": "infra/lib/stack-contracts.ts",
+      "raw_sha256": "2654aa628e9d747096b2e70c882f7ba42ad50379ba1165b3eae15f8a4dcc0990",
+      "bytes": 4491,
+      "LF_normalized_sha256": "2654aa628e9d747096b2e70c882f7ba42ad50379ba1165b3eae15f8a4dcc0990"
+    },
+    {
+      "path": "infra/lib/storage-stack.ts",
+      "raw_sha256": "12e40f86c5057dea3dc797424dc90034738b3a4f152ab27dba9d3ed13148c314",
+      "bytes": 3140,
+      "LF_normalized_sha256": "2b2e3267aeff006acbb6090b25c153122788f884e654e93d78bb81e0a0114a71"
+    },
+    {
+      "path": "infra/lib/transitional-consumer-stack.ts",
+      "raw_sha256": "9cf5aa255884a2ab10524f125627884f008f584fb1b1136ad3e12b4f380f4b94",
+      "bytes": 17816,
+      "LF_normalized_sha256": "1d605cec98196454a528de5612ecb86d815f691a1dd4d0a4adfe2cbd56fef6b9"
+    },
+    {
+      "path": "infra/test/fixtures/ms04-baseline.json",
+      "raw_sha256": "6a5e05c4d5c4d26b825d413e1f52fdccc0b8fe70560fc80150cf0a330f2d4459",
+      "bytes": 74896,
+      "LF_normalized_sha256": "6a5e05c4d5c4d26b825d413e1f52fdccc0b8fe70560fc80150cf0a330f2d4459"
+    },
+    {
+      "path": "infra/test/ms04-producers.test.ts",
+      "raw_sha256": "27e7b5eeac2f9d9fc3c41bd53804b6a1998de715f9b4b746796350363a382967",
+      "bytes": 20194,
+      "LF_normalized_sha256": "27e7b5eeac2f9d9fc3c41bd53804b6a1998de715f9b4b746796350363a382967"
+    },
+    {
+      "path": "tasks/P3-002-MS-04.yaml",
+      "raw_sha256": "98a12049e9af0dedf7cc0af1e143fb7e35706817f4202e037223f17b5782f398",
+      "bytes": 4498,
+      "LF_normalized_sha256": "98a12049e9af0dedf7cc0af1e143fb7e35706817f4202e037223f17b5782f398"
+    }
+  ],
+  "source_before_after": "All14 raw hashes equal frozen manifest at initial independent integrity capture, after comparison, and immediately before report creation. No source changes during QA.",
+  "unchanged_baseline_bindings": [
+    {
+      "path": "infra/lib/dev-stack.ts",
+      "raw_sha256": "49e8a7427ab4df9b566795e3385481c773f128bb538550d0e5e813e0159f429a",
+      "LF_normalized_sha256": "63e8cc71740a810cd1f6edf8d4a9a88d16ebd565982168592d6d2b3d13920323",
+      "baseline_blob_equal": true
+    },
+    {
+      "path": "infra/lib/bootstrap-plan.ts",
+      "raw_sha256": "ca5a4a380b204d27bc403dcb23ae11cd4bbbbf03636cbca7a597d15abfcf2569",
+      "LF_normalized_sha256": "810ec229a758c8bd9aeaf5d4eaca0c76f945d3a5ddb1af48e62975a9371c2fbf",
+      "baseline_blob_equal": true
+    },
+    {
+      "path": "infra/test/dev-stack.test.ts",
+      "raw_sha256": "8de1c70829c7a9616086fc9e497890bc0171ca8164f8a6cbc0f996a7ea2a5ee8",
+      "LF_normalized_sha256": "59b13e5c1df39998d52d76414bbf9ef6a85cbcb29f5ec6be01317e0a44a38aba",
+      "baseline_blob_equal": true
+    },
+    {
+      "path": "infra/test/bootstrap-plan.test.ts",
+      "raw_sha256": "1cc030c6efa386d8f89befd514e97ee4e6827fc732cd6fbf8d7dde0ba86191df",
+      "LF_normalized_sha256": "7f34656ddcd73f1c916e0afa71929be383d9a28792245b62c2bb3d72e829eeca",
+      "baseline_blob_equal": true
+    },
+    {
+      "path": "infra/package.json",
+      "raw_sha256": "f07c05d1b18a5183130a56bc16f2e52ece509d651cf0cdb061697fcc9e47b936",
+      "LF_normalized_sha256": "55d60e586bd8ed7fb1d70e77b82314133282646507d09d1d694cfa2a8bea90be",
+      "baseline_blob_equal": true
+    },
+    {
+      "path": "infra/package-lock.json",
+      "raw_sha256": "b24932e245ebce360911ee2b082771901aacfe2610d86c0d1a10276bdcc228e9",
+      "LF_normalized_sha256": "617295d60023db27615bd81c7d7e0fcf20d9be0064dfa4e1bd15a96a0ce02fab",
+      "baseline_blob_equal": true
+    },
+    {
+      "path": "tasks/P3-002-MS-05.yaml",
+      "raw_sha256": "da4f68604e2e899b5e425fa83b6e50e550397c7a66ab5bab937683039c90a722",
+      "LF_normalized_sha256": "2ebc819ba693f4bf6959ac1abb0a93fdca88b0dbc0ff9e84cafda32c1bb6e71d",
+      "baseline_blob_equal": true
+    },
+    {
+      "path": "tasks/P3-002-MS-06.yaml",
+      "raw_sha256": "c692b843910bbc5badbd633658c921ec2b4a4993cd15933d9fcefcafcb31c88e",
+      "LF_normalized_sha256": "5ef18289dbd01783cf6c5183d9728ef8b8a0678d28ef2dd58ffaf97a335d806a",
+      "baseline_blob_equal": true
+    }
+  ],
+  "runtime_versions": {
+    "node": "24.14.1",
+    "npm": "11.11.0",
+    "python_for_repository_script_and_pinned_lint": "3.10.8",
+    "cfn_lint": "1.60.1",
+    "gitleaks": "8.24.3",
+    "aws_cdk_lib": "2.278.0",
+    "aws_cdk_cli": "2.1149.0",
+    "typescript": "5.9.3"
+  },
+  "credential_isolation": {
+    "removed_inherited_prefixes": [
+      "AWS_",
+      "CDK_",
+      "GITLEAKS_"
+    ],
+    "fresh_nonexistent_config_and_credentials_files": true,
+    "metadata_disabled": true,
+    "version_notices_and_cli_telemetry_disabled": true,
+    "audit_registry": "https://registry.npmjs.org",
+    "aws_calls": 0,
+    "live_credential_access": false,
+    "excluded_cleanup_script": "Not read, hashed, executed or modified by this reviewer"
+  },
+  "commands": [
+    {
+      "action": "build",
+      "command": "npm run build",
+      "exit_code": 0,
+      "seconds": 5.734,
+      "private_raw_command_log_sha256": "f06b1b89eeb9ee804bf051379687b0a8f875046ba734e0ed7a351faefd31dc23"
+    },
+    {
+      "action": "tests",
+      "command": "npm test (build, then node --test dist/test/*.test.js)",
+      "exit_code": 0,
+      "seconds": 14.031,
+      "private_raw_command_log_sha256": "5af4916b01ba6b6cdfbd3bb7ccb0504da22a568c03bb746ec8e79dfaf42ff053"
+    },
+    {
+      "action": "synth",
+      "command": "npm run synth -- --output <fresh-independent-assembly> --notices false; script: cdk synth --no-lookups --quiet",
+      "exit_code": 0,
+      "seconds": 5.469,
+      "private_raw_command_log_sha256": "f41b3d73036e93a55e9cd144573b68703278241c6a3986cde12b4a4f67f869df"
+    },
+    {
+      "action": "render",
+      "command": "node <candidate>/infra/dist/bin/bootstrap-plan.js, cwd=<fresh-independent-disposable-render-directory>",
+      "exit_code": 0,
+      "seconds": 0.188,
+      "private_raw_command_log_sha256": "c5684e700a43019c5c1628a423d39f62ff2f57490a24322b7591cf1930c52359"
+    },
+    {
+      "action": "repo",
+      "command": "python scripts/check_repo.py",
+      "exit_code": 0,
+      "seconds": 0.812,
+      "private_raw_command_log_sha256": "7e47b768b634f1eb927f20fc88990480770cb0de3b7ab53fd242a368486a9c5a"
+    },
+    {
+      "action": "whitespace",
+      "command": "git diff --check",
+      "exit_code": 0,
+      "seconds": 0.047,
+      "private_raw_command_log_sha256": "305fb883e95290ae0592ac7e273d2b4f28e45236e91b99607fa890233d938827"
+    },
+    {
+      "action": "audit",
+      "command": "npm audit --audit-level=moderate --offline=false --json --registry=https://registry.npmjs.org --cache <fresh-independent-cache>",
+      "exit_code": 0,
+      "seconds": 1.235,
+      "private_raw_command_log_sha256": "d08e8ac6a00596d78e7fb7358879484e77e4958de025ba6ce3aee94ccded8e45"
+    },
+    {
+      "action": "lint",
+      "command": "python -c \"from cfnlint.runner import main; main()\" -t <five-fresh-application-templates> <fresh-foundation> <fresh-bootstrap> -r us-east-1 -f json",
+      "exit_code": 4,
+      "seconds": 5.672,
+      "private_raw_command_log_sha256": "ec69c87e4757b28a430cf7770b84199eedca65ccfab7299fe870c5c3a5be8abf"
+    }
+  ],
+  "additional_independent_execution": [
+    {
+      "command": "Render unchanged DevStack through local CDK Template with path metadata enabled",
+      "exit_code": 0,
+      "result": "Exact canonical historical75 template and fixture equality"
+    },
+    {
+      "command": "Independent Python complete-resource and contract comparison",
+      "exit_code": 0,
+      "result": "All75 complete resources, exact30 exports,5 edges, all14 source/5 raw template bindings and bootstrap/foundation equality"
+    },
+    {
+      "command": "node dist/bin/dev.js with synthetic enableWorker=true, workerAsset and bootstrapEvidence context",
+      "exit_code": 1,
+      "expected_rejection": true,
+      "message": "MS-04 does not permit worker activation"
+    },
+    {
+      "command": "Independent Python C1 resource-policy truth table and network assertions",
+      "exit_code": 0,
+      "contexts": 960
+    }
+  ],
+  "tests": {
+    "original_unchanged": 45,
+    "new_producer_tests": 11,
+    "total": 56,
+    "pass": 56,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "asset_state_test": "Actual suite test supplies synthetic asset/evidence and proves both functions0, mapping false, rule DISABLED; actual entry activation additionally rejected"
+  },
+  "generated_templates": [
+    {
+      "path": "MarathonPhotoDev.template.json",
+      "raw_sha256": "fc824c158288c48239181002f4628b979594adcce316aa72f349b13621b5ceb4",
+      "canonical_sha256": "3f7a13f451f69f83f579eeffc13c12616dae0d446e7d2bbf8426be63746ce1aa",
+      "resources": 23
+    },
+    {
+      "path": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+      "resources": 9
+    },
+    {
+      "path": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+      "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+      "resources": 4
+    },
+    {
+      "path": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+      "resources": 35
+    },
+    {
+      "path": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7",
+      "resources": 4
+    }
+  ],
+  "foundation_and_bootstrap": [
+    {
+      "name": "foundation",
+      "raw_sha256": "3186d6e8d2db341d2ebd6a4d36d9aeb490bacbd74f48f78ee310cedcb52562ce",
+      "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+      "resources": 13
+    },
+    {
+      "name": "bootstrap",
+      "raw_sha256": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814",
+      "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "resources": 8
+    }
+  ],
+  "baseline_oracle_canonical_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+  "complete_resource_comparison": {
+    "resources": 75,
+    "producer_resources": 52,
+    "temporary_consumer_resources": 23,
+    "resource_counts": {
+      "MarathonPhotoDevNetwork": 35,
+      "MarathonPhotoDevStorage": 4,
+      "MarathonPhotoDevMessaging": 4,
+      "MarathonPhotoDevDatabase": 9,
+      "MarathonPhotoDev": 23
+    },
+    "missing": 0,
+    "duplicates": 0,
+    "new_runtime_resources": 0,
+    "all_properties_policies_retention_and_dependencies_compared": true,
+    "per_resource_results": [
+      {
+        "baseline_logical_id": "Network1C6012B5",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::VPC",
+        "baseline_canonical_sha256": "f9f8f25e2cb28d4a15a8fa008c3c587f76f94e7ee15e215e648126279b8b3727",
+        "candidate_canonical_sha256": "549d7eff215798580477773be868664c59557874705ea1139bfc6e051394bf8b",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet1SubnetDD9141E9",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Subnet",
+        "baseline_canonical_sha256": "325d888976dd6d1848984dd8634bc2cefaaeb2496d366b559ce7d20ae3b2a3b3",
+        "candidate_canonical_sha256": "4b43437e8f3e88a5c98054ab8432a1c1d1ca7a567b2075f02b4f9dbf2698f276",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet1RouteTable785C18D9",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::RouteTable",
+        "baseline_canonical_sha256": "ad00d4869c55b739fc6e08ae376b4c6dd83f31114d2ef45cc47ce8c8dfbd41c2",
+        "candidate_canonical_sha256": "4f0135178611a155a7080014dd5e5ae26fa4ad1ee18666ae145afbf4e4308da4",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet1RouteTableAssociation99474F35",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SubnetRouteTableAssociation",
+        "baseline_canonical_sha256": "ae7c46484e8149bc0ebd0b188b2838169de5abdf785d8d431d0ba57c2c9e2b0f",
+        "candidate_canonical_sha256": "b10f07d32d3ee5e931b398bfb828b86862a118a478e382d3ef574a23386ddae3",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet1DefaultRoute6B128370",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Route",
+        "baseline_canonical_sha256": "052966fdb4f787b9886ad2d0c992f6444112fcce4b8e54310e4c71367579780a",
+        "candidate_canonical_sha256": "f4a66a925ed17a07b1ee892acbf7438681252cc1d59a930bdf480375cba5983c",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet1EIP83D80161",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::EIP",
+        "baseline_canonical_sha256": "10f115ffbcce66c2230cb7e56fc096e9a335ad853b472a7aa346b13d59cfdfe1",
+        "candidate_canonical_sha256": "e908193ca4bfb78f1499e8f1f72d61eea7ce283caef5c4cf0c3cebd9f38d9c14",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet1NATGateway471A9240",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::NatGateway",
+        "baseline_canonical_sha256": "5b790c9472b8d8bc89e2d35b01ef39dead4d0818e4a75ca3a40057b5a89926f9",
+        "candidate_canonical_sha256": "1defed20dc9471e7f1bab9b052b8262343d506f5b1512fe638349251b9607750",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet2Subnet5FB97FE1",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Subnet",
+        "baseline_canonical_sha256": "669fde8226ed0a1c658babb1b3c3325a83968a7b5cb1b48ba80d046df1c50760",
+        "candidate_canonical_sha256": "89212c9f6ec78c1374e92ab10bbe6adc06fcd15f7ea14e833f0dd133bce019f4",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet2RouteTable9D1BC20A",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::RouteTable",
+        "baseline_canonical_sha256": "da749f9136987afa13822fd319e10726c85b135017d92642cd5e48d4d3acc257",
+        "candidate_canonical_sha256": "c3c13a339fd3e5250773c0ada3edf691367f65d0de4557849e1c2e27d3ac4758",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet2RouteTableAssociation38A7DCAA",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SubnetRouteTableAssociation",
+        "baseline_canonical_sha256": "e91c1671e85cc5fd269d9b6654b5f5794eaa21905a906aa2e57a7af00475a91d",
+        "candidate_canonical_sha256": "f1c717871f097e1f57a13abaab52113ee24229874892231cc81eb1a37a198b4f",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkegressSubnet2DefaultRouteC1AA2A20",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Route",
+        "baseline_canonical_sha256": "7ebe581c2845d69eb481aeb10991d6a891ab0f38299c7d965ce566fbe09e5458",
+        "candidate_canonical_sha256": "87cd261664a12ea6d4286e972bd456c0013c1cfd1868fa04594154fd187b9089",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet1SubnetF4DF6598",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Subnet",
+        "baseline_canonical_sha256": "5c39bef73e320146853f02828cc67eb0e08d8c27b0862fd74ce44ed28bc8be89",
+        "candidate_canonical_sha256": "65276df5001ad8ba883f52c89a834f15ecf86cf5500dfef0c4e045e34c9c1610",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet1RouteTable9D2BFAC1",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::RouteTable",
+        "baseline_canonical_sha256": "9f1f793dec3712f781735f694c9385838d17e4977776a8e7a62b2d282635cacb",
+        "candidate_canonical_sha256": "8a4716f80c972890e3487fc6adfb6185eb1b9bb936ec0523ffdd799b24f8dc66",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet1RouteTableAssociationA3061155",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SubnetRouteTableAssociation",
+        "baseline_canonical_sha256": "551b93e1d92dd9775f4f44ae0caaed78e17cc266f8d056b7f3593859633cec88",
+        "candidate_canonical_sha256": "52db2b3323906f418c21cf3c166c4d27a83d7ce85a0c232e0c5f8dd56344e784",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet1DefaultRouteD04A10A4",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Route",
+        "baseline_canonical_sha256": "1bb0e60c3920fb3ce5833c46e50fdc6b0c3687effeb4f1a0b608d87a7f6601c1",
+        "candidate_canonical_sha256": "5580283c4ec5a6d36b5223e6590a4072c01e9a59b995127fea53acdb0b9467d9",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet2SubnetF1BCAEE3",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Subnet",
+        "baseline_canonical_sha256": "8cc59427d25e72c73f603fd6b448e4f72355f135629f8c61166781a7192674b6",
+        "candidate_canonical_sha256": "9d58644065eec4ffd74a86d75fc66603adfb9593aa20a5d098b2bc50e92e2849",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet2RouteTable5BD945D7",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::RouteTable",
+        "baseline_canonical_sha256": "7b041dea4416dea1583cb611ac88e36d5fd086e56b1f3c78c1d206e91865bece",
+        "candidate_canonical_sha256": "7f4be0aa11158127d3a8d985069c61d1a411ccbd1217acef5a3ee98ed03e38e4",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet2RouteTableAssociation488C1BFD",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SubnetRouteTableAssociation",
+        "baseline_canonical_sha256": "84db03063b4cb2985369b48665bf605db54d6f7f5dda3e66fb9f22ade8040da6",
+        "candidate_canonical_sha256": "2eaf643515b72e07d289a12e6235c6b23f5d49382155cf071ecaf286ca34dee3",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkworkerSubnet2DefaultRouteD90B188F",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Route",
+        "baseline_canonical_sha256": "79c584aa819352972a8c0ea5e74f811755db4f8e52d64c7a1b66055c7fc48ff0",
+        "candidate_canonical_sha256": "caf568ced090c1c6c581fe9cc9fdd22841a47d613aea67ea754c6e54f2e52811",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkdatabaseSubnet1SubnetE06A12D6",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Subnet",
+        "baseline_canonical_sha256": "2b6139e38d447e74cb96f8643028b53fef773250cc0ff1cf9d436e3ed1c95693",
+        "candidate_canonical_sha256": "1e24caee5841dad139af80655b0876c578b15758427bc734f093b128f43bad2e",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkdatabaseSubnet1RouteTable92720FEF",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::RouteTable",
+        "baseline_canonical_sha256": "88e4280786cb032b2518bfc99de96a9ba1bb2f7361c7fa68e4facdadfb7adce9",
+        "candidate_canonical_sha256": "6248eca53c36c18f384ce4cf22021b440c0e49083c96b018980963aab030c251",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkdatabaseSubnet1RouteTableAssociation7461A8DA",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SubnetRouteTableAssociation",
+        "baseline_canonical_sha256": "c1ad9d26bfeccb0ec49d4dfb19dc106b9d5676bb987c187ac10bcfc9351199e0",
+        "candidate_canonical_sha256": "f96e431056b583f133ec81ee4368ff8ae2d7b29adc5d085540314c9473cd5412",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkdatabaseSubnet2Subnet71245F70",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::Subnet",
+        "baseline_canonical_sha256": "402a1a6eb9f02ddd28898ed7aa3614093ac09d02eb79ff1954669a51d1a882fe",
+        "candidate_canonical_sha256": "22797fddef0cc9263212e443a849e3dfd11a8d8107a176a433542a6d111814d4",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkdatabaseSubnet2RouteTable5DEE142D",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::RouteTable",
+        "baseline_canonical_sha256": "def5511923e001bab9db0662565cd3b49dd6a1695401578975adb8f425fd80f8",
+        "candidate_canonical_sha256": "8613b3e8dbabd536e8ded29a1bc443be7d8a45bca5f98967b290d4ecd2087bf4",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkdatabaseSubnet2RouteTableAssociationDD50C99E",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SubnetRouteTableAssociation",
+        "baseline_canonical_sha256": "251dcddabf268d5992e162f447e34926a127c1474eb0a222e62e5bd518763766",
+        "candidate_canonical_sha256": "47051740079c3aa3bd6e6328e6c971c81541628903ca3107eaa0396bf5e85f7a",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkIGW094D9CE3",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::InternetGateway",
+        "baseline_canonical_sha256": "f9db9f4148c04a0eae5e74c0a4a0f107ba4a1e5fbb23dbf9d52edea0c2b95e19",
+        "candidate_canonical_sha256": "7cd0cb1dffd1567bc0686662ef00d13fc8855603c680ea21e4833468a331e018",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkVPCGWDA581511",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::VPCGatewayAttachment",
+        "baseline_canonical_sha256": "219c8b8261459f70519deea65d736cc093d5968c6cb98355ef726cc24f8c15b4",
+        "candidate_canonical_sha256": "d5f270228c12fc0fbc676dc3f782689bc3f020af23d7042bfa274cba4125b536",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "NetworkS3C0D10ADE",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::VPCEndpoint",
+        "baseline_canonical_sha256": "a3aece728d483a18948278d4f6bcfc8d526332680e92b446709b801e173a59a2",
+        "candidate_canonical_sha256": "c7c791014485fa68ea3d3294be5029f840a467a65addbd0391fae75ef6bac1d4",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "WorkerNetwork4867F29F",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "baseline_canonical_sha256": "e3d11c64247baf8aede98e089be61cd0f1d75b1f82dbd9f80dfbde146613e43e",
+        "candidate_canonical_sha256": "9f812a9c8f50fc223d101d2e7521a262ee5444bf2bca69db45dcb2758defbd1e",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "WorkerNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE5432C7C34177",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SecurityGroupEgress",
+        "baseline_canonical_sha256": "84903c8ba669311e9f42c3e5f84cec2cbf704d8f479d034de8eed6cd0866aca0",
+        "candidate_canonical_sha256": "2ca4e632e862e424248a6b918a63129bc256c550f05b5072b392f6b2c43685aa",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DemoApiNetwork965FA5F7",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "baseline_canonical_sha256": "4a763cd9888a504d23354fbebb36fc1179d3137491dabfd2cc14b9348f51aea0",
+        "candidate_canonical_sha256": "df19423d5d6a104d46f642f11894cca47be3f8b7ca090bdd25fb186e3003595f",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DemoApiNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE54326DB86CFD",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SecurityGroupEgress",
+        "baseline_canonical_sha256": "6184befd4515d5fb1e4904f46d8510d0b2db56b1ee3a031dd954ff9075b50cc3",
+        "candidate_canonical_sha256": "c68572df9aef9a87c2bc2961c6cc3a3e4739da796221ae5be948e4ca927a757f",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseNetwork56A0AE36",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SecurityGroup",
+        "baseline_canonical_sha256": "c860f33aca9c1b4ccc4f92f9fdc4b4cd8b0dbf6ee77d37c02a4e7726c34fe392",
+        "candidate_canonical_sha256": "55c457b7a6b7bfb6548905e0cf0f7307e9ba53e33aff25593d54164ff9783a98",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseNetworkfromMarathonPhotoDevWorkerNetwork0382E0ED54325DAA256E",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SecurityGroupIngress",
+        "baseline_canonical_sha256": "08449a45887598f2f4e49296ae55ec2fbc6f543285efffba982c81cb62a46ccf",
+        "candidate_canonical_sha256": "7455edd54b871d550f6ff170848d13344d1aed5053b4aac34319f1e595b7dfb7",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseNetworkfromMarathonPhotoDevDemoApiNetwork6B32EE3854325032735D",
+        "candidate_owner": "MarathonPhotoDevNetwork",
+        "resource_type": "AWS::EC2::SecurityGroupIngress",
+        "baseline_canonical_sha256": "73f94086d5de7c4fa88c16eba66951e880acc86dfd1c4296eeca9230060eedb5",
+        "candidate_canonical_sha256": "56a371c920296de4b037b8815ae1aa81607e9ea8d0a6d99f4ca1edf1d6100d65",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "Originals63BA965B",
+        "candidate_owner": "MarathonPhotoDevStorage",
+        "resource_type": "AWS::S3::Bucket",
+        "baseline_canonical_sha256": "8e73876bbc1d6e397c5abef119583b79d1f74693c8213470ce0dc9d428cd8de7",
+        "candidate_canonical_sha256": "3ffc91663c1c9555e601a79fc2e51ddff837d0b22f251c9fe8bc4a1077168f79",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "ADR exact BucketName"
+        ]
+      },
+      {
+        "baseline_logical_id": "OriginalsPolicyF3AD4964",
+        "candidate_owner": "MarathonPhotoDevStorage",
+        "resource_type": "AWS::S3::BucketPolicy",
+        "baseline_canonical_sha256": "ba4a8fbc91253aa440173fae63ad6fd61aee1ecaba077658f4eac43d4282d312",
+        "candidate_canonical_sha256": "651c6a44e15ba86f912bbd72e467cdb07db38989018212b0cb5d8218e8db45fe",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "Previews34B4C4F9",
+        "candidate_owner": "MarathonPhotoDevStorage",
+        "resource_type": "AWS::S3::Bucket",
+        "baseline_canonical_sha256": "c8e2306c1050149f642d5d896e5aaf62e972a27aef82b5d33bdd0e11d709888a",
+        "candidate_canonical_sha256": "a499492d18419bcfd7264555de4a3a2ebda5afa970a6d25f739531e44f294aa3",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "ADR exact BucketName"
+        ]
+      },
+      {
+        "baseline_logical_id": "PreviewsPolicy713A1F85",
+        "candidate_owner": "MarathonPhotoDevStorage",
+        "resource_type": "AWS::S3::BucketPolicy",
+        "baseline_canonical_sha256": "7dedb7c7799bac4ffc6e2f854ded0e212c11bcda46350041cdb500ca007226df",
+        "candidate_canonical_sha256": "f8e6b958b928204e6929db4bfef9426643d269d38623c92f1d729a91efa374f8",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "ProcessingDeadLetter7ECE3777",
+        "candidate_owner": "MarathonPhotoDevMessaging",
+        "resource_type": "AWS::SQS::Queue",
+        "baseline_canonical_sha256": "09c2ed3a857714e43981f4c51e11d288899bed060c4bb750e7f42039de20bdd7",
+        "candidate_canonical_sha256": "a7a96090bf40d98d35f71d2bf038c17a5d509346bb3e86387979e7338f093979",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "ADR exact QueueName"
+        ]
+      },
+      {
+        "baseline_logical_id": "ProcessingDeadLetterPolicy1EE9E753",
+        "candidate_owner": "MarathonPhotoDevMessaging",
+        "resource_type": "AWS::SQS::QueuePolicy",
+        "baseline_canonical_sha256": "4de8235a03514dc34b822ff707b9e8f439a49c1e583cb07de57a154a9fe5c2d4",
+        "candidate_canonical_sha256": "775624456084602b96ed489110b451aef275f068cd6c3f472eae898fb4bae50c",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "Exactly two C1 conditions"
+        ]
+      },
+      {
+        "baseline_logical_id": "Processing8219A923",
+        "candidate_owner": "MarathonPhotoDevMessaging",
+        "resource_type": "AWS::SQS::Queue",
+        "baseline_canonical_sha256": "8d03fb3993e77eef7bb60f78b8dfd2ef0479a06264537dcaf6d88acaa37a9b1d",
+        "candidate_canonical_sha256": "63702b16cb5e2d5dc8175366cb7af683a5ee579230fe617548e817b5fa8d94f6",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "ProcessingPolicyB583F103",
+        "candidate_owner": "MarathonPhotoDevMessaging",
+        "resource_type": "AWS::SQS::QueuePolicy",
+        "baseline_canonical_sha256": "e43abcd3a0605b169db5faad29f58d5c31cd31af137b675c9a27fe9840036fad",
+        "candidate_canonical_sha256": "7ab2e07203fa2a8bb01135469f18e3fad05b5aa25c67523fb5f3e4078c611e35",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseParameters4609B2CF",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::RDS::DBParameterGroup",
+        "baseline_canonical_sha256": "7af25999c4c9b78abed9b91a01e80692e1a6cf659639c4c4b17fff73f527b9aa",
+        "candidate_canonical_sha256": "5a3611fde5fce32cdb16b22e2dba2efa828d9adb672a4091df30fb850a47f272",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "ADR exact DBParameterGroupName"
+        ]
+      },
+      {
+        "baseline_logical_id": "DatabaseSubnetGroup7D60F180",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::RDS::DBSubnetGroup",
+        "baseline_canonical_sha256": "ff5c78810aa48141661d5571d74c8a9038f9743f5e50c1d373e7575e9bf50938",
+        "candidate_canonical_sha256": "5fbb321f3cba061a63059cddc896be54c8ae2aeeae8d6a66d7e667a10489c0cf",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "ADR exact DBSubnetGroupName"
+        ]
+      },
+      {
+        "baseline_logical_id": "MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::SecretsManager::Secret",
+        "baseline_canonical_sha256": "f346dcb58b043df5fbf205edff4c894dcfe98f699780b4ae6064606d0efc2a1b",
+        "candidate_canonical_sha256": "74980ab0369e2d2ac700bb7d99de5726c77828c9aa221f7399aa23c3a3e2e89a",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseSecretAttachmentE5D1B020",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::SecretsManager::SecretTargetAttachment",
+        "baseline_canonical_sha256": "02589d859456cb6e43d31915f8cfffed4fd056c34b8df807de4c11adc28ffc20",
+        "candidate_canonical_sha256": "49c89e1f3b5a44e3ee85d974d1d0b2836a7e0f95512110779434a0bdc5ffff09",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseB269D8BB",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::RDS::DBInstance",
+        "baseline_canonical_sha256": "c1951faeac1609e7c21b38d3e28583135fa5ab73074981e477221751277be4f0",
+        "candidate_canonical_sha256": "d7fe692aec93455016296bf45c2106c58dd047545f6efe92d8ca4ce55e01a1fb",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "ADR exact DBInstanceIdentifier"
+        ]
+      },
+      {
+        "baseline_logical_id": "appLoginEA07F744",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::SecretsManager::Secret",
+        "baseline_canonical_sha256": "64585121911475a132096cf98f8ee95a315f0b37cac98237b98c748273981c3c",
+        "candidate_canonical_sha256": "ab53fc017cfdd28227254ab3f8cdbca00d0c8752eda574776720e126e77fce1e",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "identityLoginF78D7171",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::SecretsManager::Secret",
+        "baseline_canonical_sha256": "0e917c555a2ab27a2e7b5b8821aaf5a3128bab00366c1d4bb7e29a0c738c76a1",
+        "candidate_canonical_sha256": "5fcb056ef37c99e27d1c45bbf31d286701893e70faf380be7dda734f499ad680",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "workerLoginADE03208",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::SecretsManager::Secret",
+        "baseline_canonical_sha256": "96617859c25067a637753b2437ee9f8a4c810da3bf3a97eb2c1d873fabd612d5",
+        "candidate_canonical_sha256": "bee969097d686a6d570657f5820b21d9e1efebd70f73cc91171cc0da8b6992ca",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "publicLogin851F0C1F",
+        "candidate_owner": "MarathonPhotoDevDatabase",
+        "resource_type": "AWS::SecretsManager::Secret",
+        "baseline_canonical_sha256": "163fd188364821ceb799a61c05e0ad245c26cc9d77dc4cbd07b6ff8850d21905",
+        "candidate_canonical_sha256": "7357141d0b73ac0568e54ea958a0c6adb6bb86346c4d7fcd052e42087979f89e",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DemoApiRole645D9D3A",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::IAM::Role",
+        "baseline_canonical_sha256": "6e901395d834cc170ad4e8cb6b4f792477a15e3b50d5f16c46a15293dfc6f60c",
+        "candidate_canonical_sha256": "6e901395d834cc170ad4e8cb6b4f792477a15e3b50d5f16c46a15293dfc6f60c",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DemoApiRoleDefaultPolicy5BF8A044",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::IAM::Policy",
+        "baseline_canonical_sha256": "a8f01c782b196fb2f16e7e73b28c57f572950d00aafcb65894c78bc04bc9db0b",
+        "candidate_canonical_sha256": "6dbb1398746847d8ca7b43a1d499d15d711188d51f33fffe01faca4a4622f94a",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "UploadRole66CFAE20",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::IAM::Role",
+        "baseline_canonical_sha256": "c79b7ac2d02c61c00cc5abce1ea6fc8a41c6236dffb545ca9cd9805c809aa625",
+        "candidate_canonical_sha256": "c79b7ac2d02c61c00cc5abce1ea6fc8a41c6236dffb545ca9cd9805c809aa625",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "UploadRoleDefaultPolicy918CA478",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::IAM::Policy",
+        "baseline_canonical_sha256": "13e0f747813bcfddaea5e0f4f40c31badac8e4f7b06bceb502401b5a7d91b982",
+        "candidate_canonical_sha256": "4cb6e9583e3802fe03b197a49f99e8412d9753b853e391fcee82aad053edf1ef",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "WorkerRole8DD27D41",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::IAM::Role",
+        "baseline_canonical_sha256": "450019c5d9df5cc9ad5f922d89f128a7a55bc537c29b8a4cd40dcee7e68883f8",
+        "candidate_canonical_sha256": "450019c5d9df5cc9ad5f922d89f128a7a55bc537c29b8a4cd40dcee7e68883f8",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "WorkerRoleDefaultPolicy1750E153",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::IAM::Policy",
+        "baseline_canonical_sha256": "8389fec64dc0930c57c7d9fee887872179fc05e94c731c527d764ff291f2a53d",
+        "candidate_canonical_sha256": "9eb5973a1e268fc660f80b2ce21f589c6ddce41d34a8a26d3dd795d6bac49a76",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "WorkerLogsC1193B08",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::Logs::LogGroup",
+        "baseline_canonical_sha256": "de42742fb40cc3825cb2264cf94093934248349ba87735b34ff21eb5c8471a4b",
+        "candidate_canonical_sha256": "de42742fb40cc3825cb2264cf94093934248349ba87735b34ff21eb5c8471a4b",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "Worker11F36D0F",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::Lambda::Function",
+        "baseline_canonical_sha256": "97846ca7fc730da9d3ac20b045772c7cc7cb822461f4a30e6442bd0e25eddc86",
+        "candidate_canonical_sha256": "187c9a172233eedc748a58dbfa4cddecac55a2382bd0deaa79e9ec32d78baf2a",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "Four Network readiness dependencies become assembly completion"
+        ]
+      },
+      {
+        "baseline_logical_id": "WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::Lambda::EventSourceMapping",
+        "baseline_canonical_sha256": "091af32087b588cf404cbf7ef876935e79ebec2468112f10ec85490062905ed4",
+        "candidate_canonical_sha256": "df6e75603ec5bdf2d0388aa21b7f2c34c12194bb05a4304a7c5cd5dacf362666",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "Four Network readiness dependencies become assembly completion"
+        ]
+      },
+      {
+        "baseline_logical_id": "UploadCleanup938E33F2",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::Lambda::Function",
+        "baseline_canonical_sha256": "0d4376b0b5ae5ddea5a427479818127f7f300414c3b6dd8034a76ad516ed3988",
+        "candidate_canonical_sha256": "8e33c640c7e49d7dbe2b8a55fcf36d6c4a5861cc9288d342fc6440ab6102f911",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": [
+          "Four Network readiness dependencies become assembly completion"
+        ]
+      },
+      {
+        "baseline_logical_id": "UploadCleanupSchedule66CEE25C",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::Events::Rule",
+        "baseline_canonical_sha256": "d2dc9a62b7d1284dc34cd95bb205049d2a7727e5202732c3c8aa8bf1c594c690",
+        "candidate_canonical_sha256": "47446155ad77f5240df4f2826b6af04caecee609c5b01f080dac5378b1e54cd8",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::Lambda::Permission",
+        "baseline_canonical_sha256": "61305f3ad2471649d491cf5d3e37119c07852a0a8f4acc27eae4a44669c9a4ba",
+        "candidate_canonical_sha256": "61305f3ad2471649d491cf5d3e37119c07852a0a8f4acc27eae4a44669c9a4ba",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "Alerts91F83244",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::SNS::Topic",
+        "baseline_canonical_sha256": "289665414d5774324b90b794baeb3b3efdf5cb84ca4acd2c63540ffc1ab08501",
+        "candidate_canonical_sha256": "289665414d5774324b90b794baeb3b3efdf5cb84ca4acd2c63540ffc1ab08501",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "AlertsPolicy425C338D",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::SNS::TopicPolicy",
+        "baseline_canonical_sha256": "68b9bf81c1ebb7a825c44ca776bb5f8068b229facebd388ec4735d4ba717807e",
+        "candidate_canonical_sha256": "68b9bf81c1ebb7a825c44ca776bb5f8068b229facebd388ec4735d4ba717807e",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "ApprovedAlertSubscription",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::SNS::Subscription",
+        "baseline_canonical_sha256": "386b7d9497f7bcccf8436ef7bf0e678d4fa1bbbde961c27ae694df4b634e43ba",
+        "candidate_canonical_sha256": "386b7d9497f7bcccf8436ef7bf0e678d4fa1bbbde961c27ae694df4b634e43ba",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DeadLetterVisibleBA204BF6",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Alarm",
+        "baseline_canonical_sha256": "fc1f14378fe16a50ba2f4e9c831e19e5cf620628b3a304ea606a5e3caab1c164",
+        "candidate_canonical_sha256": "437a9a2edb213b4d65d9667e883e1ee40b4c1a6618b4c2ffcb8125e4a196156e",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "QueueAge68CAA7D9",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Alarm",
+        "baseline_canonical_sha256": "075b3cdb04f23a50e76aeb40ec87ec3628b54e7fdeb9efccca37756167f3750d",
+        "candidate_canonical_sha256": "5f79db00225dba7e147ca00d0ca5e9d4b73bc46e694f1c2ce7e4c87e5f352832",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "WorkerErrorsDD2E3D24",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Alarm",
+        "baseline_canonical_sha256": "863acd9986d090ee483bb961cf9f9840344c0732761b4a018812cf519904505d",
+        "candidate_canonical_sha256": "863acd9986d090ee483bb961cf9f9840344c0732761b4a018812cf519904505d",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "CleanupErrorsA90E0E15",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Alarm",
+        "baseline_canonical_sha256": "9db5fc3ac2311f52d679b0499d0bbf4f20d884ef905ec65fa81998c467f4b1fb",
+        "candidate_canonical_sha256": "9db5fc3ac2311f52d679b0499d0bbf4f20d884ef905ec65fa81998c467f4b1fb",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "WorkerThrottles52093378",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Alarm",
+        "baseline_canonical_sha256": "507ed1428c82fce127bec21081275c2edbe24a14bd13b6557f3206addd733880",
+        "candidate_canonical_sha256": "507ed1428c82fce127bec21081275c2edbe24a14bd13b6557f3206addd733880",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseLowStorage136FF46B",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Alarm",
+        "baseline_canonical_sha256": "fbbb05264c0ca12895239e212735ececb83e0f6ea5e46ab8755902dc14cb476b",
+        "candidate_canonical_sha256": "79d83201602a78305e882e1bb37d703cf0702116b13cd6e66c147cf2ad12b8f9",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "DatabaseCpuAA74764B",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Alarm",
+        "baseline_canonical_sha256": "072aa62b773b210ce75ee4845b4af484df32ffc6c02782fc9d81068c9a6fda6f",
+        "candidate_canonical_sha256": "cf310df2b33a488f9eeddfaea10f6f7ff250b26c2013c53ce909e79cf385ff97",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      },
+      {
+        "baseline_logical_id": "Operations993AC38D",
+        "candidate_owner": "MarathonPhotoDev",
+        "resource_type": "AWS::CloudWatch::Dashboard",
+        "baseline_canonical_sha256": "dd93814745850c25feff2c79e1249a5130a9ec52f96afb22a984b8e7e467a03e",
+        "candidate_canonical_sha256": "d870239724fc16f8f3c8c1bd76ded18fb3981c4dafbc98a37265264d15de407f",
+        "complete_semantic_comparison": "PASS",
+        "explicit_deltas": []
+      }
+    ],
+    "allowances": "Only actual v1 imports expanded, aws:cdk:path removed, six exact ADR physical-name additions, two C1 source conditions, and four Network readiness dependencies removed from each of three affected consumers in favor of explicit Network assembly completion. All other fields retained."
+  },
+  "contracts": {
+    "exact_producer_exports": {
+      "MarathonPhotoDev:Database:v1:Identifier": {
+        "Ref": "DatabaseB269D8BB"
+      },
+      "MarathonPhotoDev:Database:v1:EndpointAddress": {
+        "Fn::GetAtt": [
+          "DatabaseB269D8BB",
+          "Endpoint.Address"
+        ]
+      },
+      "MarathonPhotoDev:Database:v1:EndpointPort": {
+        "Fn::GetAtt": [
+          "DatabaseB269D8BB",
+          "Endpoint.Port"
+        ]
+      },
+      "MarathonPhotoDev:Database:v1:DatabaseName": "marathon_photo_dev",
+      "MarathonPhotoDev:Database:v1:WorkerSecretArn": {
+        "Ref": "workerLoginADE03208"
+      },
+      "MarathonPhotoDev:Database:v1:AppSecretArn": {
+        "Ref": "appLoginEA07F744"
+      },
+      "MarathonPhotoDev:Database:v1:IdentitySecretArn": {
+        "Ref": "identityLoginF78D7171"
+      },
+      "MarathonPhotoDev:Database:v1:PublicSecretArn": {
+        "Ref": "publicLogin851F0C1F"
+      },
+      "MarathonPhotoDev:Messaging:v1:ProcessingQueueUrl": {
+        "Ref": "Processing8219A923"
+      },
+      "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn": {
+        "Fn::GetAtt": [
+          "Processing8219A923",
+          "Arn"
+        ]
+      },
+      "MarathonPhotoDev:Messaging:v1:ProcessingQueueName": {
+        "Fn::GetAtt": [
+          "Processing8219A923",
+          "QueueName"
+        ]
+      },
+      "MarathonPhotoDev:Messaging:v1:DeadLetterQueueUrl": {
+        "Ref": "ProcessingDeadLetter7ECE3777"
+      },
+      "MarathonPhotoDev:Messaging:v1:DeadLetterQueueArn": {
+        "Fn::GetAtt": [
+          "ProcessingDeadLetter7ECE3777",
+          "Arn"
+        ]
+      },
+      "MarathonPhotoDev:Messaging:v1:DeadLetterQueueName": {
+        "Fn::GetAtt": [
+          "ProcessingDeadLetter7ECE3777",
+          "QueueName"
+        ]
+      },
+      "MarathonPhotoDev:Network:v1:VpcId": {
+        "Ref": "Network1C6012B5"
+      },
+      "MarathonPhotoDev:Network:v1:WorkerSubnet1Id": {
+        "Ref": "NetworkworkerSubnet1SubnetF4DF6598"
+      },
+      "MarathonPhotoDev:Network:v1:WorkerSubnet1Az": {
+        "Fn::GetAtt": [
+          "NetworkworkerSubnet1SubnetF4DF6598",
+          "AvailabilityZone"
+        ]
+      },
+      "MarathonPhotoDev:Network:v1:DatabaseSubnet1Id": {
+        "Ref": "NetworkdatabaseSubnet1SubnetE06A12D6"
+      },
+      "MarathonPhotoDev:Network:v1:DatabaseSubnet1Az": {
+        "Fn::GetAtt": [
+          "NetworkdatabaseSubnet1SubnetE06A12D6",
+          "AvailabilityZone"
+        ]
+      },
+      "MarathonPhotoDev:Network:v1:WorkerSubnet2Id": {
+        "Ref": "NetworkworkerSubnet2SubnetF1BCAEE3"
+      },
+      "MarathonPhotoDev:Network:v1:WorkerSubnet2Az": {
+        "Fn::GetAtt": [
+          "NetworkworkerSubnet2SubnetF1BCAEE3",
+          "AvailabilityZone"
+        ]
+      },
+      "MarathonPhotoDev:Network:v1:DatabaseSubnet2Id": {
+        "Ref": "NetworkdatabaseSubnet2Subnet71245F70"
+      },
+      "MarathonPhotoDev:Network:v1:DatabaseSubnet2Az": {
+        "Fn::GetAtt": [
+          "NetworkdatabaseSubnet2Subnet71245F70",
+          "AvailabilityZone"
+        ]
+      },
+      "MarathonPhotoDev:Network:v1:WorkerSecurityGroupId": {
+        "Fn::GetAtt": [
+          "WorkerNetwork4867F29F",
+          "GroupId"
+        ]
+      },
+      "MarathonPhotoDev:Network:v1:DatabaseSecurityGroupId": {
+        "Fn::GetAtt": [
+          "DatabaseNetwork56A0AE36",
+          "GroupId"
+        ]
+      },
+      "MarathonPhotoDev:Network:v1:DemoApiSecurityGroupId": {
+        "Fn::GetAtt": [
+          "DemoApiNetwork965FA5F7",
+          "GroupId"
+        ]
+      },
+      "MarathonPhotoDev:Storage:v1:OriginalsBucketName": {
+        "Ref": "Originals63BA965B"
+      },
+      "MarathonPhotoDev:Storage:v1:OriginalsBucketArn": {
+        "Fn::GetAtt": [
+          "Originals63BA965B",
+          "Arn"
+        ]
+      },
+      "MarathonPhotoDev:Storage:v1:PreviewsBucketName": {
+        "Ref": "Previews34B4C4F9"
+      },
+      "MarathonPhotoDev:Storage:v1:PreviewsBucketArn": {
+        "Fn::GetAtt": [
+          "Previews34B4C4F9",
+          "Arn"
+        ]
+      }
+    },
+    "export_count": 30,
+    "rendered_import_graph": {
+      "MarathonPhotoDev": [
+        "Database",
+        "Messaging",
+        "Network",
+        "Storage"
+      ],
+      "MarathonPhotoDevDatabase": [
+        "Network"
+      ],
+      "MarathonPhotoDevMessaging": [],
+      "MarathonPhotoDevNetwork": [],
+      "MarathonPhotoDevStorage": []
+    },
+    "assembly_edges": [
+      [
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDev"
+      ],
+      [
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDev"
+      ],
+      [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDev"
+      ],
+      [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase"
+      ],
+      [
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDev"
+      ]
+    ],
+    "edge_count": 5,
+    "acyclic": true,
+    "dangling_non_pseudo_Ref_GetAtt": 0,
+    "secret_values_exported": false,
+    "immutable_imports": "Read actual imported views: mutable:false SGs; imported buckets/queues/database. Complete template union confirms no producer policy or SG mutation by consumers."
+  },
+  "focused_independent_results": {
+    "independent_c1_contexts": 960,
+    "c1_candidate_and_original_decisions_equal": true,
+    "network_resource_types": {
+      "AWS::EC2::VPC": 1,
+      "AWS::EC2::Subnet": 6,
+      "AWS::EC2::RouteTable": 6,
+      "AWS::EC2::SubnetRouteTableAssociation": 6,
+      "AWS::EC2::Route": 4,
+      "AWS::EC2::EIP": 1,
+      "AWS::EC2::NatGateway": 1,
+      "AWS::EC2::InternetGateway": 1,
+      "AWS::EC2::VPCGatewayAttachment": 1,
+      "AWS::EC2::VPCEndpoint": 1,
+      "AWS::EC2::SecurityGroup": 3,
+      "AWS::EC2::SecurityGroupEgress": 2,
+      "AWS::EC2::SecurityGroupIngress": 2
+    },
+    "network_six_ordered_subnets_two_az_pairs": "PASS",
+    "network_s3_endpoint_six_route_tables": "PASS",
+    "network_isolated_db_no_default_route": "PASS",
+    "disabled_functions_mapping_rule": "PASS"
+  },
+  "audit_metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 28,
+      "dev": 5,
+      "optional": 0,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 32
+    }
+  },
+  "lint": {
+    "exit_code": 4,
+    "errors": 0,
+    "warnings": [
+      {
+        "template": "MarathonPhotoDev.template.json",
+        "level": "Warning",
+        "rule": "W8003",
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ]
+      },
+      {
+        "template": "MarathonPhotoDev.template.json",
+        "level": "Warning",
+        "rule": "W3005",
+        "message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/Worker11F36D0F/Properties/Role'",
+        "path": [
+          "Resources",
+          "Worker11F36D0F",
+          "DependsOn",
+          1
+        ]
+      },
+      {
+        "template": "MarathonPhotoDev.template.json",
+        "level": "Warning",
+        "rule": "W3005",
+        "message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/UploadCleanup938E33F2/Properties/Role'",
+        "path": [
+          "Resources",
+          "UploadCleanup938E33F2",
+          "DependsOn",
+          1
+        ]
+      },
+      {
+        "template": "MarathonPhotoDevDatabase.template.json",
+        "level": "Warning",
+        "rule": "W8003",
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ]
+      },
+      {
+        "template": "MarathonPhotoDevMessaging.template.json",
+        "level": "Warning",
+        "rule": "W8003",
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ]
+      },
+      {
+        "template": "MarathonPhotoDevNetwork.template.json",
+        "level": "Warning",
+        "rule": "W8003",
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ]
+      },
+      {
+        "template": "MarathonPhotoDevStorage.template.json",
+        "level": "Warning",
+        "rule": "W8003",
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ]
+      }
+    ],
+    "suppressed": false
+  },
+  "synthesis_warnings": {
+    "imported_subnet_routeTableId": 4,
+    "feature_flags_unconfigured": 85,
+    "interpretation": "No route mutation or route table contract required; Network completion explicitly represented in assembly. No warning suppression."
+  },
+  "publication_privacy_and_secret_scan": {
+    "binary_version": "8.24.3",
+    "binary_raw_sha256": "8f397272f513c00b573f50380c4724e4b3ac759be1de313d907bb968c5d14c09",
+    "core_file_count": 14,
+    "core_findings": 0,
+    "default_rules": true,
+    "suppression_used": false,
+    "positive_control_expected_exit": 1,
+    "positive_control_rule_ids": [
+      "github-pat"
+    ],
+    "privacy_matches": {},
+    "own_review_artifacts_in_scan": false
+  },
+  "contextual_privacy_review": "Inspected all14 core files, source comments, synthetic fixtures, public JSON/Markdown/task evidence and complete generated outputs. Pseudo parameters, approved resource names, synthetic account examples and unexpanded secret dynamic references are contract material. No concrete machine path, actual identifier/destination/private endpoint, credential, participant data or resolved secret found in core publication files. Generated templates remain ignored private outputs.",
+  "test_completeness_assessment": "Adequate for bounded MS-04 local acceptance: original45 unchanged,11 focused producer tests, independently regenerated baseline oracle, full unnormalized75 comparison and own960-context C1 truth table. Final seven-stack32-export/11-edge, migration/version-retirement and full future IAM matrix belong to separately authorized MS05/MS06; no live lifecycle inference.",
+  "reviewer_harness_corrections": [
+    "Initial independent baseline oracle omitted CDK path metadata; hash assertion failed. Enabled the same path-metadata context as CLI, then exact full-template equality passed. No candidate changes.",
+    "Initial broad machine-path regex matched suffixes of HTTPS/HTTP URLs; inspection confirmed URL false positives. Added lexical drive-letter boundary and reran; clean. No file exclusions or Gitleaks suppressions."
+  ],
+  "limits": [
+    "No AWS, live deployment, bootstrap, recovery, database/API runtime or hosted CI execution performed.",
+    "Python3.10.8 ran repository validation and pinned cfn-lint; no claim of Python3.13 application-suite execution. Application source and frozen suites unchanged.",
+    "Comprehensive historical IAM/CloudTrail investigations were not repeated; unchanged exact foundation/bootstrap artifacts and existing45 regressions establish bounded preservation.",
+    "Core secret scan covers14 files. This QA pair was created afterward; parent final package scan must bind and scan all review artifacts. No self-hash is claimed.",
+    "Uncommitted review does not satisfy future exact-head hosted CI or final human approval. F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; snapshot lifecycle, shared-role risk, IR02/IR03, custody and applicable owner-only gates remain open. AWS NO-GO."
+  ]
+}

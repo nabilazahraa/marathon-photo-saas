@@ -1,0 +1,190 @@
+{
+  "baseline_head": "9d15ef17ca839e97fe5974b4fce9ad9b18e2f716",
+  "producer_exports": {
+    "MarathonPhotoDev:Database:v1:Identifier": {
+      "Ref": "DatabaseB269D8BB"
+    },
+    "MarathonPhotoDev:Database:v1:EndpointAddress": {
+      "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Address"
+      ]
+    },
+    "MarathonPhotoDev:Database:v1:EndpointPort": {
+      "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Port"
+      ]
+    },
+    "MarathonPhotoDev:Database:v1:DatabaseName": "marathon_photo_dev",
+    "MarathonPhotoDev:Database:v1:WorkerSecretArn": {
+      "Ref": "workerLoginADE03208"
+    },
+    "MarathonPhotoDev:Database:v1:AppSecretArn": {
+      "Ref": "appLoginEA07F744"
+    },
+    "MarathonPhotoDev:Database:v1:IdentitySecretArn": {
+      "Ref": "identityLoginF78D7171"
+    },
+    "MarathonPhotoDev:Database:v1:PublicSecretArn": {
+      "Ref": "publicLogin851F0C1F"
+    },
+    "MarathonPhotoDev:Messaging:v1:ProcessingQueueUrl": {
+      "Ref": "Processing8219A923"
+    },
+    "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn": {
+      "Fn::GetAtt": [
+        "Processing8219A923",
+        "Arn"
+      ]
+    },
+    "MarathonPhotoDev:Messaging:v1:ProcessingQueueName": {
+      "Fn::GetAtt": [
+        "Processing8219A923",
+        "QueueName"
+      ]
+    },
+    "MarathonPhotoDev:Messaging:v1:DeadLetterQueueUrl": {
+      "Ref": "ProcessingDeadLetter7ECE3777"
+    },
+    "MarathonPhotoDev:Messaging:v1:DeadLetterQueueArn": {
+      "Fn::GetAtt": [
+        "ProcessingDeadLetter7ECE3777",
+        "Arn"
+      ]
+    },
+    "MarathonPhotoDev:Messaging:v1:DeadLetterQueueName": {
+      "Fn::GetAtt": [
+        "ProcessingDeadLetter7ECE3777",
+        "QueueName"
+      ]
+    },
+    "MarathonPhotoDev:Network:v1:VpcId": {
+      "Ref": "Network1C6012B5"
+    },
+    "MarathonPhotoDev:Network:v1:WorkerSubnet1Id": {
+      "Ref": "NetworkworkerSubnet1SubnetF4DF6598"
+    },
+    "MarathonPhotoDev:Network:v1:WorkerSubnet1Az": {
+      "Fn::GetAtt": [
+        "NetworkworkerSubnet1SubnetF4DF6598",
+        "AvailabilityZone"
+      ]
+    },
+    "MarathonPhotoDev:Network:v1:DatabaseSubnet1Id": {
+      "Ref": "NetworkdatabaseSubnet1SubnetE06A12D6"
+    },
+    "MarathonPhotoDev:Network:v1:DatabaseSubnet1Az": {
+      "Fn::GetAtt": [
+        "NetworkdatabaseSubnet1SubnetE06A12D6",
+        "AvailabilityZone"
+      ]
+    },
+    "MarathonPhotoDev:Network:v1:WorkerSubnet2Id": {
+      "Ref": "NetworkworkerSubnet2SubnetF1BCAEE3"
+    },
+    "MarathonPhotoDev:Network:v1:WorkerSubnet2Az": {
+      "Fn::GetAtt": [
+        "NetworkworkerSubnet2SubnetF1BCAEE3",
+        "AvailabilityZone"
+      ]
+    },
+    "MarathonPhotoDev:Network:v1:DatabaseSubnet2Id": {
+      "Ref": "NetworkdatabaseSubnet2Subnet71245F70"
+    },
+    "MarathonPhotoDev:Network:v1:DatabaseSubnet2Az": {
+      "Fn::GetAtt": [
+        "NetworkdatabaseSubnet2Subnet71245F70",
+        "AvailabilityZone"
+      ]
+    },
+    "MarathonPhotoDev:Network:v1:WorkerSecurityGroupId": {
+      "Fn::GetAtt": [
+        "WorkerNetwork4867F29F",
+        "GroupId"
+      ]
+    },
+    "MarathonPhotoDev:Network:v1:DatabaseSecurityGroupId": {
+      "Fn::GetAtt": [
+        "DatabaseNetwork56A0AE36",
+        "GroupId"
+      ]
+    },
+    "MarathonPhotoDev:Network:v1:DemoApiSecurityGroupId": {
+      "Fn::GetAtt": [
+        "DemoApiNetwork965FA5F7",
+        "GroupId"
+      ]
+    },
+    "MarathonPhotoDev:Storage:v1:OriginalsBucketName": {
+      "Ref": "Originals63BA965B"
+    },
+    "MarathonPhotoDev:Storage:v1:OriginalsBucketArn": {
+      "Fn::GetAtt": [
+        "Originals63BA965B",
+        "Arn"
+      ]
+    },
+    "MarathonPhotoDev:Storage:v1:PreviewsBucketName": {
+      "Ref": "Previews34B4C4F9"
+    },
+    "MarathonPhotoDev:Storage:v1:PreviewsBucketArn": {
+      "Fn::GetAtt": [
+        "Previews34B4C4F9",
+        "Arn"
+      ]
+    }
+  },
+  "producer_export_count": 30,
+  "imports": {
+    "MarathonPhotoDev": [
+      "MarathonPhotoDev:Database:v1:AppSecretArn",
+      "MarathonPhotoDev:Database:v1:EndpointAddress",
+      "MarathonPhotoDev:Database:v1:EndpointPort",
+      "MarathonPhotoDev:Database:v1:Identifier",
+      "MarathonPhotoDev:Database:v1:IdentitySecretArn",
+      "MarathonPhotoDev:Database:v1:PublicSecretArn",
+      "MarathonPhotoDev:Database:v1:WorkerSecretArn",
+      "MarathonPhotoDev:Messaging:v1:DeadLetterQueueArn",
+      "MarathonPhotoDev:Messaging:v1:DeadLetterQueueName",
+      "MarathonPhotoDev:Messaging:v1:DeadLetterQueueUrl",
+      "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn",
+      "MarathonPhotoDev:Messaging:v1:ProcessingQueueName",
+      "MarathonPhotoDev:Messaging:v1:ProcessingQueueUrl",
+      "MarathonPhotoDev:Network:v1:WorkerSecurityGroupId",
+      "MarathonPhotoDev:Network:v1:WorkerSubnet1Id",
+      "MarathonPhotoDev:Network:v1:WorkerSubnet2Id",
+      "MarathonPhotoDev:Storage:v1:OriginalsBucketArn",
+      "MarathonPhotoDev:Storage:v1:OriginalsBucketName",
+      "MarathonPhotoDev:Storage:v1:PreviewsBucketArn",
+      "MarathonPhotoDev:Storage:v1:PreviewsBucketName"
+    ],
+    "MarathonPhotoDevDatabase": [
+      "MarathonPhotoDev:Network:v1:DatabaseSecurityGroupId",
+      "MarathonPhotoDev:Network:v1:DatabaseSubnet1Id",
+      "MarathonPhotoDev:Network:v1:DatabaseSubnet2Id"
+    ],
+    "MarathonPhotoDevMessaging": [],
+    "MarathonPhotoDevNetwork": [],
+    "MarathonPhotoDevStorage": []
+  },
+  "dependency_graph_consumer_to_producers": {
+    "MarathonPhotoDev": [
+      "MarathonPhotoDevDatabase",
+      "MarathonPhotoDevMessaging",
+      "MarathonPhotoDevNetwork",
+      "MarathonPhotoDevStorage"
+    ],
+    "MarathonPhotoDevDatabase": [
+      "MarathonPhotoDevNetwork"
+    ],
+    "MarathonPhotoDevMessaging": [],
+    "MarathonPhotoDevNetwork": [],
+    "MarathonPhotoDevStorage": []
+  },
+  "acyclic": true,
+  "explicit_network_completion_dependency": "Database and temporary consumer assembly dependencies include Network; temporary consumer depends on all four producers.",
+  "final_MS05_graph": "Not implemented; final Application/Processing/Monitoring splitting and eleven-edge/32-export proof remain later. MS04 publishes30 producer exports and has5 producer-to-consumer edges.",
+  "C1": "Both exact policy conditions only. Native focused evaluator compares original and candidate complete resource-policy decisions across960 contexts (4 partition/account fixtures x10 source cases x3 principals x2TLS x2actions x2resources), plus exact rule/default-bus/ARN assertions. No wildcard source permission.",
+  "unused_AZ_values": "Network exports GetAtt(subnet,AvailabilityZone) for each paired ID. Tests verify underlying ordered FnSelect placement. They are validation metadata; not extra rendered Database/consumer imports."
+}
