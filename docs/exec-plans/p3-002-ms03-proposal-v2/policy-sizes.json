@@ -1,0 +1,70 @@
+{
+  "measurement": "Compact JSON after Fn::Sub resolution with aws, synthetic 12-digit account and us-east-1; whitespace excluded; not unresolved CFN representation",
+  "policy_limit": 6144,
+  "policies": {
+    "ExecutionPermissions1": {
+      "template_compact_characters": 4500,
+      "resolved_characters": 4124,
+      "remaining_of_6144": 2020
+    },
+    "ExecutionPermissions2": {
+      "template_compact_characters": 4769,
+      "resolved_characters": 4157,
+      "remaining_of_6144": 1987
+    },
+    "ExecutionPermissions3": {
+      "template_compact_characters": 4974,
+      "resolved_characters": 4257,
+      "remaining_of_6144": 1887
+    },
+    "ExecutionBoundary": {
+      "template_compact_characters": 6380,
+      "resolved_characters": 5977,
+      "remaining_of_6144": 167
+    },
+    "DeploymentBoundary": {
+      "template_compact_characters": 6063,
+      "resolved_characters": 4974,
+      "remaining_of_6144": 1170
+    },
+    "FilePublishingBoundary": {
+      "template_compact_characters": 541,
+      "resolved_characters": 469,
+      "remaining_of_6144": 5675
+    },
+    "RuntimeBoundary": {
+      "template_compact_characters": 3132,
+      "resolved_characters": 2687,
+      "remaining_of_6144": 3457
+    },
+    "DisabledBoundary": {
+      "template_compact_characters": 103,
+      "resolved_characters": 103,
+      "remaining_of_6144": 6041
+    }
+  },
+  "reviewer_combined_statement": {
+    "resolved": 4176,
+    "remaining": 1968
+  },
+  "v2_action_specific_split": {
+    "resolved": 4974,
+    "remaining": 1170,
+    "extra_characters_for_narrower_untag_scope": 798
+  },
+  "documented_managed_policy_attachments_per_role": {
+    "default": 20,
+    "maximum": 25,
+    "source": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html",
+    "actual_account_queried": false
+  },
+  "existing_attachment_counts": {
+    "CloudFormationExecutionRole": 3,
+    "DeploymentActionRole": 1,
+    "FilePublishingRole": 1,
+    "LookupRole": 1,
+    "ImagePublishingRole": 1
+  },
+  "boundaries": "One per role unchanged; not additional identity ManagedPolicyArns",
+  "attachments_or_quota_changes": false
+}

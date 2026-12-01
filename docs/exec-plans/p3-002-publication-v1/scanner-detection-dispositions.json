@@ -1,0 +1,848 @@
+{
+  "count": 46,
+  "by_original": {
+    "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json": 23,
+    "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json": 23
+  },
+  "classifications": [
+    {
+      "id": "GL-01",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1250,
+        "end_line": 1250,
+        "start_column": 35,
+        "end_column": 110,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/api/src/marathon_api/auth.py\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/api/src/marathon_api/auth.py",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-02",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1430,
+        "end_line": 1430,
+        "start_column": 26,
+        "end_column": 103,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/web/src/lib/access.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/lib/access.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-03",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1431,
+        "end_line": 1431,
+        "start_column": 26,
+        "end_column": 107,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/web/src/lib/api-client.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/lib/api-client.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-04",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1455,
+        "end_line": 1455,
+        "start_column": 29,
+        "end_column": 112,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/web/src/server/auth-actions.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/server/auth-actions.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-05",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1456,
+        "end_line": 1456,
+        "start_column": 29,
+        "end_column": 110,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/web/src/server/public-api.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/server/public-api.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-06",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1460,
+        "end_line": 1460,
+        "start_column": 24,
+        "end_column": 103,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/web/tests/api.test.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/tests/api.test.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-07",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1461,
+        "end_line": 1461,
+        "start_column": 24,
+        "end_column": 104,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/web/tests/auth.test.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/tests/auth.test.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-08",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1468,
+        "end_line": 1468,
+        "start_column": 30,
+        "end_column": 110,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"apps/web/tests/fakes/fake-auth.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/tests/fakes/fake-auth.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-09",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1565,
+        "end_line": 1565,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_1.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_1.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-10",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1566,
+        "end_line": 1566,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_10.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_10.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-11",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1567,
+        "end_line": 1567,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_11.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_11.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-12",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1568,
+        "end_line": 1568,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_12.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_12.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-13",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1569,
+        "end_line": 1569,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_13.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_13.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-14",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1570,
+        "end_line": 1570,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_14.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_14.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-15",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1571,
+        "end_line": 1571,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_2.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_2.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-16",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1573,
+        "end_line": 1573,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_4.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_4.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-17",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1574,
+        "end_line": 1574,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_5.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_5.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-18",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1575,
+        "end_line": 1575,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_6.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_6.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-19",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1576,
+        "end_line": 1576,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_7.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_7.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-20",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1577,
+        "end_line": 1577,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_8.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_8.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-21",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1578,
+        "end_line": 1578,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/marathon_photo_openapi_v0_9.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_9.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-22",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1579,
+        "end_line": 1579,
+        "start_column": 18,
+        "end_column": 112,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/api/openapi-v0.1-gap-report.md\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/openapi-v0.1-gap-report.md",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-23",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "location": {
+        "start_line": 1696,
+        "end_line": 1696,
+        "start_column": 23,
+        "end_column": 122,
+        "json_path": "$.preservation.preexisting_raw_sha256[\"docs/handover/ARCHITECTURE_CURRENT_FASTAPI.md\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/handover/ARCHITECTURE_CURRENT_FASTAPI.md",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-24",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18673,
+        "end_line": 18673,
+        "start_column": 35,
+        "end_column": 110,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/api/src/marathon_api/auth.py\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/api/src/marathon_api/auth.py",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-25",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18853,
+        "end_line": 18853,
+        "start_column": 26,
+        "end_column": 103,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/web/src/lib/access.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/lib/access.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-26",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18854,
+        "end_line": 18854,
+        "start_column": 26,
+        "end_column": 107,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/web/src/lib/api-client.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/lib/api-client.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-27",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18878,
+        "end_line": 18878,
+        "start_column": 29,
+        "end_column": 112,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/web/src/server/auth-actions.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/server/auth-actions.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-28",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18879,
+        "end_line": 18879,
+        "start_column": 29,
+        "end_column": 110,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/web/src/server/public-api.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/src/server/public-api.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-29",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18883,
+        "end_line": 18883,
+        "start_column": 24,
+        "end_column": 103,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/web/tests/api.test.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/tests/api.test.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-30",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18884,
+        "end_line": 18884,
+        "start_column": 24,
+        "end_column": 104,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/web/tests/auth.test.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/tests/auth.test.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-31",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18891,
+        "end_line": 18891,
+        "start_column": 30,
+        "end_column": 110,
+        "json_path": "$.preservation.pre_existing_inventory[\"apps/web/tests/fakes/fake-auth.ts\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "apps/web/tests/fakes/fake-auth.ts",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-32",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18988,
+        "end_line": 18988,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_1.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_1.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-33",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18989,
+        "end_line": 18989,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_10.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_10.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-34",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18990,
+        "end_line": 18990,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_11.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_11.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-35",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18991,
+        "end_line": 18991,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_12.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_12.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-36",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18992,
+        "end_line": 18992,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_13.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_13.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-37",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18993,
+        "end_line": 18993,
+        "start_column": 18,
+        "end_column": 119,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_14.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_14.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-38",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18994,
+        "end_line": 18994,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_2.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_2.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-39",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18996,
+        "end_line": 18996,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_4.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_4.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-40",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18997,
+        "end_line": 18997,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_5.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_5.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-41",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18998,
+        "end_line": 18998,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_6.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_6.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-42",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 18999,
+        "end_line": 18999,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_7.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_7.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-43",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 19000,
+        "end_line": 19000,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_8.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_8.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-44",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 19001,
+        "end_line": 19001,
+        "start_column": 18,
+        "end_column": 118,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/marathon_photo_openapi_v0_9.yaml\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/marathon_photo_openapi_v0_9.yaml",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-45",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 19002,
+        "end_line": 19002,
+        "start_column": 18,
+        "end_column": 112,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/api/openapi-v0.1-gap-report.md\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/api/openapi-v0.1-gap-report.md",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    },
+    {
+      "id": "GL-46",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "location": {
+        "start_line": 19119,
+        "end_line": 19119,
+        "start_column": 23,
+        "end_column": 122,
+        "json_path": "$.preservation.pre_existing_inventory[\"docs/handover/ARCHITECTURE_CURRENT_FASTAPI.md\"]"
+      },
+      "rule": "generic-api-key",
+      "classification": "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST",
+      "referenced_artifact": "docs/handover/ARCHITECTURE_CURRENT_FASTAPI.md",
+      "justification": "Exact matched scalar is a64-character lower-case hexadecimal SHA-256 in the original preservation inventory. Recomputed SHA-256 of the referenced local file equals that scalar byte-for-byte; context is file integrity, not an authentication field. Matched scalar omitted from this public record.",
+      "individually_recomputed": true,
+      "secret_value_published": false,
+      "sensitive_material_found": false
+    }
+  ],
+  "counts_by_classification": {
+    "VERIFIED_CRYPTOGRAPHIC_ARTIFACT_DIGEST": 46,
+    "SYNTHETIC_FIXTURE": 0,
+    "PUBLIC_IDENTIFIER": 0,
+    "OTHER_CONFIRMED_FALSE_POSITIVE": 0,
+    "ACTUAL_SENSITIVE_MATERIAL": 0,
+    "UNRESOLVED": 0
+  },
+  "credential_rotation_required_for_these_detections": false,
+  "live_credential_validation_performed": false,
+  "scope": "Only the46 exact scanner detections; not a credential assurance claim for the whole historical repository."
+}

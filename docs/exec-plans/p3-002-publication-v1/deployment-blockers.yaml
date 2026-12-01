@@ -1,0 +1,20 @@
+record_type: Publication v1 current blocker register
+local_implementation: Accepted exact MS-03 v2; independent binding PASS
+publication_preparation: Hygiene package verified; detached final binding and independent exact-file rescan supplied separately; publication actions unauthorized
+F2: PARTIALLY_RESOLVED_NOT_CLOSED
+snapshot_authorization: BLOCKED; final/replacement namespace and regional provider equivalence unproved
+shared_role_risk: OPEN; no risk acceptance; separately approved MS-08 remains alternative
+IR_02: OPERATIONALLY_OPEN; recovery adapter not implemented or request-level tested
+IR_03: OPERATIONALLY_OPEN; controlled change-set client and enforceable custody not implemented
+IR_04: Unsupported client paths remain prohibited
+IR_05: Protections and snapshot/F2 limitations retained
+owner_only_operation_gates: OUTSTANDING
+hosted_CI: OUTSTANDING for resulting exact commits
+exact_head_human_approval: OUTSTANDING for resulting exact commits
+delegation: Current user's attributed statement only; no fabricated direct Nabila approval
+AWS_readiness: NO-GO
+further_scope: No MS-04, extraction, adapter, AWS or publication authorized here
+remaining_evidence:
+  - Separately authorized MS-04/05 and MS-06 semantic evidence
+  - Current inventory, collisions, migration and effective-policy proof
+  - Restore, quota, cost, notification and retention decisions

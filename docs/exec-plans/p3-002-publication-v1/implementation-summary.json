@@ -1,0 +1,298 @@
+{
+  "artifact_type": "ACCEPTED_IMPLEMENTATION_SUMMARY_V1",
+  "originals": [
+    {
+      "path": "docs/exec-plans/p3-002-ms03-v2-implementation/implementation-report.md",
+      "sha256": "e29344aa7ebce7fc2d02eb37f15156935886033bfe3b309a708ae02eb1a1ae5e",
+      "review_verdict": "Accepted local implementation with independent binding PASS",
+      "retained_privately": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-v2-implementation/implementation-evidence.json",
+      "sha256": "15ccb3080ada40aeb779559414498dcf3f2e7e277093845ddd56d0e688df2ded",
+      "review_verdict": "Accepted local implementation with independent binding PASS",
+      "retained_privately": true
+    }
+  ],
+  "derivative_sha256_location": "docs/exec-plans/p3-002-publication-v1/publication-provenance.json",
+  "source_binding": [
+    {
+      "path": "infra/lib/bootstrap-plan.ts",
+      "bytes": 29221,
+      "raw_sha256": "ca5a4a380b204d27bc403dcb23ae11cd4bbbbf03636cbca7a597d15abfcf2569",
+      "normalized_sha256": "810ec229a758c8bd9aeaf5d4eaca0c76f945d3a5ddb1af48e62975a9371c2fbf",
+      "raw_and_normalized_equal_to_reconstruction": true
+    },
+    {
+      "path": "infra/test/bootstrap-plan.test.ts",
+      "bytes": 44852,
+      "raw_sha256": "1cc030c6efa386d8f89befd514e97ee4e6827fc732cd6fbf8d7dde0ba86191df",
+      "normalized_sha256": "7f34656ddcd73f1c916e0afa71929be383d9a28792245b62c2bb3d72e829eeca",
+      "raw_and_normalized_equal_to_reconstruction": true
+    }
+  ],
+  "results_reused": {
+    "historical_cases": 1029,
+    "historical_evaluations": 3087,
+    "historical_differences": 0,
+    "deployment_cases": 1045,
+    "naming_action_cases": 245,
+    "naming_matrix_rows": 37,
+    "tagging_cases": 987,
+    "tagging_positive": 49,
+    "tagging_negative": 938,
+    "tagging_groups": {
+      "action-parent-stack": 210,
+      "missing-context-or-standalone": 42,
+      "scope-negative": 588,
+      "endpoint-negative": 49,
+      "identity-boundary-intersection": 98
+    },
+    "independent_regeneration_matches_sealed_inventory": true,
+    "extra_role_passrole_partition_assertions": 157,
+    "original_42_source_prefix_preserved_normalized": true,
+    "resource_counts": {
+      "application": 75,
+      "bootstrap": 8,
+      "foundation": 13
+    },
+    "only_foundation_difference": "DeploymentBoundary",
+    "all_other_managed_policies_unchanged": true,
+    "template_canonical_hashes": {
+      "baseline": {
+        "application": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "bootstrap": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "foundation": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71"
+      },
+      "v1": {
+        "application": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "bootstrap": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "foundation": "ababc86b1e2ed7d97919106593f028fb959664b666a9f8bb7942f48e49149996"
+      },
+      "proposal": {
+        "application": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+        "bootstrap": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "foundation": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae"
+      }
+    },
+    "sizes": {
+      "ExecutionPermissions1": {
+        "template_compact_characters": 4500,
+        "resolved_characters": 4124,
+        "remaining_of_6144": 2020
+      },
+      "ExecutionPermissions2": {
+        "template_compact_characters": 4769,
+        "resolved_characters": 4157,
+        "remaining_of_6144": 1987
+      },
+      "ExecutionPermissions3": {
+        "template_compact_characters": 4974,
+        "resolved_characters": 4257,
+        "remaining_of_6144": 1887
+      },
+      "ExecutionBoundary": {
+        "template_compact_characters": 6380,
+        "resolved_characters": 5977,
+        "remaining_of_6144": 167
+      },
+      "DeploymentBoundary": {
+        "template_compact_characters": 6063,
+        "resolved_characters": 4974,
+        "remaining_of_6144": 1170
+      },
+      "FilePublishingBoundary": {
+        "template_compact_characters": 541,
+        "resolved_characters": 469,
+        "remaining_of_6144": 5675
+      },
+      "RuntimeBoundary": {
+        "template_compact_characters": 3132,
+        "resolved_characters": 2687,
+        "remaining_of_6144": 3457
+      },
+      "DisabledBoundary": {
+        "template_compact_characters": 103,
+        "resolved_characters": 103,
+        "remaining_of_6144": 6041
+      }
+    },
+    "attachments": {
+      "FilePublishingRole": 1,
+      "ImagePublishingRole": 1,
+      "LookupRole": 1,
+      "DeploymentActionRole": 1,
+      "CloudFormationExecutionRole": 3
+    },
+    "authorization_delta_counts": {
+      "baseline": {
+        "added": 109,
+        "removed": 13
+      },
+      "v1": {
+        "added": 14,
+        "removed": 0
+      }
+    },
+    "tag_statements": [
+      {
+        "Sid": "ApplicationStackTagging",
+        "Effect": "Allow",
+        "Action": [
+          "cloudformation:TagResource"
+        ],
+        "Resource": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+          }
+        ],
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        }
+      },
+      {
+        "Sid": "ApplicationStackUntagging",
+        "Effect": "Allow",
+        "Action": [
+          "cloudformation:UntagResource"
+        ],
+        "Resource": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+          },
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+          }
+        ],
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        }
+      }
+    ],
+    "cli_sha256": "38cbb3eef6c496a4f0f9af2f736e97e51c90d64e47ee9add5b9733b80c6ec586",
+    "cli_excerpts_verified": 13,
+    "workflow_scenarios_specified": 100,
+    "workflow_scenarios_executed_against_adapter": 0
+  },
+  "lint": {
+    "exit": 4,
+    "warnings": 2,
+    "errors": 0,
+    "complete_normalized_diagnostics_equal_historical": true,
+    "diagnostics": [
+      {
+        "Level": "Warning",
+        "Location": {
+          "End": {
+            "ColumnNumber": 25,
+            "LineNumber": 2630
+          },
+          "Path": [
+            "Resources",
+            "Worker11F36D0F",
+            "DependsOn",
+            5
+          ],
+          "Start": {
+            "ColumnNumber": 5,
+            "LineNumber": 2630
+          }
+        },
+        "Message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/Worker11F36D0F/Properties/Role'",
+        "Rule": {
+          "Description": "Check if DependsOn is specified if not needed. A Ref or a Fn::GetAtt already is an implicit dependency.",
+          "Id": "W3005",
+          "ShortDescription": "Check obsolete DependsOn configuration for Resources",
+          "Source": "https://aws.amazon.com/blogs/devops/optimize-aws-cloudformation-templates/"
+        }
+      },
+      {
+        "Level": "Warning",
+        "Location": {
+          "End": {
+            "ColumnNumber": 25,
+            "LineNumber": 2792
+          },
+          "Path": [
+            "Resources",
+            "UploadCleanup938E33F2",
+            "DependsOn",
+            5
+          ],
+          "Start": {
+            "ColumnNumber": 5,
+            "LineNumber": 2792
+          }
+        },
+        "Message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/UploadCleanup938E33F2/Properties/Role'",
+        "Rule": {
+          "Description": "Check if DependsOn is specified if not needed. A Ref or a Fn::GetAtt already is an implicit dependency.",
+          "Id": "W3005",
+          "ShortDescription": "Check obsolete DependsOn configuration for Resources",
+          "Source": "https://aws.amazon.com/blogs/devops/optimize-aws-cloudformation-templates/"
+        }
+      }
+    ]
+  },
+  "omissions": [
+    "Raw command logs",
+    "Private workspace and host paths",
+    "Embedded original tooling and full repository preservation inventory"
+  ],
+  "limitations": [
+    "Initial Node sandbox worker spawn failed EPERM; authorized local retry passed all45; both attempts retained.",
+    "Host Python3.10.8; API Python3.13/PostgreSQL tests not run because no API/database change. Repository frozen-file check passed.",
+    "Finite local IAM evaluator; no AWS IAM simulation/effective account policy/live provider/quota evidence.",
+    "Cleanup content intentionally unread; only path and size/mtime stability checked.",
+    "No workflow adapter implemented or executed; 100 original and additive scenarios are future specifications."
+  ],
+  "reproducibility": "Accepted IAM suites are not rerun for this publication task because both source hashes are identical. Source/tests and exact patch remain public; raw original executions are retained privately, unavailable in GitHub."
+}

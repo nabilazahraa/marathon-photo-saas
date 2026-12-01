@@ -1,0 +1,29 @@
+{
+  "artifact_type": "PUBLIC_PROVENANCE_BOUND_EVIDENCE_SUMMARY_V1",
+  "original_artifact": {
+    "path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+    "sha256": "8b789676e109eae241ab052d5b81623861818815c77f072101fceadbd436e37a",
+    "review_verdict": "V1 full-artifact review NO-GO; IR-01 through IR-05 and IR-DOC-01 identified",
+    "retained_privately": true
+  },
+  "summary_is_original": false,
+  "derivative_sha256_location": "docs/exec-plans/p3-002-publication-v1/publication-provenance.json",
+  "omitted_categories": [
+    "Raw execution logs and command diagnostics",
+    "Machine/user-specific absolute paths",
+    "Complete repository-wide preservation inventory",
+    "Raw prompt/tooling/private archival evidence where not essential to the public contract"
+  ],
+  "results_reused_from_accepted_evidence": {
+    "original37_and_v1_42_tests": "PASS",
+    "historical_authorization": 1029,
+    "deployment_cases": 1045,
+    "naming_cases": 245,
+    "disposition": "V1 tagging gap and operational findings retained; later v2 remediation does not rewrite this NO-GO."
+  },
+  "limitations": [
+    "This summary does not reproduce the original complete logs, prompt, repository inventory or raw diagnostics.",
+    "Initial tool-less v1 review/QA was limited and superseded by this full-artifact review; no independent approval is inferred from implementing-session evidence."
+  ],
+  "reproducibility": "Public source/tests, exact patch, contracts and selected matrices remain available. Omitted raw evidence is retained locally and is not available in a GitHub checkout. No fresh IAM or CloudTrail investigation is claimed."
+}

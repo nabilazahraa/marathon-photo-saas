@@ -1,0 +1,88 @@
+{
+  "record_type": "PUBLICATION_VERIFICATION_V1",
+  "scope": "Exact final55 files: A21 and B34, including own2 independent review artifacts",
+  "groups": {
+    "A": {
+      "files": 21,
+      "new": 21,
+      "modified": 0,
+      "unchanged_tracked": 0
+    },
+    "B": {
+      "files": 34,
+      "new": 32,
+      "modified": 2,
+      "unchanged_tracked": 0
+    }
+  },
+  "parsing": {
+    "json": 19,
+    "yaml": 10,
+    "markdown": 19
+  },
+  "checks": {
+    "gitleaks": {
+      "version": "8.24.3",
+      "default_rules": true,
+      "binary_sha256": "8f397272f513c00b573f50380c4724e4b3ac759be1de313d907bb968c5d14c09",
+      "exit_code": 0,
+      "findings": 0,
+      "new_exceptions": 0,
+      "all_exact_files_in_scope": true,
+      "CI_parity": "Future hosted CI floating version not guaranteed"
+    },
+    "positive_control": {
+      "outside_publication_package": true,
+      "exit_code": 2,
+      "generic_api_key_detected": true,
+      "findings": 1,
+      "matched_values_omitted": true
+    },
+    "contextual_privacy": {
+      "coverage": 55,
+      "unresolved": 0,
+      "limitations": "Synthetic account/UUID markers, parameterized/global ARN forms, IAM fixtures, public service principals, security/custody/participant restrictions reviewed against original45 findings and actual public contents. No real participant/biometric/custody data identified. Finite patterns alone cannot prove absence of every possible private string."
+    },
+    "markdown_dependency_edges": 109,
+    "missing_dependencies": 0,
+    "provenance_original_and_derivative_hashes": "PASS",
+    "strict_patch_forward_A_and_reverse_A_plus_B": "PASS",
+    "all_file_whitespace": "PASS",
+    "isolated_repository_states_A_and_A_plus_B": "PASS",
+    "repo_conventions_and_frozen_baselines": "PASS",
+    "accepted_source_and_patch_hashes": "PASS"
+  },
+  "preservation": {
+    "original_nonignored_paths": 630,
+    "original_files_raw_hashed_unchanged": 629,
+    "excluded_unread": "infra/cleanup-marathon-photo-rollback-third.ps1",
+    "excluded_stat_only_unchanged": true,
+    "accepted_source_both_raw_hashes_unchanged": true,
+    "only_two_accepted_tracked_modifications": true,
+    "index_empty": true
+  },
+  "accepted_implementation_evidence_reused": true,
+  "IAM_investigation_or_suites_repeated": false,
+  "independent_core_review": "PASS; actual53 core reviewed independently before own2 were added",
+  "independent_final55_scan": {
+    "result": "PASS",
+    "reviewer": "Fresh AI publication_v1_security_qa",
+    "exact_files": 55,
+    "own_review_pair_included": true,
+    "gitleaks_findings": 0,
+    "unresolved_contextual_findings": 0,
+    "separate_positive_control_detected": true,
+    "verification": "Independent isolated A and A+B repo/parse/links/provenance/hash/whitespace/strict-patch checks passed. Final exact-file rescan after recording these results is bound in detached delivery evidence.",
+    "private_proof": {
+      "identity": "independent-final-first-audit.json",
+      "sha256": "5def8d92c75b4358f398aefb85b9117c35d283da0ac803b675037bb620b7fefc",
+      "retained_privately": true,
+      "available_in_GitHub_checkout": false
+    },
+    "limitations": "Public review pair describes initial53 core; this independently executed55-file result includes both review artifacts. No live IAM, hosted CI or owner-only approval is supplied."
+  },
+  "publication_execution_authorized": false,
+  "AWS": "NO-GO",
+  "line_endings": "Raw and LF-normalized bindings separately named in detached final allowlists; actual future Git filters/commit need verification.",
+  "package_suitability": "GO for bounded publication preparation; publication execution remains unauthorized"
+}
