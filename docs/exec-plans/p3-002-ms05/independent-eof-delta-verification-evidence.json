@@ -1,0 +1,472 @@
+{
+  "review_type": "FRESH_INDEPENDENT_AI_FOCUSED_MS05_EOF_WHITESPACE_DELTA",
+  "reviewer": "Fresh AI subagent; did not author or edit implementation, correction or historical reviews",
+  "observed_utc": "2026-12-01T22:36:17.406908+00:00",
+  "baseline_head": "a1db7f1f8e9aed2e47c40c4a6f40ff5da7340ef5",
+  "branch": "task/P3-002-ms05-consumer-stacks",
+  "candidate_state": "Uncommitted corrected16-file subject; baseline HEAD alone does not identify it. These two later report files are not part of the subject and require separate parent binding.",
+  "verdict": "PASS_WHITESPACE_ONLY_SUBSTANTIVE_ACCEPTANCE_PRESERVED",
+  "material_findings": [],
+  "authorization_attribution": "The current user explicitly approved the proposed one-line EOF correction and requested a fresh focused independent whitespace-delta verification. The delegated task authorizes only these two additive public-safe verification reports for this reviewer. Authorization for parent publication continuation is attributed to the current user; this reviewer does not exercise it. No direct Nabila approval, owner-only gate approval or final exact-head human approval is inferred. Standing Phase 3 owner governance remains unchanged.",
+  "reviewer_prompt_public_safe": "Perform ONLY a fresh independent focused MS-05 EOF-whitespace delta verification. You did not author/edit implementation or correction. Independently prove that the approved one-line EOF correction removes only a final CRLF pair, keeps the final newline and preserves code/assertion tokens. Recompute all16 subject raw/LF/size/blob bindings and seven actual parent output templates against original accepted bindings. Check the original accepted manifest, approved patch, preserved original test, unchanged14 accepted files, four historical review artifacts, original56 test sources and original15 staged index. Inspect the parent successful build/all67 tests/no-lookup synth/disposable bootstrap render/repository records; distinguish independent execution from inspected evidence. Confirm earlier substantive security/QA acceptance remains applicable with the explicitly documented whitespace binding exception. Do not repeat full review absent discrepancy. Write ONLY independent-eof-delta-verification.md and independent-eof-delta-verification-evidence.json as additive public-safe reports. Do not edit source, historical evidence or the parent correction record. Do not perform final18 publication checks, staging, commit, push, PR, merge, Git configuration changes, AWS operations, MS06 work, activation, messages or real-data work. Never read, hash, execute or modify the excluded historical cleanup script. Use only own ignored scratch; record findings, limits, commands and actual exits.",
+  "prompt_rendering_note": "Public-safe task rendering with concrete private locations replaced by descriptive references; substantive scope and restrictions retained.",
+  "subject_files": [
+    {
+      "path": "docs/exec-plans/p3-002-ms05/contract-evidence.json",
+      "raw_sha256": "58fdcc71e72d953531f8457c18b18387f9ea28779c8e8474778c2266dd0da914",
+      "LF_normalized_sha256": "956b4c8a7f04938c9b8585087577e24305001886d01232bc81234ff2ae68c2f9",
+      "bytes": 9267,
+      "LF_normalized_bytes": 8983,
+      "normalized_git_blob_sha1": "df79568079eacadd8169e29c78c63d715f45dd8e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/implementation-report.md",
+      "raw_sha256": "9518bea174d3f2b8a1f646ffb458e8ca188f2801a4c8a6ee93591a5876ef686e",
+      "LF_normalized_sha256": "9518bea174d3f2b8a1f646ffb458e8ca188f2801a4c8a6ee93591a5876ef686e",
+      "bytes": 8617,
+      "LF_normalized_bytes": 8617,
+      "normalized_git_blob_sha1": "e10923f136dea46204877b330a4c9b8b8cfbde24"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa-evidence.json",
+      "raw_sha256": "a57f44caae35d23f09bdc6ab5a0dd69e9ed8dfff296df63c2c98718e842d1c99",
+      "LF_normalized_sha256": "c947eb34b3c25f9d4a18deaead6ec0791461b6272ec5fe1acdf4eff5edc18e7e",
+      "bytes": 94688,
+      "LF_normalized_bytes": 92678,
+      "normalized_git_blob_sha1": "8eca39630731529475ccc2e92acc8e318fcbab19"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa.md",
+      "raw_sha256": "c0b49f5b261d9de4b7260ebf57592e114c0dca7425ea6b22fdb6c925117dbad6",
+      "LF_normalized_sha256": "3a37d774698031d385bb57b57e001102bb2bd159f7fa96dfa9b44d8f43286408",
+      "bytes": 9837,
+      "LF_normalized_bytes": 9785,
+      "normalized_git_blob_sha1": "845085c6333a7218fd202dd42e55d2735d4dcb3f"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review-evidence.json",
+      "raw_sha256": "381dcdec7e055ded3be4814dc6ee514417fc054e1225cf726f073c0854fb8e7a",
+      "LF_normalized_sha256": "175eef1caaef02159b8e3b0e93db9fafd3f2dc5b7936da1fdfcbbdde8a8e48fe",
+      "bytes": 34470,
+      "LF_normalized_bytes": 34031,
+      "normalized_git_blob_sha1": "ecaf2228eca2df5ded42f202df0a88cf4baed433"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review.md",
+      "raw_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c",
+      "LF_normalized_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c",
+      "bytes": 9280,
+      "LF_normalized_bytes": 9280,
+      "normalized_git_blob_sha1": "0b63733f9f502ff2ec2ce17f03d277cbd7b92fed"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/resource-reconciliation.json",
+      "raw_sha256": "18fa77ddb88032ad1c939bf6f5141216e7f3a63ba5b9b86c64021477485f0c25",
+      "LF_normalized_sha256": "d6b1f4ef4ccd912afa161eee4b1fe6b635c27d0c9cd13f22a9126062838bcb17",
+      "bytes": 91851,
+      "LF_normalized_bytes": 89473,
+      "normalized_git_blob_sha1": "a5b4eb13a8b3d8108d593df0bc4d7ed382aaf530"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/verification-evidence.json",
+      "raw_sha256": "3b59022ed7d15456a6c9db4e850e113d6d2b18f422f32f4418540cb2e413fc1f",
+      "LF_normalized_sha256": "fbf4e6ac86b04435668135d39c49ab3390b3ac16ae7bc7c114ee4da94880bc1b",
+      "bytes": 11755,
+      "LF_normalized_bytes": 11409,
+      "normalized_git_blob_sha1": "1f8349d56c356a6e8ce3ab12db6ce17df1778e33"
+    },
+    {
+      "path": "infra/bin/dev.ts",
+      "raw_sha256": "42fd963325fe3c9afe0a3eff3affa4f93c3a7b8059a646e74cefec4cb7b3879a",
+      "LF_normalized_sha256": "cef5c98294e9028d3cbe116fc6be70f4707f71432f43a770562ecac62b75f567",
+      "bytes": 2067,
+      "LF_normalized_bytes": 2036,
+      "normalized_git_blob_sha1": "88503f038d593a23df368918d369d192b76f3419"
+    },
+    {
+      "path": "infra/lib/application-stack.ts",
+      "raw_sha256": "71d7cb4c4f23f286d1cff7d861172890670ffeb456837a55a63ba6b9052b5f93",
+      "LF_normalized_sha256": "ca1b28f1ff62c12ef27d8b72bc5d6369739cf147a84afe501273191ede7d2cfc",
+      "bytes": 3407,
+      "LF_normalized_bytes": 3359,
+      "normalized_git_blob_sha1": "97fafddb648b58cbb16dbff0d336136c80b87c35"
+    },
+    {
+      "path": "infra/lib/monitoring-stack.ts",
+      "raw_sha256": "d8b6c15da342bd32bce1272e411661f9ccc46190ae64cb7b4a1082b816985643",
+      "LF_normalized_sha256": "ddfdad60944d1a60ce1e869e0c0a893c114dbe9c0c6be812a44b4d105a99e6ff",
+      "bytes": 6402,
+      "LF_normalized_bytes": 6320,
+      "normalized_git_blob_sha1": "3cc851364302d27357685513b341581900d94642"
+    },
+    {
+      "path": "infra/lib/processing-stack.ts",
+      "raw_sha256": "d43d42f3920e1ecfd185b6cdde0513c0ba36050e0147e09ed86d6ba8d884ce75",
+      "LF_normalized_sha256": "7df1072bd04ddc5d6bb2dc66c07ed3e09303a68d22cdd751e6cabbd7cfffbead",
+      "bytes": 12359,
+      "LF_normalized_bytes": 12173,
+      "normalized_git_blob_sha1": "7a6c859290d2167c4f9383c080ff113728a99cfe"
+    },
+    {
+      "path": "infra/lib/stack-contracts.ts",
+      "raw_sha256": "97e72b801933f361fc6e690873e8d1f3cb98dbea55ec85c5544a8274df34e145",
+      "LF_normalized_sha256": "346ef5101f1d4019346396f65a4f76c0a0456ea8209c44886a2f07630831eaf9",
+      "bytes": 4881,
+      "LF_normalized_bytes": 4811,
+      "normalized_git_blob_sha1": "a6afc5b0487cde828407d50bd5c61b9aab157651"
+    },
+    {
+      "path": "infra/test/ms05-consumers.test.ts",
+      "raw_sha256": "7142d59b2d06b99de61d9971ac6ee7673c51dd400402c81bd7b2d6d985ddf05a",
+      "LF_normalized_sha256": "17bd2024328b61d647bb20be8e2673d6885443ee135a72aeb337040028f4c53d",
+      "bytes": 20121,
+      "LF_normalized_bytes": 19869,
+      "normalized_git_blob_sha1": "adf683844b0d220dbe462e26bb88a84fb5543b03"
+    },
+    {
+      "path": "tasks/P3-002-MS-05.yaml",
+      "raw_sha256": "ff0d5663c579ca5e0896f60b6e7bbde7c9a36f6a09d6874c9438e8ae3049580a",
+      "LF_normalized_sha256": "61f68959045dff98632e464c692e4d826a8c16e4ad6abf1ae69c820afd506ea6",
+      "bytes": 4660,
+      "LF_normalized_bytes": 4574,
+      "normalized_git_blob_sha1": "90c5dd4c4ab7806e629ac24948e1cbd620633145"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/eof-whitespace-correction.json",
+      "raw_sha256": "aff88ec6c5914e2b772a951437367125114b476e5e5a485c3e5c778e7a73f78d",
+      "LF_normalized_sha256": "aff88ec6c5914e2b772a951437367125114b476e5e5a485c3e5c778e7a73f78d",
+      "bytes": 19678,
+      "LF_normalized_bytes": 19678,
+      "normalized_git_blob_sha1": "f00edc1c9cdcdf2c3110d8d44832ebb1751596f2"
+    }
+  ],
+  "template_files": [
+    {
+      "path": "MarathonPhotoDevApplication.template.json",
+      "raw_sha256": "8838df57ba8d00ccfddda84a3aca0e98682d6a7a165565f92abfe2dd5d6e6d75",
+      "canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566"
+    },
+    {
+      "path": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971"
+    },
+    {
+      "path": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+      "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9"
+    },
+    {
+      "path": "MarathonPhotoDevMonitoring.template.json",
+      "raw_sha256": "e23f69c62aa23cbeb189a2a28bc3a8a572ee0265da9ea191534fad997471c5f8",
+      "canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148"
+    },
+    {
+      "path": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5"
+    },
+    {
+      "path": "MarathonPhotoDevProcessing.template.json",
+      "raw_sha256": "fda3de5b7cc9125b7aec161ed1934c434f3b3e65a7f77be3782ab050ed4b2ec2",
+      "canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a"
+    },
+    {
+      "path": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7"
+    }
+  ],
+  "original_accepted_manifest_sha256": "a00a9bddde61c36198bbdbc850babea83130f858fe66207de9a0d3cfe821f3ff",
+  "approved_patch_sha256": "d33f0f5a7bb6e06e95d94af8d82d675a5c66842034888545f19784af100eaacf",
+  "correction": {
+    "path": "infra/test/ms05-consumers.test.ts",
+    "original": {
+      "raw_sha256": "57aea678e9e979866ec8470c919918b983d3518c09e9b8359d9712f4de20bcad",
+      "LF_normalized_sha256": "f3a58bda9e22aa6d7c6af78e5869e9668458722348db5fa1710f16c431ade06a",
+      "bytes": 20123,
+      "LF_normalized_bytes": 19870,
+      "normalized_git_blob_sha1": "fd5f302a2c5d286015666c155377a6147e1d496c"
+    },
+    "corrected": {
+      "raw_sha256": "7142d59b2d06b99de61d9971ac6ee7673c51dd400402c81bd7b2d6d985ddf05a",
+      "LF_normalized_sha256": "17bd2024328b61d647bb20be8e2673d6885443ee135a72aeb337040028f4c53d",
+      "bytes": 20121,
+      "LF_normalized_bytes": 19869,
+      "normalized_git_blob_sha1": "adf683844b0d220dbe462e26bb88a84fb5543b03"
+    },
+    "proof": "Original raw bytes equal corrected raw bytes concatenated with one CRLF pair; corrected file ends in one CRLF, not two. Approved patch equals preserved user proposal byte for byte; exact single deletion hunk verified; git apply --reverse --check exits0 against corrected tree. No code or assertion byte changes.",
+    "typescript_tokens": {
+      "typescript_version": "5.9.3",
+      "skip_trivia": true,
+      "tokens_including_EOF": 3051,
+      "token_kind_and_text_equal": true,
+      "lexical_sequence_sha256": "117f79e503b4a684ce0ec5369a070a2852b2506b937aad2c48915e0068debc36",
+      "exit_code": 0
+    }
+  },
+  "original14_accepted_files_raw_unchanged": [
+    "docs/exec-plans/p3-002-ms05/contract-evidence.json",
+    "docs/exec-plans/p3-002-ms05/implementation-report.md",
+    "docs/exec-plans/p3-002-ms05/independent-execution-qa-evidence.json",
+    "docs/exec-plans/p3-002-ms05/independent-execution-qa.md",
+    "docs/exec-plans/p3-002-ms05/independent-security-review-evidence.json",
+    "docs/exec-plans/p3-002-ms05/independent-security-review.md",
+    "docs/exec-plans/p3-002-ms05/resource-reconciliation.json",
+    "docs/exec-plans/p3-002-ms05/verification-evidence.json",
+    "infra/bin/dev.ts",
+    "infra/lib/application-stack.ts",
+    "infra/lib/monitoring-stack.ts",
+    "infra/lib/processing-stack.ts",
+    "infra/lib/stack-contracts.ts",
+    "tasks/P3-002-MS-05.yaml"
+  ],
+  "historical_review_files_raw_unchanged": [
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review.md",
+      "raw_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review-evidence.json",
+      "raw_sha256": "381dcdec7e055ded3be4814dc6ee514417fc054e1225cf726f073c0854fb8e7a"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa.md",
+      "raw_sha256": "c0b49f5b261d9de4b7260ebf57592e114c0dca7425ea6b22fdb6c925117dbad6"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa-evidence.json",
+      "raw_sha256": "a57f44caae35d23f09bdc6ab5a0dd69e9ed8dfff296df63c2c98718e842d1c99"
+    }
+  ],
+  "original56_test_source_files_raw_unchanged": [
+    {
+      "path": "infra/test/bootstrap-plan.test.ts",
+      "raw_sha256": "1cc030c6efa386d8f89befd514e97ee4e6827fc732cd6fbf8d7dde0ba86191df",
+      "LF_normalized_sha256": "7f34656ddcd73f1c916e0afa71929be383d9a28792245b62c2bb3d72e829eeca",
+      "bytes": 44852,
+      "LF_normalized_bytes": 44151,
+      "normalized_git_blob_sha1": "15f608e574aaca6be514bbfe18400b3a2d8eef28"
+    },
+    {
+      "path": "infra/test/dev-stack.test.ts",
+      "raw_sha256": "8de1c70829c7a9616086fc9e497890bc0171ca8164f8a6cbc0f996a7ea2a5ee8",
+      "LF_normalized_sha256": "59b13e5c1df39998d52d76414bbf9ef6a85cbcb29f5ec6be01317e0a44a38aba",
+      "bytes": 23625,
+      "LF_normalized_bytes": 23251,
+      "normalized_git_blob_sha1": "6a4f417220593816c9190236b4aeaefa336bed87"
+    },
+    {
+      "path": "infra/test/ms04-producers.test.ts",
+      "raw_sha256": "162e19b5fe7c929a811e2fa75438c5967bbbf9ec5292dec75d8eca2db3a023d9",
+      "LF_normalized_sha256": "27e7b5eeac2f9d9fc3c41bd53804b6a1998de715f9b4b746796350363a382967",
+      "bytes": 20475,
+      "LF_normalized_bytes": 20194,
+      "normalized_git_blob_sha1": "cddedf4ec903b255ce365a72f539db7d6fddbf6e"
+    }
+  ],
+  "index_at_review": {
+    "original15_blobs_match_accepted_manifest": true,
+    "only_unstaged_tracked_change": "infra/test/ms05-consumers.test.ts",
+    "only_untracked_file_before_report_creation": "docs/exec-plans/p3-002-ms05/eof-whitespace-correction.json",
+    "final18_staged_check": "Not performed by this reviewer; parent publication evidence required"
+  },
+  "independently_executed": [
+    {
+      "command": "python <independent-scratch>/verify.py",
+      "exit_code": 0,
+      "scope": "Independent explicit-allowlist raw/LF/blob16 hashing; manifest/original/patch identity; old15 index, tracked/untracked inventory; historical and prior-source preservation; seven template raw/canonical equality; foundation13/bootstrap8 equality; parent log inspection"
+    },
+    {
+      "command": "node - <pinned-TypeScript-token-check>",
+      "exit_code": 0,
+      "scope": "Read local package lock and installed TypeScript5.9.3; scan accepted and corrected source; compare complete ordered nontrivia token kinds/text including EOF"
+    },
+    {
+      "command": "python <independent-scratch>/write-reports.py",
+      "exit_code": 0,
+      "scope": "Assert both historical security and QA records retain original test SHA, separately bind corrected SHA; create only these two new additive reports with exactly one final newline"
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "branch",
+        "--show-current"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "apply",
+        "--reverse",
+        "--check",
+        "<exact-approved.patch>"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "ls-files",
+        "--stage",
+        "--",
+        "docs/exec-plans/p3-002-ms05/contract-evidence.json",
+        "docs/exec-plans/p3-002-ms05/implementation-report.md",
+        "docs/exec-plans/p3-002-ms05/independent-execution-qa-evidence.json",
+        "docs/exec-plans/p3-002-ms05/independent-execution-qa.md",
+        "docs/exec-plans/p3-002-ms05/independent-security-review-evidence.json",
+        "docs/exec-plans/p3-002-ms05/independent-security-review.md",
+        "docs/exec-plans/p3-002-ms05/resource-reconciliation.json",
+        "docs/exec-plans/p3-002-ms05/verification-evidence.json",
+        "infra/bin/dev.ts",
+        "infra/lib/application-stack.ts",
+        "infra/lib/monitoring-stack.ts",
+        "infra/lib/processing-stack.ts",
+        "infra/lib/stack-contracts.ts",
+        "infra/test/ms05-consumers.test.ts",
+        "tasks/P3-002-MS-05.yaml"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "diff",
+        "--cached",
+        "--name-only"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "diff",
+        "--name-only"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "ls-files",
+        "--others",
+        "--exclude-standard"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "git",
+        "-C",
+        "<candidate-worktree>",
+        "diff",
+        "--check"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "parent_execution_records_inspected_not_reexecuted": [
+    {
+      "record": "build.json",
+      "raw_sha256": "6dccd1746937e80ac8e0d1eadec599e699e71bb1d18a6058598280d0e61da1b7",
+      "recorded_time_utc": "2026-12-01T22:32:37.386637+00:00",
+      "inspected_exit_code": 0
+    },
+    {
+      "record": "tests.json",
+      "raw_sha256": "98adb10fa5b8eb7645af40cf56a36f8702136f0f3479da9bf32b58e93784d7f8",
+      "recorded_time_utc": "2026-12-01T22:32:51.910374+00:00",
+      "inspected_exit_code": 0
+    },
+    {
+      "record": "synth.json",
+      "raw_sha256": "548b0bd7b11b73723496a03efc2a01bee881da3b80f323675bd3c96c5a591c63",
+      "recorded_time_utc": "2026-12-01T22:32:58.545601+00:00",
+      "inspected_exit_code": 0
+    },
+    {
+      "record": "render.json",
+      "raw_sha256": "790c85ac660aa2f85f88b573ba33f8f5420ea9b25f09777f06d5a643ffbc5343",
+      "recorded_time_utc": "2026-12-01T22:32:58.707465+00:00",
+      "inspected_exit_code": 0
+    },
+    {
+      "record": "repo.json",
+      "raw_sha256": "13e4138d104f2f0d03f4ee32ed8b8f3bfa98f1e034176106dcff518b4168d9ec",
+      "recorded_time_utc": "2026-12-01T22:32:59.526319+00:00",
+      "inspected_exit_code": 0
+    }
+  ],
+  "inspected_parent_results": {
+    "build_exit": 0,
+    "tests_exit": 0,
+    "tests": {
+      "existing": 56,
+      "MS05": 11,
+      "pass": 67,
+      "fail": 0,
+      "skipped": 0
+    },
+    "synth_exit": 0,
+    "synthesis": "Actual recorded command includes --no-lookups --quiet; seven actual output files independently rehashed against accepted originals",
+    "render_exit": 0,
+    "render_scope": "Disposable local foundation/bootstrap plan; recorded output states no AWS calls",
+    "repo_exit": 0,
+    "repo_scope": "Repository conventions, task YAML and frozen v0.2 baseline"
+  },
+  "independently_rehashed_rendered_templates": {
+    "foundation13": {
+      "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+      "resources": 13
+    },
+    "bootstrap8": {
+      "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "resources": 8
+    }
+  },
+  "chronology": {
+    "earlier_security_verdict": "PASS_EXACT_BOUNDED_LOCAL_CANDIDATE",
+    "earlier_execution_QA_verdict": "PASS",
+    "earlier_reports": "All four raw historical files and original verification JSON remain unchanged. Historical test binding is old SHA and intentionally differs from corrected SHA. Original pre-review pending record remains historical.",
+    "binding_exception": "Only the explicit final-CRLF deletion changes the previously reviewed test hash. This focused independent subsequent attestation binds the new test SHA; it does not pretend that original review hashes already match it.",
+    "substantive_acceptance": "Prior substantive independent security and full applicable execution QA acceptance remains applicable because all earlier bytes/code/assertions and template semantics are unchanged. No discrepancy justified a full repeat."
+  },
+  "limitations": [
+    "This reviewer independently executed focused byte/token/hash/index/patch checks and inspected parent actual successful full execution records. This reviewer did not rerun full67 tests, build, synthesis, audit, lint, full resource/security review or new secret scan.",
+    "Final complete18-file inventory, staged default whitespace scan, privacy/secret scans, detached binding, commit/publication and hosted CI remain separate parent work. No self-hash or final18 scan claim is made.",
+    "All seven template identities preserve prior deployment prohibitions and disabled runtime; no live AWS lifecycle, IAM provider evaluation, notification, snapshot/restore, custody or deployment safety is proved.",
+    "No source/historical evidence/parent correction record edits, staging, commit, push, PR, merge, Git configuration changes, AWS credentials/operations, activation, MS06/adapters, messages or real participant data work occurred. The excluded historical cleanup script was not read, hashed, executed or modified."
+  ],
+  "remaining": [
+    "F2 PARTIALLY_RESOLVED_NOT_CLOSED",
+    "Snapshot lifecycle authorization OPEN",
+    "Shared execution-role disposition OPEN",
+    "IR-02/IR-03 operational implementation and enforceable custody OPEN",
+    "Applicable owner-only and exact-operation gates OPEN",
+    "Hosted CI and final exact-head human approval remain required",
+    "AWS NO-GO"
+  ]
+}

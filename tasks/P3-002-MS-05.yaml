@@ -1,14 +1,14 @@
 id: P3-002-MS-05
 phase: P3
 parent_task: P3-002
-status: proposed
+status: in_review
 human_owner: Unassigned; delegated authority confirmation pending
 risk: protected
-baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+baseline_sha: a1db7f1f8e9aed2e47c40c4a6f40ff5da7340ef5
 design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
 approvals_required:
 - schema_or_security_invariant
-authorization_status: Specification only; not authorized for implementation or AWS operations
+authorization_status: Explicit current-user bounded local MS-05 implementation; publication and AWS operations remain unauthorized
 release_gates:
 - independent_security_review
 - independent_full_qa
@@ -76,3 +76,11 @@ out_of_scope:
 - AWS operations
 - Live notification tests
 - Deployment
+
+local_implementation_record:
+  authorization: Current user explicitly authorized bounded local MS-05; prior delegation remains attributed, not direct Nabila approval.
+  baseline_gate: Merged PR46 head c924879fa7c33bd8e3b5d115fffc187f72117b9f and all five PR/post-merge checks verified before implementation.
+  structure: Seven top-level definitions own Network35/Database9/Storage4/Messaging4/Application4/Processing8/Monitoring11, total75.
+  deployment_barrier: Historical MS04TransitionalDeploymentProhibited remains unchanged and effective on all seven templates; separate removal authorization/review required.
+  governance: Independent protected review/full QA, future hosted CI and exact-head human approval remain required. No owner-only decision inferred.
+  evidence: docs/exec-plans/p3-002-ms05/implementation-report.md
