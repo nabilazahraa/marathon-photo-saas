@@ -1,0 +1,332 @@
+{
+  "artifact_type": "PUBLIC_PROVENANCE_MANIFEST_V1",
+  "group": "A",
+  "records": [
+    {
+      "original_path": "docs/architecture/adr/0001-seven-stack-development-architecture-v1.md",
+      "original_sha256": "8decb81b623021cc1b4ea28ce8dc3612e423a40484bbcd0e446d80545ba74ce2",
+      "public_path": "docs/architecture/adr/0001-seven-stack-development-architecture-v1.md",
+      "derivative_sha256": "8decb81b623021cc1b4ea28ce8dc3612e423a40484bbcd0e446d80545ba74ce2",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/architecture/adr/0001-seven-stack-exports-v1.csv",
+      "original_sha256": "e690dbbabef0c49cbd716434ac80a7f406d82a0c3eee9bcac38819c36848684c",
+      "public_path": "docs/architecture/adr/0001-seven-stack-exports-v1.csv",
+      "derivative_sha256": "e690dbbabef0c49cbd716434ac80a7f406d82a0c3eee9bcac38819c36848684c",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv",
+      "original_sha256": "5222645def2a61f8aaaa7caeb735e1a4b1c40b58d6eb286c94909a8f93ebd2ad",
+      "public_path": "docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv",
+      "derivative_sha256": "5222645def2a61f8aaaa7caeb735e1a4b1c40b58d6eb286c94909a8f93ebd2ad",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-multi-stack-architecture-assessment.md",
+      "original_sha256": "c91f3b2b9cb0f3b2a81b9f5f8b076cb30ebb62e0e245ae21d6b9fdeb4a4822e3",
+      "public_path": "docs/exec-plans/p3-002-multi-stack-architecture-assessment.md",
+      "derivative_sha256": "8578c527addfad6d4ab9954861f279673ee833feab1f04883b442b58f31c081e",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [
+        "Machine/user-specific absolute paths replaced with neutral placeholders"
+      ],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "sanitized derivative",
+      "reproducibility_limitation": "Original raw diagnostics/private archival inputs are not available from a GitHub checkout; public summary/derivative is explicitly distinct."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-completion-2026-11-25.md",
+      "original_sha256": "4a0d015d272385383d9c55853c228c173fb145bd10be5e02e7b1ce82ccbf5791",
+      "public_path": "docs/exec-plans/p3-002-ms02-completion-2026-11-25.md",
+      "derivative_sha256": "4a0d015d272385383d9c55853c228c173fb145bd10be5e02e7b1ce82ccbf5791",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-governance-amendment-2026-11-25.md",
+      "original_sha256": "6be7c93a324f25ec943f568381253a3b82c745afd5e433600f570e5454b6573b",
+      "public_path": "docs/exec-plans/p3-002-ms02-governance-amendment-2026-11-25.md",
+      "derivative_sha256": "6be7c93a324f25ec943f568381253a3b82c745afd5e433600f570e5454b6573b",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-implementation-plan-v1.md",
+      "original_sha256": "2bee93ad3df7062c218810664f51a1055f97e20e05ae8daa075f1598bb4b4f5c",
+      "public_path": "docs/exec-plans/p3-002-ms02-implementation-plan-v1.md",
+      "derivative_sha256": "2bee93ad3df7062c218810664f51a1055f97e20e05ae8daa075f1598bb4b4f5c",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-2026-11-25.md",
+      "original_sha256": "44f68b86348622e769ed5144902075820e298c417c0f6d9b9d1eb150d5074b56",
+      "public_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-2026-11-25.md",
+      "derivative_sha256": "44f68b86348622e769ed5144902075820e298c417c0f6d9b9d1eb150d5074b56",
+      "original_review_verdict": "PASS WITH FINDINGS for architecture only; reviewer had no callable filesystem tools",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-evidence-2026-11-25.json",
+      "original_sha256": "e11b0cda325e946139fd1950ad85214d985f9f50d4355a7fc329f5fa504ed0df",
+      "public_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-evidence-2026-11-25.json",
+      "derivative_sha256": "639eb9ab7d8a00e09cead8c8a04054df10147a4fd9db86f50d3b73684df5e3cf",
+      "original_review_verdict": "PASS WITH FINDINGS for proposed architecture/contracts only",
+      "redaction_or_omission_categories": [
+        "Raw execution logs and command diagnostics",
+        "Machine/user-specific absolute paths",
+        "Complete repository-wide preservation inventory",
+        "Raw prompt/tooling/private archival evidence where not essential to the public contract"
+      ],
+      "relevant_results_and_limits": [
+        "Reviewer had no callable filesystem tools. Parent supplied actual file hashes and verification.",
+        "Initial reviewer attempts were incomplete because document content was unavailable. No incomplete attempt is counted as a passing review. Final report follows direct supply of design content.",
+        "No independent implementation security/full QA, GitHub verification, hash certification or AWS validation is claimed."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "provenance-bound summary",
+      "reproducibility_limitation": "Original raw diagnostics/private archival inputs are not available from a GitHub checkout; public summary/derivative is explicitly distinct."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-independent-review-addendum-2026-11-25.md",
+      "original_sha256": "a3acab66b4b20fe64ffd1a8b628e3922a3477c5f0498cfb0d2206160627ba12f",
+      "public_path": "docs/exec-plans/p3-002-ms02-independent-review-addendum-2026-11-25.md",
+      "derivative_sha256": "a3acab66b4b20fe64ffd1a8b628e3922a3477c5f0498cfb0d2206160627ba12f",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-repository-sync-2026-11-25.md",
+      "original_sha256": "59d59c4dbdf6554eae57194a376ad5031a4e0fabe400c7601969cb72269577a4",
+      "public_path": "docs/exec-plans/p3-002-ms02-repository-sync-2026-11-25.md",
+      "derivative_sha256": "17135f55ef63db4959781600ba52dacf65a009d74fbd4971c5fd2d85302d0cae",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [
+        "Machine/user-specific absolute paths replaced with neutral placeholders"
+      ],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "sanitized derivative",
+      "reproducibility_limitation": "Original raw diagnostics/private archival inputs are not available from a GitHub checkout; public summary/derivative is explicitly distinct."
+    },
+    {
+      "original_path": "docs/exec-plans/p3-002-ms02-verification-evidence-2026-11-25.json",
+      "original_sha256": "0707603a4494d6b2efe56f3c3544e316d60aafd26ee5c499da9443defda90618",
+      "public_path": "docs/exec-plans/p3-002-ms02-verification-evidence-2026-11-25.json",
+      "derivative_sha256": "1f3d35eae204feb673d9619144cf1effbd40c9c26c9e9842a267ba6de3ca97bc",
+      "original_review_verdict": "Parent architecture verification PASS; independent architecture scope only",
+      "redaction_or_omission_categories": [
+        "Raw execution logs and command diagnostics",
+        "Machine/user-specific absolute paths",
+        "Complete repository-wide preservation inventory",
+        "Raw prompt/tooling/private archival evidence where not essential to the public contract"
+      ],
+      "relevant_results_and_limits": [
+        "Architecture reviewer was tool-less; input supply and hashes are parent-attributed.",
+        "No infrastructure implementation, live AWS or deployment QA is established by MS-02."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "provenance-bound summary",
+      "reproducibility_limitation": "Original raw diagnostics/private archival inputs are not available from a GitHub checkout; public summary/derivative is explicitly distinct."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-02.yaml",
+      "original_sha256": "15af85cebd00b493ecd8317ab87f1278961607d056bb9f1d243c7879c18679c0",
+      "public_path": "tasks/P3-002-MS-02.yaml",
+      "derivative_sha256": "15af85cebd00b493ecd8317ab87f1278961607d056bb9f1d243c7879c18679c0",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-03.yaml",
+      "original_sha256": "28edc2b4c8c041fb907a985bab072771d13df5320156ce50f24aa0dcad00e0b2",
+      "public_path": "tasks/P3-002-MS-03.yaml",
+      "derivative_sha256": "28edc2b4c8c041fb907a985bab072771d13df5320156ce50f24aa0dcad00e0b2",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-04.yaml",
+      "original_sha256": "283c2a879d9836a00f29f0cb0b1c75b2386da20a40a48d55719f4472c6a99778",
+      "public_path": "tasks/P3-002-MS-04.yaml",
+      "derivative_sha256": "283c2a879d9836a00f29f0cb0b1c75b2386da20a40a48d55719f4472c6a99778",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-05.yaml",
+      "original_sha256": "da4f68604e2e899b5e425fa83b6e50e550397c7a66ab5bab937683039c90a722",
+      "public_path": "tasks/P3-002-MS-05.yaml",
+      "derivative_sha256": "da4f68604e2e899b5e425fa83b6e50e550397c7a66ab5bab937683039c90a722",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-06.yaml",
+      "original_sha256": "c692b843910bbc5badbd633658c921ec2b4a4993cd15933d9fcefcafcb31c88e",
+      "public_path": "tasks/P3-002-MS-06.yaml",
+      "derivative_sha256": "c692b843910bbc5badbd633658c921ec2b4a4993cd15933d9fcefcafcb31c88e",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-07.yaml",
+      "original_sha256": "86cac05acec28c0ca4ffca7858db03a65e3c3b3c0b6738d25d3b479ba8d5fdba",
+      "public_path": "tasks/P3-002-MS-07.yaml",
+      "derivative_sha256": "86cac05acec28c0ca4ffca7858db03a65e3c3b3c0b6738d25d3b479ba8d5fdba",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-08.yaml",
+      "original_sha256": "f1165ec99c8dd3e03e5ed39b283315d3b64071c39d5e8365a34cd3bd1aa3f5fc",
+      "public_path": "tasks/P3-002-MS-08.yaml",
+      "derivative_sha256": "f1165ec99c8dd3e03e5ed39b283315d3b64071c39d5e8365a34cd3bd1aa3f5fc",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    },
+    {
+      "original_path": "tasks/P3-002-MS-09.yaml",
+      "original_sha256": "01db697b0b85229d99efb5843d07fcad723a9cbb1a5c7f75a4602186b39511a4",
+      "public_path": "tasks/P3-002-MS-09.yaml",
+      "derivative_sha256": "01db697b0b85229d99efb5843d07fcad723a9cbb1a5c7f75a4602186b39511a4",
+      "original_review_verdict": "Historical contract; no deployment approval",
+      "redaction_or_omission_categories": [],
+      "relevant_results_and_limits": [
+        "Historical status preserved; no new AWS or adapter evidence."
+      ],
+      "original_retained_privately": true,
+      "private_retention_scope": "Original remains byte-for-byte in the local working directory, excluded from public package when replaced.",
+      "mode": "unchanged",
+      "reproducibility_limitation": "None from byte-for-byte copying."
+    }
+  ],
+  "self_hash_excluded": true,
+  "self_hash_binding": "Detached exact publication allowlist; no self-hash assertion.",
+  "new_artifact_hash_binding": "New report, classification, disposition, verification and focused review artifacts are bound by detached final allowlists; not derivatives of historical originals.",
+  "originals_preserved": true,
+  "current_local_status": {
+    "architecture": "ADR0001v1 accepted by active user as local architectural baseline; historical MS-02 status records retain their original date and scope.",
+    "MS03": "Accepted local implementation is Group B; no MS-04 work or AWS operation authorized.",
+    "governance": "Current user delegation statement remains attributed; no direct Nabila approval or owner-only gate approval fabricated."
+  }
+}

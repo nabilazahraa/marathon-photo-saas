@@ -1,0 +1,75 @@
+id: P3-002-MS-03
+phase: P3
+parent_task: P3-002
+status: proposed
+human_owner: Unassigned; delegated authority confirmation pending
+risk: protected
+baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
+approvals_required:
+- schema_or_security_invariant
+authorization_status: Specification only; not authorized for implementation or AWS operations
+release_gates:
+- independent_security_review
+- independent_full_qa
+- hosted_ci
+- exact_head_human_approval
+security_review_requirements:
+- Fresh independent reviewer must not write/edit the change; retain reviewer prompt, report, head SHA and exact
+  uncommitted hashes where applicable.
+- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies; no
+  F2 closure by stack extraction.
+- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
+  invalidate affected approval.
+remaining_evidence:
+- Explicit authorization to begin bounded implementation; accepted ADR/contracts and dependency evidence.
+- Fresh independent implementation security review/full applicable QA, future exact-head hosted CI and human approval
+  under confirmed authority.
+- F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; applicable owner-only gates and final snapshot contract remain separate.
+title: 'MS-03: Propose exact seven-stack deployment IAM and name/lifecycle scopes'
+depends_on:
+- P3-002-MS-02
+allowed_paths:
+- infra/lib/bootstrap-plan.ts
+- infra/test/bootstrap-plan.test.ts
+- docs/architecture/
+- docs/exec-plans/
+- tasks/P3-002-MS-03.yaml
+implementation_paths:
+- infra/lib/bootstrap-plan.ts
+- infra/test/bootstrap-plan.test.ts
+acceptance:
+- Propose only exact seven application stack ARN resources from ADR in deployment identity and boundary with existing
+  bounded action set and us-east-1 condition; exclude SecurityFoundation/CDKToolkit/unrelated names/accounts/regions
+  and unnecessary legacy mutation.
+- Preserve execution/runtime boundaries, exact both PassRole hops, protected resource denies, disabled lookup/image
+  roles, private asset publisher and existing reviewed tag/R1 scopes. Do not add speculative F2 service actions
+  or cleanup administration.
+- Document name compatibility for every v1 physical contract and establish provider-generated final/replacement
+  snapshot namespace/required exact scope; if unproved, retain explicit blocker instead of broad grants.
+- Recalculate resolved DeploymentBoundary and all affected policies against 6144-character limit/role attachment
+  quotas; distinguish identity and boundary intersection.
+- Deliver reviewed local policy delta and explicit action/resource/condition matrix; no security-foundation installation,
+  bootstrap or AWS validation.
+verification:
+- cd infra && npm test
+- cd infra && npm run build
+- cd infra && npm run synth -- --output <new-private-evidence-directory>
+- Run npm run bootstrap:plan only in a disposable verification copy so fixed .tools/bootstrap-plan outputs never
+  overwrite preserved evidence.
+- python scripts/check_repo.py
+- git diff --check
+- New local authorization matrix proves all seven intended stack scopes and negative foundation/CDKToolkit/legacy/unrelated/account/region
+  cases; existing historical1029 cases remain covered, including F2 limitations.
+- Review action-compatible RoleArn/PassRole/region conditions and raw/resolved policy size reports; complete template
+  comparisons show no unrelated changes.
+testing_requirements:
+- Protected local full infrastructure QA; CFN lint and appropriate dependency audit with exact outcomes.
+- Test wildcard-lookalike stack names, wrong execution role/service, account/region mismatch, and forbidden root
+  Upload recovery permissions.
+out_of_scope:
+- AWS operations
+- Foundation policy installation
+- Infrastructure stack extraction
+- New F2 permissions
+- Resource deletion

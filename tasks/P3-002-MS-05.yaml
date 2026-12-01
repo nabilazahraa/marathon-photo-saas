@@ -1,0 +1,78 @@
+id: P3-002-MS-05
+phase: P3
+parent_task: P3-002
+status: proposed
+human_owner: Unassigned; delegated authority confirmation pending
+risk: protected
+baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
+approvals_required:
+- schema_or_security_invariant
+authorization_status: Specification only; not authorized for implementation or AWS operations
+release_gates:
+- independent_security_review
+- independent_full_qa
+- hosted_ci
+- exact_head_human_approval
+security_review_requirements:
+- Fresh independent reviewer must not write/edit the change; retain reviewer prompt, report, head SHA and exact
+  uncommitted hashes where applicable.
+- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies; no
+  F2 closure by stack extraction.
+- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
+  invalidate affected approval.
+remaining_evidence:
+- Explicit authorization to begin bounded implementation; accepted ADR/contracts and dependency evidence.
+- Fresh independent implementation security review/full applicable QA, future exact-head hosted CI and human approval
+  under confirmed authority.
+- F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; applicable owner-only gates and final snapshot contract remain separate.
+title: 'MS-05: Extract Application Processing and Monitoring consumers'
+depends_on:
+- P3-002-MS-04
+allowed_paths:
+- infra/bin/dev.ts
+- infra/lib/
+- infra/test/
+- docs/architecture/
+- docs/exec-plans/
+- tasks/P3-002-MS-05.yaml
+implementation_paths:
+- infra/bin/dev.ts
+- infra/lib/application-stack.ts
+- infra/lib/processing-stack.ts
+- infra/lib/monitoring-stack.ts
+- infra/lib/stack-contracts.ts
+- infra/test/
+acceptance:
+- Own Application4/Processing8/Monitoring11; remove transitional legacy application instantiation. Seven top-level
+  application stacks total75; foundation/bootstrap unchanged.
+- Use exact current-importer v1 contracts and eleven-edge DAG, explicit Network readiness and no consumer resource-policy
+  mutation back into producers.
+- Preserve DemoApi/Upload trust/path/boundary and roles/policies together; worker exact log/secret/queue/S3/conditional-delete/ENI
+  permissions unchanged.
+- Both worker/cleanup functions default reserved concurrency0, SQS mapping disabled, cleanup rule DISABLED. Preserve
+  approved asset/activation prerequisites without authorizing enablement.
+- Retain all seven exact alarm names/thresholds/dimensions/actions, dashboard and app SNS custody/NoEcho destination
+  separate from foundation; no API/ECS/ALB/ECR resources.
+verification:
+- cd infra && npm test
+- cd infra && npm run build
+- cd infra && npm run synth -- --output <new-private-evidence-directory>
+- Run npm run bootstrap:plan only in a disposable verification copy so fixed .tools/bootstrap-plan outputs never
+  overwrite preserved evidence.
+- python scripts/check_repo.py
+- git diff --check
+- Full baseline75-resource semantic comparison and exact before/after mapping; graph/import/export tests including
+  no Network->Application edge in current scaffold.
+- Assert function/mapping/rule disabled state and name/RuntimeBoundary policies after token resolution; no secret/bootstrap
+  value outputs.
+testing_requirements:
+- Fresh independent protected security review/full infra QA including trust/resource policies and all alarm metrics.
+- Guard against CDK grants mutating producers, generated names falling outside ceilings, and accidental runtime
+  activation.
+out_of_scope:
+- Future API compute
+- Runtime feature changes
+- AWS operations
+- Live notification tests
+- Deployment

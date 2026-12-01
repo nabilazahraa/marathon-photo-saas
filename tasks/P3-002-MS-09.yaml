@@ -1,0 +1,75 @@
+id: P3-002-MS-09
+phase: P3
+parent_task: P3-002
+status: proposed
+human_owner: Unassigned; delegated authority confirmation pending
+risk: protected
+baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
+approvals_required:
+- schema_or_security_invariant
+- production_aws
+- retention_deletion
+authorization_status: BLOCKED; future operations require separately recorded exact approvals. This specification
+  grants no AWS permission.
+release_gates:
+- independent_security_review
+- independent_full_qa
+- hosted_ci
+- exact_head_human_approval
+security_review_requirements:
+- Fresh independent reviewer must not write/edit the change; retain reviewer prompt, report, head SHA and exact
+  uncommitted hashes where applicable.
+- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies; no
+  F2 closure by stack extraction.
+- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
+  invalidate affected approval.
+remaining_evidence:
+- All AWS operations are unauthorized by MS-02.
+- Confirmed authority and per-operation production_aws/retention_deletion and outbound decisions.
+- Final snapshot contract/F2 disposition, cost threshold/deadline, fresh inventory/custody, effective policy readback,
+  alert delivery/restore evidence.
+title: 'MS-09: Future separately authorized disabled-environment rollout'
+depends_on:
+- P3-002-MS-03
+- P3-002-MS-04
+- P3-002-MS-05
+- P3-002-MS-06
+- P3-002-MS-07
+conditional_dependencies:
+- P3-002-MS-08 if dedicated execution roles are selected
+allowed_paths:
+- docs/exec-plans/
+- tasks/P3-002-MS-09.yaml
+implementation_paths:
+- docs/exec-plans/
+acceptance:
+- Before any AWS call obtain explicit operation/account/region/template/policy/head authorization and confirmed
+  approval authority; meet independent reviews/full QA/hosted CI/exact-head human release gates.
+- Obtain explicit F2 lifecycle-risk disposition, snapshot naming/scope proof, shared-role risk acceptance or released
+  MS-08, fresh authorized inventory/custody/name checks and owner cost/retention/notification decisions.
+- Execute G0-G10 exactly one stack at a time only when authorized; record terminal resource/policy/drift/contract
+  readback and independent per-stack custody evidence before advancing.
+- Keep both functions0, mapping/rule disabled; no invocation/worker activation. No real data, biometrics, payments
+  or outgoing tests unless separately authorized.
+- On failure pause with status-specific custody/recovery; no automatic cleanup/producer teardown. End with75 owned
+  resources in seven stacks and preserved foundation/bootstrap or accurately record blockers instead.
+verification:
+- Recheck exact committed release CI and accepted MS-06/07 evidence.
+- When separately authorized, record actual terminal stack readback, imports/exports, policy/trust/boundary, disablement,
+  snapshots/custody and cost gates, never secret values.
+- Live restore/outbound delivery evidence requires its own operation authorization and privacy controls; do not
+  substitute offline test success.
+testing_requirements:
+- Independent operations/security acceptance and full applicable QA on exact deployed templates/policies; distinguish
+  historical/local/live results.
+- No destructive tests on marathon_photo_dev or production; disposable test databases only when expressly authorized.
+out_of_scope:
+- Unapproved AWS operations
+- Automatic merging/publication
+- Worker activation
+- Production traffic
+- Real participant data
+- Live payments
+- Biometric activation
+- Automatic resource deletion

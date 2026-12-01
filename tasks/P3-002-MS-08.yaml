@@ -1,0 +1,74 @@
+id: P3-002-MS-08
+phase: P3
+parent_task: P3-002
+status: proposed
+human_owner: Unassigned; delegated authority confirmation pending
+risk: protected
+baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
+approvals_required:
+- schema_or_security_invariant
+authorization_status: Specification only; not authorized for implementation or AWS operations
+release_gates:
+- independent_security_review
+- independent_full_qa
+- hosted_ci
+- exact_head_human_approval
+security_review_requirements:
+- Fresh independent reviewer must not write/edit the change; retain reviewer prompt, report, head SHA and exact
+  uncommitted hashes where applicable.
+- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies; no
+  F2 closure by stack extraction.
+- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
+  invalidate affected approval.
+remaining_evidence:
+- Explicit authorization to begin bounded implementation; accepted ADR/contracts and dependency evidence.
+- Fresh independent implementation security review/full applicable QA, future exact-head hosted CI and human approval
+  under confirmed authority.
+- F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; applicable owner-only gates and final snapshot contract remain separate.
+title: 'MS-08: Optional dedicated CloudFormation execution-role hardening'
+depends_on:
+- P3-002-MS-06
+- P3-002-MS-07
+allowed_paths:
+- infra/lib/bootstrap-plan.ts
+- infra/test/
+- docs/architecture/
+- docs/exec-plans/
+- tasks/P3-002-MS-08.yaml
+implementation_paths:
+- infra/lib/bootstrap-plan.ts
+- infra/test/bootstrap-plan.test.ts
+- docs/architecture/p3-002-bootstrap-security.md
+activation_condition: Separate explicit decision selects dedicated-role path; not automatically started by MS-02
+  or stable shared-role extraction.
+acceptance:
+- Design/implement local proposal for seven CFN-only identities/boundaries limited to each stack lifecycle; do not
+  replicate full shared ceiling. Additional roles/policies are outside75 and need separate security-foundation census/authorization.
+- Prove exact stack-role pairing, action-compatible cloudformation:RoleArn and PassRole/PassedToService, read actions
+  without context, bootstrap synthesizer selection and installed-role transition plan.
+- Preserve existing runtime boundaries/roles, security-operator separation, denies/foundation/assets and disabled
+  lookup/image roles. No second CDKToolkit.
+- Compute resolved policy/attachment/account quotas and positive/negative cross-stack mutation/role-pairing matrices,
+  including rollback/provider dependencies.
+- Record separate reviewed security-operator provisioning/readback plan; no AWS provisioning in the local implementation
+  work package.
+verification:
+- cd infra && npm test
+- cd infra && npm run build
+- cd infra && npm run synth -- --output <new-private-evidence-directory>
+- Run npm run bootstrap:plan only in a disposable verification copy so fixed .tools/bootstrap-plan outputs never
+  overwrite preserved evidence.
+- python scripts/check_repo.py
+- git diff --check
+- Per-role identity/boundary positive and cross-component negative lifecycle matrix; template/resource-policy review
+  prevents cross-stack escalation.
+- Independent protected security review/full QA; exact transition/template/policy hashes and current quotas.
+testing_requirements:
+- Complete offline role matrix, trust/role pairing/pass-role negatives and rollback scopes; no claim of live least
+  privilege without separately authorized readback.
+out_of_scope:
+- Automatic provisioning
+- Changing application RuntimeBoundary
+- AWS operations
+- Using architecture review as role approval

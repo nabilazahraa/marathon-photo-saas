@@ -1,0 +1,33 @@
+export_name,producer,key,value_contract,current_importers,security_or_lifecycle_note
+MarathonPhotoDev:Network:v1:VpcId,Network,VpcId,Network1C6012B5.Ref,,Validation/future integration; no current consumer
+MarathonPhotoDev:Network:v1:WorkerSubnet1Id,Network,WorkerSubnet1Id,NetworkworkerSubnet1SubnetF4DF6598.Ref,Processing,
+MarathonPhotoDev:Network:v1:WorkerSubnet1Az,Network,WorkerSubnet1Az,NetworkworkerSubnet1SubnetF4DF6598.AvailabilityZone,,Pair with corresponding ID; no lookup
+MarathonPhotoDev:Network:v1:DatabaseSubnet1Id,Network,DatabaseSubnet1Id,NetworkdatabaseSubnet1SubnetE06A12D6.Ref,Database,
+MarathonPhotoDev:Network:v1:DatabaseSubnet1Az,Network,DatabaseSubnet1Az,NetworkdatabaseSubnet1SubnetE06A12D6.AvailabilityZone,,Pair with corresponding ID; no lookup
+MarathonPhotoDev:Network:v1:WorkerSubnet2Id,Network,WorkerSubnet2Id,NetworkworkerSubnet2SubnetF1BCAEE3.Ref,Processing,
+MarathonPhotoDev:Network:v1:WorkerSubnet2Az,Network,WorkerSubnet2Az,NetworkworkerSubnet2SubnetF1BCAEE3.AvailabilityZone,,Pair with corresponding ID; no lookup
+MarathonPhotoDev:Network:v1:DatabaseSubnet2Id,Network,DatabaseSubnet2Id,NetworkdatabaseSubnet2Subnet71245F70.Ref,Database,
+MarathonPhotoDev:Network:v1:DatabaseSubnet2Az,Network,DatabaseSubnet2Az,NetworkdatabaseSubnet2Subnet71245F70.AvailabilityZone,,Pair with corresponding ID; no lookup
+MarathonPhotoDev:Network:v1:WorkerSecurityGroupId,Network,WorkerSecurityGroupId,WorkerNetwork4867F29F.GroupId,Processing,
+MarathonPhotoDev:Network:v1:DatabaseSecurityGroupId,Network,DatabaseSecurityGroupId,DatabaseNetwork56A0AE36.GroupId,Database,
+MarathonPhotoDev:Network:v1:DemoApiSecurityGroupId,Network,DemoApiSecurityGroupId,DemoApiNetwork965FA5F7.GroupId,,Future compute only; no current Application import
+MarathonPhotoDev:Database:v1:Identifier,Database,Identifier,DatabaseB269D8BB.Ref,Monitoring,
+MarathonPhotoDev:Database:v1:EndpointAddress,Database,EndpointAddress,DatabaseB269D8BB.Endpoint.Address,Processing,Private metadata; no public log
+MarathonPhotoDev:Database:v1:EndpointPort,Database,EndpointPort,DatabaseB269D8BB.Endpoint.Port,Processing,
+MarathonPhotoDev:Database:v1:DatabaseName,Database,DatabaseName,literal marathon_photo_dev,Processing,
+MarathonPhotoDev:Database:v1:WorkerSecretArn,Database,WorkerSecretArn,workerLoginADE03208.Ref,Processing,ARN only; no SecretString
+MarathonPhotoDev:Database:v1:AppSecretArn,Database,AppSecretArn,appLoginEA07F744.Ref,Application,ARN only; no SecretString
+MarathonPhotoDev:Database:v1:IdentitySecretArn,Database,IdentitySecretArn,identityLoginF78D7171.Ref,Application,ARN only; no SecretString
+MarathonPhotoDev:Database:v1:PublicSecretArn,Database,PublicSecretArn,publicLogin851F0C1F.Ref,Application,ARN only; no SecretString
+MarathonPhotoDev:Storage:v1:OriginalsBucketName,Storage,OriginalsBucketName,Originals63BA965B.Ref,Processing,
+MarathonPhotoDev:Storage:v1:OriginalsBucketArn,Storage,OriginalsBucketArn,Originals63BA965B.Arn,Application;Processing,
+MarathonPhotoDev:Storage:v1:PreviewsBucketName,Storage,PreviewsBucketName,Previews34B4C4F9.Ref,Processing,
+MarathonPhotoDev:Storage:v1:PreviewsBucketArn,Storage,PreviewsBucketArn,Previews34B4C4F9.Arn,Processing,
+MarathonPhotoDev:Messaging:v1:ProcessingQueueUrl,Messaging,ProcessingQueueUrl,Processing8219A923.Ref,Processing,
+MarathonPhotoDev:Messaging:v1:ProcessingQueueArn,Messaging,ProcessingQueueArn,Processing8219A923.Arn,Application;Processing,
+MarathonPhotoDev:Messaging:v1:ProcessingQueueName,Messaging,ProcessingQueueName,Processing8219A923.QueueName,Monitoring,
+MarathonPhotoDev:Messaging:v1:DeadLetterQueueUrl,Messaging,DeadLetterQueueUrl,ProcessingDeadLetter7ECE3777.Ref,Processing,
+MarathonPhotoDev:Messaging:v1:DeadLetterQueueArn,Messaging,DeadLetterQueueArn,ProcessingDeadLetter7ECE3777.Arn,Processing,
+MarathonPhotoDev:Messaging:v1:DeadLetterQueueName,Messaging,DeadLetterQueueName,ProcessingDeadLetter7ECE3777.QueueName,Monitoring,
+MarathonPhotoDev:Processing:v1:WorkerFunctionName,Processing,WorkerFunctionName,Worker11F36D0F.Ref,Monitoring,
+MarathonPhotoDev:Processing:v1:CleanupFunctionName,Processing,CleanupFunctionName,UploadCleanup938E33F2.Ref,Monitoring,
