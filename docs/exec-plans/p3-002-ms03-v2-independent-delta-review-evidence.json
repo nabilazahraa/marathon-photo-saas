@@ -1,0 +1,262 @@
+{
+  "artifact_type": "PUBLIC_PROVENANCE_BOUND_EVIDENCE_SUMMARY_V1",
+  "original_artifact": {
+    "path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+    "sha256": "a1fad3568d7750494fbaaec188bd5eb93c93d71db05752b5afa80001657cde79",
+    "review_verdict": "Focused v2 security and execution QA PASS; exact local implementation GO; publication/AWS NO-GO",
+    "retained_privately": true
+  },
+  "summary_is_original": false,
+  "derivative_sha256_location": "docs/exec-plans/p3-002-publication-v1/publication-provenance.json",
+  "omitted_categories": [
+    "Raw execution logs and command diagnostics",
+    "Machine/user-specific absolute paths",
+    "Complete repository-wide preservation inventory",
+    "Raw prompt/tooling/private archival evidence where not essential to the public contract"
+  ],
+  "results_reused_from_accepted_evidence": {
+    "verdicts": {
+      "full_artifact_focused_security_review": "PASS_EXACT_IAM_DELTA_WITH_FUTURE_SPECIFICATION_OBSERVATIONS",
+      "independent_IAM_execution_QA": "PASS_WITH_IDENTICAL_TWO_HISTORICAL_W3005_WARNINGS",
+      "IR01": "CLOSED_LOCAL_PROPOSAL",
+      "IR02_specification": "SUITABLE_WITH_ACCEPTANCE_CLARIFICATIONS_OPERATIONALLY_OPEN",
+      "IR03_specification": "SUITABLE_OPERATIONALLY_OPEN",
+      "IR04_IR05": "PRESERVATION_VERIFIED_OPEN_OPERATIONAL_RESTRICTIONS",
+      "IR_DOC01": "CLOSED_DOCUMENTATION_ONLY",
+      "exact_patch_local_implementation": "GO_TECHNICAL_SUITABILITY_ONLY",
+      "github_publication": "NOT_READY",
+      "aws_deployment": "NO_GO"
+    },
+    "independent_results": {
+      "historical_cases": 1029,
+      "historical_evaluations": 3087,
+      "historical_differences": 0,
+      "deployment_cases": 1045,
+      "naming_action_cases": 245,
+      "naming_matrix_rows": 37,
+      "tagging_cases": 987,
+      "tagging_positive": 49,
+      "tagging_negative": 938,
+      "tagging_groups": {
+        "action-parent-stack": 210,
+        "missing-context-or-standalone": 42,
+        "scope-negative": 588,
+        "endpoint-negative": 49,
+        "identity-boundary-intersection": 98
+      },
+      "independent_regeneration_matches_sealed_inventory": true,
+      "extra_role_passrole_partition_assertions": 157,
+      "original_42_source_prefix_preserved_normalized": true,
+      "resource_counts": {
+        "application": 75,
+        "bootstrap": 8,
+        "foundation": 13
+      },
+      "only_foundation_difference": "DeploymentBoundary",
+      "all_other_managed_policies_unchanged": true,
+      "template_canonical_hashes": {
+        "baseline": {
+          "application": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+          "bootstrap": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+          "foundation": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71"
+        },
+        "v1": {
+          "application": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+          "bootstrap": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+          "foundation": "ababc86b1e2ed7d97919106593f028fb959664b666a9f8bb7942f48e49149996"
+        },
+        "proposal": {
+          "application": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+          "bootstrap": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+          "foundation": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae"
+        }
+      },
+      "sizes": {
+        "ExecutionPermissions1": {
+          "template_compact_characters": 4500,
+          "resolved_characters": 4124,
+          "remaining_of_6144": 2020
+        },
+        "ExecutionPermissions2": {
+          "template_compact_characters": 4769,
+          "resolved_characters": 4157,
+          "remaining_of_6144": 1987
+        },
+        "ExecutionPermissions3": {
+          "template_compact_characters": 4974,
+          "resolved_characters": 4257,
+          "remaining_of_6144": 1887
+        },
+        "ExecutionBoundary": {
+          "template_compact_characters": 6380,
+          "resolved_characters": 5977,
+          "remaining_of_6144": 167
+        },
+        "DeploymentBoundary": {
+          "template_compact_characters": 6063,
+          "resolved_characters": 4974,
+          "remaining_of_6144": 1170
+        },
+        "FilePublishingBoundary": {
+          "template_compact_characters": 541,
+          "resolved_characters": 469,
+          "remaining_of_6144": 5675
+        },
+        "RuntimeBoundary": {
+          "template_compact_characters": 3132,
+          "resolved_characters": 2687,
+          "remaining_of_6144": 3457
+        },
+        "DisabledBoundary": {
+          "template_compact_characters": 103,
+          "resolved_characters": 103,
+          "remaining_of_6144": 6041
+        }
+      },
+      "attachments": {
+        "FilePublishingRole": 1,
+        "ImagePublishingRole": 1,
+        "LookupRole": 1,
+        "DeploymentActionRole": 1,
+        "CloudFormationExecutionRole": 3
+      },
+      "authorization_delta_counts": {
+        "baseline": {
+          "added": 109,
+          "removed": 13
+        },
+        "v1": {
+          "added": 14,
+          "removed": 0
+        }
+      },
+      "tag_statements": [
+        {
+          "Sid": "ApplicationStackTagging",
+          "Effect": "Allow",
+          "Action": [
+            "cloudformation:TagResource"
+          ],
+          "Resource": [
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+            }
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-1",
+              "cloudformation:CreateAction": [
+                "CreateChangeSet",
+                "ExecuteChangeSet",
+                "CreateStack",
+                "UpdateStack"
+              ]
+            }
+          }
+        },
+        {
+          "Sid": "ApplicationStackUntagging",
+          "Effect": "Allow",
+          "Action": [
+            "cloudformation:UntagResource"
+          ],
+          "Resource": [
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+            },
+            {
+              "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+            }
+          ],
+          "Condition": {
+            "StringEquals": {
+              "aws:RequestedRegion": "us-east-1",
+              "cloudformation:CreateAction": [
+                "CreateChangeSet",
+                "ExecuteChangeSet",
+                "UpdateStack"
+              ]
+            }
+          }
+        }
+      ],
+      "cli_sha256": "38cbb3eef6c496a4f0f9af2f736e97e51c90d64e47ee9add5b9733b80c6ec586",
+      "cli_excerpts_verified": 13,
+      "workflow_scenarios_specified": 100,
+      "workflow_scenarios_executed_against_adapter": 0
+    },
+    "workflow_review": {
+      "status": "SPECIFIED_NOT_IMPLEMENTED_OR_EXECUTED",
+      "counts": {
+        "recovery": 41,
+        "change-set": 47,
+        "client-path": 12
+      },
+      "positive_request_shapes": 3,
+      "negative_scenarios": 97,
+      "adapter_test_executions": 0,
+      "required_additional_acceptance_cases": [
+        "Per-operation positive unchanged-token retries and duplicate logical operation prevention",
+        "Tampered/lost provenance and lock expiry/reacquisition generation at each dispatch",
+        "Denied/missing/stale post-readback; wrong final role/status/retention/protection; changed producer or enabled processing; no advancement",
+        "Corrupt request digest; template/asset replacement behind same reference; repeated/inconsistent pagination tokens",
+        "Missing F2/shared-role/exact-head/operation-specific approvals",
+        "Validation-bypass/new SDK deployment-mode/configuration fields rejected",
+        "Every documented status, including cleanup/import states, dispatched per operation",
+        "All seven stack parameterization and pre-create/post-create fault windows; separately defined later UPDATE failure protocol"
+      ]
+    },
+    "limitations": [
+      "Finite local policy model, not AWS IAM simulation, SCP/session-policy/effective-account validation or live provider proof",
+      "No adapter exists or operational acceptance test was executed",
+      "No seven-stack extraction/MS04 or deployment performed",
+      "Snapshot and F2 proof and shared-role risk disposition remain open",
+      "Pinned installed dependencies used; no fresh install or Python3.13 API/database QA claim",
+      "First sandbox test attempts failed spawn EPERM and remain recorded; later same commands passed with local execution permission",
+      "This review is not permission to apply/publish/deploy or operation-specific owner approval"
+    ]
+  },
+  "limitations": [
+    "Finite local policy model, not AWS IAM simulation, SCP/session-policy/effective-account validation or live provider proof",
+    "No adapter exists or operational acceptance test was executed",
+    "No seven-stack extraction/MS04 or deployment performed",
+    "Snapshot and F2 proof and shared-role risk disposition remain open",
+    "Pinned installed dependencies used; no fresh install or Python3.13 API/database QA claim",
+    "First sandbox test attempts failed spawn EPERM and remain recorded; later same commands passed with local execution permission",
+    "This review is not permission to apply/publish/deploy or operation-specific owner approval"
+  ],
+  "reproducibility": "Public source/tests, exact patch, contracts and selected matrices remain available. Omitted raw evidence is retained locally and is not available in a GitHub checkout. No fresh IAM or CloudTrail investigation is claimed."
+}

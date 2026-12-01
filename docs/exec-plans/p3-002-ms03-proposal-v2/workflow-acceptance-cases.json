@@ -1,0 +1,1479 @@
+{
+  "kind": "Declarative future recording-mock-client acceptance specification, not an adapter implementation",
+  "status": "SPECIFIED_NOT_IMPLEMENTED_OR_EXECUTED",
+  "case_count": 100,
+  "rules": [
+    "No AWS calls while implementing/running offline mock tests",
+    "All seven stacks must be parameterized in positive/negative client tests",
+    "Every failure guard must prevent mutation or execution after that guard",
+    "Unique private idempotency references per operation; identical-request retry reuses reference",
+    "No live approvals or passing adapter results inferred"
+  ],
+  "cases": [
+    {
+      "id": "REC-UPDATE-OK",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "UPDATE_FAILED",
+        "all_guards": "independently proved and explicitly authorized"
+      },
+      "expected_mutating_requests": [
+        {
+          "operation": "RollbackStack",
+          "request": {
+            "StackName": "<exact verified StackId>",
+            "RoleARN": "<exact restricted execution role>",
+            "RetainExceptOnCreate": false,
+            "ClientRequestToken": "<private operation-bound reference>"
+          }
+        }
+      ],
+      "assertions": [
+        "Only exact request fields; post-readback gate remains closed until custody and terminal state verified"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-CONTINUE-OK",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "all_guards": "cause remediated, custody and operation explicitly authorized"
+      },
+      "expected_mutating_requests": [
+        {
+          "operation": "ContinueUpdateRollback",
+          "request": {
+            "StackName": "<exact verified StackId>",
+            "RoleARN": "<exact restricted execution role>",
+            "ClientRequestToken": "<private operation-bound reference>"
+          }
+        }
+      ],
+      "assertions": [
+        "No ResourcesToSkip, ForceRollback or RetainExceptOnCreate field"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-CREATE_FAILED",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "CREATE_FAILED"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-ROLLBACK_FAILED",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "ROLLBACK_FAILED"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-ROLLBACK_COMPLETE",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "ROLLBACK_COMPLETE"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-DELETE_FAILED",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "DELETE_FAILED"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-REVIEW_IN_PROGRESS",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "REVIEW_IN_PROGRESS"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-CREATE_IN_PROGRESS",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "CREATE_IN_PROGRESS"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-ROLLBACK_IN_PROGRESS",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "ROLLBACK_IN_PROGRESS"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-UPDATE_COMPLETE",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "UPDATE_COMPLETE"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-STATUS-UNKNOWN",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "status": "UNKNOWN"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Zero mutation; CREATE_FAILED with no stable state requires separate destructive recovery decision; REVIEW_IN_PROGRESS can only route to proven fresh change-set flow"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-01",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "RoleARN omitted"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-02",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "wrong RoleARN"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-03",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "wrong account"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-04",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "wrong region"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-05",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "wrong partition"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-06",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "protected stack"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-07",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "legacy stack"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-08",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "lookalike stack"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-09",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "StackId changed under same name"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-10",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "status changed after read"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-11",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "stable baseline absent"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-12",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "custody inventory incomplete"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-13",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "detached retention unknown"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-14",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "exclusive lock missing"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-15",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "approval absent"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-16",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "approval for other target"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-17",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "RetainExceptOnCreate true"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-18",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "RetainExceptOnCreate omitted"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-19",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "ResourcesToSkip present"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-20",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "ForceRollback present"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-21",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "orphan flag enabled"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-22",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "RDS deletion protection change requested"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-23",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "final snapshot skip requested"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-24",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "snapshot gate unresolved"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-25",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "producer teardown requested"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-26",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "timeout with unknown outcome"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-27",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "token changed on same-request retry"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-28",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "different request reusing token"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-29",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "post-operation ownership mismatch"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "REC-GUARD-30",
+      "workflow": "recovery",
+      "synthetic_preconditions": {
+        "base_status": "UPDATE_FAILED or UPDATE_ROLLBACK_FAILED",
+        "fault": "new client version/hash"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No mutating request; preserve evidence and stop",
+        "No DeleteStack, UpdateTerminationProtection, SetStackPolicy, orphan or credential fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-FRESH-OK",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "target": "approved absent exact name",
+        "provenance": "new authenticated request/response sealed",
+        "changes": "all pages contain reviewed Adds only",
+        "approval": "exact execute authorization",
+        "custody": "exclusive and reverified"
+      },
+      "expected_mutating_requests": [
+        {
+          "operation": "CreateChangeSet",
+          "request": {
+            "StackName": "<approved fresh stack name>",
+            "RoleARN": "<exact restricted execution role>",
+            "ChangeSetName": "<unique new name>",
+            "ChangeSetType": "CREATE",
+            "ClientToken": "<private operation-bound reference>",
+            "Tags": [
+              {
+                "Key": "env",
+                "Value": "dev"
+              },
+              {
+                "Key": "project",
+                "Value": "marathon-photo"
+              },
+              {
+                "Key": "task",
+                "Value": "P3-002"
+              }
+            ],
+            "IncludeNestedStacks": false,
+            "ImportExistingResources": false,
+            "OnStackFailure": "DO_NOTHING",
+            "TemplateURL": "<exact approved immutable template URL held privately>"
+          }
+        },
+        {
+          "operation": "ExecuteChangeSet",
+          "request": {
+            "StackName": "<exact returned and reverified StackId>",
+            "ChangeSetName": "<exact newly returned and reviewed change-set Id>",
+            "ClientRequestToken": "<private execution-bound reference>",
+            "RetainExceptOnCreate": false
+          }
+        }
+      ],
+      "assertions": [
+        "Bind returned StackId and Id to exact RoleARN creation request",
+        "DisableRollback omitted because OnStackFailure set",
+        "No RoleARN assumed from DescribeChangeSet",
+        "No producer advancement until verified terminal state"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-01",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "wrong target account"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-02",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "wrong target region"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-03",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "wrong partition"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-04",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "protected/legacy/lookalike stack"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-05",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "AccessDenied mistaken for absence"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-06",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "existing stack RoleARN mismatch"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-07",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "stack role absent on existing stack"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-08",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "unreviewed template digest"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-09",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "raw/canonical template mismatch"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-10",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "modified parameter contract"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-11",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "required tag missing"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-12",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "required tag value changed"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-13",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "unapproved optional-tag removal"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-14",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "existing change-set ID supplied"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-15",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "lost creation response provenance"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-16",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "request RoleARN omitted"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-17",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "recorded creation RoleARN wrong"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-18",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "returned StackId mismatch"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-19",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "returned change-set Id changed"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-20",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "change-set owning stack mismatch"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-21",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "CREATE_FAILED change set"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-22",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "ExecutionStatus OBSOLETE"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-23",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "resource-change page missing"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-24",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "unexpected deletion"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-25",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "replacement True"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-26",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "replacement Conditional or unknown"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-27",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "resource import or auto-import flag"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-28",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "nested stack or IncludeNestedStacks true"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-29",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "unreviewed resource property change"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-30",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "inconsistent fresh RoleARN association"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-31",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "DescribeStacks used as sole saved-role proof"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-32",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "invented DescribeChangeSet RoleARN field"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-33",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "exclusive custody lost"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-34",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "competing writer observed"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-35",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "approval missing or for other ID"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-36",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "StackId generation changed"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-37",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "OnStackFailure DELETE"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-38",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "OnStackFailure plus DisableRollback supplied"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-39",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "RetainExceptOnCreate true"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-40",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "new change-set substituted after review"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-41",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "no-change triggers cleanup"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-42",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "termination-protection mismatch"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-43",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "bootstrap SSM prerequisite denied"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-44",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "unknown retry outcome"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-45",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "automatic failed-stack deletion requested"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CS-GUARD-46",
+      "workflow": "change-set",
+      "synthetic_preconditions": {
+        "stage": "inject before create/review/execute as applicable",
+        "fault": "unproven REVIEW_IN_PROGRESS reservation"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "No ExecuteChangeSet after fault; no mutation before required authorization",
+        "Do not delete pre-existing sets/stacks or change termination protection",
+        "Keep private exact-request provenance and stop"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-01",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "TemplateBody GetTemplateSummary"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-02",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "TemplateURL GetTemplateSummary"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-03",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "import/adoption"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-04",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "orphan discovery"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-05",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "hotswap"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-06",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "nested deployment"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-07",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "garbage collection"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-08",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "account-wide enumeration"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-09",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "new inspection API"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-10",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "toolkit fallback"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-11",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "direct CreateStack/UpdateStack request proxy"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    },
+    {
+      "id": "CLIENT-STOP-12",
+      "workflow": "client-path",
+      "synthetic_preconditions": {
+        "requested_path": "CDK rollback wrapper"
+      },
+      "expected_mutating_requests": [],
+      "assertions": [
+        "Reject before SDK dispatch; no permission expansion or fallback"
+      ],
+      "execution_status": "SPECIFIED_NOT_RUN_AGAINST_ADAPTER"
+    }
+  ],
+  "request_expectation_window": "Positive case: complete successful flow. Negative case: mutations after fault injection; a previously authorized creation may already exist and must be preserved."
+}

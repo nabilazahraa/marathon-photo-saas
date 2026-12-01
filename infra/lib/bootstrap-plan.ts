@@ -147,13 +147,38 @@ export function securityPolicies(): Record<string, Document> {
     deny('NeverEditSecurityMonitoring', ['access-analyzer:*'], '*'),
     deny('NeverEditSecurityAlerts', ['sns:*', 'events:*'], [arn('sns', securityTopicName), arn('events', `rule/${securityRuleName}`)]),
   ]);
+  const applicationStacks = [
+    'MarathonPhotoDevNetwork', 'MarathonPhotoDevDatabase', 'MarathonPhotoDevStorage',
+    'MarathonPhotoDevMessaging', 'MarathonPhotoDevApplication', 'MarathonPhotoDevProcessing',
+    'MarathonPhotoDevMonitoring',
+  ].map(name => arn('cloudformation', `stack/${name}/*`, 'us-east-1'));
   const deploy = document([
-    allow('OnlyApplicationStack', ['cloudformation:CreateChangeSet', 'cloudformation:DescribeChangeSet',
-      'cloudformation:ExecuteChangeSet', 'cloudformation:DeleteChangeSet', 'cloudformation:CreateStack',
-      'cloudformation:UpdateStack', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents',
-      'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate',
-      'cloudformation:RollbackStack', 'cloudformation:ContinueUpdateRollback'], arn('cloudformation', 'stack/MarathonPhotoDev/*'), region),
-    allow('TemplateValidation', ['cloudformation:GetTemplateSummary', 'cloudformation:ValidateTemplate'], '*', region),
+    // Temporary historical custody reads; remove after separately verified legacy disposition.
+    allow('LegacyApplicationInspection', ['cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents',
+      'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate'],
+    arn('cloudformation', 'stack/MarathonPhotoDev/*', 'us-east-1'), region),
+    // Only these APIs support RoleArn. Require the explicit restricted role on every request.
+    allow('ApplicationStackRoleOperations', ['cloudformation:CreateChangeSet', 'cloudformation:CreateStack',
+      'cloudformation:UpdateStack', 'cloudformation:RollbackStack', 'cloudformation:ContinueUpdateRollback'],
+    applicationStacks, { ...region, ArnEquals: { 'cloudformation:RoleArn': executionRoleArn } }),
+    // Change-set describe/execute/delete authorize the owning stack, not a changeset ARN.
+    // ExecuteChangeSet does not support RoleArn; verify its associated role before execution.
+    allow('ApplicationStackOperations', ['cloudformation:DescribeChangeSet', 'cloudformation:ExecuteChangeSet',
+      'cloudformation:DeleteChangeSet', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents',
+      'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate', 'cloudformation:GetTemplateSummary'],
+    applicationStacks, region),
+    // Stack tag dependencies only; CreateAction is service-supplied, not a standalone-tag escape.
+    allow('ApplicationStackTagging', ['cloudformation:TagResource'], applicationStacks, {
+      StringEquals: { 'aws:RequestedRegion': 'us-east-1',
+        'cloudformation:CreateAction': ['CreateChangeSet', 'ExecuteChangeSet', 'CreateStack', 'UpdateStack'] },
+    }),
+    // CreateStack has no documented UntagResource dependency. Keep that parent excluded.
+    allow('ApplicationStackUntagging', ['cloudformation:UntagResource'], applicationStacks, {
+      StringEquals: { 'aws:RequestedRegion': 'us-east-1',
+        'cloudformation:CreateAction': ['CreateChangeSet', 'ExecuteChangeSet', 'UpdateStack'] },
+    }),
+    // ValidateTemplate has no resource-level scope. Inline GetTemplateSummary is intentionally not granted.
+    allow('TemplateValidation', ['cloudformation:ValidateTemplate'], '*', region),
     allow('OnlyExecutionRole', ['iam:PassRole'], executionRoleArn,
       { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } }),
     allow('Version', ['ssm:GetParameter', 'ssm:GetParameters'], arn('ssm', 'parameter/cdk-bootstrap/hnb659fds/version')),

@@ -1,0 +1,139 @@
+{
+  "base_head": "396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633",
+  "patch_sha256": "90a9384c098ea48646a9f28556dcbcfb2f9d396e1ea8b818ddbfb086e7e3c6cd",
+  "baseline_tests": 37,
+  "v1_tests": 42,
+  "v2_tests": 45,
+  "v1_test_source_prefix_retained": true,
+  "v1_expectation_changes": 0,
+  "historical_authorization_cases": 1029,
+  "historical_layer_evaluations": 3087,
+  "historical_differences": 0,
+  "existing_deployment_cases": 1045,
+  "existing_deployment_expectation_updates": [],
+  "name_action_checks": 245,
+  "resource_naming_matrix_rows": 44,
+  "future_workflow_cases_specified": 100,
+  "operational_adapter_tests_executed": 0,
+  "new_tagging_cases": 987,
+  "tagging_positive_cases": 49,
+  "tagging_groups": {
+    "action-parent-stack": 210,
+    "missing-context-or-standalone": 42,
+    "scope-negative": 588,
+    "endpoint-negative": 49,
+    "identity-boundary-intersection": 98
+  },
+  "supported_parent_operations": {
+    "cloudformation:TagResource": [
+      "CreateChangeSet",
+      "ExecuteChangeSet",
+      "CreateStack",
+      "UpdateStack"
+    ],
+    "cloudformation:UntagResource": [
+      "CreateChangeSet",
+      "ExecuteChangeSet",
+      "UpdateStack"
+    ]
+  },
+  "semantic_comparison": {
+    "application_complete_equal_baseline_and_v1": true,
+    "bootstrap_complete_equal_baseline_and_v1": true,
+    "foundation_only_changed_resource": "DeploymentBoundary",
+    "all_other_managed_policies_and_trust_unchanged": true,
+    "resource_counts": {
+      "application": 75,
+      "bootstrap": 8,
+      "foundation": 13
+    },
+    "canonical_hashes": {
+      "application": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+      "bootstrap": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "foundation_baseline": "86dd0c373a6c1ed8ab14aa1ec05ebd2e373e4a0840b4d0992068b1f3611e3a71",
+      "foundation_v1": "ababc86b1e2ed7d97919106593f028fb959664b666a9f8bb7942f48e49149996",
+      "foundation_v2": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae"
+    }
+  },
+  "policy_sizes": {
+    "ExecutionPermissions1": {
+      "template_compact_characters": 4500,
+      "resolved_characters": 4124,
+      "remaining_of_6144": 2020
+    },
+    "ExecutionPermissions2": {
+      "template_compact_characters": 4769,
+      "resolved_characters": 4157,
+      "remaining_of_6144": 1987
+    },
+    "ExecutionPermissions3": {
+      "template_compact_characters": 4974,
+      "resolved_characters": 4257,
+      "remaining_of_6144": 1887
+    },
+    "ExecutionBoundary": {
+      "template_compact_characters": 6380,
+      "resolved_characters": 5977,
+      "remaining_of_6144": 167
+    },
+    "DeploymentBoundary": {
+      "template_compact_characters": 6063,
+      "resolved_characters": 4974,
+      "remaining_of_6144": 1170
+    },
+    "FilePublishingBoundary": {
+      "template_compact_characters": 541,
+      "resolved_characters": 469,
+      "remaining_of_6144": 5675
+    },
+    "RuntimeBoundary": {
+      "template_compact_characters": 3132,
+      "resolved_characters": 2687,
+      "remaining_of_6144": 3457
+    },
+    "DisabledBoundary": {
+      "template_compact_characters": 103,
+      "resolved_characters": 103,
+      "remaining_of_6144": 6041
+    }
+  },
+  "reviewer_combined_alternative_resolved_size": 4176,
+  "v2_action_specific_resolved_size": 4974,
+  "new_tagging_versus_v1_atom_delta": {
+    "added": 14,
+    "removed": 0
+  },
+  "required_stack_tags": {
+    "env": "dev",
+    "project": "marathon-photo",
+    "task": "P3-002"
+  },
+  "exact_patch_reconstruction": "45 tests and complete application/foundation/bootstrap equality verified in isolated git-applied copy",
+  "lint": {
+    "errors": 0,
+    "warnings": 2,
+    "rules": [
+      "W3005"
+    ],
+    "identical_to_baseline_and_v1": true
+  },
+  "dependency_vulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "limits": [
+    "Local finite models, not AWS IAM simulation",
+    "No operational adapters implemented or executed",
+    "Workflow acceptance cases specify future tests, not operational closure",
+    "Snapshot and F2 remain open",
+    "New candidate awaits focused independent delta review"
+  ],
+  "preservation": {
+    "pre_existing_files_rehashed": 592,
+    "changed": []
+  }
+}

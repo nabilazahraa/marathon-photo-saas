@@ -1,0 +1,52 @@
+{
+  "artifact_type": "PUBLIC_PROVENANCE_BOUND_EVIDENCE_SUMMARY_V1",
+  "original_artifact": {
+    "path": "docs/exec-plans/p3-002-ms03-v2-implementation/independent-binding-review-evidence.json",
+    "sha256": "9dc4ee3657c1513c04156b49610a9f7218c8b3510ee9688152ad52e1d5d0a681",
+    "review_verdict": "Exact local implementation PASS; publication both groups NO-GO; AWS NO-GO",
+    "retained_privately": true
+  },
+  "summary_is_original": false,
+  "derivative_sha256_location": "docs/exec-plans/p3-002-publication-v1/publication-provenance.json",
+  "omitted_categories": [
+    "Raw execution logs and command diagnostics",
+    "Machine/user-specific absolute paths",
+    "Complete repository-wide preservation inventory",
+    "Raw prompt/tooling/private archival evidence where not essential to the public contract"
+  ],
+  "results_reused_from_accepted_evidence": {
+    "actual_filesystem_and_execution_access": true,
+    "source_binding": [
+      {
+        "path": "infra/lib/bootstrap-plan.ts",
+        "bytes": 29221,
+        "raw_sha256": "ca5a4a380b204d27bc403dcb23ae11cd4bbbbf03636cbca7a597d15abfcf2569",
+        "normalized_sha256": "810ec229a758c8bd9aeaf5d4eaca0c76f945d3a5ddb1af48e62975a9371c2fbf",
+        "raw_and_normalized_equal_to_reconstruction": true
+      },
+      {
+        "path": "infra/test/bootstrap-plan.test.ts",
+        "bytes": 44852,
+        "raw_sha256": "1cc030c6efa386d8f89befd514e97ee4e6827fc732cd6fbf8d7dde0ba86191df",
+        "normalized_sha256": "7f34656ddcd73f1c916e0afa71929be383d9a28792245b62c2bb3d72e829eeca",
+        "raw_and_normalized_equal_to_reconstruction": true
+      }
+    ],
+    "independent_build": "PASS; six emitted JS files match",
+    "independent_tests": 45,
+    "cases": {
+      "historical": 1029,
+      "deployment": 1045,
+      "naming": 245,
+      "tagging": 987,
+      "role_passrole_partition": 157
+    },
+    "historic_final_metadata_attestation": "All78 former proposed file hashes/coverage and203 dependency edges verified; final scanner execution by parent, independent scanner execution covered76."
+  },
+  "limitations": [
+    "This historical review covers accepted implementation and former publication plan, not independent approval of these new derivatives.",
+    "Independent reviewer did not rerun every synth/audit/lint command; it inspected those bound implementing-session results.",
+    "Final78-file scan metadata was reviewed; independently executed scanner covered the earlier76-file snapshot."
+  ],
+  "reproducibility": "Public source/tests, exact patch, contracts and selected matrices remain available. Omitted raw evidence is retained locally and is not available in a GitHub checkout. No fresh IAM or CloudTrail investigation is claimed."
+}

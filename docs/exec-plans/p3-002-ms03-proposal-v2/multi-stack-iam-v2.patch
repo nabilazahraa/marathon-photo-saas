@@ -1,0 +1,251 @@
+--- a/infra/lib/bootstrap-plan.ts
++++ b/infra/lib/bootstrap-plan.ts
+@@ -147,13 +147,38 @@
+     deny('NeverEditSecurityMonitoring', ['access-analyzer:*'], '*'),
+     deny('NeverEditSecurityAlerts', ['sns:*', 'events:*'], [arn('sns', securityTopicName), arn('events', `rule/${securityRuleName}`)]),
+   ]);
++  const applicationStacks = [
++    'MarathonPhotoDevNetwork', 'MarathonPhotoDevDatabase', 'MarathonPhotoDevStorage',
++    'MarathonPhotoDevMessaging', 'MarathonPhotoDevApplication', 'MarathonPhotoDevProcessing',
++    'MarathonPhotoDevMonitoring',
++  ].map(name => arn('cloudformation', `stack/${name}/*`, 'us-east-1'));
+   const deploy = document([
+-    allow('OnlyApplicationStack', ['cloudformation:CreateChangeSet', 'cloudformation:DescribeChangeSet',
+-      'cloudformation:ExecuteChangeSet', 'cloudformation:DeleteChangeSet', 'cloudformation:CreateStack',
+-      'cloudformation:UpdateStack', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents',
+-      'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate',
+-      'cloudformation:RollbackStack', 'cloudformation:ContinueUpdateRollback'], arn('cloudformation', 'stack/MarathonPhotoDev/*'), region),
+-    allow('TemplateValidation', ['cloudformation:GetTemplateSummary', 'cloudformation:ValidateTemplate'], '*', region),
++    // Temporary historical custody reads; remove after separately verified legacy disposition.
++    allow('LegacyApplicationInspection', ['cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents',
++      'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate'],
++    arn('cloudformation', 'stack/MarathonPhotoDev/*', 'us-east-1'), region),
++    // Only these APIs support RoleArn. Require the explicit restricted role on every request.
++    allow('ApplicationStackRoleOperations', ['cloudformation:CreateChangeSet', 'cloudformation:CreateStack',
++      'cloudformation:UpdateStack', 'cloudformation:RollbackStack', 'cloudformation:ContinueUpdateRollback'],
++    applicationStacks, { ...region, ArnEquals: { 'cloudformation:RoleArn': executionRoleArn } }),
++    // Change-set describe/execute/delete authorize the owning stack, not a changeset ARN.
++    // ExecuteChangeSet does not support RoleArn; verify its associated role before execution.
++    allow('ApplicationStackOperations', ['cloudformation:DescribeChangeSet', 'cloudformation:ExecuteChangeSet',
++      'cloudformation:DeleteChangeSet', 'cloudformation:DescribeStacks', 'cloudformation:DescribeStackEvents',
++      'cloudformation:DescribeStackResources', 'cloudformation:GetTemplate', 'cloudformation:GetTemplateSummary'],
++    applicationStacks, region),
++    // Stack tag dependencies only; CreateAction is service-supplied, not a standalone-tag escape.
++    allow('ApplicationStackTagging', ['cloudformation:TagResource'], applicationStacks, {
++      StringEquals: { 'aws:RequestedRegion': 'us-east-1',
++        'cloudformation:CreateAction': ['CreateChangeSet', 'ExecuteChangeSet', 'CreateStack', 'UpdateStack'] },
++    }),
++    // CreateStack has no documented UntagResource dependency. Keep that parent excluded.
++    allow('ApplicationStackUntagging', ['cloudformation:UntagResource'], applicationStacks, {
++      StringEquals: { 'aws:RequestedRegion': 'us-east-1',
++        'cloudformation:CreateAction': ['CreateChangeSet', 'ExecuteChangeSet', 'UpdateStack'] },
++    }),
++    // ValidateTemplate has no resource-level scope. Inline GetTemplateSummary is intentionally not granted.
++    allow('TemplateValidation', ['cloudformation:ValidateTemplate'], '*', region),
+     allow('OnlyExecutionRole', ['iam:PassRole'], executionRoleArn,
+       { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } }),
+     allow('Version', ['ssm:GetParameter', 'ssm:GetParameters'], arn('ssm', 'parameter/cdk-bootstrap/hnb659fds/version')),
+--- a/infra/test/bootstrap-plan.test.ts
++++ b/infra/test/bootstrap-plan.test.ts
+@@ -501,3 +501,201 @@
+     assert.equal(statement.Condition.StringEquals['aws:RequestedRegion'], 'us-east-1');
+   }
+ });
++
++// MS-03 proposal: retain every original test above unchanged.
++const ms03StackNames = [
++  'MarathonPhotoDevNetwork', 'MarathonPhotoDevDatabase', 'MarathonPhotoDevStorage',
++  'MarathonPhotoDevMessaging', 'MarathonPhotoDevApplication', 'MarathonPhotoDevProcessing',
++  'MarathonPhotoDevMonitoring',
++];
++const ms03RoleActions = ['CreateChangeSet', 'CreateStack', 'UpdateStack', 'RollbackStack', 'ContinueUpdateRollback'];
++const ms03StackActions = ['DescribeChangeSet', 'ExecuteChangeSet', 'DeleteChangeSet', 'DescribeStacks',
++  'DescribeStackEvents', 'DescribeStackResources', 'GetTemplate', 'GetTemplateSummary'];
++const ms03ExecutionRole = 'arn:aws:iam::000000000000:role/cdk-hnb659fds-cfn-exec-role-000000000000-us-east-1';
++const ms03Arn = (name: string) => `arn:aws:cloudformation:us-east-1:000000000000:stack/${name}/synthetic-id`;
++const ms03Permits = (action: string, resource: string, context: Record<string, string> = {}): boolean => {
++  const applies = (s: any): boolean => {
++    if (!s.Action.some((a: string) => matches(a.toLowerCase(), action.toLowerCase()))
++      || ![s.Resource].flat().some((r: any) => matches(concrete(r), resource))) return false;
++    for (const [operator, entries] of Object.entries(s.Condition ?? {}) as [string, Record<string, any>][]) {
++      assert.ok(['StringEquals', 'ArnEquals'].includes(operator), `unsupported condition: ${operator}`);
++      for (const [key, expected] of Object.entries(entries)) {
++        if (![expected].flat().map(concrete).includes(context[key]!)) return false;
++      }
++    }
++    return true;
++  };
++  // This policy is attached as BOTH identity and boundary; a boundary alone never grants access.
++  const layers = [policies.DeploymentBoundary!.Statement, policies.DeploymentBoundary!.Statement];
++  return !layers.flat().some((s: any) => s.Effect === 'Deny' && applies(s))
++    && layers.every(layer => layer.some((s: any) => s.Effect === 'Allow' && applies(s)));
++};
++const ms03Context = { 'aws:RequestedRegion': 'us-east-1', 'cloudformation:RoleArn': ms03ExecutionRole };
++
++test('MS-03 exact seven-stack resources appear in identity and boundary with action-compatible role conditions', () => {
++  const d = policies.DeploymentBoundary!.Statement;
++  const expected = ms03StackNames.map(name => ({
++    'Fn::Sub': `arn:\${AWS::Partition}:cloudformation:us-east-1:\${AWS::AccountId}:stack/${name}/*`,
++  }));
++  const role = d.find((s: any) => s.Sid === 'ApplicationStackRoleOperations');
++  const rest = d.find((s: any) => s.Sid === 'ApplicationStackOperations');
++  assert.deepEqual(role.Resource, expected);
++  assert.deepEqual(rest.Resource, expected);
++  assert.deepEqual(role.Action, ms03RoleActions.map(a => `cloudformation:${a}`));
++  assert.deepEqual(rest.Action, ms03StackActions.map(a => `cloudformation:${a}`));
++  assert.deepEqual(role.Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' }, ArnEquals: {
++    'cloudformation:RoleArn': { 'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}' },
++  } });
++  assert.deepEqual(rest.Condition, { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } });
++  const deployment = bootstrap.Resources.DeploymentActionRole.Properties;
++  assert.deepEqual(deployment.ManagedPolicyArns, [deployment.PermissionsBoundary]);
++  assert.deepEqual(deployment.PermissionsBoundary, {
++    'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/marathon-photo/dev/DeploymentBoundary',
++  });
++});
++
++test('MS-03 seven-stack positives and protected, lookalike, account, region and missing-context negatives', () => {
++  for (const action of [...ms03RoleActions, ...ms03StackActions]) {
++    const a = `cloudformation:${action}`;
++    for (const name of ms03StackNames) {
++      const target = ms03Arn(name);
++      assert.ok(ms03Permits(a, target, ms03Context), `${a} ${name}`);
++      for (const bad of [target.replace('000000000000', '111111111111'),
++        target.replace('us-east-1', 'us-west-2'), ms03Arn(name + 'Extra'), ms03Arn(name + '-other')]) {
++        assert.ok(!ms03Permits(a, bad, ms03Context), `${a} ${bad}`);
++      }
++      assert.ok(!ms03Permits(a, target, { ...ms03Context, 'aws:RequestedRegion': 'us-west-2' }));
++      assert.ok(!ms03Permits(a, target, {}));
++    }
++    for (const forbidden of ['MarathonPhotoDevSecurityFoundation', 'CDKToolkit', 'Unrelated',
++      'MarathonPhotoDevNetworkSecurityFoundation', 'MarathonPhotoDevNetworkExtra']) {
++      assert.ok(!ms03Permits(a, ms03Arn(forbidden), ms03Context), `${a} ${forbidden}`);
++    }
++  }
++});
++
++test('MS-03 role-accepting requests fail closed; change-set lifecycle uses owning-stack authorization', () => {
++  for (const name of ms03StackNames) {
++    for (const action of ms03RoleActions) {
++      const a = `cloudformation:${action}`;
++      assert.ok(!ms03Permits(a, ms03Arn(name), { 'aws:RequestedRegion': 'us-east-1' }));
++      for (const wrong of [ms03ExecutionRole + '-other', ms03ExecutionRole.replace('000000000000', '111111111111'),
++        ms03ExecutionRole.replace('us-east-1', 'us-west-2'), 'arn:aws:iam::000000000000:role/database-1']) {
++        assert.ok(!ms03Permits(a, ms03Arn(name), { ...ms03Context, 'cloudformation:RoleArn': wrong }));
++      }
++    }
++    for (const action of ['DescribeChangeSet', 'ExecuteChangeSet', 'DeleteChangeSet']) {
++      assert.ok(ms03Permits(`cloudformation:${action}`, ms03Arn(name), { 'aws:RequestedRegion': 'us-east-1' }));
++      assert.ok(!ms03Permits(`cloudformation:${action}`,
++        'arn:aws:cloudformation:us-east-1:000000000000:changeSet/synthetic/id', ms03Context));
++    }
++  }
++});
++
++test('MS-03 legacy access is four inspection reads only; administrative and unsupported summary paths are absent', () => {
++  const legacy = ['DescribeStacks', 'DescribeStackEvents', 'DescribeStackResources', 'GetTemplate'];
++  const grant = policies.DeploymentBoundary!.Statement.find((s: any) => s.Sid === 'LegacyApplicationInspection');
++  assert.deepEqual(grant.Action, legacy.map(a => `cloudformation:${a}`));
++  for (const action of [...ms03RoleActions, ...ms03StackActions, 'DeleteStack', 'SetStackPolicy',
++    'UpdateTerminationProtection', 'TagResource', 'UntagResource', 'ListStacks', 'ListExports', 'ListImports']) {
++    const a = `cloudformation:${action}`;
++    assert.equal(ms03Permits(a, ms03Arn('MarathonPhotoDev'), ms03Context), legacy.includes(action), action);
++    if (['DeleteStack', 'SetStackPolicy', 'UpdateTerminationProtection', 'TagResource', 'UntagResource',
++      'ListStacks', 'ListExports', 'ListImports'].includes(action)) {
++      for (const name of ms03StackNames) assert.ok(!ms03Permits(a, ms03Arn(name), ms03Context));
++    }
++  }
++  assert.ok(!ms03Permits('cloudformation:GetTemplateSummary', '*', ms03Context));
++  assert.ok(ms03Permits('cloudformation:ValidateTemplate', '*', ms03Context));
++});
++
++test('MS-03 preserves both exact PassRole restrictions and denies wrong service, account and role', () => {
++  const pass = (role: string, service?: string) => ms03Permits('iam:PassRole', role,
++    service ? { 'iam:PassedToService': service } : {});
++  assert.ok(pass(ms03ExecutionRole, 'cloudformation.amazonaws.com'));
++  for (const service of ['lambda.amazonaws.com', 'ec2.amazonaws.com', undefined]) assert.ok(!pass(ms03ExecutionRole, service));
++  for (const role of [ms03ExecutionRole + '-other', ms03ExecutionRole.replace('000000000000', '111111111111'),
++    'arn:aws:iam::000000000000:role/database-1']) assert.ok(!pass(role, 'cloudformation.amazonaws.com'));
++  const worker = execution.find((s: any) => s.Sid === 'PassWorkerToLambda');
++  assert.deepEqual(worker.Resource, [{ 'Fn::Sub': 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/marathon-photo/dev/MarathonPhotoDev-Worker' }]);
++  assert.deepEqual(worker.Condition, { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } });
++  assert.deepEqual(policies.ExecutionBoundary!.Statement.filter((s: any) => s.Action.includes('iam:PassRole')),
++    withoutStatementIds([worker]));
++});
++
++// MS-03 v2: retain all 42 v1 proposal tests, including missing-CreateAction negatives.
++const ms03TagParents: Record<string, string[]> = {
++  'cloudformation:TagResource': ['CreateChangeSet', 'ExecuteChangeSet', 'CreateStack', 'UpdateStack'],
++  'cloudformation:UntagResource': ['CreateChangeSet', 'ExecuteChangeSet', 'UpdateStack'],
++};
++
++test('MS-03 v2 stack tagging has separate documented parent sets on the exact seven-stack scope', () => {
++  const statements = policies.DeploymentBoundary!.Statement;
++  for (const [action, sid] of [['cloudformation:TagResource', 'ApplicationStackTagging'],
++    ['cloudformation:UntagResource', 'ApplicationStackUntagging']]) {
++    const grant = statements.find((s: any) => s.Sid === sid);
++    assert.deepEqual(grant, {
++      Sid: sid, Effect: 'Allow', Action: [action],
++      Resource: ms03StackNames.map(name => ({
++        'Fn::Sub': `arn:\${AWS::Partition}:cloudformation:us-east-1:\${AWS::AccountId}:stack/${name}/*`,
++      })),
++      Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1',
++        'cloudformation:CreateAction': ms03TagParents[action!] } },
++    });
++  }
++  assert.deepEqual(bootstrap.Resources.DeploymentActionRole.Properties.ManagedPolicyArns,
++    [bootstrap.Resources.DeploymentActionRole.Properties.PermissionsBoundary]);
++});
++
++test('MS-03 v2 permits only supported action-parent-stack tagging combinations and denies standalone tagging', () => {
++  const allParents = ['CreateChangeSet', 'ExecuteChangeSet', 'CreateStack', 'UpdateStack', 'DeleteStack',
++    'RollbackStack', 'ContinueUpdateRollback', 'TagResource', 'UntagResource', 'CreateStackSet',
++    'UpdateStackSet', 'CreateStackRefactor', 'CreateGeneratedTemplate', '', 'createstack'];
++  for (const [action, parents] of Object.entries(ms03TagParents)) {
++    for (const name of ms03StackNames) {
++      for (const parent of allParents) {
++        assert.equal(ms03Permits(action, ms03Arn(name), {
++          'aws:RequestedRegion': 'us-east-1', 'cloudformation:CreateAction': parent,
++        }), parents.includes(parent), `${action} ${parent} ${name}`);
++      }
++      assert.ok(!ms03Permits(action, ms03Arn(name), { 'aws:RequestedRegion': 'us-east-1' }));
++      assert.ok(!ms03Permits(action, ms03Arn(name), { 'cloudformation:CreateAction': parents[0]! }));
++      assert.ok(!ms03Permits(action, ms03Arn(name), {}));
++    }
++  }
++});
++
++test('MS-03 v2 tagging denies foreign/protected/lookalike resources, wrong endpoints and wrong delegation', () => {
++  for (const [action, parents] of Object.entries(ms03TagParents)) {
++    for (const parent of parents) {
++      const context = { 'aws:RequestedRegion': 'us-east-1', 'cloudformation:CreateAction': parent };
++      for (const name of ms03StackNames) {
++        const target = ms03Arn(name);
++        for (const forbidden of [target.replace('000000000000', '111111111111'),
++          target.replace('us-east-1', 'us-west-2'), target.replace('arn:aws:', 'arn:aws-cn:'),
++          ms03Arn(name + 'Extra'), ms03Arn(name + '-other'),
++          'arn:aws:cloudformation:us-east-1:000000000000:changeSet/synthetic/id',
++          'arn:aws:s3:::unrelated-synthetic-bucket']) {
++          assert.ok(!ms03Permits(action, forbidden, context), `${action} ${forbidden}`);
++        }
++        assert.ok(!ms03Permits(action, target, { ...context, 'aws:RequestedRegion': 'us-west-2' }));
++        // Tag dependency permission does not bypass parent-operation RoleArn restrictions.
++        if (parent !== 'ExecuteChangeSet') {
++          assert.ok(!ms03Permits(`cloudformation:${parent}`, target, context));
++          assert.ok(!ms03Permits(`cloudformation:${parent}`, target,
++            { ...context, 'cloudformation:RoleArn': ms03ExecutionRole + '-other' }));
++          assert.ok(ms03Permits(`cloudformation:${parent}`, target,
++            { ...context, 'cloudformation:RoleArn': ms03ExecutionRole }));
++        }
++      }
++      for (const forbidden of ['MarathonPhotoDevSecurityFoundation', 'CDKToolkit', 'MarathonPhotoDev',
++        'Unrelated', 'MarathonPhotoDevNetworkSecurityFoundation']) {
++        assert.ok(!ms03Permits(action, ms03Arn(forbidden), context), forbidden);
++      }
++    }
++  }
++  assert.ok(!ms03Permits('iam:PassRole', ms03ExecutionRole,
++    { 'iam:PassedToService': 'lambda.amazonaws.com', 'cloudformation:CreateAction': 'CreateStack' }));
++  assert.ok(!ms03Permits('cloudformation:UntagResource', ms03Arn(ms03StackNames[0]!),
++    { 'aws:RequestedRegion': 'us-east-1', 'cloudformation:CreateAction': 'CreateStack' }));
++});

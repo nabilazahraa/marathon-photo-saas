@@ -1,0 +1,790 @@
+{
+  "former_inventory": {
+    "A": 21,
+    "B": 57,
+    "total": 78
+  },
+  "records": [
+    {
+      "original_group": "A",
+      "original_path": "docs/architecture/adr/0001-seven-stack-development-architecture-v1.md",
+      "original_sha256": "8decb81b623021cc1b4ea28ce8dc3612e423a40484bbcd0e446d80545ba74ce2",
+      "original_bytes": 21961,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/architecture/adr/0001-seven-stack-development-architecture-v1.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/architecture/adr/0001-seven-stack-exports-v1.csv",
+      "original_sha256": "e690dbbabef0c49cbd716434ac80a7f406d82a0c3eee9bcac38819c36848684c",
+      "original_bytes": 4166,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/architecture/adr/0001-seven-stack-exports-v1.csv",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv",
+      "original_sha256": "5222645def2a61f8aaaa7caeb735e1a4b1c40b58d6eb286c94909a8f93ebd2ad",
+      "original_bytes": 17041,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-multi-stack-architecture-assessment.md",
+      "original_sha256": "c91f3b2b9cb0f3b2a81b9f5f8b076cb30ebb62e0e245ae21d6b9fdeb4a4822e3",
+      "original_bytes": 84791,
+      "disposition": "Publish sanitized derivative",
+      "public_path": "docs/exec-plans/p3-002-multi-stack-architecture-assessment.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-completion-2026-11-25.md",
+      "original_sha256": "4a0d015d272385383d9c55853c228c173fb145bd10be5e02e7b1ce82ccbf5791",
+      "original_bytes": 4458,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms02-completion-2026-11-25.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-governance-amendment-2026-11-25.md",
+      "original_sha256": "6be7c93a324f25ec943f568381253a3b82c745afd5e433600f570e5454b6573b",
+      "original_bytes": 3566,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms02-governance-amendment-2026-11-25.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-implementation-plan-v1.md",
+      "original_sha256": "2bee93ad3df7062c218810664f51a1055f97e20e05ae8daa075f1598bb4b4f5c",
+      "original_bytes": 4991,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms02-implementation-plan-v1.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-2026-11-25.md",
+      "original_sha256": "44f68b86348622e769ed5144902075820e298c417c0f6d9b9d1eb150d5074b56",
+      "original_bytes": 13216,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-2026-11-25.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-evidence-2026-11-25.json",
+      "original_sha256": "e11b0cda325e946139fd1950ad85214d985f9f50d4355a7fc329f5fa504ed0df",
+      "original_bytes": 9126,
+      "disposition": "Replace with provenance-bound evidence summary",
+      "public_path": "docs/exec-plans/p3-002-ms02-independent-architecture-review-evidence-2026-11-25.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-independent-review-addendum-2026-11-25.md",
+      "original_sha256": "a3acab66b4b20fe64ffd1a8b628e3922a3477c5f0498cfb0d2206160627ba12f",
+      "original_bytes": 793,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms02-independent-review-addendum-2026-11-25.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-repository-sync-2026-11-25.md",
+      "original_sha256": "59d59c4dbdf6554eae57194a376ad5031a4e0fabe400c7601969cb72269577a4",
+      "original_bytes": 2642,
+      "disposition": "Publish sanitized derivative",
+      "public_path": "docs/exec-plans/p3-002-ms02-repository-sync-2026-11-25.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/exec-plans/p3-002-ms02-verification-evidence-2026-11-25.json",
+      "original_sha256": "0707603a4494d6b2efe56f3c3544e316d60aafd26ee5c499da9443defda90618",
+      "original_bytes": 6260,
+      "disposition": "Replace with provenance-bound evidence summary",
+      "public_path": "docs/exec-plans/p3-002-ms02-verification-evidence-2026-11-25.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "docs/roadmap.md",
+      "original_sha256": "b42c495d59f715bbc9286f2a034f316cd1c8cc03a9fda03ad3bc2ebc4f4f6c40",
+      "original_bytes": 2686,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/roadmap.md",
+      "reason": "Already tracked unchanged baseline context. Zero proposed change; no new copy included in either PR.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-02.yaml",
+      "original_sha256": "15af85cebd00b493ecd8317ab87f1278961607d056bb9f1d243c7879c18679c0",
+      "original_bytes": 2473,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-02.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-03.yaml",
+      "original_sha256": "28edc2b4c8c041fb907a985bab072771d13df5320156ce50f24aa0dcad00e0b2",
+      "original_bytes": 4031,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-03.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-04.yaml",
+      "original_sha256": "283c2a879d9836a00f29f0cb0b1c75b2386da20a40a48d55719f4472c6a99778",
+      "original_bytes": 3840,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-04.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-05.yaml",
+      "original_sha256": "da4f68604e2e899b5e425fa83b6e50e550397c7a66ab5bab937683039c90a722",
+      "original_bytes": 3784,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-05.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-06.yaml",
+      "original_sha256": "c692b843910bbc5badbd633658c921ec2b4a4993cd15933d9fcefcafcb31c88e",
+      "original_bytes": 3697,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-06.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-07.yaml",
+      "original_sha256": "86cac05acec28c0ca4ffca7858db03a65e3c3b3c0b6738d25d3b479ba8d5fdba",
+      "original_bytes": 3627,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-07.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-08.yaml",
+      "original_sha256": "f1165ec99c8dd3e03e5ed39b283315d3b64071c39d5e8365a34cd3bd1aa3f5fc",
+      "original_bytes": 3856,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-08.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "A",
+      "original_path": "tasks/P3-002-MS-09.yaml",
+      "original_sha256": "01db697b0b85229d99efb5843d07fcad723a9cbb1a5c7f75a4602186b39511a4",
+      "original_bytes": 3764,
+      "disposition": "Publish unchanged",
+      "public_path": "tasks/P3-002-MS-09.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "infra/lib/bootstrap-plan.ts",
+      "original_sha256": "ca5a4a380b204d27bc403dcb23ae11cd4bbbbf03636cbca7a597d15abfcf2569",
+      "original_bytes": 29221,
+      "disposition": "Publish unchanged",
+      "public_path": "infra/lib/bootstrap-plan.ts",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "infra/test/bootstrap-plan.test.ts",
+      "original_sha256": "1cc030c6efa386d8f89befd514e97ee4e6827fc732cd6fbf8d7dde0ba86191df",
+      "original_bytes": 44852,
+      "disposition": "Publish unchanged",
+      "public_path": "infra/test/bootstrap-plan.test.ts",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-2026-11-25.md",
+      "original_sha256": "1a95cc491f5a095facb9dea9d1bc35aca372bf2aacb9a9036b8772d66252c4bc",
+      "original_bytes": 22485,
+      "disposition": "Publish sanitized derivative",
+      "public_path": "docs/exec-plans/p3-002-ms03-independent-full-review-2026-11-25.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "original_sha256": "8b789676e109eae241ab052d5b81623861818815c77f072101fceadbd436e37a",
+      "original_bytes": 194434,
+      "disposition": "Replace with provenance-bound evidence summary",
+      "public_path": "docs/exec-plans/p3-002-ms03-independent-full-review-evidence-2026-11-25.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review.md",
+      "original_sha256": "269b8a9707e0394d877d8817f50b6b696fe9fedbf92c6f081ae3592b5d99e632",
+      "original_bytes": 22089,
+      "disposition": "Publish sanitized derivative",
+      "public_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "original_sha256": "a1fad3568d7750494fbaaec188bd5eb93c93d71db05752b5afa80001657cde79",
+      "original_bytes": 876444,
+      "disposition": "Replace with provenance-bound evidence summary",
+      "public_path": "docs/exec-plans/p3-002-ms03-v2-independent-delta-review-evidence.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/authorization-differences.json",
+      "original_sha256": "5c05c03d15e4348698edf0e3533652577dbc6046ca79d81bc593cabaf64796d6",
+      "original_bytes": 46737,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/candidate-manifest.json",
+      "original_sha256": "1a063c9cab6a325b3d47b52be1b1477812d422433bd8b9725ba1f5af57bdd9e3",
+      "original_bytes": 2407,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/cloudformation-action-compatibility.csv",
+      "original_sha256": "9d9c57361f4beebf4316ced42110ba7bc059774e6400621909c1541d7745eaa0",
+      "original_bytes": 1692,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/delivery-manifest.json",
+      "original_sha256": "64d0dd7dc8f55e17f2c28f369972719801bcdea1b7ab9461e23b4906c2234a73",
+      "original_bytes": 4181,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/independent-qa-evidence.json",
+      "original_sha256": "b84513fad697ac1678641aff8f2cc4b5fa24ef9b75c8db331ed3fe3b3702b492",
+      "original_bytes": 6855,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/independent-qa.md",
+      "original_sha256": "ba4c85ad1a955a67d1e47691e35d982921557009e5556d5806d08e6df86d579b",
+      "original_bytes": 15642,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/independent-security-review-evidence.json",
+      "original_sha256": "84c6e56de271aa671755d2da985ceb4879f9a1e88de117a6edb3d7e47432161f",
+      "original_bytes": 11206,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/independent-security-review.md",
+      "original_sha256": "6182478acb8b880e9842d9f8aa3b2eaa780ff0b8d9c4fe7622d2ff17487f4fef",
+      "original_bytes": 14998,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/multi-stack-iam.patch",
+      "original_sha256": "29b0e41cfbce6f9d28ab471050dca49ea012a10fd5bf17d7217ac8171d58dd9d",
+      "original_bytes": 11389,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/postflight-evidence.json",
+      "original_sha256": "11e4cc9642f71359e1132ec68762af0f92cbd26c152ccece03b2f9d689236781",
+      "original_bytes": 2508,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/proposal-status.yaml",
+      "original_sha256": "50835784af75cb41d3580b3630439d46aae24dc87324df01ff71971e015ced2c",
+      "original_bytes": 2399,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/README.md",
+      "original_sha256": "04bd1f6b74cd1706f3861ed1928faba4c0ccd4dda791094df5c493293a2bc7a9",
+      "original_bytes": 16996,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/resource-naming-compatibility.csv",
+      "original_sha256": "3afe73a599be118a1fb5e7fb3d7b5475f796441460f5469b81f81447b1c34afa",
+      "original_bytes": 8342,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/review-bindings.json",
+      "original_sha256": "66ba02572684e71e0058967c26c14b61e8b5a8e5f6adb4274b6d18b4cc7bb07b",
+      "original_bytes": 5272,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/review-disposition.md",
+      "original_sha256": "93797a07171e4dadf923a1ee48477111b0281df853e24c176b808e190330d033",
+      "original_bytes": 7046,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/snapshot-lifecycle-assessment.md",
+      "original_sha256": "7656ed8addeb24fb001baca5a806bb2a12de72941603201c014143cfc481ddb9",
+      "original_bytes": 6694,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal/snapshot-lifecycle-assessment.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/verification-evidence.json",
+      "original_sha256": "73062ce7f0445542396f8ba5b44aeb3b3b33b55a249dc62c2bc375d7d5082d60",
+      "original_bytes": 4414,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/verification-results.json",
+      "original_sha256": "10934fc3e50c3e7190eb246ae65d83712e5f239c9519d23f8f56d16adcabf818",
+      "original_bytes": 5521,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal/verify.py",
+      "original_sha256": "8beded0784099e98bdba7e83bf364a6ac9c41d9745a963a634fccd0495ceef3f",
+      "original_bytes": 30791,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/authorization-differences.json",
+      "original_sha256": "cad8d6f7b45edcdcf3956d3f477f4850eb842411944f5bafc1ed543743162af6",
+      "original_bytes": 65138,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/authorization-differences.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/candidate-manifest.json",
+      "original_sha256": "11419be578e3df5f0ae068295f5a7b0dc92f389ec03f5501ebf36edf0a9509a5",
+      "original_bytes": 5898,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/cloudformation-action-compatibility.csv",
+      "original_sha256": "4415537d0a795f801ae36659c027331858e548d7c99d696c6e3769c3c3d6d35d",
+      "original_bytes": 2217,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/cloudformation-action-compatibility.csv",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/controlled-change-set-spec.md",
+      "original_sha256": "bb880278e97e969ebf74c86e3132d63bb853435cd3990f319e7b60b03ecf614c",
+      "original_bytes": 9435,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/controlled-change-set-spec.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/delivery-manifest.json",
+      "original_sha256": "94332faebc74472285f4d742d8ebc85dde7116bf3b16b1f77c0411e5d38aac5b",
+      "original_bytes": 5746,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/findings-disposition.md",
+      "original_sha256": "4854881782221d9d6c60cec48bb1d502e994ebde0ca69b4cc46377312487b17f",
+      "original_bytes": 4747,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/focused-review-scope.md",
+      "original_sha256": "6d16201c8e913a271f790968999cc9471c71f4ed05ccc733f9adf4cd5c57b7f3",
+      "original_bytes": 3189,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/ir01-remediation.md",
+      "original_sha256": "b94b3dc9455426e023e49a3c89427ae352c8e0f85fadabdbda24bde01debce90",
+      "original_bytes": 5072,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/ir01-remediation.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/ms07-ms09-addendum.yaml",
+      "original_sha256": "a32d8025c3f4ebd9c70777ba20e87ca5119c13be2dbf61dea53930c0ba763be1",
+      "original_bytes": 3839,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/ms07-ms09-addendum.yaml",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/multi-stack-iam-v2.patch",
+      "original_sha256": "90a9384c098ea48646a9f28556dcbcfb2f9d396e1ea8b818ddbfb086e7e3c6cd",
+      "original_bytes": 16665,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/multi-stack-iam-v2.patch",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/new-file-inventory.json",
+      "original_sha256": "afde2b839ad3b4c304341b8eba0396a1642a00b3526e6b5e58b55353938affb7",
+      "original_bytes": 32055,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/official-contract-evidence.json",
+      "original_sha256": "61be93d8fb38ec12082397e6741bf39ea3c6f500d196256c2be80253ecd43178",
+      "original_bytes": 4350,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/patch-reconstruction-evidence.json",
+      "original_sha256": "a3697b90490c07846664a6776917b4be37b2fafffdfe3c303443dfb395e5ef2b",
+      "original_bytes": 1455,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/pinned-cli-evidence.json",
+      "original_sha256": "9f214cfb6330d45a3c57d66b09a705a9c6cf63573faff3ce5d3407eda8b785ee",
+      "original_bytes": 33571,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/pinned-cli-evidence.json",
+      "reason": "Essential pinned CLI/request or verification contract referenced by retained IR-01 and client-path documents; explicit dependency closure.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/policy-sizes.json",
+      "original_sha256": "62990bc20b427de0f737143cd82066716c75362aa9421208539afb6bf3c146e2",
+      "original_bytes": 2201,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/policy-sizes.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/preflight-evidence.json",
+      "original_sha256": "446a769246144910f1dd890581573fd7e27a610266223af701ab22af10326b6c",
+      "original_bytes": 8510,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/preservation-manifest.json",
+      "original_sha256": "0b14cc16843264d6b10c284bc4063bf0a787a65b70a6f060690f0003d4150ab3",
+      "original_bytes": 107011,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/README.md",
+      "original_sha256": "5f45184dc520e9b32c4455a397db7763d294713129ddaba754426143f8ac575e",
+      "original_bytes": 11481,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/resource-naming-compatibility.csv",
+      "original_sha256": "beaae376122e4470395dc62267efa2993a00550896f87e5263dbf5b5c6533350",
+      "original_bytes": 10378,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/resource-naming-compatibility.csv",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/safe-recovery-adapter-spec.md",
+      "original_sha256": "09526f44a66c5f9250fa6f8a70601e9519748047c490c2b24b0a3105172c5827",
+      "original_bytes": 8052,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/safe-recovery-adapter-spec.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/supported-client-contract.md",
+      "original_sha256": "fce1d09544ba99257820e3d4812e5ef0bee18070b5c65af9674b90002aa3a7ce",
+      "original_bytes": 5018,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/supported-client-contract.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/tagging-authorization-cases.json",
+      "original_sha256": "4c773922b7b7d604a3f36bedfd74a871caf539df4547d6c81af47f270757534f",
+      "original_bytes": 443734,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/tagging-authorization-cases.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/verification-evidence.json",
+      "original_sha256": "72f4490a410d18bbd1a8c80fa179c2b4bf69225a452055f3cd270e1e5c08dfd0",
+      "original_bytes": 4422,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/verification-evidence.json",
+      "reason": "Essential pinned CLI/request or verification contract referenced by retained IR-01 and client-path documents; explicit dependency closure.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/verification-results.json",
+      "original_sha256": "bce6052a86019a1f4e19142b4acd77ee131db0e7b1d4f61f7242e516256fa4f3",
+      "original_bytes": 54913,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/verification-tooling.json",
+      "original_sha256": "1a077b030725ca264d65a5d53d139442a56c2e1ad1565ca9cab990d7b7addc93",
+      "original_bytes": 13401,
+      "disposition": "Retain privately",
+      "public_path": null,
+      "reason": "Raw preservation/diagnostic/tooling or sealed original hash manifest. New public manifests bind only exact public files; original is retained locally and is not a public-checkout dependency.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/verify.py",
+      "original_sha256": "e6cd3512839cd243ae976d836755b6e7f7b92f03bb7f0523d88e60eb527a4aab",
+      "original_bytes": 22256,
+      "disposition": "Exclude as redundant",
+      "public_path": null,
+      "reason": "Superseded historical proposal/review detail or duplicate generator/status evidence; required conclusions, history, accepted patch, complete delta, names, matrices and operational contracts survive in selected public artifacts. Original remains privately retained.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-proposal-v2/workflow-acceptance-cases.json",
+      "original_sha256": "5ee87fc5820d35de0bbf8e5749c40eb7bba99fdf02173d4cbc4737216ed0acdb",
+      "original_bytes": 57539,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-proposal-v2/workflow-acceptance-cases.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-implementation/ms07-acceptance-clarification.md",
+      "original_sha256": "7955bc51528d88463d4583fbd1cc8fa148a16fc96fc26e80622c792ef45cd0bb",
+      "original_bytes": 8617,
+      "disposition": "Publish unchanged",
+      "public_path": "docs/exec-plans/p3-002-ms03-v2-implementation/ms07-acceptance-clarification.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-implementation/implementation-report.md",
+      "original_sha256": "e29344aa7ebce7fc2d02eb37f15156935886033bfe3b309a708ae02eb1a1ae5e",
+      "original_bytes": 9968,
+      "disposition": "Replace with provenance-bound evidence summary",
+      "public_path": "docs/exec-plans/p3-002-publication-v1/implementation-summary.json",
+      "reason": "Accepted results, exact source bindings, sizes, counts and limitations preserved without duplicated raw diagnostics.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-implementation/implementation-evidence.json",
+      "original_sha256": "15ccb3080ada40aeb779559414498dcf3f2e7e277093845ddd56d0e688df2ded",
+      "original_bytes": 93767,
+      "disposition": "Replace with provenance-bound evidence summary",
+      "public_path": "docs/exec-plans/p3-002-publication-v1/implementation-summary.json",
+      "reason": "Accepted results, exact source bindings, sizes, counts and limitations preserved without duplicated raw diagnostics.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-implementation/independent-binding-review.md",
+      "original_sha256": "048206142c8cdd2c961b56853e7e0ef506034ca3b2f31006f120d1939db48755",
+      "original_bytes": 6258,
+      "disposition": "Publish sanitized derivative",
+      "public_path": "docs/exec-plans/p3-002-ms03-v2-implementation/independent-binding-review.md",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    },
+    {
+      "original_group": "B",
+      "original_path": "docs/exec-plans/p3-002-ms03-v2-implementation/independent-binding-review-evidence.json",
+      "original_sha256": "9dc4ee3657c1513c04156b49610a9f7218c8b3510ee9688152ad52e1d5d0a681",
+      "original_bytes": 56019,
+      "disposition": "Replace with provenance-bound evidence summary",
+      "public_path": "docs/exec-plans/p3-002-ms03-v2-implementation/independent-binding-review-evidence.json",
+      "reason": "Required architecture/security/acceptance or independent conclusion; provenance records any transformation.",
+      "original_retained_locally": true
+    }
+  ],
+  "roadmap_note": "The existing tracked roadmap is baseline context, with no proposed change."
+}

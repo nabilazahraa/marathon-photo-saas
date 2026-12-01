@@ -1,0 +1,55 @@
+record_type: Additive task requirements; historical task YAML and governance remain unchanged
+authorization:
+  source: Active user attached request for bounded MS-03 v2 local remediation
+  attribution: Current user states project-lead delegation of full project control; no direct Nabila approval inferred
+  scope: Unapplied proposal, disposable local verification and workflow specifications only
+  owner_only_gates: Outstanding; general authority is not operation-specific approval
+  final_exact_head_human_approval: Outstanding
+tasks:
+  P3-002-MS-03:
+    status: v2_proposal_locally_verified_awaiting_focused_independent_confirmation
+    depends_on:
+    - P3-002-MS-02
+    implementation_applied_to_repository: false
+    correction: Conditional stack tag dependencies only; action-specific UntagResource excludes CreateStack
+    independent_review_basis: Historical full-artifact v1 review completed with findings and NO-GO; does not approve v2
+  P3-002-MS-07:
+    status: additional_client_and_recovery_design_specified_not_implemented
+    historical_dependencies_preserved: true
+    additional_dependencies:
+    - Reviewed MS-03 v2 candidate
+    - MS-06 exact seven-stack semantic and ownership evidence
+    required_implementation:
+    - Safe recovery adapter per safe-recovery-adapter-spec.md
+    - Controlled change-set execution client per controlled-change-set-spec.md
+    - Supported-path and explicit stop contract per supported-client-contract.md
+    - Recording mock-client request tests per workflow-acceptance-cases.json
+    implementation_paths: Must be explicitly selected and task-path-authorized before future code implementation; no operational adapter created here
+    independent_verification:
+    - Fresh security review and QA of actual client request construction and custody enforcement
+    - Exact RoleARN, false retention override, status dispatch and post-operation ownership checks
+    - No failed-stack deletion, termination changes, force/orphan/skip fallback or producer teardown
+    - New change-set ID and sealed exact-role request provenance; never invented DescribeChangeSet RoleARN readback
+    - No operation on unproven custody, approval, snapshot or shared-role prerequisites
+    closure_rule: IR-02 and IR-03 remain operationally open until implementation, independent review and verification
+  P3-002-MS-09:
+    status: blocked_no_operations_authorized
+    historical_dependencies_preserved: true
+    dedicated_role_alternative: MS-08 remains conditional prerequisite if selected instead of accepted shared-role direction
+    additional_entry_evidence:
+    - Focused independent confirmation of exact MS-03 v2 and applicable release gates
+    - Implemented and independently verified MS-07 clients with exact executable and request-test hashes
+    - Enforceable exclusive deployment custody and current readback
+    - Separate shared-role cross-component risk disposition, not supplied by this addendum
+    - Exact snapshot lifecycle naming and authorization proof
+    - F2 disposition; status remains PARTIALLY_RESOLVED_NOT_CLOSED
+    - Account/region/operation/template/policy/head-specific approvals including production_aws and retention_deletion where applicable
+    - Authorized inventory/collision/stateful migration/custody/prerequisite/quota/restore/cost/notification evidence
+    - Hosted CI and final exact-head human approval under confirmed authority
+    operations_now: None
+preserved_requirements:
+- All AGENTS security and functional invariants
+- All 75 application resources and existing retention/transport/disablement controls
+- Both PassRole restrictions, all trust and boundaries, protected foundation/toolkit separation
+- No speculative F2, RDS snapshot or additional recovery permissions
+- No MS-04, stack extraction, operational adapter implementation or Git publication

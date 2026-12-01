@@ -1,0 +1,17 @@
+action,authorization_resource,RoleArn_supported,proposal_conditions,legacy_scope,qualification
+cloudformation:CreateChangeSet,stack,yes,RequestedRegion=us-east-1; ArnEquals exact execution RoleArn required,none,owning stack even when API accepts change-set ARN
+cloudformation:CreateStack,stack,yes,RequestedRegion=us-east-1; ArnEquals exact execution RoleArn required,none,
+cloudformation:UpdateStack,stack,yes,RequestedRegion=us-east-1; ArnEquals exact execution RoleArn required,none,
+cloudformation:RollbackStack,stack,yes,RequestedRegion=us-east-1; ArnEquals exact execution RoleArn required,none,
+cloudformation:ContinueUpdateRollback,stack,yes,RequestedRegion=us-east-1; ArnEquals exact execution RoleArn required,none,
+cloudformation:DescribeChangeSet,stack,no,RequestedRegion=us-east-1,none,owning stack even when API accepts change-set ARN
+cloudformation:ExecuteChangeSet,stack,no,RequestedRegion=us-east-1,none,owning stack even when API accepts change-set ARN
+cloudformation:DeleteChangeSet,stack,no,RequestedRegion=us-east-1,none,owning stack even when API accepts change-set ARN
+cloudformation:DescribeStacks,stack,no,RequestedRegion=us-east-1,four inspection reads only,
+cloudformation:DescribeStackEvents,stack,no,RequestedRegion=us-east-1,four inspection reads only,
+cloudformation:DescribeStackResources,stack,no,RequestedRegion=us-east-1,four inspection reads only,
+cloudformation:GetTemplate,stack,no,RequestedRegion=us-east-1,four inspection reads only,
+cloudformation:GetTemplateSummary,stack,no,RequestedRegion=us-east-1,none,inline summary denied
+cloudformation:ValidateTemplate,*,no,RequestedRegion=us-east-1,not a stack lookup,caller-supplied template
+cloudformation:TagResource,seven exact stack ARNs,no condition added,RequestedRegion=us-east-1; CreateAction=CreateChangeSet|ExecuteChangeSet|CreateStack|UpdateStack,none,Service-supplied parent context; fresh tagged create plus approved lifecycle; not standalone
+cloudformation:UntagResource,seven exact stack ARNs,no condition added,RequestedRegion=us-east-1; CreateAction=CreateChangeSet|ExecuteChangeSet|UpdateStack,none,CreateStack excluded by action-specific operation table; not every unchanged-tag operation untags

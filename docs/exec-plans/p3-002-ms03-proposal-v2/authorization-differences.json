@@ -1,0 +1,1972 @@
+{
+  "merged_baseline": {
+    "added": [
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "ArnEquals": {
+            "cloudformation:RoleArn": {
+              "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-hnb659fds-cfn-exec-role-${AWS::AccountId}-${AWS::Region}"
+            }
+          },
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      }
+    ],
+    "removed": [
+      {
+        "Action": "cloudformation:continueupdaterollback",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createchangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:createstack",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:deletechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackevents",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestackresources",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:describestacks",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:executechangeset",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplate",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:gettemplatesummary",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": "*"
+      },
+      {
+        "Action": "cloudformation:rollbackstack",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      },
+      {
+        "Action": "cloudformation:updatestack",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1"
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/MarathonPhotoDev/*"
+        }
+      }
+    ]
+  },
+  "independently_reviewed_v1": {
+    "added": [
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:tagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "CreateStack",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevApplication/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevDatabase/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMessaging/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevMonitoring/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevNetwork/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevProcessing/*"
+        }
+      },
+      {
+        "Action": "cloudformation:untagresource",
+        "Condition": {
+          "StringEquals": {
+            "aws:RequestedRegion": "us-east-1",
+            "cloudformation:CreateAction": [
+              "CreateChangeSet",
+              "ExecuteChangeSet",
+              "UpdateStack"
+            ]
+          }
+        },
+        "Effect": "Allow",
+        "Resource": {
+          "Fn::Sub": "arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/MarathonPhotoDevStorage/*"
+        }
+      }
+    ],
+    "removed": []
+  }
+}
