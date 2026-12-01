@@ -14,15 +14,17 @@ export const producerKeys = {
   Messaging: ['ProcessingQueueUrl', 'ProcessingQueueArn', 'ProcessingQueueName',
     'DeadLetterQueueUrl', 'DeadLetterQueueArn', 'DeadLetterQueueName'],
 } as const;
-export type Producer = keyof typeof producerKeys;
+export const processingKeys = ['WorkerFunctionName', 'CleanupFunctionName'] as const;
+export type Producer = keyof typeof producerKeys | 'Processing';
+const keysFor = (producer: Producer): readonly string[] => producer === 'Processing' ? processingKeys : producerKeys[producer];
 export function exportName(producer: Producer, key: string): string {
-  if (!(producerKeys[producer] as readonly string[]).includes(key)) throw new Error('Unknown v1 export contract');
+  if (!keysFor(producer).includes(key)) throw new Error('Unknown v1 export contract');
   return `MarathonPhotoDev:${producer}:v1:${key}`;
 }
 export const importValue = (producer: Producer, key: string): string => Fn.importValue(exportName(producer, key));
 export function publishValues(stack: Stack, producer: Producer, values: Record<string, string>): void {
-  if (Object.keys(values).length !== producerKeys[producer].length) throw new Error('Incomplete producer exports');
-  for (const key of producerKeys[producer]) {
+  if (Object.keys(values).length !== keysFor(producer).length) throw new Error('Incomplete producer exports');
+  for (const key of keysFor(producer)) {
     const value = values[key];
     if (value === undefined) throw new Error('Missing producer export');
     new CfnOutput(stack, key, { value, exportName: exportName(producer, key) });
@@ -43,11 +45,12 @@ export class RestrictedDevelopmentSynthesizer extends DefaultStackSynthesizer {
   }
 }
 
-/** Local MS-04 transition only. Every template explicitly refuses deployment. */
+/** Every application template refuses deployment. The historical MS-04 guard remains effective through MS-05. */
 export class DevelopmentStack extends Stack {
   constructor(scope: Construct, id: string, props: StackProps = {}) {
     if (!['MarathonPhotoDevNetwork', 'MarathonPhotoDevDatabase', 'MarathonPhotoDevStorage',
-      'MarathonPhotoDevMessaging', 'MarathonPhotoDev'].includes(id)) throw new Error('Unapproved transitional stack name');
+      'MarathonPhotoDevMessaging', 'MarathonPhotoDev', 'MarathonPhotoDevApplication',
+      'MarathonPhotoDevProcessing', 'MarathonPhotoDevMonitoring'].includes(id)) throw new Error('Unapproved transitional stack name');
     if ((props.env?.region && props.env.region !== 'us-east-1') || (props.stackName && props.stackName !== id)
       || props.synthesizer) throw new Error('Stack identity, region and restricted synthesizer are fixed');
     super(scope, id, { ...props, stackName: id, env: { ...props.env, region: 'us-east-1' },

@@ -1,0 +1,417 @@
+{
+  "record_type": "ADDITIVE_MS05_EOF_WHITESPACE_CORRECTION_V1",
+  "baseline_head": "a1db7f1f8e9aed2e47c40c4a6f40ff5da7340ef5",
+  "branch": "task/P3-002-ms05-consumer-stacks",
+  "authorization": "Current user explicitly authorizes the exact one-line EOF correction, additive evidence, focused independent delta verification and continuation of publication. Prior delegation remains attributed; no direct Nabila approval, final exact-head human approval or owner-only gate is inferred.",
+  "original_accepted_manifest_sha256": "a00a9bddde61c36198bbdbc850babea83130f858fe66207de9a0d3cfe821f3ff",
+  "original_file_preservation": "Exact accepted raw original privately preserved before applying the approved patch; original detached manifest and all historical verification/review evidence are unchanged.",
+  "correction": {
+    "path": "infra/test/ms05-consumers.test.ts",
+    "old": {
+      "raw_sha256": "57aea678e9e979866ec8470c919918b983d3518c09e9b8359d9712f4de20bcad",
+      "LF_normalized_sha256": "f3a58bda9e22aa6d7c6af78e5869e9668458722348db5fa1710f16c431ade06a",
+      "bytes": 20123,
+      "LF_normalized_bytes": 19870,
+      "normalized_git_blob_sha1": "fd5f302a2c5d286015666c155377a6147e1d496c"
+    },
+    "new": {
+      "raw_sha256": "7142d59b2d06b99de61d9971ac6ee7673c51dd400402c81bd7b2d6d985ddf05a",
+      "LF_normalized_sha256": "17bd2024328b61d647bb20be8e2673d6885443ee135a72aeb337040028f4c53d",
+      "bytes": 20121,
+      "LF_normalized_bytes": 19869,
+      "normalized_git_blob_sha1": "adf683844b0d220dbe462e26bb88a84fb5543b03"
+    },
+    "approved_patch_sha256": "d33f0f5a7bb6e06e95d94af8d82d675a5c66842034888545f19784af100eaacf",
+    "exact_change": "Removed one surplus final CRLF pair; all preceding bytes identical, final newline retained."
+  },
+  "functional_change": false,
+  "all_other14_accepted_files_raw_unchanged": true,
+  "accepted15_before_after_bindings": [
+    {
+      "path": "docs/exec-plans/p3-002-ms05/contract-evidence.json",
+      "original": {
+        "raw_sha256": "58fdcc71e72d953531f8457c18b18387f9ea28779c8e8474778c2266dd0da914",
+        "LF_normalized_sha256": "956b4c8a7f04938c9b8585087577e24305001886d01232bc81234ff2ae68c2f9",
+        "bytes": 9267,
+        "normalized_git_blob_sha1": "df79568079eacadd8169e29c78c63d715f45dd8e"
+      },
+      "current": {
+        "raw_sha256": "58fdcc71e72d953531f8457c18b18387f9ea28779c8e8474778c2266dd0da914",
+        "LF_normalized_sha256": "956b4c8a7f04938c9b8585087577e24305001886d01232bc81234ff2ae68c2f9",
+        "bytes": 9267,
+        "normalized_git_blob_sha1": "df79568079eacadd8169e29c78c63d715f45dd8e"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/implementation-report.md",
+      "original": {
+        "raw_sha256": "9518bea174d3f2b8a1f646ffb458e8ca188f2801a4c8a6ee93591a5876ef686e",
+        "LF_normalized_sha256": "9518bea174d3f2b8a1f646ffb458e8ca188f2801a4c8a6ee93591a5876ef686e",
+        "bytes": 8617,
+        "normalized_git_blob_sha1": "e10923f136dea46204877b330a4c9b8b8cfbde24"
+      },
+      "current": {
+        "raw_sha256": "9518bea174d3f2b8a1f646ffb458e8ca188f2801a4c8a6ee93591a5876ef686e",
+        "LF_normalized_sha256": "9518bea174d3f2b8a1f646ffb458e8ca188f2801a4c8a6ee93591a5876ef686e",
+        "bytes": 8617,
+        "normalized_git_blob_sha1": "e10923f136dea46204877b330a4c9b8b8cfbde24"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa-evidence.json",
+      "original": {
+        "raw_sha256": "a57f44caae35d23f09bdc6ab5a0dd69e9ed8dfff296df63c2c98718e842d1c99",
+        "LF_normalized_sha256": "c947eb34b3c25f9d4a18deaead6ec0791461b6272ec5fe1acdf4eff5edc18e7e",
+        "bytes": 94688,
+        "normalized_git_blob_sha1": "8eca39630731529475ccc2e92acc8e318fcbab19"
+      },
+      "current": {
+        "raw_sha256": "a57f44caae35d23f09bdc6ab5a0dd69e9ed8dfff296df63c2c98718e842d1c99",
+        "LF_normalized_sha256": "c947eb34b3c25f9d4a18deaead6ec0791461b6272ec5fe1acdf4eff5edc18e7e",
+        "bytes": 94688,
+        "normalized_git_blob_sha1": "8eca39630731529475ccc2e92acc8e318fcbab19"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa.md",
+      "original": {
+        "raw_sha256": "c0b49f5b261d9de4b7260ebf57592e114c0dca7425ea6b22fdb6c925117dbad6",
+        "LF_normalized_sha256": "3a37d774698031d385bb57b57e001102bb2bd159f7fa96dfa9b44d8f43286408",
+        "bytes": 9837,
+        "normalized_git_blob_sha1": "845085c6333a7218fd202dd42e55d2735d4dcb3f"
+      },
+      "current": {
+        "raw_sha256": "c0b49f5b261d9de4b7260ebf57592e114c0dca7425ea6b22fdb6c925117dbad6",
+        "LF_normalized_sha256": "3a37d774698031d385bb57b57e001102bb2bd159f7fa96dfa9b44d8f43286408",
+        "bytes": 9837,
+        "normalized_git_blob_sha1": "845085c6333a7218fd202dd42e55d2735d4dcb3f"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review-evidence.json",
+      "original": {
+        "raw_sha256": "381dcdec7e055ded3be4814dc6ee514417fc054e1225cf726f073c0854fb8e7a",
+        "LF_normalized_sha256": "175eef1caaef02159b8e3b0e93db9fafd3f2dc5b7936da1fdfcbbdde8a8e48fe",
+        "bytes": 34470,
+        "normalized_git_blob_sha1": "ecaf2228eca2df5ded42f202df0a88cf4baed433"
+      },
+      "current": {
+        "raw_sha256": "381dcdec7e055ded3be4814dc6ee514417fc054e1225cf726f073c0854fb8e7a",
+        "LF_normalized_sha256": "175eef1caaef02159b8e3b0e93db9fafd3f2dc5b7936da1fdfcbbdde8a8e48fe",
+        "bytes": 34470,
+        "normalized_git_blob_sha1": "ecaf2228eca2df5ded42f202df0a88cf4baed433"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review.md",
+      "original": {
+        "raw_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c",
+        "LF_normalized_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c",
+        "bytes": 9280,
+        "normalized_git_blob_sha1": "0b63733f9f502ff2ec2ce17f03d277cbd7b92fed"
+      },
+      "current": {
+        "raw_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c",
+        "LF_normalized_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c",
+        "bytes": 9280,
+        "normalized_git_blob_sha1": "0b63733f9f502ff2ec2ce17f03d277cbd7b92fed"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/resource-reconciliation.json",
+      "original": {
+        "raw_sha256": "18fa77ddb88032ad1c939bf6f5141216e7f3a63ba5b9b86c64021477485f0c25",
+        "LF_normalized_sha256": "d6b1f4ef4ccd912afa161eee4b1fe6b635c27d0c9cd13f22a9126062838bcb17",
+        "bytes": 91851,
+        "normalized_git_blob_sha1": "a5b4eb13a8b3d8108d593df0bc4d7ed382aaf530"
+      },
+      "current": {
+        "raw_sha256": "18fa77ddb88032ad1c939bf6f5141216e7f3a63ba5b9b86c64021477485f0c25",
+        "LF_normalized_sha256": "d6b1f4ef4ccd912afa161eee4b1fe6b635c27d0c9cd13f22a9126062838bcb17",
+        "bytes": 91851,
+        "normalized_git_blob_sha1": "a5b4eb13a8b3d8108d593df0bc4d7ed382aaf530"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/verification-evidence.json",
+      "original": {
+        "raw_sha256": "3b59022ed7d15456a6c9db4e850e113d6d2b18f422f32f4418540cb2e413fc1f",
+        "LF_normalized_sha256": "fbf4e6ac86b04435668135d39c49ab3390b3ac16ae7bc7c114ee4da94880bc1b",
+        "bytes": 11755,
+        "normalized_git_blob_sha1": "1f8349d56c356a6e8ce3ab12db6ce17df1778e33"
+      },
+      "current": {
+        "raw_sha256": "3b59022ed7d15456a6c9db4e850e113d6d2b18f422f32f4418540cb2e413fc1f",
+        "LF_normalized_sha256": "fbf4e6ac86b04435668135d39c49ab3390b3ac16ae7bc7c114ee4da94880bc1b",
+        "bytes": 11755,
+        "normalized_git_blob_sha1": "1f8349d56c356a6e8ce3ab12db6ce17df1778e33"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "infra/bin/dev.ts",
+      "original": {
+        "raw_sha256": "42fd963325fe3c9afe0a3eff3affa4f93c3a7b8059a646e74cefec4cb7b3879a",
+        "LF_normalized_sha256": "cef5c98294e9028d3cbe116fc6be70f4707f71432f43a770562ecac62b75f567",
+        "bytes": 2067,
+        "normalized_git_blob_sha1": "88503f038d593a23df368918d369d192b76f3419"
+      },
+      "current": {
+        "raw_sha256": "42fd963325fe3c9afe0a3eff3affa4f93c3a7b8059a646e74cefec4cb7b3879a",
+        "LF_normalized_sha256": "cef5c98294e9028d3cbe116fc6be70f4707f71432f43a770562ecac62b75f567",
+        "bytes": 2067,
+        "normalized_git_blob_sha1": "88503f038d593a23df368918d369d192b76f3419"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "infra/lib/application-stack.ts",
+      "original": {
+        "raw_sha256": "71d7cb4c4f23f286d1cff7d861172890670ffeb456837a55a63ba6b9052b5f93",
+        "LF_normalized_sha256": "ca1b28f1ff62c12ef27d8b72bc5d6369739cf147a84afe501273191ede7d2cfc",
+        "bytes": 3407,
+        "normalized_git_blob_sha1": "97fafddb648b58cbb16dbff0d336136c80b87c35"
+      },
+      "current": {
+        "raw_sha256": "71d7cb4c4f23f286d1cff7d861172890670ffeb456837a55a63ba6b9052b5f93",
+        "LF_normalized_sha256": "ca1b28f1ff62c12ef27d8b72bc5d6369739cf147a84afe501273191ede7d2cfc",
+        "bytes": 3407,
+        "normalized_git_blob_sha1": "97fafddb648b58cbb16dbff0d336136c80b87c35"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "infra/lib/monitoring-stack.ts",
+      "original": {
+        "raw_sha256": "d8b6c15da342bd32bce1272e411661f9ccc46190ae64cb7b4a1082b816985643",
+        "LF_normalized_sha256": "ddfdad60944d1a60ce1e869e0c0a893c114dbe9c0c6be812a44b4d105a99e6ff",
+        "bytes": 6402,
+        "normalized_git_blob_sha1": "3cc851364302d27357685513b341581900d94642"
+      },
+      "current": {
+        "raw_sha256": "d8b6c15da342bd32bce1272e411661f9ccc46190ae64cb7b4a1082b816985643",
+        "LF_normalized_sha256": "ddfdad60944d1a60ce1e869e0c0a893c114dbe9c0c6be812a44b4d105a99e6ff",
+        "bytes": 6402,
+        "normalized_git_blob_sha1": "3cc851364302d27357685513b341581900d94642"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "infra/lib/processing-stack.ts",
+      "original": {
+        "raw_sha256": "d43d42f3920e1ecfd185b6cdde0513c0ba36050e0147e09ed86d6ba8d884ce75",
+        "LF_normalized_sha256": "7df1072bd04ddc5d6bb2dc66c07ed3e09303a68d22cdd751e6cabbd7cfffbead",
+        "bytes": 12359,
+        "normalized_git_blob_sha1": "7a6c859290d2167c4f9383c080ff113728a99cfe"
+      },
+      "current": {
+        "raw_sha256": "d43d42f3920e1ecfd185b6cdde0513c0ba36050e0147e09ed86d6ba8d884ce75",
+        "LF_normalized_sha256": "7df1072bd04ddc5d6bb2dc66c07ed3e09303a68d22cdd751e6cabbd7cfffbead",
+        "bytes": 12359,
+        "normalized_git_blob_sha1": "7a6c859290d2167c4f9383c080ff113728a99cfe"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "infra/lib/stack-contracts.ts",
+      "original": {
+        "raw_sha256": "97e72b801933f361fc6e690873e8d1f3cb98dbea55ec85c5544a8274df34e145",
+        "LF_normalized_sha256": "346ef5101f1d4019346396f65a4f76c0a0456ea8209c44886a2f07630831eaf9",
+        "bytes": 4881,
+        "normalized_git_blob_sha1": "a6afc5b0487cde828407d50bd5c61b9aab157651"
+      },
+      "current": {
+        "raw_sha256": "97e72b801933f361fc6e690873e8d1f3cb98dbea55ec85c5544a8274df34e145",
+        "LF_normalized_sha256": "346ef5101f1d4019346396f65a4f76c0a0456ea8209c44886a2f07630831eaf9",
+        "bytes": 4881,
+        "normalized_git_blob_sha1": "a6afc5b0487cde828407d50bd5c61b9aab157651"
+      },
+      "unchanged": true
+    },
+    {
+      "path": "infra/test/ms05-consumers.test.ts",
+      "original": {
+        "raw_sha256": "57aea678e9e979866ec8470c919918b983d3518c09e9b8359d9712f4de20bcad",
+        "LF_normalized_sha256": "f3a58bda9e22aa6d7c6af78e5869e9668458722348db5fa1710f16c431ade06a",
+        "bytes": 20123,
+        "normalized_git_blob_sha1": "fd5f302a2c5d286015666c155377a6147e1d496c"
+      },
+      "current": {
+        "raw_sha256": "7142d59b2d06b99de61d9971ac6ee7673c51dd400402c81bd7b2d6d985ddf05a",
+        "LF_normalized_sha256": "17bd2024328b61d647bb20be8e2673d6885443ee135a72aeb337040028f4c53d",
+        "bytes": 20121,
+        "normalized_git_blob_sha1": "adf683844b0d220dbe462e26bb88a84fb5543b03"
+      },
+      "unchanged": false
+    },
+    {
+      "path": "tasks/P3-002-MS-05.yaml",
+      "original": {
+        "raw_sha256": "ff0d5663c579ca5e0896f60b6e7bbde7c9a36f6a09d6874c9438e8ae3049580a",
+        "LF_normalized_sha256": "61f68959045dff98632e464c692e4d826a8c16e4ad6abf1ae69c820afd506ea6",
+        "bytes": 4660,
+        "normalized_git_blob_sha1": "90c5dd4c4ab7806e629ac24948e1cbd620633145"
+      },
+      "current": {
+        "raw_sha256": "ff0d5663c579ca5e0896f60b6e7bbde7c9a36f6a09d6874c9438e8ae3049580a",
+        "LF_normalized_sha256": "61f68959045dff98632e464c692e4d826a8c16e4ad6abf1ae69c820afd506ea6",
+        "bytes": 4660,
+        "normalized_git_blob_sha1": "90c5dd4c4ab7806e629ac24948e1cbd620633145"
+      },
+      "unchanged": true
+    }
+  ],
+  "historical_review_files_unchanged": [
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review.md",
+      "raw_sha256": "12f748e4edffa5acfa74d0a04106e61dc2105e4128352bf8551570e1c134af8c"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-security-review-evidence.json",
+      "raw_sha256": "381dcdec7e055ded3be4814dc6ee514417fc054e1225cf726f073c0854fb8e7a"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa.md",
+      "raw_sha256": "c0b49f5b261d9de4b7260ebf57592e114c0dca7425ea6b22fdb6c925117dbad6"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms05/independent-execution-qa-evidence.json",
+      "raw_sha256": "a57f44caae35d23f09bdc6ab5a0dd69e9ed8dfff296df63c2c98718e842d1c99"
+    }
+  ],
+  "commands": [
+    {
+      "command": [
+        "npm.cmd",
+        "run",
+        "build"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": [
+        "npm.cmd",
+        "test"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": "npm run synth -- --no-lookups --quiet, fresh private output",
+      "exit_code": 0
+    },
+    {
+      "command": "node dist/bin/bootstrap-plan.js, disposable private cwd",
+      "exit_code": 0
+    },
+    {
+      "command": "python scripts/check_repo.py",
+      "exit_code": 0
+    }
+  ],
+  "tests": {
+    "existing_unchanged": 56,
+    "MS05": 11,
+    "pass": 67,
+    "fail": 0,
+    "skipped": 0
+  },
+  "seven_templates_byte_identical_to_accepted": [
+    {
+      "path": "MarathonPhotoDevApplication.template.json",
+      "raw_sha256": "8838df57ba8d00ccfddda84a3aca0e98682d6a7a165565f92abfe2dd5d6e6d75",
+      "canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566"
+    },
+    {
+      "path": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971"
+    },
+    {
+      "path": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+      "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9"
+    },
+    {
+      "path": "MarathonPhotoDevMonitoring.template.json",
+      "raw_sha256": "e23f69c62aa23cbeb189a2a28bc3a8a572ee0265da9ea191534fad997471c5f8",
+      "canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148"
+    },
+    {
+      "path": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5"
+    },
+    {
+      "path": "MarathonPhotoDevProcessing.template.json",
+      "raw_sha256": "fda3de5b7cc9125b7aec161ed1934c434f3b3e65a7f77be3782ab050ed4b2ec2",
+      "canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a"
+    },
+    {
+      "path": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7"
+    }
+  ],
+  "foundation13_canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+  "bootstrap8_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+  "technical_preservation": {
+    "tests": {
+      "existing_unchanged": 56,
+      "new": 11,
+      "pass": 67,
+      "fail": 0,
+      "skipped": 0
+    },
+    "all7_raw_and_canonical_templates": "EXACT independently accepted evidence",
+    "counts": {
+      "MarathonPhotoDevApplication": 4,
+      "MarathonPhotoDevDatabase": 9,
+      "MarathonPhotoDevMessaging": 4,
+      "MarathonPhotoDevMonitoring": 11,
+      "MarathonPhotoDevNetwork": 35,
+      "MarathonPhotoDevProcessing": 8,
+      "MarathonPhotoDevStorage": 4
+    },
+    "total": 75,
+    "exports_current_importers": 32,
+    "acyclic_edges": 11,
+    "C1_contexts": 960,
+    "complete75_comparison_and_C1_monitoring_roles": "Reused exact independent evidence, all67 tests rerun",
+    "producer4_complete_raw_identity_to_MS04": {
+      "MarathonPhotoDevNetwork": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "MarathonPhotoDevDatabase": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "MarathonPhotoDevStorage": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "MarathonPhotoDevMessaging": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c"
+    },
+    "foundation13": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+    "bootstrap8": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+    "all7_deployment_prohibitions": true,
+    "runtime_disabled": true,
+    "temporary_consumer_absent_from_entry": true,
+    "audit_lint": "Accepted independent exact-bound audit0 and lint0errors/9warnings reused without suppression",
+    "CDK_routeTableId_warnings": 4,
+    "raw_files_unchanged": true
+  },
+  "whitespace": {
+    "original_staged_failure": "infra/test/ms05-consumers.test.ts:253: new blank line at EOF. Earlier diff --check did not cover that untracked file. Failure evidence preserved.",
+    "approved_correction": "Removed exactly one empty final line, keeping CRLF and the final newline; no code/test assertion bytes changed.",
+    "current_worktree_diff_check": "Exit0; final complete staged checks are separate publication evidence.",
+    "suppression": false,
+    "Git_configuration_changed": false
+  },
+  "chronology": "Original pre-review pending record and later independent security/QA PASS records remain byte-identical historical evidence. This additive correction carries the new test binding; focused independent delta verification is a separate subsequent artifact. No historical report is rewritten.",
+  "additional_publication_files": [
+    "docs/exec-plans/p3-002-ms05/eof-whitespace-correction.json",
+    "docs/exec-plans/p3-002-ms05/independent-eof-delta-verification.md",
+    "docs/exec-plans/p3-002-ms05/independent-eof-delta-verification-evidence.json"
+  ],
+  "final_inventory": "18 files: original15, with only the approved EOF correction, plus these three additive evidence files.15 additions/3 existing modifications/0 deletions.",
+  "limits": "Focused formatting delta only; full substantive acceptance is reused subject to separate independent delta verdict and final18 publication hygiene. All seven deployment prohibitions remain; F2/snapshot/shared-role/IR02/IR03/custody/owner gates open; AWS NO-GO. No MS06 or operational action."
+}

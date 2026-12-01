@@ -1,0 +1,48 @@
+import { ArnFormat, CfnOutput, Duration, StackProps, aws_iam as iam, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
+import { Construct } from 'constructs';
+import { DevelopmentStack, importValue } from './stack-contracts';
+
+/** Existing access scaffold only; no API compute and no Network imports. */
+export class ApplicationStack extends DevelopmentStack {
+  constructor(scope: Construct, id = 'MarathonPhotoDevApplication', props: StackProps = {}) {
+    if (id !== 'MarathonPhotoDevApplication') throw new Error('Application stack name is fixed');
+    super(scope, id, props);
+    // Supplied from the separately reviewed security foundation, never created by this stack.
+    const runtimeBoundary = iam.ManagedPolicy.fromManagedPolicyArn(this, 'RuntimeBoundary',
+      this.formatArn({ service: 'iam', region: '', resource: 'policy',
+        resourceName: 'marathon-photo/dev/RuntimeBoundary', arnFormat: ArnFormat.SLASH_RESOURCE_NAME }));
+    const originals = s3.Bucket.fromBucketArn(this, 'OriginalsView', importValue('Storage', 'OriginalsBucketArn'));
+    const queue = sqs.Queue.fromQueueArn(this, 'ProcessingView', importValue('Messaging', 'ProcessingQueueArn'));
+    const loginSecrets = Object.fromEntries(['app', 'identity', 'public'].map(component => [component,
+      secretsmanager.Secret.fromSecretCompleteArn(this, `${component}LoginView`,
+        importValue('Database', `${component[0]!.toUpperCase()}${component.slice(1)}SecretArn`)),
+    ])) as Record<'app' | 'identity' | 'public', secretsmanager.ISecret>;
+    const demoApiRole = new iam.Role(this, 'DemoApiRole', {
+      roleName: 'MarathonPhotoDev-DemoApi', path: '/marathon-photo/dev/', permissionsBoundary: runtimeBoundary,
+      assumedBy: new iam.ServicePrincipal('ecs-tasks.amazonaws.com', {
+        conditions: { StringEquals: { 'aws:SourceAccount': this.account },
+          ArnLike: { 'aws:SourceArn': this.formatArn({ service: 'ecs', resource: '*', arnFormat: ArnFormat.NO_RESOURCE_NAME }) } },
+      }),
+      description: 'Future private demo API task role; no ECS service is created by P3-002.',
+    });
+    for (const component of ['app', 'identity', 'public'] as const) {
+      demoApiRole.addToPolicy(new iam.PolicyStatement({
+        actions: ['secretsmanager:GetSecretValue'], resources: [loginSecrets[component].secretArn],
+      }));
+    }
+    demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sqs:SendMessage'], resources: [queue.queueArn] }));
+    const uploadRole = new iam.Role(this, 'UploadRole', {
+      roleName: 'MarathonPhotoDev-Upload', path: '/marathon-photo/dev/', permissionsBoundary: runtimeBoundary,
+      assumedBy: new iam.ArnPrincipal(demoApiRole.roleArn), maxSessionDuration: Duration.hours(1),
+      description: 'Server-side multipart presigning only after live photographer assignment checks.',
+    });
+    uploadRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:PutObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts'],
+      resources: [originals.arnForObjects('originals/*')],
+    }));
+    demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sts:AssumeRole'], resources: [uploadRole.roleArn] }));
+
+    new CfnOutput(this, 'DemoApiRoleArn', { value: demoApiRole.roleArn });
+    new CfnOutput(this, 'UploadRoleArn', { value: uploadRole.roleArn });
+  }
+}
