@@ -1,0 +1,3530 @@
+{
+ "Parameters": {
+  "ApprovedDevAccount": {
+   "Type": "String",
+   "AllowedPattern": "[0-9]{12}",
+   "Description": "Owner-verified existing non-production account; supply only after production_aws approval."
+  },
+  "ApprovedAlertEmail": {
+   "Type": "String",
+   "AllowedPattern": "[^\\s@]+@[^\\s@]+\\.[^\\s@]+",
+   "Description": "Owner-approved monitored SNS email destination; provide privately at deployment, never in context/source.",
+   "MaxLength": 254,
+   "MinLength": 3,
+   "NoEcho": true
+  },
+  "AlertDestinationApproval": {
+   "Type": "String",
+   "AllowedPattern": ".*\\S.*",
+   "Description": "Required reference to owner approval of the notification destination; not approval by itself.",
+   "MinLength": 1
+  },
+  "UploadOrigin": {
+   "Type": "String",
+   "Default": "",
+   "AllowedPattern": "^$|^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:[0-9]{1,5})?$|^http://localhost(:[0-9]{1,5})?$",
+   "Description": "Exact dashboard origin allowed to PUT presigned original parts (https, or http://localhost for local development). Empty disables browser uploads."
+  },
+  "CleanupOrganizationId": {
+   "Type": "String",
+   "Default": "00000000-0000-0000-0000-000000000000",
+   "AllowedPattern": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+   "Description": "Separately approved trusted cleanup tenant scope; never inferred from queue input."
+  },
+  "CleanupEventId": {
+   "Type": "String",
+   "Default": "00000000-0000-0000-0000-000000000000",
+   "AllowedPattern": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+   "Description": "Assigned event for the disabled recovery schedule. Add reviewed scopes as needed."
+  },
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "DevelopmentDeploymentOnly": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Equals": [
+       {
+        "Ref": "AWS::AccountId"
+       },
+       {
+        "Ref": "ApprovedDevAccount"
+       }
+      ]
+     },
+     "AssertDescription": "Target must match the owner-approved development account."
+    },
+    {
+     "Assert": {
+      "Fn::Equals": [
+       {
+        "Ref": "AWS::Region"
+       },
+       "us-east-1"
+      ]
+     },
+     "AssertDescription": "Development resources are restricted to us-east-1."
+    }
+   ]
+  },
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ },
+ "Resources": {
+  "Network1C6012B5": {
+   "Type": "AWS::EC2::VPC",
+   "Properties": {
+    "CidrBlock": "10.42.0.0/16",
+    "EnableDnsHostnames": true,
+    "EnableDnsSupport": true,
+    "InstanceTenancy": "default",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/Resource"
+   }
+  },
+  "NetworkegressSubnet1SubnetDD9141E9": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      0,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.42.0.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "egress"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Public"
+     },
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/egressSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet1/Subnet"
+   }
+  },
+  "NetworkegressSubnet1RouteTable785C18D9": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/egressSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet1/RouteTable"
+   }
+  },
+  "NetworkegressSubnet1RouteTableAssociation99474F35": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "NetworkegressSubnet1RouteTable785C18D9"
+    },
+    "SubnetId": {
+     "Ref": "NetworkegressSubnet1SubnetDD9141E9"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet1/RouteTableAssociation"
+   }
+  },
+  "NetworkegressSubnet1DefaultRoute6B128370": {
+   "Type": "AWS::EC2::Route",
+   "Properties": {
+    "DestinationCidrBlock": "0.0.0.0/0",
+    "GatewayId": {
+     "Ref": "NetworkIGW094D9CE3"
+    },
+    "RouteTableId": {
+     "Ref": "NetworkegressSubnet1RouteTable785C18D9"
+    }
+   },
+   "DependsOn": [
+    "NetworkVPCGWDA581511"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet1/DefaultRoute"
+   }
+  },
+  "NetworkegressSubnet1EIP83D80161": {
+   "Type": "AWS::EC2::EIP",
+   "Properties": {
+    "Domain": "vpc",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/egressSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet1/EIP"
+   }
+  },
+  "NetworkegressSubnet1NATGateway471A9240": {
+   "Type": "AWS::EC2::NatGateway",
+   "Properties": {
+    "AllocationId": {
+     "Fn::GetAtt": [
+      "NetworkegressSubnet1EIP83D80161",
+      "AllocationId"
+     ]
+    },
+    "SubnetId": {
+     "Ref": "NetworkegressSubnet1SubnetDD9141E9"
+    },
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/egressSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "DependsOn": [
+    "NetworkegressSubnet1DefaultRoute6B128370",
+    "NetworkegressSubnet1RouteTableAssociation99474F35"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet1/NATGateway"
+   }
+  },
+  "NetworkegressSubnet2Subnet5FB97FE1": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      1,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.42.1.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "egress"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Public"
+     },
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/egressSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet2/Subnet"
+   }
+  },
+  "NetworkegressSubnet2RouteTable9D1BC20A": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/egressSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet2/RouteTable"
+   }
+  },
+  "NetworkegressSubnet2RouteTableAssociation38A7DCAA": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "NetworkegressSubnet2RouteTable9D1BC20A"
+    },
+    "SubnetId": {
+     "Ref": "NetworkegressSubnet2Subnet5FB97FE1"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet2/RouteTableAssociation"
+   }
+  },
+  "NetworkegressSubnet2DefaultRouteC1AA2A20": {
+   "Type": "AWS::EC2::Route",
+   "Properties": {
+    "DestinationCidrBlock": "0.0.0.0/0",
+    "GatewayId": {
+     "Ref": "NetworkIGW094D9CE3"
+    },
+    "RouteTableId": {
+     "Ref": "NetworkegressSubnet2RouteTable9D1BC20A"
+    }
+   },
+   "DependsOn": [
+    "NetworkVPCGWDA581511"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/egressSubnet2/DefaultRoute"
+   }
+  },
+  "NetworkworkerSubnet1SubnetF4DF6598": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      0,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.42.2.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "worker"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Private"
+     },
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/workerSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet1/Subnet"
+   }
+  },
+  "NetworkworkerSubnet1RouteTable9D2BFAC1": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/workerSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet1/RouteTable"
+   }
+  },
+  "NetworkworkerSubnet1RouteTableAssociationA3061155": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "NetworkworkerSubnet1RouteTable9D2BFAC1"
+    },
+    "SubnetId": {
+     "Ref": "NetworkworkerSubnet1SubnetF4DF6598"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet1/RouteTableAssociation"
+   }
+  },
+  "NetworkworkerSubnet1DefaultRouteD04A10A4": {
+   "Type": "AWS::EC2::Route",
+   "Properties": {
+    "DestinationCidrBlock": "0.0.0.0/0",
+    "NatGatewayId": {
+     "Ref": "NetworkegressSubnet1NATGateway471A9240"
+    },
+    "RouteTableId": {
+     "Ref": "NetworkworkerSubnet1RouteTable9D2BFAC1"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet1/DefaultRoute"
+   }
+  },
+  "NetworkworkerSubnet2SubnetF1BCAEE3": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      1,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.42.3.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "worker"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Private"
+     },
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/workerSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet2/Subnet"
+   }
+  },
+  "NetworkworkerSubnet2RouteTable5BD945D7": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/workerSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet2/RouteTable"
+   }
+  },
+  "NetworkworkerSubnet2RouteTableAssociation488C1BFD": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "NetworkworkerSubnet2RouteTable5BD945D7"
+    },
+    "SubnetId": {
+     "Ref": "NetworkworkerSubnet2SubnetF1BCAEE3"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet2/RouteTableAssociation"
+   }
+  },
+  "NetworkworkerSubnet2DefaultRouteD90B188F": {
+   "Type": "AWS::EC2::Route",
+   "Properties": {
+    "DestinationCidrBlock": "0.0.0.0/0",
+    "NatGatewayId": {
+     "Ref": "NetworkegressSubnet1NATGateway471A9240"
+    },
+    "RouteTableId": {
+     "Ref": "NetworkworkerSubnet2RouteTable5BD945D7"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/workerSubnet2/DefaultRoute"
+   }
+  },
+  "NetworkdatabaseSubnet1SubnetE06A12D6": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      0,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.42.4.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "database"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Isolated"
+     },
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/databaseSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/databaseSubnet1/Subnet"
+   }
+  },
+  "NetworkdatabaseSubnet1RouteTable92720FEF": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/databaseSubnet1"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/databaseSubnet1/RouteTable"
+   }
+  },
+  "NetworkdatabaseSubnet1RouteTableAssociation7461A8DA": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "NetworkdatabaseSubnet1RouteTable92720FEF"
+    },
+    "SubnetId": {
+     "Ref": "NetworkdatabaseSubnet1SubnetE06A12D6"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/databaseSubnet1/RouteTableAssociation"
+   }
+  },
+  "NetworkdatabaseSubnet2Subnet71245F70": {
+   "Type": "AWS::EC2::Subnet",
+   "Properties": {
+    "AvailabilityZone": {
+     "Fn::Select": [
+      1,
+      {
+       "Fn::GetAZs": ""
+      }
+     ]
+    },
+    "CidrBlock": "10.42.5.0/24",
+    "MapPublicIpOnLaunch": false,
+    "Tags": [
+     {
+      "Key": "aws-cdk:subnet-name",
+      "Value": "database"
+     },
+     {
+      "Key": "aws-cdk:subnet-type",
+      "Value": "Isolated"
+     },
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/databaseSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/databaseSubnet2/Subnet"
+   }
+  },
+  "NetworkdatabaseSubnet2RouteTable5DEE142D": {
+   "Type": "AWS::EC2::RouteTable",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network/databaseSubnet2"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/databaseSubnet2/RouteTable"
+   }
+  },
+  "NetworkdatabaseSubnet2RouteTableAssociationDD50C99E": {
+   "Type": "AWS::EC2::SubnetRouteTableAssociation",
+   "Properties": {
+    "RouteTableId": {
+     "Ref": "NetworkdatabaseSubnet2RouteTable5DEE142D"
+    },
+    "SubnetId": {
+     "Ref": "NetworkdatabaseSubnet2Subnet71245F70"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/databaseSubnet2/RouteTableAssociation"
+   }
+  },
+  "NetworkIGW094D9CE3": {
+   "Type": "AWS::EC2::InternetGateway",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/IGW"
+   }
+  },
+  "NetworkVPCGWDA581511": {
+   "Type": "AWS::EC2::VPCGatewayAttachment",
+   "Properties": {
+    "InternetGatewayId": {
+     "Ref": "NetworkIGW094D9CE3"
+    },
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/VPCGW"
+   }
+  },
+  "NetworkS3C0D10ADE": {
+   "Type": "AWS::EC2::VPCEndpoint",
+   "Properties": {
+    "RouteTableIds": [
+     {
+      "Ref": "NetworkworkerSubnet1RouteTable9D2BFAC1"
+     },
+     {
+      "Ref": "NetworkworkerSubnet2RouteTable5BD945D7"
+     },
+     {
+      "Ref": "NetworkegressSubnet1RouteTable785C18D9"
+     },
+     {
+      "Ref": "NetworkegressSubnet2RouteTable9D1BC20A"
+     },
+     {
+      "Ref": "NetworkdatabaseSubnet1RouteTable92720FEF"
+     },
+     {
+      "Ref": "NetworkdatabaseSubnet2RouteTable5DEE142D"
+     }
+    ],
+    "ServiceName": {
+     "Fn::Join": [
+      "",
+      [
+       "com.amazonaws.",
+       {
+        "Ref": "AWS::Region"
+       },
+       ".s3"
+      ]
+     ]
+    },
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "Name",
+      "Value": "MarathonPhotoDev/Network"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcEndpointType": "Gateway",
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Network/S3/Resource"
+   }
+  },
+  "WorkerNetwork4867F29F": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "MarathonPhotoDev/WorkerNetwork",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "AWS APIs over TLS through NAT/S3 endpoint",
+      "FromPort": 443,
+      "IpProtocol": "tcp",
+      "ToPort": 443
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/WorkerNetwork/Resource"
+   }
+  },
+  "WorkerNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE5432C7C34177": {
+   "Type": "AWS::EC2::SecurityGroupEgress",
+   "Properties": {
+    "Description": "PostgreSQL TLS",
+    "DestinationSecurityGroupId": {
+     "Fn::GetAtt": [
+      "DatabaseNetwork56A0AE36",
+      "GroupId"
+     ]
+    },
+    "FromPort": 5432,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "WorkerNetwork4867F29F",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "ToPort": 5432
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/WorkerNetwork/to MarathonPhotoDevDatabaseNetworkE4CACEEE:5432"
+   }
+  },
+  "DemoApiNetwork965FA5F7": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "MarathonPhotoDev/DemoApiNetwork",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "0.0.0.0/0",
+      "Description": "AWS APIs over TLS through NAT/S3 endpoint",
+      "FromPort": 443,
+      "IpProtocol": "tcp",
+      "ToPort": 443
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DemoApiNetwork/Resource"
+   }
+  },
+  "DemoApiNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE54326DB86CFD": {
+   "Type": "AWS::EC2::SecurityGroupEgress",
+   "Properties": {
+    "Description": "PostgreSQL TLS",
+    "DestinationSecurityGroupId": {
+     "Fn::GetAtt": [
+      "DatabaseNetwork56A0AE36",
+      "GroupId"
+     ]
+    },
+    "FromPort": 5432,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "DemoApiNetwork965FA5F7",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "ToPort": 5432
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DemoApiNetwork/to MarathonPhotoDevDatabaseNetworkE4CACEEE:5432"
+   }
+  },
+  "DatabaseNetwork56A0AE36": {
+   "Type": "AWS::EC2::SecurityGroup",
+   "Properties": {
+    "GroupDescription": "MarathonPhotoDev/DatabaseNetwork",
+    "SecurityGroupEgress": [
+     {
+      "CidrIp": "255.255.255.255/32",
+      "Description": "Disallow all traffic",
+      "FromPort": 252,
+      "IpProtocol": "icmp",
+      "ToPort": 86
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VpcId": {
+     "Ref": "Network1C6012B5"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DatabaseNetwork/Resource"
+   }
+  },
+  "DatabaseNetworkfromMarathonPhotoDevWorkerNetwork0382E0ED54325DAA256E": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "Only worker and future private demo API",
+    "FromPort": 5432,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "DatabaseNetwork56A0AE36",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "WorkerNetwork4867F29F",
+      "GroupId"
+     ]
+    },
+    "ToPort": 5432
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DatabaseNetwork/from MarathonPhotoDevWorkerNetwork0382E0ED:5432"
+   }
+  },
+  "DatabaseNetworkfromMarathonPhotoDevDemoApiNetwork6B32EE3854325032735D": {
+   "Type": "AWS::EC2::SecurityGroupIngress",
+   "Properties": {
+    "Description": "Only worker and future private demo API",
+    "FromPort": 5432,
+    "GroupId": {
+     "Fn::GetAtt": [
+      "DatabaseNetwork56A0AE36",
+      "GroupId"
+     ]
+    },
+    "IpProtocol": "tcp",
+    "SourceSecurityGroupId": {
+     "Fn::GetAtt": [
+      "DemoApiNetwork965FA5F7",
+      "GroupId"
+     ]
+    },
+    "ToPort": 5432
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DatabaseNetwork/from MarathonPhotoDevDemoApiNetwork6B32EE38:5432"
+   }
+  },
+  "Originals63BA965B": {
+   "Type": "AWS::S3::Bucket",
+   "Properties": {
+    "BucketEncryption": {
+     "ServerSideEncryptionConfiguration": [
+      {
+       "ServerSideEncryptionByDefault": {
+        "SSEAlgorithm": "AES256"
+       }
+      }
+     ]
+    },
+    "CorsConfiguration": {
+     "Fn::If": [
+      "BrowserUploadsEnabled",
+      {
+       "CorsRules": [
+        {
+         "Id": "BrowserPartUploads",
+         "AllowedMethods": [
+          "PUT"
+         ],
+         "AllowedOrigins": [
+          {
+           "Ref": "UploadOrigin"
+          }
+         ],
+         "AllowedHeaders": [
+          "x-amz-checksum-sha256"
+         ],
+         "ExposedHeaders": [
+          "ETag"
+         ],
+         "MaxAge": 600
+        }
+       ]
+      },
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    },
+    "LifecycleConfiguration": {
+     "Rules": [
+      {
+       "AbortIncompleteMultipartUpload": {
+        "DaysAfterInitiation": 1
+       },
+       "Id": "AbortAbandonedMultipart",
+       "Status": "Enabled"
+      }
+     ]
+    },
+    "OwnershipControls": {
+     "Rules": [
+      {
+       "ObjectOwnership": "BucketOwnerEnforced"
+      }
+     ]
+    },
+    "PublicAccessBlockConfiguration": {
+     "BlockPublicAcls": true,
+     "BlockPublicPolicy": true,
+     "IgnorePublicAcls": true,
+     "RestrictPublicBuckets": true
+    },
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Originals/Resource"
+   }
+  },
+  "OriginalsPolicyF3AD4964": {
+   "Type": "AWS::S3::BucketPolicy",
+   "Properties": {
+    "Bucket": {
+     "Ref": "Originals63BA965B"
+    },
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "s3:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "Originals63BA965B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "Originals63BA965B",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "s3:*",
+       "Condition": {
+        "NumericLessThan": {
+         "s3:TlsVersion": 1.2
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "Originals63BA965B",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "Originals63BA965B",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Originals/Policy/Resource"
+   }
+  },
+  "Previews34B4C4F9": {
+   "Type": "AWS::S3::Bucket",
+   "Properties": {
+    "BucketEncryption": {
+     "ServerSideEncryptionConfiguration": [
+      {
+       "ServerSideEncryptionByDefault": {
+        "SSEAlgorithm": "AES256"
+       }
+      }
+     ]
+    },
+    "LifecycleConfiguration": {
+     "Rules": [
+      {
+       "AbortIncompleteMultipartUpload": {
+        "DaysAfterInitiation": 1
+       },
+       "Id": "AbortAbandonedMultipart",
+       "Status": "Enabled"
+      }
+     ]
+    },
+    "OwnershipControls": {
+     "Rules": [
+      {
+       "ObjectOwnership": "BucketOwnerEnforced"
+      }
+     ]
+    },
+    "PublicAccessBlockConfiguration": {
+     "BlockPublicAcls": true,
+     "BlockPublicPolicy": true,
+     "IgnorePublicAcls": true,
+     "RestrictPublicBuckets": true
+    },
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Previews/Resource"
+   }
+  },
+  "PreviewsPolicy713A1F85": {
+   "Type": "AWS::S3::BucketPolicy",
+   "Properties": {
+    "Bucket": {
+     "Ref": "Previews34B4C4F9"
+    },
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "s3:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "Previews34B4C4F9",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "Previews34B4C4F9",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "s3:*",
+       "Condition": {
+        "NumericLessThan": {
+         "s3:TlsVersion": 1.2
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "Previews34B4C4F9",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "Previews34B4C4F9",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Previews/Policy/Resource"
+   }
+  },
+  "ProcessingDeadLetter7ECE3777": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": {
+    "MessageRetentionPeriod": 1209600,
+    "RedriveAllowPolicy": {
+     "redrivePermission": "byQueue",
+     "sourceQueueArns": [
+      {
+       "Fn::Join": [
+        "",
+        [
+         "arn:",
+         {
+          "Ref": "AWS::Partition"
+         },
+         ":sqs:us-east-1:",
+         {
+          "Ref": "AWS::AccountId"
+         },
+         ":marathon-photo-dev-processing"
+        ]
+       ]
+      }
+     ]
+    },
+    "SqsManagedSseEnabled": true,
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/ProcessingDeadLetter/Resource"
+   }
+  },
+  "ProcessingDeadLetterPolicy1EE9E753": {
+   "Type": "AWS::SQS::QueuePolicy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sqs:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "ProcessingDeadLetter7ECE3777",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sqs:SendMessage",
+       "Condition": {
+        "ArnEquals": {
+         "aws:SourceArn": {
+          "Fn::GetAtt": [
+           "UploadCleanupSchedule66CEE25C",
+           "Arn"
+          ]
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "events.amazonaws.com"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "ProcessingDeadLetter7ECE3777",
+         "Arn"
+        ]
+       },
+       "Sid": "AllowEventRuleMarathonPhotoDevUploadCleanupScheduleAC19AB70"
+      },
+      {
+       "Action": "sqs:SendMessage",
+       "Condition": {
+        "ArnNotEquals": {
+         "aws:SourceArn": {
+          "Fn::GetAtt": [
+           "UploadCleanupSchedule66CEE25C",
+           "Arn"
+          ]
+         }
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "ProcessingDeadLetter7ECE3777",
+         "Arn"
+        ]
+       },
+       "Sid": "DenyDirectDeadLetterSend"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Queues": [
+     {
+      "Ref": "ProcessingDeadLetter7ECE3777"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/ProcessingDeadLetter/Policy/Resource"
+   }
+  },
+  "Processing8219A923": {
+   "Type": "AWS::SQS::Queue",
+   "Properties": {
+    "MessageRetentionPeriod": 345600,
+    "QueueName": "marathon-photo-dev-processing",
+    "ReceiveMessageWaitTimeSeconds": 20,
+    "RedrivePolicy": {
+     "deadLetterTargetArn": {
+      "Fn::GetAtt": [
+       "ProcessingDeadLetter7ECE3777",
+       "Arn"
+      ]
+     },
+     "maxReceiveCount": 20
+    },
+    "SqsManagedSseEnabled": true,
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VisibilityTimeout": 720
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Processing/Resource"
+   }
+  },
+  "ProcessingPolicyB583F103": {
+   "Type": "AWS::SQS::QueuePolicy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sqs:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": {
+        "Fn::GetAtt": [
+         "Processing8219A923",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Queues": [
+     {
+      "Ref": "Processing8219A923"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Processing/Policy/Resource"
+   }
+  },
+  "DatabaseParameters4609B2CF": {
+   "Type": "AWS::RDS::DBParameterGroup",
+   "Properties": {
+    "Description": "Parameter group for postgres17",
+    "Family": "postgres17",
+    "Parameters": {
+     "rds.force_ssl": "1",
+     "log_statement": "none",
+     "log_min_error_statement": "panic",
+     "log_min_duration_statement": "-1",
+     "log_min_messages": "fatal",
+     "log_error_verbosity": "terse",
+     "log_parameter_max_length_on_error": "0"
+    },
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DatabaseParameters/Resource"
+   }
+  },
+  "DatabaseSubnetGroup7D60F180": {
+   "Type": "AWS::RDS::DBSubnetGroup",
+   "Properties": {
+    "DBSubnetGroupDescription": "Subnet group for Database database",
+    "SubnetIds": [
+     {
+      "Ref": "NetworkdatabaseSubnet1SubnetE06A12D6"
+     },
+     {
+      "Ref": "NetworkdatabaseSubnet2Subnet71245F70"
+     }
+    ],
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Database/SubnetGroup/Default"
+   }
+  },
+  "MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": {
+     "Fn::Join": [
+      "",
+      [
+       "Generated by the CDK for stack: ",
+       {
+        "Ref": "AWS::StackName"
+       }
+      ]
+     ]
+    },
+    "GenerateSecretString": {
+     "ExcludeCharacters": " %+~`#$&*()|[]{}:;<>?!'/@\"\\",
+     "GenerateStringKey": "password",
+     "PasswordLength": 30,
+     "SecretStringTemplate": "{\"username\":\"marathon_bootstrap\"}"
+    },
+    "Name": "marathon-photo/dev/bootstrap",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Database/Secret/Resource"
+   }
+  },
+  "DatabaseSecretAttachmentE5D1B020": {
+   "Type": "AWS::SecretsManager::SecretTargetAttachment",
+   "Properties": {
+    "SecretId": {
+     "Ref": "MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb"
+    },
+    "TargetId": {
+     "Ref": "DatabaseB269D8BB"
+    },
+    "TargetType": "AWS::RDS::DBInstance"
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Database/Secret/Attachment/Resource"
+   }
+  },
+  "DatabaseB269D8BB": {
+   "Type": "AWS::RDS::DBInstance",
+   "Properties": {
+    "AllocatedStorage": "20",
+    "AllowMajorVersionUpgrade": false,
+    "AutoMinorVersionUpgrade": true,
+    "BackupRetentionPeriod": 1,
+    "CopyTagsToSnapshot": true,
+    "DBInstanceClass": "db.t4g.micro",
+    "DBName": "marathon_photo_dev",
+    "DBParameterGroupName": {
+     "Ref": "DatabaseParameters4609B2CF"
+    },
+    "DBSubnetGroupName": {
+     "Ref": "DatabaseSubnetGroup7D60F180"
+    },
+    "DeleteAutomatedBackups": false,
+    "DeletionProtection": true,
+    "EnablePerformanceInsights": false,
+    "Engine": "postgres",
+    "EngineVersion": "17.11",
+    "MasterUserPassword": {
+     "Fn::Join": [
+      "",
+      [
+       "{{resolve:secretsmanager:",
+       {
+        "Ref": "MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb"
+       },
+       ":SecretString:password::}}"
+      ]
+     ]
+    },
+    "MasterUsername": "marathon_bootstrap",
+    "MaxAllocatedStorage": 30,
+    "MultiAZ": false,
+    "Port": "5432",
+    "PubliclyAccessible": false,
+    "StorageEncrypted": true,
+    "StorageType": "gp3",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "VPCSecurityGroups": [
+     {
+      "Fn::GetAtt": [
+       "DatabaseNetwork56A0AE36",
+       "GroupId"
+      ]
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Snapshot",
+   "DeletionPolicy": "Snapshot",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Database/Resource"
+   }
+  },
+  "appLoginEA07F744": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": "Dev app LOGIN only; bootstrap must bind it to marathon_app_role",
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "GenerateStringKey": "password",
+     "PasswordLength": 40,
+     "SecretStringTemplate": "{\"username\":\"marathon_app\",\"dbname\":\"marathon_photo_dev\"}"
+    },
+    "Name": "marathon-photo/dev/app",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/appLogin/Resource"
+   }
+  },
+  "identityLoginF78D7171": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": "Dev identity LOGIN only; bootstrap must bind it to marathon_identity_role",
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "GenerateStringKey": "password",
+     "PasswordLength": 40,
+     "SecretStringTemplate": "{\"username\":\"marathon_identity\",\"dbname\":\"marathon_photo_dev\"}"
+    },
+    "Name": "marathon-photo/dev/identity",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/identityLogin/Resource"
+   }
+  },
+  "workerLoginADE03208": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": "Dev worker LOGIN only; bootstrap must bind it to marathon_worker_role",
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "GenerateStringKey": "password",
+     "PasswordLength": 40,
+     "SecretStringTemplate": "{\"username\":\"marathon_worker\",\"dbname\":\"marathon_photo_dev\"}"
+    },
+    "Name": "marathon-photo/dev/worker",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/workerLogin/Resource"
+   }
+  },
+  "publicLogin851F0C1F": {
+   "Type": "AWS::SecretsManager::Secret",
+   "Properties": {
+    "Description": "Dev public LOGIN only; bootstrap must bind it to marathon_public_role",
+    "GenerateSecretString": {
+     "ExcludePunctuation": true,
+     "GenerateStringKey": "password",
+     "PasswordLength": 40,
+     "SecretStringTemplate": "{\"username\":\"marathon_public\",\"dbname\":\"marathon_photo_dev\"}"
+    },
+    "Name": "marathon-photo/dev/public",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/publicLogin/Resource"
+   }
+  },
+  "DemoApiRole645D9D3A": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Condition": {
+        "StringEquals": {
+         "aws:SourceAccount": {
+          "Ref": "AWS::AccountId"
+         }
+        },
+        "ArnLike": {
+         "aws:SourceArn": {
+          "Fn::Join": [
+           "",
+           [
+            "arn:",
+            {
+             "Ref": "AWS::Partition"
+            },
+            ":ecs:us-east-1:",
+            {
+             "Ref": "AWS::AccountId"
+            },
+            ":*"
+           ]
+          ]
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "ecs-tasks.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "Future private demo API task role; no ECS service is created by P3-002.",
+    "Path": "/marathon-photo/dev/",
+    "PermissionsBoundary": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":iam::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":policy/marathon-photo/dev/RuntimeBoundary"
+      ]
+     ]
+    },
+    "RoleName": "MarathonPhotoDev-DemoApi",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DemoApiRole/Resource"
+   }
+  },
+  "DemoApiRoleDefaultPolicy5BF8A044": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "appLoginEA07F744"
+       }
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "identityLoginF78D7171"
+       }
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "publicLogin851F0C1F"
+       }
+      },
+      {
+       "Action": "sqs:SendMessage",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "Processing8219A923",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "UploadRole66CFAE20",
+         "Arn"
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "DemoApiRoleDefaultPolicy5BF8A044",
+    "Roles": [
+     {
+      "Ref": "DemoApiRole645D9D3A"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DemoApiRole/DefaultPolicy/Resource"
+   }
+  },
+  "UploadRole66CFAE20": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "AWS": {
+         "Fn::GetAtt": [
+          "DemoApiRole645D9D3A",
+          "Arn"
+         ]
+        }
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Description": "Server-side multipart presigning only after live photographer assignment checks.",
+    "MaxSessionDuration": 3600,
+    "Path": "/marathon-photo/dev/",
+    "PermissionsBoundary": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":iam::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":policy/marathon-photo/dev/RuntimeBoundary"
+      ]
+     ]
+    },
+    "RoleName": "MarathonPhotoDev-Upload",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/UploadRole/Resource"
+   }
+  },
+  "UploadRoleDefaultPolicy918CA478": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "s3:PutObject",
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Fn::GetAtt": [
+            "Originals63BA965B",
+            "Arn"
+           ]
+          },
+          "/originals/*"
+         ]
+        ]
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "UploadRoleDefaultPolicy918CA478",
+    "Roles": [
+     {
+      "Ref": "UploadRole66CFAE20"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/UploadRole/DefaultPolicy/Resource"
+   }
+  },
+  "WorkerRole8DD27D41": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Path": "/marathon-photo/dev/",
+    "PermissionsBoundary": {
+     "Fn::Join": [
+      "",
+      [
+       "arn:",
+       {
+        "Ref": "AWS::Partition"
+       },
+       ":iam::",
+       {
+        "Ref": "AWS::AccountId"
+       },
+       ":policy/marathon-photo/dev/RuntimeBoundary"
+      ]
+     ]
+    },
+    "RoleName": "MarathonPhotoDev-Worker",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/WorkerRole/Resource"
+   }
+  },
+  "WorkerRoleDefaultPolicy1750E153": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "ec2:CreateNetworkInterface",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSubnets",
+        "ec2:DeleteNetworkInterface",
+        "ec2:AssignPrivateIpAddresses",
+        "ec2:UnassignPrivateIpAddresses"
+       ],
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": "s3:GetObject",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Fn::GetAtt": [
+            "Originals63BA965B",
+            "Arn"
+           ]
+          },
+          "/originals/*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": [
+        "s3:AbortMultipartUpload",
+        "s3:ListMultipartUploadParts"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Fn::GetAtt": [
+            "Originals63BA965B",
+            "Arn"
+           ]
+          },
+          "/originals/*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": "s3:DeleteObject",
+       "Condition": {
+        "Null": {
+         "s3:if-match": "false"
+        },
+        "StringNotEquals": {
+         "s3:if-match": "*"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::Join": [
+         "",
+         [
+          {
+           "Fn::GetAtt": [
+            "Originals63BA965B",
+            "Arn"
+           ]
+          },
+          "/originals/*"
+         ]
+        ]
+       }
+      },
+      {
+       "Action": "sqs:SendMessage",
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "Processing8219A923",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": "s3:PutObject",
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "Previews34B4C4F9",
+             "Arn"
+            ]
+           },
+           "/previews/*"
+          ]
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "Previews34B4C4F9",
+             "Arn"
+            ]
+           },
+           "/thumbnails/*"
+          ]
+         ]
+        }
+       ]
+      },
+      {
+       "Action": "secretsmanager:GetSecretValue",
+       "Effect": "Allow",
+       "Resource": {
+        "Ref": "workerLoginADE03208"
+       }
+      },
+      {
+       "Action": "rekognition:DetectText",
+       "Condition": {
+        "StringEquals": {
+         "aws:RequestedRegion": "us-east-1"
+        }
+       },
+       "Effect": "Allow",
+       "Resource": "*"
+      },
+      {
+       "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "WorkerLogsC1193B08",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueUrl",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "Processing8219A923",
+         "Arn"
+        ]
+       }
+      },
+      {
+       "Action": [
+        "ec2:CreateNetworkInterface",
+        "ec2:DeleteNetworkInterface",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeSubnets",
+        "ec2:AssignPrivateIpAddresses",
+        "ec2:UnassignPrivateIpAddresses"
+       ],
+       "Condition": {
+        "ArnEquals": {
+         "lambda:SourceFunctionArn": [
+          {
+           "Fn::Join": [
+            "",
+            [
+             "arn:",
+             {
+              "Ref": "AWS::Partition"
+             },
+             ":lambda:us-east-1:",
+             {
+              "Ref": "AWS::AccountId"
+             },
+             ":function:marathon-photo-dev-worker"
+            ]
+           ]
+          },
+          {
+           "Fn::Join": [
+            "",
+            [
+             "arn:",
+             {
+              "Ref": "AWS::Partition"
+             },
+             ":lambda:us-east-1:",
+             {
+              "Ref": "AWS::AccountId"
+             },
+             ":function:marathon-photo-dev-upload-cleanup"
+            ]
+           ]
+          }
+         ]
+        }
+       },
+       "Effect": "Deny",
+       "Resource": "*"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "WorkerRoleDefaultPolicy1750E153",
+    "Roles": [
+     {
+      "Ref": "WorkerRole8DD27D41"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/WorkerRole/DefaultPolicy/Resource"
+   }
+  },
+  "WorkerLogsC1193B08": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "RetentionInDays": 7,
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/WorkerLogs/Resource"
+   }
+  },
+  "Worker11F36D0F": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "ZipFile": "def handler(event, context):\n    raise RuntimeError('WORKER_NOT_INSTALLED')\n"
+    },
+    "Environment": {
+     "Variables": {
+      "MARATHON_ENVIRONMENT": "development",
+      "MARATHON_DB_HOST": {
+       "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Address"
+       ]
+      },
+      "MARATHON_DB_PORT": {
+       "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Port"
+       ]
+      },
+      "MARATHON_DB_NAME": "marathon_photo_dev",
+      "MARATHON_WORKER_SECRET_ARN": {
+       "Ref": "workerLoginADE03208"
+      },
+      "MARATHON_ORIGINALS_BUCKET": {
+       "Ref": "Originals63BA965B"
+      },
+      "MARATHON_PREVIEWS_BUCKET": {
+       "Ref": "Previews34B4C4F9"
+      },
+      "MARATHON_PROCESSING_QUEUE_URL": {
+       "Ref": "Processing8219A923"
+      },
+      "MARATHON_WORKER_QUEUE_URL": {
+       "Ref": "Processing8219A923"
+      },
+      "MARATHON_WORKER_QUEUE_ARN": {
+       "Fn::GetAtt": [
+        "Processing8219A923",
+        "Arn"
+       ]
+      },
+      "MARATHON_WORKER_DLQ_URL": {
+       "Ref": "ProcessingDeadLetter7ECE3777"
+      },
+      "MARATHON_WORKER_DLQ_ARN": {
+       "Fn::GetAtt": [
+        "ProcessingDeadLetter7ECE3777",
+        "Arn"
+       ]
+      },
+      "MARATHON_WORKER_DB_HOST": {
+       "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Address"
+       ]
+      },
+      "MARATHON_WORKER_DB_PORT": {
+       "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Port"
+       ]
+      },
+      "MARATHON_WORKER_DB_SSLROOTCERT": "/var/task/certs/global-bundle.pem",
+      "MARATHON_BIOMETRICS_ENABLED": "false"
+     }
+    },
+    "FunctionName": "marathon-photo-dev-worker",
+    "Handler": "index.handler",
+    "LoggingConfig": {
+     "LogGroup": {
+      "Ref": "WorkerLogsC1193B08"
+     }
+    },
+    "MemorySize": 1024,
+    "ReservedConcurrentExecutions": 0,
+    "Role": {
+     "Fn::GetAtt": [
+      "WorkerRole8DD27D41",
+      "Arn"
+     ]
+    },
+    "Runtime": "python3.13",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Timeout": 120,
+    "VpcConfig": {
+     "SecurityGroupIds": [
+      {
+       "Fn::GetAtt": [
+        "WorkerNetwork4867F29F",
+        "GroupId"
+       ]
+      }
+     ],
+     "SubnetIds": [
+      {
+       "Ref": "NetworkworkerSubnet1SubnetF4DF6598"
+      },
+      {
+       "Ref": "NetworkworkerSubnet2SubnetF1BCAEE3"
+      }
+     ]
+    }
+   },
+   "DependsOn": [
+    "NetworkworkerSubnet1DefaultRouteD04A10A4",
+    "NetworkworkerSubnet1RouteTableAssociationA3061155",
+    "NetworkworkerSubnet2DefaultRouteD90B188F",
+    "NetworkworkerSubnet2RouteTableAssociation488C1BFD",
+    "WorkerRoleDefaultPolicy1750E153",
+    "WorkerRole8DD27D41"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Worker/Resource"
+   }
+  },
+  "WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661": {
+   "Type": "AWS::Lambda::EventSourceMapping",
+   "Properties": {
+    "BatchSize": 1,
+    "Enabled": false,
+    "EventSourceArn": {
+     "Fn::GetAtt": [
+      "Processing8219A923",
+      "Arn"
+     ]
+    },
+    "FunctionName": {
+     "Ref": "Worker11F36D0F"
+    },
+    "FunctionResponseTypes": [
+     "ReportBatchItemFailures"
+    ],
+    "ScalingConfig": {
+     "MaximumConcurrency": 2
+    },
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "DependsOn": [
+    "NetworkworkerSubnet1DefaultRouteD04A10A4",
+    "NetworkworkerSubnet1RouteTableAssociationA3061155",
+    "NetworkworkerSubnet2DefaultRouteD90B188F",
+    "NetworkworkerSubnet2RouteTableAssociation488C1BFD"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Worker/SqsEventSource:MarathonPhotoDevProcessingE03DEBBD/Resource"
+   }
+  },
+  "UploadCleanup938E33F2": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "ZipFile": "def handler(event, context):\n    raise RuntimeError('CLEANUP_NOT_INSTALLED')\n"
+    },
+    "Environment": {
+     "Variables": {
+      "MARATHON_ENVIRONMENT": "development",
+      "MARATHON_WORKER_SECRET_ARN": {
+       "Ref": "workerLoginADE03208"
+      },
+      "MARATHON_WORKER_DB_HOST": {
+       "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Address"
+       ]
+      },
+      "MARATHON_WORKER_DB_PORT": {
+       "Fn::GetAtt": [
+        "DatabaseB269D8BB",
+        "Endpoint.Port"
+       ]
+      },
+      "MARATHON_WORKER_DB_SSLROOTCERT": "/var/task/certs/global-bundle.pem",
+      "MARATHON_ORIGINALS_BUCKET": {
+       "Ref": "Originals63BA965B"
+      },
+      "MARATHON_PREVIEWS_BUCKET": {
+       "Ref": "Previews34B4C4F9"
+      },
+      "MARATHON_WORKER_QUEUE_URL": {
+       "Ref": "Processing8219A923"
+      },
+      "MARATHON_WORKER_QUEUE_ARN": {
+       "Fn::GetAtt": [
+        "Processing8219A923",
+        "Arn"
+       ]
+      },
+      "MARATHON_WORKER_DLQ_URL": {
+       "Ref": "ProcessingDeadLetter7ECE3777"
+      },
+      "MARATHON_WORKER_DLQ_ARN": {
+       "Fn::GetAtt": [
+        "ProcessingDeadLetter7ECE3777",
+        "Arn"
+       ]
+      },
+      "MARATHON_BIOMETRICS_ENABLED": "false"
+     }
+    },
+    "FunctionName": "marathon-photo-dev-upload-cleanup",
+    "Handler": "index.handler",
+    "LoggingConfig": {
+     "LogGroup": {
+      "Ref": "WorkerLogsC1193B08"
+     }
+    },
+    "MemorySize": 1024,
+    "ReservedConcurrentExecutions": 0,
+    "Role": {
+     "Fn::GetAtt": [
+      "WorkerRole8DD27D41",
+      "Arn"
+     ]
+    },
+    "Runtime": "python3.13",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Timeout": 180,
+    "VpcConfig": {
+     "SecurityGroupIds": [
+      {
+       "Fn::GetAtt": [
+        "WorkerNetwork4867F29F",
+        "GroupId"
+       ]
+      }
+     ],
+     "SubnetIds": [
+      {
+       "Ref": "NetworkworkerSubnet1SubnetF4DF6598"
+      },
+      {
+       "Ref": "NetworkworkerSubnet2SubnetF1BCAEE3"
+      }
+     ]
+    }
+   },
+   "DependsOn": [
+    "NetworkworkerSubnet1DefaultRouteD04A10A4",
+    "NetworkworkerSubnet1RouteTableAssociationA3061155",
+    "NetworkworkerSubnet2DefaultRouteD90B188F",
+    "NetworkworkerSubnet2RouteTableAssociation488C1BFD",
+    "WorkerRoleDefaultPolicy1750E153",
+    "WorkerRole8DD27D41"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/UploadCleanup/Resource"
+   }
+  },
+  "UploadCleanupSchedule66CEE25C": {
+   "Type": "AWS::Events::Rule",
+   "Properties": {
+    "Name": "marathon-photo-dev-upload-cleanup",
+    "ScheduleExpression": "rate(5 minutes)",
+    "State": "DISABLED",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Targets": [
+     {
+      "Arn": {
+       "Fn::GetAtt": [
+        "UploadCleanup938E33F2",
+        "Arn"
+       ]
+      },
+      "DeadLetterConfig": {
+       "Arn": {
+        "Fn::GetAtt": [
+         "ProcessingDeadLetter7ECE3777",
+         "Arn"
+        ]
+       }
+      },
+      "Id": "Target0",
+      "Input": {
+       "Fn::Join": [
+        "",
+        [
+         "{\"organization_id\":\"",
+         {
+          "Ref": "CleanupOrganizationId"
+         },
+         "\",\"event_id\":\"",
+         {
+          "Ref": "CleanupEventId"
+         },
+         "\",\"cleanup_uploads\":true,\"cleanup_limit\":25,\"limit\":100}"
+        ]
+       ]
+      },
+      "RetryPolicy": {
+       "MaximumEventAgeInSeconds": 3600,
+       "MaximumRetryAttempts": 2
+      }
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/UploadCleanupSchedule/Resource"
+   }
+  },
+  "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F": {
+   "Type": "AWS::Lambda::Permission",
+   "Properties": {
+    "Action": "lambda:InvokeFunction",
+    "FunctionName": {
+     "Fn::GetAtt": [
+      "UploadCleanup938E33F2",
+      "Arn"
+     ]
+    },
+    "Principal": "events.amazonaws.com",
+    "SourceArn": {
+     "Fn::GetAtt": [
+      "UploadCleanupSchedule66CEE25C",
+      "Arn"
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/UploadCleanupSchedule/AllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA"
+   }
+  },
+  "Alerts91F83244": {
+   "Type": "AWS::SNS::Topic",
+   "Properties": {
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Alerts/Resource"
+   }
+  },
+  "AlertsPolicy425C338D": {
+   "Type": "AWS::SNS::TopicPolicy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sns:Publish",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": "*",
+       "Resource": {
+        "Ref": "Alerts91F83244"
+       },
+       "Sid": "AllowPublishThroughSSLOnly"
+      },
+      {
+       "Action": "sns:Publish",
+       "Condition": {
+        "StringEquals": {
+         "aws:SourceAccount": {
+          "Ref": "AWS::AccountId"
+         }
+        },
+        "ArnLike": {
+         "aws:SourceArn": {
+          "Fn::Join": [
+           "",
+           [
+            "arn:",
+            {
+             "Ref": "AWS::Partition"
+            },
+            ":cloudwatch:us-east-1:",
+            {
+             "Ref": "AWS::AccountId"
+            },
+            ":alarm:marathon-photo-dev-*"
+           ]
+          ]
+         }
+        }
+       },
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "cloudwatch.amazonaws.com"
+       },
+       "Resource": {
+        "Ref": "Alerts91F83244"
+       },
+       "Sid": "1"
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "Topics": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Alerts/Policy/Resource"
+   }
+  },
+  "ApprovedAlertSubscription": {
+   "Type": "AWS::SNS::Subscription",
+   "Properties": {
+    "Endpoint": {
+     "Ref": "ApprovedAlertEmail"
+    },
+    "Protocol": "email",
+    "TopicArn": {
+     "Ref": "Alerts91F83244"
+    }
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/ApprovedAlertSubscription"
+   }
+  },
+  "DeadLetterVisibleBA204BF6": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ],
+    "AlarmName": "marathon-photo-dev-DeadLetterVisible",
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "Dimensions": [
+     {
+      "Name": "QueueName",
+      "Value": {
+       "Fn::GetAtt": [
+        "ProcessingDeadLetter7ECE3777",
+        "QueueName"
+       ]
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "MetricName": "ApproximateNumberOfMessagesVisible",
+    "Namespace": "AWS/SQS",
+    "Period": 300,
+    "Statistic": "Maximum",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Threshold": 1,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DeadLetterVisible/Resource"
+   }
+  },
+  "QueueAge68CAA7D9": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ],
+    "AlarmName": "marathon-photo-dev-QueueAge",
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "Dimensions": [
+     {
+      "Name": "QueueName",
+      "Value": {
+       "Fn::GetAtt": [
+        "Processing8219A923",
+        "QueueName"
+       ]
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "MetricName": "ApproximateAgeOfOldestMessage",
+    "Namespace": "AWS/SQS",
+    "Period": 300,
+    "Statistic": "Maximum",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Threshold": 900,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/QueueAge/Resource"
+   }
+  },
+  "WorkerErrorsDD2E3D24": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ],
+    "AlarmName": "marathon-photo-dev-WorkerErrors",
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "Dimensions": [
+     {
+      "Name": "FunctionName",
+      "Value": {
+       "Ref": "Worker11F36D0F"
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "MetricName": "Errors",
+    "Namespace": "AWS/Lambda",
+    "Period": 300,
+    "Statistic": "Sum",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Threshold": 1,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/WorkerErrors/Resource"
+   }
+  },
+  "CleanupErrorsA90E0E15": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ],
+    "AlarmName": "marathon-photo-dev-CleanupErrors",
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "Dimensions": [
+     {
+      "Name": "FunctionName",
+      "Value": {
+       "Ref": "UploadCleanup938E33F2"
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "MetricName": "Errors",
+    "Namespace": "AWS/Lambda",
+    "Period": 300,
+    "Statistic": "Sum",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Threshold": 1,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/CleanupErrors/Resource"
+   }
+  },
+  "WorkerThrottles52093378": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ],
+    "AlarmName": "marathon-photo-dev-WorkerThrottles",
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "Dimensions": [
+     {
+      "Name": "FunctionName",
+      "Value": {
+       "Ref": "Worker11F36D0F"
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "MetricName": "Throttles",
+    "Namespace": "AWS/Lambda",
+    "Period": 300,
+    "Statistic": "Sum",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Threshold": 1,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/WorkerThrottles/Resource"
+   }
+  },
+  "DatabaseLowStorage136FF46B": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ],
+    "AlarmName": "marathon-photo-dev-DatabaseLowStorage",
+    "ComparisonOperator": "LessThanThreshold",
+    "Dimensions": [
+     {
+      "Name": "DBInstanceIdentifier",
+      "Value": {
+       "Ref": "DatabaseB269D8BB"
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "MetricName": "FreeStorageSpace",
+    "Namespace": "AWS/RDS",
+    "Period": 300,
+    "Statistic": "Minimum",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Threshold": 5368709120,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DatabaseLowStorage/Resource"
+   }
+  },
+  "DatabaseCpuAA74764B": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Properties": {
+    "AlarmActions": [
+     {
+      "Ref": "Alerts91F83244"
+     }
+    ],
+    "AlarmName": "marathon-photo-dev-DatabaseCpu",
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "Dimensions": [
+     {
+      "Name": "DBInstanceIdentifier",
+      "Value": {
+       "Ref": "DatabaseB269D8BB"
+      }
+     }
+    ],
+    "EvaluationPeriods": 1,
+    "MetricName": "CPUUtilization",
+    "Namespace": "AWS/RDS",
+    "Period": 300,
+    "Statistic": "Average",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ],
+    "Threshold": 80,
+    "TreatMissingData": "notBreaching"
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/DatabaseCpu/Resource"
+   }
+  },
+  "Operations993AC38D": {
+   "Type": "AWS::CloudWatch::Dashboard",
+   "Properties": {
+    "DashboardBody": {
+     "Fn::Join": [
+      "",
+      [
+       "{\"widgets\":[{\"type\":\"metric\",\"width\":6,\"height\":6,\"x\":0,\"y\":0,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Queue and DLQ depth\",\"region\":\"",
+       {
+        "Ref": "AWS::Region"
+       },
+       "\",\"metrics\":[[\"AWS/SQS\",\"ApproximateNumberOfMessagesVisible\",\"QueueName\",\"",
+       {
+        "Fn::GetAtt": [
+         "Processing8219A923",
+         "QueueName"
+        ]
+       },
+       "\",{\"stat\":\"Maximum\"}],[\"AWS/SQS\",\"ApproximateNumberOfMessagesVisible\",\"QueueName\",\"",
+       {
+        "Fn::GetAtt": [
+         "ProcessingDeadLetter7ECE3777",
+         "QueueName"
+        ]
+       },
+       "\",{\"stat\":\"Maximum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":6,\"height\":6,\"x\":6,\"y\":0,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Worker errors and throttles\",\"region\":\"",
+       {
+        "Ref": "AWS::Region"
+       },
+       "\",\"metrics\":[[\"AWS/Lambda\",\"Errors\",\"FunctionName\",\"",
+       {
+        "Ref": "Worker11F36D0F"
+       },
+       "\",{\"stat\":\"Sum\"}],[\"AWS/Lambda\",\"Throttles\",\"FunctionName\",\"",
+       {
+        "Ref": "Worker11F36D0F"
+       },
+       "\",{\"stat\":\"Sum\"}]],\"yAxis\":{}}},{\"type\":\"metric\",\"width\":6,\"height\":6,\"x\":0,\"y\":6,\"properties\":{\"view\":\"timeSeries\",\"title\":\"Database CPU / connections\",\"region\":\"",
+       {
+        "Ref": "AWS::Region"
+       },
+       "\",\"metrics\":[[\"AWS/RDS\",\"CPUUtilization\",\"DBInstanceIdentifier\",\"",
+       {
+        "Ref": "DatabaseB269D8BB"
+       },
+       "\"],[\"AWS/RDS\",\"DatabaseConnections\",\"DBInstanceIdentifier\",\"",
+       {
+        "Ref": "DatabaseB269D8BB"
+       },
+       "\",{\"yAxis\":\"right\"}]],\"yAxis\":{}}}]}"
+      ]
+     ]
+    },
+    "DashboardName": "MarathonPhotoDev",
+    "Tags": [
+     {
+      "Key": "env",
+      "Value": "dev"
+     },
+     {
+      "Key": "project",
+      "Value": "marathon-photo"
+     },
+     {
+      "Key": "task",
+      "Value": "P3-002"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "MarathonPhotoDev/Operations/Resource"
+   }
+  }
+ },
+ "Conditions": {
+  "BrowserUploadsEnabled": {
+   "Fn::Not": [
+    {
+     "Fn::Equals": [
+      {
+       "Ref": "UploadOrigin"
+      },
+      ""
+     ]
+    }
+   ]
+  }
+ },
+ "Outputs": {
+  "OriginalsBucket": {
+   "Value": {
+    "Ref": "Originals63BA965B"
+   }
+  },
+  "PreviewsBucket": {
+   "Value": {
+    "Ref": "Previews34B4C4F9"
+   }
+  },
+  "ProcessingQueueUrl": {
+   "Value": {
+    "Ref": "Processing8219A923"
+   }
+  },
+  "ProcessingQueueArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "Processing8219A923",
+     "Arn"
+    ]
+   }
+  },
+  "DeadLetterQueueUrl": {
+   "Value": {
+    "Ref": "ProcessingDeadLetter7ECE3777"
+   }
+  },
+  "WorkerFunctionName": {
+   "Value": {
+    "Ref": "Worker11F36D0F"
+   }
+  },
+  "WorkerRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "WorkerRole8DD27D41",
+     "Arn"
+    ]
+   }
+  },
+  "UploadRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "UploadRole66CFAE20",
+     "Arn"
+    ]
+   }
+  },
+  "DemoApiRoleArn": {
+   "Value": {
+    "Fn::GetAtt": [
+     "DemoApiRole645D9D3A",
+     "Arn"
+    ]
+   }
+  },
+  "DemoApiSecurityGroupId": {
+   "Value": {
+    "Fn::GetAtt": [
+     "DemoApiNetwork965FA5F7",
+     "GroupId"
+    ]
+   }
+  },
+  "VpcId": {
+   "Value": {
+    "Ref": "Network1C6012B5"
+   }
+  },
+  "DatabaseEndpoint": {
+   "Value": {
+    "Fn::GetAtt": [
+     "DatabaseB269D8BB",
+     "Endpoint.Address"
+    ]
+   }
+  },
+  "DatabasePort": {
+   "Value": {
+    "Fn::GetAtt": [
+     "DatabaseB269D8BB",
+     "Endpoint.Port"
+    ]
+   }
+  },
+  "DatabaseIdentifier": {
+   "Value": {
+    "Ref": "DatabaseB269D8BB"
+   }
+  },
+  "DatabaseBootstrapSecretArn": {
+   "Value": {
+    "Ref": "DatabaseSecretAttachmentE5D1B020"
+   }
+  },
+  "AppSecretArn": {
+   "Value": {
+    "Ref": "appLoginEA07F744"
+   }
+  },
+  "IdentitySecretArn": {
+   "Value": {
+    "Ref": "identityLoginF78D7171"
+   }
+  },
+  "WorkerSecretArn": {
+   "Value": {
+    "Ref": "workerLoginADE03208"
+   }
+  },
+  "PublicSecretArn": {
+   "Value": {
+    "Ref": "publicLogin851F0C1F"
+   }
+  },
+  "AlertsTopicArn": {
+   "Value": {
+    "Ref": "Alerts91F83244"
+   }
+  },
+  "DashboardName": {
+   "Value": {
+    "Ref": "Operations993AC38D"
+   }
+  },
+  "AlertApprovalReference": {
+   "Value": {
+    "Ref": "AlertDestinationApproval"
+   }
+  }
+ }
+}

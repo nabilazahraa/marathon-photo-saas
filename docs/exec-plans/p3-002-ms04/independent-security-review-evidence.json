@@ -1,0 +1,288 @@
+{
+  "baseline_head": "9d15ef17ca839e97fe5974b4fce9ad9b18e2f716",
+  "candidate_core": {
+    "baseline_head": "9d15ef17ca839e97fe5974b4fce9ad9b18e2f716",
+    "files": [
+      {
+        "path": "docs/exec-plans/p3-002-ms04/contract-evidence.json",
+        "raw_sha256": "2daf1ed09d2c913f713bfb7af228b79978c5ad39523d661769080670b80ebfc9",
+        "bytes": 6852
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms04/implementation-report.md",
+        "raw_sha256": "112cdd5a91f2572af27e920428258190f9e107cd2e6847addaf62d0535073c18",
+        "bytes": 8455
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms04/resource-reconciliation.json",
+        "raw_sha256": "11b3b9966a2b2c26d7f06225a5964106a7952469f44bb425a26c2ea72b2b65e7",
+        "bytes": 67699
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms04/verification-evidence.json",
+        "raw_sha256": "efb8321add0d64c95d073c4f1522e4e1d4cd1f8c376db63bc5036ce44c9712a4",
+        "bytes": 11159
+      },
+      {
+        "path": "infra/bin/dev.ts",
+        "raw_sha256": "0c2d7ad9d08e66565e8706113eb5a57e8c344fc5ccae7f9e29ded29e52d0c56f",
+        "bytes": 1744
+      },
+      {
+        "path": "infra/lib/database-stack.ts",
+        "raw_sha256": "3d64c1f622ad6fec457add1e6307a63c9db8c739d7f48e543f1c7393185f6f02",
+        "bytes": 5251
+      },
+      {
+        "path": "infra/lib/messaging-stack.ts",
+        "raw_sha256": "48ec6c67099456cc872b2741b336ed97f9fff7c522a33658c9e773654dc1dfba",
+        "bytes": 3092
+      },
+      {
+        "path": "infra/lib/network-stack.ts",
+        "raw_sha256": "b41f99026a60329a714fd27f4b363773ac28ab94e56daacf30e490a29dd23cba",
+        "bytes": 4126
+      },
+      {
+        "path": "infra/lib/stack-contracts.ts",
+        "raw_sha256": "2654aa628e9d747096b2e70c882f7ba42ad50379ba1165b3eae15f8a4dcc0990",
+        "bytes": 4491
+      },
+      {
+        "path": "infra/lib/storage-stack.ts",
+        "raw_sha256": "12e40f86c5057dea3dc797424dc90034738b3a4f152ab27dba9d3ed13148c314",
+        "bytes": 3140
+      },
+      {
+        "path": "infra/lib/transitional-consumer-stack.ts",
+        "raw_sha256": "9cf5aa255884a2ab10524f125627884f008f584fb1b1136ad3e12b4f380f4b94",
+        "bytes": 17816
+      },
+      {
+        "path": "infra/test/fixtures/ms04-baseline.json",
+        "raw_sha256": "6a5e05c4d5c4d26b825d413e1f52fdccc0b8fe70560fc80150cf0a330f2d4459",
+        "bytes": 74896
+      },
+      {
+        "path": "infra/test/ms04-producers.test.ts",
+        "raw_sha256": "27e7b5eeac2f9d9fc3c41bd53804b6a1998de715f9b4b746796350363a382967",
+        "bytes": 20194
+      },
+      {
+        "path": "tasks/P3-002-MS-04.yaml",
+        "raw_sha256": "98a12049e9af0dedf7cc0af1e143fb7e35706817f4202e037223f17b5782f398",
+        "bytes": 4498
+      }
+    ],
+    "template_files": [
+      {
+        "path": "MarathonPhotoDev.template.json",
+        "raw_sha256": "fc824c158288c48239181002f4628b979594adcce316aa72f349b13621b5ceb4"
+      },
+      {
+        "path": "MarathonPhotoDevDatabase.template.json",
+        "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904"
+      },
+      {
+        "path": "MarathonPhotoDevMessaging.template.json",
+        "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c"
+      },
+      {
+        "path": "MarathonPhotoDevNetwork.template.json",
+        "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a"
+      },
+      {
+        "path": "MarathonPhotoDevStorage.template.json",
+        "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82"
+      }
+    ],
+    "core_gitleaks_findings": 0,
+    "privacy_concrete_path_scan": "PASS; contextual independent review pending",
+    "own_final_manifests_and_review_reports": "Separate later bindings; no self-hash claim"
+  },
+  "template_canonical_sha256": {
+    "MarathonPhotoDev": "3f7a13f451f69f83f579eeffc13c12616dae0d446e7d2bbf8426be63746ce1aa",
+    "MarathonPhotoDevDatabase": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+    "MarathonPhotoDevMessaging": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+    "MarathonPhotoDevNetwork": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+    "MarathonPhotoDevStorage": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7"
+  },
+  "complete_resource_comparison_count": 75,
+  "counts": {
+    "MarathonPhotoDev": 23,
+    "MarathonPhotoDevDatabase": 9,
+    "MarathonPhotoDevMessaging": 4,
+    "MarathonPhotoDevNetwork": 35,
+    "MarathonPhotoDevStorage": 4
+  },
+  "exports_checked": 30,
+  "source_files_confirmed_unchanged": [
+    "infra/lib/bootstrap-plan.ts",
+    "infra/lib/dev-stack.ts",
+    "infra/test/bootstrap-plan.test.ts",
+    "infra/test/dev-stack.test.ts",
+    "infra/package.json",
+    "infra/package-lock.json",
+    "tasks/P3-002-MS-05.yaml",
+    "tasks/P3-002-MS-06.yaml",
+    "docs/architecture/adr/0001-seven-stack-development-architecture-v1.md",
+    "docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv",
+    "docs/architecture/adr/0001-seven-stack-exports-v1.csv"
+  ],
+  "artifact_dependencies": {
+    "MarathonPhotoDevNetwork": [
+      "MarathonPhotoDevNetwork.assets"
+    ],
+    "MarathonPhotoDevDatabase": [
+      "MarathonPhotoDevNetwork",
+      "MarathonPhotoDevDatabase.assets"
+    ],
+    "MarathonPhotoDevStorage": [
+      "MarathonPhotoDevStorage.assets"
+    ],
+    "MarathonPhotoDevMessaging": [
+      "MarathonPhotoDevMessaging.assets"
+    ],
+    "MarathonPhotoDev": [
+      "MarathonPhotoDevNetwork",
+      "MarathonPhotoDevDatabase",
+      "MarathonPhotoDevStorage",
+      "MarathonPhotoDevMessaging",
+      "MarathonPhotoDev.assets"
+    ]
+  },
+  "commands": [
+    {
+      "command": "focused-tests",
+      "exit_code": 0
+    },
+    {
+      "command": "independent-synth",
+      "exit_code": 0
+    }
+  ],
+  "actual_templates_reproduced_byte_for_byte": true,
+  "raw_difference_path_counts": {
+    "DemoApiRoleDefaultPolicy5BF8A044": 8,
+    "UploadRoleDefaultPolicy918CA478": 2,
+    "WorkerRoleDefaultPolicy1750E153": 16,
+    "Worker11F36D0F": 31,
+    "WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661": 4,
+    "UploadCleanup938E33F2": 25,
+    "UploadCleanupSchedule66CEE25C": 2,
+    "DeadLetterVisibleBA204BF6": 2,
+    "QueueAge68CAA7D9": 2,
+    "DatabaseLowStorage136FF46B": 2,
+    "DatabaseCpuAA74764B": 2,
+    "Operations993AC38D": 8,
+    "DatabaseSubnetGroup7D60F180": 6,
+    "DatabaseParameters4609B2CF": 2,
+    "MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb": 1,
+    "DatabaseSecretAttachmentE5D1B020": 1,
+    "DatabaseB269D8BB": 4,
+    "appLoginEA07F744": 1,
+    "identityLoginF78D7171": 1,
+    "workerLoginADE03208": 1,
+    "publicLogin851F0C1F": 1,
+    "ProcessingDeadLetter7ECE3777": 2,
+    "ProcessingDeadLetterPolicy1EE9E753": 5,
+    "Processing8219A923": 1,
+    "ProcessingPolicyB583F103": 1,
+    "Network1C6012B5": 1,
+    "NetworkegressSubnet1SubnetDD9141E9": 1,
+    "NetworkegressSubnet1RouteTable785C18D9": 1,
+    "NetworkegressSubnet1RouteTableAssociation99474F35": 1,
+    "NetworkegressSubnet1DefaultRoute6B128370": 1,
+    "NetworkegressSubnet1EIP83D80161": 1,
+    "NetworkegressSubnet1NATGateway471A9240": 1,
+    "NetworkegressSubnet2Subnet5FB97FE1": 1,
+    "NetworkegressSubnet2RouteTable9D1BC20A": 1,
+    "NetworkegressSubnet2RouteTableAssociation38A7DCAA": 1,
+    "NetworkegressSubnet2DefaultRouteC1AA2A20": 1,
+    "NetworkworkerSubnet1SubnetF4DF6598": 1,
+    "NetworkworkerSubnet1RouteTable9D2BFAC1": 1,
+    "NetworkworkerSubnet1RouteTableAssociationA3061155": 1,
+    "NetworkworkerSubnet1DefaultRouteD04A10A4": 1,
+    "NetworkworkerSubnet2SubnetF1BCAEE3": 1,
+    "NetworkworkerSubnet2RouteTable5BD945D7": 1,
+    "NetworkworkerSubnet2RouteTableAssociation488C1BFD": 1,
+    "NetworkworkerSubnet2DefaultRouteD90B188F": 1,
+    "NetworkdatabaseSubnet1SubnetE06A12D6": 1,
+    "NetworkdatabaseSubnet1RouteTable92720FEF": 1,
+    "NetworkdatabaseSubnet1RouteTableAssociation7461A8DA": 1,
+    "NetworkdatabaseSubnet2Subnet71245F70": 1,
+    "NetworkdatabaseSubnet2RouteTable5DEE142D": 1,
+    "NetworkdatabaseSubnet2RouteTableAssociationDD50C99E": 1,
+    "NetworkIGW094D9CE3": 1,
+    "NetworkVPCGWDA581511": 1,
+    "NetworkS3C0D10ADE": 1,
+    "WorkerNetwork4867F29F": 1,
+    "WorkerNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE5432C7C34177": 1,
+    "DemoApiNetwork965FA5F7": 1,
+    "DemoApiNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE54326DB86CFD": 1,
+    "DatabaseNetwork56A0AE36": 1,
+    "DatabaseNetworkfromMarathonPhotoDevWorkerNetwork0382E0ED54325DAA256E": 1,
+    "DatabaseNetworkfromMarathonPhotoDevDemoApiNetwork6B32EE3854325032735D": 1,
+    "Originals63BA965B": 2,
+    "OriginalsPolicyF3AD4964": 1,
+    "Previews34B4C4F9": 2,
+    "PreviewsPolicy713A1F85": 1
+  },
+  "independent_restricted_render": {
+    "command": "node -e <invoke local dist/lib/bootstrap-plan.bootstrapPlan and serialize returned objects>",
+    "exit_code": 0,
+    "foundation_resources": 13,
+    "bootstrap_resources": 8,
+    "foundation_canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+    "bootstrap_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+    "accepted_MS03_v2_complete_objects_match": true
+  },
+  "record_type": "Independent AI protected security review; no implementation authorship",
+  "date": "2026-12-01",
+  "reviewer": "Fresh AI subagent ms04_security_review",
+  "verdict": "PASS_FOR_BOUNDED_LOCAL_MS04_SECURITY_REVIEW",
+  "findings": [],
+  "approval_scope": "Technical review only; no owner-only gate, final human approval, publication or AWS operation authorization",
+  "branch": "task/P3-002-ms04-producer-stacks",
+  "candidate_state": "Uncommitted 14-file core on baseline HEAD; hashes, not HEAD alone, identify review subject",
+  "user_request_raw_sha256": "4a530f5d696d649eba43539e1c0dfc3c63cb238d17762895b44d0438405fbbf1",
+  "user_request_public_copy": "The handover to Nabila is postponed. I will continue managing infrastructure development myself.\n\nPRs #44 and #45 have been merged. MS-02 and MS-03 are published.\n\nI explicitly authorize bounded local MS-04 implementation, subject to the existing repository governance and protected security requirements.\n\n## 1. Baseline and repository synchronization\n\nRepository:\nnabilazahraa/marathon-photo-saas\n\nExpected canonical main:\n9d15ef17ca839e97fe5974b4fce9ad9b18e2f716\n\nOriginal working directory:\n<original-worktree>\n\nVerify both merged PRs, all five PR checks and the latest post-merge CI.\n\nPost-merge CI:\nhttps://github.com/nabilazahraa/marathon-photo-saas/actions/runs/46708177036\n\nDo not begin implementation until the applicable baseline checks pass.\n\nPreserve the original assessment worktree, historical artifacts, private evidence and previous publication worktrees.\n\nCreate a separate clean worktree from the verified latest main.\n\nSuggested branch:\ntask/P3-002-ms04-producer-stacks\n\nSuggested worktree:\n<candidate-worktree>\n\nDo not stash, clean, reset or overwrite the original workspace.\n\n## 2. Mandatory reading\n\nRead AGENTS.md and:\n\n- tasks/P3-002-MS-04.yaml\n- tasks/P3-002-MS-05.yaml\n- tasks/P3-002-MS-06.yaml\n- docs/architecture/adr/0001-seven-stack-development-architecture-v1.md\n- docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv\n- docs/architecture/adr/0001-seven-stack-exports-v1.csv\n- docs/exec-plans/p3-002-publication-v1/\n- Existing MS-03 implementation and operational specifications.\n- Existing infrastructure source and tests.\n\nUse the accepted architecture and resource ownership register as the implementation contract.\n\nDo not repeat completed IAM or historical CloudTrail investigations.\n\n## 3. Implement four producer stacks\n\nExtract the following independently deployable top-level CDK stacks:\n\n- MarathonPhotoDevNetwork: 35 resources.\n- MarathonPhotoDevDatabase: 9 resources.\n- MarathonPhotoDevStorage: 4 resources.\n- MarathonPhotoDevMessaging: 4 resources.\n\nExpected producer total: 52 resources.\n\nThe MS-04 task specification contains a verification reference to 56 producer resources, which is inconsistent with the individual ownership counts.\n\nReconcile this discrepancy against the normative ownership register and actual baseline template before implementation. Record the correction transparently. Do not invent additional resources to satisfy an erroneous count.\n\nUse the approved implementation paths:\n\n- infra/bin/dev.ts\n- infra/lib/network-stack.ts\n- infra/lib/database-stack.ts\n- infra/lib/storage-stack.ts\n- infra/lib/messaging-stack.ts\n- infra/lib/stack-contracts.ts\n- Applicable infrastructure tests.\n\nPreserve all 75 baseline application resources through the transitional architecture.\n\nMaintain coherent temporary ownership of the remaining 23 consumer resources until MS-05.\n\nNo missing resources, duplicate ownership or unauthorized new runtime resources.\n\nThe transitional architecture must not be deployed.\n\n## 4. Network stack\n\nPreserve:\n\n- VPC CIDR 10.42.0.0/16.\n- Two availability zones.\n- Six subnets.\n- One NAT gateway and its Elastic IP.\n- Existing routing topology.\n- S3 gateway endpoint.\n- All three security groups and their rules.\n- Private database connectivity.\n- Existing network isolation and security properties.\n\nKeep all security-group resources and rules in Network.\n\nPrevent cross-stack grant helpers from mutating producer ownership.\n\nImplement the exact v1 Network export contracts and ordered subnet/AZ relationships.\n\n## 5. Database stack\n\nPreserve:\n\n- PostgreSQL 17.11.\n- Approved explicit database identifier.\n- Private encrypted RDS.\n- Existing instance capacity and storage configuration.\n- Subnet and parameter groups.\n- Database deletion protection.\n- DeletionPolicy: Snapshot.\n- UpdateReplacePolicy: Snapshot.\n- Five independent retained secrets.\n- Required secret attachment.\n- Existing backup and retention behavior.\n\nConsume only the approved Network exports.\n\nDo not export secret values or create database credentials outside existing approved mechanisms.\n\nDo not perform database migrations, schema changes or LOGIN bootstrap.\n\nSnapshot lifecycle authorization remains unresolved.\n\n## 6. Storage stack\n\nPreserve:\n\n- Originals S3 bucket.\n- Previews S3 bucket.\n- Both bucket policies.\n- Exact approved resource names.\n- Encryption.\n- Public-access blocking.\n- TLS transport requirements.\n- Existing resource and policy retention.\n- Approved browser upload and CORS controls.\n- No S3 event notifications.\n\nDo not alter the API-completion-only processing queue architecture.\n\nImplement exact v1 Storage exports.\n\n## 7. Messaging stack and C1 correction\n\nPreserve:\n\n- Primary processing queue.\n- Dead-letter queue.\n- Both queue policies.\n- SSE-SQS encryption.\n- Existing visibility timeout and retention periods.\n- Redrive policy and byQueue restrictions.\n- TLS enforcement.\n- Direct-send restrictions.\n\nImplement the approved C1 dependency-cycle correction.\n\nReplace exactly the two cleanup-rule source conditions in the DLQ policy with the approved deterministic default-bus EventBridge rule ARN contract.\n\nBoth the allow and explicit-deny conditions must retain their intended semantics.\n\nMessaging must not import Processing outputs.\n\nVerify exact ARN equality and negative cases for incorrect account, region, rule name, event bus and wildcard values.\n\nNo broadening of queue permissions.\n\n## 8. Cross-stack contracts\n\nUse the accepted versioned CloudFormation export/import contracts.\n\nPreserve:\n\n- Exact stack names.\n- Account and region restrictions.\n- Restricted synthesizer.\n- Bootstrap version requirement.\n- Required environment/project/task tags.\n- Explicit resource names.\n- Unique resource ownership.\n- Acyclic dependency graph.\n\nDo not create nested stacks, custom resources, account lookups or unapproved cross-stack dependencies.\n\nDocument all transitional consumer dependencies and distinguish them from the final MS-05 architecture.\n\n## 9. Security preservation\n\nPreserve the exact accepted MS-03 IAM implementation, including:\n\n- DeploymentBoundary.\n- ExecutionBoundary.\n- RuntimeBoundary.\n- Both PassRole restrictions.\n- Existing trust policies.\n- Protected-stack exclusions.\n- Explicit denies.\n- WorkerMappingTagging.\n- DashboardTagging.\n- RootRecoveryPolicyReads.\n\nNo additional IAM grants.\n\nPreserve the frozen SQL schema, baseline tests, tenant isolation and P3-023/P3-024 security controls.\n\nBoth Lambda workers must remain disabled through zero reserved concurrency.\n\nPreserve disabled event-source mapping and cleanup scheduling.\n\n## 10. Mandatory verification\n\nPerform credential-isolated local verification:\n\n- Existing infrastructure tests and new producer-stack tests.\n- TypeScript build.\n- Offline CDK synthesis.\n- Restricted bootstrap rendering in a disposable verification directory.\n- Dependency audit.\n- CloudFormation lint.\n- Repository and frozen-file checks.\n- Git whitespace checks.\n- Publication privacy and secret scanning.\n\nCreate a complete baseline-to-candidate resource mapping.\n\nCompare every producer resource against its original monolithic equivalent, including security-sensitive properties and retention policies.\n\nVerify all 75 baseline application resources remain represented exactly once.\n\nExplicitly document justified differences arising from extraction, naming, imports, metadata and C1.\n\nVerify producer export values, unique ownership, subnet/AZ ordering, network connectivity contracts and dependency acyclicity.\n\nDo not silently normalize away security-sensitive changes.\n\nReport actual test counts, command results, warnings, template hashes and resource totals.\n\nDo not claim offline verification proves live AWS deployment behavior.\n\n## 11. Independent review\n\nAfter implementation, request fresh independent security review and full applicable execution QA.\n\nThe independent reviewer must have actual filesystem and execution access and must not have authored the implementation.\n\nBind reviews to the exact candidate source and generated templates.\n\nThe review must cover:\n\n- Resource ownership and semantic equivalence.\n- Security properties and network isolation.\n- Database, secret, bucket and queue retention.\n- C1 authorization behavior.\n- Cross-stack exports/imports.\n- IAM preservation.\n- Transitional consumer wiring.\n- Test completeness.\n- Publication-sensitive information.\n\nResolve material implementation findings before requesting approval.\n\nDo not repeat the previous comprehensive IAM investigation unless a new finding specifically requires it.\n\n## 12. Governance and restrictions\n\nRecord my explicit MS-04 local implementation authorization and the existing attributed delegation statement.\n\nDo not fabricate direct approval from Nabila or alter standing governance.\n\nRetain independent review, hosted CI and exact-head human approval requirements.\n\nDo not:\n\n- Begin MS-05.\n- Implement deployment or recovery adapters.\n- Execute AWS API calls.\n- Access live AWS credentials.\n- Install IAM policies.\n- Bootstrap or deploy.\n- Import, migrate or delete AWS resources.\n- Activate workers.\n- Use real participant or biometric data.\n- Read, hash, execute or modify the excluded historical cleanup script.\n- Stage, commit, push, create PRs or merge without separate authorization.\n\nF2 remains PARTIALLY_RESOLVED_NOT_CLOSED.\n\nSnapshot authorization, shared-role risk, IR-02, IR-03, deployment custody and applicable owner-only gates remain open.\n\nAWS deployment remains NO-GO.\n\n## 13. Deliverables\n\nProvide:\n\n1. Baseline verification and new worktree details.\n2. Exact implemented producer-stack inventory.\n3. Resolution of the 52-versus-56 resource-count discrepancy.\n4. Complete 75-resource ownership reconciliation.\n5. Export/import and dependency evidence.\n6. C1 security verification.\n7. Changed-file inventory.\n8. Local test and synthesis results.\n9. Independent security review and execution QA verdicts.\n10. Remaining MS-04 implementation or publication blockers.\n11. Readiness for MS-04 publication.\n\nStop after completing and independently verifying MS-04.\n\nDo not publish or begin MS-05 without further authorization.",
+  "user_request_redaction": "Full task text retained; only two concrete worktree paths replaced with neutral placeholders. Raw attachment retained privately.",
+  "reviewer_prompt": "Act as fresh independent MS-04 security reviewer. You did not author implementation. Read the full current user request and candidate AGENTS.md; verify candidate baseline HEAD and the frozen 14-file core and five generated templates by actual filesystem/execution access. Read normative ADR/ownership/export registers, MS04/05/06 tasks, actual TS implementation/tests, unchanged dev-stack.ts/bootstrap-plan.ts and public MS03 operational/provenance evidence. Critically review all75 resources and unique35/9/4/4 producer plus23 transitional ownership; full security/network/database/secrets/buckets/queues/retention equivalence; exact two-condition C1 authorization and negatives; all30 exports/imports/DAG and Network completion; disabled workers/mapping/rule including asset input; exact accepted IAM preservation; tests and contextual privacy. No comprehensive old IAM/CloudTrail reinvestigation, AWS/credential access, MS05/adapters, staging/commit/push/PR/merge/cleanup or excluded historical script access. Never read, hash, execute or modify the excluded historical cleanup script. Do not edit candidate authored implementation/tests/docs. Write only own independent-security-review.md and independent-security-review-evidence.json, plus ignored original-worktree independent-security scratch. Report material findings promptly. Bind reports to full user request, baseline HEAD, exact core and generated hashes, actual tools/checks/limitations. Use public-safe paths. AI review is not owner approval; preserve NO-GO and remaining gates.",
+  "tools_used": [
+    "functions.exec: exec_command (PowerShell/Python/Node/Git), apply_patch, write_stdin",
+    "collaboration.send_message to implementing parent"
+  ],
+  "limitations": [
+    "First node --test attempt failed before product tests because sandbox denied child process spawn (EPERM). Repeated identical credential-isolated checks with local child-process permission; 11/11 focused tests and independent synthesis then passed.",
+    "Reviewer independently ran 11 focused tests, synthesis, restricted render, hashes, complete semantic mapping and contract/manifest checks. Full56-test build/audit/lint/repository/frozen-file execution is the separate QA responsibility; parent logs were inspected but not represented as reviewer executions.",
+    "No AWS documentation research or account APIs, credentials, actual provider IAM/lifecycle behavior, migration/import/collision inventory, restore or deployment validation performed. Historical accepted IAM unchanged; no comprehensive historical reinvestigation.",
+    "Review covers the exact core and five actual templates. Review artifacts added afterward require a detached final scan/binding; no self-hash claim.",
+    "Finite tests, synthesis and publication patterns cannot establish every possible runtime/provider or sensitive-data property.",
+    "The original frozen pre-review verification-evidence.json records independent review as pending; this report and the separate final postflight provide later review state without rewriting it."
+  ],
+  "verification_script_sha256": "aeb4be338a04d8469bf66ff659e7cf323ddc79cf4f8200be69c43d0de3ca1a88",
+  "focused_test_log_sha256": "d8512a187f5622f3c94b1f8e8dbe0b9151a312baa0537beff144fa1bd7f6214d",
+  "independent_synth_log_sha256": "57722bd54f5bfcf0e64d0abf4102a360949a1d3e48a112cf3a72ea453f4cd97c",
+  "reviewed_c1_cases": {
+    "actual_focused_test_contexts": 960,
+    "fixtures": 4,
+    "source_cases": 10,
+    "principals": 3,
+    "tls_states": 2,
+    "actions": 2,
+    "resource_targets": 2,
+    "assessment": "Both actual ArnEquals/ArnNotEquals values equal exact default-bus rule ARN; no wildcard. Full-policy test evaluates allow, deny precedence, TLS, principal, action and resource against baseline. Missing/wrong account/region/partition/rule/event-bus/wildcard reject."
+  },
+  "privacy_context": {
+    "scope": "All14 core files, semantic reconciliation/raw differences, fixture and generated outputs examined; own full task copy only path-sanitized.",
+    "acceptable_contexts": [
+      "CloudFormation pseudo parameters and unresolved dynamic SecretString references, not resolved credentials",
+      "Synthetic all-zero/111111111111/222222222222 account fixtures and zero UUID scope",
+      "Public service principals, approved deterministic names, IAM wildcard scope and object-prefix policy patterns",
+      "Private endpoint export contracts expressed as unresolved GetAtt/ImportValue, no resolved private endpoints"
+    ],
+    "findings": [],
+    "focused_machine_path_key_patterns": "PASS; 14 core files; no suppressions"
+  }
+}
