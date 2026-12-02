@@ -1,0 +1,102 @@
+{
+  "scope": "UNAPPLIED PROPOSAL; expected JSON delta, not executed patched synthesis",
+  "base_pr_head": "3621879486754fa2f2ecbcbb2f4fc76540a89334",
+  "merged_main": "eaf5d4e94f352f3d8e2c0c95fdc0d0ea23333411",
+  "patch_sha256": "1aeeb5046d7e0330d577b9ef8f3cfee71550a9568a14135a8fe63b88ae670026",
+  "patch_apply_check": "PASS; no patch applied, no real index change",
+  "proposed_source_files": [
+    {
+      "path": "infra/lib/stack-contracts.ts",
+      "base_blob": "a6afc5b0487cde828407d50bd5c61b9aab157651",
+      "base_LF_sha256": "346ef5101f1d4019346396f65a4f76c0a0456ea8209c44886a2f07630831eaf9",
+      "proposed_LF_sha256": "8b1482dfcbe680094a255da7344033948f7c87bc8624d856cd138484be3c91af"
+    },
+    {
+      "path": "infra/test/ms04-producers.test.ts",
+      "base_blob": "cddedf4ec903b255ce365a72f539db7d6fddbf6e",
+      "base_LF_sha256": "27e7b5eeac2f9d9fc3c41bd53804b6a1998de715f9b4b746796350363a382967",
+      "proposed_LF_sha256": "a33ad47acba2ff217ff8650f12fd6af70dce32d27608a7de41daa84d4b177c49"
+    },
+    {
+      "path": "infra/test/ms05-consumers.test.ts",
+      "base_blob": "adf683844b0d220dbe462e26bb88a84fb5543b03",
+      "base_LF_sha256": "17bd2024328b61d647bb20be8e2673d6885443ee135a72aeb337040028f4c53d",
+      "proposed_LF_sha256": "612eeab934505b061f5c6600ea597ac78c1c2d2463aa3032cbd37454739feda9"
+    },
+    {
+      "path": "infra/test/ms06-integration-model.ts",
+      "base_blob": "1e60f20aa80d8179289f27c370d23017c43254a9",
+      "base_LF_sha256": "78a4ac88d0396e4f09584b8b57f39b0d45d21c1fcba46ce6f371efe0bf6d5a73",
+      "proposed_LF_sha256": "10111df93d0832edd2cdb14252459e6bad121e13cc10e44e3f89cd11fd16b65e"
+    }
+  ],
+  "templates": [
+    {
+      "stack": "MarathonPhotoDevNetwork",
+      "resources": 35,
+      "exports": 12,
+      "accepted_canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+      "expected_released_canonical_sha256": "612037172bfd9aa4041410a275796c571dcfef1a0fdf2b82203a1165df67571e",
+      "only_semantic_delta": "remove /Rules/MS04TransitionalDeploymentProhibited"
+    },
+    {
+      "stack": "MarathonPhotoDevDatabase",
+      "resources": 9,
+      "exports": 8,
+      "accepted_canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+      "expected_released_canonical_sha256": "53e3dcd6543bdaa3991b98b11d46e3fc1f6e59088b614614c3cf6435cba89d1f",
+      "only_semantic_delta": "remove /Rules/MS04TransitionalDeploymentProhibited"
+    },
+    {
+      "stack": "MarathonPhotoDevStorage",
+      "resources": 4,
+      "exports": 4,
+      "accepted_canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7",
+      "expected_released_canonical_sha256": "949625494ddaa828801254df2b650548415561f9df3e55922c6501b38b10fa89",
+      "only_semantic_delta": "remove /Rules/MS04TransitionalDeploymentProhibited"
+    },
+    {
+      "stack": "MarathonPhotoDevMessaging",
+      "resources": 4,
+      "exports": 6,
+      "accepted_canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+      "expected_released_canonical_sha256": "8115869a5cd0efe9dfb066044c94d9432fe35c6beda91e3671eddd7422ef18a2",
+      "only_semantic_delta": "remove /Rules/MS04TransitionalDeploymentProhibited"
+    },
+    {
+      "stack": "MarathonPhotoDevApplication",
+      "resources": 4,
+      "exports": 0,
+      "accepted_canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566",
+      "expected_released_canonical_sha256": "f0617b39e4fc51788d16004565302f0f3f4861afd682f0e0b486fbbbf537a725",
+      "only_semantic_delta": "remove /Rules/MS04TransitionalDeploymentProhibited"
+    },
+    {
+      "stack": "MarathonPhotoDevProcessing",
+      "resources": 8,
+      "exports": 2,
+      "accepted_canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a",
+      "expected_released_canonical_sha256": "b9c9a02ac88d178299445b4892e91c501ef66eda52f66e0d3260ce9efd43af39",
+      "only_semantic_delta": "remove /Rules/MS04TransitionalDeploymentProhibited"
+    },
+    {
+      "stack": "MarathonPhotoDevMonitoring",
+      "resources": 11,
+      "exports": 0,
+      "accepted_canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148",
+      "expected_released_canonical_sha256": "d38e75ebc62081031a33b56ff5071ba97521daa3d5f2461784b13485039aca7c",
+      "only_semantic_delta": "remove /Rules/MS04TransitionalDeploymentProhibited"
+    }
+  ],
+  "historical_complete_template_comparison_preserved": true,
+  "legacy_transitional_prohibition_preserved": true,
+  "pending": [
+    "actual patched build/full1241+delta tests/synthesis",
+    "independent focused security delta and full applicable QA",
+    "all five resulting-head hosted checks",
+    "exact-head owner release approval",
+    "MS09 operational gates"
+  ],
+  "AWS_operations": 0,
+  "implementation_source_edits": 0
+}

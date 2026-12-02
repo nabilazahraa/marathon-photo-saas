@@ -1,0 +1,91 @@
+{
+  "task": "P3-002-MS-09 readiness plan only",
+  "observed_at_UTC": "2026-12-02T19:53:18.126469+00:00",
+  "canonical_main": "eaf5d4e94f352f3d8e2c0c95fdc0d0ea23333411",
+  "merged_PR50_head": "3621879486754fa2f2ecbcbb2f4fc76540a89334",
+  "PR50_merged": true,
+  "main_tree_identical_to_accepted_PR_head": true,
+  "post_merge_push_CI": {
+    "run_id": 46953714778,
+    "url": "https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/46953714778",
+    "head": "eaf5d4e94f352f3d8e2c0c95fdc0d0ea23333411",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "id": 143721945337,
+        "name": "web",
+        "conclusion": "success"
+      },
+      {
+        "id": 143721946010,
+        "name": "secrets",
+        "conclusion": "success"
+      },
+      {
+        "id": 143721946022,
+        "name": "api-and-database",
+        "conclusion": "success"
+      },
+      {
+        "id": 143721946230,
+        "name": "infra",
+        "conclusion": "success"
+      },
+      {
+        "id": 143729421490,
+        "name": "checks",
+        "conclusion": "success"
+      }
+    ],
+    "infra_actual_log_summary": {
+      "tests": 1241,
+      "pass": 1241,
+      "fail": 0,
+      "skipped": 0
+    }
+  },
+  "historical_preservation": {
+    "all8_worktrees_preserved": true,
+    "MS07B_all41_raw_LF_hashes_and_committed_blobs": true,
+    "earlier_history_verifier_executed_successfully": {
+      "original629_unchanged": true,
+      "root_two_accepted_changes_preserved": true,
+      "MS02_MS03_MS04_MS05_MS06_MS07A_raw_manifest_and_worktrees_preserved": true
+    },
+    "excluded_cleanup": "UNREAD/UNHASHED/UNEXECUTED/UNMODIFIED; historical verifier stat only"
+  },
+  "proposal_checks": {
+    "four_path_patch_apply_check": "PASS; never applied",
+    "static_expected_seven_template_delta": "only remove prohibition rule;75resources/32exports preserved",
+    "release_proof_sha256": "8e3812017d8c06a3609ddf7c9e57f394ace269d3d472b8191829a83648a115d7",
+    "patch_sha256": "1aeeb5046d7e0330d577b9ef8f3cfee71550a9568a14135a8fe63b88ae670026",
+    "actual_patched_synthesis_or_tests": "NOT RUN; release patch remains unapplied",
+    "PowerShell_syntax": "PASS5blocks; parse only, no execution",
+    "local_links_against_canonical_main_or_package": 18,
+    "repository_checks_root_and_accepted_checkout": "PASS",
+    "JSON_parsing": "PASS",
+    "contextual_privacy": "PASS; no account IDs/emails/keys/local paths",
+    "default_Gitleaks_complete_package_and_patch": "PASS0findings",
+    "complete_Git_no_index_whitespace": "PASS; no staging/config/suppression"
+  },
+  "current_scope_limitations": [
+    "This is implementing-session proposal checking, not independent operational acceptance.",
+    "No current account/principal/inventory/provider/cost quote/notification/restore evidence collected.",
+    "RDS instance/storage rates are explicit planning assumptions pending current official quote.",
+    "Early read-only contract clarification and all decision-sheet fields remain pending.",
+    "Integration/new dependencies/release delta require future bounded authorization/review/full applicable QA/CI/exact-head approval."
+  ],
+  "actions": {
+    "AWS_calls": 0,
+    "source_or_dependency_or_CI_edits": 0,
+    "release_patch_applications": 0,
+    "staging_commits_pushes_PRs_merges": 0
+  },
+  "status": {
+    "AWS": "NO-GO",
+    "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+    "IR02": "OPERATIONALLY_OPEN",
+    "IR03": "OPERATIONALLY_OPEN",
+    "shared_role": "UNDECIDED"
+  }
+}
