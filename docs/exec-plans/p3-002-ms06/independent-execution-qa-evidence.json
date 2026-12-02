@@ -1,0 +1,379 @@
+{
+  "baseline_head": "7b4342578883dc46655cf236bbf395d590bf7623",
+  "branch": "task/P3-002-ms06-integration-verification",
+  "verdict": "PASS_LOCAL_TECHNICAL_QA_AWS_NO_GO",
+  "material_findings": [],
+  "reviewer": "Fresh independent AI execution QA session; did not author or edit implementation, IAM, infrastructure, dependency, CI or existing test files.",
+  "review_date": "2026-12-02",
+  "received_candidate_manifest_sha256": "40618f678b672fb216f93bcefa50dc53b8d30a4173a14dceda43c9995e8d5e0b",
+  "source_bindings": [
+    {
+      "path": "docs/exec-plans/p3-002-ms06/authorization-matrix.json",
+      "raw_sha256": "a3af13bc58c89f71387c5a8a7b1a912187eb1f34b59b971d2aabccc27bc2f5c5",
+      "LF_normalized_sha256": "a3af13bc58c89f71387c5a8a7b1a912187eb1f34b59b971d2aabccc27bc2f5c5",
+      "bytes": 4321265,
+      "LF_normalized_bytes": 4321265,
+      "expected_git_blob_sha1": "8ab7a1fa1ea5d1db55e09fdf42c2cd5ee19da121"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/contract-evidence.json",
+      "raw_sha256": "3bcb944d15eeba45c6bb5ae03ec8fb65008bb6afbb8a868285c701cf8becabd8",
+      "LF_normalized_sha256": "3bcb944d15eeba45c6bb5ae03ec8fb65008bb6afbb8a868285c701cf8becabd8",
+      "bytes": 295851,
+      "LF_normalized_bytes": 295851,
+      "expected_git_blob_sha1": "672ad4cdeb1ef5ef56f1a25fe12defc3dad50cd2"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/export-lifecycle-scenarios.json",
+      "raw_sha256": "2433ee886df9a6808687f2fc26e90e3751c08dc5a5a3e3b1c700b4bc2e9db274",
+      "LF_normalized_sha256": "2433ee886df9a6808687f2fc26e90e3751c08dc5a5a3e3b1c700b4bc2e9db274",
+      "bytes": 2482,
+      "LF_normalized_bytes": 2482,
+      "expected_git_blob_sha1": "0c809e44b4e5229b3d7f967a540a9e16a6515e38"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/implementation-report.md",
+      "raw_sha256": "8f7a3cc767e942673759a83327bdafe77026f78a17b246961c4d101df5a07678",
+      "LF_normalized_sha256": "8f7a3cc767e942673759a83327bdafe77026f78a17b246961c4d101df5a07678",
+      "bytes": 11168,
+      "LF_normalized_bytes": 11168,
+      "expected_git_blob_sha1": "e551094b1f1788df4a49686cb90adaf983e07c83"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/policy-quota-evidence.json",
+      "raw_sha256": "d2e6a0cff3de85817b65004789ea34178086518d873351a67b756d1dd7ca965b",
+      "LF_normalized_sha256": "d2e6a0cff3de85817b65004789ea34178086518d873351a67b756d1dd7ca965b",
+      "bytes": 3675,
+      "LF_normalized_bytes": 3675,
+      "expected_git_blob_sha1": "18d8639d9e8c150aaef851e35bfcda35bc6320c8"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/resource-reconciliation.json",
+      "raw_sha256": "3ed843979cd9f5f7900e039f2dca39cff30f1b0e543a506baf79e6a6353a0286",
+      "LF_normalized_sha256": "3ed843979cd9f5f7900e039f2dca39cff30f1b0e543a506baf79e6a6353a0286",
+      "bytes": 111440,
+      "LF_normalized_bytes": 111440,
+      "expected_git_blob_sha1": "0088288438238f74689692b3cb9c3736544a74ed"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/stateful-replacement-scenarios.json",
+      "raw_sha256": "2a020813dc6b656a50db6c1223fbaf10e6bfa6bcbc8c1f08a18167fa8cdfe38b",
+      "LF_normalized_sha256": "2a020813dc6b656a50db6c1223fbaf10e6bfa6bcbc8c1f08a18167fa8cdfe38b",
+      "bytes": 16788,
+      "LF_normalized_bytes": 16788,
+      "expected_git_blob_sha1": "06ba3f221acce4e39ed501353bd6b9efddf6ad58"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/verification-evidence.json",
+      "raw_sha256": "76abc9e3c37107464510da48247664d472cf67d626da3b24d6aa938998b2b209",
+      "LF_normalized_sha256": "06d33bae91c9b7a8f6c819511aa11b04a9102c612809b59550f7390cc815e224",
+      "bytes": 13463,
+      "LF_normalized_bytes": 13139,
+      "expected_git_blob_sha1": "2dadd6f58736228179f23a3e1031e14a6bdd1799"
+    },
+    {
+      "path": "infra/test/ms06-authorization.ts",
+      "raw_sha256": "6fe9e90a135c23d1a3abdbc44e13f3f71b5ecd97a474f7bb8f83384084a34602",
+      "LF_normalized_sha256": "6fe9e90a135c23d1a3abdbc44e13f3f71b5ecd97a474f7bb8f83384084a34602",
+      "bytes": 41515,
+      "LF_normalized_bytes": 41515,
+      "expected_git_blob_sha1": "65d66d92c4f0e570c57db11a8119774d4a6b9814"
+    },
+    {
+      "path": "infra/test/ms06-integration-model.ts",
+      "raw_sha256": "78a4ac88d0396e4f09584b8b57f39b0d45d21c1fcba46ce6f371efe0bf6d5a73",
+      "LF_normalized_sha256": "78a4ac88d0396e4f09584b8b57f39b0d45d21c1fcba46ce6f371efe0bf6d5a73",
+      "bytes": 25190,
+      "LF_normalized_bytes": 25190,
+      "expected_git_blob_sha1": "1e60f20aa80d8179289f27c370d23017c43254a9"
+    },
+    {
+      "path": "infra/test/ms06-integration.test.ts",
+      "raw_sha256": "ca79d22cf5e8654b73cbafa39effcc202a2a67f8b9b5e7fac528dfa2be635ec9",
+      "LF_normalized_sha256": "ca79d22cf5e8654b73cbafa39effcc202a2a67f8b9b5e7fac528dfa2be635ec9",
+      "bytes": 9755,
+      "LF_normalized_bytes": 9755,
+      "expected_git_blob_sha1": "be1ab4e52f09ea063ea8a72be97b816d4f07108e"
+    },
+    {
+      "path": "tasks/P3-002-MS-06.yaml",
+      "raw_sha256": "0ea0820e9670d5d91785afe137dcab2d8e78465e0ea83393e4e855ea1c33051d",
+      "LF_normalized_sha256": "0ea0820e9670d5d91785afe137dcab2d8e78465e0ea83393e4e855ea1c33051d",
+      "bytes": 5046,
+      "LF_normalized_bytes": 5046,
+      "expected_git_blob_sha1": "d75dc929746c4874052e99e2d6e51f62bace3279"
+    }
+  ],
+  "source_bindings_before_after": "All12 raw/LF/size/Git blob bindings exactly matched before and after own execution; no candidate edits.",
+  "template_bindings": [
+    {
+      "path": "MarathonPhotoDevApplication.template.json",
+      "raw_sha256": "8838df57ba8d00ccfddda84a3aca0e98682d6a7a165565f92abfe2dd5d6e6d75",
+      "canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566",
+      "bytes": 7486,
+      "equal_frozen_candidate_and_accepted_MS05": true
+    },
+    {
+      "path": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+      "bytes": 11648,
+      "equal_frozen_candidate_and_accepted_MS05": true
+    },
+    {
+      "path": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+      "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+      "bytes": 7908,
+      "equal_frozen_candidate_and_accepted_MS05": true
+    },
+    {
+      "path": "MarathonPhotoDevMonitoring.template.json",
+      "raw_sha256": "e23f69c62aa23cbeb189a2a28bc3a8a572ee0265da9ea191534fad997471c5f8",
+      "canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148",
+      "bytes": 14509,
+      "equal_frozen_candidate_and_accepted_MS05": true
+    },
+    {
+      "path": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+      "bytes": 25992,
+      "equal_frozen_candidate_and_accepted_MS05": true
+    },
+    {
+      "path": "MarathonPhotoDevProcessing.template.json",
+      "raw_sha256": "fda3de5b7cc9125b7aec161ed1934c434f3b3e65a7f77be3782ab050ed4b2ec2",
+      "canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a",
+      "bytes": 18138,
+      "equal_frozen_candidate_and_accepted_MS05": true
+    },
+    {
+      "path": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7",
+      "bytes": 9756,
+      "equal_frozen_candidate_and_accepted_MS05": true
+    }
+  ],
+  "render_bindings": [
+    {
+      "path": "foundation.json",
+      "raw_sha256": "3186d6e8d2db341d2ebd6a4d36d9aeb490bacbd74f48f78ee310cedcb52562ce",
+      "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+      "bytes": 61138,
+      "resource_count": 13
+    },
+    {
+      "path": "bootstrap.json",
+      "raw_sha256": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814",
+      "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "bytes": 11886,
+      "resource_count": 8
+    }
+  ],
+  "full_public_safe_reviewer_prompt": "Act as fresh independent MS-06 FULL APPLICABLE EXECUTION QA. User explicitly requests actual filesystem+execution, independent exact candidate; don't author/edit implementation. Read AGENTS.md <review-worktree> first. Worktree <review-worktree> branch task/P3-002-ms06-integration-verification HEAD/base7b4342578883dc46655cf236bbf395d590bf7623; PR47merged expectedheadb51d9ba7dff81ec8e4d1d5aa3b25c7168b7922bd; postmergeCI46765196420 all5passed before implementation. Current user authorized bounded local verification; prior delegation attributed, no directNabila/owner-only/human/publication approval. Privateparent <original-workspace>/infra/.tools/ms06-20261202 candidate-core.json SHA25640618f678b672fb216f93bcefa50dc53b8d30a4173a14dceda43c9995e8d5e0b binds frozen12 files +7actualCLItemplates+2rendered. Recompute actual12 raw/LF/size/Gitblob before/after; source neveredit. Run full80infra tests (67unchanged+13MS06), standalone build, offlineCLI synthesis(no lookups), disposable restricted bootstrap render, publicnpm dependency audit, CFNlint, repo/frozenfile checks, allcandidate whitespace includinguntracked viaisolatedtempindex (neverrealstage/indexchange), contextualprivacy/defaultGitleaks8.24.3+separate strongpositivecontrol, actualentrysyntheticactivationrejection. Independently verify full75semanticunion against frozenoriginal and acceptedMS05,7toplevel35/9/4/4/4/8/11,32exports/actualvalues/currentimporters/exact11DAG/subnetAZ/explicitNetworkreadiness/noproducerbackmutation/noNetworkApplication, bothPassRole/trust/boundary/denies unchanged; foundation13canonical45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae/bootstrap8ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6 and7freshrawtemplates equal acceptedMS05. Evaluate matrix expectedcoverage/negatives/provenance:4467IAM=4369actualfinallayers(698allow3671deny)+98controlledtaggingablation;1029historiccombinedoracle,3438others explicitlyexpectbothlayers;987tagginghistoricalincludes98mixedlayers separatelyretained ascontrolledablation (notcurrentpolicyfailure). Additional62trust,960C1(4/956),12exportlifecycle,69stateful. Parentnewtesthelper can produce6structuredfiles via node dist/test/ms06-integration-model.js <ownprivateoutput> <ownactualCLIassembly>; do independently regenerate/compare as appropriate and don't count solely rerunning parentasserts as independently assessed oracle. Quotasall8actualrendered manageddocs plusruntimeinline/trust/attachments; Deployment4974/6144 Execution5977/6144; actualaccountquotasUNKNOWNoffline. ExistingexecutionS3prefixbroad inclsyntheticforeign-name allow and UUIDwide mappingtagging are explicitly retained knownscope. Unknownprovider snapshot/F2/clientcontext notmanufactured. Exact reason-specific lifecycle/stateful negatives andguard/activation mustreview. QA owns distbuild first. Send sibling /root/ms06_security_review 'dist ready' after npmtest/build completes so its runtimechecks won't race build. Ownignored scratch parent/independent-qa, keep commandlogs actualexits and versions. StripAWS/CDK/GITLEAKS variables; use nonexistentAWSconfig/credential files, metadata/telemetry disabled. NoAWScalls/livecredentials/simulation, infrastructure/IAM/dependencies/CI/frozenSQL/old67tests changes, no MS07/MS08/adapters/notifications/data/activation/deploy/bootstrap/import/migrate/delete/cleanup. NEVERread/hash/execute/modify excluded infra/cleanup-marathon-photo-rollback-third.ps1 anywhere. No realstaging/commits/push/PR/merge/Gitconfig/scannerexceptions/warningsuppression. Userexplicitly permits temporaryindex forwhitespace; verifyrealindexbytesunchanged. Fullcandidate core12 scans now, parentmustscan16withlaterreports separately. ExistingpinnedGitleaks binary+archive verification parenthygiene.py reference, do notmodifyparenttools. CFNlint pinnedruntime under originalroot infra/.tools/p3-002-fifth-deployment-audit/lint-runtime; expectedexit4,0errors9warnings(7W8003barriers2W3005preserved),4CDKrouteTableIdwarnings+85featureflagnotice; no suppression. Record initialownharnessfails honestly. Materialfindings sendparent; outsideallowed verification/docs/task infrastructure/IAMdefectSTOP/propose separatefixnotedit. WriteONLY new publicsafe docs/exec-plans/p3-002-ms06/independent-execution-qa.md and independent-execution-qa-evidence.json plusownprivate scratch. Include fullpublicsafereviewerprompt/baselineHEAD/branch/exact12 bindings/7template+2renderbindings/owncommandexits/completecounts/expectationchecks/findings/limits. Schema usebaseline_head/verdict/material_findings/source_bindings/template_bindings. Reports1finalnewline/notrailingwhitespace, noactualpaths/accountIDs/credentials/rawdiagnosticdumps, onlysyntheticfixtures/context descriptions. Avoid token-like digestkeynames. No selfhashclaim; parentpostflightbindsreports. F2PARTIALLY_RESOLVED_NOT_CLOSED/snapshot/sharedrole/IR02/03/custody/owner-only/exacthuman gatesopen; AWSNO-GO. Return actualverdict and limitations.",
+  "prompt_redaction": "Only concrete workspace roots replaced with descriptive placeholders. Exact received prompt retained privately.",
+  "tool_versions": {
+    "node": "v24.14.1",
+    "npm": "11.11.0",
+    "typescript": "Version 5.9.3",
+    "cdk": "2.1149.0 (build c3b0413)",
+    "python_host_for_QA_and_lint": "Python 3.10.8",
+    "cfn_lint": "1.60.1",
+    "gitleaks": "8.24.3"
+  },
+  "commands": [
+    {
+      "command": "npm test: full infra suite",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "npm run build: standalone",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "npm run synth -- --output <private-assembly>: actual offline CLI with --no-lookups",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "node <compiled-bootstrap-plan>: disposable restricted foundation/bootstrap render",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "node dist/test/ms06-integration-model.js <private-evidence> <private-assembly>",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "python scripts/check_repo.py",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "pinned cfn-lint: seven actual CLI templates plus rendered foundation/bootstrap",
+      "exit_code": 4,
+      "result": "EXPECTED_UNSUPPRESSED_WARNINGS"
+    },
+    {
+      "command": "npm audit --json --audit-level=moderate --registry=https://registry.npmjs.org --offline=false",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "independently authored Python full semantics, exports and IAM oracle",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "independently selected reason-specific lifecycle/stateful negatives and actual-entry synthetic activation rejection",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "default Gitleaks dir: frozen12 copied verbatim to own private scan directory",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "git diff --cached --check: isolated temporary index with exact12 paths and blobs",
+      "exit_code": 0,
+      "result": "PASS"
+    },
+    {
+      "command": "default Gitleaks dir: separate synthetic positive control",
+      "exit_code": 1,
+      "result": "EXPECTED_POSITIVE_DETECTION"
+    },
+    {
+      "command": "default Gitleaks stdin: complete exact12 temporary-index diff",
+      "exit_code": 0,
+      "result": "PASS"
+    }
+  ],
+  "execution_results": {
+    "tests": 80,
+    "passed": 80,
+    "failed": 0,
+    "lint_exit": 4,
+    "lint_errors": 0,
+    "lint_warnings": {
+      "W8003": 7,
+      "W3005": 2
+    },
+    "route_table_warnings": 4,
+    "feature_flag_notice": 85,
+    "npm_audit_vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "runtime": {
+      "independent_reason_specific_negatives": 13,
+      "actual_entry_activation_exit": 1,
+      "rejected_before_construction": true
+    }
+  },
+  "independent_oracle": {
+    "independent_python_oracle": "PASS",
+    "semantic_resources": 75,
+    "exports": 32,
+    "edges": 11,
+    "regenerated_exact_files": 6,
+    "authorization_rows": 4467,
+    "actual_final_allow": 698,
+    "actual_final_deny": 3671,
+    "controlled_ablation": 98,
+    "trust_rows": 62,
+    "C1_rows": 960,
+    "managed_documents": 8,
+    "foundation_resources": 13
+  },
+  "lifecycle_and_ownership": {
+    "ownership_75": "PASS",
+    "lifecycle": {
+      "export-lifecycle-scenarios": {
+        "cases": 12,
+        "accepted": 4,
+        "rejected": 8,
+        "reason_specific": true
+      },
+      "stateful-replacement-scenarios": {
+        "cases": 69,
+        "accepted": 2,
+        "rejected": 67,
+        "reason_specific": true
+      }
+    }
+  },
+  "hygiene": {
+    "source_binding_before_after": "EXACT",
+    "default_core12_gitleaks": 0,
+    "default_candidate_diff_gitleaks": 0,
+    "synthetic_positive": "github-pat detected, exit 1",
+    "whitespace": "PASS including all untracked candidate paths via isolated temporary index",
+    "real_index_before_after": "cfa201c687c6f14a344aa7b845136d78443f4f9e285515c2c9ee72ef9aa4c3fa",
+    "real_index_unchanged_and_empty": true,
+    "existing_tracked_raw_preserved": 633,
+    "excluded_script": "UNREAD UNHASHED UNEXECUTED UNMODIFIED",
+    "contextual_privacy": "PASS synthetic fixtures only; no concrete private machine paths, real account IDs, credentials or participant data"
+  },
+  "initial_own_harness_failures": [
+    {
+      "stage": "first npm test attempt",
+      "exit_code": 2,
+      "cause": "Sandbox prevented generated dist writes; no source defect. Same authorized command passed with bounded filesystem escalation. Initial tool transcript records failure; final successful command log retained privately."
+    },
+    {
+      "stage": "first independent Python oracle",
+      "exit_code": 1,
+      "cause": "Private CSV unpack assumed five columns; normative register has six. Corrected only independent harness to consume the note column; full independent oracle passed."
+    },
+    {
+      "stage": "first independent runtime harness",
+      "exit_code": 1,
+      "cause": "Sandbox prevented nested offline Node entry-point spawn; private failure retained. Bounded escalation passed all13 selected reason-specific negatives and actual-entry activation rejection."
+    },
+    {
+      "stage": "execution-summary parser",
+      "exit_code": 1,
+      "cause": "Private parser assumed TAP markers; Node24 emitted spec markers. Parser corrected without rerunning passed tests; summary then passed."
+    },
+    {
+      "stage": "console inspection helper",
+      "exit_code": 1,
+      "cause": "Host console could not print Unicode success markers; escaped display succeeded. No candidate or execution result changed."
+    }
+  ],
+  "expectation_assessment": {
+    "whole_resource_objects": "Own Python oracle independently expands exact32 imports; removes only CDK path metadata; applies only eight exact reviewed physical names, two C1 ARN substitutions and exact four Network readiness reference conversions per affected Processing resource. All75 complete objects equal frozen original under these allowances, with exact accepted MS05 raw template equality.",
+    "ownership": "Own CSV comparison checks all75 logical IDs, types and owner stacks; exact7 top-level counts35/9/4/4/4/8/11, no nested/custom resource.",
+    "exports_and_dependencies": "Own independent comparison checks32 exact export names/value expressions/current importers;11-edge graph matches actual manifest including explicit Processing-to-Network readiness; no Network-to-Application edge. Ordered subnet/AZ pairs match. Raw accepted producer templates exclude back-mutation.",
+    "IAM": "Own separate Python evaluator reconstructs policies from actual rendered foundation/bootstrap and runtime templates, resolves actual attachments and replays all4467 cases. Both actual layer decisions match. All3438 explicit layer expectations match. All1029 historic combined expectations and987 tagging vectors are cross-compared to original accepted sources;98 mixed-layer vectors remain tagging-only controlled ablations, separately from4369 actual-final cases. Both PassRole hops, trust, boundary requirements and explicit deny contexts preserve accepted behavior.",
+    "IAM_counts": "4467 total =4369 actual-final (698 allow,3671 deny) +98 controlled tagging ablations (deny);62 separate trust;960 separate C1 (4 allow,956 deny). Provenance duplicates are not claimed unique AWS operations.",
+    "C1": "Independent evaluator replays960 original/final-policy contexts using actual default-bus cleanup rule; accounts, partitions, region, source, principal, TLS, action and target negatives agree.",
+    "quota": "Own resolution and character accounting checks all8 actual managed documents,5 bootstrap trust documents/attachment counts and3 runtime inline aggregates. DeploymentBoundary4974/6144; ExecutionBoundary5977/6144; no quota enlargement assumed. Boundaries are not identity attachments.",
+    "lifecycle": "Reviewed source exact-reason assertions, independently checked12 export rows (4 accept/8 reject) and69 stateful rows (2 accept/67 reject), and independently selected13 reason-specific runtime rejections including established-marker snapshot still blocked.",
+    "guards": "All7 always-false prohibitions and unchanged accepted templates preserve account/region/bootstrap34 constraints. Functions0; mappingfalse; scheduleDISABLED. Direct actual entry with synthetic reviewed asset/evidence rejects enableWorker before construction, child exit1.",
+    "existing_scope": "Accepted broad execution S3 prefixes and UUID-wide tagging remain explicit known scope; UNKNOWN provider/F2/client context is not fabricated."
+  },
+  "limitations": [
+    "Finite offline models do not prove AWS IAM simulation, SCP/session/resource policy combinations, multi-resource API request feasibility or live provider behavior.",
+    "Account-specific quotas and live inventory are UNKNOWN/NOT_QUERIED_OFFLINE. Official documented quota values were separately checked by the independent security reviewer; no AWS account query occurred.",
+    "Execution S3 prefix scope remains broader than exact v1 and lacks an account condition, including a deliberately allowed synthetic foreign-name case. Mapping tagging remains same-account/region UUID-wide. These accepted capabilities were preserved, not added or closed.",
+    "Compatible v2 alias lifecycle model is deliberately bounded; it does not certify arbitrary migrations or authorize export/stateful operations.",
+    "F2 remains PARTIALLY_RESOLVED_NOT_CLOSED. Provider snapshot contract/lifecycle, shared-role disposition, IR02/IR03 operational enforcement, custody, applicable owner-only and exact-operation gates remain open.",
+    "No MS07/MS08 adapters, activation, deployment, AWS bootstrap/import/migration/deletion/cleanup, real participant data, biometrics, messages or live payments. Excluded historical cleanup script remained unread/unhashed/unexecuted/unmodified.",
+    "Baseline PR47 and post-merge all-five-check provenance was supplied by the coordinating session; this reviewer independently checked local baseline HEAD/branch, candidate bytes and execution, not hosted candidate CI.",
+    "This is fresh AI independent local execution QA. It supplies no publication authorization, owner-only approval, hosted candidate CI or final exact-head human approval. Later substantive candidate changes invalidate affected verdicts.",
+    "Own scans cover frozen12. Parent must separately bind and scan the final16 including both later review pairs; these reports make no self-hash claim."
+  ],
+  "AWS_status": "NO-GO"
+}

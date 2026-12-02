@@ -1,0 +1,2487 @@
+{
+  "baseline_head": "7b4342578883dc46655cf236bbf395d590bf7623",
+  "scope": "Executable offline acceptance/regression model; no AWS operations, live simulation or MS07 adapter enforcement. AWS NO-GO.",
+  "baseline_monolith_sha256": "5b0c520208c0c76a4a626d95b7a85c1b20c88fec6217b40dd9d6437f19ede491",
+  "counts": {
+    "Network": 35,
+    "Database": 9,
+    "Storage": 4,
+    "Messaging": 4,
+    "Application": 4,
+    "Processing": 8,
+    "Monitoring": 11
+  },
+  "total": 75,
+  "mapping": [
+    {
+      "baseline_logical_id": "DemoApiRole645D9D3A",
+      "candidate_logical_id": "DemoApiRole645D9D3A",
+      "type": "AWS::IAM::Role",
+      "owner": "Application",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DemoApiRole/Resource",
+          "after": "MarathonPhotoDevApplication/DemoApiRole/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DemoApiRoleDefaultPolicy5BF8A044",
+      "candidate_logical_id": "DemoApiRoleDefaultPolicy5BF8A044",
+      "type": "AWS::IAM::Policy",
+      "owner": "Application",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DemoApiRole/DefaultPolicy/Resource",
+          "after": "MarathonPhotoDevApplication/DemoApiRole/DefaultPolicy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/0/Resource/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:AppSecretArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/0/Resource/Ref",
+          "before": "appLoginEA07F744",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/1/Resource/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:IdentitySecretArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/1/Resource/Ref",
+          "before": "identityLoginF78D7171",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/2/Resource/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:PublicSecretArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/2/Resource/Ref",
+          "before": "publicLogin851F0C1F",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/3/Resource/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/3/Resource/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "UploadRole66CFAE20",
+      "candidate_logical_id": "UploadRole66CFAE20",
+      "type": "AWS::IAM::Role",
+      "owner": "Application",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/UploadRole/Resource",
+          "after": "MarathonPhotoDevApplication/UploadRole/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "UploadRoleDefaultPolicy918CA478",
+      "candidate_logical_id": "UploadRoleDefaultPolicy918CA478",
+      "type": "AWS::IAM::Policy",
+      "owner": "Application",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/UploadRole/DefaultPolicy/Resource",
+          "after": "MarathonPhotoDevApplication/UploadRole/DefaultPolicy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/0/Resource/Fn::Join/1/0/Fn::GetAtt",
+          "before": [
+            "Originals63BA965B",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/0/Resource/Fn::Join/1/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:OriginalsBucketArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseSubnetGroup7D60F180",
+      "candidate_logical_id": "DatabaseSubnetGroup7D60F180",
+      "type": "AWS::RDS::DBSubnetGroup",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name DBSubnetGroupName"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Database/SubnetGroup/Default",
+          "after": "MarathonPhotoDevDatabase/DatabaseSubnetGroup/Default",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/DBSubnetGroupName",
+          "before": {
+            "absent": true
+          },
+          "after": "marathonphotodev-subnets-v1",
+          "approved_justification": "Exact reviewed ADR physical name"
+        },
+        {
+          "path": "/Properties/SubnetIds/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:DatabaseSubnet1Id",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/SubnetIds/0/Ref",
+          "before": "NetworkdatabaseSubnet1SubnetE06A12D6",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/SubnetIds/1/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:DatabaseSubnet2Id",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/SubnetIds/1/Ref",
+          "before": "NetworkdatabaseSubnet2Subnet71245F70",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseParameters4609B2CF",
+      "candidate_logical_id": "DatabaseParameters4609B2CF",
+      "type": "AWS::RDS::DBParameterGroup",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name DBParameterGroupName"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DatabaseParameters/Resource",
+          "after": "MarathonPhotoDevDatabase/DatabaseParameters/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/DBParameterGroupName",
+          "before": {
+            "absent": true
+          },
+          "after": "marathonphotodev-postgres17-v1",
+          "approved_justification": "Exact reviewed ADR physical name"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb",
+      "candidate_logical_id": "MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb",
+      "type": "AWS::SecretsManager::Secret",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Database/Secret/Resource",
+          "after": "MarathonPhotoDevDatabase/Database/Secret/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseSecretAttachmentE5D1B020",
+      "candidate_logical_id": "DatabaseSecretAttachmentE5D1B020",
+      "type": "AWS::SecretsManager::SecretTargetAttachment",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Database/Secret/Attachment/Resource",
+          "after": "MarathonPhotoDevDatabase/Database/Secret/Attachment/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseB269D8BB",
+      "candidate_logical_id": "DatabaseB269D8BB",
+      "type": "AWS::RDS::DBInstance",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name DBInstanceIdentifier"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Database/Resource",
+          "after": "MarathonPhotoDevDatabase/Database/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/DBInstanceIdentifier",
+          "before": {
+            "absent": true
+          },
+          "after": "marathonphotodev-database-v1",
+          "approved_justification": "Exact reviewed ADR physical name"
+        },
+        {
+          "path": "/Properties/VPCSecurityGroups/0/Fn::GetAtt",
+          "before": [
+            "DatabaseNetwork56A0AE36",
+            "GroupId"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VPCSecurityGroups/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:DatabaseSecurityGroupId",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "appLoginEA07F744",
+      "candidate_logical_id": "appLoginEA07F744",
+      "type": "AWS::SecretsManager::Secret",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/appLogin/Resource",
+          "after": "MarathonPhotoDevDatabase/appLogin/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "identityLoginF78D7171",
+      "candidate_logical_id": "identityLoginF78D7171",
+      "type": "AWS::SecretsManager::Secret",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/identityLogin/Resource",
+          "after": "MarathonPhotoDevDatabase/identityLogin/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "workerLoginADE03208",
+      "candidate_logical_id": "workerLoginADE03208",
+      "type": "AWS::SecretsManager::Secret",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/workerLogin/Resource",
+          "after": "MarathonPhotoDevDatabase/workerLogin/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "publicLogin851F0C1F",
+      "candidate_logical_id": "publicLogin851F0C1F",
+      "type": "AWS::SecretsManager::Secret",
+      "owner": "Database",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/publicLogin/Resource",
+          "after": "MarathonPhotoDevDatabase/publicLogin/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "ProcessingDeadLetter7ECE3777",
+      "candidate_logical_id": "ProcessingDeadLetter7ECE3777",
+      "type": "AWS::SQS::Queue",
+      "owner": "Messaging",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name QueueName"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/ProcessingDeadLetter/Resource",
+          "after": "MarathonPhotoDevMessaging/ProcessingDeadLetter/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/QueueName",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev-ProcessingDeadLetter-v1",
+          "approved_justification": "Exact reviewed ADR physical name"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "ProcessingDeadLetterPolicy1EE9E753",
+      "candidate_logical_id": "ProcessingDeadLetterPolicy1EE9E753",
+      "type": "AWS::SQS::QueuePolicy",
+      "owner": "Messaging",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exactly two reviewed C1 substitutions"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/ProcessingDeadLetter/Policy/Resource",
+          "after": "MarathonPhotoDevMessaging/ProcessingDeadLetter/Policy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/1/Condition/ArnEquals/aws:SourceArn/Fn::GetAtt",
+          "before": [
+            "UploadCleanupSchedule66CEE25C",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Exact allow/deny C1 deterministic default-bus source ARN"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/1/Condition/ArnEquals/aws:SourceArn/Fn::Sub",
+          "before": {
+            "absent": true
+          },
+          "after": "arn:${AWS::Partition}:events:us-east-1:${AWS::AccountId}:rule/marathon-photo-dev-upload-cleanup",
+          "approved_justification": "Exact allow/deny C1 deterministic default-bus source ARN"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/2/Condition/ArnNotEquals/aws:SourceArn/Fn::GetAtt",
+          "before": [
+            "UploadCleanupSchedule66CEE25C",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Exact allow/deny C1 deterministic default-bus source ARN"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/2/Condition/ArnNotEquals/aws:SourceArn/Fn::Sub",
+          "before": {
+            "absent": true
+          },
+          "after": "arn:${AWS::Partition}:events:us-east-1:${AWS::AccountId}:rule/marathon-photo-dev-upload-cleanup",
+          "approved_justification": "Exact allow/deny C1 deterministic default-bus source ARN"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "Processing8219A923",
+      "candidate_logical_id": "Processing8219A923",
+      "type": "AWS::SQS::Queue",
+      "owner": "Messaging",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Processing/Resource",
+          "after": "MarathonPhotoDevMessaging/Processing/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "ProcessingPolicyB583F103",
+      "candidate_logical_id": "ProcessingPolicyB583F103",
+      "type": "AWS::SQS::QueuePolicy",
+      "owner": "Messaging",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Processing/Policy/Resource",
+          "after": "MarathonPhotoDevMessaging/Processing/Policy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "Alerts91F83244",
+      "candidate_logical_id": "Alerts91F83244",
+      "type": "AWS::SNS::Topic",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name TopicName"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Alerts/Resource",
+          "after": "MarathonPhotoDevMonitoring/Alerts/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/TopicName",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev-Alerts-v1",
+          "approved_justification": "Exact reviewed ADR physical name"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "AlertsPolicy425C338D",
+      "candidate_logical_id": "AlertsPolicy425C338D",
+      "type": "AWS::SNS::TopicPolicy",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Alerts/Policy/Resource",
+          "after": "MarathonPhotoDevMonitoring/Alerts/Policy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "ApprovedAlertSubscription",
+      "candidate_logical_id": "ApprovedAlertSubscription",
+      "type": "AWS::SNS::Subscription",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/ApprovedAlertSubscription",
+          "after": "MarathonPhotoDevMonitoring/ApprovedAlertSubscription",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DeadLetterVisibleBA204BF6",
+      "candidate_logical_id": "DeadLetterVisibleBA204BF6",
+      "type": "AWS::CloudWatch::Alarm",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DeadLetterVisible/Resource",
+          "after": "MarathonPhotoDevMonitoring/DeadLetterVisible/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::GetAtt",
+          "before": [
+            "ProcessingDeadLetter7ECE3777",
+            "QueueName"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:DeadLetterQueueName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "QueueAge68CAA7D9",
+      "candidate_logical_id": "QueueAge68CAA7D9",
+      "type": "AWS::CloudWatch::Alarm",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/QueueAge/Resource",
+          "after": "MarathonPhotoDevMonitoring/QueueAge/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "QueueName"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerErrorsDD2E3D24",
+      "candidate_logical_id": "WorkerErrorsDD2E3D24",
+      "type": "AWS::CloudWatch::Alarm",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/WorkerErrors/Resource",
+          "after": "MarathonPhotoDevMonitoring/WorkerErrors/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Processing:v1:WorkerFunctionName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Ref",
+          "before": "Worker11F36D0F",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "CleanupErrorsA90E0E15",
+      "candidate_logical_id": "CleanupErrorsA90E0E15",
+      "type": "AWS::CloudWatch::Alarm",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/CleanupErrors/Resource",
+          "after": "MarathonPhotoDevMonitoring/CleanupErrors/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Processing:v1:CleanupFunctionName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Ref",
+          "before": "UploadCleanup938E33F2",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerThrottles52093378",
+      "candidate_logical_id": "WorkerThrottles52093378",
+      "type": "AWS::CloudWatch::Alarm",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/WorkerThrottles/Resource",
+          "after": "MarathonPhotoDevMonitoring/WorkerThrottles/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Processing:v1:WorkerFunctionName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Ref",
+          "before": "Worker11F36D0F",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseLowStorage136FF46B",
+      "candidate_logical_id": "DatabaseLowStorage136FF46B",
+      "type": "AWS::CloudWatch::Alarm",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DatabaseLowStorage/Resource",
+          "after": "MarathonPhotoDevMonitoring/DatabaseLowStorage/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:Identifier",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Ref",
+          "before": "DatabaseB269D8BB",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseCpuAA74764B",
+      "candidate_logical_id": "DatabaseCpuAA74764B",
+      "type": "AWS::CloudWatch::Alarm",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DatabaseCpu/Resource",
+          "after": "MarathonPhotoDevMonitoring/DatabaseCpu/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:Identifier",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Dimensions/0/Value/Ref",
+          "before": "DatabaseB269D8BB",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "Operations993AC38D",
+      "candidate_logical_id": "Operations993AC38D",
+      "type": "AWS::CloudWatch::Dashboard",
+      "owner": "Monitoring",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Operations/Resource",
+          "after": "MarathonPhotoDevMonitoring/Operations/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/3/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "QueueName"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/3/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/5/Fn::GetAtt",
+          "before": [
+            "ProcessingDeadLetter7ECE3777",
+            "QueueName"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/5/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:DeadLetterQueueName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/9/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Processing:v1:WorkerFunctionName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/9/Ref",
+          "before": "Worker11F36D0F",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/11/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Processing:v1:WorkerFunctionName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/11/Ref",
+          "before": "Worker11F36D0F",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/15/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:Identifier",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/15/Ref",
+          "before": "DatabaseB269D8BB",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/17/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:Identifier",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/DashboardBody/Fn::Join/1/17/Ref",
+          "before": "DatabaseB269D8BB",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "Network1C6012B5",
+      "candidate_logical_id": "Network1C6012B5",
+      "type": "AWS::EC2::VPC",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/Resource",
+          "after": "MarathonPhotoDevNetwork/Network/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet1SubnetDD9141E9",
+      "candidate_logical_id": "NetworkegressSubnet1SubnetDD9141E9",
+      "type": "AWS::EC2::Subnet",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet1/Subnet",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet1/Subnet",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet1RouteTable785C18D9",
+      "candidate_logical_id": "NetworkegressSubnet1RouteTable785C18D9",
+      "type": "AWS::EC2::RouteTable",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet1/RouteTable",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet1/RouteTable",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet1RouteTableAssociation99474F35",
+      "candidate_logical_id": "NetworkegressSubnet1RouteTableAssociation99474F35",
+      "type": "AWS::EC2::SubnetRouteTableAssociation",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet1/RouteTableAssociation",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet1/RouteTableAssociation",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet1DefaultRoute6B128370",
+      "candidate_logical_id": "NetworkegressSubnet1DefaultRoute6B128370",
+      "type": "AWS::EC2::Route",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet1/DefaultRoute",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet1/DefaultRoute",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet1EIP83D80161",
+      "candidate_logical_id": "NetworkegressSubnet1EIP83D80161",
+      "type": "AWS::EC2::EIP",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet1/EIP",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet1/EIP",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet1NATGateway471A9240",
+      "candidate_logical_id": "NetworkegressSubnet1NATGateway471A9240",
+      "type": "AWS::EC2::NatGateway",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet1/NATGateway",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet1/NATGateway",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet2Subnet5FB97FE1",
+      "candidate_logical_id": "NetworkegressSubnet2Subnet5FB97FE1",
+      "type": "AWS::EC2::Subnet",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet2/Subnet",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet2/Subnet",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet2RouteTable9D1BC20A",
+      "candidate_logical_id": "NetworkegressSubnet2RouteTable9D1BC20A",
+      "type": "AWS::EC2::RouteTable",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet2/RouteTable",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet2/RouteTable",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet2RouteTableAssociation38A7DCAA",
+      "candidate_logical_id": "NetworkegressSubnet2RouteTableAssociation38A7DCAA",
+      "type": "AWS::EC2::SubnetRouteTableAssociation",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet2/RouteTableAssociation",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet2/RouteTableAssociation",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkegressSubnet2DefaultRouteC1AA2A20",
+      "candidate_logical_id": "NetworkegressSubnet2DefaultRouteC1AA2A20",
+      "type": "AWS::EC2::Route",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/egressSubnet2/DefaultRoute",
+          "after": "MarathonPhotoDevNetwork/Network/egressSubnet2/DefaultRoute",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet1SubnetF4DF6598",
+      "candidate_logical_id": "NetworkworkerSubnet1SubnetF4DF6598",
+      "type": "AWS::EC2::Subnet",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet1/Subnet",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet1/Subnet",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet1RouteTable9D2BFAC1",
+      "candidate_logical_id": "NetworkworkerSubnet1RouteTable9D2BFAC1",
+      "type": "AWS::EC2::RouteTable",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet1/RouteTable",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet1/RouteTable",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet1RouteTableAssociationA3061155",
+      "candidate_logical_id": "NetworkworkerSubnet1RouteTableAssociationA3061155",
+      "type": "AWS::EC2::SubnetRouteTableAssociation",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet1/RouteTableAssociation",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet1/RouteTableAssociation",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet1DefaultRouteD04A10A4",
+      "candidate_logical_id": "NetworkworkerSubnet1DefaultRouteD04A10A4",
+      "type": "AWS::EC2::Route",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet1/DefaultRoute",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet1/DefaultRoute",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet2SubnetF1BCAEE3",
+      "candidate_logical_id": "NetworkworkerSubnet2SubnetF1BCAEE3",
+      "type": "AWS::EC2::Subnet",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet2/Subnet",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet2/Subnet",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet2RouteTable5BD945D7",
+      "candidate_logical_id": "NetworkworkerSubnet2RouteTable5BD945D7",
+      "type": "AWS::EC2::RouteTable",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet2/RouteTable",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet2/RouteTable",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet2RouteTableAssociation488C1BFD",
+      "candidate_logical_id": "NetworkworkerSubnet2RouteTableAssociation488C1BFD",
+      "type": "AWS::EC2::SubnetRouteTableAssociation",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet2/RouteTableAssociation",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet2/RouteTableAssociation",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkworkerSubnet2DefaultRouteD90B188F",
+      "candidate_logical_id": "NetworkworkerSubnet2DefaultRouteD90B188F",
+      "type": "AWS::EC2::Route",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/workerSubnet2/DefaultRoute",
+          "after": "MarathonPhotoDevNetwork/Network/workerSubnet2/DefaultRoute",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkdatabaseSubnet1SubnetE06A12D6",
+      "candidate_logical_id": "NetworkdatabaseSubnet1SubnetE06A12D6",
+      "type": "AWS::EC2::Subnet",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/databaseSubnet1/Subnet",
+          "after": "MarathonPhotoDevNetwork/Network/databaseSubnet1/Subnet",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkdatabaseSubnet1RouteTable92720FEF",
+      "candidate_logical_id": "NetworkdatabaseSubnet1RouteTable92720FEF",
+      "type": "AWS::EC2::RouteTable",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/databaseSubnet1/RouteTable",
+          "after": "MarathonPhotoDevNetwork/Network/databaseSubnet1/RouteTable",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkdatabaseSubnet1RouteTableAssociation7461A8DA",
+      "candidate_logical_id": "NetworkdatabaseSubnet1RouteTableAssociation7461A8DA",
+      "type": "AWS::EC2::SubnetRouteTableAssociation",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/databaseSubnet1/RouteTableAssociation",
+          "after": "MarathonPhotoDevNetwork/Network/databaseSubnet1/RouteTableAssociation",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkdatabaseSubnet2Subnet71245F70",
+      "candidate_logical_id": "NetworkdatabaseSubnet2Subnet71245F70",
+      "type": "AWS::EC2::Subnet",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/databaseSubnet2/Subnet",
+          "after": "MarathonPhotoDevNetwork/Network/databaseSubnet2/Subnet",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkdatabaseSubnet2RouteTable5DEE142D",
+      "candidate_logical_id": "NetworkdatabaseSubnet2RouteTable5DEE142D",
+      "type": "AWS::EC2::RouteTable",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/databaseSubnet2/RouteTable",
+          "after": "MarathonPhotoDevNetwork/Network/databaseSubnet2/RouteTable",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkdatabaseSubnet2RouteTableAssociationDD50C99E",
+      "candidate_logical_id": "NetworkdatabaseSubnet2RouteTableAssociationDD50C99E",
+      "type": "AWS::EC2::SubnetRouteTableAssociation",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/databaseSubnet2/RouteTableAssociation",
+          "after": "MarathonPhotoDevNetwork/Network/databaseSubnet2/RouteTableAssociation",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkIGW094D9CE3",
+      "candidate_logical_id": "NetworkIGW094D9CE3",
+      "type": "AWS::EC2::InternetGateway",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/IGW",
+          "after": "MarathonPhotoDevNetwork/Network/IGW",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkVPCGWDA581511",
+      "candidate_logical_id": "NetworkVPCGWDA581511",
+      "type": "AWS::EC2::VPCGatewayAttachment",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/VPCGW",
+          "after": "MarathonPhotoDevNetwork/Network/VPCGW",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "NetworkS3C0D10ADE",
+      "candidate_logical_id": "NetworkS3C0D10ADE",
+      "type": "AWS::EC2::VPCEndpoint",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Network/S3/Resource",
+          "after": "MarathonPhotoDevNetwork/Network/S3/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerNetwork4867F29F",
+      "candidate_logical_id": "WorkerNetwork4867F29F",
+      "type": "AWS::EC2::SecurityGroup",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/WorkerNetwork/Resource",
+          "after": "MarathonPhotoDevNetwork/WorkerNetwork/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE5432C7C34177",
+      "candidate_logical_id": "WorkerNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE5432C7C34177",
+      "type": "AWS::EC2::SecurityGroupEgress",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/WorkerNetwork/to MarathonPhotoDevDatabaseNetworkE4CACEEE:5432",
+          "after": "MarathonPhotoDevNetwork/WorkerNetwork/to MarathonPhotoDevNetworkDatabaseNetwork51A18C9A:5432",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DemoApiNetwork965FA5F7",
+      "candidate_logical_id": "DemoApiNetwork965FA5F7",
+      "type": "AWS::EC2::SecurityGroup",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DemoApiNetwork/Resource",
+          "after": "MarathonPhotoDevNetwork/DemoApiNetwork/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DemoApiNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE54326DB86CFD",
+      "candidate_logical_id": "DemoApiNetworktoMarathonPhotoDevDatabaseNetworkE4CACEEE54326DB86CFD",
+      "type": "AWS::EC2::SecurityGroupEgress",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DemoApiNetwork/to MarathonPhotoDevDatabaseNetworkE4CACEEE:5432",
+          "after": "MarathonPhotoDevNetwork/DemoApiNetwork/to MarathonPhotoDevNetworkDatabaseNetwork51A18C9A:5432",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseNetwork56A0AE36",
+      "candidate_logical_id": "DatabaseNetwork56A0AE36",
+      "type": "AWS::EC2::SecurityGroup",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DatabaseNetwork/Resource",
+          "after": "MarathonPhotoDevNetwork/DatabaseNetwork/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseNetworkfromMarathonPhotoDevWorkerNetwork0382E0ED54325DAA256E",
+      "candidate_logical_id": "DatabaseNetworkfromMarathonPhotoDevWorkerNetwork0382E0ED54325DAA256E",
+      "type": "AWS::EC2::SecurityGroupIngress",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DatabaseNetwork/from MarathonPhotoDevWorkerNetwork0382E0ED:5432",
+          "after": "MarathonPhotoDevNetwork/DatabaseNetwork/from MarathonPhotoDevNetworkWorkerNetworkDE4A5828:5432",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "DatabaseNetworkfromMarathonPhotoDevDemoApiNetwork6B32EE3854325032735D",
+      "candidate_logical_id": "DatabaseNetworkfromMarathonPhotoDevDemoApiNetwork6B32EE3854325032735D",
+      "type": "AWS::EC2::SecurityGroupIngress",
+      "owner": "Network",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/DatabaseNetwork/from MarathonPhotoDevDemoApiNetwork6B32EE38:5432",
+          "after": "MarathonPhotoDevNetwork/DatabaseNetwork/from MarathonPhotoDevNetworkDemoApiNetwork5CEB02B4:5432",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerRole8DD27D41",
+      "candidate_logical_id": "WorkerRole8DD27D41",
+      "type": "AWS::IAM::Role",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/WorkerRole/Resource",
+          "after": "MarathonPhotoDevProcessing/WorkerRole/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerRoleDefaultPolicy1750E153",
+      "candidate_logical_id": "WorkerRoleDefaultPolicy1750E153",
+      "type": "AWS::IAM::Policy",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/WorkerRole/DefaultPolicy/Resource",
+          "after": "MarathonPhotoDevProcessing/WorkerRole/DefaultPolicy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/1/Resource/Fn::Join/1/0/Fn::GetAtt",
+          "before": [
+            "Originals63BA965B",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/1/Resource/Fn::Join/1/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:OriginalsBucketArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/2/Resource/Fn::Join/1/0/Fn::GetAtt",
+          "before": [
+            "Originals63BA965B",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/2/Resource/Fn::Join/1/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:OriginalsBucketArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/3/Resource/Fn::Join/1/0/Fn::GetAtt",
+          "before": [
+            "Originals63BA965B",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/3/Resource/Fn::Join/1/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:OriginalsBucketArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/4/Resource/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/4/Resource/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/5/Resource/0/Fn::Join/1/0/Fn::GetAtt",
+          "before": [
+            "Previews34B4C4F9",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/5/Resource/0/Fn::Join/1/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:PreviewsBucketArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/5/Resource/1/Fn::Join/1/0/Fn::GetAtt",
+          "before": [
+            "Previews34B4C4F9",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/5/Resource/1/Fn::Join/1/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:PreviewsBucketArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/6/Resource/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:WorkerSecretArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/6/Resource/Ref",
+          "before": "workerLoginADE03208",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/9/Resource/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/PolicyDocument/Statement/9/Resource/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerLogsC1193B08",
+      "candidate_logical_id": "WorkerLogsC1193B08",
+      "type": "AWS::Logs::LogGroup",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name LogGroupName"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/WorkerLogs/Resource",
+          "after": "MarathonPhotoDevProcessing/WorkerLogs/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/LogGroupName",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev-WorkerLogs-v1",
+          "approved_justification": "Exact reviewed ADR physical name"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "Worker11F36D0F",
+      "candidate_logical_id": "Worker11F36D0F",
+      "type": "AWS::Lambda::Function",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact four Network local readiness references replaced by explicit Network assembly dependency"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/DependsOn",
+          "before": [
+            "NetworkworkerSubnet1DefaultRouteD04A10A4",
+            "NetworkworkerSubnet1RouteTableAssociationA3061155",
+            "NetworkworkerSubnet2DefaultRouteD90B188F",
+            "NetworkworkerSubnet2RouteTableAssociation488C1BFD",
+            "WorkerRoleDefaultPolicy1750E153",
+            "WorkerRole8DD27D41"
+          ],
+          "after": [
+            "WorkerRoleDefaultPolicy1750E153",
+            "WorkerRole8DD27D41"
+          ],
+          "approved_justification": "Exact validated four-reference Network readiness conversion"
+        },
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Worker/Resource",
+          "after": "MarathonPhotoDevProcessing/Worker/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_DB_HOST/Fn::GetAtt",
+          "before": [
+            "DatabaseB269D8BB",
+            "Endpoint.Address"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_DB_HOST/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:EndpointAddress",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_DB_NAME",
+          "before": "marathon_photo_dev",
+          "after": {
+            "Fn::ImportValue": "MarathonPhotoDev:Database:v1:DatabaseName"
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_DB_PORT/Fn::GetAtt",
+          "before": [
+            "DatabaseB269D8BB",
+            "Endpoint.Port"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_DB_PORT/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:EndpointPort",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_ORIGINALS_BUCKET/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:OriginalsBucketName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_ORIGINALS_BUCKET/Ref",
+          "before": "Originals63BA965B",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_PREVIEWS_BUCKET/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:PreviewsBucketName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_PREVIEWS_BUCKET/Ref",
+          "before": "Previews34B4C4F9",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_PROCESSING_QUEUE_URL/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueUrl",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_PROCESSING_QUEUE_URL/Ref",
+          "before": "Processing8219A923",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_HOST/Fn::GetAtt",
+          "before": [
+            "DatabaseB269D8BB",
+            "Endpoint.Address"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_HOST/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:EndpointAddress",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_PORT/Fn::GetAtt",
+          "before": [
+            "DatabaseB269D8BB",
+            "Endpoint.Port"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_PORT/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:EndpointPort",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_ARN/Fn::GetAtt",
+          "before": [
+            "ProcessingDeadLetter7ECE3777",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_ARN/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:DeadLetterQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_URL/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:DeadLetterQueueUrl",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_URL/Ref",
+          "before": "ProcessingDeadLetter7ECE3777",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_ARN/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_ARN/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_URL/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueUrl",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_URL/Ref",
+          "before": "Processing8219A923",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_SECRET_ARN/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:WorkerSecretArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_SECRET_ARN/Ref",
+          "before": "workerLoginADE03208",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SecurityGroupIds/0/Fn::GetAtt",
+          "before": [
+            "WorkerNetwork4867F29F",
+            "GroupId"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SecurityGroupIds/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:WorkerSecurityGroupId",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:WorkerSubnet1Id",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/0/Ref",
+          "before": "NetworkworkerSubnet1SubnetF4DF6598",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/1/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:WorkerSubnet2Id",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/1/Ref",
+          "before": "NetworkworkerSubnet2SubnetF1BCAEE3",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661",
+      "candidate_logical_id": "WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661",
+      "type": "AWS::Lambda::EventSourceMapping",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact four Network local readiness references replaced by explicit Network assembly dependency"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/DependsOn",
+          "before": [
+            "NetworkworkerSubnet1DefaultRouteD04A10A4",
+            "NetworkworkerSubnet1RouteTableAssociationA3061155",
+            "NetworkworkerSubnet2DefaultRouteD90B188F",
+            "NetworkworkerSubnet2RouteTableAssociation488C1BFD"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Exact validated four-reference Network readiness conversion"
+        },
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Worker/SqsEventSource:MarathonPhotoDevProcessingE03DEBBD/Resource",
+          "after": "MarathonPhotoDevProcessing/Worker/SqsEventSource:MarathonPhotoDevProcessingProcessingView5B145929/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/EventSourceArn/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/EventSourceArn/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "UploadCleanup938E33F2",
+      "candidate_logical_id": "UploadCleanup938E33F2",
+      "type": "AWS::Lambda::Function",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact four Network local readiness references replaced by explicit Network assembly dependency"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/DependsOn",
+          "before": [
+            "NetworkworkerSubnet1DefaultRouteD04A10A4",
+            "NetworkworkerSubnet1RouteTableAssociationA3061155",
+            "NetworkworkerSubnet2DefaultRouteD90B188F",
+            "NetworkworkerSubnet2RouteTableAssociation488C1BFD",
+            "WorkerRoleDefaultPolicy1750E153",
+            "WorkerRole8DD27D41"
+          ],
+          "after": [
+            "WorkerRoleDefaultPolicy1750E153",
+            "WorkerRole8DD27D41"
+          ],
+          "approved_justification": "Exact validated four-reference Network readiness conversion"
+        },
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/UploadCleanup/Resource",
+          "after": "MarathonPhotoDevProcessing/UploadCleanup/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_ORIGINALS_BUCKET/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:OriginalsBucketName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_ORIGINALS_BUCKET/Ref",
+          "before": "Originals63BA965B",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_PREVIEWS_BUCKET/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Storage:v1:PreviewsBucketName",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_PREVIEWS_BUCKET/Ref",
+          "before": "Previews34B4C4F9",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_HOST/Fn::GetAtt",
+          "before": [
+            "DatabaseB269D8BB",
+            "Endpoint.Address"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_HOST/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:EndpointAddress",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_PORT/Fn::GetAtt",
+          "before": [
+            "DatabaseB269D8BB",
+            "Endpoint.Port"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DB_PORT/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:EndpointPort",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_ARN/Fn::GetAtt",
+          "before": [
+            "ProcessingDeadLetter7ECE3777",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_ARN/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:DeadLetterQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_URL/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:DeadLetterQueueUrl",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_DLQ_URL/Ref",
+          "before": "ProcessingDeadLetter7ECE3777",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_ARN/Fn::GetAtt",
+          "before": [
+            "Processing8219A923",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_ARN/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_URL/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:ProcessingQueueUrl",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_QUEUE_URL/Ref",
+          "before": "Processing8219A923",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_SECRET_ARN/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Database:v1:WorkerSecretArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Environment/Variables/MARATHON_WORKER_SECRET_ARN/Ref",
+          "before": "workerLoginADE03208",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SecurityGroupIds/0/Fn::GetAtt",
+          "before": [
+            "WorkerNetwork4867F29F",
+            "GroupId"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SecurityGroupIds/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:WorkerSecurityGroupId",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/0/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:WorkerSubnet1Id",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/0/Ref",
+          "before": "NetworkworkerSubnet1SubnetF4DF6598",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/1/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Network:v1:WorkerSubnet2Id",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/VpcConfig/SubnetIds/1/Ref",
+          "before": "NetworkworkerSubnet2SubnetF1BCAEE3",
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "UploadCleanupSchedule66CEE25C",
+      "candidate_logical_id": "UploadCleanupSchedule66CEE25C",
+      "type": "AWS::Events::Rule",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/UploadCleanupSchedule/Resource",
+          "after": "MarathonPhotoDevProcessing/UploadCleanupSchedule/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/Targets/0/DeadLetterConfig/Arn/Fn::GetAtt",
+          "before": [
+            "ProcessingDeadLetter7ECE3777",
+            "Arn"
+          ],
+          "after": {
+            "absent": true
+          },
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        },
+        {
+          "path": "/Properties/Targets/0/DeadLetterConfig/Arn/Fn::ImportValue",
+          "before": {
+            "absent": true
+          },
+          "after": "MarathonPhotoDev:Messaging:v1:DeadLetterQueueArn",
+          "approved_justification": "Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F",
+      "candidate_logical_id": "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F",
+      "type": "AWS::Lambda::Permission",
+      "owner": "Processing",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/UploadCleanupSchedule/AllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA",
+          "after": "MarathonPhotoDevProcessing/UploadCleanupSchedule/AllowEventRuleMarathonPhotoDevProcessingUploadCleanup2C4CF6D5",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "Originals63BA965B",
+      "candidate_logical_id": "Originals63BA965B",
+      "type": "AWS::S3::Bucket",
+      "owner": "Storage",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name BucketName"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Originals/Resource",
+          "after": "MarathonPhotoDevStorage/Originals/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/BucketName",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "Fn::Sub": "marathonphotodev-originals-${AWS::AccountId}-us-east-1-v1"
+          },
+          "approved_justification": "Exact reviewed ADR physical name"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "OriginalsPolicyF3AD4964",
+      "candidate_logical_id": "OriginalsPolicyF3AD4964",
+      "type": "AWS::S3::BucketPolicy",
+      "owner": "Storage",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Originals/Policy/Resource",
+          "after": "MarathonPhotoDevStorage/Originals/Policy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "Previews34B4C4F9",
+      "candidate_logical_id": "Previews34B4C4F9",
+      "type": "AWS::S3::Bucket",
+      "owner": "Storage",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [
+        "Exact ADR physical name BucketName"
+      ],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Previews/Resource",
+          "after": "MarathonPhotoDevStorage/Previews/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        },
+        {
+          "path": "/Properties/BucketName",
+          "before": {
+            "absent": true
+          },
+          "after": {
+            "Fn::Sub": "marathonphotodev-previews-${AWS::AccountId}-us-east-1-v1"
+          },
+          "approved_justification": "Exact reviewed ADR physical name"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    },
+    {
+      "baseline_logical_id": "PreviewsPolicy713A1F85",
+      "candidate_logical_id": "PreviewsPolicy713A1F85",
+      "type": "AWS::S3::BucketPolicy",
+      "owner": "Storage",
+      "complete_semantic_verdict": "PASS",
+      "approved_original_allowances": [],
+      "raw_differences_from_original": [
+        {
+          "path": "/Metadata/aws:cdk:path",
+          "before": "MarathonPhotoDev/Previews/Policy/Resource",
+          "after": "MarathonPhotoDevStorage/Previews/Policy/Resource",
+          "approved_justification": "CDK ownership path metadata only"
+        }
+      ],
+      "accepted_MS05_template_comparison": "Exact full-template hash checked separately"
+    }
+  ]
+}
