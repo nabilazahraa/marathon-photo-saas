@@ -1,0 +1,75 @@
+diff --git a/infra/lib/stack-contracts.ts b/infra/lib/stack-contracts.ts
+--- a/infra/lib/stack-contracts.ts
++++ b/infra/lib/stack-contracts.ts
+@@ -45,7 +45,7 @@
+   }
+ }
+
+-/** Every application template refuses deployment. The historical MS-04 guard remains effective through MS-05. */
++/** MS09 release: only the legacy transitional template retains the local-only prohibition. */
+ export class DevelopmentStack extends Stack {
+   constructor(scope: Construct, id: string, props: StackProps = {}) {
+     if (!['MarathonPhotoDevNetwork', 'MarathonPhotoDevDatabase', 'MarathonPhotoDevStorage',
+@@ -62,7 +62,7 @@
+       { assert: Fn.conditionEquals(Fn.ref('AWS::AccountId'), account.valueAsString), assertDescription: 'Target must match the owner-approved development account.' },
+       { assert: Fn.conditionEquals(Fn.ref('AWS::Region'), 'us-east-1'), assertDescription: 'Development resources are restricted to us-east-1.' },
+     ] });
+-    new CfnRule(this, 'MS04TransitionalDeploymentProhibited', { assertions: [
++    if (id === 'MarathonPhotoDev') new CfnRule(this, 'MS04TransitionalDeploymentProhibited', { assertions: [
+       { assert: Fn.conditionEquals('MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'),
+         assertDescription: 'MS-04 is a local transition. No deployment is permitted; MS-05 and later gates remain outstanding.' },
+     ] });
+diff --git a/infra/test/ms04-producers.test.ts b/infra/test/ms04-producers.test.ts
+--- a/infra/test/ms04-producers.test.ts
++++ b/infra/test/ms04-producers.test.ts
+@@ -250,13 +250,14 @@
+   assert.throws(() => new TransitionalConsumerStack(new App(), 'MarathonPhotoDev', { enableWorker: true }));
+ });
+
+-test('MS04 all stacks enforce names/account/region, required tags, bootstrap34 and the transition deployment prohibition', () => {
++test('MS04 all stacks enforce names/account/region, required tags, bootstrap34 and legacy-only deployment prohibition', () => {
+   for (const [key, t] of Object.entries(templates)) {
+     assert.equal(t.Parameters.ApprovedDevAccount.AllowedPattern, '[0-9]{12}');
+     assert.deepEqual(t.Rules.DevelopmentDeploymentOnly, baseline.Rules.DevelopmentDeploymentOnly);
+     assert.deepEqual(t.Rules.CheckBootstrapVersion.Assertions[0].Assert['Fn::Not'][0]['Fn::Contains'][0],
+       Array.from({ length: 33 }, (_, i) => String(i + 1)));
+-    assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert, { 'Fn::Equals': ['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] });
++    if (key === 'Transitional') assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert, { 'Fn::Equals': ['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] });
++    else assert.equal(Object.hasOwn(t.Rules, 'MS04TransitionalDeploymentProhibited'), false);
+     assert.equal(stacks[key]!.stackName, key === 'Transitional' ? 'MarathonPhotoDev' : 'MarathonPhotoDev'+key);
+   }
+   assert.throws(() => new NetworkStack(new App(), 'MarathonPhotoDevNetwork', { env: { region: 'us-west-2' } }));
+diff --git a/infra/test/ms05-consumers.test.ts b/infra/test/ms05-consumers.test.ts
+--- a/infra/test/ms05-consumers.test.ts
++++ b/infra/test/ms05-consumers.test.ts
+@@ -183,10 +183,10 @@
+   assert.throws(() => new ProcessingStack(new App(),'MarathonPhotoDevProcessing',{workerAsset:' '}));
+ });
+
+-test('MS05 all seven templates retain effective deployment prohibition, identity/region/bootstrap guards and safe outputs', () => {
++test('MS05 all seven templates release only the transition prohibition, preserving identity/region/bootstrap guards and safe outputs', () => {
+   for (const [n,t] of Object.entries(templates)) {
+     assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,baseline.Rules.DevelopmentDeploymentOnly);
+-    assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert,{'Fn::Equals':['MS04_LOCAL_ONLY','DEPLOYMENT_PROHIBITED']});
++    assert.equal(Object.hasOwn(t.Rules, 'MS04TransitionalDeploymentProhibited'), false);
+     assert.deepEqual(t.Rules.CheckBootstrapVersion.Assertions[0].Assert['Fn::Not'][0]['Fn::Contains'][0],Array.from({length:33},(_,i) => String(i+1)));
+     const outputs=JSON.stringify(t.Outputs??{});assert.ok(!outputs.includes('SecretString') && !outputs.includes('{{resolve:') && !outputs.includes('unused.invalid'),n);
+     assert.ok(!outputs.includes('DatabaseSecret'));
+diff --git a/infra/test/ms06-integration-model.ts b/infra/test/ms06-integration-model.ts
+--- a/infra/test/ms06-integration-model.ts
++++ b/infra/test/ms06-integration-model.ts
+@@ -216,8 +216,12 @@
+ }
+ export function verify(directory?:string):Doc {
+   const {templates:T,manifest}=directory?loadAssembly(directory):loadCached();const r=reconcile(T),c=contracts(T,manifest);
+-  const prior=read(join(root,'docs/exec-plans/p3-002-ms05/verification-evidence.json'));const hashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest(t)]));assert.deepEqual(hashes,prior.template_canonical_sha256);
+-  for(const t of Object.values(T) as Doc[]){assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert,{'Fn::Equals':['MS04_LOCAL_ONLY','DEPLOYMENT_PROHIBITED']});assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,read(join(root,'infra/test/fixtures/ms04-baseline.json')).Rules.DevelopmentDeploymentOnly);}
++  const prior=read(join(root,'docs/exec-plans/p3-002-ms05/verification-evidence.json'));const hashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest(t)]));
++  // Reinsert exactly the historical rule solely for the frozen complete-template comparison.
++  const historicalGuard={"Assertions":[{"Assert":{"Fn::Equals":["MS04_LOCAL_ONLY","DEPLOYMENT_PROHIBITED"]},"AssertDescription":"MS-04 is a local transition. No deployment is permitted; MS-05 and later gates remain outstanding."}]};
++  const historicalHashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest({...t,Rules:{...t.Rules,MS04TransitionalDeploymentProhibited:historicalGuard}})]));
++  assert.deepEqual(historicalHashes,prior.template_canonical_sha256);
++  for(const t of Object.values(T) as Doc[]){assert.equal(Object.hasOwn(t.Rules,'MS04TransitionalDeploymentProhibited'),false);assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,read(join(root,'infra/test/fixtures/ms04-baseline.json')).Rules.DevelopmentDeploymentOnly);}
+   for(const id of ['Worker11F36D0F','UploadCleanup938E33F2'])assert.equal(T.Processing.Resources[id].Properties.ReservedConcurrentExecutions,0);
+   assert.equal(T.Processing.Resources.WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661.Properties.Enabled,false);assert.equal(T.Processing.Resources.UploadCleanupSchedule66CEE25C.Properties.State,'DISABLED');
+   const plan=bootstrapPlan();assert.equal(digest(plan.foundation),'45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae');assert.equal(digest(plan.bootstrap),'ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6');

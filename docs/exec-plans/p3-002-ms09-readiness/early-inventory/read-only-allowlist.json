@@ -1,0 +1,516 @@
+{
+  "id": "MS09-RO-01",
+  "version": 1,
+  "status": "LOCAL_REVIEW_CANDIDATE_NOT_AWS_AUTHORIZATION",
+  "base_head": "eaf5d4e94f352f3d8e2c0c95fdc0d0ea23333411",
+  "profile": "marathon-dev",
+  "partition": "aws",
+  "region": "us-east-1",
+  "default": "DENY",
+  "execution_model": "No AWS executor is introduced. Before any future command validate exact operation, all arguments and targets against this document plus the signed owner subset; do not use the old generic helper as an authorization boundary.",
+  "operation_options": {
+    "sts": {
+      "get-caller-identity": []
+    },
+    "cloudformation": {
+      "list-stacks": [
+        "--starting-token"
+      ],
+      "list-exports": [
+        "--starting-token"
+      ],
+      "list-imports": [
+        "--export-name",
+        "--starting-token"
+      ],
+      "describe-stacks": [
+        "--stack-name",
+        "--starting-token"
+      ],
+      "list-stack-resources": [
+        "--stack-name",
+        "--starting-token"
+      ],
+      "get-template": [
+        "--stack-name",
+        "--template-stage"
+      ],
+      "describe-stack-events": [
+        "--stack-name",
+        "--starting-token"
+      ],
+      "describe-stack-resource-drifts": [
+        "--stack-name",
+        "--next-token",
+        "--max-results"
+      ],
+      "describe-type": [
+        "--type",
+        "--type-name",
+        "--version-id"
+      ],
+      "list-type-versions": [
+        "--type",
+        "--type-name",
+        "--next-token",
+        "--max-results"
+      ],
+      "describe-account-limits": [
+        "--starting-token"
+      ]
+    },
+    "ssm": {
+      "get-parameter": [
+        "--name",
+        "--no-with-decryption"
+      ]
+    },
+    "iam": {
+      "get-account-authorization-details": [
+        "--starting-token"
+      ],
+      "get-role": [
+        "--role-name"
+      ],
+      "list-attached-role-policies": [
+        "--role-name",
+        "--starting-token"
+      ],
+      "list-role-policies": [
+        "--role-name",
+        "--starting-token"
+      ],
+      "get-role-policy": [
+        "--role-name",
+        "--policy-name"
+      ],
+      "get-policy": [
+        "--policy-arn"
+      ],
+      "get-policy-version": [
+        "--policy-arn",
+        "--version-id"
+      ],
+      "get-account-summary": []
+    },
+    "ec2": {
+      "describe-vpcs": [
+        "--next-token"
+      ],
+      "describe-subnets": [
+        "--next-token"
+      ],
+      "describe-route-tables": [
+        "--next-token"
+      ],
+      "describe-internet-gateways": [
+        "--next-token"
+      ],
+      "describe-nat-gateways": [
+        "--next-token"
+      ],
+      "describe-addresses": [],
+      "describe-security-groups": [
+        "--next-token"
+      ],
+      "describe-security-group-rules": [
+        "--next-token"
+      ],
+      "describe-vpc-endpoints": [
+        "--next-token"
+      ],
+      "describe-network-interfaces": [
+        "--next-token"
+      ],
+      "describe-availability-zones": []
+    },
+    "s3api": {
+      "list-buckets": [
+        "--starting-token"
+      ],
+      "head-bucket": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-location": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-policy": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-encryption": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-public-access-block": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-ownership-controls": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-versioning": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-lifecycle-configuration": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-cors": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-notification-configuration": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "get-bucket-tagging": [
+        "--bucket",
+        "--expected-bucket-owner"
+      ],
+      "head-object": [
+        "--bucket",
+        "--key",
+        "--version-id",
+        "--expected-bucket-owner",
+        "--checksum-mode"
+      ]
+    },
+    "s3control": {
+      "get-public-access-block": [
+        "--account-id"
+      ]
+    },
+    "rds": {
+      "describe-db-instances": [
+        "--starting-token"
+      ],
+      "describe-db-subnet-groups": [
+        "--starting-token"
+      ],
+      "describe-db-parameter-groups": [
+        "--starting-token"
+      ],
+      "describe-db-snapshots": [
+        "--starting-token"
+      ],
+      "describe-db-instance-automated-backups": [
+        "--starting-token"
+      ],
+      "describe-account-attributes": [],
+      "describe-pending-maintenance-actions": [
+        "--starting-token"
+      ],
+      "describe-db-engine-versions": [
+        "--engine",
+        "--engine-version",
+        "--include-all",
+        "--starting-token"
+      ],
+      "describe-orderable-db-instance-options": [
+        "--engine",
+        "--engine-version",
+        "--db-instance-class",
+        "--vpc",
+        "--starting-token"
+      ],
+      "describe-db-parameters": [
+        "--db-parameter-group-name",
+        "--starting-token"
+      ],
+      "list-tags-for-resource": [
+        "--resource-name"
+      ],
+      "describe-db-snapshot-attributes": [
+        "--db-snapshot-identifier"
+      ]
+    },
+    "sqs": {
+      "list-queues": [
+        "--starting-token"
+      ],
+      "get-queue-attributes": [
+        "--queue-url",
+        "--attribute-names"
+      ],
+      "list-queue-tags": [
+        "--queue-url"
+      ]
+    },
+    "sns": {
+      "list-topics": [
+        "--starting-token"
+      ],
+      "list-subscriptions": [
+        "--starting-token"
+      ],
+      "get-topic-attributes": [
+        "--topic-arn"
+      ],
+      "list-subscriptions-by-topic": [
+        "--topic-arn",
+        "--starting-token"
+      ],
+      "list-tags-for-resource": [
+        "--resource-arn"
+      ],
+      "get-subscription-attributes": [
+        "--subscription-arn"
+      ]
+    },
+    "secretsmanager": {
+      "list-secrets": [
+        "--include-planned-deletion",
+        "--starting-token"
+      ],
+      "describe-secret": [
+        "--secret-id"
+      ],
+      "get-resource-policy": [
+        "--secret-id"
+      ]
+    },
+    "cloudwatch": {
+      "describe-alarms": [
+        "--starting-token"
+      ],
+      "list-dashboards": [
+        "--dashboard-name-prefix",
+        "--starting-token"
+      ],
+      "get-dashboard": [
+        "--dashboard-name"
+      ],
+      "list-tags-for-resource": [
+        "--resource-arn"
+      ]
+    },
+    "logs": {
+      "describe-log-groups": [
+        "--log-group-name-prefix",
+        "--starting-token"
+      ]
+    },
+    "lambda": {
+      "get-function-concurrency": [
+        "--function-name"
+      ],
+      "get-policy": [
+        "--function-name"
+      ],
+      "list-event-source-mappings": [
+        "--starting-token"
+      ],
+      "get-event-source-mapping": [
+        "--uuid"
+      ],
+      "get-account-settings": []
+    },
+    "events": {
+      "list-rules": [
+        "--event-bus-name",
+        "--starting-token"
+      ],
+      "describe-rule": [
+        "--name",
+        "--event-bus-name"
+      ],
+      "list-targets-by-rule": [
+        "--rule",
+        "--event-bus-name",
+        "--starting-token"
+      ],
+      "list-tags-for-resource": [
+        "--resource-arn"
+      ]
+    },
+    "service-quotas": {
+      "list-service-quotas": [
+        "--service-code",
+        "--starting-token"
+      ]
+    },
+    "budgets": {
+      "describe-budgets": [
+        "--account-id",
+        "--starting-token"
+      ],
+      "describe-notifications-for-budget": [
+        "--account-id",
+        "--budget-name",
+        "--starting-token"
+      ],
+      "describe-subscribers-for-notification": [
+        "--account-id",
+        "--budget-name",
+        "--notification",
+        "--starting-token"
+      ]
+    },
+    "accessanalyzer": {
+      "list-analyzers": [
+        "--starting-token"
+      ],
+      "get-analyzer": [
+        "--analyzer-name"
+      ],
+      "list-findings": [
+        "--analyzer-arn",
+        "--starting-token"
+      ]
+    },
+    "ce": {
+      "get-cost-and-usage": [
+        "--time-period",
+        "--granularity",
+        "--metrics",
+        "--group-by",
+        "--next-page-token"
+      ]
+    },
+    "freetier": {
+      "get-account-plan-state": [],
+      "get-free-tier-usage": [
+        "--starting-token"
+      ]
+    },
+    "billing": {
+      "get-credits": [
+        "--account-id",
+        "--start-date",
+        "--end-date",
+        "--no-payer-account-flag"
+      ]
+    },
+    "organizations": {
+      "list-parents": [
+        "--child-id",
+        "--starting-token"
+      ],
+      "list-policies-for-target": [
+        "--target-id",
+        "--filter",
+        "--starting-token"
+      ],
+      "describe-policy": [
+        "--policy-id"
+      ]
+    },
+    "kms": {
+      "describe-key": [
+        "--key-id"
+      ],
+      "get-key-policy": [
+        "--key-id",
+        "--policy-name"
+      ],
+      "list-grants": [
+        "--key-id",
+        "--starting-token"
+      ]
+    }
+  },
+  "fixed_global_options": {
+    "--profile": "marathon-dev",
+    "--region": "us-east-1",
+    "--output": "json",
+    "--no-cli-pager": true,
+    "--no-cli-auto-prompt": true
+  },
+  "owner_record_required": [
+    "applicable_nabilazahraa_authority_reference",
+    "production_aws_inspection_only_decision",
+    "released_exact_head",
+    "procedure_and_allowlist_sha256",
+    "expected_account",
+    "expected_principal",
+    "existing_credential_route",
+    "approved_operation_subset",
+    "UTC_expiry",
+    "maximum_read_calls",
+    "private_evidence_custodian_and_directory",
+    "inspection_request_cost_allowance",
+    "billing_date_window_if_used"
+  ],
+  "release_required": [
+    "independent_protected_security_review",
+    "independent_full_applicable_QA",
+    "resulting_exact_head_hosted_CI",
+    "nabilazahraa_exact_head_human_approval"
+  ],
+  "identity_discovery_exception": {
+    "requires_separate_owner_authorization": true,
+    "operation": "sts get-caller-identity",
+    "maximum_calls": 1,
+    "no_other_AWS_reads_until_exact_identity_approval": true,
+    "requires_release_gates": true,
+    "raw_identity_private": true
+  },
+  "mandatory_value_constraints": {
+    "all_account_arguments": "owner expected_account; compare STS first; reject root/unapproved identities",
+    "all_named_targets": "approved account/us-east-1 and observed exact project physical ID/owner; no caller-generated foreign ARN or names",
+    "account_level_metadata": "only inventory metadata needed to identify ownership/collisions/importers/quotas/installed principals/cost; no unrelated template bodies or participant content",
+    "cloudformation_named_read": "use observed full StackId; templates/events only seven approved stacks, legacy MarathonPhotoDev, MarathonPhotoDevSecurityFoundation, CDKToolkit; no raw parameter values or event reasons/properties persisted",
+    "cloudformation_get_template": "TemplateStage=Original; project/security templates only, selected private review; no resolved secret references or public template output",
+    "cloudformation_type": "type=RESOURCE,type-name=AWS::RDS::DBInstance; optional version-id must be observed",
+    "ssm_get_parameter": "name=/cdk-bootstrap/hnb659fds/version and no-with-decryption required; reject every other parameter",
+    "s3_bucket_owner": "expected-bucket-owner required and equal expected_account; project originals/previews/observed retained project buckets or exact bootstrap assets bucket only",
+    "s3_head_object": "only approved immutable bootstrap asset key+version; checksum-mode=ENABLED; metadata only; no participant bucket/object",
+    "rds_engine": "engine=postgres,engine-version=17.11,db-instance-class=db.t4g.micro,vpc=true; no version substitution; backup listing not filtered to current DB names",
+    "secrets": "metadata/resource-policy only for marathon-photo/dev namespace; no secret versions/values/password generation",
+    "queue_attributes": "All attributes only for observed project primary/DLQ/retained queue URLs; no message receive/drain",
+    "lambda": "project two exact function names and observed exact mapping UUIDs only; function IDs/owners come from approved CFN resource metadata. ListFunctions/GetFunctionConfiguration/GetFunction are excluded because their responses can retrieve plaintext environment/credential data. Full configuration proof remains a later separately authorized evidence gate.",
+    "eventbridge": "default event bus; project cleanup/external-access rules only",
+    "dashboard": "MarathonPhotoDev exact name; log group prefix=MarathonPhotoDev; project alarms only after metadata listing",
+    "quotas": "service-code one of vpc,ec2,rds,lambda,iam,s3,sqs,sns,cloudformation,monitoring,logs,events; unsupported quota query is UNKNOWN, not unlimited",
+    "cost_explorer": "separately approved read-cost allowance; signed date window; granularity=DAILY,metrics=UnblendedCost,group-by=Type=DIMENSION,Key=SERVICE",
+    "billing_credits": "account-id=expected_account, no-payer-account-flag required; approved Unix-epoch start/end window within documented past-year/current-date limits; no family-wide aggregation",
+    "freetier": "account-only state/usage; validate returned account identity when present; no upgrade or activity claiming",
+    "organizations": "conditional only with separately approved existing administrator identity and exact ancestor account/OU/root/policy chain; filter=SERVICE_CONTROL_POLICY; no implicit profile switch",
+    "kms": "conditional only observed project encryption keys; policy-name=default; metadata/policy/grants only, never decrypt",
+    "IAM": "independent inventory operator reads, no permission changes or deployment-role discovery expansion; metadata only, no access-key or credential-report APIs",
+    "pagination": "only documented input token options above; exhaust all pages; bound calls/deadline in owner record; cycles/conflicts/incomplete coverage UNKNOWN; no truncating max-items or no-paginate",
+    "query_selection": "no caller-defined --query passthrough; fixed metadata projection reviewed for the exact command before any future invocation; no secrets/parameters/environment/event properties in persisted responses"
+  },
+  "fixed_metadata_projections": {
+    "cloudformation describe-stacks": "{Stacks:Stacks[].{StackId:StackId,StackName:StackName,StackStatus:StackStatus,RoleARN:RoleARN,EnableTerminationProtection:EnableTerminationProtection,Outputs:Outputs,Tags:Tags,DriftInformation:DriftInformation},NextToken:NextToken}",
+    "cloudformation describe-stack-events": "{StackEvents:StackEvents[].{StackId:StackId,EventId:EventId,Timestamp:Timestamp,ResourceStatus:ResourceStatus,LogicalResourceId:LogicalResourceId,PhysicalResourceId:PhysicalResourceId,ResourceType:ResourceType},NextToken:NextToken}"
+  },
+  "tooling_constraints": {
+    "inspected_offline_CLI": "aws-cli/2.34.57 Python/3.14.5 Windows/11 exe/AMD64",
+    "owner_must_approve_exact_installed_binary_hash": true,
+    "no_upgrade_authorized": true,
+    "billing_get_credits": "Not available in the installed2.34.57 operation model; MUST NOT invoke with this pin. Free Tier plan state/usage are available; request an existing billing-owner export for other credits. A later tool change needs separate bounded review/approval.",
+    "cloudformation_list_type_versions": "No CLI paginator in this pin; explicitly follow --next-token until exhausted.",
+    "fixed_queries": "--query is allowed only for the exact per-command fixed_metadata_projections literal above; never arbitrary input."
+  },
+  "explicit_exclusions": [
+    "all unlisted service/command/option combinations",
+    "secret values",
+    "get-object",
+    "get-function/list-functions/get-function-configuration",
+    "log events",
+    "SQS receive",
+    "credential reports/access keys",
+    "create/update/delete/change-set/execute/bootstrap/deploy",
+    "drift detection start",
+    "restore/snapshot creation",
+    "notifications/confirmation/publish/test-alarm",
+    "worker activation",
+    "IAM simulation or policy changes",
+    "billing redemption/transfer/split/upgrade",
+    "endpoint override/no-verify-ssl/debug/no-sign-request/cli-input-json-or-yaml/arbitrary-query/auto-prompt",
+    "credential acquisition/SSO/refresh or unapproved identity switch"
+  ],
+  "billing_primary_sources": [
+    "https://docs.aws.amazon.com/cli/latest/reference/freetier/get-account-plan-state.html",
+    "https://docs.aws.amazon.com/cli/latest/reference/freetier/get-free-tier-usage.html",
+    "https://docs.aws.amazon.com/cli/latest/reference/billing/get-credits.html"
+  ],
+  "not_an_IAM_patch": true,
+  "AWS_calls_authorized_by_this_file": false
+}
