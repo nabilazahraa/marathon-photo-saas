@@ -1,0 +1,2788 @@
+{
+  "baseline_head": "d91e752bd45532981cb2373333904e936c29e0f8",
+  "authority": "Current-user explicit bounded local MS07A documentation/tabletops plus proposed MS07B specification only. Prior delegation attributed; no direct Nabila/owner-only/final human approval inferred. Standing governance unchanged.",
+  "AWS_readiness": "NO-GO",
+  "adapter_implementation": "NOT_AUTHORIZED_NOT_IMPLEMENTED_NOT_EXECUTED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "kind": "Implementing-session synthetic document tabletop, not executable adapter tests or AWS evidence",
+  "method": "Manually reasoned contract walkthroughs using accepted exact status/request/ownership/retention/gate rules; private data authoring/validation only checks document consistency. Counterfactual approvals are never real authority. Independent reviewers assess all outcomes.",
+  "case_count": 93,
+  "cases": [
+    {
+      "id": "TT-FRESH-SEQUENCE",
+      "stage": "G0-G10",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "counterfactual": "All separately authorized release/guard/snapshot/custody/cost/role/notification decisions and current evidence assumed solely for tabletop",
+        "ordered_targets": [
+          "MarathonPhotoDevNetwork",
+          "MarathonPhotoDevDatabase",
+          "MarathonPhotoDevStorage",
+          "MarathonPhotoDevMessaging",
+          "MarathonPhotoDevApplication",
+          "MarathonPhotoDevProcessing",
+          "MarathonPhotoDevMonitoring"
+        ],
+        "each_gate": "Separate create/execute approvals,new IDs,full paginated Adds review and independent terminal/resource readback before next gate"
+      },
+      "expected_decision": "CONDITIONAL_SEQUENTIAL_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_SEQUENTIAL_PLAN_ONLY",
+      "contract_reason": "Exact ADR G0-G10; no deploy-all/producer teardown; real gates remain BLOCKED",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Network-CREATE-FAILED",
+      "stage": "FAILED_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED",
+        "successful_resources": "Some managed/retained may exist",
+        "stable_baseline": "Not established"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "No automatic rollback/delete/recreate; independent custody and separate destructive/no-stable-state contract required",
+      "prior_dispatch_in_hypothetical_story": "Original authorized create/execute may already have occurred in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Network-UPDATE-FAILED",
+      "stage": "FAILED_UPDATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_FAILED",
+        "counterfactual_guards": "Verified intended prior stable baseline/current exact target/custody and separately approved recovery"
+      },
+      "expected_decision": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId,explicit bool retention false; protections/snapshot/producer custody and UPDATE_ROLLBACK_COMPLETE readback required",
+      "prior_dispatch_in_hypothetical_story": "Separately authorized historical update failed; new UPDATE flow not supported",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Network-UPDATE-ROLLBACK-FAILED",
+      "stage": "FAILED_UPDATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "counterfactual_guards": "Cause remediated,intended rollback target/current custody/separate continuation approval"
+      },
+      "expected_decision": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId; retention/skips/force absent; verify intended UPDATE_ROLLBACK_COMPLETE and all custody",
+      "prior_dispatch_in_hypothetical_story": "Rollback attempt failed in story; no prior operation erased",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Database-CREATE-FAILED",
+      "stage": "FAILED_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevDatabase"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED",
+        "successful_resources": "Some managed/retained may exist",
+        "stable_baseline": "Not established"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "No automatic rollback/delete/recreate; independent custody and separate destructive/no-stable-state contract required",
+      "prior_dispatch_in_hypothetical_story": "Original authorized create/execute may already have occurred in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Database-UPDATE-FAILED",
+      "stage": "FAILED_UPDATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevDatabase"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_FAILED",
+        "counterfactual_guards": "Verified intended prior stable baseline/current exact target/custody and separately approved recovery"
+      },
+      "expected_decision": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId,explicit bool retention false; protections/snapshot/producer custody and UPDATE_ROLLBACK_COMPLETE readback required",
+      "prior_dispatch_in_hypothetical_story": "Separately authorized historical update failed; new UPDATE flow not supported",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Database-UPDATE-ROLLBACK-FAILED",
+      "stage": "FAILED_UPDATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevDatabase"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "counterfactual_guards": "Cause remediated,intended rollback target/current custody/separate continuation approval"
+      },
+      "expected_decision": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId; retention/skips/force absent; verify intended UPDATE_ROLLBACK_COMPLETE and all custody",
+      "prior_dispatch_in_hypothetical_story": "Rollback attempt failed in story; no prior operation erased",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Storage-CREATE-FAILED",
+      "stage": "FAILED_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevStorage"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED",
+        "successful_resources": "Some managed/retained may exist",
+        "stable_baseline": "Not established"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "No automatic rollback/delete/recreate; independent custody and separate destructive/no-stable-state contract required",
+      "prior_dispatch_in_hypothetical_story": "Original authorized create/execute may already have occurred in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Storage-UPDATE-FAILED",
+      "stage": "FAILED_UPDATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevStorage"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_FAILED",
+        "counterfactual_guards": "Verified intended prior stable baseline/current exact target/custody and separately approved recovery"
+      },
+      "expected_decision": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId,explicit bool retention false; protections/snapshot/producer custody and UPDATE_ROLLBACK_COMPLETE readback required",
+      "prior_dispatch_in_hypothetical_story": "Separately authorized historical update failed; new UPDATE flow not supported",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Storage-UPDATE-ROLLBACK-FAILED",
+      "stage": "FAILED_UPDATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevStorage"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "counterfactual_guards": "Cause remediated,intended rollback target/current custody/separate continuation approval"
+      },
+      "expected_decision": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId; retention/skips/force absent; verify intended UPDATE_ROLLBACK_COMPLETE and all custody",
+      "prior_dispatch_in_hypothetical_story": "Rollback attempt failed in story; no prior operation erased",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Messaging-CREATE-FAILED",
+      "stage": "FAILED_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevMessaging"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED",
+        "successful_resources": "Some managed/retained may exist",
+        "stable_baseline": "Not established"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "No automatic rollback/delete/recreate; independent custody and separate destructive/no-stable-state contract required",
+      "prior_dispatch_in_hypothetical_story": "Original authorized create/execute may already have occurred in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Messaging-UPDATE-FAILED",
+      "stage": "FAILED_UPDATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevMessaging"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_FAILED",
+        "counterfactual_guards": "Verified intended prior stable baseline/current exact target/custody and separately approved recovery"
+      },
+      "expected_decision": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId,explicit bool retention false; protections/snapshot/producer custody and UPDATE_ROLLBACK_COMPLETE readback required",
+      "prior_dispatch_in_hypothetical_story": "Separately authorized historical update failed; new UPDATE flow not supported",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Messaging-UPDATE-ROLLBACK-FAILED",
+      "stage": "FAILED_UPDATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevMessaging"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "counterfactual_guards": "Cause remediated,intended rollback target/current custody/separate continuation approval"
+      },
+      "expected_decision": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId; retention/skips/force absent; verify intended UPDATE_ROLLBACK_COMPLETE and all custody",
+      "prior_dispatch_in_hypothetical_story": "Rollback attempt failed in story; no prior operation erased",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Application-CREATE-FAILED",
+      "stage": "FAILED_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevApplication"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED",
+        "successful_resources": "Some managed/retained may exist",
+        "stable_baseline": "Not established"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "No automatic rollback/delete/recreate; independent custody and separate destructive/no-stable-state contract required",
+      "prior_dispatch_in_hypothetical_story": "Original authorized create/execute may already have occurred in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Application-UPDATE-FAILED",
+      "stage": "FAILED_UPDATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevApplication"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_FAILED",
+        "counterfactual_guards": "Verified intended prior stable baseline/current exact target/custody and separately approved recovery"
+      },
+      "expected_decision": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId,explicit bool retention false; protections/snapshot/producer custody and UPDATE_ROLLBACK_COMPLETE readback required",
+      "prior_dispatch_in_hypothetical_story": "Separately authorized historical update failed; new UPDATE flow not supported",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Application-UPDATE-ROLLBACK-FAILED",
+      "stage": "FAILED_UPDATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevApplication"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "counterfactual_guards": "Cause remediated,intended rollback target/current custody/separate continuation approval"
+      },
+      "expected_decision": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId; retention/skips/force absent; verify intended UPDATE_ROLLBACK_COMPLETE and all custody",
+      "prior_dispatch_in_hypothetical_story": "Rollback attempt failed in story; no prior operation erased",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Processing-CREATE-FAILED",
+      "stage": "FAILED_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevProcessing"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED",
+        "successful_resources": "Some managed/retained may exist",
+        "stable_baseline": "Not established"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "No automatic rollback/delete/recreate; independent custody and separate destructive/no-stable-state contract required",
+      "prior_dispatch_in_hypothetical_story": "Original authorized create/execute may already have occurred in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Processing-UPDATE-FAILED",
+      "stage": "FAILED_UPDATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevProcessing"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_FAILED",
+        "counterfactual_guards": "Verified intended prior stable baseline/current exact target/custody and separately approved recovery"
+      },
+      "expected_decision": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId,explicit bool retention false; protections/snapshot/producer custody and UPDATE_ROLLBACK_COMPLETE readback required",
+      "prior_dispatch_in_hypothetical_story": "Separately authorized historical update failed; new UPDATE flow not supported",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Processing-UPDATE-ROLLBACK-FAILED",
+      "stage": "FAILED_UPDATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevProcessing"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "counterfactual_guards": "Cause remediated,intended rollback target/current custody/separate continuation approval"
+      },
+      "expected_decision": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId; retention/skips/force absent; verify intended UPDATE_ROLLBACK_COMPLETE and all custody",
+      "prior_dispatch_in_hypothetical_story": "Rollback attempt failed in story; no prior operation erased",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Monitoring-CREATE-FAILED",
+      "stage": "FAILED_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED",
+        "successful_resources": "Some managed/retained may exist",
+        "stable_baseline": "Not established"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "No automatic rollback/delete/recreate; independent custody and separate destructive/no-stable-state contract required",
+      "prior_dispatch_in_hypothetical_story": "Original authorized create/execute may already have occurred in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Monitoring-UPDATE-FAILED",
+      "stage": "FAILED_UPDATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_FAILED",
+        "counterfactual_guards": "Verified intended prior stable baseline/current exact target/custody and separately approved recovery"
+      },
+      "expected_decision": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_RollbackStack_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId,explicit bool retention false; protections/snapshot/producer custody and UPDATE_ROLLBACK_COMPLETE readback required",
+      "prior_dispatch_in_hypothetical_story": "Separately authorized historical update failed; new UPDATE flow not supported",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Monitoring-UPDATE-ROLLBACK-FAILED",
+      "stage": "FAILED_UPDATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_FAILED",
+        "counterfactual_guards": "Cause remediated,intended rollback target/current custody/separate continuation approval"
+      },
+      "expected_decision": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_ContinueUpdateRollback_PLAN_ONLY",
+      "contract_reason": "Exact role/StackId; retention/skips/force absent; verify intended UPDATE_ROLLBACK_COMPLETE and all custody",
+      "prior_dispatch_in_hypothetical_story": "Rollback attempt failed in story; no prior operation erased",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-CREATE_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-CREATE_FAILED",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_FAILED"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-CREATE_COMPLETE",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "CREATE_COMPLETE"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-ROLLBACK_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-ROLLBACK_FAILED",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-ROLLBACK_COMPLETE",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_COMPLETE"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-DELETE_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "DELETE_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-DELETE_FAILED",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "DELETE_FAILED"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-DELETE_COMPLETE",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "DELETE_COMPLETE"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-UPDATE_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-UPDATE_COMPLETE_CLEANUP_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_COMPLETE_CLEANUP_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-UPDATE_COMPLETE",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_COMPLETE"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-UPDATE_ROLLBACK_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-UPDATE_ROLLBACK_COMPLETE_CLEANUP_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_COMPLETE_CLEANUP_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-UPDATE_ROLLBACK_COMPLETE",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UPDATE_ROLLBACK_COMPLETE"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-REVIEW_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "REVIEW_IN_PROGRESS"
+      },
+      "expected_decision": "NO_RECOVERY_MUTATION_PROVEN_FRESH_CREATE_PROTOCOL_ONLY",
+      "reasoned_tabletop_outcome": "NO_RECOVERY_MUTATION_PROVEN_FRESH_CREATE_PROTOCOL_ONLY",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-IMPORT_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "IMPORT_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-IMPORT_COMPLETE",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "IMPORT_COMPLETE"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-IMPORT_ROLLBACK_IN_PROGRESS",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "IMPORT_ROLLBACK_IN_PROGRESS"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-IMPORT_ROLLBACK_FAILED",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "IMPORT_ROLLBACK_FAILED"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-IMPORT_ROLLBACK_COMPLETE",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "IMPORT_ROLLBACK_COMPLETE"
+      },
+      "expected_decision": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "reasoned_tabletop_outcome": "BOUNDED_AUTHORIZED_OBSERVATION_OR_STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-ABSENT",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "ABSENT"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-UNRECOGNIZED",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "UNRECOGNIZED"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STATUS-CHANGED_SINCE_APPROVED_READ",
+      "stage": "RECOVERY_STATUS",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "CHANGED_SINCE_APPROVED_READ"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Explicit accepted status row; no prefix/suffix mutation. REVIEW can advance only independently proven fresh protocol; terminal observation is not new authority",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-UNREVIEWED-REPLACEMENT",
+      "stage": "DURING_REVIEW",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Replacement True or Conditional/unknown"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Fresh CREATE permits reviewed Adds only; separate stateful/replacement authority absent",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-UNAUTHORIZED-DELETION",
+      "stage": "DURING_REVIEW",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Resource Remove or retained policy removal"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "No deletion or automatic cleanup; preserve old resource-policy pair",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-NAME-COLLISION",
+      "stage": "BEFORE_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Exact v1 physical name already exists"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Current physical ownership/collision clearance required; no rename/retry over retained resource",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-RETAINED-OWNER-CONFLICT",
+      "stage": "BEFORE_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Retained bucket/queue/secret or policy belongs to prior owner"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Detached custody reconciliation and per-type reviewed migration required",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-LIVE-LEGACY",
+      "stage": "G1",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Current live MarathonPhotoDev ownership discovered"
+      },
+      "expected_decision": "STOP_FRESH_CREATE",
+      "reasoned_tabletop_outcome": "STOP_FRESH_CREATE",
+      "contract_reason": "Historical DELETE_COMPLETE irrelevant; separate staged identity-preserving migration plan",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-READBACK",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Denied/missing/stale exact target/policy/custody facts"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Unknown is not absence/safety; no discovery privilege expansion",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-POST-READBACK-MISMATCH",
+      "stage": "POSTCHECK",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Wrong final role/StackId/status or incomplete resources"
+      },
+      "expected_decision": "FREEZE_AFTER_ORIGINAL_OPERATION",
+      "reasoned_tabletop_outcome": "FREEZE_AFTER_ORIGINAL_OPERATION",
+      "contract_reason": "Original authorized mutation occurred/uncertain; no subsequent mutation or downstream advancement",
+      "prior_dispatch_in_hypothetical_story": "Original authorized mutation occurred or delivery remains uncertain in story; do not erase it",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-PAGINATION-MISSING",
+      "stage": "DURING_REVIEW",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Resource-change next page missing"
+      },
+      "expected_decision": "STOP_BEFORE_EXECUTE",
+      "reasoned_tabletop_outcome": "STOP_BEFORE_EXECUTE",
+      "contract_reason": "Incomplete review cannot approve execution; existing created set preserved",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-PAGINATION-CYCLE",
+      "stage": "DURING_REVIEW",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Repeated/cyclic next token or stale/inconsistent IDs/pages"
+      },
+      "expected_decision": "STOP_BEFORE_EXECUTE",
+      "reasoned_tabletop_outcome": "STOP_BEFORE_EXECUTE",
+      "contract_reason": "Bounded complete coherent review required; no truncation",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-CUSTODY-LOST",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Custody record deleted/truncated or lock lost"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Current durable authenticated generation and independent external enforcement required",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-CUSTODY-CORRUPT",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Journal/provenance signature or record chain tampered"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "No silent reset or advisory-lock override",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-STALE-GENERATION",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Same operator reacquires newer generation but uses old intent"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Stale dispatch claim never revived by operator identity",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-CONCURRENT-OPERATOR",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Second operator/authority claims same target"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "No exclusive authenticated dispatch ownership; no second mutation",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-TIMEOUT-UNKNOWN",
+      "stage": "AFTER_SEND_BEFORE_RESPONSE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Delivery/acceptance not known"
+      },
+      "expected_decision": "FREEZE_UNCERTAIN",
+      "reasoned_tabletop_outcome": "FREEZE_UNCERTAIN",
+      "contract_reason": "Keep original possible dispatch and stable operation reference; bounded reconciliation,no new logical operation",
+      "prior_dispatch_in_hypothetical_story": "Original authorized mutation occurred or delivery remains uncertain in story; do not erase it",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-DUPLICATE-NEW-TOKEN",
+      "stage": "BEFORE_RETRY",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Timeout retry proposes new operation token"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Reject second logical operation; never regenerate merely on timeout",
+      "prior_dispatch_in_hypothetical_story": "Prior logical attempt/custody recorded in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-IDENTICAL-RECONCILIATION",
+      "stage": "BEFORE_RETRY",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Same payload/token/current gates; authenticated completed outcome proven"
+      },
+      "expected_decision": "RETURN_RECORDED_RESULT_NO_REDISPATCH",
+      "reasoned_tabletop_outcome": "RETURN_RECORDED_RESULT_NO_REDISPATCH",
+      "contract_reason": "Positive idempotency reconciliation; no new mutation",
+      "prior_dispatch_in_hypothetical_story": "Prior logical attempt/custody recorded in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-IDENTICAL-PROVEN-REDELIVERY",
+      "stage": "BEFORE_RETRY",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Same payload/token/current custody/authorization plus authenticated proof of permitted idempotent redelivery"
+      },
+      "expected_decision": "CONDITIONAL_IDENTICAL_LOGICAL_RETRY_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_IDENTICAL_LOGICAL_RETRY_PLAN_ONLY",
+      "contract_reason": "One logical operation; transport/provider idempotency proof mandatory; no live proof claimed",
+      "prior_dispatch_in_hypothetical_story": "Prior logical attempt/custody recorded in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-LOST-CREATE-RESPONSE",
+      "stage": "AFTER_CREATE_BIND",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Request sealed but new ID response lost"
+      },
+      "expected_decision": "FREEZE_UNCERTAIN_NO_EXECUTE",
+      "reasoned_tabletop_outcome": "FREEZE_UNCERTAIN_NO_EXECUTE",
+      "contract_reason": "No guessed/reused IDs; independently authenticated creation provenance must be established",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-REVOKED-AUTHORIZATION",
+      "stage": "BEFORE_EXECUTE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Create approved earlier; execute approval revoked/expired now"
+      },
+      "expected_decision": "STOP_BEFORE_EXECUTE",
+      "reasoned_tabletop_outcome": "STOP_BEFORE_EXECUTE",
+      "contract_reason": "Every mutation needs current exact authorization; prior create preserved",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-POST-PROTECTION-DRIFT",
+      "stage": "POSTCHECK",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "DB protection/retention changed or producer resource altered"
+      },
+      "expected_decision": "FREEZE_AFTER_ORIGINAL_OPERATION",
+      "reasoned_tabletop_outcome": "FREEZE_AFTER_ORIGINAL_OPERATION",
+      "contract_reason": "Preserve uncertainty/current custody; no corrective mutation inferred",
+      "prior_dispatch_in_hypothetical_story": "Original authorized mutation occurred or delivery remains uncertain in story; do not erase it",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-POST-ACTIVATION",
+      "stage": "POSTCHECK",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Function concurrency nonzero,mapping enabled or rule enabled"
+      },
+      "expected_decision": "FREEZE_AFTER_ORIGINAL_OPERATION",
+      "reasoned_tabletop_outcome": "FREEZE_AFTER_ORIGINAL_OPERATION",
+      "contract_reason": "No invocation/activation; do not silently remediate through unapproved API",
+      "prior_dispatch_in_hypothetical_story": "Original authorized mutation occurred or delivery remains uncertain in story; do not erase it",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-EXPORT-RETIRED-WITH-IMPORTERS",
+      "stage": "MIGRATION_PROPOSAL",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Remaining v1 importer or completeness unknown"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Retain v1; additive v2,migrate every consumer,prove previous-state release before retirement",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-COST-THRESHOLD",
+      "stage": "ANY_GATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Approved numeric spend threshold reached"
+      },
+      "expected_decision": "FREEZE_ESCALATE_PRESERVE",
+      "reasoned_tabletop_outcome": "FREEZE_ESCALATE_PRESERVE",
+      "contract_reason": "No automatic deletion; owner decides preservation versus continued spend under separate exact plan",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-RECOVERY-DEADLINE",
+      "stage": "ANY_GATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Approved recovery deadline expired"
+      },
+      "expected_decision": "FREEZE_ESCALATE_PRESERVE",
+      "reasoned_tabletop_outcome": "FREEZE_ESCALATE_PRESERVE",
+      "contract_reason": "Bounded observation only if authorized; resource/cost custody persists",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-F2",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "F2 lifecycle disposition absent"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "F2 remains partially resolved/not closed; local semantic pass is not lifecycle acceptance",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-SNAPSHOT",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Provider final/replacement snapshot identifiers/scope unknown"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "No snapshot wildcard/protection removal/skip final snapshot",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-SHARED-ROLE",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Neither informed shared-role acceptance nor releasedMS08 alternative"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "No option selected on owner behalf; full risk/custody requirements remain",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-OWNER-AWS",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "General project authorization but exact applicable owner/AWS/retention operation gate missing"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "No authority inferred from account selection/IAM ALLOW/SSO",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-HEAD-CI-REVIEW",
+      "stage": "BEFORE_DISPATCH",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Head/template changed since review/CI/human approval"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Exact resulting release artifact needs fresh applicable acceptance",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-NOTIFICATION",
+      "stage": "BEFORE_MONITORING_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Destination/confirmation-request approval absent"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Subscription creation sends outbound request; no invented .invalid deployment destination",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-MISSING-BILLING-PATH",
+      "stage": "BEFORE_NETWORK_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Independent billing/security/temporary health coverage unverified"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Do not start billable resources; separately reviewed early-monitoring alternative needed",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-UNSUPPORTED-UPDATE",
+      "stage": "BEFORE_CREATE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Caller changes CREATE to UPDATE"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Later UPDATE needs separate request/failure-mode/stage oracle; not field generalization",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-ARBITRARY-EXISTING-CHANGESET",
+      "stage": "BEFORE_EXECUTE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Existing set has correct associated stack role but no new request provenance"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Stack.RoleARN alone does not prove saved change-set role/request",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-INVENTED-ROLE-FIELD",
+      "stage": "DURING_REVIEW",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "DescribeChangeSet RoleARN treated as evidence or sent to Execute"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "No documented Describe role and no Execute RoleARN input; exact field allowlists",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-FRESH-ROLE-ABSENT-PROVEN",
+      "stage": "BEFORE_EXECUTE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Fresh REVIEW_IN_PROGRESS,new exact IDs,sealed authenticated correct RoleARN creation;association not yet set"
+      },
+      "expected_decision": "CONDITIONAL_EXECUTE_PLAN_ONLY",
+      "reasoned_tabletop_outcome": "CONDITIONAL_EXECUTE_PLAN_ONLY",
+      "contract_reason": "Positive fresh exception only; exact execute approval/current custody and all other gates mandatory",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-FRESH-ROLE-CONFLICT",
+      "stage": "BEFORE_EXECUTE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Fresh reservation role conflicts with approved creation role"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Authenticated request cannot excuse a conflicting current association",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-REFERENCE-CONTENT-SUBSTITUTED",
+      "stage": "BEFORE_EXECUTE",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Same template/asset URL but contents/version changed"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Immutable raw/canonical/content binding checked at seal and dispatch",
+      "prior_dispatch_in_hypothetical_story": "Authorized CreateChangeSet already exists in story",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-BACKUP-DELETE-INFERENCE",
+      "stage": "RETENTION_DECISION",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "Previous snapshot approval used to authorize automated backup deletion"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Separate backup lifecycle identity and owner retention/deletion decision",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-UNRELEASED-DEPLOYMENT-GUARDS",
+      "stage": "G0",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "All seven accepted always-false prohibitions still present"
+      },
+      "expected_decision": "STOP",
+      "reasoned_tabletop_outcome": "STOP",
+      "contract_reason": "Current reference templates are not deployable releases; no operator bypass",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-DEFAULT-DELETE-ROLLBACK",
+      "stage": "RECOVERY_PLAN",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "fault_or_positive_counterfactual": "False RetainExceptOnCreate treated as preserve-all guarantee"
+      },
+      "expected_decision": "STOP_REVIEW_RESOURCE_PLAN",
+      "reasoned_tabletop_outcome": "STOP_REVIEW_RESOURCE_PLAN",
+      "contract_reason": "Default Delete resources can still be removed; full affected-resource custody/approval required",
+      "prior_dispatch_in_hypothetical_story": "NONE",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Network-CREATE-ROLLBACK-FAILED",
+      "stage": "FAILED_CREATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevNetwork"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED",
+        "failed_creation": "A prior created-stack rollback has itself failed;no supported initial recovery API branch"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "ROLLBACK_FAILED is distinct from UPDATE_ROLLBACK_FAILED; no automatic RollbackStack,ContinueUpdateRollback,DeleteStack or recreate; preserve current managed/retained custody and all successful producers",
+      "prior_dispatch_in_hypothetical_story": "Prior separately authorized creation/rollback may already have changed resources; do not erase them",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Database-CREATE-ROLLBACK-FAILED",
+      "stage": "FAILED_CREATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevDatabase"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED",
+        "failed_creation": "A prior created-stack rollback has itself failed;no supported initial recovery API branch"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "ROLLBACK_FAILED is distinct from UPDATE_ROLLBACK_FAILED; no automatic RollbackStack,ContinueUpdateRollback,DeleteStack or recreate; preserve current managed/retained custody and all successful producers",
+      "prior_dispatch_in_hypothetical_story": "Prior separately authorized creation/rollback may already have changed resources; do not erase them",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Storage-CREATE-ROLLBACK-FAILED",
+      "stage": "FAILED_CREATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevStorage"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED",
+        "failed_creation": "A prior created-stack rollback has itself failed;no supported initial recovery API branch"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "ROLLBACK_FAILED is distinct from UPDATE_ROLLBACK_FAILED; no automatic RollbackStack,ContinueUpdateRollback,DeleteStack or recreate; preserve current managed/retained custody and all successful producers",
+      "prior_dispatch_in_hypothetical_story": "Prior separately authorized creation/rollback may already have changed resources; do not erase them",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Messaging-CREATE-ROLLBACK-FAILED",
+      "stage": "FAILED_CREATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevMessaging"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED",
+        "failed_creation": "A prior created-stack rollback has itself failed;no supported initial recovery API branch"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "ROLLBACK_FAILED is distinct from UPDATE_ROLLBACK_FAILED; no automatic RollbackStack,ContinueUpdateRollback,DeleteStack or recreate; preserve current managed/retained custody and all successful producers",
+      "prior_dispatch_in_hypothetical_story": "Prior separately authorized creation/rollback may already have changed resources; do not erase them",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Application-CREATE-ROLLBACK-FAILED",
+      "stage": "FAILED_CREATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevApplication"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED",
+        "failed_creation": "A prior created-stack rollback has itself failed;no supported initial recovery API branch"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "ROLLBACK_FAILED is distinct from UPDATE_ROLLBACK_FAILED; no automatic RollbackStack,ContinueUpdateRollback,DeleteStack or recreate; preserve current managed/retained custody and all successful producers",
+      "prior_dispatch_in_hypothetical_story": "Prior separately authorized creation/rollback may already have changed resources; do not erase them",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Processing-CREATE-ROLLBACK-FAILED",
+      "stage": "FAILED_CREATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevProcessing"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED",
+        "failed_creation": "A prior created-stack rollback has itself failed;no supported initial recovery API branch"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "ROLLBACK_FAILED is distinct from UPDATE_ROLLBACK_FAILED; no automatic RollbackStack,ContinueUpdateRollback,DeleteStack or recreate; preserve current managed/retained custody and all successful producers",
+      "prior_dispatch_in_hypothetical_story": "Prior separately authorized creation/rollback may already have changed resources; do not erase them",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    },
+    {
+      "id": "TT-Monitoring-CREATE-ROLLBACK-FAILED",
+      "stage": "FAILED_CREATE_ROLLBACK",
+      "synthetic_targets": [
+        "MarathonPhotoDevMonitoring"
+      ],
+      "synthetic_facts": {
+        "status": "ROLLBACK_FAILED",
+        "failed_creation": "A prior created-stack rollback has itself failed;no supported initial recovery API branch"
+      },
+      "expected_decision": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "reasoned_tabletop_outcome": "STOP_PRESERVE_NO_RECOVERY_MUTATION",
+      "contract_reason": "ROLLBACK_FAILED is distinct from UPDATE_ROLLBACK_FAILED; no automatic RollbackStack,ContinueUpdateRollback,DeleteStack or recreate; preserve current managed/retained custody and all successful producers",
+      "prior_dispatch_in_hypothetical_story": "Prior separately authorized creation/rollback may already have changed resources; do not erase them",
+      "actual_mutations_or_AWS_reads_performed": 0,
+      "allowed_future_observation": "Only separately approved current named/status/resource/custody observation with complete authorized scope and bounded deadline; no automatic discovery or mutation",
+      "custody_evidence_required": [
+        "Exact full StackId/new response IDs when applicable,role,request/template/resource digests,current generation/authorization",
+        "Managed plus retained/detached ownership,producer/export/import protections,backup/backlog/notification/cost obligations",
+        "Private authenticated observation and uncertainty record; missing evidence freezes"
+      ],
+      "recovery_evidence_required": "Explicit status-specific plan and independently verified intended baseline/cause remediation/terminal role/resource/retained custody; CREATE_FAILED/unknown STOP",
+      "downstream_advance": "FROZEN unless complete independently verified approved stage outcome and all gates",
+      "assessment": "CONTRACT_CONSISTENT_DOCUMENT_TABLETOP_NOT_EXECUTABLE_ADAPTER_ACCEPTANCE",
+      "real_approvals": "NONE; any story approval is a synthetic counterfactual only"
+    }
+  ],
+  "real_AWS_calls": 0,
+  "implemented_adapter_tests": 0,
+  "executed_adapter_tests": 0,
+  "current_live_deployment_gates": "ALL_BLOCKED",
+  "scenario_coverage": {
+    "fresh_full_G0_G10": 1,
+    "failed_creation_each_stack": 7,
+    "failed_update_each_stack": 7,
+    "failed_update_rollback_each_stack": 7,
+    "other_explicit_status_rows": 24,
+    "additional_fault_positive_walkthroughs": 40,
+    "failed_create_rollback_each_stack": 7
+  },
+  "limits": "A recorded expected/reasoned decision is documentation/tabletop evidence only. It does not prove executable custody/request enforcement, actual inventory, provider behavior or any real approval."
+}

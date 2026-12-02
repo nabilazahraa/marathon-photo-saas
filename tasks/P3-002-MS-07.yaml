@@ -1,14 +1,16 @@
 id: P3-002-MS-07
 phase: P3
 parent_task: P3-002
-status: proposed
-human_owner: Unassigned; delegated authority confirmation pending
+status: documentation_implemented_locally
+human_owner: nabilazahraa under standing Phase3 governance; current-user delegation attributed, not direct owner-only
+  approval
 risk: protected
-baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+baseline_sha: d91e752bd45532981cb2373333904e936c29e0f8
 design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
 approvals_required:
 - schema_or_security_invariant
-authorization_status: Specification only; not authorized for implementation or AWS operations
+authorization_status: Current-user explicit bounded local MS07A documentation/tabletops and separately reviewable
+  MS07B proposal only; no executable adapter,publication,AWS,MS08/MS09 authority
 release_gates:
 - independent_security_review
 - independent_full_qa
@@ -22,10 +24,17 @@ security_review_requirements:
 - MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
   invalidate affected approval.
 remaining_evidence:
-- Explicit authorization to begin bounded implementation; accepted ADR/contracts and dependency evidence.
-- Fresh independent implementation security review/full applicable QA, future exact-head hosted CI and human approval
-  under confirmed authority.
-- F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; applicable owner-only gates and final snapshot contract remain separate.
+- Fresh independently authored operational security/documentation QA reports bind exact candidate; implementing
+  session does not approve itself
+- Separate exact publication authorization,hosted resulting-head CI and final exact-head human approval
+- MS07B exact task/path/contract/runtime/test authorization before executable implementation; existing allowed_paths
+  unchanged
+- IR02/IR03 operationally OPEN pending accepted executable enforcement plus genuinely enforceable external custody/integration
+  evidence
+- F2 PARTIALLY_RESOLVED_NOT_CLOSED;snapshot lifecycle authorization/shared-role disposition/cost/notification/restore/custody/applicable
+  owner-only gates open
+- One pre-existing dangling Phase2 evidence-directory link recorded by transitive check; historical file unchanged,all
+  new MS07 links/required contracts resolve. Separate historical-link repair scope.
 title: 'MS-07: Define recovery migration custody and sequential operations'
 depends_on:
 - P3-002-MS-02
@@ -40,7 +49,19 @@ allowed_paths:
 implementation_paths:
 - docs/architecture/dev-aws-stack.md
 - docs/architecture/p3-002-bootstrap-security.md
-- docs/exec-plans/
+- docs/exec-plans/p3-002-ms07/adapter-acceptance-traceability.json
+- docs/exec-plans/p3-002-ms07/controlled-change-set-and-recovery-contract.md
+- docs/exec-plans/p3-002-ms07/custody-retention-and-migration.md
+- docs/exec-plans/p3-002-ms07/implementation-and-verification-report.md
+- docs/exec-plans/p3-002-ms07/ms07-scope-and-adapter-proposal.md
+- docs/exec-plans/p3-002-ms07/ms07b-task-proposal.yaml
+- docs/exec-plans/p3-002-ms07/operational-contract.json
+- docs/exec-plans/p3-002-ms07/operational-runbook.md
+- docs/exec-plans/p3-002-ms07/resource-custody-register.json
+- docs/exec-plans/p3-002-ms07/shared-execution-role-decision.md
+- docs/exec-plans/p3-002-ms07/tabletop-results.json
+- docs/exec-plans/p3-002-ms07/verification-evidence.json
+- tasks/P3-002-MS-07.yaml
 acceptance:
 - Document ADR G0-G10 exact sequential gates and stop/advance evidence; no automatic deploy-all or reverse teardown;
   complete producers survive failed consumers.
@@ -69,3 +90,22 @@ out_of_scope:
 - Destructive/restore tests on dev
 - Outbound notifications
 - Resource deletion
+scope_reconciliation:
+  current_MS07A: Documentation and synthetic tabletop only
+  MS07B: PROPOSED_NOT_AUTHORIZED; docs/exec-plans/p3-002-ms07/ms07b-task-proposal.yaml is not a tasks file or allowed-path
+    amendment
+  no_executable_allowed_path_expansion: true
+  IR02: OPERATIONALLY_OPEN
+  IR03: OPERATIONALLY_OPEN
+local_documentation_results:
+  G0_G10_gate_records: 11
+  resource_custody_rows: 75
+  resource_type_eligibility_rows: 34
+  historical_workflow_trace_rows: 100
+  QA_DOC_01_requirement_groups: 19
+  future_test_cases_implemented: 0
+  tabletop_cases: 93
+  AWS_operations: 0
+  real_index: EMPTY
+  independent_review: See later separately authored exact-candidate reports; no self-approval
+  pre_existing_transitive_baseline_link_findings: 1

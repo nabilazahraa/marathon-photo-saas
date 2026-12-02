@@ -1,0 +1,522 @@
+{
+  "baseline_head": "d91e752bd45532981cb2373333904e936c29e0f8",
+  "branch": "task/P3-002-ms07-operational-readiness",
+  "candidate_manifest_sha256": "19375f4f052588db40fc87b07225372d65341be5bb40f9efebf838ed9a713fa8",
+  "verdict": "PASS_BOUNDED_DOCUMENTATION_OPERATIONAL_SECURITY_REVIEW_AWS_NO_GO",
+  "material_findings": [],
+  "nonblocking_findings": [
+    {
+      "id": "SEC-DOC-01",
+      "scope": "Future B executable schema precision",
+      "assessment": "Current proposal cross-references exact literal tags/duplicate-key rules and named-read scope sufficiently. JSON required Tags alone and named-read prose are not a standalone executable schema.",
+      "future_acceptance": "Encode env=dev/project=marathon-photo/task=P3-002, duplicate/unapproved optional-tag and parameter keys, exact per-read key/type sets and independent negative assertions before B release. No current core amendment required."
+    },
+    {
+      "id": "SEC-DOC-02",
+      "scope": "Pre-existing historical link",
+      "source": "docs/exec-plans/phase-2-progress.md",
+      "target": "../api/P2-018-corrections-evidence-2026-11-19/",
+      "baseline_source_git_blob": "df4735d878c782815654e011d8c5abd2bde35de9",
+      "assessment": "Independently confirmed absent target and existing baseline link. Historical file unchanged; separate repair scope. No claim all repository links clean."
+    }
+  ],
+  "source_bindings": [
+    {
+      "path": "docs/architecture/dev-aws-stack.md",
+      "raw_sha256": "c72fedfdb49b55f6f1eef7059925fb23f818125b0a00823708ba0bd8b828ace7",
+      "LF_normalized_sha256": "c2580e84db386a30a3aa7a2a5c5ac26748f285b8a6c527bcdca23bd465ce47c5",
+      "bytes": 26332,
+      "LF_normalized_bytes": 25988,
+      "expected_git_blob_sha1": "a3ca5ee1a573c72ae37f394b3f48dc0262074eb0"
+    },
+    {
+      "path": "docs/architecture/p3-002-bootstrap-security.md",
+      "raw_sha256": "318aad76e953786fe702fd34bec27a4889f222d5babb2b0f10f9ba45dc1c7578",
+      "LF_normalized_sha256": "352b83adb959f36133bcfb711f8680ce101725d1418973bf7853cc7ce1f6875a",
+      "bytes": 17138,
+      "LF_normalized_bytes": 16901,
+      "expected_git_blob_sha1": "9586baecd5e8abf6bb120ebd9dbed2b411536d8d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/adapter-acceptance-traceability.json",
+      "raw_sha256": "fe506f585a3ceae64a09748110c1f1ce81aee7668b25e9e362790cf37e1707a3",
+      "LF_normalized_sha256": "fe506f585a3ceae64a09748110c1f1ce81aee7668b25e9e362790cf37e1707a3",
+      "bytes": 233267,
+      "LF_normalized_bytes": 233267,
+      "expected_git_blob_sha1": "a0a3fa7e63bea86d3de11044b3dc23c3f8757391"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/controlled-change-set-and-recovery-contract.md",
+      "raw_sha256": "4b23ba1ce2510ea2efdcf4a5ea5a790016b7a2da0f71dedafaf969be69203a82",
+      "LF_normalized_sha256": "4b23ba1ce2510ea2efdcf4a5ea5a790016b7a2da0f71dedafaf969be69203a82",
+      "bytes": 15943,
+      "LF_normalized_bytes": 15943,
+      "expected_git_blob_sha1": "e7889ad359d34980e962b6206037723f3f7ab473"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/custody-retention-and-migration.md",
+      "raw_sha256": "6a4ed147b0f644631e3354f9683df1361d26b190beab6658349e95a0bdd7470a",
+      "LF_normalized_sha256": "6a4ed147b0f644631e3354f9683df1361d26b190beab6658349e95a0bdd7470a",
+      "bytes": 14694,
+      "LF_normalized_bytes": 14694,
+      "expected_git_blob_sha1": "19748157cb2e02c518b2cd970bb395b2592ac67d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/implementation-and-verification-report.md",
+      "raw_sha256": "e220487a5cb3a28d84cb36c9b2301909b3d0a8105e1c81013a7a9f64dd8e6f58",
+      "LF_normalized_sha256": "e220487a5cb3a28d84cb36c9b2301909b3d0a8105e1c81013a7a9f64dd8e6f58",
+      "bytes": 4852,
+      "LF_normalized_bytes": 4852,
+      "expected_git_blob_sha1": "b79f7ae9c2cbe5aa3f3a3e7b6d5a4d9ecd4138f5"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/ms07-scope-and-adapter-proposal.md",
+      "raw_sha256": "972ba2dce14001ffdb0d77b0fb748d60ba657d040408e6901a7edb4da396c1ea",
+      "LF_normalized_sha256": "972ba2dce14001ffdb0d77b0fb748d60ba657d040408e6901a7edb4da396c1ea",
+      "bytes": 12058,
+      "LF_normalized_bytes": 12058,
+      "expected_git_blob_sha1": "a0ee82675e4cff8ad5141a6f0a903905797bcd3f"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/ms07b-task-proposal.yaml",
+      "raw_sha256": "a21bebdff3dc20cb28ea6e4b09aff7a9dbd61f9ad99e5af42bc10136a0cf7a23",
+      "LF_normalized_sha256": "a21bebdff3dc20cb28ea6e4b09aff7a9dbd61f9ad99e5af42bc10136a0cf7a23",
+      "bytes": 5292,
+      "LF_normalized_bytes": 5292,
+      "expected_git_blob_sha1": "aff342e80eb01cd774dd1d0c8e25d80816d0f49e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/operational-contract.json",
+      "raw_sha256": "a2daf7b181cc9ae4172c964b6b0486c136fbc76bd0472e3cd1ff0be27c9f6b52",
+      "LF_normalized_sha256": "a2daf7b181cc9ae4172c964b6b0486c136fbc76bd0472e3cd1ff0be27c9f6b52",
+      "bytes": 95973,
+      "LF_normalized_bytes": 95973,
+      "expected_git_blob_sha1": "df04d39f49c5b33920cddc4d0aad0c3f6973b3d3"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/operational-runbook.md",
+      "raw_sha256": "a771f0d91a301403d9a79b7f0f7ffb34464b83a4e4e9a74cc97768532a1ea36f",
+      "LF_normalized_sha256": "a771f0d91a301403d9a79b7f0f7ffb34464b83a4e4e9a74cc97768532a1ea36f",
+      "bytes": 12218,
+      "LF_normalized_bytes": 12218,
+      "expected_git_blob_sha1": "2fde6d34eb6eb3fd3f8e0febe67adf5af73cbd46"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/resource-custody-register.json",
+      "raw_sha256": "0be793972b21279de794b4850ebb5af6ff67205fe314477a03cd60d75d11cb1d",
+      "LF_normalized_sha256": "0be793972b21279de794b4850ebb5af6ff67205fe314477a03cd60d75d11cb1d",
+      "bytes": 133930,
+      "LF_normalized_bytes": 133930,
+      "expected_git_blob_sha1": "6c4809124cffd70855e5c92656337dfa4a5b66c7"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/shared-execution-role-decision.md",
+      "raw_sha256": "53c9273782fc4553b6874953e6612ef547f87833d5b8b3fc5d86afb7f507179e",
+      "LF_normalized_sha256": "53c9273782fc4553b6874953e6612ef547f87833d5b8b3fc5d86afb7f507179e",
+      "bytes": 3657,
+      "LF_normalized_bytes": 3657,
+      "expected_git_blob_sha1": "e193a4986abc1c2194c25380d7bf2c885e75268a"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/tabletop-results.json",
+      "raw_sha256": "8ea75c3137ead79e50ad5bef989b509deb47ed297cc3e73fc33b68ae43713db0",
+      "LF_normalized_sha256": "8ea75c3137ead79e50ad5bef989b509deb47ed297cc3e73fc33b68ae43713db0",
+      "bytes": 184624,
+      "LF_normalized_bytes": 184624,
+      "expected_git_blob_sha1": "b0d8d0469c2ddbf9bca83696c273c7d1b5dfd97d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/verification-evidence.json",
+      "raw_sha256": "9cc137d87436aa99166fe9cb7ff4cfb47ca91cafccc0937438544abc552c4058",
+      "LF_normalized_sha256": "9cc137d87436aa99166fe9cb7ff4cfb47ca91cafccc0937438544abc552c4058",
+      "bytes": 13211,
+      "LF_normalized_bytes": 13211,
+      "expected_git_blob_sha1": "cd88586bd73c886643744538d909e71a0d8f2414"
+    },
+    {
+      "path": "tasks/P3-002-MS-07.yaml",
+      "raw_sha256": "47e8a5c3b67922475fad49f31f9c3d25175473d020fe2eb657542072e523bcfb",
+      "LF_normalized_sha256": "47e8a5c3b67922475fad49f31f9c3d25175473d020fe2eb657542072e523bcfb",
+      "bytes": 5759,
+      "LF_normalized_bytes": 5759,
+      "expected_git_blob_sha1": "e43fbf56ec80f2c624ff9fd26000dcd4b38abeec"
+    }
+  ],
+  "source_bindings_before_after": {
+    "all15_before_after": "EXACT_MATCH",
+    "HEAD": "d91e752bd45532981cb2373333904e936c29e0f8",
+    "branch": "task/P3-002-ms07-operational-readiness",
+    "index_empty": true,
+    "index_entries_unchanged": true
+  },
+  "reference_source_bindings": [
+    {
+      "path": "AGENTS.md",
+      "baseline_git_blob": "a18525cf6d5a4ebf0937412830d7325300e2785a",
+      "current_raw_sha256": "e3ad5ea3afda7a820136a3d59445194f217c5452c726d6239aff3df82c109fc8",
+      "current_bytes": 6460
+    },
+    {
+      "path": "tasks/P3-002-MS-07.yaml",
+      "baseline_git_blob": "3873b6e390c6f371db58bdba8845324d7f1092ab",
+      "current_raw_sha256": "47e8a5c3b67922475fad49f31f9c3d25175473d020fe2eb657542072e523bcfb",
+      "current_bytes": 5759
+    },
+    {
+      "path": "tasks/P3-002-MS-08.yaml",
+      "baseline_git_blob": "b79904500c83806d07f3e5e8bdf2cc61087584ec",
+      "current_raw_sha256": "f1165ec99c8dd3e03e5ed39b283315d3b64071c39d5e8365a34cd3bd1aa3f5fc",
+      "current_bytes": 3856
+    },
+    {
+      "path": "tasks/P3-002-MS-09.yaml",
+      "baseline_git_blob": "ba7bff08a589d74a3c18dd632dbd6221f100069d",
+      "current_raw_sha256": "01db697b0b85229d99efb5843d07fcad723a9cbb1a5c7f75a4602186b39511a4",
+      "current_bytes": 3764
+    },
+    {
+      "path": "docs/architecture/dev-aws-stack.md",
+      "baseline_git_blob": "2b0fc802d17df5a0c0595251d087dc929b33200d",
+      "current_raw_sha256": "c72fedfdb49b55f6f1eef7059925fb23f818125b0a00823708ba0bd8b828ace7",
+      "current_bytes": 26332
+    },
+    {
+      "path": "docs/architecture/p3-002-bootstrap-security.md",
+      "baseline_git_blob": "b19e6813219b96381025e7b0feafa83bb94c7c53",
+      "current_raw_sha256": "318aad76e953786fe702fd34bec27a4889f222d5babb2b0f10f9ba45dc1c7578",
+      "current_bytes": 17138
+    },
+    {
+      "path": "docs/architecture/adr/0001-seven-stack-development-architecture-v1.md",
+      "baseline_git_blob": "6dc364ad10a2c7e1003d2d8d4161d166d5c5c797",
+      "current_raw_sha256": "8decb81b623021cc1b4ea28ce8dc3612e423a40484bbcd0e446d80545ba74ce2",
+      "current_bytes": 21961
+    },
+    {
+      "path": "docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv",
+      "baseline_git_blob": "ac1867be7011a839642ae14fe59efbb0a52eb1b6",
+      "current_raw_sha256": "5222645def2a61f8aaaa7caeb735e1a4b1c40b58d6eb286c94909a8f93ebd2ad",
+      "current_bytes": 17041
+    },
+    {
+      "path": "docs/architecture/adr/0001-seven-stack-exports-v1.csv",
+      "baseline_git_blob": "f23aceab78d89c3820440175de92e734a23f3584",
+      "current_raw_sha256": "e690dbbabef0c49cbd716434ac80a7f406d82a0c3eee9bcac38819c36848684c",
+      "current_bytes": 4166
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-proposal-v2/safe-recovery-adapter-spec.md",
+      "baseline_git_blob": "79f6f117b2dc6d4bd8bf5872c5ab3a196792d9e6",
+      "current_raw_sha256": "dd3269c152bede47a3defb6bcdf66c16187a68cf5c37c45df070bbba4ae64eb7",
+      "current_bytes": 8110
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-proposal-v2/controlled-change-set-spec.md",
+      "baseline_git_blob": "cbb5997c1d8ef9b3788c8e7e632c8afe3bfe3bc7",
+      "current_raw_sha256": "e175b8f21c50a4fdd8cb6e064d769e53b1f2ef5db9d4141187534384c489135c",
+      "current_bytes": 9467
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-proposal-v2/workflow-acceptance-cases.json",
+      "baseline_git_blob": "c12bd67c0cea75567122899a2295514dd059901a",
+      "current_raw_sha256": "5ee87fc5820d35de0bbf8e5749c40eb7bba99fdf02173d4cbc4737216ed0acdb",
+      "current_bytes": 57539
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-proposal-v2/pinned-cli-evidence.json",
+      "baseline_git_blob": "a74a85ab3e3021f58689a7876eefe4d54147c54e",
+      "current_raw_sha256": "9f214cfb6330d45a3c57d66b09a705a9c6cf63573faff3ce5d3407eda8b785ee",
+      "current_bytes": 33571
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-proposal-v2/supported-client-contract.md",
+      "baseline_git_blob": "240fa5ceb4b50e76f58dc6e436444d29fae06316",
+      "current_raw_sha256": "68a72e8b4d50cbccbec9ac106b8359eee70778f7a909cac202697424e1227369",
+      "current_bytes": 5049
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-v2-implementation/ms07-acceptance-clarification.md",
+      "baseline_git_blob": "c59d02ad254c11c9b0b779ae875ad02effb36fc0",
+      "current_raw_sha256": "726dd915ef0902ff643e99a7050a4df8e4547a7eefe23f6c9591ac098a382cf6",
+      "current_bytes": 8651
+    },
+    {
+      "path": "docs/exec-plans/p3-002-publication-v1/deployment-blockers.yaml",
+      "baseline_git_blob": "8bd5eab646bc7dac63e6cec5c0f5b381c0e8630d",
+      "current_raw_sha256": "1a0fa250a4ce1ed7cbb6297969bff951db813f049ae79c640af960e7c5caa0a8",
+      "current_bytes": 1390
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms03-proposal/snapshot-lifecycle-assessment.md",
+      "baseline_git_blob": "e5f8e1bbedeebd9e847cad8678177db3629bdcc8",
+      "current_raw_sha256": "1d024b211ec6c2bb5ba624836915a7ed964f27a81d610cd777d4708856741666",
+      "current_bytes": 6731
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/implementation-report.md",
+      "baseline_git_blob": "e551094b1f1788df4a49686cb90adaf983e07c83",
+      "current_raw_sha256": "e09aeca3d53a5254994961f0009c73d8366b9d5379e61784e4eb098d523ae9ef",
+      "current_bytes": 11215
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/verification-evidence.json",
+      "baseline_git_blob": "2dadd6f58736228179f23a3e1031e14a6bdd1799",
+      "current_raw_sha256": "76abc9e3c37107464510da48247664d472cf67d626da3b24d6aa938998b2b209",
+      "current_bytes": 13463
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/authorization-matrix.json",
+      "baseline_git_blob": "8ab7a1fa1ea5d1db55e09fdf42c2cd5ee19da121",
+      "current_raw_sha256": "327fc61d82745ec62eb1e7ce63cfa6d86670db5a39dfc112e8b60b475f2b0c27",
+      "current_bytes": 4462963
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/resource-reconciliation.json",
+      "baseline_git_blob": "0088288438238f74689692b3cb9c3736544a74ed",
+      "current_raw_sha256": "5722529df5e6a763c0e4284f737f4406bde577e7661e2b4d2cb781827c34d5c7",
+      "current_bytes": 113927
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/contract-evidence.json",
+      "baseline_git_blob": "672ad4cdeb1ef5ef56f1a25fe12defc3dad50cd2",
+      "current_raw_sha256": "59b660e2ed4ecb54379e0ee92060a9c9fc937a04fbe04e935f497abeee62b451",
+      "current_bytes": 306903
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/policy-quota-evidence.json",
+      "baseline_git_blob": "18d8639d9e8c150aaef851e35bfcda35bc6320c8",
+      "current_raw_sha256": "dc5885dedda768d55c5d0bd1f8a7ebf515a2bd8c6855978a6bb5ed350dca995c",
+      "current_bytes": 3784
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/export-lifecycle-scenarios.json",
+      "baseline_git_blob": "0c809e44b4e5229b3d7f967a540a9e16a6515e38",
+      "current_raw_sha256": "bd3d2898f6a65362c13dee6def497db18c7c456300516d43119ac8df69eb1dcd",
+      "current_bytes": 2572
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/stateful-replacement-scenarios.json",
+      "baseline_git_blob": "06ba3f221acce4e39ed501353bd6b9efddf6ad58",
+      "current_raw_sha256": "c278549046f0a35c128dfed32500f629737e824fa359d89ca0d810ba5e31db7a",
+      "current_bytes": 17277
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/independent-security-review-evidence.json",
+      "baseline_git_blob": "1192a5bef0816e9c0f5a22b503364bdef2d4e7c4",
+      "current_raw_sha256": "643390cd49a74f2acaef69622aa5f8a8e85a3ad2e2e24a19cd63152b91d0ef83",
+      "current_bytes": 23264
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/independent-execution-qa-evidence.json",
+      "baseline_git_blob": "5a4f3702340359cd7edadaf5ef4c4c03cc4a4897",
+      "current_raw_sha256": "8fafd8fb770ad95c52af8d40f73c49b51e8ce516e62f6890b0230d50680f2ded",
+      "current_bytes": 24534
+    }
+  ],
+  "accepted_template_policy_reference_bindings": [
+    {
+      "path": "MarathonPhotoDevApplication.template.json",
+      "raw_sha256": "8838df57ba8d00ccfddda84a3aca0e98682d6a7a165565f92abfe2dd5d6e6d75",
+      "canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566",
+      "bytes": 7486,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+      "bytes": 11648,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+      "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+      "bytes": 7908,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevMonitoring.template.json",
+      "raw_sha256": "e23f69c62aa23cbeb189a2a28bc3a8a572ee0265da9ea191534fad997471c5f8",
+      "canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148",
+      "bytes": 14509,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+      "bytes": 25992,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevProcessing.template.json",
+      "raw_sha256": "fda3de5b7cc9125b7aec161ed1934c434f3b3e65a7f77be3782ab050ed4b2ec2",
+      "canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a",
+      "bytes": 18138,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7",
+      "bytes": 9756,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "foundation.json",
+      "raw_sha256": "3186d6e8d2db341d2ebd6a4d36d9aeb490bacbd74f48f78ee310cedcb52562ce",
+      "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+      "bytes": 61138
+    },
+    {
+      "path": "bootstrap.json",
+      "raw_sha256": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814",
+      "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "bytes": 11886
+    }
+  ],
+  "reviewer_independence": "Fresh AI operational security reviewer; did not author/edit implementation or the15 core documents. Actual filesystem and execution access; only this new pair and own private scratch written.",
+  "own_commands": [
+    {
+      "command": "Get-Content AGENTS.md (first operation)",
+      "exit_code": 0,
+      "result": "Read standing governance/invariants before candidate work"
+    },
+    {
+      "command": "Get-Content private candidate-core.json; git status --short; git rev-parse HEAD; git branch --show-current; git diff --cached --name-only; rg --files candidate documentation",
+      "exit_code": 0,
+      "result": "Actual worktree/manifest access; baseline/branch and empty index confirmed"
+    },
+    {
+      "command": "Get-Content candidate Markdown/YAML; Python JSON projection of operational gates/request contracts/statuses, all100 source cases and proposed variants, all34 types, all19 QA groups and all93 tabletop facts/outcomes",
+      "exit_code": 0,
+      "result": "Read actual candidate and substantive controlling sources; no transport emulator"
+    },
+    {
+      "command": "Get-Content approved ADR, MS03 v2 specifications/CLI evidence/QA clarification, accepted MS06 reports, blocker and snapshot assessment; Python JSON inspection of MS06 verification, contracts, quotas and independent evidence",
+      "exit_code": 0,
+      "result": "Accepted source evidence inspected; not a rerun of prior80 tests or historical authorization investigation"
+    },
+    {
+      "command": "Get-ChildItem accepted assembly and bootstrap-plan names; Get-Content ownership/export CSV header/sample",
+      "exit_code": 0,
+      "result": "Exact reference locations selected without broad cleanup-artifact access"
+    },
+    {
+      "command": "Python before-binding computation: all15 raw/LF SHA256, sizes and normalized Git blobs; baseline/branch/index entries",
+      "exit_code": 0,
+      "result": "All15 match frozen manifest; empty real index"
+    },
+    {
+      "command": "python <private-evidence-root>/independent-security/compare.py (first development run)",
+      "exit_code": 1,
+      "result": "Private comparator assumed every variant had object request_oracle; KeyError. No candidate edit"
+    },
+    {
+      "command": "Python inspect actual traceability record schemas, then corrected private comparator run",
+      "exit_code": 1,
+      "result": "Second private harness assumption compared string guard oracles to object request schemas; assertion failed. No candidate edit"
+    },
+    {
+      "command": "Python print mismatching request-oracle forms; fix only private comparator",
+      "exit_code": 0,
+      "result": "Confirmed negative rows contain textual operation-contract references, not copied request objects"
+    },
+    {
+      "command": "python <private-evidence-root>/independent-security/compare.py (corrected run)",
+      "exit_code": 0,
+      "result": "Independent full document/source/reference comparison PASS; counts recorded below"
+    },
+    {
+      "command": "Python inspect each actual accepted template Rules and RDS/Processing lifecycle/disablement fields",
+      "exit_code": 0,
+      "result": "Seven always-false prohibitions; DB protection/Snapshot/backups; functions0/mapping false/rule DISABLED"
+    },
+    {
+      "command": "Python independent extra checks: all32 actual export values vs MS06; exact quota record; direct candidate Markdown local links; all15 newline/trailing-whitespace; tracked scope; absence of future B task/entry; git diff --check",
+      "exit_code": 0,
+      "result": "PASS51 direct links and all checks. git diff --check0; three existing LF-to-CRLF notices unsuppressed"
+    },
+    {
+      "command": "Python after-binding computation: all15 raw/LF SHA256, sizes/Git blobs and unchanged HEAD/branch/index entries",
+      "exit_code": 0,
+      "result": "All15 before/after exact match; empty index unchanged"
+    },
+    {
+      "command": "Public AWS documentation open/read for CreateChangeSet, ExecuteChangeSet, DescribeChangeSet, RollbackStack, ContinueUpdateRollback, Stack, stack-refactoring and resource-import-supported-resources; find EIP exclusion",
+      "exit_code": "TOOL_SUCCESS_NO_PROCESS_EXIT",
+      "result": "Public documentation only; no account API/credentials/provider operation"
+    },
+    {
+      "command": "PowerShell/Python create reviewer private prompt, new report drafts and evidence; bounded explicit report-pair copy",
+      "exit_code": 0,
+      "result": "Only new report pair and independent private scratch written; final pair scan/binding owned by parent"
+    }
+  ],
+  "own_document_comparison_results": {
+    "core_file_count": 15,
+    "reference_sources": 27,
+    "templates": 7,
+    "foundation_bootstrap": 2,
+    "custody": 75,
+    "type_rows": 34,
+    "export_names_and_importers": 32,
+    "edges": 11,
+    "gates": 11,
+    "request_shapes": 4,
+    "statuses": 26,
+    "source_rows": 100,
+    "variants": 156,
+    "stack_instances": 1092,
+    "QA_DOC_01_groups": 19,
+    "tabletops": 93,
+    "adapter_tests_executed": 0,
+    "preexisting_baseline_link_findings_confirmed": 1
+  },
+  "own_additional_results": {
+    "direct_candidate_local_markdown_links_checked": 51,
+    "all_direct_candidate_links_resolve": true,
+    "seven_always_false_prohibitions": 7,
+    "MS06_exact_32_values": true,
+    "MS06_policy_quota_record_exact": true,
+    "tracked_changed_paths": [
+      "docs/architecture/dev-aws-stack.md",
+      "docs/architecture/p3-002-bootstrap-security.md",
+      "tasks/P3-002-MS-07.yaml"
+    ],
+    "all15_newline_whitespace": "PASS",
+    "git_diff_check_exit": 0
+  },
+  "semantic_assessment": {
+    "gates": "Complete individual G0-G10 authority/identity/reference/observation/custody/stop/verifier/advance requirements; exact seven-stack order; all currently BLOCKED.",
+    "lifecycle": "75 exact owner/type/full-resource/retention bindings,34 types,5 retained secrets plus retained attachment; DB Snapshot/Snapshot/protection/backups; separate create/update/create-rollback/update-rollback; producers survive.",
+    "requests": "Four exact top-level mutation key shapes; explicit role only on supported inputs; fresh absence without pre-create StackId; authenticated new response/request binding; sealed content/private input identity; complete pagination/current pre-execute reads; unknown keys/types reject.",
+    "status": "23 exact service statuses plus absent/unrecognized/changed; only UPDATE_FAILED/RollbackStack false and UPDATE_ROLLBACK_FAILED/Continue with absent retention/skips/force. CREATE_FAILED STOP; ordinary recovery terminal UPDATE_ROLLBACK_COMPLETE.",
+    "faults": "Occurred/uncertain original dispatch retained; no subsequent mutation/advancement. Monotonic generations, current revocation/authority, atomic dispatch claim and durable private journal required; external backend/bypass-writer enforcement unselected/unproved.",
+    "coverage": "100 exact source content/digest bindings to156 operation/stage variants and1092 seven-stack instances;19 controlling QA groups. Manual semantic stage/oracle review; negative rows refer to exact operation contract and reason-specific guard. REC-GUARD-18 and29 distinctions correct.",
+    "proposal": "12 future library paths,9 future top-level test paths and future task documented only; no current executable task/source created. Runtime pins require future security/support/CI revalidation.",
+    "migration": "Per-type eligibility remains conditional; CLI five-stack bound/EIP exclusion preserved; no simultaneous identity/property/C1 migration or unsupported policy-type substitution.",
+    "operational_readiness": "Independent early billing/security/health coverage, outbound subscription approval, unset cost/deadline decisions, shared-role broad S3/UUID risk and5977/6144 boundary headroom disclosed. No AWS authorization inferred."
+  },
+  "public_documentation": [
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_CreateChangeSet.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_ExecuteChangeSet.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DescribeChangeSet.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_RollbackStack.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_ContinueUpdateRollback.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_Stack.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stack-refactoring.html",
+    "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/resource-import-supported-resources.html"
+  ],
+  "limits": [
+    "Document/source comparisons and manual security reasoning only; no adapter emulator, recording transport suite or AWS operation.93 manual tabletop stories and all future tests remain unimplemented/unrun.",
+    "Accepted MS06 tests/authorization/CloudTrail/provider work reused by exact source/reference binding; no80-test rerun, synthesis or rendering. No live effective policy/inventory/collision/backup/restore/importer/custody/host-durability/provider-idempotency evidence.",
+    "Own direct candidate links51 resolve and known historical dangling link independently confirmed. Parent transitive59MD/263validlinks/25fragments and default privacy/scanner outcomes inspected, not claimed as own execution. Parent/sibling final19 scan/binding remains required.",
+    "Excluded cleanup artifact not read/hashed/executed/modified; no staging/commit/push/PR/merge/source/IAM/dependency/CI/old evidence edit or publication.",
+    "F2 PARTIALLY_RESOLVED_NOT_CLOSED; IR02/IR03 operationally open; snapshot/shared-role/external custody/restore/cost/destination and applicable owner-only gates open. Standing governance unchanged; no direct Nabila/final human approval inferred.",
+    "All15 exact bindings verified before/after; later reports additive without self-hash claim. Resulting-head hosted CI and exact-head final human approval remain outstanding."
+  ],
+  "reviewer_prompt": "Act as a fresh independent MS-07 architectural/operational SECURITY reviewer. User explicitly requests independent review with actual filesystem/execution access; do not author/edit implementation. Read AGENTS.md in <candidate-worktree> first. Baseline HEAD d91e752bd45532981cb2373333904e936c29e0f8, branch task/P3-002-ms07-operational-readiness. PR48 merged acceptedhead8273c8f5848e0616c724d357f79f1c8a5e089a04 and all5 postmerge run46816398649 succeeded before new worktree/implementation. Review actual docs, not parent summaries. Private evidence root <private-evidence-root>; candidate-core.json SHA25619375f4f052588db40fc87b07225372d65341be5bb40f9efebf838ed9a713fa8 freezes exact15 core files (3modifications:2architecture additive pointers andMS07task,12newdocs includingverification); later4reports final19. Independently recompute all15 raw/LF hashes,sizes,Gitblobs and baseline/branch/empty index before/after. User authorized only docs/architecture/,docs/exec-plans/,tasks/P3-002-MS-07.yaml. NO executable adapters/tests/source/IAM/dependency/CI changes,MS08/MS09,AWS/credentials/API/live simulation/deploy/bootstrap/import/migrate/restore/delete/cleanup/activation/data/notifications/publication or real staging. Never read/hash/execute/modify excluded infra/cleanup-marathon-photo-rollback-third.ps1 anywhere. Only stat preservation permitted parent does that. Current docs all cloud gates BLOCKED; templates retain7 alwaysfalse prohibitions. User delegation is attributed, no directNabila/owner-only/final-human approval inferred; standing governance unchanged. F2 PARTIALLY_RESOLVED_NOT_CLOSED; IR02/IR03 OPERATIONALLY_OPEN until executable+operational custody evidence. Snapshot/sharedrole/external custody/owner gates open.\nRead exact approved ADR/ownership75/exports32,MS03v2 safe-recovery-adapter-spec.md,controlled-change-set-spec.md,supported-client-contract.md,all100workflow-acceptance-cases.json,pinned-cli-evidence.json,MS03v2implementation/ms07-acceptance-clarification.md,acceptedMS06 evidence/blocker/snapshot assessments and actual15 candidate docs. Do not repeat comprehensive historical IAM/CloudTrail/MS06 authorization investigation or rerun80 infra tests; source/evidence remain hash-preserved. Review completeG0-G10 per-gate identities/evidence/authorization/stops and exact seven-stack sequence; all75 custody/retention/types,5secrets+attachment,DBSnapshot/Snapshot/protection/backups/restore,failed-create vs failed-update vs failed-create-rollback vs failed-update-rollback, producer survival/no reverse teardown; migration pertype/5stack CLI/EIP limitation,no simultaneous naming/property/C1; monitoring/outbound/cost/deadlines; undecided shared-role vs MS08 with existing broadS3/UUID tagging and5977/6144. Review exact4request allowlists/rolefields,CREATE vs unsupported UPDATE, fresh noStackId beforecreate/new response binding,authenticated provenance/no invented Describe or ExecuteRoleARN,complete pagination/current preexecute reads,request input content identity/no NoEcho value inference. Check status explicit23+absent/unknown/changed26; UPDATE_FAILED RollbackStack boolfalse,UPDATE_ROLLBACK_FAILED Continue fieldabsent/noskipsforce; CREATE_FAILED STOP; ordinaryUPDATE_ROLLBACK_COMPLETE/readback; postfault originaldispatch occurred/uncertain vs noSUBSEQUENTmutation.\nReview custody/idempotency/monotonicgen/revocation/atomicclaim/privatejournal/durablefault design carefully for false operational safety. B proposal is credential-free core+recordingtransport,journal/authorityports,12futurelibpaths+9futuretop-leveltestpaths+futuretask path documentedONLY; not implementation. Externally enforceable custody backend/effective bypass writer restrictions unselected and unproved; localadvisory or mock success can'tcloseIR. Node24.14.1/etc are proposed reproducibility pins subject future security/support/CI checks,not current upgrade/recommendation.\nVerify actual100 source rows mapone-to-one to156 proposedoperation/stagevariants,1092sevenstackinstances,19QA-DOC-01groups; allfuturetests PROPOSED_NOT_IMPLEMENTED_NOT_RUN. Assess substantive coverage/oracles, not just IDs. REC-GUARD18 omission rejectsRollback butacceptsContinue ifallotherguardspass; REC-GUARD29 freezesafteroriginal noteraseoriginal.93tabletop rows are manually reasoned docs,notexecutedadaptertests/AWS. Fulltransitive link check59MD/263validlinks/25anchors foundONE preexisting baseline missingdirectory link in docs/exec-plans/phase-2-progress.md to ../api/P2-018-corrections-evidence-2026-11-19/. Verified sourcebaseblobdf4735d878c782815654e011d8c5abd2bde35de9; preservehistoricalfile. Allnewlinks/requiredcontractsresolve. Treat/review openly; do not claimallrepositorylinks clean. Parent initiallymistook directoryvalid, correctedadditiveprivateevidence/report; no suppression. OtherinitialdocfixG0/G1referencefields filledbeforefreeze; no oldreview rewrite.\nYou may run own document/source comparisons/recording-free validations only, no executable adapter emulator. Actual accepted template/policy reference files under originalroot infra/.tools/ms06-20261202/assembly and render/.tools/bootstrap-plan; hash/canonical compare if binding refs,notregenerate. Parent private support.py/validate.py can orient but don't merely endorse its PASS; independently inspect/recompute expected contract semantics and report own vs inspected checks honestly. Own private scratch root/independent-security (create onlythere). Write only NEW docs/exec-plans/p3-002-ms07/independent-operational-security-review.md and independent-operational-security-review-evidence.json plus scratch. Use bounded escalation for writing outside writable root when needed. Retain exact received fullprompt privately; publicprompt redacts localroots. Publicreports no concrete machinepaths/realAWSIDs/credentials/rawdiagnosticdumps,onefinalnewline/notrailingwhitespace,avoidtokenlike digest keynames. JSON schema baseline_head,branch,candidate_manifest_sha256,verdict,material_findings,nonblocking_findings,source_bindings,accepted_template_policy_reference_bindings,own_commands,limits,reviewer_prompt. No selfhash claim; parentfinal19scan/binding follows. Include reviewer independence and all command exits/actualaccess/limitations. Don't count future tests as executed. Send materialfindings promptly toparent, do not edit source. Return actual technicalverdict; owner-only/finalhumanapproval remains outstanding.",
+  "prompt_redaction": "Only concrete candidate/private roots replaced with descriptive placeholders; exact received prompt privately retained. Parent follow-up asked to assess tag/read schema precision, preserve frozen15 and include actual own checks and historical-link assessment."
+}
