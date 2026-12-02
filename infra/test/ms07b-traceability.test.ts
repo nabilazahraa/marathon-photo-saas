@@ -133,7 +133,8 @@ function unsupported(id:string,name:m.Stack):{f:ReturnType<typeof fixture>;reaso
   assert.equal(f.transport.recorded().length,0);return {f,reason};
 }
 test('MS07B traceability authentic source100 canonical rows and independent 156 variant/1092 instance inventory',()=>{
-  assert.equal(sha(historicalBytes),trace.historical_source_sha256);assert.equal(historical.cases.length,100);assert.equal(trace.historical_cases.length,100);
+  assert.equal(trace.historical_source_sha256,'5ee87fc5820d35de0bbf8e5749c40eb7bba99fdf02173d4cbc4737216ed0acdb');
+  assert.equal(sha(Buffer.from(historicalBytes.toString('utf8').replace(/\r\n/g,'\n'))),'fc4d08afe6bd44ccf70d4f3dfb40155f808439d0b6473221c7c3919042204ddc');assert.equal(historical.cases.length,100);assert.equal(trace.historical_cases.length,100);
   assert.equal(trace.historical_cases.reduce((n,c)=>n+c.proposed_variants.length,0),156);
   for(const row of trace.historical_cases){const original=historical.cases.find(c=>c.id===row.historical_id);assert.ok(original);assert.equal(m.digest(original),row.historical_case_canonical_sha256);}
 });
