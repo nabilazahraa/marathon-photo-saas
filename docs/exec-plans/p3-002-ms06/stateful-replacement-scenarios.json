@@ -1,0 +1,489 @@
+{
+  "baseline_head": "7b4342578883dc46655cf236bbf395d590bf7623",
+  "scope": "Executable offline acceptance/regression model; no AWS operations, live simulation or MS07 adapter enforcement. AWS NO-GO.",
+  "cases": [
+    {
+      "id": "unchanged-offline-regression",
+      "expected": "ACCEPT",
+      "actual": "ACCEPT",
+      "rejection_contract": null,
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-MarathonPhotoDevDatabaseSecret25E106533fdaad7efa858a3daf9490cf0a702aeb",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-DatabaseSecretAttachmentE5D1B020-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-DatabaseSecretAttachmentE5D1B020-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-DatabaseSecretAttachmentE5D1B020",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-DatabaseB269D8BB-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-DatabaseB269D8BB-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-DatabaseB269D8BB",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-appLoginEA07F744-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-appLoginEA07F744-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-appLoginEA07F744",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-identityLoginF78D7171-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-identityLoginF78D7171-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-identityLoginF78D7171",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-workerLoginADE03208-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-workerLoginADE03208-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-workerLoginADE03208",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-publicLogin851F0C1F-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-publicLogin851F0C1F-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-publicLogin851F0C1F",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-ProcessingDeadLetter7ECE3777-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-ProcessingDeadLetter7ECE3777-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-ProcessingDeadLetter7ECE3777",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-ProcessingDeadLetterPolicy1EE9E753-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-ProcessingDeadLetterPolicy1EE9E753-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-ProcessingDeadLetterPolicy1EE9E753",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-Processing8219A923-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-Processing8219A923-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-Processing8219A923",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-ProcessingPolicyB583F103-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-ProcessingPolicyB583F103-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-ProcessingPolicyB583F103",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-Originals63BA965B-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-Originals63BA965B-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-Originals63BA965B",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-OriginalsPolicyF3AD4964-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-OriginalsPolicyF3AD4964-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-OriginalsPolicyF3AD4964",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-Previews34B4C4F9-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-Previews34B4C4F9-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-Previews34B4C4F9",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-PreviewsPolicy713A1F85-DeletionPolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-PreviewsPolicy713A1F85-UpdateReplacePolicy",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-delete-PreviewsPolicy713A1F85",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-database-DBInstanceIdentifier",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-database-DeletionProtection",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-database-EngineVersion",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-database-DeleteAutomatedBackups",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "stateful replacement\\/deletion\\/migration requires separate authorization",
+      "verdict": "PASS"
+    },
+    {
+      "id": "snapshot-lifecycle-unknown-remains-blocked",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "unknown provider snapshot contract",
+      "verdict": "PASS"
+    },
+    {
+      "id": "snapshot-skip-rejected",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "snapshot skipping rejected",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-producer-replacement-with-importers",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "producer change while imports retained",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-physical-collision-Application",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "physical-name collision",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-legacy-owner-Application",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "legacy ownership conflict",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-physical-collision-Database",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "physical-name collision",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-legacy-owner-Database",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "legacy ownership conflict",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-physical-collision-Messaging",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "physical-name collision",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-legacy-owner-Messaging",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "legacy ownership conflict",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-physical-collision-Monitoring",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "physical-name collision",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-legacy-owner-Monitoring",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "legacy ownership conflict",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-physical-collision-Network",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "physical-name collision",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-legacy-owner-Network",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "legacy ownership conflict",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-physical-collision-Processing",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "physical-name collision",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-legacy-owner-Processing",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "legacy ownership conflict",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-physical-collision-Storage",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "physical-name collision",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-legacy-owner-Storage",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "legacy ownership conflict",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-unverified-absence",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "inventory unknown",
+      "verdict": "PASS"
+    },
+    {
+      "id": "synthetic-proven-absence-only-model",
+      "expected": "ACCEPT",
+      "actual": "ACCEPT",
+      "rejection_contract": null,
+      "verdict": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "baseline_head": "7b4342578883dc46655cf236bbf395d590bf7623",
+  "scope": "Executable offline acceptance/regression model; no AWS operations, live simulation or MS07 adapter enforcement. AWS NO-GO.",
+  "cases": [
+    {
+      "id": "add-compatible-v2-retaining-all-v1",
+      "expected": "ACCEPT",
+      "actual": "ACCEPT",
+      "rejection_contract": null,
+      "verdict": "PASS"
+    },
+    {
+      "id": "migrate-one-consumer-with-v1-importers-remaining",
+      "expected": "ACCEPT",
+      "actual": "ACCEPT",
+      "rejection_contract": null,
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-v1-removal-with-other-importers",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "premature export removal",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-in-place-v1-value-change",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "incompatible in-place versioned export change",
+      "verdict": "PASS"
+    },
+    {
+      "id": "migrate-all-consumers-before-retirement",
+      "expected": "ACCEPT",
+      "actual": "ACCEPT",
+      "rejection_contract": null,
+      "verdict": "PASS"
+    },
+    {
+      "id": "retire-v1-after-prior-state-released-imports",
+      "expected": "ACCEPT",
+      "actual": "ACCEPT",
+      "rejection_contract": null,
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-cross-account",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "cross-account\\/region contract",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-cross-region",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "cross-account\\/region contract",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-misspelled-import",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "missing\\/incorrect export",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-dependency-cycle",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "dependency cycle",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-duplicate-export-ownership",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "duplicate export",
+      "verdict": "PASS"
+    },
+    {
+      "id": "reject-incorrect-export-name",
+      "expected": "REJECT",
+      "actual": "REJECT",
+      "rejection_contract": "unregistered key",
+      "verdict": "PASS"
+    }
+  ]
+}

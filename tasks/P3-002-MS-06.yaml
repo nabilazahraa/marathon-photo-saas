@@ -1,14 +1,16 @@
 id: P3-002-MS-06
 phase: P3
 parent_task: P3-002
-status: proposed
-human_owner: Unassigned; delegated authority confirmation pending
+status: implemented_locally
+human_owner: nabilazahraa under standing Phase 3 governance; current-user delegation remains attributed, not
+  direct owner-only approval
 risk: protected
-baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+baseline_sha: 7b4342578883dc46655cf236bbf395d590bf7623
 design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
 approvals_required:
 - schema_or_security_invariant
-authorization_status: Specification only; not authorized for implementation or AWS operations
+authorization_status: Current user explicitly authorizes bounded local MS06 verification and fresh independent
+  review/full applicable QA only. No publication or AWS authorization.
 release_gates:
 - independent_security_review
 - independent_full_qa
@@ -17,15 +19,16 @@ release_gates:
 security_review_requirements:
 - Fresh independent reviewer must not write/edit the change; retain reviewer prompt, report, head SHA and exact
   uncommitted hashes where applicable.
-- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies; no
-  F2 closure by stack extraction.
-- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive changes
-  invalidate affected approval.
+- Preserve AGENTS invariants, P3-023/P3-024 controls, frozen SQL and baseline suites, boundaries/trust/denies;
+  no F2 closure by stack extraction.
+- MS-02 architecture review does not substitute for implementation security review/full QA; later substantive
+  changes invalidate affected approval.
 remaining_evidence:
-- Explicit authorization to begin bounded implementation; accepted ADR/contracts and dependency evidence.
-- Fresh independent implementation security review/full applicable QA, future exact-head hosted CI and human approval
-  under confirmed authority.
-- F2 remains PARTIALLY_RESOLVED_NOT_CLOSED; applicable owner-only gates and final snapshot contract remain separate.
+- Separate publication authorization, hosted CI and final exact-head human approval under standing governance.
+- F2 PARTIALLY_RESOLVED_NOT_CLOSED; provider snapshot contract, shared-role disposition, IR02/IR03 operational
+  enforcement/custody and applicable owner-only/exact-operation gates remain outstanding.
+- Independent security and execution-QA verdicts are authoritative only in their separately authored reports;
+  no self-approval is asserted.
 title: 'MS-06: Prove whole-union contracts security equivalence and IAM scopes'
 depends_on:
 - P3-002-MS-03
@@ -37,37 +40,65 @@ allowed_paths:
 - docs/exec-plans/
 - tasks/P3-002-MS-06.yaml
 implementation_paths:
-- infra/test/
-- docs/exec-plans/
+- infra/test/ms06-integration-model.ts
+- infra/test/ms06-authorization.ts
+- infra/test/ms06-integration.test.ts
+- docs/exec-plans/p3-002-ms06/
+- tasks/P3-002-MS-06.yaml
 acceptance:
 - Executable regression checks reconcile exact75 ownership union/counts/types and explicit new logical mapping;
   seven top-level stacks and no nested-stack resource.
-- Assert all32 v1 export names/value/current-consumer contracts, exact eleven-edge acyclic graph, subnet-AZ pairs,
-  Network order gates, C1 equality/negative cases and versioned upgrade/import-release protocol.
+- Assert all32 v1 export names/value/current-consumer contracts, exact eleven-edge acyclic graph, subnet-AZ
+  pairs, Network order gates, C1 equality/negative cases and versioned upgrade/import-release protocol.
 - Normalize only reviewed names/logical refs/imports/C1/metadata; preserve complete security/trust/retention/DB/routes/alarms/runtime
   properties in comparison.
-- Rebuild authorization matrix for v1 names at identity and boundary layers, prove positive/negative scopes, all
-  affected policy quotas and no broadening. Track unresolved F2/snapshot gaps explicitly.
-- Publish redacted local evidence and obtain separate independent full QA/security review; no claim that local models
-  prove live regional lifecycle behavior.
+- Rebuild authorization matrix for v1 names at identity and boundary layers, prove positive/negative scopes,
+  all affected policy quotas and no broadening. Track unresolved F2/snapshot gaps explicitly.
+- Publish redacted local evidence and obtain separate independent full QA/security review; no claim that local
+  models prove live regional lifecycle behavior.
 verification:
 - cd infra && npm test
 - cd infra && npm run build
 - cd infra && npm run synth -- --output <new-private-evidence-directory>
-- Run npm run bootstrap:plan only in a disposable verification copy so fixed .tools/bootstrap-plan outputs never
-  overwrite preserved evidence.
+- Run npm run bootstrap:plan only in a disposable verification copy so fixed .tools/bootstrap-plan outputs
+  never overwrite preserved evidence.
 - python scripts/check_repo.py
 - git diff --check
-- Credential-free full template union and baseline semantic comparison; CFN lint and current dependency audit, exact
-  warnings/exits.
-- Verify no actual identifiers/private endpoints/credentials/participant data enter publication artifacts; preserve
-  earlier evidence hashes.
+- Credential-free full template union and baseline semantic comparison; CFN lint and current dependency audit,
+  exact warnings/exits.
+- Verify no actual identifiers/private endpoints/credentials/participant data enter publication artifacts;
+  preserve earlier evidence hashes.
 testing_requirements:
-- Meaningful positive/negative account/region/rule/bus/name/import and unauthorized-role tests across both IAM layers.
-- Include producer v2/consumer migration/v1 retirement offline scenarios and stateful replacement rejection; no
-  live failure injection.
+- Meaningful positive/negative account/region/rule/bus/name/import and unauthorized-role tests across both
+  IAM layers.
+- Include producer v2/consumer migration/v1 retirement offline scenarios and stateful replacement rejection;
+  no live failure injection.
 out_of_scope:
 - Production authorization
 - Closing F2 from synthesis
 - IAM expansions
 - AWS simulation/account operations
+specification_baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+local_results:
+  existing_tests_preserved: 67
+  new_tests: 13
+  total_pass: 80
+  resource_union: 75
+  exports: 32
+  DAG_edges: 11
+  authorization_scenarios: 4467
+  actual_final_layer_cases: 4369
+  controlled_tagging_ablation_cases: 98
+  trust_cases: 62
+  C1_contexts: 960
+  export_lifecycle_scenarios: 12
+  stateful_scenarios: 69
+  matrix_discrepancies: 0
+  runtime_and_deployment_guards: All seven prohibitions intact; functions0, mapping false, schedule DISABLED
+  scope: Executable offline models; no MS07 adapters or operational enforcement
+independent_review_records:
+  security: docs/exec-plans/p3-002-ms06/independent-security-review.md
+  execution_QA: docs/exec-plans/p3-002-ms06/independent-execution-qa.md
+  chronology: This implementing-session task record is not independent approval. Later separately authored
+    reports bind the frozen candidate; final private postflight binds all reports. Substantive changes invalidate
+    affected verdicts.

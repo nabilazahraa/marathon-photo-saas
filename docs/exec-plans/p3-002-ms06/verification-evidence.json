@@ -1,0 +1,324 @@
+{
+  "baseline_head": "7b4342578883dc46655cf236bbf395d590bf7623",
+  "branch": "task/P3-002-ms06-integration-verification",
+  "baseline_gate": {
+    "main": "7b4342578883dc46655cf236bbf395d590bf7623",
+    "pr47": {
+      "merged": true,
+      "head": "b51d9ba7dff81ec8e4d1d5aa3b25c7168b7922bd",
+      "merge": "7b4342578883dc46655cf236bbf395d590bf7623"
+    },
+    "postmerge_run": {
+      "id": 46765196420,
+      "head": "7b4342578883dc46655cf236bbf395d590bf7623",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "postmerge_checks": [
+      {
+        "name": "web",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "infra",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "api-and-database",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "secrets",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "checks",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "scope": "Bounded local MS06 verification explicitly authorized by current user. Prior delegation attributed, no direct Nabila/owner-only approval inferred. No publication/MS07/AWS authorization."
+  },
+  "authority": "Explicit current-user bounded local MS06 authorization/delegation attributed; standing governance unchanged. No direct Nabila, owner-only, publication or resulting-head approval inferred.",
+  "source_and_evidence_bindings_except_this_later_record": [
+    {
+      "path": "infra/test/ms06-integration-model.ts",
+      "raw_sha256": "78a4ac88d0396e4f09584b8b57f39b0d45d21c1fcba46ce6f371efe0bf6d5a73",
+      "LF_normalized_sha256": "78a4ac88d0396e4f09584b8b57f39b0d45d21c1fcba46ce6f371efe0bf6d5a73",
+      "bytes": 25190,
+      "LF_normalized_bytes": 25190,
+      "expected_git_blob_sha1": "1e60f20aa80d8179289f27c370d23017c43254a9"
+    },
+    {
+      "path": "infra/test/ms06-authorization.ts",
+      "raw_sha256": "6fe9e90a135c23d1a3abdbc44e13f3f71b5ecd97a474f7bb8f83384084a34602",
+      "LF_normalized_sha256": "6fe9e90a135c23d1a3abdbc44e13f3f71b5ecd97a474f7bb8f83384084a34602",
+      "bytes": 41515,
+      "LF_normalized_bytes": 41515,
+      "expected_git_blob_sha1": "65d66d92c4f0e570c57db11a8119774d4a6b9814"
+    },
+    {
+      "path": "infra/test/ms06-integration.test.ts",
+      "raw_sha256": "ca79d22cf5e8654b73cbafa39effcc202a2a67f8b9b5e7fac528dfa2be635ec9",
+      "LF_normalized_sha256": "ca79d22cf5e8654b73cbafa39effcc202a2a67f8b9b5e7fac528dfa2be635ec9",
+      "bytes": 9755,
+      "LF_normalized_bytes": 9755,
+      "expected_git_blob_sha1": "be1ab4e52f09ea063ea8a72be97b816d4f07108e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/resource-reconciliation.json",
+      "raw_sha256": "3ed843979cd9f5f7900e039f2dca39cff30f1b0e543a506baf79e6a6353a0286",
+      "LF_normalized_sha256": "3ed843979cd9f5f7900e039f2dca39cff30f1b0e543a506baf79e6a6353a0286",
+      "bytes": 111440,
+      "LF_normalized_bytes": 111440,
+      "expected_git_blob_sha1": "0088288438238f74689692b3cb9c3736544a74ed"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/contract-evidence.json",
+      "raw_sha256": "3bcb944d15eeba45c6bb5ae03ec8fb65008bb6afbb8a868285c701cf8becabd8",
+      "LF_normalized_sha256": "3bcb944d15eeba45c6bb5ae03ec8fb65008bb6afbb8a868285c701cf8becabd8",
+      "bytes": 295851,
+      "LF_normalized_bytes": 295851,
+      "expected_git_blob_sha1": "672ad4cdeb1ef5ef56f1a25fe12defc3dad50cd2"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/authorization-matrix.json",
+      "raw_sha256": "a3af13bc58c89f71387c5a8a7b1a912187eb1f34b59b971d2aabccc27bc2f5c5",
+      "LF_normalized_sha256": "a3af13bc58c89f71387c5a8a7b1a912187eb1f34b59b971d2aabccc27bc2f5c5",
+      "bytes": 4321265,
+      "LF_normalized_bytes": 4321265,
+      "expected_git_blob_sha1": "8ab7a1fa1ea5d1db55e09fdf42c2cd5ee19da121"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/policy-quota-evidence.json",
+      "raw_sha256": "d2e6a0cff3de85817b65004789ea34178086518d873351a67b756d1dd7ca965b",
+      "LF_normalized_sha256": "d2e6a0cff3de85817b65004789ea34178086518d873351a67b756d1dd7ca965b",
+      "bytes": 3675,
+      "LF_normalized_bytes": 3675,
+      "expected_git_blob_sha1": "18d8639d9e8c150aaef851e35bfcda35bc6320c8"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/export-lifecycle-scenarios.json",
+      "raw_sha256": "2433ee886df9a6808687f2fc26e90e3751c08dc5a5a3e3b1c700b4bc2e9db274",
+      "LF_normalized_sha256": "2433ee886df9a6808687f2fc26e90e3751c08dc5a5a3e3b1c700b4bc2e9db274",
+      "bytes": 2482,
+      "LF_normalized_bytes": 2482,
+      "expected_git_blob_sha1": "0c809e44b4e5229b3d7f967a540a9e16a6515e38"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/stateful-replacement-scenarios.json",
+      "raw_sha256": "2a020813dc6b656a50db6c1223fbaf10e6bfa6bcbc8c1f08a18167fa8cdfe38b",
+      "LF_normalized_sha256": "2a020813dc6b656a50db6c1223fbaf10e6bfa6bcbc8c1f08a18167fa8cdfe38b",
+      "bytes": 16788,
+      "LF_normalized_bytes": 16788,
+      "expected_git_blob_sha1": "06ba3f221acce4e39ed501353bd6b9efddf6ad58"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms06/implementation-report.md",
+      "raw_sha256": "8f7a3cc767e942673759a83327bdafe77026f78a17b246961c4d101df5a07678",
+      "LF_normalized_sha256": "8f7a3cc767e942673759a83327bdafe77026f78a17b246961c4d101df5a07678",
+      "bytes": 11168,
+      "LF_normalized_bytes": 11168,
+      "expected_git_blob_sha1": "e551094b1f1788df4a49686cb90adaf983e07c83"
+    },
+    {
+      "path": "tasks/P3-002-MS-06.yaml",
+      "raw_sha256": "0ea0820e9670d5d91785afe137dcab2d8e78465e0ea83393e4e855ea1c33051d",
+      "LF_normalized_sha256": "0ea0820e9670d5d91785afe137dcab2d8e78465e0ea83393e4e855ea1c33051d",
+      "bytes": 5046,
+      "LF_normalized_bytes": 5046,
+      "expected_git_blob_sha1": "d75dc929746c4874052e99e2d6e51f62bace3279"
+    }
+  ],
+  "commands": {
+    "build": {
+      "actual_exit": 0,
+      "seconds": 6.219,
+      "command_class": "build"
+    },
+    "tests": {
+      "actual_exit": 0,
+      "seconds": 22.844,
+      "command_class": "tests"
+    },
+    "synth": {
+      "actual_exit": 0,
+      "seconds": 7.281,
+      "command_class": "synth"
+    },
+    "render": {
+      "actual_exit": 0,
+      "seconds": 0.156,
+      "command_class": "render"
+    },
+    "evidence": {
+      "actual_exit": 0,
+      "seconds": 10.281,
+      "command_class": "evidence"
+    },
+    "audit": {
+      "actual_exit": 0,
+      "seconds": 1.156,
+      "command_class": "audit"
+    },
+    "lint": {
+      "actual_exit": 4,
+      "seconds": 5.312,
+      "command_class": "lint"
+    },
+    "repo": {
+      "actual_exit": 0,
+      "seconds": 0.735,
+      "command_class": "repo"
+    }
+  },
+  "tests": {
+    "existing_raw_unchanged": 67,
+    "new": 13,
+    "total": 80,
+    "pass": 80,
+    "fail": 0,
+    "skipped": 0
+  },
+  "application_templates": [
+    {
+      "path": "MarathonPhotoDevApplication.template.json",
+      "raw_sha256": "8838df57ba8d00ccfddda84a3aca0e98682d6a7a165565f92abfe2dd5d6e6d75",
+      "canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566",
+      "bytes": 7486,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+      "bytes": 11648,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+      "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+      "bytes": 7908,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevMonitoring.template.json",
+      "raw_sha256": "e23f69c62aa23cbeb189a2a28bc3a8a572ee0265da9ea191534fad997471c5f8",
+      "canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148",
+      "bytes": 14509,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+      "bytes": 25992,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevProcessing.template.json",
+      "raw_sha256": "fda3de5b7cc9125b7aec161ed1934c434f3b3e65a7f77be3782ab050ed4b2ec2",
+      "canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a",
+      "bytes": 18138,
+      "exact_accepted_MS05_raw": true
+    },
+    {
+      "path": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7",
+      "bytes": 9756,
+      "exact_accepted_MS05_raw": true
+    }
+  ],
+  "rendered_foundation_bootstrap": [
+    {
+      "path": "foundation.json",
+      "raw_sha256": "3186d6e8d2db341d2ebd6a4d36d9aeb490bacbd74f48f78ee310cedcb52562ce",
+      "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+      "bytes": 61138
+    },
+    {
+      "path": "bootstrap.json",
+      "raw_sha256": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814",
+      "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "bytes": 11886
+    }
+  ],
+  "authorization": {
+    "case_count": 4467,
+    "positive": 698,
+    "negative": 3769,
+    "actual_final_layer_case_count": 4369,
+    "actual_final_layer_positive": 698,
+    "actual_final_layer_negative": 3671,
+    "controlled_tagging_ablation_case_count": 98,
+    "cases_with_explicit_both_layer_expectations": 3438,
+    "historical1029_reexecuted": 1029,
+    "accepted987_tagging_reexecuted": 987,
+    "trust_case_count": 62,
+    "discrepancies": []
+  },
+  "C1": {
+    "cases": 960,
+    "positive": 4,
+    "negative": 956
+  },
+  "lifecycle_scenarios": {
+    "export": 12,
+    "stateful": 69
+  },
+  "audit_vulnerabilities": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "lint": {
+    "exit": 4,
+    "errors": 0,
+    "warnings": 9,
+    "W8003": 7,
+    "W3005": 2
+  },
+  "notices": [
+    "4 unsuppressed imported-subnet routeTableId warnings",
+    "85 existing CDK feature-flag notice",
+    "Available npm-version notice during audit; no update performed"
+  ],
+  "unchanged": {
+    "all_existing_tracked_files_except_authorized_MS06_task_raw_unchanged": 633,
+    "all67_original_test_sources_raw_unchanged": true,
+    "index_empty": true,
+    "baseline_HEAD_branch_unchanged": true
+  },
+  "preservation": {
+    "original629_hashes_unchanged": 629,
+    "assessment_branch_HEAD_empty_index_two_accepted_changes_preserved": true,
+    "both_publication_worktrees_and_MS04_clean_unchanged": true,
+    "MS04_all18_raw_hashes_preserved": true,
+    "MS05_initial_unchanged_read_files_including_original56_test_sources_raw_preserved": true,
+    "excluded_cleanup": "UNREAD/UNHASHED/UNEXECUTED/UNMODIFIED; size/mtime only",
+    "MS05_clean_head_all18_raw_and_detached_manifest_preserved": true
+  },
+  "development_chronology": [
+    "One new TS nullability diagnostic corrected in test helper only.",
+    "Initial historical tagging replay failed because98 vectors deliberately omit a tag-grant layer; corrected controlled ablation is explicitly distinguished from4369 actual-final-layer cases.",
+    "Initial EC2 negative fixture assumed resource-name narrowing absent from accepted account-wide EC2 scope; corrected to a foreign-account negative without IAM changes.",
+    "Private diagnostic extraction encountered Unicode console and trailing npm-notice parsing errors; product commands passed and raw results preserved."
+  ],
+  "review_status": "PRE_REVIEW_CHECKPOINT. Fresh later independently authored security/QA reports are authoritative and must bind this complete12-file candidate; historical evidence untouched.",
+  "hygiene_chronology": "Exact12-file default scan, temporary-index membership/blob/whitespace/diff checks and separate positive control occur after this record is generated. Private core manifest binds those actual results; final16-file postflight must include both review pairs. No self-hash claim.",
+  "remaining": [
+    "Separate publication authorization, hosted candidate CI, exact-head human approval",
+    "F2 PARTIALLY_RESOLVED_NOT_CLOSED; provider snapshot identifiers/lifecycle contract UNKNOWN",
+    "Shared-role disposition, IR02/IR03 operational enforcement, custody and applicable owner-only/exact-operation gates; AWS NO-GO"
+  ],
+  "restrictions": "No real staging/commit/push/PR/merge; no MS07/MS08/adapters, IAM/infrastructure/dependency/CI changes, AWS/credential/live-simulation operation, bootstrap/deployment/import/migration/delete/cleanup, activation, real data or notifications."
+}

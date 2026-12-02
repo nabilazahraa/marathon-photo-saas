@@ -1,0 +1,109 @@
+{
+  "baseline_head": "7b4342578883dc46655cf236bbf395d590bf7623",
+  "scope": "Executable offline acceptance/regression model; no AWS operations, live simulation or MS07 adapter enforcement. AWS NO-GO.",
+  "documented_source": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html",
+  "documented_managed_characters": 6144,
+  "documented_inline_role_characters": 10240,
+  "documented_managed_attachments_default": 20,
+  "documented_managed_attachments_maximum": 25,
+  "account_specific_quotas": "NOT_QUERIED_OFFLINE",
+  "policies": {
+    "ExecutionPermissions1": {
+      "resolved_characters": 4124,
+      "remaining": 2020,
+      "resolved_document_sha256": "a8c91c06b1114dc12cebc6f6bc994ad3c9dd0570f24184e7ce2a530032beec99"
+    },
+    "ExecutionPermissions2": {
+      "resolved_characters": 4157,
+      "remaining": 1987,
+      "resolved_document_sha256": "d28c208bae17afe375840aa0bb565d75d5acf729ec4d59a10b9302f54fd586f5"
+    },
+    "ExecutionPermissions3": {
+      "resolved_characters": 4257,
+      "remaining": 1887,
+      "resolved_document_sha256": "2363cfa889f3d83091c4934abd868b28ffdcf1b73c40ae20fbf0f3375d1bf6cc"
+    },
+    "ExecutionBoundary": {
+      "resolved_characters": 5977,
+      "remaining": 167,
+      "resolved_document_sha256": "3c812f65896373ba1205d30f8c1e854cf148ac7cf626af44549dd7e2f0d176fa"
+    },
+    "DeploymentBoundary": {
+      "resolved_characters": 4974,
+      "remaining": 1170,
+      "resolved_document_sha256": "c6704f3e5808dee326a6bd7296743d6ecc42d2a9a16f8a4f2e799a948947291b"
+    },
+    "FilePublishingBoundary": {
+      "resolved_characters": 469,
+      "remaining": 5675,
+      "resolved_document_sha256": "379e9e5532f1c1b97afe8e24cbcc7f8e9387b9408faed08fc3f07e49dd7b6fed"
+    },
+    "RuntimeBoundary": {
+      "resolved_characters": 2687,
+      "remaining": 3457,
+      "resolved_document_sha256": "5718068fb26d7073754bd307dd07610a4dbb32757713f6368ca2f31309426fb7"
+    },
+    "DisabledBoundary": {
+      "resolved_characters": 103,
+      "remaining": 6041,
+      "resolved_document_sha256": "dc74095f439f3d153a35c42b06130546cd15dca55e5d31b373cf44262ffa876b"
+    }
+  },
+  "attachments": {
+    "FilePublishingRole": {
+      "identity_managed_policies": 1,
+      "default_headroom": 19,
+      "boundaries": 1,
+      "boundary_is_not_an_identity_attachment": true,
+      "trust_characters": 286
+    },
+    "ImagePublishingRole": {
+      "identity_managed_policies": 1,
+      "default_headroom": 19,
+      "boundaries": 1,
+      "boundary_is_not_an_identity_attachment": true,
+      "trust_characters": 125
+    },
+    "LookupRole": {
+      "identity_managed_policies": 1,
+      "default_headroom": 19,
+      "boundaries": 1,
+      "boundary_is_not_an_identity_attachment": true,
+      "trust_characters": 125
+    },
+    "DeploymentActionRole": {
+      "identity_managed_policies": 1,
+      "default_headroom": 19,
+      "boundaries": 1,
+      "boundary_is_not_an_identity_attachment": true,
+      "trust_characters": 286
+    },
+    "CloudFormationExecutionRole": {
+      "identity_managed_policies": 3,
+      "default_headroom": 17,
+      "boundaries": 1,
+      "boundary_is_not_an_identity_attachment": true,
+      "trust_characters": 138
+    }
+  },
+  "runtime_inline": {
+    "Worker": {
+      "aggregate_characters": 2242,
+      "remaining": 7998,
+      "identity_managed_attachments": 0,
+      "boundaries": 1
+    },
+    "DemoApi": {
+      "aggregate_characters": 770,
+      "remaining": 9470,
+      "identity_managed_attachments": 0,
+      "boundaries": 1
+    },
+    "Upload": {
+      "aggregate_characters": 230,
+      "remaining": 10010,
+      "identity_managed_attachments": 0,
+      "boundaries": 1
+    }
+  }
+}
