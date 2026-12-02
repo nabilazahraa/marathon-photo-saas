@@ -1,0 +1,263 @@
+{
+  "baseline_head": "d91e752bd45532981cb2373333904e936c29e0f8",
+  "branch": "task/P3-002-ms07-operational-readiness",
+  "baseline_gate": {
+    "main": "d91e752bd45532981cb2373333904e936c29e0f8",
+    "PR48": {
+      "merged": true,
+      "head": "8273c8f5848e0616c724d357f79f1c8a5e089a04",
+      "merge": "d91e752bd45532981cb2373333904e936c29e0f8"
+    },
+    "CI": {
+      "id": 46816398649,
+      "url": "https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/46816398649",
+      "status": "completed",
+      "conclusion": "success",
+      "head": "d91e752bd45532981cb2373333904e936c29e0f8",
+      "jobs": [
+        {
+          "name": "secrets",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "infra",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "web",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "api-and-database",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "checks",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "scope": "Current-user bounded local MS07 documentation/tabletops and separately reviewable adapter proposal only. No executable adapter implementation, MS08/MS09, publication or AWS authorization. Prior delegation attributed; no direct Nabila/owner-only/final human approval inferred."
+  },
+  "authorization": "Current-user bounded MS07A documentation/tabletops plus separately reviewable MS07B proposal. Prior delegation attributed; standing governance unchanged; no direct Nabila/owner-only/final human approval inferred. No publication or executable adapter authorization.",
+  "source_bindings_except_this_later_checkpoint": [
+    {
+      "path": "docs/architecture/dev-aws-stack.md",
+      "raw_sha256": "c72fedfdb49b55f6f1eef7059925fb23f818125b0a00823708ba0bd8b828ace7",
+      "LF_normalized_sha256": "c2580e84db386a30a3aa7a2a5c5ac26748f285b8a6c527bcdca23bd465ce47c5",
+      "bytes": 26332,
+      "LF_normalized_bytes": 25988,
+      "expected_git_blob_sha1": "a3ca5ee1a573c72ae37f394b3f48dc0262074eb0"
+    },
+    {
+      "path": "docs/architecture/p3-002-bootstrap-security.md",
+      "raw_sha256": "318aad76e953786fe702fd34bec27a4889f222d5babb2b0f10f9ba45dc1c7578",
+      "LF_normalized_sha256": "352b83adb959f36133bcfb711f8680ce101725d1418973bf7853cc7ce1f6875a",
+      "bytes": 17138,
+      "LF_normalized_bytes": 16901,
+      "expected_git_blob_sha1": "9586baecd5e8abf6bb120ebd9dbed2b411536d8d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/adapter-acceptance-traceability.json",
+      "raw_sha256": "fe506f585a3ceae64a09748110c1f1ce81aee7668b25e9e362790cf37e1707a3",
+      "LF_normalized_sha256": "fe506f585a3ceae64a09748110c1f1ce81aee7668b25e9e362790cf37e1707a3",
+      "bytes": 233267,
+      "LF_normalized_bytes": 233267,
+      "expected_git_blob_sha1": "a0a3fa7e63bea86d3de11044b3dc23c3f8757391"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/controlled-change-set-and-recovery-contract.md",
+      "raw_sha256": "4b23ba1ce2510ea2efdcf4a5ea5a790016b7a2da0f71dedafaf969be69203a82",
+      "LF_normalized_sha256": "4b23ba1ce2510ea2efdcf4a5ea5a790016b7a2da0f71dedafaf969be69203a82",
+      "bytes": 15943,
+      "LF_normalized_bytes": 15943,
+      "expected_git_blob_sha1": "e7889ad359d34980e962b6206037723f3f7ab473"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/custody-retention-and-migration.md",
+      "raw_sha256": "6a4ed147b0f644631e3354f9683df1361d26b190beab6658349e95a0bdd7470a",
+      "LF_normalized_sha256": "6a4ed147b0f644631e3354f9683df1361d26b190beab6658349e95a0bdd7470a",
+      "bytes": 14694,
+      "LF_normalized_bytes": 14694,
+      "expected_git_blob_sha1": "19748157cb2e02c518b2cd970bb395b2592ac67d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/implementation-and-verification-report.md",
+      "raw_sha256": "e220487a5cb3a28d84cb36c9b2301909b3d0a8105e1c81013a7a9f64dd8e6f58",
+      "LF_normalized_sha256": "e220487a5cb3a28d84cb36c9b2301909b3d0a8105e1c81013a7a9f64dd8e6f58",
+      "bytes": 4852,
+      "LF_normalized_bytes": 4852,
+      "expected_git_blob_sha1": "b79f7ae9c2cbe5aa3f3a3e7b6d5a4d9ecd4138f5"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/ms07-scope-and-adapter-proposal.md",
+      "raw_sha256": "972ba2dce14001ffdb0d77b0fb748d60ba657d040408e6901a7edb4da396c1ea",
+      "LF_normalized_sha256": "972ba2dce14001ffdb0d77b0fb748d60ba657d040408e6901a7edb4da396c1ea",
+      "bytes": 12058,
+      "LF_normalized_bytes": 12058,
+      "expected_git_blob_sha1": "a0ee82675e4cff8ad5141a6f0a903905797bcd3f"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/ms07b-task-proposal.yaml",
+      "raw_sha256": "a21bebdff3dc20cb28ea6e4b09aff7a9dbd61f9ad99e5af42bc10136a0cf7a23",
+      "LF_normalized_sha256": "a21bebdff3dc20cb28ea6e4b09aff7a9dbd61f9ad99e5af42bc10136a0cf7a23",
+      "bytes": 5292,
+      "LF_normalized_bytes": 5292,
+      "expected_git_blob_sha1": "aff342e80eb01cd774dd1d0c8e25d80816d0f49e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/operational-contract.json",
+      "raw_sha256": "a2daf7b181cc9ae4172c964b6b0486c136fbc76bd0472e3cd1ff0be27c9f6b52",
+      "LF_normalized_sha256": "a2daf7b181cc9ae4172c964b6b0486c136fbc76bd0472e3cd1ff0be27c9f6b52",
+      "bytes": 95973,
+      "LF_normalized_bytes": 95973,
+      "expected_git_blob_sha1": "df04d39f49c5b33920cddc4d0aad0c3f6973b3d3"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/operational-runbook.md",
+      "raw_sha256": "a771f0d91a301403d9a79b7f0f7ffb34464b83a4e4e9a74cc97768532a1ea36f",
+      "LF_normalized_sha256": "a771f0d91a301403d9a79b7f0f7ffb34464b83a4e4e9a74cc97768532a1ea36f",
+      "bytes": 12218,
+      "LF_normalized_bytes": 12218,
+      "expected_git_blob_sha1": "2fde6d34eb6eb3fd3f8e0febe67adf5af73cbd46"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/resource-custody-register.json",
+      "raw_sha256": "0be793972b21279de794b4850ebb5af6ff67205fe314477a03cd60d75d11cb1d",
+      "LF_normalized_sha256": "0be793972b21279de794b4850ebb5af6ff67205fe314477a03cd60d75d11cb1d",
+      "bytes": 133930,
+      "LF_normalized_bytes": 133930,
+      "expected_git_blob_sha1": "6c4809124cffd70855e5c92656337dfa4a5b66c7"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/shared-execution-role-decision.md",
+      "raw_sha256": "53c9273782fc4553b6874953e6612ef547f87833d5b8b3fc5d86afb7f507179e",
+      "LF_normalized_sha256": "53c9273782fc4553b6874953e6612ef547f87833d5b8b3fc5d86afb7f507179e",
+      "bytes": 3657,
+      "LF_normalized_bytes": 3657,
+      "expected_git_blob_sha1": "e193a4986abc1c2194c25380d7bf2c885e75268a"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07/tabletop-results.json",
+      "raw_sha256": "8ea75c3137ead79e50ad5bef989b509deb47ed297cc3e73fc33b68ae43713db0",
+      "LF_normalized_sha256": "8ea75c3137ead79e50ad5bef989b509deb47ed297cc3e73fc33b68ae43713db0",
+      "bytes": 184624,
+      "LF_normalized_bytes": 184624,
+      "expected_git_blob_sha1": "b0d8d0469c2ddbf9bca83696c273c7d1b5dfd97d"
+    },
+    {
+      "path": "tasks/P3-002-MS-07.yaml",
+      "raw_sha256": "47e8a5c3b67922475fad49f31f9c3d25175473d020fe2eb657542072e523bcfb",
+      "LF_normalized_sha256": "47e8a5c3b67922475fad49f31f9c3d25175473d020fe2eb657542072e523bcfb",
+      "bytes": 5759,
+      "LF_normalized_bytes": 5759,
+      "expected_git_blob_sha1": "e43fbf56ec80f2c624ff9fd26000dcd4b38abeec"
+    }
+  ],
+  "actual_commands": [
+    {
+      "command_class": "Private document/source-contract consistency validator",
+      "exit_code": 0
+    },
+    {
+      "command": "python scripts/check_repo.py",
+      "exit_code": 0
+    }
+  ],
+  "document_contract_results": {
+    "gate_records": 11,
+    "ordered_stacks": [
+      "MarathonPhotoDevNetwork",
+      "MarathonPhotoDevDatabase",
+      "MarathonPhotoDevStorage",
+      "MarathonPhotoDevMessaging",
+      "MarathonPhotoDevApplication",
+      "MarathonPhotoDevProcessing",
+      "MarathonPhotoDevMonitoring"
+    ],
+    "status_rows": 26,
+    "historical_trace_exact_source_cases": 100,
+    "future_variants": 156,
+    "future_seven_stack_instances": 1092,
+    "QA_DOC_01_requirement_groups": 19,
+    "custody_rows": 75,
+    "type_eligibility_rows": 34,
+    "deletion_policies": {
+      "Delete": 57,
+      "Retain": 17,
+      "Snapshot": 1
+    },
+    "tabletop_cases": 93,
+    "implemented_or_executed_adapter_tests": 0,
+    "scope_and_historical_suffix_preservation": "PASS",
+    "actual_AWS_calls": 0,
+    "limits": "Document/schema/source-binding consistency checks only; expected/reasoned tabletop equality is not independent operational execution. Independent reviewers must assess semantic completeness and expected decisions."
+  },
+  "scope": "Only2 architecture additive addenda,MS07 task update and new documentation. No executable adapter/test source/dependency/CI/IAM/runtime change.",
+  "tabletop_limit": "93 manually reasoned synthetic document stories,not executed adapter tests or AWS proof; all real cloud gates BLOCKED.",
+  "future_tests": "100 historic rows,156 operation/stage variants,1092 seven-stack instances plus19 QA-DOC-01 groups are PROPOSED_NOT_IMPLEMENTED_NOT_RUN. No executable test pass is claimed.",
+  "accepted_MS06_reuse": {
+    "source_and_evidence_raw_unchanged": true,
+    "tests": 80,
+    "resources": 75,
+    "exports": 32,
+    "DAG_edges": 11,
+    "authorization": {
+      "actual_final": 4369,
+      "allow": 698,
+      "deny": 3671,
+      "controlled_ablation_denies": 98,
+      "total": 4467,
+      "trust": 62,
+      "C1": 960
+    },
+    "full_reinvestigation_or_test_rerun": "NOT_REPEATED; exact accepted bindings/preservation reused for docs-only scope"
+  },
+  "public_documentation_read": {
+    "date": "2026-12-02",
+    "scope": "Bounded primary AWS API field/status/import/refactor documentation comparison; no AWS API/credentials/live inventory or historical IAM/CloudTrail investigation",
+    "urls": [
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_CreateChangeSet.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_DescribeChangeSet.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_ExecuteChangeSet.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_RollbackStack.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_ContinueUpdateRollback.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/APIReference/API_Stack.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/resource-import-supported-resources.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stack-refactoring.html",
+      "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/refactor-stacks.html"
+    ],
+    "limits": "Current public source observation,not pinned deployed regional provider/client behavior. Types not established remain UNKNOWN;new fields/statuses do not expand allowlists."
+  },
+  "initial_documentation_chronology": [
+    "Initial private consistency check identified empty G0/G1 accepted-template references;filled exact7 bindings within authorized docs before freeze.",
+    "Expanded initial86 tabletop draft to93 by explicitly separating each owner failed-create rollback from failed-update rollback. No historical or independent review evidence rewritten."
+  ],
+  "unchanged": {
+    "all_prior_tracked_except_three_authorized_documentation_files_raw_unchanged": 646,
+    "all_infrastructure_IAM_tests_dependencies_CI_SQL_prior_evidence_unchanged": true,
+    "HEAD_branch_and_empty_index": true
+  },
+  "preservation": {
+    "original629_hashes_unchanged": 629,
+    "assessment_branch_HEAD_empty_index_two_accepted_changes_preserved": true,
+    "both_publication_worktrees_and_MS04_clean_unchanged": true,
+    "MS04_all18_raw_hashes_preserved": true,
+    "MS05_initial_unchanged_read_files_including_original56_test_sources_raw_preserved": true,
+    "excluded_cleanup": "UNREAD/UNHASHED/UNEXECUTED/UNMODIFIED; size/mtime only",
+    "MS05_clean_head_all18_raw_and_detached_manifest_preserved": true,
+    "MS06_clean_head_all16_raw_prior_detached_and_publication_manifests_preserved": true
+  },
+  "review_status": "PRE_REVIEW_CHECKPOINT; later independently authored operational security/documentation QA records are authoritative for this exact15-file core. No self-approval or self-hash claim.",
+  "hygiene_chronology": "Full exact15 parsing/link closure/privacy/default scan,positive control and temporary-index complete whitespace occur after this record is written. Private core manifest binds actual results; final19 scan must include later4 review artifacts.",
+  "remaining": [
+    "Publication authorization,resulting-head hosted CI and final exact-head human approval",
+    "MS07B exact executable authorization and independent implementation security/full execution QA; IR02/IR03 operationally OPEN",
+    "F2 PARTIALLY_RESOLVED_NOT_CLOSED;snapshot lifecycle/shared-role decision/external custody/restore/cost/notification and applicable owner-only gates; AWS NO-GO"
+  ]
+}

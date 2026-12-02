@@ -1,0 +1,96 @@
+id: P3-002-MS-07B
+record_type: PROPOSED_TASK_AMENDMENT_ONLY_NOT_CREATED_UNDER_TASKS
+status: not_authorized_not_implemented
+parent_documentation_milestone: P3-002-MS-07A (current MS07 documentation subset)
+future_task_path: tasks/P3-002-MS-07B.yaml
+human_owner: Standing Phase3 governance applies; current-user delegation attributed, not direct owner-only approval
+risk: protected
+required_future_authorization: Explicit exact paths/proposal/runtime/contract/test matrix authorization before any
+  executable implementation
+proposed_additional_exact_allowed_paths:
+- infra/lib/operations/ms07b-contract.ts
+- infra/lib/operations/ms07b-target.ts
+- infra/lib/operations/ms07b-gates.ts
+- infra/lib/operations/ms07b-provenance.ts
+- infra/lib/operations/ms07b-journal.ts
+- infra/lib/operations/ms07b-custody.ts
+- infra/lib/operations/ms07b-pagination.ts
+- infra/lib/operations/ms07b-create.ts
+- infra/lib/operations/ms07b-recovery.ts
+- infra/lib/operations/ms07b-readback.ts
+- infra/lib/operations/ms07b-transport.ts
+- infra/lib/operations/ms07b-index.ts
+- infra/test/ms07b-targets.test.ts
+- infra/test/ms07b-create.test.ts
+- infra/test/ms07b-recovery.test.ts
+- infra/test/ms07b-custody.test.ts
+- infra/test/ms07b-journal.test.ts
+- infra/test/ms07b-idempotency.test.ts
+- infra/test/ms07b-pagination.test.ts
+- infra/test/ms07b-readback.test.ts
+- infra/test/ms07b-traceability.test.ts
+- tasks/P3-002-MS-07B.yaml
+existing_documentation_paths_require_future_exact_inventory:
+- docs/architecture/
+- docs/exec-plans/
+- tasks/P3-002-MS-07.yaml
+no_actual_current_scope_expansion: true
+source_responsibilities:
+  infra/lib/operations/ms07b-contract.ts: Immutable exact contract schema/strict key/type sets
+  infra/lib/operations/ms07b-target.ts: Exact seven target/ARN/account/region/generation checks
+  infra/lib/operations/ms07b-gates.ts: Authenticated exact operation/head/review/CI/owner gate verification
+  infra/lib/operations/ms07b-provenance.ts: Raw/canonical/private input/request/asset seals and authenticated issuer
+    verification
+  infra/lib/operations/ms07b-journal.ts: Private durable authenticated append-only intent/result/uncertainty journal
+  infra/lib/operations/ms07b-custody.ts: External custody authority port/current generation/CAS dispatch-claim verification
+  infra/lib/operations/ms07b-pagination.ts: Complete coherent exact-ID bounded paginated review
+  infra/lib/operations/ms07b-create.ts: Fresh CREATE only; new request/response ID binding and exact execution workflow
+  infra/lib/operations/ms07b-recovery.ts: Only UPDATE_FAILED RollbackStack/UPDATE_ROLLBACK_FAILED ContinueUpdateRollback
+  infra/lib/operations/ms07b-readback.ts: Stage-specific terminal/resource/policy/custody/import/disablement validation
+  infra/lib/operations/ms07b-transport.ts: Credential-free closed recording transport and readback authority ports;
+    no live driver
+  infra/lib/operations/ms07b-index.ts: Explicit non-CLI exports; no credential/network/SDK/subprocess discovery
+proposed_runtime:
+  node: 24.14.1 reproducibility baseline; future support/security/CI revalidation required
+  typescript: 5.9.3
+  types_node: 22.20.5
+  yaml: 2.9.1
+  new_external_dependencies: []
+  existing_package_lock_tsconfig_CI_changes: NONE proposed; any necessary change requires new explicit authorization
+  builtins:
+  - node:test
+  - node:assert/strict
+  - node:crypto
+  - node:fs
+  - node:path
+  AWS_SDK_or_credentials_or_live_transport: NONE; separate future operational integration scope
+future_acceptance:
+- Exact100 historical rows plus every QA-DOC-01 requirement and all applicable seven-stack/operation/stage/fault
+  variants
+- Independent request-level expected oracles; no implementation-mirrored pass; complete recorded fields/call order
+  and reason-specific refusal
+- Durable write/flush/publish/dispatch/response/pagination/postcheck interruption/tamper/restart/concurrency/idempotency
+  positive and negative tests
+- Every current gate/custody generation independently reverified at every mutating dispatch; no advisory-lock-only
+  execution
+- Preserve all80 infrastructure tests plus new B tests; build/offline synth/disposable render/templates/policies/quotas/audit/lint/repo/privacy/defaultGitleaks/control/complete
+  whitespace
+- Fresh independent protected implementation security review and full applicable execution QA with actual access/exact
+  bindings/prompts; hosted resulting-head CI and final exact-head human approval
+- Windows/Linux storage durability and external custody/transport/effective-principal enforcement evidence required
+  before operational closure; offline mocks alone do not supply it
+release_gates:
+- schema_or_security_invariant
+- independent_security_review
+- independent_full_execution_QA
+- hosted_ci
+- exact_head_human_approval
+operational_IR02_IR03_closure: NOT implied by documentation, proposal approval or mock tests. Requires applicable
+  accepted executable enforcement plus proven operational custody/integration under separate authorization.
+prohibited:
+- Live AWS credentials/APIs/IAM simulation
+- Deployment/restore/import/migration/delete/cleanup/activation/notifications/data
+- IAM/runtime/dependency/CI/old-test/frozen-SQL edits
+- MS08/MS09 start
+- Arbitrary request proxy/CDK wrapper/cleanup script
+- Publication without separate authorization

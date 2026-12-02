@@ -1,3 +1,6 @@
+> MS-07 operational addendum (2 December 2026): the accepted seven-stack baseline and current supported operational contract are in the [MS-07 runbook](../exec-plans/p3-002-ms07/operational-runbook.md), [controlled CREATE/recovery protocol](../exec-plans/p3-002-ms07/controlled-change-set-and-recovery-contract.md) and [scope proposal](../exec-plans/p3-002-ms07/ms07-scope-and-adapter-proposal.md).
+> The dated monolithic/client/command sections below are preserved historical guidance, not authorization or the current seven-stack client. Accepted MS03v2/MS06 evidence controls current IAM/templates. Do not execute these historical deploy/destroy/rollback examples or bypass the seven deployment prohibitions. This update grants no AWS/publication/executable-adapter authority; IR02/IR03 remain operationally OPEN and AWS NO-GO.
+
 # Phase 3 development AWS stack
 
 23 November 2026 readiness correction: PostgreSQL 17.11; no stack budget or
