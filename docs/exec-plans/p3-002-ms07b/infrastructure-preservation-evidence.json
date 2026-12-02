@@ -1,0 +1,296 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "all665_prior_tracked_raw_unchanged": {
+    "all665_prior_tracked_raw_unchanged": 665,
+    "HEAD_branch_real_empty_index": true,
+    "all_accepted_MS07A_infrastructure_IAM_tests_dependencies_CI_SQL_unchanged": true
+  },
+  "historical_worktrees_and_evidence": {
+    "original629_hashes_unchanged": 629,
+    "assessment_branch_HEAD_empty_index_two_accepted_changes_preserved": true,
+    "both_publication_worktrees_and_MS04_clean_unchanged": true,
+    "MS04_all18_raw_hashes_preserved": true,
+    "MS05_initial_unchanged_read_files_including_original56_test_sources_raw_preserved": true,
+    "excluded_cleanup": "UNREAD/UNHASHED/UNEXECUTED/UNMODIFIED; size/mtime only",
+    "MS05_clean_head_all18_raw_and_detached_manifest_preserved": true,
+    "MS06_clean_head_all16_raw_prior_detached_and_publication_manifests_preserved": true,
+    "MS07A_clean_HEAD_all19_raw_manifest_and_publication_evidence_preserved": true
+  },
+  "original_infrastructure_tests_preserved_and_executed": 80,
+  "resource_count": 75,
+  "export_count": 32,
+  "DAG_edges": 11,
+  "application_templates": [
+    {
+      "name": "MarathonPhotoDevApplication.template.json",
+      "raw_sha256": "8838df57ba8d00ccfddda84a3aca0e98682d6a7a165565f92abfe2dd5d6e6d75",
+      "canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566",
+      "bytes": 7486,
+      "byte_identical_to_accepted_MS06": true
+    },
+    {
+      "name": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+      "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+      "bytes": 11648,
+      "byte_identical_to_accepted_MS06": true
+    },
+    {
+      "name": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+      "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+      "bytes": 7908,
+      "byte_identical_to_accepted_MS06": true
+    },
+    {
+      "name": "MarathonPhotoDevMonitoring.template.json",
+      "raw_sha256": "e23f69c62aa23cbeb189a2a28bc3a8a572ee0265da9ea191534fad997471c5f8",
+      "canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148",
+      "bytes": 14509,
+      "byte_identical_to_accepted_MS06": true
+    },
+    {
+      "name": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+      "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+      "bytes": 25992,
+      "byte_identical_to_accepted_MS06": true
+    },
+    {
+      "name": "MarathonPhotoDevProcessing.template.json",
+      "raw_sha256": "fda3de5b7cc9125b7aec161ed1934c434f3b3e65a7f77be3782ab050ed4b2ec2",
+      "canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a",
+      "bytes": 18138,
+      "byte_identical_to_accepted_MS06": true
+    },
+    {
+      "name": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+      "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7",
+      "bytes": 9756,
+      "byte_identical_to_accepted_MS06": true
+    }
+  ],
+  "security_templates": [
+    {
+      "name": "foundation.json",
+      "raw_sha256": "3186d6e8d2db341d2ebd6a4d36d9aeb490bacbd74f48f78ee310cedcb52562ce",
+      "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+      "bytes": 61138,
+      "byte_identical_to_accepted_MS06": true
+    },
+    {
+      "name": "bootstrap.json",
+      "raw_sha256": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814",
+      "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "bytes": 11886,
+      "byte_identical_to_accepted_MS06": true
+    }
+  ],
+  "all_six_complete_regenerated_evidence_sets": [
+    {
+      "artifact": "authorization-matrix.json",
+      "canonical_sha256": "4abc411f37e7fc1abcedc819dbbe325f5828f6920e44327344821966b7e6d963",
+      "complete_structural_equality_to_accepted_MS06": true
+    },
+    {
+      "artifact": "contract-evidence.json",
+      "canonical_sha256": "a227b585ae00ade7479baa08e23aedb2e0456f2c8cc372987c462c0af99be76f",
+      "complete_structural_equality_to_accepted_MS06": true
+    },
+    {
+      "artifact": "export-lifecycle-scenarios.json",
+      "canonical_sha256": "e170c130d6afb9802b04c00bb200576dcfff871d87467944e356ab3bdb34e96a",
+      "complete_structural_equality_to_accepted_MS06": true
+    },
+    {
+      "artifact": "policy-quota-evidence.json",
+      "canonical_sha256": "fb253f12f77bb5bfd217357075290805615b7c8a118dcd175ccd3469bbed35c5",
+      "complete_structural_equality_to_accepted_MS06": true
+    },
+    {
+      "artifact": "resource-reconciliation.json",
+      "canonical_sha256": "5d0d10a89fcc64db50005c01a347798d35bfaf5ef67f75a7df8b4c05fec23288",
+      "complete_structural_equality_to_accepted_MS06": true
+    },
+    {
+      "artifact": "stateful-replacement-scenarios.json",
+      "canonical_sha256": "86dc5bab0bddd04c82e0c63e7735fa039dab9f21573370fdf29420a79efb22dd",
+      "complete_structural_equality_to_accepted_MS06": true
+    }
+  ],
+  "authorization_differences": {
+    "entire_regenerated_authorization_matrix_equal_to_accepted": true,
+    "new_grants": 0,
+    "lost_grants": 0,
+    "actual_final_cases": 4369,
+    "allow": 698,
+    "deny": 3671,
+    "controlled_ablation_denies": 98,
+    "total_cases": 4467,
+    "trust_cases": 62,
+    "C1_cases": 960
+  },
+  "eight_managed_policy_sizes": {
+    "ExecutionPermissions1": {
+      "resolved_characters": 4124,
+      "remaining": 2020,
+      "resolved_document_sha256": "a8c91c06b1114dc12cebc6f6bc994ad3c9dd0570f24184e7ce2a530032beec99"
+    },
+    "ExecutionPermissions2": {
+      "resolved_characters": 4157,
+      "remaining": 1987,
+      "resolved_document_sha256": "d28c208bae17afe375840aa0bb565d75d5acf729ec4d59a10b9302f54fd586f5"
+    },
+    "ExecutionPermissions3": {
+      "resolved_characters": 4257,
+      "remaining": 1887,
+      "resolved_document_sha256": "2363cfa889f3d83091c4934abd868b28ffdcf1b73c40ae20fbf0f3375d1bf6cc"
+    },
+    "ExecutionBoundary": {
+      "resolved_characters": 5977,
+      "remaining": 167,
+      "resolved_document_sha256": "3c812f65896373ba1205d30f8c1e854cf148ac7cf626af44549dd7e2f0d176fa"
+    },
+    "DeploymentBoundary": {
+      "resolved_characters": 4974,
+      "remaining": 1170,
+      "resolved_document_sha256": "c6704f3e5808dee326a6bd7296743d6ecc42d2a9a16f8a4f2e799a948947291b"
+    },
+    "FilePublishingBoundary": {
+      "resolved_characters": 469,
+      "remaining": 5675,
+      "resolved_document_sha256": "379e9e5532f1c1b97afe8e24cbcc7f8e9387b9408faed08fc3f07e49dd7b6fed"
+    },
+    "RuntimeBoundary": {
+      "resolved_characters": 2687,
+      "remaining": 3457,
+      "resolved_document_sha256": "5718068fb26d7073754bd307dd07610a4dbb32757713f6368ca2f31309426fb7"
+    },
+    "DisabledBoundary": {
+      "resolved_characters": 103,
+      "remaining": 6041,
+      "resolved_document_sha256": "dc74095f439f3d153a35c42b06130546cd15dca55e5d31b373cf44262ffa876b"
+    }
+  },
+  "disabled_processing_deployment_prohibitions_and_frozen_SQL": "Unchanged accepted bytes; baseline tests and repository frozen checks executed",
+  "CloudFormation_lint": {
+    "exit_code": 4,
+    "errors": 0,
+    "warnings": [
+      {
+        "template": "MarathonPhotoDevApplication.template.json",
+        "rule": "W8003",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ],
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False"
+      },
+      {
+        "template": "MarathonPhotoDevDatabase.template.json",
+        "rule": "W8003",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ],
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False"
+      },
+      {
+        "template": "MarathonPhotoDevMessaging.template.json",
+        "rule": "W8003",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ],
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False"
+      },
+      {
+        "template": "MarathonPhotoDevMonitoring.template.json",
+        "rule": "W8003",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ],
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False"
+      },
+      {
+        "template": "MarathonPhotoDevNetwork.template.json",
+        "rule": "W8003",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ],
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False"
+      },
+      {
+        "template": "MarathonPhotoDevProcessing.template.json",
+        "rule": "W3005",
+        "path": [
+          "Resources",
+          "UploadCleanup938E33F2",
+          "DependsOn",
+          1
+        ],
+        "message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/UploadCleanup938E33F2/Properties/Role'"
+      },
+      {
+        "template": "MarathonPhotoDevProcessing.template.json",
+        "rule": "W3005",
+        "path": [
+          "Resources",
+          "Worker11F36D0F",
+          "DependsOn",
+          1
+        ],
+        "message": "'WorkerRole8DD27D41' dependency already enforced by a 'GetAtt' at 'Resources/Worker11F36D0F/Properties/Role'"
+      },
+      {
+        "template": "MarathonPhotoDevProcessing.template.json",
+        "rule": "W8003",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ],
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False"
+      },
+      {
+        "template": "MarathonPhotoDevStorage.template.json",
+        "rule": "W8003",
+        "path": [
+          "Rules",
+          "MS04TransitionalDeploymentProhibited",
+          "Assertions",
+          0,
+          "Assert"
+        ],
+        "message": "['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] will always return False"
+      }
+    ],
+    "exact_same_nine_baseline_warning_diagnostics": true,
+    "suppressed": false
+  }
+}

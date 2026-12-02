@@ -1,0 +1,14 @@
+# MS-07B remaining operational blockers
+
+AWS remains **NO-GO**. This credential-free local library does not authorize a cloud request.
+
+- IR02 and IR03 remain **OPERATIONALLY_OPEN**. Technical local acceptance must refer to the separately authored exact-candidate reviews. External authoritative custody and monotonic journal anchoring, effective-principal fencing, transport integration and authoritative fresh-name to returned-ID custody binding remain unselected or unproved. A local lock, synthetic CAS fixture or authenticated test issuer supplies no operational approval.
+- F2 remains **PARTIALLY_RESOLVED_NOT_CLOSED**. Snapshot lifecycle authorization, backup/retention/deletion/restore decisions and actual provider behavior require their outstanding gates. No speculative permission or snapshot wildcard is introduced.
+- Shared-role disposition remains **UNDECIDED**. Applicable owner-only approvals, exact operation and release decisions, cost owner/spend threshold/deadline/notification decisions remain open. Synthetic signed fixtures are explicitly offline tests and are not actual approvals.
+- Windows process-kill/restart was exercised. Power-loss/directory persistence, ACL isolation, hostile filesystem/reparse races and operational external anchor durability remain unproved. No Linux distribution is installed; Linux execution and durability are not claimed.
+- Node24.14.1 is the authorized reproducibility patch and predates later official security fixes. Operational runtime version disposition requires separate authorization and renewed verification. Existing Node22 CI compatibility was assessed through unchanged configuration,ES2022 APIs and Node22 typings; actual resulting-head hosted CI and Node22 execution are not claimed here.
+- Actual service integration must independently prove collision/absence, complete provider/effective-policy/import/export/retention/protection/runtime observations, immutable asset versions and provider idempotency. Named response schemas currently describe the closed credential-free recorder; no SDK/live normalization driver is implemented. Unexpected service fields/results stop pending separately reviewed integration.
+- All seven deployment prohibitions remain intact. No worker, mapping or schedule activation, resource migration/import/restore/deletion, notification, IAM expansion or cleanup is authorized.
+- Publication requires separate authorization, resulting-head hosted CI and final exact-head human approval. No real-index staging,commit,push,PR or merge occurred. MS08 and MS09 have not begun.
+
+The unrelated historical Phase2 evidence-directory link remains broken and unchanged. See [verification evidence](verification-evidence.json), [platform evidence](platform-durability-evidence.json), [runtime evidence](runtime-dependency-evidence.json) and the separately authored [security review](independent-security-review.md) and [execution QA](independent-execution-qa.md).

@@ -1,0 +1,678 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "branch": "task/P3-002-ms07b-executable-adapters",
+  "review_type": "Fresh independent AI execution QA; original reviewer resumed; reviewer authored no implementation,tests,task or historical changes",
+  "verdict": "PASS_BOUNDED_LOCAL_EXECUTABLE_ACCEPTANCE_WITH_SEVEN_QUALIFIED_CS17_STAGES_OPERATIONAL_BLOCKED",
+  "findings": {
+    "unresolved_material_local_defects": [],
+    "qualified_coverage": "Seven CS17 planned BEFORE_EXECUTE variants stop earlier at first invalid-role binding; not claimed to reach the planned stage",
+    "operational_blockers_remain": true
+  },
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "shared_role": "UNDECIDED",
+  "subject": {
+    "core34_manifest_sha256": "e40088f858ed2efb9fc094bf35018a1f1c94f6f6058db3af68c6dd2741a8c077",
+    "files": [
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/acceptance-results.json",
+        "raw_sha256": "4bd5ef9ddbabf110c8ff4fb7ca4009b4607245c3171f95e99e3978b9317773c7",
+        "LF_normalized_sha256": "4bd5ef9ddbabf110c8ff4fb7ca4009b4607245c3171f95e99e3978b9317773c7",
+        "bytes": 650405,
+        "LF_normalized_bytes": 650405,
+        "expected_git_blob_sha1": "d5baabe7da22e54826e37e7d15d5fde9536e1b47"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/contract-schema-verification.json",
+        "raw_sha256": "1e47f2f0ec392d9cfb81755b13f9760f9f985e8f27a0f1356a8166ef8537c641",
+        "LF_normalized_sha256": "1e47f2f0ec392d9cfb81755b13f9760f9f985e8f27a0f1356a8166ef8537c641",
+        "bytes": 10968,
+        "LF_normalized_bytes": 10968,
+        "expected_git_blob_sha1": "b8bc3e8714618169d12d299ba89b8e9c33719cb2"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/custody-journal-idempotency-evidence.json",
+        "raw_sha256": "39d2497e3b181b91ed764edfdf9bd77304ced9b077c0ab17b9ad037819f9e748",
+        "LF_normalized_sha256": "39d2497e3b181b91ed764edfdf9bd77304ced9b077c0ab17b9ad037819f9e748",
+        "bytes": 5004,
+        "LF_normalized_bytes": 5004,
+        "expected_git_blob_sha1": "b07124b12213d58bc2c704303b0e6337a3a9be10"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/historical-traceability.json",
+        "raw_sha256": "532e2af20e350bff91873bcd7040f9dbed5cfe0f2aa5254484a5dc0897e87ca9",
+        "LF_normalized_sha256": "532e2af20e350bff91873bcd7040f9dbed5cfe0f2aa5254484a5dc0897e87ca9",
+        "bytes": 112095,
+        "LF_normalized_bytes": 112095,
+        "expected_git_blob_sha1": "c9577adca3b6b04caf2411d8fa14d8aae1f61fff"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/implementation-report.md",
+        "raw_sha256": "b898a06ca5ddd7a3e834f0d47109fa930fa50606797cc1827a688a64b01a39a5",
+        "LF_normalized_sha256": "b898a06ca5ddd7a3e834f0d47109fa930fa50606797cc1827a688a64b01a39a5",
+        "bytes": 5025,
+        "LF_normalized_bytes": 5025,
+        "expected_git_blob_sha1": "26c6d1344a751d7d9d01858797013c4b91dcc1ca"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/infrastructure-preservation-evidence.json",
+        "raw_sha256": "3ab7204baf19c735c8547fc621a81555398a09ad4082f452a9e2a69a8701b974",
+        "LF_normalized_sha256": "3ab7204baf19c735c8547fc621a81555398a09ad4082f452a9e2a69a8701b974",
+        "bytes": 11019,
+        "LF_normalized_bytes": 11019,
+        "expected_git_blob_sha1": "0919901bddeb9602b55b611b72e8dbdf54cb0d25"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/pagination-readback-evidence.json",
+        "raw_sha256": "05b96e6fe2065e8fcf7ec9cc3876db70165b4eea1e9a1d10bfc5347f85ff7528",
+        "LF_normalized_sha256": "05b96e6fe2065e8fcf7ec9cc3876db70165b4eea1e9a1d10bfc5347f85ff7528",
+        "bytes": 1795,
+        "LF_normalized_bytes": 1795,
+        "expected_git_blob_sha1": "060d718382a8524b5e1239729968f558e354bde0"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/platform-durability-evidence.json",
+        "raw_sha256": "b4443200a86fb0191e23e8583648564d30cc044d6a3ec53fdf604a63743db170",
+        "LF_normalized_sha256": "b4443200a86fb0191e23e8583648564d30cc044d6a3ec53fdf604a63743db170",
+        "bytes": 3596,
+        "LF_normalized_bytes": 3596,
+        "expected_git_blob_sha1": "dd2cc241fd042616736530bad90389b953f09ecc"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/remaining-operational-blockers.md",
+        "raw_sha256": "6a6c745c8aa06fe6dc358c8d07a8c1919248b271980b4a8019d3c1a883be5b4c",
+        "LF_normalized_sha256": "6a6c745c8aa06fe6dc358c8d07a8c1919248b271980b4a8019d3c1a883be5b4c",
+        "bytes": 2950,
+        "LF_normalized_bytes": 2950,
+        "expected_git_blob_sha1": "b107977b15b242c3d769e4a67fbb709ce417f4d9"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/request-call-order-evidence.json",
+        "raw_sha256": "83b17e16cb176d45a0e9b06b32451952d74556eaa7a33a0696f602689884b98f",
+        "LF_normalized_sha256": "83b17e16cb176d45a0e9b06b32451952d74556eaa7a33a0696f602689884b98f",
+        "bytes": 1626,
+        "LF_normalized_bytes": 1626,
+        "expected_git_blob_sha1": "2c11ac4bfea2c7fb57189090914c9acf2956ef79"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/runtime-dependency-evidence.json",
+        "raw_sha256": "73c43479244a7875190ccb25bc7c7a49d62157bf765adae6cf282f63f16c77f6",
+        "LF_normalized_sha256": "73c43479244a7875190ccb25bc7c7a49d62157bf765adae6cf282f63f16c77f6",
+        "bytes": 2814,
+        "LF_normalized_bytes": 2814,
+        "expected_git_blob_sha1": "7847c419b1d4c24479022b615166e999094e7059"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms07b/verification-evidence.json",
+        "raw_sha256": "87041f51aff1b1ea74e207d81efaad5c3b767c5c3d6d83eda3ddc4ee79931848",
+        "LF_normalized_sha256": "87041f51aff1b1ea74e207d81efaad5c3b767c5c3d6d83eda3ddc4ee79931848",
+        "bytes": 12150,
+        "LF_normalized_bytes": 12150,
+        "expected_git_blob_sha1": "4b0e5d1100acb2ddc08ea4e42a18a384a18ab6de"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-contract.ts",
+        "raw_sha256": "e4c8277b327ed2d21dcbbbdaf7dbbe131a51cb0c6e84dfee07259ff244774df4",
+        "LF_normalized_sha256": "e4c8277b327ed2d21dcbbbdaf7dbbe131a51cb0c6e84dfee07259ff244774df4",
+        "bytes": 4347,
+        "LF_normalized_bytes": 4347,
+        "expected_git_blob_sha1": "2f1354478fa5f1fd83f915464f4f2514c709d566"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-create.ts",
+        "raw_sha256": "cd74906c24531b172f88c0056f58128fe04cf85f013633428d8ca465a91cdb18",
+        "LF_normalized_sha256": "cd74906c24531b172f88c0056f58128fe04cf85f013633428d8ca465a91cdb18",
+        "bytes": 19248,
+        "LF_normalized_bytes": 19248,
+        "expected_git_blob_sha1": "217f0410c5140eca4306fa3c4177fc70d07b4762"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-custody.ts",
+        "raw_sha256": "5d6fdbffe1bddcdea6a3aa236722d9c66d86625e0d630b5b79f661cc9cd61a44",
+        "LF_normalized_sha256": "5d6fdbffe1bddcdea6a3aa236722d9c66d86625e0d630b5b79f661cc9cd61a44",
+        "bytes": 1559,
+        "LF_normalized_bytes": 1559,
+        "expected_git_blob_sha1": "0634eb61b0e0d70e0fbc2c62a3ac5b3e87e9320a"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-gates.ts",
+        "raw_sha256": "a5d534364ce5633887bcde1eeea1e4a65090f5dc5449de21b4792cd5cc62b70a",
+        "LF_normalized_sha256": "a5d534364ce5633887bcde1eeea1e4a65090f5dc5449de21b4792cd5cc62b70a",
+        "bytes": 3196,
+        "LF_normalized_bytes": 3196,
+        "expected_git_blob_sha1": "7fc09a613055607e65a2a5eb810958c766dfd517"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-index.ts",
+        "raw_sha256": "88760564181d3a8715e22bafcd3e778746f97e3baec17ff4b28cbf94e5dd65dc",
+        "LF_normalized_sha256": "88760564181d3a8715e22bafcd3e778746f97e3baec17ff4b28cbf94e5dd65dc",
+        "bytes": 464,
+        "LF_normalized_bytes": 464,
+        "expected_git_blob_sha1": "f2410ac4efad35ab20888fe563c432ad15d5159a"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-journal.ts",
+        "raw_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+        "LF_normalized_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+        "bytes": 8596,
+        "LF_normalized_bytes": 8596,
+        "expected_git_blob_sha1": "70ca6fcd46b33f0db3fd0d11909ae6ccce445157"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-pagination.ts",
+        "raw_sha256": "11711e106195a611eb02ebde768f1e2ff1e196cfd7f1dae0366bf9d95c452fe9",
+        "LF_normalized_sha256": "11711e106195a611eb02ebde768f1e2ff1e196cfd7f1dae0366bf9d95c452fe9",
+        "bytes": 3734,
+        "LF_normalized_bytes": 3734,
+        "expected_git_blob_sha1": "5703bfefcaee370e3b4cef1eb4f833a577d6aa05"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-provenance.ts",
+        "raw_sha256": "38b50875573b9bc91801b9ad57f60d027b4b66289843f50ed3d70769fee0ff54",
+        "LF_normalized_sha256": "38b50875573b9bc91801b9ad57f60d027b4b66289843f50ed3d70769fee0ff54",
+        "bytes": 3765,
+        "LF_normalized_bytes": 3765,
+        "expected_git_blob_sha1": "6c074d40833c91383ccf15627e12e75e3b4deded"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-readback.ts",
+        "raw_sha256": "d4039eff97f29d5d84719a6477016a667eab2d1e21228384fab7540007ec2455",
+        "LF_normalized_sha256": "d4039eff97f29d5d84719a6477016a667eab2d1e21228384fab7540007ec2455",
+        "bytes": 8082,
+        "LF_normalized_bytes": 8082,
+        "expected_git_blob_sha1": "d4e0f99f6734b75b58d56d43d52268571cdf9039"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-recovery.ts",
+        "raw_sha256": "fab29b006ba0b751a3aea2f2b73165868acf530392b78a92d04d07514d4f9386",
+        "LF_normalized_sha256": "fab29b006ba0b751a3aea2f2b73165868acf530392b78a92d04d07514d4f9386",
+        "bytes": 1264,
+        "LF_normalized_bytes": 1264,
+        "expected_git_blob_sha1": "ba90d2d4ed7c60e50b5d40d37932ce9f3cf1bab7"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-target.ts",
+        "raw_sha256": "8852af7b9da308142190de732343ab01f9d4804b48119645b538b25378a2b928",
+        "LF_normalized_sha256": "8852af7b9da308142190de732343ab01f9d4804b48119645b538b25378a2b928",
+        "bytes": 4455,
+        "LF_normalized_bytes": 4455,
+        "expected_git_blob_sha1": "74629e83c8503aa72094b1914088a0d6e89d25c8"
+      },
+      {
+        "path": "infra/lib/operations/ms07b-transport.ts",
+        "raw_sha256": "a8c8269a0440acd2fbbd060b697f8bdfe87a2c20cedfe4fde7a31c97e2b5095a",
+        "LF_normalized_sha256": "a8c8269a0440acd2fbbd060b697f8bdfe87a2c20cedfe4fde7a31c97e2b5095a",
+        "bytes": 6009,
+        "LF_normalized_bytes": 6009,
+        "expected_git_blob_sha1": "f0b8fc637e260473559b0cb7d8aea95ad59acae4"
+      },
+      {
+        "path": "infra/test/ms07b-create.test.ts",
+        "raw_sha256": "47b0b91d117c8e3098fe7ff487109cf8bbde4544c14397aa973610829b9ac9fe",
+        "LF_normalized_sha256": "47b0b91d117c8e3098fe7ff487109cf8bbde4544c14397aa973610829b9ac9fe",
+        "bytes": 4226,
+        "LF_normalized_bytes": 4226,
+        "expected_git_blob_sha1": "2ab6134f41160e788e0995b35d400bc5d7802bb0"
+      },
+      {
+        "path": "infra/test/ms07b-custody.test.ts",
+        "raw_sha256": "c6c81d3d0cb921234eb4a83c65391a12de97a6034a36b9f777e5c219e89f8dd6",
+        "LF_normalized_sha256": "c6c81d3d0cb921234eb4a83c65391a12de97a6034a36b9f777e5c219e89f8dd6",
+        "bytes": 5544,
+        "LF_normalized_bytes": 5544,
+        "expected_git_blob_sha1": "80d49918451697019575e4ef62f8b1f5b2a4c8d0"
+      },
+      {
+        "path": "infra/test/ms07b-idempotency.test.ts",
+        "raw_sha256": "3bcb5fb6a77665fc4f007a586d10ceee602153e67a2ac9e168b2d552163c0c58",
+        "LF_normalized_sha256": "3bcb5fb6a77665fc4f007a586d10ceee602153e67a2ac9e168b2d552163c0c58",
+        "bytes": 8236,
+        "LF_normalized_bytes": 8236,
+        "expected_git_blob_sha1": "419417cff5c1936f3f0ba44795382318f1e5b357"
+      },
+      {
+        "path": "infra/test/ms07b-journal.test.ts",
+        "raw_sha256": "2daa699a983316b6ca152787739eaeed7ec5572c6f0840043f41a93fae2ae35f",
+        "LF_normalized_sha256": "2daa699a983316b6ca152787739eaeed7ec5572c6f0840043f41a93fae2ae35f",
+        "bytes": 3777,
+        "LF_normalized_bytes": 3777,
+        "expected_git_blob_sha1": "fe403f43b7f24c414d97eafdc7c1627fcabbc4c7"
+      },
+      {
+        "path": "infra/test/ms07b-pagination.test.ts",
+        "raw_sha256": "d6c944ec52abedb49d8da82c674aead237deddd925016e3a012a1d909f3920d4",
+        "LF_normalized_sha256": "d6c944ec52abedb49d8da82c674aead237deddd925016e3a012a1d909f3920d4",
+        "bytes": 3829,
+        "LF_normalized_bytes": 3829,
+        "expected_git_blob_sha1": "19f07512af87bf379a1de4dd59c7a9332c71981b"
+      },
+      {
+        "path": "infra/test/ms07b-readback.test.ts",
+        "raw_sha256": "0efce2604712c3d7f6d60dcfd566714c1f9a66f2ca8cc6b28c7f89a4d669aa08",
+        "LF_normalized_sha256": "0efce2604712c3d7f6d60dcfd566714c1f9a66f2ca8cc6b28c7f89a4d669aa08",
+        "bytes": 2193,
+        "LF_normalized_bytes": 2193,
+        "expected_git_blob_sha1": "8f70b6d91b796c30bf432978d359d5dc51eea92d"
+      },
+      {
+        "path": "infra/test/ms07b-recovery.test.ts",
+        "raw_sha256": "ac4c7ddb7d3c741a25dc7d3327b90dedc8a36205a70a6b86c41de2cc5aa61ea4",
+        "LF_normalized_sha256": "ac4c7ddb7d3c741a25dc7d3327b90dedc8a36205a70a6b86c41de2cc5aa61ea4",
+        "bytes": 2705,
+        "LF_normalized_bytes": 2705,
+        "expected_git_blob_sha1": "180ab4f887adeabbf74ee355cf1fdf342006dce3"
+      },
+      {
+        "path": "infra/test/ms07b-targets.test.ts",
+        "raw_sha256": "ecfbaedd3702ae2a22f2271bb6194db87e70d07bd0cdc762a8b98b2836c0c7fa",
+        "LF_normalized_sha256": "ecfbaedd3702ae2a22f2271bb6194db87e70d07bd0cdc762a8b98b2836c0c7fa",
+        "bytes": 19644,
+        "LF_normalized_bytes": 19644,
+        "expected_git_blob_sha1": "20e22a55155c7da679b54b21f6d90ffef1a200dd"
+      },
+      {
+        "path": "infra/test/ms07b-traceability.test.ts",
+        "raw_sha256": "e2450036dcfe10603092dd896bcaa6502ab12835a12ef68b1a2ace79a4c2067a",
+        "LF_normalized_sha256": "e2450036dcfe10603092dd896bcaa6502ab12835a12ef68b1a2ace79a4c2067a",
+        "bytes": 19932,
+        "LF_normalized_bytes": 19932,
+        "expected_git_blob_sha1": "718b51ff0c90c1c83436601a0d12da7cfabcb0eb"
+      },
+      {
+        "path": "tasks/P3-002-MS-07B.yaml",
+        "raw_sha256": "e5905428a531c4787d26788170ccab70d8d0dae625e54a3cc1f14ed0a1018be1",
+        "LF_normalized_sha256": "e5905428a531c4787d26788170ccab70d8d0dae625e54a3cc1f14ed0a1018be1",
+        "bytes": 9565,
+        "LF_normalized_bytes": 9565,
+        "expected_git_blob_sha1": "6032b75529c9dff0c281c735ce1e93797e8083b6"
+      }
+    ],
+    "review_reports_excluded_from_subject_manifest": "Parent final detached38-path manifest must bind both independent report pairs without recursive self hashes"
+  },
+  "reviewer_identity": "/root/ms07b_final_execution_qa",
+  "authority_attribution": "Current-user explicit bounded local authorization and attributed delegation only; no direct nabilazahraa owner-only approval or final exact-head human approval inferred",
+  "prompt": {
+    "exact_received_delegation_private_utf8_LF_sha256": "b8c0c50b8983f882d47b7491d6cac91259d13a82aab7653d38ccef6cdb9b332e",
+    "resume_delegation_private_utf8_LF_sha256": "679067442f7f82f78b649424c839fbbc6f48cd39ba2b42ce387e7003f2c126d9",
+    "original_user_authorization_raw_sha256": "0e3eb8f01f0eb86a975d95c5cc1e71f87794a596afa9d342115404f1e8be968e",
+    "resume_user_request_raw_sha256": "cdc2521fcbe5b8c3f82f1595f5dc9126d4a4c63184e76562439b83ed11782e01",
+    "public_safe_description": "Read AGENTS first and bounded authorization; independently inspect published MS07 contracts and new12-source/9-test/task candidate,execute credential-free local tests,bind frozen e40034 and accepted9 templates,write only two QA reports. Resume original reviewer,personally correct stale private draft and exact seven CS17 annotation comparison,preserve superseded executions,stop on material findings and retain operational blockers. Exact prompts remain private because they include machine paths."
+  },
+  "own_execution": {
+    "commands": [
+      {
+        "check": "build",
+        "command": "npm run build",
+        "exit_code": 0,
+        "seconds": 6.219,
+        "private_log_name": "build-2.json",
+        "private_raw_log_sha256": "547d8b9074dcffe96ad31d1b0a50314829e546a3f5b5296a046c0da9b1169ec5"
+      },
+      {
+        "check": "tests",
+        "command": "npm test using unchanged discovery",
+        "exit_code": 0,
+        "seconds": 81.0,
+        "private_log_name": "tests-2.json",
+        "private_raw_log_sha256": "95e568d1f83810c06ea64bb67e9c724217b999c171c10272c66ff41b5bdf250b"
+      },
+      {
+        "check": "synth",
+        "command": "credential-isolated npm run synth --no-lookups",
+        "exit_code": 0,
+        "seconds": 4.594,
+        "private_log_name": "synth-1.json",
+        "private_raw_log_sha256": "cd15a4e8bd021ad2fb9999795affa5e9e20301b68d19ce892e3f94d9b0bb9492"
+      },
+      {
+        "check": "render",
+        "command": "disposable restricted foundation/bootstrap rendering",
+        "exit_code": 0,
+        "seconds": 0.156,
+        "private_log_name": "render-1.json",
+        "private_raw_log_sha256": "457bcef9aea221833cb0ec3ff0185c225f1f3ce758f758745f41c3cf4302f64e"
+      },
+      {
+        "check": "evidence",
+        "command": "MS06 integration evidence regeneration",
+        "exit_code": 0,
+        "seconds": 12.485,
+        "private_log_name": "evidence-1.json",
+        "private_raw_log_sha256": "6d56bd98b7f6c53884dcf1a7ff54c5e6befc4b4795eff4b0bfdf244228418b83"
+      },
+      {
+        "check": "audit",
+        "command": "npm audit --json --audit-level=moderate",
+        "exit_code": 0,
+        "seconds": 1.531,
+        "private_log_name": "audit-1.json",
+        "private_raw_log_sha256": "c745ba5a373d61fa4cb1a6d94fd6189d4c00f1d2d5566fbd390a8916643643ab"
+      },
+      {
+        "check": "lint",
+        "command": "cfn-lint nine accepted templates",
+        "exit_code": 4,
+        "seconds": 6.531,
+        "private_log_name": "lint-1.json",
+        "private_raw_log_sha256": "e55681b6b3cdd36c9c5c77092e7e05ef46b04ae9deaf0fab957ddead472ef613"
+      },
+      {
+        "check": "repo",
+        "command": "python scripts/check_repo.py",
+        "exit_code": 0,
+        "seconds": 0.828,
+        "private_log_name": "repo-2.json",
+        "private_raw_log_sha256": "57b3ddf3a4b4571d4f3a403d86e43779b11cd580fc2ee82d196ebff505f7559f"
+      },
+      {
+        "check": "versions",
+        "command": "installed runtime/dependency versions",
+        "exit_code": 0,
+        "seconds": 0.172,
+        "private_log_name": "versions-1.json",
+        "private_raw_log_sha256": "bac4634147851f4c7df6dc7108a25be9bb988fe94a7a542080eb43482dd73c80"
+      },
+      {
+        "check": "npm-version",
+        "command": "npm --version",
+        "exit_code": 0,
+        "seconds": 0.328,
+        "private_log_name": "npm-version-1.json",
+        "private_raw_log_sha256": "703f1b63dc8e35ae04063db632947b2c8b2ee883c4ec3e7064b8637c59080295"
+      },
+      {
+        "check": "lint-version",
+        "command": "cfn-lint version",
+        "exit_code": 0,
+        "seconds": 1.406,
+        "private_log_name": "lint-version-1.json",
+        "private_raw_log_sha256": "b5fbc2559331ddbf3b2e36554f21045b3914f79ebc1abea3474dae74d9bd719b"
+      }
+    ],
+    "test_counts": {
+      "tests": 1241,
+      "pass": 1241,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "baseline_tests": 80,
+    "focused_tests": 49,
+    "trace_tests": 1112,
+    "all_nine_new_top_level_files_discovered": true,
+    "historical_source_cases": 100,
+    "distinct_variants_exercised": 156,
+    "seven_stack_instances": 1092,
+    "QA_DOC_01_groups": 19,
+    "QA_DOC_01_stack_exercises": 133,
+    "skips": 0,
+    "unexplained_discrepancies": 0,
+    "inapplicable_removed": 0,
+    "private_acceptance_result_sha256": "a2259fcd92c0a1042e62ae81a74464c6d0c247e16b35b4f09ea8fb192cb9df2f",
+    "published_execution_fields_equal_own_execution": true,
+    "CS17_earlier_refusal_qualification": {
+      "instances": 7,
+      "stacks": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "actual_stage": "AFTER_CREATE_BIND",
+      "planned_window": "BEFORE_EXECUTE",
+      "reason": "CREATION_BIND_FAILED",
+      "original_CREATE": 1,
+      "subsequent_EXECUTE": 0,
+      "qualification": "Planned BEFORE_EXECUTE variant: invalid authenticated recorded creation role is rejected earlier at AFTER_CREATE_BIND,one original CREATE and zero EXECUTE; an invalid accepted creation record is unreachable through the closed journal API.",
+      "not_claimed": "Seven invalid accepted-role fixtures did not reach BEFORE_EXECUTE; the closed API rejects them at first binding. Supplemental altered-role review tests cover pre-execute refusal separately."
+    },
+    "independent_extended_probes": {
+      "executed": 647,
+      "pass_count": 647,
+      "failed": 0,
+      "private_result_name": "independent-probes-2.json",
+      "private_result_sha256": "598bd374508d771ca1d25ebae20a646bbab97acab0742990716bf5b54bfb1236",
+      "private_console_log_sha256": "3b23850c32158c3133b011702455883e84355984a482d6efb5b1019c7f48e0e6",
+      "harness_origin": "Earlier independent QA harness reused; this reviewer re-executed against final compiled source; no prior final verdict inferred",
+      "private_request_custody_sha256": "aeec2724de0c0e1dc523ebc27f748f8c49cb08e31b7dbe91d97db9e627040f44"
+    },
+    "additional_independently_specified_probes": {
+      "executed": 34,
+      "passed": 34,
+      "failed": 0,
+      "private_request_custody_sha256": "d5776d964b87de0b162ce75b23848ffd5f27b8fc1fdaba9f7b79639056f01701",
+      "coverage": [
+        "28 complete independently specified requests with call-order,intent-before-send and custody positives",
+        "4 macro/transform spelling negatives",
+        "Approved-head positive and fully re-signed alternate-head negative"
+      ],
+      "private_result_sha256": "be7f35ac3092daa0184ab1b306a3d4ef6315d052b301b401826520ed9217ea2d",
+      "private_console_log_sha256": "93e35107352d22e33c1524e8d099aa70f4c5f783e45051f841c6beb0cf16687d"
+    },
+    "accepted_templates": [
+      {
+        "path": "MarathonPhotoDevApplication.template.json",
+        "raw_sha256": "8838df57ba8d00ccfddda84a3aca0e98682d6a7a165565f92abfe2dd5d6e6d75",
+        "canonical_sha256": "77e314fb7e109717c804c137b7fab752673683b8e5f1ca23636a2920e4797566",
+        "bytes": 7486,
+        "exact_accepted_MS05_raw": true
+      },
+      {
+        "path": "MarathonPhotoDevDatabase.template.json",
+        "raw_sha256": "79a1370c9432ac5b5b839a70d4d84ab8b60c4f71241734c073004261e25a1904",
+        "canonical_sha256": "f1e361efa9dec28ec537a9f607818417573080a8b30784a8780958594126a971",
+        "bytes": 11648,
+        "exact_accepted_MS05_raw": true
+      },
+      {
+        "path": "MarathonPhotoDevMessaging.template.json",
+        "raw_sha256": "8dd9f49ae3b7f55f36d0949ebf2d095d9c5e6dac22b982332d043d05fa88c63c",
+        "canonical_sha256": "d13950674dd98a0cb103e7073f36188c43364d5041234befb39f308fdc04e9e9",
+        "bytes": 7908,
+        "exact_accepted_MS05_raw": true
+      },
+      {
+        "path": "MarathonPhotoDevMonitoring.template.json",
+        "raw_sha256": "e23f69c62aa23cbeb189a2a28bc3a8a572ee0265da9ea191534fad997471c5f8",
+        "canonical_sha256": "1fa799c88cfb82120908c146dbaa1e7db257517fc98025db835d5bf10bf50148",
+        "bytes": 14509,
+        "exact_accepted_MS05_raw": true
+      },
+      {
+        "path": "MarathonPhotoDevNetwork.template.json",
+        "raw_sha256": "fc3f623c53d92172ff752b97d3409c55de8ecbb88b78a0df542cba8f26a3687a",
+        "canonical_sha256": "a5fe55dc1321348a893976c860b2cc77b107d433b73b4096cb182e91ddd863b5",
+        "bytes": 25992,
+        "exact_accepted_MS05_raw": true
+      },
+      {
+        "path": "MarathonPhotoDevProcessing.template.json",
+        "raw_sha256": "fda3de5b7cc9125b7aec161ed1934c434f3b3e65a7f77be3782ab050ed4b2ec2",
+        "canonical_sha256": "c8bd9073736dd5c60e4f9d0c43ab476e169a2b7186cc42a52436c7085cb0870a",
+        "bytes": 18138,
+        "exact_accepted_MS05_raw": true
+      },
+      {
+        "path": "MarathonPhotoDevStorage.template.json",
+        "raw_sha256": "407663069994e718d22d2f0a59b08317651f6d5bad1e2024d20d6b11ccd61d82",
+        "canonical_sha256": "adeb47b4c572e96babb55a6ac2e4aff6d401426bb45b98f4df192a28ac7458e7",
+        "bytes": 9756,
+        "exact_accepted_MS05_raw": true
+      },
+      {
+        "path": "foundation.json",
+        "raw_sha256": "3186d6e8d2db341d2ebd6a4d36d9aeb490bacbd74f48f78ee310cedcb52562ce",
+        "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+        "bytes": 61138
+      },
+      {
+        "path": "bootstrap.json",
+        "raw_sha256": "a71c525a8331799f4486fe0ceb57ca2cc3bccfba9c3fb79818132b2c6a903814",
+        "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+        "bytes": 11886
+      }
+    ],
+    "resources": 75,
+    "exports": 32,
+    "DAG_edges": [
+      "Database->Application",
+      "Database->Monitoring",
+      "Database->Processing",
+      "Messaging->Application",
+      "Messaging->Monitoring",
+      "Messaging->Processing",
+      "Network->Database",
+      "Network->Processing",
+      "Processing->Monitoring",
+      "Storage->Application",
+      "Storage->Processing"
+    ],
+    "eight_managed_policy_sizes": {
+      "ExecutionPermissions1": 4124,
+      "ExecutionPermissions2": 4157,
+      "ExecutionPermissions3": 4257,
+      "ExecutionBoundary": 5977,
+      "DeploymentBoundary": 4974,
+      "FilePublishingBoundary": 469,
+      "RuntimeBoundary": 2687,
+      "DisabledBoundary": 103
+    },
+    "six_regenerated_MS06_evidence_sets_equal": [
+      "authorization-matrix.json",
+      "contract-evidence.json",
+      "export-lifecycle-scenarios.json",
+      "policy-quota-evidence.json",
+      "resource-reconciliation.json",
+      "stateful-replacement-scenarios.json"
+    ],
+    "all665_prior_tracked_raw_preserved": true,
+    "real_index_empty": true,
+    "Windows_actual_process_interruptions": {
+      "results": [
+        {
+          "window": "AFTER_WRITE_BEFORE_FLUSH",
+          "actual_external_kill": true,
+          "child_exit": 1,
+          "restart_exit": 3,
+          "result": {
+            "read": false,
+            "reason": "JOURNAL_PARTIAL_OR_WRITER"
+          }
+        },
+        {
+          "window": "AFTER_FLUSH_BEFORE_PUBLISH",
+          "actual_external_kill": true,
+          "child_exit": 1,
+          "restart_exit": 3,
+          "result": {
+            "read": false,
+            "reason": "JOURNAL_PARTIAL_OR_WRITER"
+          }
+        },
+        {
+          "window": "AFTER_PUBLISH_BEFORE_CLAIM",
+          "actual_external_kill": true,
+          "child_exit": 1,
+          "restart_exit": 3,
+          "result": {
+            "read": false,
+            "reason": "JOURNAL_PARTIAL_OR_WRITER"
+          }
+        },
+        {
+          "window": "COMMITTED",
+          "actual_external_kill": true,
+          "child_exit": 1,
+          "restart_exit": 0,
+          "result": {
+            "read": true,
+            "count": 1
+          }
+        }
+      ],
+      "limits": [
+        "Windows directory fsync/power-loss/ACL/adversarial filesystem not proved",
+        "Synthetic persisted anchor only; external monotonic authoritative backend and effective-principal fencing unproved",
+        "Linux not executed; no installed WSL distribution reported by planner; no Linux claim"
+      ],
+      "source_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+      "compiled_sha256": "6612f4646c9bda8a5ec2eb47c3cf46a335bf0f8214e56b7d9792bf8f770e0fa3"
+    },
+    "lint": {
+      "exit_code": 4,
+      "warnings": 9,
+      "errors": 0,
+      "rules": {
+        "W8003": 7,
+        "W3005": 2
+      },
+      "suppressed": false
+    },
+    "dependency_vulnerabilities": 0,
+    "hygiene": {
+      "candidate_count": 34,
+      "default_directory_findings": 0,
+      "default_diff_findings": 0,
+      "separate_synthetic_positive_exit": 1,
+      "real_index_empty_raw_unchanged": true,
+      "isolated_temporary_index_and_objects": true,
+      "private_summary_sha256": "14d4fbd7c27a184608e84fae5ea27557139226cb5db6a0b9a71bab0db777f701"
+    },
+    "independent_canonical_coverage": {
+      "independent_python_canonical_source_case_digests": 100,
+      "variants": 156,
+      "exact_instance_set": 1092,
+      "QA_groups": 19,
+      "QA_stack_exercises": 133,
+      "qualified_CS17_stacks": [
+        "MarathonPhotoDevNetwork",
+        "MarathonPhotoDevDatabase",
+        "MarathonPhotoDevStorage",
+        "MarathonPhotoDevMessaging",
+        "MarathonPhotoDevApplication",
+        "MarathonPhotoDevProcessing",
+        "MarathonPhotoDevMonitoring"
+      ],
+      "qualification": "Planned BEFORE_EXECUTE variant: invalid authenticated recorded creation role is rejected earlier at AFTER_CREATE_BIND,one original CREATE and zero EXECUTE; an invalid accepted creation record is unreachable through the closed journal API.",
+      "unknown_or_removed_instances": 0,
+      "source_sha256": "5ee87fc5820d35de0bbf8e5749c40eb7bba99fdf02173d4cbc4737216ed0acdb",
+      "nine_test_files_present_compiled_and_unchanged_runner": "PASS"
+    }
+  },
+  "chronology": [
+    "Earlier independent QA session executed then-current tests and local checks but was interrupted by a tool-level content flag while preparing reports; no prior final verdict was delivered or inferred.",
+    "Material implementation defects reported by independent reviewers were remediated by the implementing session, including wrong reconciliation terminal, durable freeze/restart barriers,final custody/gate checks,normative gate plan binding and content restrictions. This reviewer authored no source or test fix.",
+    "This reviewer first executed1240 tests and647 supplemental fixtures successfully against an earlier freeze. Separately configured trusted release-head enforcement and short-form inline Transform rejection were then added. Earlier freeze/results are preserved and superseded for final acceptance.",
+    "Private supplemental console and structured result initially shared a basename; console logging replaced the first647-row summary while the complete private request/custody file and executed/pass counts survived. A fresh final647-fixture execution uses a distinct console log and preserves both files.",
+    "Two read-only scratch diagnostics failed due PowerShell quoting and cp1252 Unicode printing; scripts/ascii output corrected the diagnostics without candidate mutation.",
+    "Usage interruption occurred before final e400 reports. On resume this reviewer preserved the stale draft,personally changed its manifest binding to exact v2/e400 and replaced literal raw/public equality with strict execution-field equality plus exact validation of all seven CS17 annotations; no core file changed.",
+    "Final ordinary test execution1241/1241 passed with0 failed/cancelled/skipped/todo. Lint exit4 and all9 warnings are retained; neither warnings nor scanner rules were suppressed."
+  ],
+  "reused_evidence": {
+    "preserved_root_tests6_private_raw_log_sha256": "f2b987956aee68979789f5e3ea46d16dc46eca8db53d9f931c09717e95a9719a",
+    "baseline_main_PR49_five_hosted_CI_successes": "Inspected authenticated preflight/baseline record; this reviewer did not trigger hosted CI",
+    "earlier_QA": "Earlier logs and harness inspected; final ordinary suite,647fixture rerun,34additional probes,infrastructure comparator,Windows restarts and hygiene executed by this reviewer",
+    "own_applicable_prior_execution": "Own synth/render/integration/audit/lint and infrastructure comparator preceded the final gate/provenance revisions; exact665 original inputs and nine outputs remain unchanged. Own four Windows restarts remain applicable because exact journal source and compiled hashes match final candidate. These are retained actual executions,not relabeled final reruns.",
+    "runtime_security_status": "Inspected earlier official Node release/support/security source capture and current public runtime evidence; no claim of operational suitability",
+    "documentation_closure": "Parent core manifest records63 documents273 valid local links25 fragments and one unchanged baseline Phase2 defect; final closure is checked after both report pairs exist",
+    "repository_interpreter": "Existing Python3.10 standard-library repository/frozen-convention checker only; no API Python3.13 test/runtime claim"
+  },
+  "limitations": [
+    "Credential-free synthetic authenticated evidence and recording transport only; no AWS credentials,service requests,live IAM simulation,network driver or cloud operation.",
+    "External authoritative custody/monotonic anchor backend,effective-principal fencing,fresh-name-to-returned-ID binding and provider idempotency are unselected or unproved.",
+    "Actual Windows process-kill/restart proves bounded interruption behavior; power-loss,directory persistence,ACL isolation and adversarial filesystem/reparse races remain unproved.",
+    "Linux unavailable; no Linux durability execution. Node22 hosted-runtime execution and resulting exact-head CI were not run by this reviewer.",
+    "Node24.14.1 reproducibility pin predates later official security fixes; operational runtime disposition requires separate authorization.",
+    "F2,snapshot/retention/deletion/restore,shared-role,cost/deadline/notification,owner-only gates,publication authorization,hosted resulting-head CI and final exact-head human approval remain outstanding.",
+    "Unrelated historical Phase2 dangling evidence-directory link is preserved; no all-repository-links-clean claim."
+  ],
+  "excluded_cleanup_artifact": "Never read,hashed,executed or modified",
+  "implementation_edits_by_reviewer": 0,
+  "publication_or_cloud_actions": false
+}

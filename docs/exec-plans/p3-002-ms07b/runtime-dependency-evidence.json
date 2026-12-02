@@ -1,0 +1,54 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "installed": {
+    "node": "24.14.1",
+    "npm": "11.11.0",
+    "typescript": "5.9.3",
+    "types_node": "22.20.5",
+    "yaml": "2.9.1"
+  },
+  "installation": "npm ci --offline exit0,unchanged lock/dependency/configuration bytes",
+  "dependency_audit": {
+    "exit_code": 0,
+    "package_vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "notice": "npm11.21.3 available; no upgrade performed"
+  },
+  "existing_CI": "Existing unchanged workflow uses Node22.20 and discovers dist/test/*.test.js. Target ES2022 and existing Node22 typings compile all new code; only fs/path/crypto built-ins in executable code. Actual local execution uses requested Node24.14.1. No resulting-head hosted CI or actual Node22 execution claimed.",
+  "runtime_security": "Node24 line remains Maintenance LTS through2028-04-30. The pinned24.14.1 patch predates subsequent July,October and November2026 security releases. npm audit covers packages,not these runtime defects. Offline library does not use network/http2/TLS/undici/sqlite/permission model/startup snapshots/SEA; randomBytes generates test/journal entropy. No blanket security clearance inferred: operational runtime version disposition and renewed review remain blocked pending separate authorization; requested pins unchanged.",
+  "official_sources": [
+    {
+      "url": "https://nodejs.org/en/blog/release/v24.14.1",
+      "observation": "Pinned March24 security release and npm11.11.0."
+    },
+    {
+      "url": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+      "observation": "v24 maintenance2026-10-20,end2028-04-30; existing CI v22 maintenance through2027-04-30."
+    },
+    {
+      "url": "https://nodejs.org/en/blog/vulnerability/july-2026-security-releases",
+      "observation": "Later runtime security fixes exist; pinned patch not current."
+    },
+    {
+      "url": "https://nodejs.org/en/blog/vulnerability/october-2026-security-releases",
+      "observation": "Later HTTP/TLS/DNS/crypto snapshot/permission-model and dependency fixes; no snapshot entropy-cache or permission-model fence used here."
+    },
+    {
+      "url": "https://nodejs.org/en/blog/vulnerability/november-2026-security-releases",
+      "observation": "Later HTTP2/TLS/proxy and dependency fixes; executable library has no network driver. Operational runtime readiness not approved."
+    }
+  ],
+  "checked_date": "2026-12-02",
+  "dependency_config_CI_changes": 0
+}

@@ -1,0 +1,89 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "tests": [
+    "Authenticated chain,monotonic anchor,missing/corrupt/partial/tampered/reordered/duplicate/prefix rollback/path traversal/junction refusal",
+    "Durable intent precedes atomic claim and recorded dispatch; final gate/custody check after consume",
+    "Competing current claims exclude the second operation; one-use claim consumption; same-operator generation reacquisition cannot revive old plan",
+    "Persistent journal-wide unresolved/frozen barrier survives session/new plan IDs; exact accepted fresh CREATE parent permits only its bound child",
+    "Private exact creation request and authenticated response stored in journal; explicit resumeCreation after restart",
+    "Uncertain/rejected/interrupted-intent exact request/token provider-proof redelivery; stage reread,pagination,current gates/custody; no automatic retry",
+    "Complete current terminal reconciliation without redispatch; accepted child completes exact parent; failed verification after VERIFIED persists FROZEN",
+    "Lost CREATE response cannot be verified by terminal observation alone; exact authenticated returned-ID creation proof required for reconcileCreation"
+  ],
+  "source_bindings": [
+    {
+      "path": "infra/lib/operations/ms07b-gates.ts",
+      "raw_sha256": "a5d534364ce5633887bcde1eeea1e4a65090f5dc5449de21b4792cd5cc62b70a",
+      "LF_normalized_sha256": "a5d534364ce5633887bcde1eeea1e4a65090f5dc5449de21b4792cd5cc62b70a",
+      "bytes": 3196,
+      "LF_normalized_bytes": 3196,
+      "expected_git_blob_sha1": "7fc09a613055607e65a2a5eb810958c766dfd517"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-journal.ts",
+      "raw_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+      "LF_normalized_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+      "bytes": 8596,
+      "LF_normalized_bytes": 8596,
+      "expected_git_blob_sha1": "70ca6fcd46b33f0db3fd0d11909ae6ccce445157"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-custody.ts",
+      "raw_sha256": "5d6fdbffe1bddcdea6a3aa236722d9c66d86625e0d630b5b79f661cc9cd61a44",
+      "LF_normalized_sha256": "5d6fdbffe1bddcdea6a3aa236722d9c66d86625e0d630b5b79f661cc9cd61a44",
+      "bytes": 1559,
+      "LF_normalized_bytes": 1559,
+      "expected_git_blob_sha1": "0634eb61b0e0d70e0fbc2c62a3ac5b3e87e9320a"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-create.ts",
+      "raw_sha256": "cd74906c24531b172f88c0056f58128fe04cf85f013633428d8ca465a91cdb18",
+      "LF_normalized_sha256": "cd74906c24531b172f88c0056f58128fe04cf85f013633428d8ca465a91cdb18",
+      "bytes": 19248,
+      "LF_normalized_bytes": 19248,
+      "expected_git_blob_sha1": "217f0410c5140eca4306fa3c4177fc70d07b4762"
+    },
+    {
+      "path": "infra/test/ms07b-create.test.ts",
+      "raw_sha256": "47b0b91d117c8e3098fe7ff487109cf8bbde4544c14397aa973610829b9ac9fe",
+      "LF_normalized_sha256": "47b0b91d117c8e3098fe7ff487109cf8bbde4544c14397aa973610829b9ac9fe",
+      "bytes": 4226,
+      "LF_normalized_bytes": 4226,
+      "expected_git_blob_sha1": "2ab6134f41160e788e0995b35d400bc5d7802bb0"
+    },
+    {
+      "path": "infra/test/ms07b-custody.test.ts",
+      "raw_sha256": "c6c81d3d0cb921234eb4a83c65391a12de97a6034a36b9f777e5c219e89f8dd6",
+      "LF_normalized_sha256": "c6c81d3d0cb921234eb4a83c65391a12de97a6034a36b9f777e5c219e89f8dd6",
+      "bytes": 5544,
+      "LF_normalized_bytes": 5544,
+      "expected_git_blob_sha1": "80d49918451697019575e4ef62f8b1f5b2a4c8d0"
+    },
+    {
+      "path": "infra/test/ms07b-journal.test.ts",
+      "raw_sha256": "2daa699a983316b6ca152787739eaeed7ec5572c6f0840043f41a93fae2ae35f",
+      "LF_normalized_sha256": "2daa699a983316b6ca152787739eaeed7ec5572c6f0840043f41a93fae2ae35f",
+      "bytes": 3777,
+      "LF_normalized_bytes": 3777,
+      "expected_git_blob_sha1": "fe403f43b7f24c414d97eafdc7c1627fcabbc4c7"
+    },
+    {
+      "path": "infra/test/ms07b-idempotency.test.ts",
+      "raw_sha256": "3bcb5fb6a77665fc4f007a586d10ceee602153e67a2ac9e168b2d552163c0c58",
+      "LF_normalized_sha256": "3bcb5fb6a77665fc4f007a586d10ceee602153e67a2ac9e168b2d552163c0c58",
+      "bytes": 8236,
+      "LF_normalized_bytes": 8236,
+      "expected_git_blob_sha1": "419417cff5c1936f3f0ba44795382318f1e5b357"
+    }
+  ],
+  "limits": [
+    "Synthetic current-generation/CAS and persisted process-test anchor,not selected operational external authoritative backend",
+    "Fresh-name custody and exact request/provenance bind generated IDs locally; authoritative external name-to-ID rebinding/effective-principal enforcement unproved",
+    "Private filesystem ACL,power-loss persistence and hostile same-host race/reparse containment not operationally certified"
+  ]
+}

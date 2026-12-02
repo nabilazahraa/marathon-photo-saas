@@ -1,0 +1,216 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "source_test_task_bindings": [
+    {
+      "path": "infra/lib/operations/ms07b-contract.ts",
+      "raw_sha256": "e4c8277b327ed2d21dcbbbdaf7dbbe131a51cb0c6e84dfee07259ff244774df4",
+      "LF_normalized_sha256": "e4c8277b327ed2d21dcbbbdaf7dbbe131a51cb0c6e84dfee07259ff244774df4",
+      "bytes": 4347,
+      "LF_normalized_bytes": 4347,
+      "expected_git_blob_sha1": "2f1354478fa5f1fd83f915464f4f2514c709d566"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-target.ts",
+      "raw_sha256": "8852af7b9da308142190de732343ab01f9d4804b48119645b538b25378a2b928",
+      "LF_normalized_sha256": "8852af7b9da308142190de732343ab01f9d4804b48119645b538b25378a2b928",
+      "bytes": 4455,
+      "LF_normalized_bytes": 4455,
+      "expected_git_blob_sha1": "74629e83c8503aa72094b1914088a0d6e89d25c8"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-gates.ts",
+      "raw_sha256": "a5d534364ce5633887bcde1eeea1e4a65090f5dc5449de21b4792cd5cc62b70a",
+      "LF_normalized_sha256": "a5d534364ce5633887bcde1eeea1e4a65090f5dc5449de21b4792cd5cc62b70a",
+      "bytes": 3196,
+      "LF_normalized_bytes": 3196,
+      "expected_git_blob_sha1": "7fc09a613055607e65a2a5eb810958c766dfd517"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-provenance.ts",
+      "raw_sha256": "38b50875573b9bc91801b9ad57f60d027b4b66289843f50ed3d70769fee0ff54",
+      "LF_normalized_sha256": "38b50875573b9bc91801b9ad57f60d027b4b66289843f50ed3d70769fee0ff54",
+      "bytes": 3765,
+      "LF_normalized_bytes": 3765,
+      "expected_git_blob_sha1": "6c074d40833c91383ccf15627e12e75e3b4deded"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-journal.ts",
+      "raw_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+      "LF_normalized_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+      "bytes": 8596,
+      "LF_normalized_bytes": 8596,
+      "expected_git_blob_sha1": "70ca6fcd46b33f0db3fd0d11909ae6ccce445157"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-custody.ts",
+      "raw_sha256": "5d6fdbffe1bddcdea6a3aa236722d9c66d86625e0d630b5b79f661cc9cd61a44",
+      "LF_normalized_sha256": "5d6fdbffe1bddcdea6a3aa236722d9c66d86625e0d630b5b79f661cc9cd61a44",
+      "bytes": 1559,
+      "LF_normalized_bytes": 1559,
+      "expected_git_blob_sha1": "0634eb61b0e0d70e0fbc2c62a3ac5b3e87e9320a"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-pagination.ts",
+      "raw_sha256": "11711e106195a611eb02ebde768f1e2ff1e196cfd7f1dae0366bf9d95c452fe9",
+      "LF_normalized_sha256": "11711e106195a611eb02ebde768f1e2ff1e196cfd7f1dae0366bf9d95c452fe9",
+      "bytes": 3734,
+      "LF_normalized_bytes": 3734,
+      "expected_git_blob_sha1": "5703bfefcaee370e3b4cef1eb4f833a577d6aa05"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-create.ts",
+      "raw_sha256": "cd74906c24531b172f88c0056f58128fe04cf85f013633428d8ca465a91cdb18",
+      "LF_normalized_sha256": "cd74906c24531b172f88c0056f58128fe04cf85f013633428d8ca465a91cdb18",
+      "bytes": 19248,
+      "LF_normalized_bytes": 19248,
+      "expected_git_blob_sha1": "217f0410c5140eca4306fa3c4177fc70d07b4762"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-recovery.ts",
+      "raw_sha256": "fab29b006ba0b751a3aea2f2b73165868acf530392b78a92d04d07514d4f9386",
+      "LF_normalized_sha256": "fab29b006ba0b751a3aea2f2b73165868acf530392b78a92d04d07514d4f9386",
+      "bytes": 1264,
+      "LF_normalized_bytes": 1264,
+      "expected_git_blob_sha1": "ba90d2d4ed7c60e50b5d40d37932ce9f3cf1bab7"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-readback.ts",
+      "raw_sha256": "d4039eff97f29d5d84719a6477016a667eab2d1e21228384fab7540007ec2455",
+      "LF_normalized_sha256": "d4039eff97f29d5d84719a6477016a667eab2d1e21228384fab7540007ec2455",
+      "bytes": 8082,
+      "LF_normalized_bytes": 8082,
+      "expected_git_blob_sha1": "d4e0f99f6734b75b58d56d43d52268571cdf9039"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-transport.ts",
+      "raw_sha256": "a8c8269a0440acd2fbbd060b697f8bdfe87a2c20cedfe4fde7a31c97e2b5095a",
+      "LF_normalized_sha256": "a8c8269a0440acd2fbbd060b697f8bdfe87a2c20cedfe4fde7a31c97e2b5095a",
+      "bytes": 6009,
+      "LF_normalized_bytes": 6009,
+      "expected_git_blob_sha1": "f0b8fc637e260473559b0cb7d8aea95ad59acae4"
+    },
+    {
+      "path": "infra/lib/operations/ms07b-index.ts",
+      "raw_sha256": "88760564181d3a8715e22bafcd3e778746f97e3baec17ff4b28cbf94e5dd65dc",
+      "LF_normalized_sha256": "88760564181d3a8715e22bafcd3e778746f97e3baec17ff4b28cbf94e5dd65dc",
+      "bytes": 464,
+      "LF_normalized_bytes": 464,
+      "expected_git_blob_sha1": "f2410ac4efad35ab20888fe563c432ad15d5159a"
+    },
+    {
+      "path": "infra/test/ms07b-targets.test.ts",
+      "raw_sha256": "ecfbaedd3702ae2a22f2271bb6194db87e70d07bd0cdc762a8b98b2836c0c7fa",
+      "LF_normalized_sha256": "ecfbaedd3702ae2a22f2271bb6194db87e70d07bd0cdc762a8b98b2836c0c7fa",
+      "bytes": 19644,
+      "LF_normalized_bytes": 19644,
+      "expected_git_blob_sha1": "20e22a55155c7da679b54b21f6d90ffef1a200dd"
+    },
+    {
+      "path": "infra/test/ms07b-create.test.ts",
+      "raw_sha256": "47b0b91d117c8e3098fe7ff487109cf8bbde4544c14397aa973610829b9ac9fe",
+      "LF_normalized_sha256": "47b0b91d117c8e3098fe7ff487109cf8bbde4544c14397aa973610829b9ac9fe",
+      "bytes": 4226,
+      "LF_normalized_bytes": 4226,
+      "expected_git_blob_sha1": "2ab6134f41160e788e0995b35d400bc5d7802bb0"
+    },
+    {
+      "path": "infra/test/ms07b-recovery.test.ts",
+      "raw_sha256": "ac4c7ddb7d3c741a25dc7d3327b90dedc8a36205a70a6b86c41de2cc5aa61ea4",
+      "LF_normalized_sha256": "ac4c7ddb7d3c741a25dc7d3327b90dedc8a36205a70a6b86c41de2cc5aa61ea4",
+      "bytes": 2705,
+      "LF_normalized_bytes": 2705,
+      "expected_git_blob_sha1": "180ab4f887adeabbf74ee355cf1fdf342006dce3"
+    },
+    {
+      "path": "infra/test/ms07b-custody.test.ts",
+      "raw_sha256": "c6c81d3d0cb921234eb4a83c65391a12de97a6034a36b9f777e5c219e89f8dd6",
+      "LF_normalized_sha256": "c6c81d3d0cb921234eb4a83c65391a12de97a6034a36b9f777e5c219e89f8dd6",
+      "bytes": 5544,
+      "LF_normalized_bytes": 5544,
+      "expected_git_blob_sha1": "80d49918451697019575e4ef62f8b1f5b2a4c8d0"
+    },
+    {
+      "path": "infra/test/ms07b-journal.test.ts",
+      "raw_sha256": "2daa699a983316b6ca152787739eaeed7ec5572c6f0840043f41a93fae2ae35f",
+      "LF_normalized_sha256": "2daa699a983316b6ca152787739eaeed7ec5572c6f0840043f41a93fae2ae35f",
+      "bytes": 3777,
+      "LF_normalized_bytes": 3777,
+      "expected_git_blob_sha1": "fe403f43b7f24c414d97eafdc7c1627fcabbc4c7"
+    },
+    {
+      "path": "infra/test/ms07b-idempotency.test.ts",
+      "raw_sha256": "3bcb5fb6a77665fc4f007a586d10ceee602153e67a2ac9e168b2d552163c0c58",
+      "LF_normalized_sha256": "3bcb5fb6a77665fc4f007a586d10ceee602153e67a2ac9e168b2d552163c0c58",
+      "bytes": 8236,
+      "LF_normalized_bytes": 8236,
+      "expected_git_blob_sha1": "419417cff5c1936f3f0ba44795382318f1e5b357"
+    },
+    {
+      "path": "infra/test/ms07b-pagination.test.ts",
+      "raw_sha256": "d6c944ec52abedb49d8da82c674aead237deddd925016e3a012a1d909f3920d4",
+      "LF_normalized_sha256": "d6c944ec52abedb49d8da82c674aead237deddd925016e3a012a1d909f3920d4",
+      "bytes": 3829,
+      "LF_normalized_bytes": 3829,
+      "expected_git_blob_sha1": "19f07512af87bf379a1de4dd59c7a9332c71981b"
+    },
+    {
+      "path": "infra/test/ms07b-readback.test.ts",
+      "raw_sha256": "0efce2604712c3d7f6d60dcfd566714c1f9a66f2ca8cc6b28c7f89a4d669aa08",
+      "LF_normalized_sha256": "0efce2604712c3d7f6d60dcfd566714c1f9a66f2ca8cc6b28c7f89a4d669aa08",
+      "bytes": 2193,
+      "LF_normalized_bytes": 2193,
+      "expected_git_blob_sha1": "8f70b6d91b796c30bf432978d359d5dc51eea92d"
+    },
+    {
+      "path": "infra/test/ms07b-traceability.test.ts",
+      "raw_sha256": "e2450036dcfe10603092dd896bcaa6502ab12835a12ef68b1a2ace79a4c2067a",
+      "LF_normalized_sha256": "e2450036dcfe10603092dd896bcaa6502ab12835a12ef68b1a2ace79a4c2067a",
+      "bytes": 19932,
+      "LF_normalized_bytes": 19932,
+      "expected_git_blob_sha1": "718b51ff0c90c1c83436601a0d12da7cfabcb0eb"
+    },
+    {
+      "path": "tasks/P3-002-MS-07B.yaml",
+      "raw_sha256": "e5905428a531c4787d26788170ccab70d8d0dae625e54a3cc1f14ed0a1018be1",
+      "LF_normalized_sha256": "e5905428a531c4787d26788170ccab70d8d0dae625e54a3cc1f14ed0a1018be1",
+      "bytes": 9565,
+      "LF_normalized_bytes": 9565,
+      "expected_git_blob_sha1": "6032b75529c9dff0c281c735ce1e93797e8083b6"
+    }
+  ],
+  "mutation_shapes": [
+    "fresh CREATE CreateChangeSet",
+    "exact-ID ExecuteChangeSet",
+    "UPDATE_FAILED RollbackStack with explicit false",
+    "UPDATE_ROLLBACK_FAILED ContinueUpdateRollback with retention/skips/force absent"
+  ],
+  "required_tags": {
+    "env": "dev",
+    "project": "marathon-photo",
+    "task": "P3-002"
+  },
+  "unknown_duplicate_unapproved_type_default_refusal": "Executed positives and negatives in new targets/create/recovery/custody tests including __proto__/constructor/prototype and malformed UUIDs",
+  "named_reads": [
+    "DescribeStacks exact target",
+    "DescribeStackEvents exact ID and complete bounded pagination",
+    "DescribeStackResources exact ID",
+    "GetTemplate exact ID/approved stage",
+    "DescribeChangeSet exact IDs/reviewed property-values/complete bounded pagination"
+  ],
+  "status_contract": {
+    "explicit_service_statuses": 23,
+    "mutating_recovery_statuses": 2,
+    "missing_unknown_changed": "STOP"
+  },
+  "gates": "Every independent gate envelope binds digest of the complete normative plan,including exact requests,readback/change baselines,optional-tag schema and client pins; expiry/revocation and custody/content rechecked immediately after atomic consume and before recording mutation. No caller boolean approval.",
+  "source_implementation_limit": "Ports are trusted injected authorities in a local credential-free library. No live driver/backend/principal fence is implemented.",
+  "trusted_release_head_binding": "Required immutable trusted expectedReleaseHead constructor binding; fully authenticated alternate-head plan rejects RELEASE_HEAD before transport.",
+  "template_macros": "Top-level/inline full and JSON-short-form transforms plus AWS::CloudFormation::Macro and nested-stack resource types rejected. Actual7 accepted templates pass closed raw/canonical content contract.",
+  "template_macro_primary_reference": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/intrinsic-function-reference-transform.html",
+  "private_error_binding": "Malformed template,journal,named template and filesystem errors emit stable non-sensitive Stop reasons; executed marker-omission negative tests."
+}
