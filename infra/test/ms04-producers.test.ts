@@ -250,13 +250,14 @@ test('MS04 workers, event mapping and cleanup schedule cannot be activated in th
   assert.throws(() => new TransitionalConsumerStack(new App(), 'MarathonPhotoDev', { enableWorker: true }));
 });
 
-test('MS04 all stacks enforce names/account/region, required tags, bootstrap34 and the transition deployment prohibition', () => {
+test('MS04 all stacks enforce names/account/region, required tags, bootstrap34 and legacy-only deployment prohibition', () => {
   for (const [key, t] of Object.entries(templates)) {
     assert.equal(t.Parameters.ApprovedDevAccount.AllowedPattern, '[0-9]{12}');
     assert.deepEqual(t.Rules.DevelopmentDeploymentOnly, baseline.Rules.DevelopmentDeploymentOnly);
     assert.deepEqual(t.Rules.CheckBootstrapVersion.Assertions[0].Assert['Fn::Not'][0]['Fn::Contains'][0],
       Array.from({ length: 33 }, (_, i) => String(i + 1)));
-    assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert, { 'Fn::Equals': ['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] });
+    if (key === 'Transitional') assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert, { 'Fn::Equals': ['MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'] });
+    else assert.equal(Object.hasOwn(t.Rules, 'MS04TransitionalDeploymentProhibited'), false);
     assert.equal(stacks[key]!.stackName, key === 'Transitional' ? 'MarathonPhotoDev' : 'MarathonPhotoDev'+key);
   }
   assert.throws(() => new NetworkStack(new App(), 'MarathonPhotoDevNetwork', { env: { region: 'us-west-2' } }));

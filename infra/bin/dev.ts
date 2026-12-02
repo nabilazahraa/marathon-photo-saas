@@ -7,7 +7,7 @@ import { ApplicationStack } from '../lib/application-stack';
 import { ProcessingStack } from '../lib/processing-stack';
 import { MonitoringStack } from '../lib/monitoring-stack';
 
-// Seven top-level definitions only. All seven templates retain the effective deployment prohibition.
+// Seven disabled-runtime definitions; deployment requires the released MS09 manual contract and owner approval.
 const app = new App();
 const enable = app.node.tryGetContext('enableWorker') as unknown;
 if (enable !== undefined && enable !== 'false') throw new Error('MS-05 does not permit worker activation');

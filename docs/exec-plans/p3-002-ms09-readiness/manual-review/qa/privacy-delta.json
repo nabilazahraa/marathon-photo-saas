@@ -1,0 +1,25 @@
+{
+  "verdict": "PASS_PRIVACY_ONLY_DELTA",
+  "old_sha256": "8774bab26af31d08af34bfeff830c75cce35eff9daaa08446a0b6be87deca4b2",
+  "new_sha256": "a016c4e655049d488da4b6151c03c62098f656fbc27820702c37bcd80b38eb1b",
+  "new_bytes": 10863,
+  "changes": [
+    "Replace public numeric Free Tier balance with private owner inventory reference",
+    "Remove numeric budget amount from existing-budget sentence"
+  ],
+  "exact_two_phrase_reconstruction_matches_prior_binding": true,
+  "other_8_core_files_unchanged": [
+    "infra/bin/dev.ts",
+    "infra/lib/stack-contracts.ts",
+    "infra/test/ms04-producers.test.ts",
+    "infra/test/ms05-consumers.test.ts",
+    "infra/test/ms06-integration-model.ts",
+    "tasks/P3-002-MS-09.yaml",
+    "docs/exec-plans/p3-002-ms09-readiness/manual-commands.md",
+    "docs/exec-plans/p3-002-ms09-readiness/manual-contract.json"
+  ],
+  "previous_substantive_QA_acceptance_preserved": true,
+  "AWS_calls": 0,
+  "tests_or_reviews_repeated": false,
+  "primary_verification_observed": "1241PASS; synth/render/audit/repoPASS; lint0errors2knownW3005"
+}

@@ -216,8 +216,12 @@ export function statefulScenarios(T:Doc):Doc[]{
 }
 export function verify(directory?:string):Doc {
   const {templates:T,manifest}=directory?loadAssembly(directory):loadCached();const r=reconcile(T),c=contracts(T,manifest);
-  const prior=read(join(root,'docs/exec-plans/p3-002-ms05/verification-evidence.json'));const hashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest(t)]));assert.deepEqual(hashes,prior.template_canonical_sha256);
-  for(const t of Object.values(T) as Doc[]){assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert,{'Fn::Equals':['MS04_LOCAL_ONLY','DEPLOYMENT_PROHIBITED']});assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,read(join(root,'infra/test/fixtures/ms04-baseline.json')).Rules.DevelopmentDeploymentOnly);}
+  const prior=read(join(root,'docs/exec-plans/p3-002-ms05/verification-evidence.json'));const hashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest(t)]));
+  // Reinsert exactly the historical rule solely for the frozen complete-template comparison.
+  const historicalGuard={"Assertions":[{"Assert":{"Fn::Equals":["MS04_LOCAL_ONLY","DEPLOYMENT_PROHIBITED"]},"AssertDescription":"MS-04 is a local transition. No deployment is permitted; MS-05 and later gates remain outstanding."}]};
+  const historicalHashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest({...t,Rules:{...t.Rules,MS04TransitionalDeploymentProhibited:historicalGuard}})]));
+  assert.deepEqual(historicalHashes,prior.template_canonical_sha256);
+  for(const t of Object.values(T) as Doc[]){assert.equal(Object.hasOwn(t.Rules,'MS04TransitionalDeploymentProhibited'),false);assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,read(join(root,'infra/test/fixtures/ms04-baseline.json')).Rules.DevelopmentDeploymentOnly);}
   for(const id of ['Worker11F36D0F','UploadCleanup938E33F2'])assert.equal(T.Processing.Resources[id].Properties.ReservedConcurrentExecutions,0);
   assert.equal(T.Processing.Resources.WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661.Properties.Enabled,false);assert.equal(T.Processing.Resources.UploadCleanupSchedule66CEE25C.Properties.State,'DISABLED');
   const plan=bootstrapPlan();assert.equal(digest(plan.foundation),'45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae');assert.equal(digest(plan.bootstrap),'ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6');

@@ -183,10 +183,10 @@ test('MS05 supplied asset and bootstrap evidence never authorize activation; mis
   assert.throws(() => new ProcessingStack(new App(),'MarathonPhotoDevProcessing',{workerAsset:' '}));
 });
 
-test('MS05 all seven templates retain effective deployment prohibition, identity/region/bootstrap guards and safe outputs', () => {
+test('MS05 all seven templates release only the transition prohibition, preserving identity/region/bootstrap guards and safe outputs', () => {
   for (const [n,t] of Object.entries(templates)) {
     assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,baseline.Rules.DevelopmentDeploymentOnly);
-    assert.deepEqual(t.Rules.MS04TransitionalDeploymentProhibited.Assertions[0].Assert,{'Fn::Equals':['MS04_LOCAL_ONLY','DEPLOYMENT_PROHIBITED']});
+    assert.equal(Object.hasOwn(t.Rules, 'MS04TransitionalDeploymentProhibited'), false);
     assert.deepEqual(t.Rules.CheckBootstrapVersion.Assertions[0].Assert['Fn::Not'][0]['Fn::Contains'][0],Array.from({length:33},(_,i) => String(i+1)));
     const outputs=JSON.stringify(t.Outputs??{});assert.ok(!outputs.includes('SecretString') && !outputs.includes('{{resolve:') && !outputs.includes('unused.invalid'),n);
     assert.ok(!outputs.includes('DatabaseSecret'));

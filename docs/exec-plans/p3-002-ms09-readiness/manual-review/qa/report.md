@@ -1,0 +1,20 @@
+﻿# MS09 manual-mode focused independent QA
+
+Reviewer: fresh AI QA subagent `/root/ms09_manual_qa`; no implementation edits.
+Base: `fdfd54156d206114443a617b4e5cb7b9f59ec4d7`.
+
+Scope/prompt: inspect actual worktree diff and manual-deployment.md, manual-commands.md and manual-contract.json; independently validate minimal seven-rule release, preservation of complete historical template/security/resource/export content, installed public CLI model compatibility, exact sequential application CREATE operations and four-policy foundation UPDATE, named-IAM capability placement, manual controls and explicit pending owner risk decisions. Do not make AWS calls or repeat comprehensive reviews/full tests. Do not read/hash/execute the prohibited historical cleanup script.
+
+Actual inspection: six tracked changed files and three new normative documents. The infrastructure source change is one conditional around the historical false rule plus comments. Three affected tests replace the historical false-rule assertion with released-seven/guarded-legacy assertions and preserve the frozen complete-template comparison by reconstructing the historical rule only for that comparison. No IAM source, resource definitions, dependencies or CI configuration changed. All manual owner decisions remain pending, no local AWS authority is claimed, F2 and automated guarantees remain explicitly open/deferred, and no retry/recovery/delete/activation path is supplied.
+
+59 focused offline probes PASS (see focused-probes.json). All 24 explicit CLI invocations use inputs supported by the pinned installed CloudFormation public service model: eight create, eight describe and eight execute. Foundation is the only UPDATE and does not rebind a service role; seven application CREATE operations are fixed in the approved order with DO_NOTHING, no import and no nested stacks. Named-IAM capability appears only for foundation/Application/Processing. EXECUTE references returned full IDs and requires later owner exact-ID approval. Parameters, region, CLI retry limits and exact four-policy scope match source/contract. Manual distinct-verifier/change-freeze/custody/stop controls and exceptions are explicit.
+
+Limitations: document/model checks do not execute AWS or prove installed permissions, live state, human compliance, cloud cost, notification delivery or provider snapshot behavior. Mandatory full tests/build/synth/render/lint/audit/repository checks are the implementing parent's separate evidence, not independently rerun here. Independent generated-template comparison is pending the parent's assembly. No AWS API calls were made.
+
+## Final independent verdict: PASS (bounded local delta)
+
+Independently compared all seven generated templates with frozen MS05 complete-template canonical hashes after restoring exactly the historical false rule. All seven match, totaling75 resources. This binds all resource definitions, exports, security properties, retention and runtime disablement beyond the one intended rule removal. Seven additional genuine resource-content tampering probes all produce a mismatching hash. Evidence: template-probes.json. Independently instantiated/synthesized the legacy TransitionalConsumerStack from compiled candidate source and confirmed its original false prohibition remains exactly effective.
+
+Observed the parent's raw successful test log:1241 tests,1241 passes, zero failures, zero skips; repository conventions and frozen baseline check PASS; audit reports zero vulnerabilities. No full suite was independently repeated. The parent's verification-only harness initially assumed TAP prefixes while Node emitted Unicode spec prefixes; its count-assertion correction does not change candidate source or test output and does not invalidate this review.
+
+No material QA discrepancies found. Acceptance applies only to the nine bound candidate files and strictly bounded manual CREATE/security-UPDATE procedure. Owner-only risk decisions, hosted exact-head CI, final human release and exact returned-ID EXECUTE decisions remain outstanding. This is AI QA, not owner/deployment approval.
