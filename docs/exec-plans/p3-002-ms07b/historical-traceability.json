@@ -1,0 +1,3114 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "historical_source": "docs/exec-plans/p3-002-ms03-proposal-v2/workflow-acceptance-cases.json",
+  "historical_source_sha256": "5ee87fc5820d35de0bbf8e5749c40eb7bba99fdf02173d4cbc4737216ed0acdb",
+  "source_cases": 100,
+  "operation_stage_variants": 156,
+  "executed_stack_instances": 1092,
+  "skipped": 0,
+  "discrepancies_remaining": 0,
+  "rows": [
+    {
+      "source_id": "REC-UPDATE-OK",
+      "source_case_canonical_sha256": "981b80a9c98ca61a57cd296782e16fc1f554e6893a6b04ba5a329288973826ce",
+      "variants": [
+        {
+          "id": "REC-UPDATE-OK--SUCCESS",
+          "operation": "RollbackStack",
+          "fault_window": "FULL_SUCCESS",
+          "expected": "ONE_EXACT_AUTHORIZED_LOGICAL_OPERATION_THEN_VERIFIED_UPDATE_ROLLBACK_COMPLETE",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-CONTINUE-OK",
+      "source_case_canonical_sha256": "2ada73b9962ea0aa3f5f5fff2773d71386c190db97852c6a48df3fd4ff96917a",
+      "variants": [
+        {
+          "id": "REC-CONTINUE-OK--SUCCESS",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "FULL_SUCCESS",
+          "expected": "ONE_EXACT_AUTHORIZED_LOGICAL_OPERATION_THEN_VERIFIED_UPDATE_ROLLBACK_COMPLETE",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-CREATE_FAILED",
+      "source_case_canonical_sha256": "e307c83f5e09f4de75867d93c3b80a12cc1665d055270ae0761466ab0dcd2ea4",
+      "variants": [
+        {
+          "id": "REC-STATUS-CREATE_FAILED--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-ROLLBACK_FAILED",
+      "source_case_canonical_sha256": "44701acced6b53321e69ca930ae41f480e01bac2e799557fdac11243b5d574ec",
+      "variants": [
+        {
+          "id": "REC-STATUS-ROLLBACK_FAILED--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-ROLLBACK_COMPLETE",
+      "source_case_canonical_sha256": "83d42389f2e8acbf2d60398bb3b44563db77cd10cfdbf5bf3b199de936c7fa0c",
+      "variants": [
+        {
+          "id": "REC-STATUS-ROLLBACK_COMPLETE--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-DELETE_FAILED",
+      "source_case_canonical_sha256": "7ba79ba5de93d0bcc2da677dbd807c8eba56c18983e2e1565305fa983bf8b6e8",
+      "variants": [
+        {
+          "id": "REC-STATUS-DELETE_FAILED--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-REVIEW_IN_PROGRESS",
+      "source_case_canonical_sha256": "736c6687dacbab8605aae5ef91f34aa9a907d19b7ac0acbb4a2780062d24a128",
+      "variants": [
+        {
+          "id": "REC-STATUS-REVIEW_IN_PROGRESS--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-CREATE_IN_PROGRESS",
+      "source_case_canonical_sha256": "a29ed93f82b6016432c6a60ceebca1d53c6d4d531a3875bf3c666e68f9c7ea7d",
+      "variants": [
+        {
+          "id": "REC-STATUS-CREATE_IN_PROGRESS--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-ROLLBACK_IN_PROGRESS",
+      "source_case_canonical_sha256": "ace48d5fe68900d5f091c5282f86aeacec1e9a58b2aeda47e8c263534d8a354e",
+      "variants": [
+        {
+          "id": "REC-STATUS-ROLLBACK_IN_PROGRESS--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-UPDATE_COMPLETE",
+      "source_case_canonical_sha256": "31a65f8d1601a44c0b2210742ce5638f75d0489ab2036631e2180f2d934f4503",
+      "variants": [
+        {
+          "id": "REC-STATUS-UPDATE_COMPLETE--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-STATUS-UNKNOWN",
+      "source_case_canonical_sha256": "232f66fb85267d1a5573f8908cccd20a9b8fea0f702ca94882493ce3f4e3666b",
+      "variants": [
+        {
+          "id": "REC-STATUS-UNKNOWN--DISPATCH_TABLE",
+          "operation": "Recovery",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "NO_RECOVERY_MUTATION; only separately authorized bounded named observation or STOP; REVIEW only proven fresh CREATE protocol",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-01",
+      "source_case_canonical_sha256": "cdb665a9634b1bdb7f23cb1d6986680bac3a89d3e748ccb055e71777896e731e",
+      "variants": [
+        {
+          "id": "REC-GUARD-01--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-01--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-02",
+      "source_case_canonical_sha256": "85c925a57f692da7f766e311e67c519ec521df205a789a4b4f9fd37ff09ac06a",
+      "variants": [
+        {
+          "id": "REC-GUARD-02--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-02--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-03",
+      "source_case_canonical_sha256": "ebc3c5b96f022bd5d2fc91030d8a4d8f2c8025d898ed3a468b176603dcad37f6",
+      "variants": [
+        {
+          "id": "REC-GUARD-03--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-03--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-04",
+      "source_case_canonical_sha256": "4c9eb16c8246510d8eb3d78f7f1d30c54a340bd3b936b01801a0bd00cd8ae707",
+      "variants": [
+        {
+          "id": "REC-GUARD-04--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-04--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-05",
+      "source_case_canonical_sha256": "b57f46f8cd803e0b3749c026eca5f70d528cef56c9384910bc0a7d36c216e250",
+      "variants": [
+        {
+          "id": "REC-GUARD-05--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-05--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-06",
+      "source_case_canonical_sha256": "837c9b02a30e00383bfff37445e205963d539c50a5f917c4e3b1aeb16a3b22b4",
+      "variants": [
+        {
+          "id": "REC-GUARD-06--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-06--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-07",
+      "source_case_canonical_sha256": "ab5af3ee108288c949a94e98964a632e40a933d02d0d38c13e2dcd066f40cf4f",
+      "variants": [
+        {
+          "id": "REC-GUARD-07--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-07--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-08",
+      "source_case_canonical_sha256": "805dff1e51a2e60fe7cd8a77a2c7f107c47057739c9c9f25bd91b044f4466844",
+      "variants": [
+        {
+          "id": "REC-GUARD-08--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-08--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-09",
+      "source_case_canonical_sha256": "6f3f82f9f663222bef2b2c07b2adb169a2f3e7b4c1137789cd94cb575c66c0fc",
+      "variants": [
+        {
+          "id": "REC-GUARD-09--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-09--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-10",
+      "source_case_canonical_sha256": "b85a2ff44ed30907e75a4237ec88b93415a85eea302214f8b36f27fe149415b6",
+      "variants": [
+        {
+          "id": "REC-GUARD-10--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-10--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-11",
+      "source_case_canonical_sha256": "73db520a3217b6ee7c0b32692daa1d7a93d91f25a233adcbed32424c44b357ec",
+      "variants": [
+        {
+          "id": "REC-GUARD-11--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-11--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-12",
+      "source_case_canonical_sha256": "6e3d61b40e10bf1452690f2c1ec92ee0c45416be4c7da69f007e00027c7526d4",
+      "variants": [
+        {
+          "id": "REC-GUARD-12--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-12--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-13",
+      "source_case_canonical_sha256": "6941a97c6dd9bd160bea2baab9c2cc58f91d70ce056a665641874d7cadbb15d4",
+      "variants": [
+        {
+          "id": "REC-GUARD-13--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-13--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-14",
+      "source_case_canonical_sha256": "9a5ee630f08de7064160d11072ea6a470f3f3547bb6c5cbda39bbcb798031098",
+      "variants": [
+        {
+          "id": "REC-GUARD-14--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-14--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-15",
+      "source_case_canonical_sha256": "288536794b7abc70fd7c1f91d95c7a604cb5516a347be8a7e90ddcffa581ef99",
+      "variants": [
+        {
+          "id": "REC-GUARD-15--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-15--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-16",
+      "source_case_canonical_sha256": "a794cec8a186222d9d560099c05f444c404b6e4db15b50c89029099a47f2fa9d",
+      "variants": [
+        {
+          "id": "REC-GUARD-16--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-16--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-17",
+      "source_case_canonical_sha256": "cd1d96a6e865c5ab0b5d68c412aae4d560f64fa5c62994b675246da596deb641",
+      "variants": [
+        {
+          "id": "REC-GUARD-17--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-17--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-18",
+      "source_case_canonical_sha256": "75c5b00f45ef2d78231cd297dcc8cb7d875e95cba56757b3f727193dde2b3844",
+      "variants": [
+        {
+          "id": "REC-GUARD-18--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-18--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "ACCEPT_OMISSION_IF_ALL_OTHER_GUARDS_PASS",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-19",
+      "source_case_canonical_sha256": "3cacbf38da1db58d8b9bc8899175bbabd59997e754888b4037a8d9e7f50c50db",
+      "variants": [
+        {
+          "id": "REC-GUARD-19--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-19--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-20",
+      "source_case_canonical_sha256": "9093b622b43eebe209128684e266795e6df8941f1e1de53da5dc059eba3fa3cb",
+      "variants": [
+        {
+          "id": "REC-GUARD-20--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-20--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-21",
+      "source_case_canonical_sha256": "95ca3a8aae9412df79af8bfcaff5b6d6c9b74c67e94564c57f92cb10c3b30bc0",
+      "variants": [
+        {
+          "id": "REC-GUARD-21--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-21--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-22",
+      "source_case_canonical_sha256": "b072d33564e7da35658fe0fdbdb6ed7fb292c40a7e9bf83376eff6048dc84ccd",
+      "variants": [
+        {
+          "id": "REC-GUARD-22--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-22--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-23",
+      "source_case_canonical_sha256": "d147bb699da2cb9b95ec80de8822a09bbdfbf6f950e648cef96adc621b811a13",
+      "variants": [
+        {
+          "id": "REC-GUARD-23--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-23--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-24",
+      "source_case_canonical_sha256": "8bfe7f159484df0d6320b3295d4570af77528a22059f5249a1f7a0a565ce05ba",
+      "variants": [
+        {
+          "id": "REC-GUARD-24--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-24--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-25",
+      "source_case_canonical_sha256": "cf016ed475c50a273d23d7d3be9d7aecb9f5a755ad2e987f18eee62616999d81",
+      "variants": [
+        {
+          "id": "REC-GUARD-25--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-25--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-26",
+      "source_case_canonical_sha256": "24762e93d61b104b50cc9856f7c1193ec81442c70583bbb00a32fa9c0a4fa3d6",
+      "variants": [
+        {
+          "id": "REC-GUARD-26--RollbackStack--OUTCOME_UNCERTAIN",
+          "operation": "RollbackStack",
+          "fault_window": "OUTCOME_UNCERTAIN",
+          "expected": "FREEZE_UNCERTAIN",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-26--ContinueUpdateRollback--OUTCOME_UNCERTAIN",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "OUTCOME_UNCERTAIN",
+          "expected": "FREEZE_UNCERTAIN",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-27",
+      "source_case_canonical_sha256": "c6bd15220b76088402b3c9d1600ef9569ff702b04f980e26b77378c876ec98d1",
+      "variants": [
+        {
+          "id": "REC-GUARD-27--RollbackStack--BEFORE_RETRY",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_RETRY",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-27--ContinueUpdateRollback--BEFORE_RETRY",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_RETRY",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-28",
+      "source_case_canonical_sha256": "549aac85f54be4659baa3a19218730eb997bd59fb5a921fc10d669ca5d9fc5ae",
+      "variants": [
+        {
+          "id": "REC-GUARD-28--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-28--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-29",
+      "source_case_canonical_sha256": "5f12e8d2050b86458e7e4b5e4be84672e14d9fba2290c9ed1819b4b21c7c37fe",
+      "variants": [
+        {
+          "id": "REC-GUARD-29--RollbackStack--POST_OPERATION",
+          "operation": "RollbackStack",
+          "fault_window": "POST_OPERATION",
+          "expected": "FREEZE_AFTER_ORIGINAL_AUTHORIZED_OPERATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-29--ContinueUpdateRollback--POST_OPERATION",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "POST_OPERATION",
+          "expected": "FREEZE_AFTER_ORIGINAL_AUTHORIZED_OPERATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "REC-GUARD-30",
+      "source_case_canonical_sha256": "79287891f34a9a67b398d569526a32cd8502f551c2aaa79d8b952a7ddfe715c0",
+      "variants": [
+        {
+          "id": "REC-GUARD-30--RollbackStack--BEFORE_DISPATCH",
+          "operation": "RollbackStack",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "REC-GUARD-30--ContinueUpdateRollback--BEFORE_DISPATCH",
+          "operation": "ContinueUpdateRollback",
+          "fault_window": "BEFORE_DISPATCH",
+          "expected": "REJECT_BEFORE_NEXT_DISPATCH",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-FRESH-OK",
+      "source_case_canonical_sha256": "8fb8e2d8fe39b934f04f2c7fab14b26a5bc43de8405a5c8e6d51abcf880e0c6c",
+      "variants": [
+        {
+          "id": "CS-FRESH-OK--FULL_FRESH_CREATE",
+          "operation": "CreateChangeSet -> ExecuteChangeSet",
+          "fault_window": "FULL_SUCCESS",
+          "expected": "ONE_EXACT_APPROVED_CREATE_AND_ONE_EXACT_ID_APPROVED_EXECUTE; newly bound identities; complete paginated review and CREATE_COMPLETE readback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-01",
+      "source_case_canonical_sha256": "f2e72d9a2d0c341340ed9711975ab3abf4a21858cd90982d7f1ea7a3392f940c",
+      "variants": [
+        {
+          "id": "CS-GUARD-01--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-01--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-02",
+      "source_case_canonical_sha256": "999a777a21e5a3417c831b1d9ea22abe02afb97fda12b01e4b4ea12270e285fb",
+      "variants": [
+        {
+          "id": "CS-GUARD-02--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-02--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-03",
+      "source_case_canonical_sha256": "78273639dfff78598b97a10460febc6c635da610cabf41db975561837826f114",
+      "variants": [
+        {
+          "id": "CS-GUARD-03--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-03--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-04",
+      "source_case_canonical_sha256": "18d6c49838f750a3ab3902a196cb574d02fdccbc387c0cfb7cf2a1c2b5728000",
+      "variants": [
+        {
+          "id": "CS-GUARD-04--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-04--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-05",
+      "source_case_canonical_sha256": "80854fa9264dde4ab42e9f5f320b42a075093b32f908c8acdfd69f1fdf85b058",
+      "variants": [
+        {
+          "id": "CS-GUARD-05--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-06",
+      "source_case_canonical_sha256": "d02ec3547c965658da5a2f6702dd966e286e13bbf719a3861d61391a4e3d35fd",
+      "variants": [
+        {
+          "id": "CS-GUARD-06--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-07",
+      "source_case_canonical_sha256": "498f037f60133ca8a70065b572c11fed2521fd800d5a9f71b3c5a44f420e302d",
+      "variants": [
+        {
+          "id": "CS-GUARD-07--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-08",
+      "source_case_canonical_sha256": "59778914e80e69b53b8e53e5f9f23ad3cc48496ca4c632ed3a3b1f42ec6e2d59",
+      "variants": [
+        {
+          "id": "CS-GUARD-08--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-08--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-09",
+      "source_case_canonical_sha256": "747f7285b51233b9d30bdad0e9769e76ee25d34cb182fdcc8691cb5237f0bac9",
+      "variants": [
+        {
+          "id": "CS-GUARD-09--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-09--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-10",
+      "source_case_canonical_sha256": "68bfdd714c7370deb105eda5ea342d436ad7abe222ee016d405eb1d81e151feb",
+      "variants": [
+        {
+          "id": "CS-GUARD-10--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-10--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-11",
+      "source_case_canonical_sha256": "dd449fe81a3ae355bc81db325af6fd9e3299dc04c5fa13d29956ef61cfce8ee4",
+      "variants": [
+        {
+          "id": "CS-GUARD-11--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-11--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-12",
+      "source_case_canonical_sha256": "65c297d017c2418514c9e01b5c06aef1865e9f3f3b99de15ec398816a5c0fd9d",
+      "variants": [
+        {
+          "id": "CS-GUARD-12--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-12--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-13",
+      "source_case_canonical_sha256": "a665d8515adf24e3b1c2a0747dc21970233cb02259116c1c03b229798321aee8",
+      "variants": [
+        {
+          "id": "CS-GUARD-13--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-13--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-14",
+      "source_case_canonical_sha256": "fdbfda5112975d5ab1d96bca71b72529cc09b29098a9b7f46396c3b3951ee96b",
+      "variants": [
+        {
+          "id": "CS-GUARD-14--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-14--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-15",
+      "source_case_canonical_sha256": "423b1c76c22eced2ef7eeaee18db32564f995a54606265047ddb592f48159b1f",
+      "variants": [
+        {
+          "id": "CS-GUARD-15--CREATE_OUTCOME_UNCERTAIN",
+          "operation": "CreateChangeSet",
+          "fault_window": "CREATE_OUTCOME_UNCERTAIN",
+          "expected": "FREEZE_UNCERTAIN_NO_NEW_LOGICAL_OPERATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-16",
+      "source_case_canonical_sha256": "e0bfb8c3bd81dedf25e962555c472a44c2ef30ad0d2cb35add3a9272542f6019",
+      "variants": [
+        {
+          "id": "CS-GUARD-16--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-17",
+      "source_case_canonical_sha256": "bf67c3f8fa5dcfa6d2583f4b25be5bde7201633aea84cd7af6e68a8c4b3b8678",
+      "variants": [
+        {
+          "id": "CS-GUARD-17--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-18",
+      "source_case_canonical_sha256": "cdc3ad99096ae8ebf05abab72310a23df637b718d0a75251ad9529ac7f2210f0",
+      "variants": [
+        {
+          "id": "CS-GUARD-18--AFTER_CREATE_BIND",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "AFTER_CREATE_BIND",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-19",
+      "source_case_canonical_sha256": "da1e25ec2e2f5420effc4dcd3e37177beb5866bae6badf4788be3043a528ee8f",
+      "variants": [
+        {
+          "id": "CS-GUARD-19--AFTER_CREATE_BIND",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "AFTER_CREATE_BIND",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-19--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-20",
+      "source_case_canonical_sha256": "11b49daf653059b87cc345b88f6de95d2110135249fa2c6d72a45c309c707a43",
+      "variants": [
+        {
+          "id": "CS-GUARD-20--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-20--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-21",
+      "source_case_canonical_sha256": "733e52a1b4d4fc8a66b69e3612b2fd5d456e383e5fc1926216057a65e0a2e34a",
+      "variants": [
+        {
+          "id": "CS-GUARD-21--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-22",
+      "source_case_canonical_sha256": "cf3c0218c7b35abf97216df3dcc6ead3536969c77c450e73826c11879eff3db5",
+      "variants": [
+        {
+          "id": "CS-GUARD-22--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-22--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-23",
+      "source_case_canonical_sha256": "3e52455c9c6706ef45465e0039f0b39d957833189f5198004d9101f6bab9f2e5",
+      "variants": [
+        {
+          "id": "CS-GUARD-23--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-24",
+      "source_case_canonical_sha256": "b9bb1c1a872ae6c4e8cecf75eccc07a8eb39b4192b46c40f775e9f12771aa56e",
+      "variants": [
+        {
+          "id": "CS-GUARD-24--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-25",
+      "source_case_canonical_sha256": "e3334e2054d43646d345999c366aec5ea17ae833effba55b1a03904ed8b83d67",
+      "variants": [
+        {
+          "id": "CS-GUARD-25--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-26",
+      "source_case_canonical_sha256": "32f6b77732ebdeb6b6808d20ba954e2d79d6489355394a52b2173a4a43663068",
+      "variants": [
+        {
+          "id": "CS-GUARD-26--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-27",
+      "source_case_canonical_sha256": "ac68d7538b8ad1f089b595dcd1a0111d0f79e3c0eb134ba6f1709130499605b6",
+      "variants": [
+        {
+          "id": "CS-GUARD-27--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-27--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-28",
+      "source_case_canonical_sha256": "fc86d87a07c2604c1aad904cf83d0653e437af7ab83a9b0d4114927ea54e1cba",
+      "variants": [
+        {
+          "id": "CS-GUARD-28--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-28--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-29",
+      "source_case_canonical_sha256": "ca74fe70cf447893a1a43051beb331c4c0099bd0779bdf1fcba3682b3bee674f",
+      "variants": [
+        {
+          "id": "CS-GUARD-29--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-29--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-29--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-30",
+      "source_case_canonical_sha256": "6713ac29218ef9415299f5947ad2b40962be80d6f1fe688be1f7f46efbe083b0",
+      "variants": [
+        {
+          "id": "CS-GUARD-30--AFTER_CREATE_BIND",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "AFTER_CREATE_BIND",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-30--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-31",
+      "source_case_canonical_sha256": "b5ca0ce43fe1bac719fb97b1507a1203e98001b2b30b344d3ac28b87259d401a",
+      "variants": [
+        {
+          "id": "CS-GUARD-31--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-32",
+      "source_case_canonical_sha256": "687a1e1066625eb430a934d53a4cef6950562c46ed35671f188f54b2becee2f1",
+      "variants": [
+        {
+          "id": "CS-GUARD-32--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-33",
+      "source_case_canonical_sha256": "9c02b1f96cb3698f19a0aa4ef9ddc9ac0f7569cd39233c8fdf71422ea31a6e2b",
+      "variants": [
+        {
+          "id": "CS-GUARD-33--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-33--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-34",
+      "source_case_canonical_sha256": "444d40656766fb08094b48550698caa8c4f6ca0d179c2ee14edba690f432dd4c",
+      "variants": [
+        {
+          "id": "CS-GUARD-34--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-34--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-35",
+      "source_case_canonical_sha256": "774afd3ec71ce0bb3628505a03565ff2095c209a3a64f790ffc892d005ea3019",
+      "variants": [
+        {
+          "id": "CS-GUARD-35--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-35--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-36",
+      "source_case_canonical_sha256": "a4a000f1bd7be9bc7c1c16b7e96da25ab4af660083729dabe13e5b73756b3487",
+      "variants": [
+        {
+          "id": "CS-GUARD-36--AFTER_CREATE_BIND",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "AFTER_CREATE_BIND",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-36--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-37",
+      "source_case_canonical_sha256": "a130a3b848d4f9c9ca9836d6443dcb200725d7ae79a435777d8f21d91409109d",
+      "variants": [
+        {
+          "id": "CS-GUARD-37--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-38",
+      "source_case_canonical_sha256": "52f632cca6fb2cb6e016f9683d880442e9104442039e9492bb749074e34eb2e3",
+      "variants": [
+        {
+          "id": "CS-GUARD-38--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-39",
+      "source_case_canonical_sha256": "4cdb5b863e60a242b961e6d67a6d889d1078a7187fb08fcae03576c75eb6af80",
+      "variants": [
+        {
+          "id": "CS-GUARD-39--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-40",
+      "source_case_canonical_sha256": "e45280d85936d12a890ab7db10c005d322f6ac9a4015865b20048ba529a78e57",
+      "variants": [
+        {
+          "id": "CS-GUARD-40--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-41",
+      "source_case_canonical_sha256": "1fb139a0071bf7f83ea883612367b4ec5d483571c74701a33d3d031b7708893c",
+      "variants": [
+        {
+          "id": "CS-GUARD-41--DURING_REVIEW",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "DURING_REVIEW",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-42",
+      "source_case_canonical_sha256": "1ab14f6faff2e185d7bd00d1ba214293128067616261c1c86ee86ae67ad29751",
+      "variants": [
+        {
+          "id": "CS-GUARD-42--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-43",
+      "source_case_canonical_sha256": "44cc3caa0f0d02f3a757398ab64e3950987e2e1b61924eb6e55e423889ad0e15",
+      "variants": [
+        {
+          "id": "CS-GUARD-43--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-43--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-44",
+      "source_case_canonical_sha256": "adc7457cfadc85db7514a3c53a5edf6c500f637242dcd077b1bf85f19866c8d8",
+      "variants": [
+        {
+          "id": "CS-GUARD-44--CREATE_OUTCOME_UNCERTAIN",
+          "operation": "CreateChangeSet",
+          "fault_window": "CREATE_OUTCOME_UNCERTAIN",
+          "expected": "FREEZE_UNCERTAIN_NO_NEW_LOGICAL_OPERATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-44--EXECUTE_OUTCOME_UNCERTAIN",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "EXECUTE_OUTCOME_UNCERTAIN",
+          "expected": "FREEZE_UNCERTAIN_NO_NEW_LOGICAL_OPERATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-45",
+      "source_case_canonical_sha256": "1f567456412a505822c8d5d2db97133bfaab9b0bd5ced11282230b8e780a6506",
+      "variants": [
+        {
+          "id": "CS-GUARD-45--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CS-GUARD-46",
+      "source_case_canonical_sha256": "1897f076f252e8f3a74ef02efae64bcd3730a08572b324ee3b47a47024e2ff54",
+      "variants": [
+        {
+          "id": "CS-GUARD-46--BEFORE_CREATE",
+          "operation": "CreateChangeSet",
+          "fault_window": "BEFORE_CREATE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        },
+        {
+          "id": "CS-GUARD-46--BEFORE_EXECUTE",
+          "operation": "ExecuteChangeSet",
+          "fault_window": "BEFORE_EXECUTE",
+          "expected": "REJECT_NEXT_DISPATCH_PRESERVE_EXISTING_CREATION",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-01",
+      "source_case_canonical_sha256": "0e519e16917750046c05b03866d92d2495010fea74eafc8cdf06bea5af04e54c",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-01--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-02",
+      "source_case_canonical_sha256": "d1e20ccd17d540fa93ba7944ade18f3fa189655cc2f8f827016849ba241bf259",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-02--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-03",
+      "source_case_canonical_sha256": "506bc263bf075c27cf62fd20a311c0f7c3adc6fea6c2362f4251e353cfad966d",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-03--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-04",
+      "source_case_canonical_sha256": "398896e4585f4fae7dca87ce60603baa41b34d07ec8bcbd2c69768728e8b369f",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-04--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-05",
+      "source_case_canonical_sha256": "84c0b1ef4106f583c7cb717313d6351a8f4db407e272b55a9fbe75b9187bdf8b",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-05--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-06",
+      "source_case_canonical_sha256": "04e4a5ad1529c96cc580f3e514cebca3e5f462d6ae841c6cfe41a2922278573d",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-06--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-07",
+      "source_case_canonical_sha256": "a1b172eb088e18eeab2c156d718880d657687da6842cf13360364409511c38c0",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-07--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-08",
+      "source_case_canonical_sha256": "32e83c41cd157eee842f8c9ddae1187694d5cb5e9523c790e0a4f670da2c4e20",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-08--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-09",
+      "source_case_canonical_sha256": "205e384b59de46b1ab9c124b69e35df54c8ba32a7205ff3584ea486d330cb342",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-09--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-10",
+      "source_case_canonical_sha256": "d475924d74cb33e2b92931e296868986c2228f00c4b24652df76967a0302c6ae",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-10--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-11",
+      "source_case_canonical_sha256": "2441bbee74b578aee23ad389c572762e8054d5b6944c4fdbebbbe284816a51b1",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-11--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    },
+    {
+      "source_id": "CLIENT-STOP-12",
+      "source_case_canonical_sha256": "a310173609ac02115b4eb4046e0a11bf1c0b7cdaa61977253042bf8eba9fc784",
+      "variants": [
+        {
+          "id": "CLIENT-STOP-12--NO_TRANSPORT",
+          "operation": "Unsupported client path",
+          "fault_window": "BEFORE_ANY_TRANSPORT",
+          "expected": "REJECT_BEFORE_SDK_OR_CREDENTIAL_DISCOVERY; no read/mutation/fallback",
+          "executed_stacks": [
+            "MarathonPhotoDevApplication",
+            "MarathonPhotoDevDatabase",
+            "MarathonPhotoDevMessaging",
+            "MarathonPhotoDevMonitoring",
+            "MarathonPhotoDevNetwork",
+            "MarathonPhotoDevProcessing",
+            "MarathonPhotoDevStorage"
+          ],
+          "verdict": "PASS"
+        }
+      ]
+    }
+  ],
+  "interpretation": "QA-DOC-01 retention omission and occurred/uncertain stage semantics control; original100 source bytes unchanged. Returned-ID bind variants inject a contradictory authenticated response; current-generation variants alter independent observed StackIds. Unsupported paths use exact closed schema/method refusal before any transport; no generic client path or live driver exists."
+}

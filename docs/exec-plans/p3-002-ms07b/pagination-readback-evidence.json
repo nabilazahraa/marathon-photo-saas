@@ -1,0 +1,14 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "change_set": "Complete coherent exact-ID bounded pages; cycle/repeat/missing/inconsistent/stale/status/content/deletion/replacement/import/nested/unreviewed/no-change/exhaustion refusals and rereview at dispatch",
+  "events": "Complete bounded exact-StackId pages,token cycle/duplicate event/time-order coherence and exhaustion refusal; no silent truncation",
+  "polling": "Four bounded named status reads by default; exact expected terminal or approved corresponding in-progress only; timeout/unknown status freezes",
+  "named_terminal_reads": "Exact ID/name/role/status; complete resource logical/type/physical-digest/owner census; canonical returned template equals exact approved input; independent stage authority then proves effective policies/protection/retention/snapshots/imports/exports/drift/producers/runtime",
+  "stage_schema": "Fresh REVIEW_IN_PROGRESS validates reservation/role-or-provenance/creation-request digest/protection/bootstrap/generation and does not fabricate deployed resources. Before/terminal schemas require complete approved census; runtime BEFORE_PROCESSING has no not-yet-created functions/mapping/schedule,PROCESSING_PRESENT requires both functions0,mappingfalse,scheduleDISABLED; Processing/Monitoring require present phase. All observations exactly match independently signed approved stage expectations.",
+  "postcheck_failure": "Durable FROZEN after occurred operation,including later failed completion reconciliation; no downstream advancement"
+}

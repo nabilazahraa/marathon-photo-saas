@@ -1,0 +1,33 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "oracles": "Independently written exact required keys/constants and explicit call-order arrays in source tests; no planner-output-derived expected request oracle",
+  "positive_sequences": {
+    "fresh": [
+      "CreateChangeSet",
+      "DescribeChangeSet complete review and two boundary rereviews",
+      "ExecuteChangeSet",
+      "bounded DescribeStacks poll",
+      "complete DescribeStackEvents pages",
+      "DescribeStackResources",
+      "GetTemplate",
+      "authenticated terminal readback"
+    ],
+    "recovery": [
+      "exact status-specific mutation",
+      "bounded DescribeStacks poll",
+      "complete DescribeStackEvents pages",
+      "DescribeStackResources",
+      "GetTemplate",
+      "authenticated UPDATE_ROLLBACK_COMPLETE baseline readback"
+    ]
+  },
+  "per_instance_actual_shapes_and_call_order": "acceptance-results.json results array; all1092 rows retained",
+  "pre_dispatch": "Zero recorded mutation at failed dispatch; earlier authorized CREATE remains recorded where applicable",
+  "post_dispatch": "Original occurred/uncertain request persists; no subsequent mutation or advancement after failed check",
+  "outcomes": "ACCEPTED,REJECTED_BEFORE_SEND,UNCERTAIN authenticated and request-correlated; explicit exact-identity proof required for redelivery; no implicit new operation/token."
+}

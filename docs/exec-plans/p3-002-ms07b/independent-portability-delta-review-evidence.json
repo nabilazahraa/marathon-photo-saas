@@ -1,0 +1,189 @@
+{
+  "review_type": "Fresh independent AI focused delta security review and focused execution QA",
+  "reviewer": "AI subagent /root/ms07b_portability_delta_review",
+  "independence": "Reviewer did not author or edit the traceability test, adapter source, implementation verification or original independent reports. Reviewer authored only this focused review pair and its private harness/evidence.",
+  "baseline_PR_head": "0a6bb4e3a0a0373e73f4194c5b26e7816cc51327",
+  "reviewed_branch": "task/P3-002-ms07b-executable-adapters",
+  "scope": "Only fixed committed LF digest assertion with CRLF-to-LF normalization and preserved historical raw digest metadata, plus three additive delta evidence files. No new milestone.",
+  "sanitized_prompt": "Read the actual authorized patch and artifacts. Independently verify historical raw and committed LF bindings, exact test-only replacement, all 100 canonical cases and preserved coverage. Personally execute focused LF/CRLF and meaningful tamper probes. Inspect actual implementing-session full-suite and infrastructure logs without claiming them as reviewer execution. Bind corrected test and additive verification. Preserve prior independent reports and limitations. Author only this review pair; no source, staging, publication or AWS operations.",
+  "exact_received_private_prompt_sha256": "a542dd755ec0f6e7b3309469cb31b50091edeea64fc0dc3ae732c2f0d871f5f7",
+  "saved_patch_sha256": "41a173b2a447789df2408783da7acd7f259bbf2e932769f4960e783b9df241a3",
+  "bound_files": [
+    {
+      "path": "infra/test/ms07b-traceability.test.ts",
+      "raw_sha256": "63b5e3b4b3a4d0e251db64972f40a1f12cd5098999221b0eb020175d4b894b86",
+      "LF_normalized_sha256": "63b5e3b4b3a4d0e251db64972f40a1f12cd5098999221b0eb020175d4b894b86",
+      "bytes": 20135,
+      "LF_normalized_bytes": 20135,
+      "expected_git_blob_sha1": "0a954365fc885094dca7ec53519f421ee4261a4d"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms07b/portability-correction-verification.json",
+      "raw_sha256": "12436232977024b788897436f904f3c1ed50726bb221ce9b2dc9528fd358d761",
+      "LF_normalized_sha256": "12436232977024b788897436f904f3c1ed50726bb221ce9b2dc9528fd358d761",
+      "bytes": 9104,
+      "LF_normalized_bytes": 9104,
+      "expected_git_blob_sha1": "13ee9ead93f10fc75d2dd77cb42d56b7af3a86c0"
+    }
+  ],
+  "historical_source_binding": {
+    "raw_sha256": "5ee87fc5820d35de0bbf8e5749c40eb7bba99fdf02173d4cbc4737216ed0acdb",
+    "LF_sha256": "fc4d08afe6bd44ccf70d4f3dfb40155f808439d0b6473221c7c3919042204ddc",
+    "committed_sha256": "fc4d08afe6bd44ccf70d4f3dfb40155f808439d0b6473221c7c3919042204ddc",
+    "committed_git_blob": "c12bd67c0cea75567122899a2295514dd059901a",
+    "raw_bytes": 57539,
+    "LF_bytes": 56060
+  },
+  "own_focused_execution": {
+    "passed": 10,
+    "failed": 0,
+    "results": [
+      {
+        "case": "committed_LF",
+        "outcome": "ACCEPT",
+        "canonical_cases": 100,
+        "variants": 156
+      },
+      {
+        "case": "Windows_CRLF",
+        "outcome": "ACCEPT",
+        "canonical_cases": 100,
+        "variants": 156
+      },
+      {
+        "case": "mixed_CRLF_LF",
+        "outcome": "ACCEPT",
+        "canonical_cases": 100,
+        "variants": 156
+      },
+      {
+        "case": "semantic_case_change",
+        "outcome": "REJECT_AT_ASSERTION"
+      },
+      {
+        "case": "valid_JSON_whitespace_change",
+        "outcome": "REJECT_AT_ASSERTION"
+      },
+      {
+        "case": "lone_CR_added",
+        "outcome": "REJECT_AT_ASSERTION"
+      },
+      {
+        "case": "historical_raw_metadata_tamper",
+        "outcome": "REJECT_AT_ASSERTION"
+      },
+      {
+        "case": "canonical_case_digest_tamper",
+        "outcome": "REJECT_AT_ASSERTION"
+      },
+      {
+        "case": "variant_coverage_removed",
+        "outcome": "REJECT_AT_ASSERTION"
+      },
+      {
+        "case": "canonical_case_removed",
+        "outcome": "REJECT_AT_ASSERTION"
+      }
+    ]
+  },
+  "own_actual_assertion_body_LF_sha256": "3ca9cbe97c0dc6163b6dd2a643a5016b3defd135f32f4798bb6deada55860d69",
+  "own_private_harness_sha256": "733d33051643c4b52aa4f8962c396e6e2012f3bfc15a754d7e0f8736724660bf",
+  "own_private_result_sha256": "d9912a51647fba8ce6a7c4e1369ee03f92d687b97dae06396c3be7675ddd2373",
+  "own_private_command_log_sha256": "b0699b409d31fba2ffcd4d986e6d7f176077830f34007e565790d37e7a6f8a96",
+  "execution_note": "Initial sandbox process creation was blocked with EPERM before assertions ran; the bounded authorized harness then executed successfully outside that restriction. This is a tooling limitation, not a candidate failure. No assertion or security scanner was suppressed.",
+  "implementing_session_commands_independently_inspected": [
+    {
+      "check": "build",
+      "private_raw_log_sha256": "04f7e183acd5a1d004db146008ede6358b6a169939234280900b4a050c589eab",
+      "exit_code": 0,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    },
+    {
+      "check": "portability",
+      "private_raw_log_sha256": "2f102644da3af2a1deee6a8bebc7fbc1fc958068661a20a4277bff1ae84a5aee",
+      "exit_code": 0,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    },
+    {
+      "check": "tests",
+      "private_raw_log_sha256": "d0fab78b0881d46dd68f1ec3528b786a89bdee0d9b2c35bc8fbcf76a43b67b72",
+      "exit_code": 0,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    },
+    {
+      "check": "synth",
+      "private_raw_log_sha256": "52e1b77cfc2f2968683a8f8adafdf44c344e14a8cd7e81a73023438c924fac3e",
+      "exit_code": 0,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    },
+    {
+      "check": "render",
+      "private_raw_log_sha256": "2ef2fab03923e89af7714a9634f6950adea56dcfe618a8ed9dd85f98ed71340c",
+      "exit_code": 0,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    },
+    {
+      "check": "integration",
+      "private_raw_log_sha256": "518b583bb47764ae0e2e28f3303227b87930d1401199177cab6a1c24b574e5ff",
+      "exit_code": 0,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    },
+    {
+      "check": "repo",
+      "private_raw_log_sha256": "233ae6ed2cf0f6c982a48a3c3c2c5e53f22d32465bdb4d28f49b563064780b99",
+      "exit_code": 0,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    },
+    {
+      "check": "lint",
+      "private_raw_log_sha256": "ee9eb015db41a93ba97bb7042eaf06c529912c600dcc56a2f7cbcc0de32a39d9",
+      "exit_code": 4,
+      "execution_owner": "implementing session; actual raw log inspected by independent reviewer"
+    }
+  ],
+  "full_suite_counts_from_inspected_actual_log": {
+    "tests": 1241,
+    "pass": 1241,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "coverage_preserved": {
+    "canonical_source_cases": 100,
+    "variants": 156,
+    "historical_instances": 1092,
+    "QA_DOC_01_groups": 19,
+    "qualified_CS17_early_refusals": 7,
+    "CS17_meaning": "Invalid authenticated recorded creation role is rejected at AFTER_CREATE_BIND; one original CreateChangeSet and zero ExecuteChangeSet calls. Does not prove a later BEFORE_EXECUTE refusal."
+  },
+  "preservation_independently_checked": {
+    "other_37_accepted_package_files_exact": true,
+    "all_12_adapter_sources_unchanged": true,
+    "original_four_independent_report_artifacts_exact": true,
+    "original_private_manifests_and_publication_record_sha256": {
+      "core34-v2-manifest.json": "e40088f858ed2efb9fc094bf35018a1f1c94f6f6058db3af68c6dd2741a8c077",
+      "final38-detached-acceptance-manifest.json": "ca559703bfcb4b9b839cf8d1b0602e43e288004ef87d6b0a4ded431d68c7b220",
+      "publication/publication-record.json": "170bd62a79099df2e363e4f59566b774d674cf43a4276e4516b3358d983c7fda"
+    },
+    "nine_actual_generated_templates_equal_accepted_bytes": true,
+    "regenerated_infrastructure_JSON_compared_to_accepted": true,
+    "real_index_empty_at_review": true
+  },
+  "historical_preservation_reused": "Implementing-session actual preservation evidence records all 665 prior tracked raw hashes, 629 permitted assessment hashes and previous worktrees preserved. Focused reviewer did not repeat the historical investigation or read the excluded cleanup script.",
+  "findings": [],
+  "verdict": "PASS - focused portability delta preserves previous substantive bounded local security and QA acceptance; publication and all five hosted checks must bind the resulting exact head.",
+  "reason": "The only executable change accepts the CRLF/LF representation equivalence explicitly authorized by the owner. It pins the independently verified committed LF digest rather than deriving an expected digest from candidate input. The separate historical raw metadata pin, all canonical-case assertions, mutation/authorization test code and scenario coverage remain intact. Genuine non-line-ending source changes and altered metadata/canonical bindings fail assertions.",
+  "limitations": [
+    "Reviewer personally executed 10 focused probes, not the comprehensive suite; comprehensive results are attributed to inspected implementing-session logs.",
+    "Corrected-head hosted CI was pending when this review was issued. No Linux durability or live integration is established by this focused review.",
+    "Original comprehensive independent reports remain immutable evidence for their accepted source bindings; this separate delta review covers the authorized exception without rewriting those records.",
+    "Linux and power-loss durability, effective ACL enforcement, external custody/anchoring/fencing, live AWS transport, runtime readiness and applicable owner-only and final exact-head approval gates remain outstanding."
+  ],
+  "status": {
+    "AWS": "NO-GO",
+    "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+    "IR02_IR03": "OPERATIONALLY_OPEN",
+    "shared_role": "UNDECIDED"
+  }
+}

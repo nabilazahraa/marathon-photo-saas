@@ -1,0 +1,88 @@
+{
+  "baseline_head": "4bf2b5cf87338fe5fb4e6cd3975520457d07e327",
+  "scope": "Credential-free local executable verification only; no AWS operations or owner-only approval",
+  "AWS_readiness": "NO-GO",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "IR02": "OPERATIONALLY_OPEN",
+  "IR03": "OPERATIONALLY_OPEN",
+  "host": "Windows",
+  "source_binding": {
+    "path": "infra/lib/operations/ms07b-journal.ts",
+    "raw_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+    "LF_normalized_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+    "bytes": 8596,
+    "LF_normalized_bytes": 8596,
+    "expected_git_blob_sha1": "70ca6fcd46b33f0db3fd0d11909ae6ccce445157"
+  },
+  "compiled_journal_sha256": "6612f4646c9bda8a5ec2eb47c3cf46a335bf0f8214e56b7d9792bf8f770e0fa3",
+  "process_interruption_results": [
+    {
+      "window": "AFTER_WRITE_BEFORE_FLUSH",
+      "actual_external_process_kill": true,
+      "child_exit_nonzero": true,
+      "restart_exit": 3,
+      "reopened": false,
+      "restart_reason": "JOURNAL_PARTIAL_OR_WRITER",
+      "preserved_entries": [
+        ".pending-edfc97fb36c67e4e164ed609b132e7c1",
+        ".writer"
+      ],
+      "credential_free": true
+    },
+    {
+      "window": "AFTER_FLUSH_BEFORE_PUBLISH",
+      "actual_external_process_kill": true,
+      "child_exit_nonzero": true,
+      "restart_exit": 3,
+      "reopened": false,
+      "restart_reason": "JOURNAL_PARTIAL_OR_WRITER",
+      "preserved_entries": [
+        ".pending-520f50b017b6f9053d7b0a894a90fe25",
+        ".writer"
+      ],
+      "credential_free": true
+    },
+    {
+      "window": "AFTER_PUBLISH_BEFORE_CLAIM",
+      "actual_external_process_kill": true,
+      "child_exit_nonzero": true,
+      "restart_exit": 3,
+      "reopened": false,
+      "restart_reason": "JOURNAL_PARTIAL_OR_WRITER",
+      "preserved_entries": [
+        ".writer",
+        "0000000001.json"
+      ],
+      "credential_free": true
+    },
+    {
+      "window": "AFTER_DURABLE_COMMIT",
+      "actual_external_process_kill": true,
+      "child_exit_nonzero": true,
+      "restart_exit": 0,
+      "reopened": true,
+      "restart_reason": null,
+      "preserved_entries": [
+        "0000000001.json"
+      ],
+      "credential_free": true
+    }
+  ],
+  "Windows_directory_fsync": "Not provided by implementation; no power-loss durability claim",
+  "external_anchor": "Persisted synthetic test authority only; not selected operational authoritative backend",
+  "power_loss_ACL_adversarial_reparse_and_external_principal_fencing": "NOT_PROVED_OPERATIONAL_BLOCKERS",
+  "Linux": "NOT_EXECUTED; elevated wsl --list --quiet succeeded with empty installed-distribution inventory; no installation/container start authorized or performed",
+  "filesystem_type": "Metadata query Get-Volume denied; no filesystem-type inference. Actual local Windows journal paths were exercised.",
+  "actual_current_source_bindings": [
+    {
+      "path": "infra/lib/operations/ms07b-journal.ts",
+      "raw_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+      "LF_normalized_sha256": "c59a86638b8e72bdc025472e06d608fd5fae24cb8512c7000d2fd38fcc7d3a42",
+      "bytes": 8596,
+      "LF_normalized_bytes": 8596,
+      "expected_git_blob_sha1": "70ca6fcd46b33f0db3fd0d11909ae6ccce445157"
+    }
+  ],
+  "actual_interruption": "Private parent Python process waits for child filesystem checkpoint,externally kills the actual Node process,then starts a new Node process against same journal/key/anchor. No exception-only durability claim.",
+  "older_draft_process_results_preserved": true
+}
