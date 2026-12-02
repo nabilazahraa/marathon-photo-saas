@@ -45,7 +45,7 @@ export class RestrictedDevelopmentSynthesizer extends DefaultStackSynthesizer {
   }
 }
 
-/** Every application template refuses deployment. The historical MS-04 guard remains effective through MS-05. */
+/** MS09 release: only the legacy transitional template retains the local-only prohibition. */
 export class DevelopmentStack extends Stack {
   constructor(scope: Construct, id: string, props: StackProps = {}) {
     if (!['MarathonPhotoDevNetwork', 'MarathonPhotoDevDatabase', 'MarathonPhotoDevStorage',
@@ -62,7 +62,7 @@ export class DevelopmentStack extends Stack {
       { assert: Fn.conditionEquals(Fn.ref('AWS::AccountId'), account.valueAsString), assertDescription: 'Target must match the owner-approved development account.' },
       { assert: Fn.conditionEquals(Fn.ref('AWS::Region'), 'us-east-1'), assertDescription: 'Development resources are restricted to us-east-1.' },
     ] });
-    new CfnRule(this, 'MS04TransitionalDeploymentProhibited', { assertions: [
+    if (id === 'MarathonPhotoDev') new CfnRule(this, 'MS04TransitionalDeploymentProhibited', { assertions: [
       { assert: Fn.conditionEquals('MS04_LOCAL_ONLY', 'DEPLOYMENT_PROHIBITED'),
         assertDescription: 'MS-04 is a local transition. No deployment is permitted; MS-05 and later gates remain outstanding.' },
     ] });

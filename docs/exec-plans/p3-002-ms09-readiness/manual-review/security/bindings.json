@@ -1,0 +1,71 @@
+{
+  "reviewer": "/root/ms09_manual_security",
+  "base_head": "fdfd54156d206114443a617b4e5cb7b9f59ec4d7",
+  "review_scope": "actual bounded nine-file delta",
+  "verdict": "PASS_TECHNICAL_DELTA_SUBJECT_TO_FULL_APPLICABLE_QA_AND_OWNER_GATES",
+  "bindings": [
+    {
+      "path": "infra/bin/dev.ts",
+      "bytes": 2047,
+      "raw_sha256": "d5c65cc8da99a7eda081357b043650f0cea4c54db9b91687fbaaff23abdbb001",
+      "LF_sha256": "d5c65cc8da99a7eda081357b043650f0cea4c54db9b91687fbaaff23abdbb001",
+      "git_blob": "4553c04469b31a475aba66d2a7348f055985fabd"
+    },
+    {
+      "path": "infra/lib/stack-contracts.ts",
+      "bytes": 4893,
+      "raw_sha256": "ba373c8be56a31bebff5c0e6759197f77ea1827c7c587490b9e6d0bf35e2e1f5",
+      "LF_sha256": "8b1482dfcbe680094a255da7344033948f7c87bc8624d856cd138484be3c91af",
+      "git_blob": "5cb48d1f8c5209348bb3eec25118090bbc750d47"
+    },
+    {
+      "path": "infra/test/ms04-producers.test.ts",
+      "bytes": 20595,
+      "raw_sha256": "80ace6f7f39d493bda741e3ad59ea73dfa514dd3e7e320ccf382d8fbcc6fbef3",
+      "LF_sha256": "a33ad47acba2ff217ff8650f12fd6af70dce32d27608a7de41daa84d4b177c49",
+      "git_blob": "773dc6420bb424a4f7a65913e2b7a92dd9dc8bf0"
+    },
+    {
+      "path": "infra/test/ms05-consumers.test.ts",
+      "bytes": 20073,
+      "raw_sha256": "e14de0e535090ef0264d2893726f4da02b65aff014e6669076cad83cf8455dc3",
+      "LF_sha256": "612eeab934505b061f5c6600ea597ac78c1c2d2463aa3032cbd37454739feda9",
+      "git_blob": "b0066fb1307d5d3b95e0f121d8e425918a02f148"
+    },
+    {
+      "path": "infra/test/ms06-integration-model.ts",
+      "bytes": 25881,
+      "raw_sha256": "fe31d1babfbc7cf9cc6e8044e5907f74c6c134a503c339401461aa6352e00c0b",
+      "LF_sha256": "10111df93d0832edd2cdb14252459e6bad121e13cc10e44e3f89cd11fd16b65e",
+      "git_blob": "4b73e4e59e0bafe3228e6d30339f47a589123afb"
+    },
+    {
+      "path": "tasks/P3-002-MS-09.yaml",
+      "bytes": 4780,
+      "raw_sha256": "5bb074e38dff48a127a3e40657dac3708297822e358a394c1c860cd42c0cac10",
+      "LF_sha256": "5bb074e38dff48a127a3e40657dac3708297822e358a394c1c860cd42c0cac10",
+      "git_blob": "57cb208ae987c16a1e28aef967fe811bc756213e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-deployment.md",
+      "bytes": 10828,
+      "raw_sha256": "8774bab26af31d08af34bfeff830c75cce35eff9daaa08446a0b6be87deca4b2",
+      "LF_sha256": "8774bab26af31d08af34bfeff830c75cce35eff9daaa08446a0b6be87deca4b2",
+      "git_blob": "f437a401cabf9959484c461b7c561bf0549c8783"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-commands.md",
+      "bytes": 19023,
+      "raw_sha256": "bca45124b2125f7a898bf192de2bfae12c98ad3927a172207bf1db9394cb14f1",
+      "LF_sha256": "bca45124b2125f7a898bf192de2bfae12c98ad3927a172207bf1db9394cb14f1",
+      "git_blob": "901d88e9096d25ccc5be0b8d7aebff1ab4d85941"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-contract.json",
+      "bytes": 5307,
+      "raw_sha256": "55e1d429c46b700616110fde6946b96958ed33ef117d2d5009d89fb4b7261464",
+      "LF_sha256": "55e1d429c46b700616110fde6946b96958ed33ef117d2d5009d89fb4b7261464",
+      "git_blob": "2bd7f191c02e372ef7d27b167220ce6da87f3040"
+    }
+  ]
+}

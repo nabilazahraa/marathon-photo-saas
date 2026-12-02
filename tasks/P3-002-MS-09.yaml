@@ -1,10 +1,10 @@
 id: P3-002-MS-09
 phase: P3
 parent_task: P3-002
-status: proposed
-human_owner: Unassigned; delegated authority confirmation pending
+status: local_implementation_pending_independent_review_and_owner_release
+human_owner: nabilazahraa; owner-only decisions remain pending
 risk: protected
-baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633
+baseline_sha: fdfd54156d206114443a617b4e5cb7b9f59ec4d7
 design_contract: docs/architecture/adr/0001-seven-stack-development-architecture-v1.md
 approvals_required:
 - schema_or_security_invariant
@@ -41,16 +41,27 @@ conditional_dependencies:
 allowed_paths:
 - docs/exec-plans/
 - tasks/P3-002-MS-09.yaml
+- infra/lib/stack-contracts.ts
+- infra/bin/dev.ts
+- infra/test/ms04-producers.test.ts
+- infra/test/ms05-consumers.test.ts
+- infra/test/ms06-integration-model.ts
 implementation_paths:
-- docs/exec-plans/
+- docs/exec-plans/p3-002-ms09-readiness/manual-deployment.md
+- docs/exec-plans/p3-002-ms09-readiness/manual-commands.md
+- docs/exec-plans/p3-002-ms09-readiness/manual-contract.json
+- infra/lib/stack-contracts.ts
 acceptance:
+- The owner-authorized bounded manual-mode amendment in docs/exec-plans/p3-002-ms09-readiness/manual-deployment.md
+  replaces machine transport/custody/recovery prerequisites only after its independent review, CI and exact-head
+  owner release plus explicit manual/shared-role risk acceptance. No live authority is granted by local implementation.
 - Before any AWS mutation retain all existing operation/account/region/template/policy/head authorization and
   confirmed authority, independent review/full QA/hosted CI/exact-head human release gates.
 - Early read-only inspection may precede deployment clearance only under the separately released MS09-RO-01
   clarification at docs/exec-plans/p3-002-ms09-readiness/early-inventory/clarification.md and its closed allowlist;
   inspection release gates and exact owner account/principal/operation/head authorization remain mandatory.
-- Obtain explicit F2 lifecycle-risk disposition, snapshot naming/scope proof, shared-role risk acceptance or released
-  MS-08, fresh authorized inventory/custody/name checks and owner cost/retention/notification decisions.
+- Retain the restricted shared execution role; defer MS-08. Apply the stage-specific F2/snapshot, manual custody,
+  inventory/name, owner cost/retention/notification decisions specified by the manual-mode amendment. F2 remains open.
 - Execute G0-G10 exactly one stack at a time only when authorized; record terminal resource/policy/drift/contract
   readback and independent per-stack custody evidence before advancing.
 - Keep both functions0, mapping/rule disabled; no invocation/worker activation. No real data, biometrics, payments

@@ -1,0 +1,298 @@
+{
+  "review": "AI independent focused QA",
+  "base_head": "fdfd54156d206114443a617b4e5cb7b9f59ec4d7",
+  "checks": [
+    {
+      "check": "24 explicit CLI invocations",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 1",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 2",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 3",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 4",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 5",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 6",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 7",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 8",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 9",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 10",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 11",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 12",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 13",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 14",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 15",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 16",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 17",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 18",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 19",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 20",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 21",
+      "pass": true
+    },
+    {
+      "check": "installed-model create-change-set options 22",
+      "pass": true
+    },
+    {
+      "check": "installed-model describe-change-set options 23",
+      "pass": true
+    },
+    {
+      "check": "installed-model execute-change-set options 24",
+      "pass": true
+    },
+    {
+      "check": "8 create and 8 execute commands",
+      "pass": true
+    },
+    {
+      "check": "one foundation UPDATE",
+      "pass": true
+    },
+    {
+      "check": "Network fresh fixed stack CREATE",
+      "pass": true
+    },
+    {
+      "check": "Network fail preserve/no import/no nested",
+      "pass": true
+    },
+    {
+      "check": "Network named IAM correct",
+      "pass": true
+    },
+    {
+      "check": "Database fresh fixed stack CREATE",
+      "pass": true
+    },
+    {
+      "check": "Database fail preserve/no import/no nested",
+      "pass": true
+    },
+    {
+      "check": "Database named IAM correct",
+      "pass": true
+    },
+    {
+      "check": "Storage fresh fixed stack CREATE",
+      "pass": true
+    },
+    {
+      "check": "Storage fail preserve/no import/no nested",
+      "pass": true
+    },
+    {
+      "check": "Storage named IAM correct",
+      "pass": true
+    },
+    {
+      "check": "Messaging fresh fixed stack CREATE",
+      "pass": true
+    },
+    {
+      "check": "Messaging fail preserve/no import/no nested",
+      "pass": true
+    },
+    {
+      "check": "Messaging named IAM correct",
+      "pass": true
+    },
+    {
+      "check": "Application fresh fixed stack CREATE",
+      "pass": true
+    },
+    {
+      "check": "Application fail preserve/no import/no nested",
+      "pass": true
+    },
+    {
+      "check": "Application named IAM correct",
+      "pass": true
+    },
+    {
+      "check": "Processing fresh fixed stack CREATE",
+      "pass": true
+    },
+    {
+      "check": "Processing fail preserve/no import/no nested",
+      "pass": true
+    },
+    {
+      "check": "Processing named IAM correct",
+      "pass": true
+    },
+    {
+      "check": "Monitoring fresh fixed stack CREATE",
+      "pass": true
+    },
+    {
+      "check": "Monitoring fail preserve/no import/no nested",
+      "pass": true
+    },
+    {
+      "check": "Monitoring named IAM correct",
+      "pass": true
+    },
+    {
+      "check": "foundation no execution-role rebinding",
+      "pass": true
+    },
+    {
+      "check": "8 exact returned ID execute bindings",
+      "pass": true
+    },
+    {
+      "check": "no retained-except-on-create override",
+      "pass": true
+    },
+    {
+      "check": "fixed CLI max attempts",
+      "pass": true
+    },
+    {
+      "check": "ordered counts",
+      "pass": true
+    },
+    {
+      "check": "no local AWS authority",
+      "pass": true
+    },
+    {
+      "check": "exact four IAM policy scope",
+      "pass": true
+    },
+    {
+      "check": "all owner decisions pending",
+      "pass": true
+    },
+    {
+      "check": "MS08 deferred",
+      "pass": true
+    },
+    {
+      "check": "F2 open and noncreate blocked",
+      "pass": true
+    },
+    {
+      "check": "no auto recovery",
+      "pass": true
+    }
+  ],
+  "bindings": [
+    {
+      "path": "infra/bin/dev.ts",
+      "sha256": "d5c65cc8da99a7eda081357b043650f0cea4c54db9b91687fbaaff23abdbb001",
+      "bytes": 2047
+    },
+    {
+      "path": "infra/lib/stack-contracts.ts",
+      "sha256": "ba373c8be56a31bebff5c0e6759197f77ea1827c7c587490b9e6d0bf35e2e1f5",
+      "bytes": 4893
+    },
+    {
+      "path": "infra/test/ms04-producers.test.ts",
+      "sha256": "80ace6f7f39d493bda741e3ad59ea73dfa514dd3e7e320ccf382d8fbcc6fbef3",
+      "bytes": 20595
+    },
+    {
+      "path": "infra/test/ms05-consumers.test.ts",
+      "sha256": "e14de0e535090ef0264d2893726f4da02b65aff014e6669076cad83cf8455dc3",
+      "bytes": 20073
+    },
+    {
+      "path": "infra/test/ms06-integration-model.ts",
+      "sha256": "fe31d1babfbc7cf9cc6e8044e5907f74c6c134a503c339401461aa6352e00c0b",
+      "bytes": 25881
+    },
+    {
+      "path": "tasks/P3-002-MS-09.yaml",
+      "sha256": "5bb074e38dff48a127a3e40657dac3708297822e358a394c1c860cd42c0cac10",
+      "bytes": 4780
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-deployment.md",
+      "sha256": "8774bab26af31d08af34bfeff830c75cce35eff9daaa08446a0b6be87deca4b2",
+      "bytes": 10828
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-commands.md",
+      "sha256": "bca45124b2125f7a898bf192de2bfae12c98ad3927a172207bf1db9394cb14f1",
+      "bytes": 19023
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-contract.json",
+      "sha256": "55e1d429c46b700616110fde6946b96958ed33ef117d2d5009d89fb4b7261464",
+      "bytes": 5307
+    }
+  ],
+  "model_sha256": "fbb179afd664fde47ade0d0be37d434ab3e1fac69e77cd39259872351593420f",
+  "AWS_calls": 0,
+  "limitations": [
+    "No AWS calls; live permissions/state/cost/provider behavior and human controls not proven. Full mandatory suite observed from parent logs, not independently repeated. Owner-only decisions, hosted exact-head CI and final human release remain required."
+  ],
+  "verdict": "PASS_BOUNDED_LOCAL_DELTA",
+  "independent_legacy_probe": "PASS direct compiled TransitionalConsumerStack synthesis: historical false rule retained",
+  "template_probes_sha256": "c6993a62c33f49cc3f0bb652ad9d6c683520198eeb1e1389479907da15e943c6",
+  "report_sha256": "6da28ee8c1f228a81ccb80c843004139d3dc55566beafd7d34fb60c8d4133fb7"
+}

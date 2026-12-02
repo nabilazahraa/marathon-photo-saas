@@ -1,0 +1,76 @@
+{
+  "id": "MS09-MANUAL",
+  "status": "LOCAL_IMPLEMENTATION_PENDING_REVIEW_CI_AND_EXACT_HEAD_OWNER_RELEASE",
+  "base_head": "fdfd54156d206114443a617b4e5cb7b9f59ec4d7",
+  "normative_document": "manual-deployment.md",
+  "commands": "manual-commands.md",
+  "AWS_authorized_by_this_file": false,
+  "mode": "attended_manual_fresh_CREATE_only",
+  "region": "us-east-1",
+  "partition": "aws",
+  "shared_execution_role": "cdk-hnb659fds-cfn-exec-role-${account}-us-east-1",
+  "MS08": "DEFERRED",
+  "stacks": [
+    {"name": "MarathonPhotoDevNetwork", "resources": 35, "named_IAM": false},
+    {"name": "MarathonPhotoDevDatabase", "resources": 9, "named_IAM": false},
+    {"name": "MarathonPhotoDevStorage", "resources": 4, "named_IAM": false},
+    {"name": "MarathonPhotoDevMessaging", "resources": 4, "named_IAM": false},
+    {"name": "MarathonPhotoDevApplication", "resources": 4, "named_IAM": true},
+    {"name": "MarathonPhotoDevProcessing", "resources": 8, "named_IAM": true},
+    {"name": "MarathonPhotoDevMonitoring", "resources": 11, "named_IAM": false}
+  ],
+  "preserved": {
+    "resources": 75, "exports": 32, "dependency_edges": 11,
+    "foundation_canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+    "bootstrap_canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+    "functions_reserved_concurrency": 0,
+    "event_source_mapping_enabled": false,
+    "cleanup_rule_state": "DISABLED",
+    "legacy_template_deployment_prohibited": true,
+    "IAM_boundaries_trust_explicit_denies_and_both_PassRole": "UNCHANGED",
+    "resource_retention_encryption_privacy_and_RDS_deletion_protection": "UNCHANGED"
+  },
+  "four_policy_foundation_UPDATE_only": ["DeploymentBoundary", "ExecutionBoundary", "ExecutionPermissions2", "ExecutionPermissions3"],
+  "required_owner_decisions_all_pending": [
+    "exact_head_release_after_independent_security_full_applicable_QA_and_hosted_CI",
+    "manual_mode_deferred_guarantees_and_restricted_shared_role_informed_risk_acceptance",
+    "named_operator_distinct_verifier_account_principals_profiles_and_attended_change_freeze",
+    "exact_four_policy_security_UPDATE_CREATE_change_set_and_later_exact_ID_EXECUTE",
+    "per_stage_CREATE_and_later_returned_exact_ID_EXECUTE_parameters_tags_and_expiry",
+    "cost_owner_numeric_exposure_threshold_credit_threshold_UTC_deadline_existing_monitoring_receipts",
+    "private_custodian_two_evidence_copies_and_retained_resource_obligations",
+    "stage_specific_snapshot_proof_or_explicit_fresh_Database_CREATE_only_F2_exception",
+    "Monitoring_destination_and_subscription_creation_outbound_approval"
+  ],
+  "deferred_machine_guarantees_require_explicit_owner_acceptance": [
+    "automatically_authenticated_live_transport_and_provider_normalization",
+    "off_host_transactional_custody_backend_atomic_one_use_claim_and_generation_CAS",
+    "monotonic_off_host_journal_anchor_and_whole_journal_rollback_detection",
+    "technical_exclusion_of_administrator_or_other_bypass_writers",
+    "automatic_final_boundary_revocation_recheck_and_crash_recovery",
+    "automatic_recovery_dispatch_and_exactly_once_execution",
+    "full_live_Lambda_configuration_and_asset_readback_before_disabled_scaffold_acceptance"
+  ],
+  "compensating_controls": [
+    "owner_released_sealed_bytes_and_private_exact_inputs",
+    "attended_named_operator_and_distinct_verifier_no_parallel_mutations",
+    "manual_private_intent_receipt_before_one_CLI_attempt_and_two_dated_copies",
+    "fresh_identity_policy_name_quota_and_stage_inventory_rechecks_at_dispatch",
+    "complete_Add_only_change_set_review_and_separate_owner_exact_ID_execute_approval",
+    "OnStackFailure_DO_NOTHING_no_automatic_retry_and_STOP_on_uncertainty",
+    "independent_terminal_stage_reconciliation_before_next_stack",
+    "cost_and_credit_checks_during_attended_window_no_automatic_teardown"
+  ],
+  "snapshot_gate": {
+    "Network": "F2 recorded open; no RDS operation in this stage; no global prerequisite for unrelated snapshot proof",
+    "Database": "exact lifecycle proof OR separately explicit owner fresh_CREATE_only_risk_exception; otherwise STOP",
+    "exception_scope": "OnStackFailure=DO_NOTHING, unchanged Snapshot/Snapshot and deletion protection, unchanged narrow IAM; provider-internal failed-create cleanup is not proven absent; denial or failure stops; no retry/recovery/delete/replacement authority",
+    "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+    "delete_update_replacement_restore": "BLOCKED_PENDING_SEPARATE_PROOF_AND_AUTHORIZATION"
+  },
+  "assets": "Default inline failing_closed functions only; workerAsset context forbidden for this release; no asset publication or object-body proof prerequisite",
+  "recovery": "STOP_PRESERVE_PRIVATE_EVIDENCE_AND_AWAIT_SEPARATE_EXACT_STATUS_OWNER_AUTHORIZATION",
+  "IR02_IR03": "AUTOMATED_GUARANTEES_NOT_SATISFIED_MANUAL_EXCEPTION_PENDING_OWNER_ACCEPTANCE",
+  "G10": "LIMITED_DISABLED_SCAFFOLD_ACCEPTANCE_ONLY_NOT_RUNTIME_OR_RECOVERY_ACCEPTANCE",
+  "forbidden": ["deploy_all", "cdk_deploy", "bootstrap", "application_UPDATE", "import", "replacement", "delete", "restore", "automatic_retry", "automatic_recovery", "secret_values", "Lambda_configuration_reads", "object_bodies", "worker_activation", "real_participant_data", "payments", "biometrics"]
+}

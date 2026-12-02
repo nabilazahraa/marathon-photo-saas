@@ -1,0 +1,241 @@
+{
+  "base_head": "fdfd54156d206114443a617b4e5cb7b9f59ec4d7",
+  "scope": "MS09 bounded manual contract and minimal template release only",
+  "tests": {
+    "total": 1241,
+    "pass": 1241,
+    "fail": 0,
+    "skip": 0
+  },
+  "templates": [
+    {
+      "name": "MarathonPhotoDevApplication.template.json",
+      "raw_sha256": "b08b79b542db8d14c0598808779328bad0bf34384eadb3158004286aa08dc931",
+      "canonical_sha256": "f0617b39e4fc51788d16004565302f0f3f4861afd682f0e0b486fbbbf537a725",
+      "compact_bytes": 4538,
+      "resources": 4,
+      "only_change": "remove historical always-false deployment rule"
+    },
+    {
+      "name": "MarathonPhotoDevDatabase.template.json",
+      "raw_sha256": "d066481460861483f3abfcd8bd699664a558fb7e0c7a8fd554d142c05cb93398",
+      "canonical_sha256": "53e3dcd6543bdaa3991b98b11d46e3fc1f6e59088b614614c3cf6435cba89d1f",
+      "compact_bytes": 8297,
+      "resources": 9,
+      "only_change": "remove historical always-false deployment rule"
+    },
+    {
+      "name": "MarathonPhotoDevMessaging.template.json",
+      "raw_sha256": "6a3d00b88c33f4552ae2de64549790bd27dab4c545f120235db6cba8418bfbf3",
+      "canonical_sha256": "8115869a5cd0efe9dfb066044c94d9432fe35c6beda91e3671eddd7422ef18a2",
+      "compact_bytes": 5025,
+      "resources": 4,
+      "only_change": "remove historical always-false deployment rule"
+    },
+    {
+      "name": "MarathonPhotoDevMonitoring.template.json",
+      "raw_sha256": "80e5036ef30ce7f7b66c240629ddb68a901d854fad2ef8a00a52fc7a6fb30dde",
+      "canonical_sha256": "d38e75ebc62081031a33b56ff5071ba97521daa3d5f2461784b13485039aca7c",
+      "compact_bytes": 10043,
+      "resources": 11,
+      "only_change": "remove historical always-false deployment rule"
+    },
+    {
+      "name": "MarathonPhotoDevNetwork.template.json",
+      "raw_sha256": "bf1a58337cc3b4d235a1259d422a7e43dcb52d814e6699e8d111651af85e03fe",
+      "canonical_sha256": "612037172bfd9aa4041410a275796c571dcfef1a0fdf2b82203a1165df67571e",
+      "compact_bytes": 18297,
+      "resources": 35,
+      "only_change": "remove historical always-false deployment rule"
+    },
+    {
+      "name": "MarathonPhotoDevProcessing.template.json",
+      "raw_sha256": "aace483883731c688f1f8631119ae552d7ae7f1153a43ae07b8a5108f584e70e",
+      "canonical_sha256": "b9c9a02ac88d178299445b4892e91c501ef66eda52f66e0d3260ce9efd43af39",
+      "compact_bytes": 12099,
+      "resources": 8,
+      "only_change": "remove historical always-false deployment rule"
+    },
+    {
+      "name": "MarathonPhotoDevStorage.template.json",
+      "raw_sha256": "c436525a7fb4d29eb7413c5eafb7cd426189cf8e8822a141f33edbc93a7891d4",
+      "canonical_sha256": "949625494ddaa828801254df2b650548415561f9df3e55922c6501b38b10fa89",
+      "compact_bytes": 5740,
+      "resources": 4,
+      "only_change": "remove historical always-false deployment rule"
+    }
+  ],
+  "security_templates_unchanged": [
+    {
+      "name": "foundation",
+      "canonical_sha256": "45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae",
+      "compact_bytes": 34685
+    },
+    {
+      "name": "bootstrap",
+      "canonical_sha256": "ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6",
+      "compact_bytes": 7144
+    }
+  ],
+  "lint": {
+    "errors": 0,
+    "warnings": 2,
+    "rules": [
+      "W3005"
+    ],
+    "suppression": false
+  },
+  "AWS_calls": 0,
+  "owner_release": "PENDING",
+  "F2": "PARTIALLY_RESOLVED_NOT_CLOSED",
+  "automated_IR02_IR03_guarantees": "UNSATISFIED_MANUAL_EXCEPTION_PENDING_OWNER_ACCEPTANCE",
+  "checks": [
+    {
+      "check": "tests",
+      "exit_code": 0,
+      "log_sha256": "d8659ea1b0104a657260a049dbf7175724b8e2660db3789ad368248b49958d46"
+    },
+    {
+      "check": "synth",
+      "exit_code": 0,
+      "log_sha256": "f3ad886f8aae75940e812d07fd10692f7c6627734df519247ffc283f75b88491"
+    },
+    {
+      "check": "render",
+      "exit_code": 0,
+      "log_sha256": "785b39630d0f4d63e61519e2e121a46c5c72455fbe27bada6be007fcf830c5a2"
+    },
+    {
+      "check": "repo",
+      "exit_code": 0,
+      "log_sha256": "02a70c1afeb818a677225328f884a865cc89a2ee0049b14480c346657d08d9a1"
+    },
+    {
+      "check": "audit",
+      "exit_code": 0,
+      "log_sha256": "4b02d4a3c23d969c46bd2041360f80bfcb1fe760d9db864009acdd710f9de601"
+    },
+    {
+      "check": "lint",
+      "exit_code": 4,
+      "log_sha256": "bcfcb4044f147b4a3b305ee4a79b52062fd2f825be70c986495b49bf175a8c59"
+    }
+  ],
+  "reviewed_core_bindings": [
+    {
+      "path": "infra/bin/dev.ts",
+      "raw_sha256": "d5c65cc8da99a7eda081357b043650f0cea4c54db9b91687fbaaff23abdbb001",
+      "LF_sha256": "d5c65cc8da99a7eda081357b043650f0cea4c54db9b91687fbaaff23abdbb001",
+      "bytes": 2047,
+      "LF_bytes": 2047,
+      "git_blob_sha1": "4553c04469b31a475aba66d2a7348f055985fabd"
+    },
+    {
+      "path": "infra/lib/stack-contracts.ts",
+      "raw_sha256": "ba373c8be56a31bebff5c0e6759197f77ea1827c7c587490b9e6d0bf35e2e1f5",
+      "LF_sha256": "8b1482dfcbe680094a255da7344033948f7c87bc8624d856cd138484be3c91af",
+      "bytes": 4893,
+      "LF_bytes": 4823,
+      "git_blob_sha1": "90c85f2a13cb984bb7c69f128dc517229c85266b"
+    },
+    {
+      "path": "infra/test/ms04-producers.test.ts",
+      "raw_sha256": "80ace6f7f39d493bda741e3ad59ea73dfa514dd3e7e320ccf382d8fbcc6fbef3",
+      "LF_sha256": "a33ad47acba2ff217ff8650f12fd6af70dce32d27608a7de41daa84d4b177c49",
+      "bytes": 20595,
+      "LF_bytes": 20313,
+      "git_blob_sha1": "45b220c55d61736d69e4c26c3221c91c2f0928e1"
+    },
+    {
+      "path": "infra/test/ms05-consumers.test.ts",
+      "raw_sha256": "e14de0e535090ef0264d2893726f4da02b65aff014e6669076cad83cf8455dc3",
+      "LF_sha256": "612eeab934505b061f5c6600ea597ac78c1c2d2463aa3032cbd37454739feda9",
+      "bytes": 20073,
+      "LF_bytes": 19821,
+      "git_blob_sha1": "65664f1f015a79f844a3311e21a3dcf5d2ec1b88"
+    },
+    {
+      "path": "infra/test/ms06-integration-model.ts",
+      "raw_sha256": "fe31d1babfbc7cf9cc6e8044e5907f74c6c134a503c339401461aa6352e00c0b",
+      "LF_sha256": "10111df93d0832edd2cdb14252459e6bad121e13cc10e44e3f89cd11fd16b65e",
+      "bytes": 25881,
+      "LF_bytes": 25645,
+      "git_blob_sha1": "21ea520ac66caa0e8ce8b41aafb4538e19c27c00"
+    },
+    {
+      "path": "tasks/P3-002-MS-09.yaml",
+      "raw_sha256": "5bb074e38dff48a127a3e40657dac3708297822e358a394c1c860cd42c0cac10",
+      "LF_sha256": "5bb074e38dff48a127a3e40657dac3708297822e358a394c1c860cd42c0cac10",
+      "bytes": 4780,
+      "LF_bytes": 4780,
+      "git_blob_sha1": "57cb208ae987c16a1e28aef967fe811bc756213e"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-deployment.md",
+      "raw_sha256": "a016c4e655049d488da4b6151c03c62098f656fbc27820702c37bcd80b38eb1b",
+      "LF_sha256": "a016c4e655049d488da4b6151c03c62098f656fbc27820702c37bcd80b38eb1b",
+      "bytes": 10863,
+      "LF_bytes": 10863,
+      "git_blob_sha1": "2666a1693fba07e441ebf2f99dd28743eea5ab37"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-commands.md",
+      "raw_sha256": "bca45124b2125f7a898bf192de2bfae12c98ad3927a172207bf1db9394cb14f1",
+      "LF_sha256": "bca45124b2125f7a898bf192de2bfae12c98ad3927a172207bf1db9394cb14f1",
+      "bytes": 19023,
+      "LF_bytes": 19023,
+      "git_blob_sha1": "901d88e9096d25ccc5be0b8d7aebff1ab4d85941"
+    },
+    {
+      "path": "docs/exec-plans/p3-002-ms09-readiness/manual-contract.json",
+      "raw_sha256": "55e1d429c46b700616110fde6946b96958ed33ef117d2d5009d89fb4b7261464",
+      "LF_sha256": "55e1d429c46b700616110fde6946b96958ed33ef117d2d5009d89fb4b7261464",
+      "bytes": 5307,
+      "LF_bytes": 5307,
+      "git_blob_sha1": "2bd7f191c02e372ef7d27b167220ce6da87f3040"
+    }
+  ],
+  "independent_reviews": {
+    "security": "PASS bounded technical delta; privacy-only follow-up preserves acceptance",
+    "QA": "PASS 59 focused probes,7 complete-template comparisons,7 tamper refusals,legacy guard synthesis; privacy-only follow-up preserves acceptance",
+    "scope": "Actual nine-file delta; unchanged historical components not comprehensively re-reviewed",
+    "files": [
+      {
+        "path": "docs/exec-plans/p3-002-ms09-readiness/manual-review/security/report.md",
+        "sha256": "fdb01670c963abef500885583e3d9d9524b750802b88be85d99d75498066f82f"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms09-readiness/manual-review/security/bindings.json",
+        "sha256": "495e4eaaf05e66ec3c71e816efad42c6aab84b1ca831356ad079fb170e5cb25d"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms09-readiness/manual-review/security/privacy-delta-confirmation.json",
+        "sha256": "f67b69a49ccd657550379fb4e28a13fb0f19f92e32afdb1dc334e2ecebbacc57"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms09-readiness/manual-review/qa/report.md",
+        "sha256": "6da28ee8c1f228a81ccb80c843004139d3dc55566beafd7d34fb60c8d4133fb7"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms09-readiness/manual-review/qa/focused-probes.json",
+        "sha256": "924aa75dc15937052cb561e30e71b1eaf9553ea21cbd9fea97e4c6d8e848e134"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms09-readiness/manual-review/qa/template-probes.json",
+        "sha256": "c6993a62c33f49cc3f0bb652ad9d6c683520198eeb1e1389479907da15e943c6"
+      },
+      {
+        "path": "docs/exec-plans/p3-002-ms09-readiness/manual-review/qa/privacy-delta.json",
+        "sha256": "90b7b20d054ae851145ebf6ecbf87edc2d18b6cc653c7251c40f80806424ad31"
+      }
+    ]
+  },
+  "historical_patch_binding": {
+    "applied_root_CRLF_sha256": "1aeeb5046d7e0330d577b9ef8f3cfee71550a9568a14135a8fe63b88ae670026",
+    "preserved_committed_LF_sha256": "3043bedccb1827da919b89d01946223cb7ea20397df6a4eacb17c1afcb012220",
+    "LF_normalized_equal": true,
+    "root_CRLF_apply_and_reverse_check": "PASS",
+    "committed_LF_patch_parse": "Historical proposal formatting limitation; no rewrite; actual implementation independently compared"
+  },
+  "gate_state": "No owner risk acceptance, exact-head human release, IAM installation or AWS mutation inferred"
+}

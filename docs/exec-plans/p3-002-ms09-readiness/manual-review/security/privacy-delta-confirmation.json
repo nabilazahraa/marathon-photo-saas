@@ -1,0 +1,18 @@
+{
+  "reviewer": "/root/ms09_manual_security",
+  "type": "focused_privacy_only_additive_delta",
+  "verdict": "PASS_PRIOR_SUBSTANTIVE_ACCEPTANCE_PRESERVED",
+  "path": "docs/exec-plans/p3-002-ms09-readiness/manual-deployment.md",
+  "prior_raw_sha256": "8774bab26af31d08af34bfeff830c75cce35eff9daaa08446a0b6be87deca4b2",
+  "new_raw_sha256": "a016c4e655049d488da4b6151c03c62098f656fbc27820702c37bcd80b38eb1b",
+  "new_LF_sha256": "a016c4e655049d488da4b6151c03c62098f656fbc27820702c37bcd80b38eb1b",
+  "new_bytes": 10863,
+  "new_git_blob": "2666a1693fba07e441ebf2f99dd28743eea5ab37",
+  "checks": [
+    "Reconstructed prior bytes by reversing exactly two privacy phrases; SHA matches original reviewed binding.",
+    "All other eight original reviewed candidate files retain exact raw SHA-256.",
+    "No control, scope, gate, command, retention or authorization change.",
+    "Prior report preserved. Full primary verification results reported passing, not independently rerun by privacy reviewer."
+  ],
+  "limitation": "No owner approval, AWS authority or live-state verification supplied."
+}
