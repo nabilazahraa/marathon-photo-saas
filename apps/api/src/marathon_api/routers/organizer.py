@@ -10,6 +10,7 @@ from marathon_api.errors import unavailable
 from marathon_api.models import Assignment, Event
 from marathon_api.routers import (
     matches,
+    photo_deletion,
     photo_library,
     previews,
     progress,
@@ -85,5 +86,6 @@ router.include_router(previews.router)
 router.include_router(matches.router)
 
 router.include_router(publication.router)
+router.include_router(photo_deletion.router)
 router.include_router(progress.router)
 router.include_router(photo_library.router)

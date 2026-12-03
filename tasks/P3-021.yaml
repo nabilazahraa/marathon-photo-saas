@@ -1,7 +1,7 @@
 id: P3-021
 phase: P3
 title: Photo deletion
-status: planned
+status: implemented_pending_review
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-012, P3-003]
@@ -19,4 +19,12 @@ verification:
   - uv run --project apps/api python scripts/db.py test
 remaining_evidence:
   - "#14 and #15 approved by the owner on 19 Nov 2026 under retention_deletion; owner decided no legal review is needed for now"
+scope_expansion: "3 Dec 2026 nabilazahraa approved: apps/api/src/marathon_api/schemas.py (request/response models) and minimal infra (worker s3:DeleteObject on previews/* and thumbnails/* only; purge_deleted_photos flag on the existing UploadCleanupSchedule in infra/lib/processing-stack.ts). Shaheer Tariq approved migration number 0017 on main 99412de; migration 0017, worker and IAM integration must be coordinated with him before merge or deployment; the hosted initializer (EXPECTED_HEAD 0016) is unchanged here"
+owner_decisions:
+  - "3 Dec 2026 nabilazahraa: owners and admins delete; platform admin only reverses usage (also tombstones); no restore; deletion irreversible, audited, idempotent; one reversal per original"
+remaining_evidence_detail:
+  - "Hosted initializer pins EXPECTED_HEAD 0016; test_hosted_release / verify_release will need Shaheer's coordinated bump to 0017"
+  - "Purge dead letters are not yet listed in the admin failed-jobs view (operator visibility follow-up)"
+  - "Legacy dev-stack.ts and transitional-consumer-stack.ts worker roles were not changed (only ProcessingStack is instantiated by infra/bin/dev.ts)"
+  - Independent AI security review and full QA of the exact head; hosted CI; exact-head human approval
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

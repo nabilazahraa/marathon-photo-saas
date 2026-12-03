@@ -15,6 +15,7 @@ from marathon_api.database import WorkerDatabase
 from marathon_api.storage import Namespace, ObjectStorage, _validate_key
 from marathon_api.worker.contracts import Job
 from marathon_api.worker.originals import OriginalStore
+from marathon_api.worker.photo_purge import photo_deleted
 from marathon_api.worker.runtime import ApplyResult
 from marathon_api.worker.validation import InvalidOriginal, validate_original
 
@@ -154,6 +155,11 @@ class PreviewProcessor:
             row = session.execute(text(_PHOTO), params).mappings().one_or_none()
             if row is None:
                 raise ValueError("photo_unavailable")
+            if photo_deleted(session, org, event, job.photo_id):
+                # P3-021: a tombstoned photo gets no derivatives. A job prepared before
+                # the deletion still records its variants in apply, so the purge can
+                # find and remove every object it PUT (the purge waits for it).
+                return lambda session: None
             key, checksum, name = (
                 row["original_object_key"],
                 bytes(row["original_sha256"]),

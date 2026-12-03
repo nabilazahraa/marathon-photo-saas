@@ -25,6 +25,8 @@ from marathon_api.schemas import (
     AdminOrganizationView,
     AdminOwnerInvitation,
     AdminOwnerInvitationView,
+    AdminPhotoUsageReversalRequest,
+    AdminPhotoUsageReversalView,
     AdminSavedFeeContract,
     FailedJobCategory,
 )
@@ -86,6 +88,31 @@ def retry_failed_job(
             .one()
         )
         return AdminJobRetryView.model_validate(row)
+
+
+@router.post("/photos/{photo_id}/usage-reversal", response_model=AdminPhotoUsageReversalView)
+def reverse_photo_usage(
+    photo_id: UUID,
+    body: AdminPhotoUsageReversalRequest,
+    actor: StaffDep,
+    context: ContextDep,
+) -> AdminPhotoUsageReversalView:
+    """P3-021 billing correction: one reversed_original per photo, platform admins only.
+
+    The database function resolves the tenant, tombstones the photo and writes the
+    platform audit; a repeat call returns reversed=false and changes nothing.
+    """
+    with admin.admin_session(context.db) as session:
+        mutation_timeouts(session)
+        row = (
+            session.execute(
+                text("SELECT * FROM marathon.admin_reverse_photo_usage(:actor,:photo,:reason)"),
+                {"actor": actor.user_id, "photo": photo_id, "reason": body.reason},
+            )
+            .mappings()
+            .one()
+        )
+        return AdminPhotoUsageReversalView.model_validate(row)
 
 
 @router.get("/organizations", response_model=AdminOrganizationList)

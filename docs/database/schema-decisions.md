@@ -274,6 +274,17 @@ are preserved in [Phase 3 governance](../exec-plans/phase-3-governance.md).
   Originals and variants are removed from storage within 24 hours. Organizer deletion
   keeps usage; an admin reversal for errors writes one `reversed_original`. This is under
   the `retention_deletion` gate together with #15.
+  *Implementation (P3-021, migration 0017; owner decisions 3 Dec 2026):* organization
+  owners/admins delete (the publication "review" capability); deletion is irreversible
+  and idempotent; `marathon.photo_deletions` tombstones are immutable and undeletable;
+  restrictive RLS hides deleted photos and photo-scoped rows from the API and public roles
+  (usage events and upload validation history stay visible); the worker skips processing
+  and purges the original plus all recorded variants through fenced definer functions in
+  the existing scheduled recovery invocation (backoff 5/20/80/240 min, dead-letter after 5
+  attempts); only a platform admin may reverse usage, exactly once per photo, through
+  `admin_reverse_photo_usage`, which also tombstones the photo and writes platform audit;
+  no other role may insert `reversed_original`. A deleted photo cannot be re-uploaded to
+  the same event (v0.2 unique checksum). Review and full QA are outstanding.
 - **#15 Rights and retention (D-06):** originals are kept 12 months after the event, and
   test datasets are deleted within 30 days. The owner decided (19 Nov 2026) that no legal
   review is needed for now; revisit before a production launch with real participants.
