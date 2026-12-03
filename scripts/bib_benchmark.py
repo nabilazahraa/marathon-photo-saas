@@ -27,6 +27,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import sys
 from collections import Counter
 from collections.abc import Iterable
@@ -229,11 +230,23 @@ def _inside_repository(path: Path) -> bool:
 
 
 def _read_bounded(path: Path, limit: int) -> bytes:
-    """Read a regular file outside the repository, refusing FIFOs, devices and oversize."""
-    if _inside_repository(path) or not path.is_file() or path.stat().st_size > limit:
+    """Read a regular file outside the repository, refusing FIFOs, devices and oversize.
+
+    The type and size are checked on the opened descriptor (opened non-blocking and
+    without following a final symlink), so a file swapped after the path checks cannot
+    hang the run or redirect the read.
+    """
+    if _inside_repository(path):
         raise OSError("unreadable")
-    with path.open("rb") as handle:
-        data = handle.read(limit + 1)
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_size > limit:
+            raise OSError("unreadable")
+        with os.fdopen(fd, "rb", closefd=False) as handle:
+            data = handle.read(limit + 1)
+    finally:
+        os.close(fd)
     if len(data) > limit:
         raise OSError("unreadable")
     return data

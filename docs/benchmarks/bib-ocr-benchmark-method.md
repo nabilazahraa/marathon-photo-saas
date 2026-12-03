@@ -87,6 +87,8 @@ manifest (all images, including any excluded before a call). The worker makes on
   compares file identity, so differently-cased paths and symlinks cannot bypass the check,
   and it refuses images or response files that are symlinks into the repository, FIFOs,
   devices or oversized (manifest 20 MB, response 1 MB, image 50 MB).
+  Image and response files that are themselves symlinks are not followed; copy the
+  files into the private dataset folder instead.
 - `--output` must be outside the repository or a `docs/benchmarks/*.json` file.
 - The report holds counts, ratios and the manifest SHA-256 only. It contains no bibs, image
   ids, paths, OCR text or URLs, and manifest errors do not echo labels.
