@@ -105,6 +105,13 @@ export function reconcile(templates: Doc): Doc {
       expected.DependsOn=expected.DependsOn.filter((x:string)=>!network.includes(x));if(!expected.DependsOn.length)delete expected.DependsOn;
       allowances.push('Exact four Network local readiness references replaced by explicit Network assembly dependency');
     }
+    if(id==='WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661'){
+      assert.deepEqual(expected.Properties.ScalingConfig,{MaximumConcurrency:2});
+      assert.equal(r.Properties.Enabled,false);
+      assert.equal(Object.hasOwn(r.Properties,'ScalingConfig'),false);
+      delete expected.Properties.ScalingConfig;
+      allowances.push('Remove incompatible SQS maximum concurrency from disabled zero-concurrency worker');
+    }
     assert.deepEqual(expand(stripPath(r),ex),expected,'complete semantic mismatch '+id);
     const prior=accepted.mapping.find((x:Doc)=>x.baseline_logical_id===id);assert.ok(prior);
     // Exact accepted complete-template hashes below bind the complete MS05 resource objects.
@@ -112,6 +119,11 @@ export function reconcile(templates: Doc): Doc {
       if(d.path==='/Metadata/aws:cdk:path')justification='CDK ownership path metadata only';
       else if(names[id]&&d.path==='/Properties/'+names[id][0])justification='Exact reviewed ADR physical name';
       else if(d.path==='/DependsOn')justification='Exact validated four-reference Network readiness conversion';
+      else if(id==='WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661' && d.path==='/Properties/ScalingConfig'){
+        assert.deepEqual(d.before,{MaximumConcurrency:2});
+        assert.deepEqual(d.after,{absent:true});
+        justification='Remove incompatible maximum concurrency while preserving disabled runtime';
+      }
       else if(id==='ProcessingDeadLetterPolicy1EE9E753'&&d.path.includes('/aws:SourceArn/'))justification='Exact allow/deny C1 deterministic default-bus source ARN';
       else{assert.ok(imports(r).length>0,'unclassified raw delta '+id+d.path);justification='Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization';}
       return {...d,approved_justification:justification};}),accepted_MS05_template_comparison:'Exact full-template hash checked separately'});
@@ -219,7 +231,14 @@ export function verify(directory?:string):Doc {
   const prior=read(join(root,'docs/exec-plans/p3-002-ms05/verification-evidence.json'));const hashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest(t)]));
   // Reinsert exactly the historical rule solely for the frozen complete-template comparison.
   const historicalGuard={"Assertions":[{"Assert":{"Fn::Equals":["MS04_LOCAL_ONLY","DEPLOYMENT_PROHIBITED"]},"AssertDescription":"MS-04 is a local transition. No deployment is permitted; MS-05 and later gates remain outstanding."}]};
-  const historicalHashes=Object.fromEntries(Object.entries(T).map(([n,t])=>[prefix+n,digest({...t,Rules:{...t.Rules,MS04TransitionalDeploymentProhibited:historicalGuard}})]));
+  // Reconstruct only the historical concurrency property for the frozen hash comparison.
+  // The actual candidate remains independently checked by reconcile().
+  const historicalT=structuredClone(T);
+  const historicalMapping=historicalT.Processing.Resources.WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661.Properties;
+  assert.equal(historicalMapping.Enabled,false);
+  assert.equal(Object.hasOwn(historicalMapping,'ScalingConfig'),false);
+  historicalMapping.ScalingConfig={MaximumConcurrency:2};
+  const historicalHashes=Object.fromEntries(Object.entries(historicalT).map(([n,t])=>[prefix+n,digest({...t,Rules:{...t.Rules,MS04TransitionalDeploymentProhibited:historicalGuard}})]));
   assert.deepEqual(historicalHashes,prior.template_canonical_sha256);
   for(const t of Object.values(T) as Doc[]){assert.equal(Object.hasOwn(t.Rules,'MS04TransitionalDeploymentProhibited'),false);assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,read(join(root,'infra/test/fixtures/ms04-baseline.json')).Rules.DevelopmentDeploymentOnly);}
   for(const id of ['Worker11F36D0F','UploadCleanup938E33F2'])assert.equal(T.Processing.Resources[id].Properties.ReservedConcurrentExecutions,0);
