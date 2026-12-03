@@ -1,0 +1,182 @@
+import {
+  ArnFormat, Aws, CfnOutput, CfnParameter, CfnRule, Fn,
+  RemovalPolicy, Stack, StackProps, Tags,
+  aws_ec2 as ec2, aws_ecs as ecs, aws_ecr as ecr,
+  aws_elasticloadbalancingv2 as elb, aws_iam as iam, aws_logs as logs,
+  aws_secretsmanager as secretsmanager,
+} from 'aws-cdk-lib';
+import { Construct } from 'constructs';
+import { importValue, RestrictedDevelopmentSynthesizer } from './stack-contracts';
+
+/** Local implementation amendment: no change to the released seven-stack inventory.
+ * New hosting/foundation templates remain explicitly deployment-prohibited pending release.
+ */
+export class HostedRuntimeStack extends Stack {
+  constructor(scope: Construct, id = 'MarathonPhotoDevHostedRuntime', props: StackProps = {}) {
+    super(scope, id, { ...props, env: { ...props.env, region: 'us-east-1' },
+      synthesizer: new RestrictedDevelopmentSynthesizer() });
+    Tags.of(this).add('project', 'marathon-photo');
+    Tags.of(this).add('env', 'dev');
+    const account = new CfnParameter(this, 'ApprovedDevAccount', { type: 'String', allowedPattern: '[0-9]{12}' });
+    new CfnRule(this, 'ApprovedTarget', { assertions: [
+      { assert: Fn.conditionEquals(Aws.ACCOUNT_ID, account.valueAsString), assertDescription: 'Exact approved development account' },
+      { assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'), assertDescription: 'Runtime amendment requires independent review, CI and exact-head owner release before deployment' },
+    ] });
+    const dashboard = new CfnParameter(this, 'DashboardOrigin', {
+      type: 'String', allowedPattern: '^https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$',
+      description: 'Exact Amplify dashboard origin, also supplied as Storage.UploadOrigin. No wildcard or path.',
+    });
+    const certificate = new CfnParameter(this, 'ApiCertificateArn', {
+      type: 'String', allowedPattern: '^arn:aws:acm:us-east-1:[0-9]{12}:certificate/[a-f0-9-]+$',
+    });
+    const issuer = new CfnParameter(this, 'CognitoIssuer', {
+      type: 'String', allowedPattern: '^https://cognito-idp\\.us-east-1\\.amazonaws\\.com/us-east-1_[A-Za-z0-9]+$',
+    });
+    const clientId = new CfnParameter(this, 'CognitoClientId', { type: 'String', allowedPattern: '[a-z0-9]+' });
+    const digest = new CfnParameter(this, 'ApiImageDigest', { type: 'String', allowedPattern: 'sha256:[a-f0-9]{64}' });
+    const approval = new CfnParameter(this, 'InitializationApprovalReference', { type: 'String', default: '' });
+    const desired = new CfnParameter(this, 'ApiDesiredCount', { type: 'Number', default: 0, allowedValues: ['0', '1', '2'] });
+    const publicSubnets = new CfnParameter(this, 'AlbPublicSubnetIds', {
+      type: 'List<AWS::EC2::Subnet::Id>', description: 'Two existing public egress subnets from the provisioned VPC; no new NAT or VPC.',
+    });
+    const bootstrapExact = new CfnParameter(this, 'BootstrapSecretArn', {
+      type: 'String', noEcho: true,
+      allowedPattern: '^arn:aws:secretsmanager:us-east-1:[0-9]{12}:secret:marathon-photo/dev/bootstrap-[A-Za-z0-9]{6}$',
+    });
+    const roleArn = (name: string) => this.formatArn({ service: 'iam', region: '', resource: 'role',
+      resourceName: 'marathon-photo/dev/MarathonPhotoDev-' + name, arnFormat: ArnFormat.SLASH_RESOURCE_NAME });
+    const boundary = (name: string) => iam.ManagedPolicy.fromManagedPolicyArn(this, name,
+      this.formatArn({ service: 'iam', region: '', resource: 'policy',
+        resourceName: 'marathon-photo/dev/' + name, arnFormat: ArnFormat.SLASH_RESOURCE_NAME }));
+    const trust = new iam.ServicePrincipal('ecs-tasks.amazonaws.com', { conditions: {
+      StringEquals: { 'aws:SourceAccount': Aws.ACCOUNT_ID },
+      ArnLike: { 'aws:SourceArn': this.formatArn({ service: 'ecs', resource: '*', arnFormat: ArnFormat.NO_RESOURCE_NAME }) },
+    } });
+    const repository = new ecr.Repository(this, 'ApiImage', {
+      repositoryName: 'marathon-photo-dev-api', imageTagMutability: ecr.TagMutability.IMMUTABLE,
+      imageScanOnPush: true, removalPolicy: RemovalPolicy.RETAIN, emptyOnDelete: false,
+    });
+    const image = repository.repositoryUriForDigest(digest.valueAsString);
+    const logGroup = new logs.LogGroup(this, 'ApiLogs', {
+      logGroupName: 'MarathonPhotoDev-HostedRuntime-v1', retention: logs.RetentionDays.ONE_WEEK,
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+    const execution = new iam.Role(this, 'TaskExecution', {
+      roleName: 'MarathonPhotoDev-TaskExecution', path: '/marathon-photo/dev/',
+      assumedBy: trust, permissionsBoundary: boundary('TaskExecutionBoundary'),
+    });
+    repository.grantPull(execution);
+    logGroup.grantWrite(execution);
+    const locator = new secretsmanager.Secret(this, 'LocatorKey', {
+      secretName: 'marathon-photo/dev/locator', removalPolicy: RemovalPolicy.RETAIN,
+      generateSecretString: { secretStringTemplate: '{}', generateStringKey: 'key', passwordLength: 48, excludePunctuation: true },
+    });
+    // Existing API role reads only scoped runtime secrets. No bootstrap secret or original GET.
+    new iam.Policy(this, 'ApiLocatorRead', {
+      statements: [new iam.PolicyStatement({ actions: ['secretsmanager:GetSecretValue'], resources: [locator.secretArn] })],
+      roles: [iam.Role.fromRoleArn(this, 'ApiRole', roleArn('DemoApi'))],
+    });
+    const initializer = new iam.Role(this, 'Initializer', {
+      roleName: 'MarathonPhotoDev-Initializer', path: '/marathon-photo/dev/',
+      assumedBy: trust, permissionsBoundary: boundary('InitializerBoundary'),
+    });
+    const secretArns = Object.fromEntries(['app', 'identity', 'public', 'worker'].map(component => [
+      component, importValue('Database', component[0]!.toUpperCase() + component.slice(1) + 'SecretArn'),
+    ]));
+    initializer.addToPolicy(new iam.PolicyStatement({
+      actions: ['secretsmanager:GetSecretValue'], resources: [bootstrapExact.valueAsString, ...Object.values(secretArns)],
+    }));
+    initializer.addToPolicy(new iam.PolicyStatement({ actions: ['rds:DescribeDBInstances'], resources: [
+      this.formatArn({ service: 'rds', resource: 'db', resourceName: 'marathonphotodev-database-v1', arnFormat: ArnFormat.COLON_RESOURCE_NAME }),
+    ] }));
+    const cluster = new ecs.CfnCluster(this, 'Cluster', { clusterName: 'marathon-photo-dev' });
+    const environment = [
+      ['MARATHON_ENVIRONMENT', 'development'], ['MARATHON_AWS_REGION', 'us-east-1'],
+      ['AWS_DEFAULT_REGION', 'us-east-1'], ['MARATHON_DB_HOST', importValue('Database', 'EndpointAddress')],
+      ['MARATHON_DB_SSLROOTCERT', '/app/certs/global-bundle.pem'],
+      ['MARATHON_OBJECT_STORAGE_BACKEND', 's3'],
+      ['MARATHON_ORIGINALS_BUCKET', importValue('Storage', 'OriginalsBucketName')],
+      ['MARATHON_PREVIEWS_BUCKET', importValue('Storage', 'PreviewsBucketName')],
+      ['MARATHON_WORKER_QUEUE_URL', importValue('Messaging', 'ProcessingQueueUrl')],
+      ['MARATHON_UPLOAD_ROLE_ARN', roleArn('Upload')], ['MARATHON_ALLOWED_ORIGIN', dashboard.valueAsString],
+      ['MARATHON_COGNITO_ISSUER', issuer.valueAsString], ['MARATHON_COGNITO_CLIENT_ID', clientId.valueAsString],
+      ['MARATHON_LOCATOR_SECRET_ARN', locator.secretArn], ['MARATHON_BIOMETRICS_ENABLED', 'false'],
+      ...['app', 'identity', 'public'].map(component => ['MARATHON_' + component.toUpperCase() + '_SECRET_ARN', secretArns[component]!]),
+    ].map(([name, value]) => ({ name: name!, value: value! }));
+    const container = {
+      name: 'api', image, essential: true, readonlyRootFilesystem: true, user: '10001',
+      linuxParameters: { capabilities: { drop: ['ALL'] }, initProcessEnabled: true },
+      logConfiguration: { logDriver: 'awslogs', options: {
+        'awslogs-group': logGroup.logGroupName, 'awslogs-region': 'us-east-1', 'awslogs-stream-prefix': 'runtime',
+      } },
+    };
+    const task = new ecs.CfnTaskDefinition(this, 'ApiTask', {
+      family: 'marathon-photo-dev-api', cpu: '512', memory: '1024', networkMode: 'awsvpc',
+      requiresCompatibilities: ['FARGATE'], runtimePlatform: { cpuArchitecture: 'ARM64', operatingSystemFamily: 'LINUX' },
+      executionRoleArn: execution.roleArn, taskRoleArn: roleArn('DemoApi'),
+      containerDefinitions: [{ ...container, environment, portMappings: [{ containerPort: 8000, protocol: 'tcp' }] }],
+    });
+    const initEnvironment = environment.filter(item => [
+      'MARATHON_DB_HOST', 'MARATHON_DB_SSLROOTCERT', 'AWS_DEFAULT_REGION',
+      'MARATHON_APP_SECRET_ARN', 'MARATHON_IDENTITY_SECRET_ARN', 'MARATHON_PUBLIC_SECRET_ARN',
+    ].includes(item.name));
+    const initialization = new ecs.CfnTaskDefinition(this, 'InitializationTask', {
+      family: 'marathon-photo-dev-initialize', cpu: '512', memory: '1024', networkMode: 'awsvpc',
+      requiresCompatibilities: ['FARGATE'], runtimePlatform: { cpuArchitecture: 'ARM64', operatingSystemFamily: 'LINUX' },
+      executionRoleArn: execution.roleArn, taskRoleArn: initializer.roleArn,
+      containerDefinitions: [{
+        ...container, name: 'initialize', entryPoint: ['/app/.venv/bin/python'],
+        command: ['-m', 'marathon_api.initialize_hosted', '--mode', 'verify', '--approval-reference', approval.valueAsString],
+        environment: [...initEnvironment,
+          { name: 'MARATHON_WORKER_SECRET_ARN', value: secretArns.worker! },
+          { name: 'MARATHON_BOOTSTRAP_SECRET_ARN', value: bootstrapExact.valueAsString },
+          { name: 'MARATHON_EXPECTED_ACCOUNT', value: account.valueAsString },
+        ],
+      }],
+    });
+    const ingress = new ec2.CfnSecurityGroup(this, 'ApiIngress', {
+      groupDescription: 'Only ALB to private API tasks', vpcId: importValue('Network', 'VpcId'),
+      // Explicit deny-all sentinel prevents EC2's default allow-all egress.
+      securityGroupEgress: [{ ipProtocol: 'icmp', fromPort: 252, toPort: 86, cidrIp: '255.255.255.255/32' }],
+    });
+    const albSg = new ec2.CfnSecurityGroup(this, 'AlbNetwork', {
+      groupDescription: 'HTTPS API ingress', vpcId: importValue('Network', 'VpcId'),
+      securityGroupIngress: [{ ipProtocol: 'tcp', fromPort: 443, toPort: 443, cidrIp: '0.0.0.0/0' }],
+      securityGroupEgress: [{ ipProtocol: 'tcp', fromPort: 8000, toPort: 8000, destinationSecurityGroupId: ingress.attrGroupId }],
+    });
+    new ec2.CfnSecurityGroupIngress(this, 'OnlyAlbIngress', {
+      groupId: ingress.attrGroupId, ipProtocol: 'tcp', fromPort: 8000, toPort: 8000, sourceSecurityGroupId: albSg.attrGroupId,
+    });
+    const alb = new elb.CfnLoadBalancer(this, 'ApiLoadBalancer', {
+      name: 'marathon-photo-dev-api', scheme: 'internet-facing', type: 'application',
+      subnets: publicSubnets.valueAsList, securityGroups: [albSg.attrGroupId],
+      loadBalancerAttributes: [{ key: 'access_logs.s3.enabled', value: 'false' }, { key: 'routing.http.drop_invalid_header_fields.enabled', value: 'true' }],
+    });
+    const target = new elb.CfnTargetGroup(this, 'ApiTargets', {
+      name: 'marathon-photo-dev-api',
+      port: 8000, protocol: 'HTTP', targetType: 'ip', vpcId: importValue('Network', 'VpcId'),
+      healthCheckPath: '/health/ready', matcher: { httpCode: '200' },
+    });
+    const listener = new elb.CfnListener(this, 'Https', {
+      loadBalancerArn: alb.ref, port: 443, protocol: 'HTTPS', sslPolicy: 'ELBSecurityPolicy-TLS13-1-2-2021-06',
+      certificates: [{ certificateArn: certificate.valueAsString }],
+      defaultActions: [{ type: 'forward', targetGroupArn: target.ref }],
+    });
+    const service = new ecs.CfnService(this, 'ApiService', {
+      serviceName: 'marathon-photo-dev-api', cluster: cluster.ref, launchType: 'FARGATE',
+      desiredCount: desired.valueAsNumber, taskDefinition: task.ref, enableExecuteCommand: false,
+      deploymentConfiguration: { deploymentCircuitBreaker: { enable: true, rollback: true }, minimumHealthyPercent: 100, maximumPercent: 200 },
+      networkConfiguration: { awsvpcConfiguration: {
+        assignPublicIp: 'DISABLED', subnets: [importValue('Network', 'WorkerSubnet1Id'), importValue('Network', 'WorkerSubnet2Id')],
+        securityGroups: [importValue('Network', 'DemoApiSecurityGroupId'), ingress.attrGroupId],
+      } },
+      loadBalancers: [{ containerName: 'api', containerPort: 8000, targetGroupArn: target.ref }],
+    });
+    service.addResourceDependency(listener);
+    for (const [name, value] of Object.entries({
+      ClusterName: cluster.ref, ApiTaskDefinition: task.ref, InitializationTaskDefinition: initialization.ref,
+      ApiLoadBalancerDns: alb.attrDnsName, ImageRepository: repository.repositoryUri,
+      InitializerRoleArn: initializer.roleArn, ExecutionRoleArn: execution.roleArn,
+    })) new CfnOutput(this, name, { value });
+  }
+}

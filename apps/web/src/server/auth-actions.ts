@@ -10,7 +10,7 @@ import { PENDING_COOKIE, SESSION_COOKIE, cookieOptions, stores } from "./session
 
 export async function signIn(): Promise<never> {
   const jar = await cookies();
-  stores.pending.take(jar.get(PENDING_COOKIE)?.value);
+  await stores.pending.take(jar.get(PENDING_COOKIE)?.value);
   const origin = readConfig().webOrigin;
   const result = origin
     ? await beginSignIn(getAuthAdapter(), stores.pending, `${origin}/auth/callback`)
@@ -22,8 +22,8 @@ export async function signIn(): Promise<never> {
 
 export async function signOut(): Promise<never> {
   const jar = await cookies();
-  stores.sessions.destroy(jar.get(SESSION_COOKIE)?.value);
-  stores.pending.take(jar.get(PENDING_COOKIE)?.value);
+  await stores.sessions.destroy(jar.get(SESSION_COOKIE)?.value);
+  await stores.pending.take(jar.get(PENDING_COOKIE)?.value);
   jar.set(SESSION_COOKIE, "", cookieOptions(0));
   jar.set(PENDING_COOKIE, "", cookieOptions(0));
   redirect(getAuthAdapter()?.signOutUrl?.() ?? withFlash("/login", { notice: "signed_out" }));

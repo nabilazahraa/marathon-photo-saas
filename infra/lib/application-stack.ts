@@ -1,10 +1,11 @@
-import { ArnFormat, CfnOutput, Duration, StackProps, aws_iam as iam, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
+import { ArnFormat, CfnOutput, CfnRule, Fn, Duration, StackProps, aws_iam as iam, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { DevelopmentStack, importValue } from './stack-contracts';
 
 /** Existing access scaffold only; no API compute and no Network imports. */
+export interface ApplicationStackProps extends StackProps { readonly runtimeIntegration?: boolean; }
 export class ApplicationStack extends DevelopmentStack {
-  constructor(scope: Construct, id = 'MarathonPhotoDevApplication', props: StackProps = {}) {
+  constructor(scope: Construct, id = 'MarathonPhotoDevApplication', props: ApplicationStackProps = {}) {
     if (id !== 'MarathonPhotoDevApplication') throw new Error('Application stack name is fixed');
     super(scope, id, props);
     // Supplied from the separately reviewed security foundation, never created by this stack.
@@ -31,6 +32,20 @@ export class ApplicationStack extends DevelopmentStack {
       }));
     }
     demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sqs:SendMessage'], resources: [queue.queueArn] }));
+    if (props.runtimeIntegration) {
+      new CfnRule(this, 'RuntimeAmendmentLocalOnly', { assertions: [{
+        assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'),
+        assertDescription: 'Runtime policy update needs independent review and exact-head owner release',
+      }] });
+      const previews = s3.Bucket.fromBucketArn(this, 'PreviewsView', importValue('Storage', 'PreviewsBucketArn'));
+      demoApiRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:GetObject'], resources: [previews.arnForObjects('previews/*'), previews.arnForObjects('thumbnails/*')],
+      }));
+      demoApiRole.addToPolicy(new iam.PolicyStatement({
+      effect: iam.Effect.DENY, actions: ['s3:GetObject', 's3:GetObjectVersion'],
+      resources: [originals.arnForObjects('originals/*')],
+      }));
+    }
     const uploadRole = new iam.Role(this, 'UploadRole', {
       roleName: 'MarathonPhotoDev-Upload', path: '/marathon-photo/dev/', permissionsBoundary: runtimeBoundary,
       assumedBy: new iam.ArnPrincipal(demoApiRole.roleArn), maxSessionDuration: Duration.hours(1),
@@ -40,6 +55,16 @@ export class ApplicationStack extends DevelopmentStack {
       actions: ['s3:PutObject', 's3:AbortMultipartUpload', 's3:ListMultipartUploadParts'],
       resources: [originals.arnForObjects('originals/*')],
     }));
+    if (props.runtimeIntegration) {
+      uploadRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:ListBucket'], resources: [originals.bucketArn],
+      conditions: { StringLike: { 's3:prefix': 'originals/*' }, NumericLessThanEquals: { 's3:max-keys': '1' } },
+      }));
+      uploadRole.addToPolicy(new iam.PolicyStatement({
+      effect: iam.Effect.DENY, actions: ['s3:GetObject', 's3:GetObjectVersion'],
+      resources: [originals.arnForObjects('originals/*')],
+      }));
+    }
     demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sts:AssumeRole'], resources: [uploadRole.roleArn] }));
 
     new CfnOutput(this, 'DemoApiRoleArn', { value: demoApiRole.roleArn });

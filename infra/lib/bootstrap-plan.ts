@@ -31,7 +31,7 @@ const cleanupRule = arn('events', 'rule/marathon-photo-dev-upload-cleanup');
 const securityTopicName = 'MarathonPhotoDev-SecurityAlerts';
 const securityRuleName = 'marathon-photo-dev-external-access';
 
-export function securityPolicies(): Record<string, Document> {
+export function securityPolicies(options: { hostedRuntime?: boolean } = {}): Record<string, Document> {
   const networkResource = arn('ec2', '*');
   const execution = document([
     allow('NetworkRead', ['ec2:DescribeVpcs', 'ec2:DescribeVpcAttribute', 'ec2:DescribeSubnets',
@@ -200,6 +200,14 @@ export function securityPolicies(): Record<string, Document> {
       sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), ownBuckets),
     allow('VariantWrites', ['s3:PutObject'], ['previews', 'thumbnails'].map(prefix =>
       sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
+    ...(options.hostedRuntime ? [
+    allow('VariantReads', ['s3:GetObject'], ['previews', 'thumbnails'].map(prefix =>
+      sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
+    allow('HostedLocatorKey', ['secretsmanager:GetSecretValue'],
+      arn('secretsmanager', 'secret:marathon-photo/dev/locator-*')),
+    allow('OriginalMetadata', ['s3:ListBucket'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*'),
+      { StringEquals: ownBuckets.StringEquals, StringLike: { 's3:prefix': 'originals/*' }, NumericLessThanEquals: { 's3:max-keys': '1' } }),
+    ] : []),
     allow('ProcessingQueue', ['sqs:SendMessage', 'sqs:ReceiveMessage', 'sqs:DeleteMessage', 'sqs:ChangeMessageVisibility',
       'sqs:GetQueueAttributes', 'sqs:GetQueueUrl'], arn('sqs', 'marathon-photo-dev-processing')),
     allow('RuntimeSecretsOnly', ['secretsmanager:GetSecretValue'], ['app', 'identity', 'worker', 'public'].map(component =>

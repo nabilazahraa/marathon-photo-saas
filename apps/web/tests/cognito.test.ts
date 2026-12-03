@@ -86,14 +86,14 @@ async function fixture(options: Options = {}) {
 
 class CountingSessions extends SessionStore {
   creations = 0;
-  override create(tokens: StaffTokens) {
-    const session = super.create(tokens);
+  override async create(tokens: StaffTokens) {
+    const session = (await super.create(tokens));
     if (session) this.creations++;
     return session;
   }
 }
 
-describe("signed Cognito callbacks through the single-use flow", () => {
+describe("signed Cognito callbacks through the single-use flow", async () => {
   async function flow(options: Options = {}) {
     const f = await fixture(options);
     const pending = new ExpiringStore<PendingSignIn>(f.now);
@@ -120,7 +120,7 @@ describe("signed Cognito callbacks through the single-use flow", () => {
     assert.equal(f.exchanges(), 1);
     assert.equal(f.authorizations(), 1);
     assert.equal(f.sessions.creations, 1);
-    assert.ok(f.sessions.get(success.sessionId));
+    assert.ok((await f.sessions.get(success.sessionId)));
   });
 
   it("consumes state before awaiting authorization, so concurrent replay cannot race", async () => {
@@ -200,16 +200,16 @@ describe("signed Cognito callbacks through the single-use flow", () => {
       assert.ok(result.ok);
       assert.equal(result.maxAgeSeconds, 60);
       f.advance(59_999);
-      assert.ok(f.sessions.get(result.sessionId));
+      assert.ok((await f.sessions.get(result.sessionId)));
       f.advance(1);
-      assert.equal(f.sessions.get(result.sessionId), null);
+      assert.equal((await f.sessions.get(result.sessionId)), null);
       assert.equal((await f.finish()).ok, false);
       assert.equal(f.sessions.creations, 1);
     });
   }
 });
 
-describe("Cognito authorization code adapter", () => {
+describe("Cognito authorization code adapter", async () => {
   it("uses S256, state and nonce, exchanges server-side, and validates both signing keys", async () => {
     const f = await fixture();
     const attempt = JSON.parse(f.start.transaction);
@@ -275,13 +275,13 @@ describe("Cognito authorization code adapter", () => {
     const f = await fixture({ fail: "token" });
     const pending = new ExpiringStore<PendingSignIn>(() => now);
     const sessions = new SessionStore(() => now);
-    const id = pending.put({ transaction: f.start.transaction }, now + 60_000);
+    const id = (await pending.put({ transaction: f.start.transaction }, now + 60_000));
     let authorized = false;
     const result = await finishSignIn(f.adapter, pending, sessions, id, f.query, callbackUrl,
       async () => { authorized = true; return true; });
     assert.deepEqual(result, { ok: false, reason: "signin_failed" });
     assert.equal(authorized, false);
-    assert.equal(pending.get(id), null);
+    assert.equal((await pending.get(id)), null);
   });
 
   for (const [label, change] of Object.entries({
@@ -340,7 +340,7 @@ describe("Cognito authorization code adapter", () => {
   });
 });
 
-describe("database authorization before session creation", () => {
+describe("database authorization before session creation", async () => {
   for (const [label, orgStatus, adminStatus, items, allowed] of [
     ["unknown or disabled identity", 401, 401, [], false],
     ["no memberships or grant", 200, 403, [], false],
@@ -366,17 +366,17 @@ describe("database authorization before session creation", () => {
         (tokens) => authorizeStaff(tokens, "http://127.0.0.1:8000", apiFetch));
       assert.equal(result.ok, allowed);
       assert.equal(sessions.creations, allowed ? 1 : 0);
-      if (result.ok) assert.ok(sessions.get(result.sessionId));
+      if (result.ok) assert.ok((await sessions.get(result.sessionId)));
       assert.equal((await finishSignIn(f.adapter, pending, sessions, pendingId, query, callbackUrl, async () => true)).ok, false);
     });
   }
 });
 
-describe("local configuration and cookies", () => {
+describe("local configuration and cookies", async () => {
   const env = { MARATHON_ENVIRONMENT: "development", MARATHON_WEB_SESSION_STORE: "memory-local",
     MARATHON_WEB_ORIGIN: config.webOrigin, MARATHON_API_BASE_URL: "http://127.0.0.1:8000",
     MARATHON_COGNITO_ISSUER: config.issuer, MARATHON_COGNITO_CLIENT_ID: config.clientId, MARATHON_COGNITO_DOMAIN: config.domain };
-  it("requires an explicit local session option, loopback services and trusted configuration", () => {
+  it("requires an explicit local session option, loopback services and trusted configuration", async () => {
     assert.ok(readCognitoConfig(env));
     assert.equal(getAuthAdapter({ ...env, NODE_ENV: "development" })?.name, "cognito");
     for (const change of [
@@ -387,7 +387,7 @@ describe("local configuration and cookies", () => {
       { MARATHON_COGNITO_CLIENT_ID: "" }, { MARATHON_WEB_ORIGIN: "http://localhost:3000/wrong" },
     ]) assert.equal(readCognitoConfig({ ...env, ...change }), null);
   });
-  it("uses HTTP cookies only for explicit local development; otherwise keeps __Host secure cookies", () => {
+  it("uses HTTP cookies only for explicit local development; otherwise keeps __Host secure cookies", async () => {
     const local = authCookiePolicy(env);
     assert.equal(local.options.secure, false);
     assert.equal(local.options.httpOnly, true);

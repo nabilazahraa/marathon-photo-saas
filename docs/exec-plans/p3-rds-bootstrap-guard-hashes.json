@@ -1,0 +1,38 @@
+{
+  "db/migrations/0008_mutation_identity_guard.sql": {
+    "before_sha256": "7679d99a6bc22f9a8983ac424f4704e970012e1ae2bd55b0ebc4f452a2be615f",
+    "candidate_sha256": "cdc660e925b15ea0cdf39a0b649495becd66345fd0f68aadcc54bf48c7801729",
+    "before_lf_sha256": "76318171138a22100265d1c5cd2ce8eee533f2b8f25846ddc5c1625c759cc1e0",
+    "candidate_lf_sha256": "61f115b00fa74883d98a48fe2c6c372edc260c19e3ef22c9b0092aed55d28a66"
+  },
+  "db/migrations/0010_worker_event_controls.sql": {
+    "before_sha256": "f74641f28cf81b2f9dcc5781848b30f65f8699f3e645704b3bdc856a747d3724",
+    "candidate_sha256": "9f2437f6a7e880d904e706b9b49dbbbb5026962223bfe608e9b2e6835c158150",
+    "before_lf_sha256": "1b5b633b144bf988559803ea4dd18741d2f0801703d885885bed9117f58978c5",
+    "candidate_lf_sha256": "a6136d2fd2ac2bd2e0ee7a4f421bef6d6fe4cacd0274ad21a6ec02eb294ee51c"
+  },
+  "db/migrations/0011_photo_validation.sql": {
+    "before_sha256": "cb48fb5c466e5acf45f6e1ec4ef4fb15a1bf60913a8913528a7300cca0bbf02a",
+    "candidate_sha256": "beb7c112a82f72e38e05adf2ec6a3ed9e9a81f9d7b65ebbc549025ff6e9632d2",
+    "before_lf_sha256": "56181204818471354eed69b755d8e81e7d78c2974b5c8303ff3a9ad3f4cacafe",
+    "candidate_lf_sha256": "5d7d2819d71efc98a671b8aebe5c452955dd71bef7bfe20ed81e04836201a476"
+  },
+  "db/migrations/0012_bib_matching.sql": {
+    "before_sha256": "36f197c199fad31e824c7868210265176b7a62fa7bbe18204bf48516436255d0",
+    "candidate_sha256": "92d48119ab756d386c543301fc49e9536d25e16028ea9cf4364ab1af106ae1ef",
+    "before_lf_sha256": "fd184998ed1eaed9dabb91ba87cb11830bf2e2a439d960429e0c8ffe097dec51",
+    "candidate_lf_sha256": "a3e2455278aa7c040084ce071820bdf55cfbe193782ba5168bc9438de5c84901"
+  },
+  "db/migrations/0013_upload_cleanup.sql": {
+    "before_sha256": "8a840cd37dcb154e5d15184579715293e025e882940ff157b48aa99bcc4a2b11",
+    "candidate_sha256": "bab98e2db064872eb0b60e96a5bc553a0ae2acc202548d58fadaa9152a5e53cd",
+    "before_lf_sha256": "cbd129a571f2d472dd93b1857d8d47a9a638f8c1ece01bcefae37aef1b9427c7",
+    "candidate_lf_sha256": "5e133e033f52826cc4db9093be4e9495ca7d66cd11d05d5b19ab30910f9dc971"
+  },
+  "db/migrations/0014_admin_failed_jobs.sql": {
+    "before_sha256": "ade047d2eb9f85f18e3a01409d1a76fd7875765878d70915d8298068f9e4ddd3",
+    "candidate_sha256": "a3159911ad928a7355c0b92ab6f5c6ff97b2defa77036b40d99261199d787d40",
+    "before_lf_sha256": "76ada3a2c45dfecf337fa16d7447468df8b65a608a71f6fe823e6ed86005bf44",
+    "candidate_lf_sha256": "40cab2ee551d3a79c4bf1ce1bd1cfe7bbebba72c7f68a5cd6a4b410c07ca5019"
+  }
+}

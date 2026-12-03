@@ -35,15 +35,15 @@ function setup(options: { role?: string; memberOrg?: string; returnedOrg?: strin
   return { run, calls, request, client };
 }
 
-describe("upload control: scope, CSRF and privacy", () => {
+describe("upload control: scope, CSRF and privacy", async () => {
   it("requires an existing session before any FastAPI call", async () => {
     const h = setup({ session: false }); const r = await h.run(commands[0]);
     assert.equal(r.status, 401); assert.equal(h.calls.length, 0); assert.equal(r.headers.get("cache-control"), "no-store, private"); assert.equal(r.headers.has("location"), false);
   });
   it("rejects an expired opaque staff session", async () => {
     let now = 1000; const sessions = new SessionStore(() => now);
-    const cookie = sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: 3000 })!; now = 4000;
-    const h = setup(); const r = await handleUploadControl(h.request(commands[0]), { orgId, eventId }, { origin, client: async () => sessions.get(cookie.id) ? h.client : null });
+    const cookie = (await sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: 3000 }))!; now = 4000;
+    const h = setup(); const r = await handleUploadControl(h.request(commands[0]), { orgId, eventId }, { origin, client: async () => (await sessions.get(cookie.id)) ? h.client : null });
     assert.equal(r.status, 401); assert.equal(h.calls.length, 0);
   });
   for (const role of ["owner", "admin", "billing", "viewer", "manager", "editor"]) it(`denies ${role} membership before event or upload requests`, async () => {
@@ -94,7 +94,7 @@ describe("upload control: scope, CSRF and privacy", () => {
   });
 });
 
-describe("upload control: exact v0.14 contracts", () => {
+describe("upload control: exact v0.14 contracts", async () => {
   it("uses only the supported paths and precise request bodies", async () => {
     const h = setup(); for (const command of commands) assert.equal((await h.run(command)).status, 200);
     const paths = h.calls.filter(c => !c.path.endsWith(eventId) && !c.path.endsWith("organizations"));

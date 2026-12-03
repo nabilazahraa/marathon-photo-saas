@@ -1,0 +1,99 @@
+name: runtime-artifacts
+on:
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - 'db/**'
+      - 'docs/database/**'
+      - 'docs/exec-plans/p3-rds-bootstrap-guard-hashes.json'
+      - 'certs/**'
+      - 'scripts/package_worker.py'
+      - '.dockerignore'
+      - '.github/workflows/runtime-artifacts.yml'
+permissions:
+  contents: read
+jobs:
+  non-superuser-rds-initializer:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: marathon_qa_supervisor
+          POSTGRES_PASSWORD: ci-disposable-only
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U marathon_qa_supervisor -d postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Guard-proposal tamper test reads the approved base commit.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - name: Replay actual approved SQL as a non-superuser and check worker startup
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          uv run --locked --project apps/api python - <<'PY'
+          import os
+          import secrets
+          import subprocess
+          import sys
+          import psycopg
+          from psycopg import sql
+          from psycopg.conninfo import make_conninfo
+          password = secrets.token_urlsafe(32)
+          supervisor = 'host=127.0.0.1 dbname=postgres user=marathon_qa_supervisor password=ci-disposable-only'
+          with psycopg.connect(supervisor, autocommit=True) as connection:
+              connection.execute(sql.SQL(
+                  'CREATE ROLE marathon_bootstrap LOGIN NOSUPERUSER NOBYPASSRLS CREATEROLE CREATEDB PASSWORD {}'
+              ).format(sql.Literal(password)))
+              connection.execute('CREATE DATABASE marathon_photo_test_hosted_initializer OWNER marathon_bootstrap')
+          dsn = make_conninfo(supervisor, dbname='marathon_photo_test_hosted_initializer',
+                              user='marathon_bootstrap', password=password)
+          environment = {**os.environ, 'MARATHON_INITIALIZER_TEST_DSN': dsn}
+          result = subprocess.run([sys.executable, '-m', 'pytest', '-q', '--tb=no',
+              'apps/api/tests/test_hosted_initializer_database.py'], env=environment)
+          raise SystemExit(result.returncode)
+          PY
+  linux-arm64-artifacts:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: python scripts/package_worker.py --output .storage/worker-ci
+      - name: Check byte-reproducible package
+        run: |
+          python scripts/package_worker.py --output .storage/worker-ci-second
+          cmp .storage/worker-ci/worker.zip .storage/worker-ci-second/worker.zip
+      - name: Import actual ARM64 worker libraries without network
+        run: |
+          PYTHONPATH=.storage/worker-ci/asset python -c "import index; import PIL.Image; import psycopg; import pydantic_core; from cryptography.hazmat.bindings import _rust"
+      - name: Build private API image without publication
+        run: docker build --platform linux/arm64 --target hosted -f apps/api/Dockerfile -t marathon-photo-api:ci .
+      - name: Import hosted API and initializer without network
+        run: |
+          docker run --rm --network none --entrypoint /app/.venv/bin/python marathon-photo-api:ci -c "import marathon_api.hosted_runtime; import marathon_api.initialize_hosted"
+      - name: Verify worker in actual Lambda Linux runtime without credentials or network
+        run: |
+          docker run --rm --platform linux/arm64 --network none --read-only --cap-drop ALL \
+            -v "$PWD/.storage/worker-ci/asset:/var/task:ro" --entrypoint /var/lang/bin/python \
+            public.ecr.aws/lambda/python:3.13-arm64 \
+            -c "import index; import PIL.Image; import psycopg; import pydantic_core; from cryptography.hazmat.bindings import _rust; from marathon_api.worker.lambda_handler import _records; assert _records({'Records': []}) == []"
+      - name: Verify image ABI, release and approved guard bytes
+        run: |
+          docker run --rm --platform linux/arm64 --network none --read-only --cap-drop ALL \
+            --entrypoint /app/.venv/bin/python marathon-photo-api:ci \
+            -c "import platform; from pathlib import Path; from marathon_api.initialize_hosted import verify_release, verify_bootstrap_sources; assert platform.machine() == 'aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release'))"

@@ -12,14 +12,14 @@ function clock(start = 1_800_000_000_000) {
   return { now: () => now, advance: (ms: number) => (now += ms) };
 }
 
-describe("auth adapter registry", () => {
+describe("auth adapter registry", async () => {
   it("has no adapter by default, so sign-in is unavailable", async () => {
     assert.equal(getAuthAdapter({ NODE_ENV: "test" }), null);
     const result = await beginSignIn(getAuthAdapter({ NODE_ENV: "test" }), new ExpiringStore(), CALLBACK);
     assert.deepEqual(result, { ok: false, reason: "signin_unavailable" });
   });
 
-  it("refuses injected adapters outside NODE_ENV=test", () => {
+  it("refuses injected adapters outside NODE_ENV=test", async () => {
     for (const NODE_ENV of ["production", "development", undefined]) {
       assert.throws(() => installTestAuthAdapter(new FakeAuthAdapter(), { NODE_ENV }), /test-only/);
     }
@@ -30,7 +30,7 @@ describe("auth adapter registry", () => {
   });
 });
 
-describe("sign-in flow with the synthetic adapter", () => {
+describe("sign-in flow with the synthetic adapter", async () => {
   async function start() {
     const c = clock();
     const adapter = new FakeAuthAdapter(c.now);
@@ -51,7 +51,7 @@ describe("sign-in flow with the synthetic adapter", () => {
     const token = adapter.issued.get(state)?.accessToken ?? "";
     assert.ok(token);
     assert.ok(!done.sessionId.includes(token));
-    assert.equal(sessions.get(done.sessionId)?.accessToken, token);
+    assert.equal((await sessions.get(done.sessionId))?.accessToken, token);
   });
 
   it("is single use: a replayed callback fails", async () => {
@@ -99,34 +99,34 @@ describe("sign-in flow with the synthetic adapter", () => {
   });
 });
 
-describe("session store", () => {
-  it("caps sessions at the token expiry and eight hours", () => {
+describe("session store", async () => {
+  it("caps sessions at the token expiry and eight hours", async () => {
     const c = clock();
     const store = new SessionStore(c.now);
-    const short = store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 60_000 });
+    const short = (await store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 60_000 }));
     assert.equal(short?.maxAgeSeconds, 60);
-    const long = store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 48 * 3_600_000 });
+    const long = (await store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 48 * 3_600_000 }));
     assert.equal(long?.maxAgeSeconds, SESSION_MAX_AGE_MS / 1000);
     c.advance(60_000);
-    assert.equal(store.get(short?.id), null);
-    assert.ok(store.get(long?.id));
+    assert.equal((await store.get(short?.id)), null);
+    assert.ok((await store.get(long?.id)));
   });
 
-  it("refuses expired or empty tokens and supports destroy", () => {
+  it("refuses expired or empty tokens and supports destroy", async () => {
     const c = clock();
     const store = new SessionStore(c.now);
-    assert.equal(store.create({ subject: "synthetic-subject", accessToken: "", expiresAt: c.now() + 1000 }), null);
-    assert.equal(store.create({ subject: "", accessToken: "t", expiresAt: c.now() + 1000 }), null);
-    assert.equal(store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() }), null);
+    assert.equal((await store.create({ subject: "synthetic-subject", accessToken: "", expiresAt: c.now() + 1000 })), null);
+    assert.equal((await store.create({ subject: "", accessToken: "t", expiresAt: c.now() + 1000 })), null);
+    assert.equal((await store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() })), null);
     for (const expiresAt of [NaN, Infinity, -Infinity, c.now() + 999]) {
-      assert.equal(store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt }), null);
+      assert.equal((await store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt })), null);
     }
-    const s = store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 1000 });
-    store.destroy(s?.id);
-    assert.equal(store.get(s?.id), null);
+    const s = (await store.create({ subject: "synthetic-subject", accessToken: "t", expiresAt: c.now() + 1000 }));
+    (await store.destroy(s?.id));
+    assert.equal((await store.get(s?.id)), null);
   });
 
-  it("allows only absolute https redirects, or http on loopback", () => {
+  it("allows only absolute https redirects, or http on loopback", async () => {
     assert.ok(isSafeRedirect("https://idp.example.invalid/a"));
     assert.ok(isSafeRedirect("http://localhost:9000/a"));
     for (const bad of ["/relative", "http://idp.example.invalid", "https://u:p@idp.example.invalid", "data:text/html,x"]) {

@@ -1,0 +1,338 @@
+{
+  "date": "2026-12-03",
+  "branch": "task/P3-RUNTIME-hosted-development",
+  "base_head": "d4f65746f721f2bff02fda42c5b36d48d31a56b1",
+  "state": "uncommitted local implementation; not independently reviewed or deployed",
+  "historical_source_approval": {
+    "owner_answer": "Approve these six local source changes",
+    "scope": "Exact guard-only patch in migrations 0008,0010,0011,0012,0013,0014 applied locally; frozen SQL unchanged; not AWS or independent approval",
+    "contract": "p3-rds-bootstrap-guard-hashes.json; raw proposal hashes retained, canonical LF runtime verification",
+    "source_hash_verification": "passed against actual branch sources"
+  },
+  "verification": {
+    "ruff": "format checked; final initializer formatting corrected; lint passed",
+    "mypy": "strict check passed, 63 source modules",
+    "repository": "check_repo passed including frozen baseline; git diff --check passed after removing trailing blank line",
+    "offline_api": "101 passed, 1 skipped (Windows symlink)",
+    "affected_database": "152 passed, 1515 deselected, 8 warnings in 272.07s (0:04:32)\nexit_code=0",
+    "captured_full_database_error": "QA_DIAGNOSTIC {\"event\": \"failure\", \"test\": \"tests/test_mutation_guard.py::test_backend_loss_after_audit_cannot_release_authority_only\", \"phase\": \"teardown\", \"kind\": \"ConnectionTimeout\", \"sqlstate\": \"NONE\", \"category\": \"CONNECT_TIMEOUT\", \"file\": \"test_events.py\", \"line\": 33}\nERROR tests/test_mutation_guard.py::test_backend_loss_after_audit_cannot_release_authority_only\n700 passed, 1 skipped, 62 warnings, 1 error in 7912.58s (2:11:52)\nexit_code=1",
+    "database_error_analysis": "Assertion passed; fresh administrative connection in teardown timed out at test_events.py:33. Transport cause not established. No application retries or error suppression. Final disposable QA uses explicit loopback/SSL-off/GSS-off; production RDS remains verify-full TLS.",
+    "failed_case_rerun": "26 passed, 1641 deselected, 1 warning in 61.91s (0:01:01)\nexit_code=0",
+    "socket_failure_case_rerun": "8 passed, 1659 deselected, 1 warning in 30.02s\nexit_code=0",
+    "full_database": "QA_DIAGNOSTIC {\"event\": \"failure\", \"test\": \"tests/test_match_review.py::test_match_review_invalid_bib_correction_rolls_back\", \"phase\": \"teardown\", \"kind\": \"OperationalError\", \"sqlstate\": \"NONE\", \"category\": \"SOCKET_RESOURCE\", \"file\": \"test_upload_workflow.py\", \"line\": 25}\nERROR tests/test_match_review.py::test_match_review_invalid_bib_correction_rolls_back\n557 passed, 1 skipped, 9 warnings, 1 error in 731.29s (0:12:11)\nexit_code=1",
+    "full_database_scope": "scripts/db.py test: frozen baseline six SQL suites, migrations through0016, real disposable PostgreSQL17 data-access suite; no dev database; AWS HTTP disabled",
+    "initializer_non_superuser_pg17": "1 passed, 5 warnings in 2.38s\nexit_code=0; approved actual source replay, tamper refusal, no temp role remains, isolated LOGINs, API and all worker startup checks",
+    "frontend": "319 passed, zero skipped/failed; typecheck and Next.js production build passed",
+    "amplify_build_wiring": "Node syntax/import loading and missing-config refusal checked; no local environment file written; real configured Amplify build pending",
+    "infrastructure": "Earlier full1245 passed; later focused5 passed, then final focused3 passed for session/provisioning/ceilings. Not a final full-suite rerun.",
+    "synthesis": "Final hosted assembly passed; final actual worker asset synthesis passed with --no-staging after Windows EPERM asset-directory rename; no AWS lookups/mutations",
+    "worker_activation": {
+      "runtime": "python3.13",
+      "architecture": "arm64",
+      "reserved_concurrency": [
+        0,
+        0
+      ],
+      "sqs_mapping_enabled": false,
+      "recovery_rule": "DISABLED"
+    },
+    "linux_image_and_native_imports": "not run: Docker Windows service stopped, account cannot start it; ARM64 verification workflow prepared, unpublished and unrun",
+    "hosted_policy_quotas": "Focused assertions passed: minified example identity shards5887/5067 bytes and resource ceiling6086, below6144; actual execution intersects finite identity policies and resource ceiling"
+  },
+  "worker_manifest": {
+    "python": "3.13",
+    "architecture": "arm64",
+    "handler": "index.handler",
+    "lock_sha256": "28d6b4aba7f68e76b1f53538c4829054c055e88c8d2f6e012f667dd594d6bca1",
+    "ca_sha256": "90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b",
+    "zip_sha256": "9af13d0fbae44def9db5bc55b9af328208aeccab2ea31286efd1e2fd431e497a"
+  },
+  "outstanding": [
+    "Full database suite is not green: final Windows run failed on teardown socket creation after557 passes; exact native-resource cause unresolved. Obtain a complete successful run on a stable host; existing Linux CI includes full database suite.",
+    "Linux ARM64 API image build, actual Lambda-runtime native execution and image digest sealing; prepared unpublished CI",
+    "Independent protected security review/full QA, hosted CI, authorized commit and exact-head human approval",
+    "Explicit bounded development AWS operation approval for boundaries/operators, hosting/session resources, existing stack updates, artifacts and private initialization; no local PG17 compatibility blocker remains demonstrated",
+    "Approved actual Amplify app/origins, certificate/DNS, Cognito callback/logout entries and SSR compute role binding; remove constant local-only guards only through reviewed source release",
+    "Execute private RDS initialization/verification task and verify API/worker same database/head0016, then API startup; these have not been performed on AWS",
+    "Separate worker activation approval and synthetic hosted end-to-end photo test; biometrics remain disabled"
+  ],
+  "mutations": "No live AWS mutation, development data change, environment-file change, commit, push or merge; frontend query fix isolated in original worktree",
+  "changed_files_sha256": [
+    {
+      "path": ".dockerignore",
+      "sha256": "06a944f290797a2887a1edd920bd74ac2085de7d69ace5226146236a52e351f2"
+    },
+    {
+      "path": ".gitattributes",
+      "sha256": "89accf9cc0ea52bb2fcc983f4c0ba38f20f22373257cfaf5ae925d1be5b411a6"
+    },
+    {
+      "path": ".github/workflows/runtime-artifacts.yml",
+      "sha256": "5555cf47b2c27e6f6ad2da9fd5c9251b57c5a46eb15cca5d656e763a73637dd4"
+    },
+    {
+      "path": ".gitignore",
+      "sha256": "ca20ab0914dbd7df4b9da1ada183588d29c458143fca09c9115c8b99520fed82"
+    },
+    {
+      "path": "amplify.yml",
+      "sha256": "123342dc5ec00c3380e273235c0395925ca219d45df7ea49c6efd95b1f33bf5a"
+    },
+    {
+      "path": "apps/api/Dockerfile",
+      "sha256": "de315b80f32abb53eaa0b43c2212e96f9e6fcb6fef2130ebe8bab35656575218"
+    },
+    {
+      "path": "apps/api/src/marathon_api/aws_clients.py",
+      "sha256": "65e7cec757734fa5145fee0fb7b77b11dc682739aa927be724ca2055f1f33443"
+    },
+    {
+      "path": "apps/api/src/marathon_api/hosted_runtime.py",
+      "sha256": "1ebcd36c3d976875d3c0c8a5e9b204f0041012c4ef8e037d60242b407d28fad3"
+    },
+    {
+      "path": "apps/api/src/marathon_api/initialize_hosted.py",
+      "sha256": "6f36d12c265167d1b795ebc234be6f35f9dd360f2b4d510eb8384cdb386c8089"
+    },
+    {
+      "path": "apps/api/src/marathon_api/routers/previews.py",
+      "sha256": "3125d396b139d388fc28993cdb569b7a9f4a7ebc0672cb28ab75897a9bd86c94"
+    },
+    {
+      "path": "apps/api/src/marathon_api/settings.py",
+      "sha256": "da46281844397f1f8ad63c1a477237a2cef8c646cff67cdc462d6c546af9c37d"
+    },
+    {
+      "path": "apps/api/src/marathon_api/storage.py",
+      "sha256": "c22a9f8a1bc881cfe03e35ac3b8dd6aaaa9bc926dd6e230cd8c37d87c90e5d52"
+    },
+    {
+      "path": "apps/api/tests/test_hosted_initializer_database.py",
+      "sha256": "5cd58743fe813391a6ab04688ee96b6765952edf280aae19f879cb9f2d6ef416"
+    },
+    {
+      "path": "apps/api/tests/test_hosted_release.py",
+      "sha256": "a85df21341465e526516579eddbbcc0128330ed90e31d740b7067830e7ef9bc1"
+    },
+    {
+      "path": "apps/api/tests/test_hosted_storage.py",
+      "sha256": "0dc1e9b98c090328f0285106118a87f1d4d721a95d9d5c2c656ff49c1fa005fb"
+    },
+    {
+      "path": "apps/api/tests/test_p3_integration.py",
+      "sha256": "22375342691e4c2997bf890f61efa6afa5d803573d126672b0aff85e2fa32c7d"
+    },
+    {
+      "path": "apps/api/tests/test_storage.py",
+      "sha256": "46d482a8b7813816f49d33396b2bc4c75b2bfeaa7656b59b0f1ca2bf7205e124"
+    },
+    {
+      "path": "apps/api/tests/test_upload_workflow.py",
+      "sha256": "4bbd6b8cfdacaf911d96548ce1d7ac42e7d7e29753e96135b91780eab1cf025b"
+    },
+    {
+      "path": "apps/api/tests/test_validation_pipeline.py",
+      "sha256": "7e7c48469a1c28728debc3acb429f15ed935d04a84af6fdf4046c24815ddfc2c"
+    },
+    {
+      "path": "apps/web/package-lock.json",
+      "sha256": "adf8361388e1ea3229e2f73706f484cf021fff572b0fe7ede4b376b9b978c945"
+    },
+    {
+      "path": "apps/web/package.json",
+      "sha256": "b51180fb4ebfc44d90197471dc52bee25fa7c384ab8a789913872ce04654e00d"
+    },
+    {
+      "path": "apps/web/src/app/auth/callback/route.ts",
+      "sha256": "dbfee27ed6e0b995f8af4efef5bba8e6502014a58bd6770940d40a5ed6f04842"
+    },
+    {
+      "path": "apps/web/src/app/auth/expired/route.ts",
+      "sha256": "4ddff007745385bdb8768768a65486542f79a8415aa1eb8ba62a2ac8273d20d2"
+    },
+    {
+      "path": "apps/web/src/lib/auth/cognito-config.ts",
+      "sha256": "6f25caa9b4c005304074c28f7bead7b3b998c0028d43cdacb739cb449ecc28a5"
+    },
+    {
+      "path": "apps/web/src/lib/auth/dynamodb-store.ts",
+      "sha256": "ad339541a262412150b416f5e64f4a2c445556dc2694ccf28e8890348683a8ae"
+    },
+    {
+      "path": "apps/web/src/lib/auth/flow.ts",
+      "sha256": "16eb9090144e415d9e724f17af96dc67d9c93bb0506bff867a1044d97835739e"
+    },
+    {
+      "path": "apps/web/src/lib/auth/session-store.ts",
+      "sha256": "23646f498aaa77902ed0534aa6eeaa9f5c901171a36b26a441d45c9840c41016"
+    },
+    {
+      "path": "apps/web/src/server/auth-actions.ts",
+      "sha256": "c37e0e81f5f09add86db978c634634ea3002a11af673df687a3449040428cb0b"
+    },
+    {
+      "path": "apps/web/src/server/session.ts",
+      "sha256": "b9e07f7210eaea7320414ca95460acfea71bf103a859cae35fc9a2c6e0d21585"
+    },
+    {
+      "path": "apps/web/tests/auth.test.ts",
+      "sha256": "4feb84f2a6ac462a7c7bcf21ea8605acc7e950878ba0ccae4971b36969d1f880"
+    },
+    {
+      "path": "apps/web/tests/cognito.test.ts",
+      "sha256": "eed73256c38e37efebd494e65ca3f2b0157360fc011f555848d3fdc6fdc9bdaa"
+    },
+    {
+      "path": "apps/web/tests/dynamodb-sessions.test.ts",
+      "sha256": "5df83d21ff5c362d631a17b405dd390104325894d21eb5de08f24a9b022e8be2"
+    },
+    {
+      "path": "apps/web/tests/invitations.test.ts",
+      "sha256": "a67991682fbf6939e5c25e6297f88fd185500b0784c306d9b02cf24e58ef331d"
+    },
+    {
+      "path": "apps/web/tests/session-cookies.test.ts",
+      "sha256": "8b843f649589f54b1d40ea3e452cddbfb1e1813b179ea51b1d87242f9f947ee0"
+    },
+    {
+      "path": "apps/web/tests/upload-control.test.ts",
+      "sha256": "01edd47b24192adb674a7798e3dbb65bfa10849669705b5ceffcb558973377b7"
+    },
+    {
+      "path": "certs/README.md",
+      "sha256": "6524d9d125b8bb6525900a0ec4408c1cf1ed56552fef9f671fb37bfa3cbce8b0"
+    },
+    {
+      "path": "certs/rds-global-bundle.pem",
+      "sha256": "90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b"
+    },
+    {
+      "path": "certs/rds-global-bundle.sha256",
+      "sha256": "bccf38c4ee881c91ac2d5a339118510a2f8cd0756571956cc8bbc84bb5f8e4a0"
+    },
+    {
+      "path": "db/migrations/0008_mutation_identity_guard.sql",
+      "sha256": "61f115b00fa74883d98a48fe2c6c372edc260c19e3ef22c9b0092aed55d28a66"
+    },
+    {
+      "path": "db/migrations/0010_worker_event_controls.sql",
+      "sha256": "a6136d2fd2ac2bd2e0ee7a4f421bef6d6fe4cacd0274ad21a6ec02eb294ee51c"
+    },
+    {
+      "path": "db/migrations/0011_photo_validation.sql",
+      "sha256": "5d7d2819d71efc98a671b8aebe5c452955dd71bef7bfe20ed81e04836201a476"
+    },
+    {
+      "path": "db/migrations/0012_bib_matching.sql",
+      "sha256": "a3e2455278aa7c040084ce071820bdf55cfbe193782ba5168bc9438de5c84901"
+    },
+    {
+      "path": "db/migrations/0013_upload_cleanup.sql",
+      "sha256": "5e133e033f52826cc4db9093be4e9495ca7d66cd11d05d5b19ab30910f9dc971"
+    },
+    {
+      "path": "db/migrations/0014_admin_failed_jobs.sql",
+      "sha256": "40cab2ee551d3a79c4bf1ce1bd1cfe7bbebba72c7f68a5cd6a4b410c07ca5019"
+    },
+    {
+      "path": "db/migrations/env.py",
+      "sha256": "218386675211e8182d074d02f7e8eede9fcd4438940da0a226e934337a434c7d"
+    },
+    {
+      "path": "docs/exec-plans/p3-hosted-runtime-amendment.md",
+      "sha256": "2fb45fed225ecc14f9829d4520c2b0a30aa8e705e2ff058ff53dca74edd14873"
+    },
+    {
+      "path": "docs/exec-plans/p3-rds-bootstrap-guard-changes.patch",
+      "sha256": "28cce7437d52bb1cd8e150975792ec060e07f9cf20cc0ded642643821fdafcba"
+    },
+    {
+      "path": "docs/exec-plans/p3-rds-bootstrap-guard-hashes.json",
+      "sha256": "dac57e3642cf90394dbc87d0e40918dce6f24f35391e2369db9fc86155e19514"
+    },
+    {
+      "path": "docs/exec-plans/p3-rds-bootstrap-source-approval.md",
+      "sha256": "102aa374b54052bb6a449ba1396de324ce62d0aba3e0c4a1321c9fef39b69310"
+    },
+    {
+      "path": "infra/bin/hosted-delivery.ts",
+      "sha256": "104d899bce79f8d4c895ead70d36f7c8be48a83b9b474668ca34755051364ba7"
+    },
+    {
+      "path": "infra/bin/hosted-provisioning.ts",
+      "sha256": "13ff31dec55c6b913a17a1f78cc419943ae4bb1400f753dd664c929989b0201a"
+    },
+    {
+      "path": "infra/bin/hosted-security-plan.ts",
+      "sha256": "50e45a47746f0ba2dddde522f66279433b6deb4d5062214cc7866de2124106e6"
+    },
+    {
+      "path": "infra/bin/hosted.ts",
+      "sha256": "44aa9310307137f4a12e9e7eafe3f2ab219989c57c0380ea9f18fdefa636e660"
+    },
+    {
+      "path": "infra/bin/runtime-origin.ts",
+      "sha256": "79464af7560e9b122065d2f7faaa08c150fa84a9953abce68a60c7f95d953710"
+    },
+    {
+      "path": "infra/cdk.hosted.json",
+      "sha256": "07ed53990916402fb4e2ba4bdce9e20e53ffe752ab2a8d65177161ec2d10bb3e"
+    },
+    {
+      "path": "infra/lib/application-stack.ts",
+      "sha256": "4636d67e60c811a74aa77256fde5f7248f73397ad4f3b81c53f617cc796e1aaf"
+    },
+    {
+      "path": "infra/lib/bootstrap-plan.ts",
+      "sha256": "87b136d1686f00381b2abeed098f65c97a0e8b912a2c8cde07c3b705afe5aefa"
+    },
+    {
+      "path": "infra/lib/hosted-delivery.ts",
+      "sha256": "1d0ccab6548822786363ef810597dfa077d8acb8ce6c01552ce59ba772bbc691"
+    },
+    {
+      "path": "infra/lib/hosted-provisioning.ts",
+      "sha256": "969ac6b056f8f1b3c494288e97afa7344e683f45eaf1b287aeeb5a374378c92d"
+    },
+    {
+      "path": "infra/lib/hosted-runtime-stack.ts",
+      "sha256": "8700e64da3e683140c3fa01b023a96210285e7f1999c959d915859092797035f"
+    },
+    {
+      "path": "infra/lib/hosted-security.ts",
+      "sha256": "972ef6f8bd55c5672e691963df4e40e419dfe5472744a1ae2a8e62ba949b17a0"
+    },
+    {
+      "path": "infra/lib/hosted-web-sessions.ts",
+      "sha256": "2738578967ccec8df1a032b95f0817586fa3e8664e79aaa71404d88bc5f7f9b2"
+    },
+    {
+      "path": "infra/lib/runtime-origin.ts",
+      "sha256": "4b354bd2a183fdf18680ae6706e1b10ac8aeba686cad35102a04539d8dc4ae12"
+    },
+    {
+      "path": "infra/test/hosted-runtime.test.ts",
+      "sha256": "37a3f1e94d613df81256cf20bf481c54ab697f5155f4d13cf11f1e406b8ed005"
+    },
+    {
+      "path": "scripts/amplify_runtime_env.mjs",
+      "sha256": "89e09caf4eb4110d0e9d81c61646449a36d257a1eccf0b864417006f1726df30"
+    },
+    {
+      "path": "scripts/package_worker.py",
+      "sha256": "b19239cf155298e740276c6083ef5616b4703be1f230c3669807d02945772505"
+    },
+    {
+      "path": "scripts/prepare_rds_bootstrap_proposal.py",
+      "sha256": "a07812304020125bb07e3976a1aedf238d8fdad9777b9b833867da986a8be0a5"
+    },
+    {
+      "path": "scripts/qa_reporter.py",
+      "sha256": "82f76742fe5f682852bf9e34347c4906132d320542b96767bd984b03b94314fb"
+    },
+    {
+      "path": "tasks/P3-RUNTIME.yaml",
+      "sha256": "8b7061296034b2b72c09e7e609e95b356595a0c2fca5434a538acb769f83e4e8"
+    }
+  ]
+}
