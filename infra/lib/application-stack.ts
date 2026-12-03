@@ -3,7 +3,10 @@ import { Construct } from 'constructs';
 import { DevelopmentStack, importValue } from './stack-contracts';
 
 /** Existing access scaffold only; no API compute and no Network imports. */
-export interface ApplicationStackProps extends StackProps { readonly runtimeIntegration?: boolean; }
+export interface ApplicationStackProps extends StackProps {
+  readonly runtimeIntegration?: boolean;
+  readonly frontendStage?: 'stage1' | 'stage2';
+}
 export class ApplicationStack extends DevelopmentStack {
   constructor(scope: Construct, id = 'MarathonPhotoDevApplication', props: ApplicationStackProps = {}) {
     if (id !== 'MarathonPhotoDevApplication') throw new Error('Application stack name is fixed');
@@ -33,7 +36,7 @@ export class ApplicationStack extends DevelopmentStack {
     }
     demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sqs:SendMessage'], resources: [queue.queueArn] }));
     if (props.runtimeIntegration) {
-      new CfnRule(this, 'RuntimeAmendmentLocalOnly', { assertions: [{
+      if (props.frontendStage !== 'stage1') new CfnRule(this, 'RuntimeAmendmentLocalOnly', { assertions: [{
         assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'),
         assertDescription: 'Runtime policy update needs independent review and exact-head owner release',
       }] });

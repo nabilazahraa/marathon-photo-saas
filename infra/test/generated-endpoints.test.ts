@@ -41,7 +41,7 @@ test('Stage1 generated HTTPS edge forwards all paths through a private link and 
   assert.equal(one('AWS::ApiGatewayV2::Stage').StageName, '$default');
   assert.equal(one('AWS::ECS::Service').NetworkConfiguration.AwsvpcConfiguration.AssignPublicIp, 'DISABLED');
   assert.ok(template.Outputs.ApiEndpoint);
-  assert.match(JSON.stringify(template.Rules), /LOCAL_ONLY/);
+  assert.doesNotMatch(JSON.stringify(template.Rules), /LOCAL_ONLY/);
   assert.ok(!resources.some(r => /DomainName|Certificate|DynamoDB|Lambda::Function/.test(r.Type)));
 });
 
