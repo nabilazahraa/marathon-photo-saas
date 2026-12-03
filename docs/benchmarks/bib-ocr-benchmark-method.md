@@ -44,7 +44,11 @@ logic into a shared pure function there is a possible follow-up.
   shows how much the roster check removes.
 - **Excluded images:** an unreadable file, a JPEG that fails `recognition_image`, or a
   DetectText failure is counted under `excluded_errors` and left out of the ratios. Report
-  the excluded count next to precision and recall.
+  the excluded count next to precision and recall. Because the worker would miss those
+  bibs until a retry succeeds, the report also gives `recall_counting_excluded_as_missed`,
+  which adds the excluded images' labeled bibs (`excluded_labeled_bibs`) as misses.
+- Precision, recall and F1 are rounded to four places for the report; F1 is computed from
+  the unrounded values.
 
 ## Manifest (kept outside the repository)
 
@@ -58,8 +62,11 @@ logic into a shared pure function there is a possible follow-up.
 ```
 
 - Bibs are strings, so leading zeros are preserved.
+- `version` must be the integer 1, and `bib_rules` must have exactly its four fields.
 - Every labeled bib must be on the roster and accepted by the rules.
 - Paths are relative to `--dataset-root` and must not contain `..`.
+- Image ids and paths must be unique ignoring letter case, because ids name response
+  files and macOS filesystems are case-insensitive.
 - The manifest is limited to 5,000 images.
 - Labels should list every legible bib of a registered runner. Sponsor text and partly
   hidden bibs are not labeled.
@@ -67,20 +74,29 @@ logic into a shared pure function there is a possible follow-up.
 ## Cost
 
 Cost per image = DetectText calls × price per 1,000 images ÷ 1,000 ÷ images in the
-manifest. The worker makes one call per photo, and rematches reuse stored evidence.
+manifest (all images, including any excluded before a call). The worker makes one call per photo, and rematches reuse stored evidence.
 
 - Calls that fail are counted as billed, which is a conservative assumption.
-- The price is passed with `--price-per-1000-usd`. Confirm the current regional AWS price
-  on the run date.
+- The price is passed with `--price-per-1000-usd` (0 to 1,000 USD). Confirm the current
+  regional AWS price on the run date.
 - Offline runs report `calls_billed_in_this_run: 0`.
 
 ## Privacy and approvals
 
-- The CLI refuses a manifest, image root or responses directory inside the repository.
+- The CLI refuses a manifest, image root or responses directory inside the repository. It
+  compares file identity, so differently-cased paths and symlinks cannot bypass the check,
+  and it refuses images or response files that are symlinks into the repository, FIFOs,
+  devices or oversized (manifest 20 MB, response 1 MB, image 50 MB).
+- `--output` must be outside the repository or a `docs/benchmarks/*.json` file.
 - The report holds counts, ratios and the manifest SHA-256 only. It contains no bibs, image
   ids, paths, OCR text or URLs, and manifest errors do not echo labels.
-- `--live` needs `--approval-record` and `--region`, and no AWS client is created
-  otherwise.
+- `--live` needs `--approval-record` and `--region`. The whole manifest is validated
+  before any AWS client is created.
+- `--approval-record` is an unchecked reference (a short path or ticket id, letters,
+  digits and `._:/#-` only). It is copied into the report but proves nothing: it is not
+  an approval and must not contain personal data.
+- The run uses whatever AWS credentials and account are active in the environment. The
+  operator must confirm they are the approved development account before `--live`.
 - Do not run `--live` until the owner has recorded **real_participant_data**,
   **production_aws** and **retention_deletion** for the consenting 1,000–2,000 image
   dataset (#22). The images must stay in the approved private location and be deleted

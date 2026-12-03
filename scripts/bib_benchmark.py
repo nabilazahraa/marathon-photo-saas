@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -46,6 +47,12 @@ from marathon_api.worker.recognition import (
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = "marathon-photo/bib-benchmark/v1"
 MAX_IMAGES = 5000
+MAX_MANIFEST_BYTES = 20 * 1024 * 1024
+MAX_RESPONSE_BYTES = 1024 * 1024
+MAX_IMAGE_FILE_BYTES = 50 * 1024 * 1024  # validate_original's own limit
+MAX_PRICE_PER_1000 = Decimal(1000)
+_APPROVAL = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._:/#-]{0,199}")
+_REGION = re.compile(r"[a-z]{2}(-[a-z]+)+-[0-9]")
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 DISCLAIMER = (
     "Benchmark candidate for the D-03 sign-off, measured on this sample only. "
@@ -81,16 +88,16 @@ def _strings(value: Any, what: str) -> list[str]:
 
 def load_manifest(data: Any) -> Manifest:
     """Validate a manifest. Errors never echo bibs, ids or paths."""
-    if not isinstance(data, dict) or data.get("version") != 1:
+    if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
         raise ManifestError("manifest version must be 1")
     raw_rules = data.get("bib_rules")
-    if not isinstance(raw_rules, dict) or set(raw_rules) - {
+    if not isinstance(raw_rules, dict) or set(raw_rules) != {
         "allowed_characters",
         "min_length",
         "max_length",
         "prefix",
     }:
-        raise ManifestError("bib_rules has unknown or missing fields")
+        raise ManifestError("bib_rules must have exactly its four fields")
     try:
         rules = BibRules(**raw_rules)
     except TypeError:
@@ -112,18 +119,27 @@ def load_manifest(data: Any) -> Manifest:
         raise ManifestError(f"images must list 1..{MAX_IMAGES} entries")
     entries: list[Entry] = []
     seen: set[str] = set()
+    paths: set[str] = set()
     for index, item in enumerate(images):
         if not isinstance(item, dict) or set(item) != {"id", "path", "bibs"}:
             raise ManifestError(f"image #{index} must have exactly id, path and bibs")
         image_id, raw_path = item["id"], item["path"]
-        if not isinstance(image_id, str) or not _ID.fullmatch(image_id) or image_id in seen:
+        # Case-insensitive: ids name response files on case-insensitive filesystems.
+        if (
+            not isinstance(image_id, str)
+            or not _ID.fullmatch(image_id)
+            or image_id.casefold() in seen
+        ):
             raise ManifestError(f"image #{index} id is invalid or duplicated")
-        seen.add(image_id)
+        seen.add(image_id.casefold())
         if not isinstance(raw_path, str) or "\\" in raw_path or "\x00" in raw_path:
             raise ManifestError(f"image #{index} path is invalid")
         path = PurePosixPath(raw_path)
         if path.is_absolute() or ".." in path.parts or not path.parts:
             raise ManifestError(f"image #{index} path must stay inside the dataset root")
+        if str(path).casefold() in paths:
+            raise ManifestError(f"image #{index} path is duplicated")
+        paths.add(str(path).casefold())
         bibs = frozenset(_strings(item["bibs"], f"image #{index} bibs"))
         if not bibs <= roster:
             raise ManifestError(f"image #{index} labels a bib that is not on the roster")
@@ -156,18 +172,16 @@ class Tally:
         self.fn += len(truth - predicted)
 
     def report(self) -> dict[str, Any]:
-        def ratio(n: int, d: int) -> float | None:
-            return round(n / d, 4) if d else None
-
-        p, r = ratio(self.tp, self.tp + self.fp), ratio(self.tp, self.tp + self.fn)
-        f1 = round(2 * p * r / (p + r), 4) if p is not None and r is not None and p + r else None
+        p = self.tp / (self.tp + self.fp) if self.tp + self.fp else None
+        r = self.tp / (self.tp + self.fn) if self.tp + self.fn else None
+        f1 = 2 * p * r / (p + r) if p is not None and r is not None and p + r else None
         return dict(
             true_positives=self.tp,
             false_positives=self.fp,
             false_negatives=self.fn,
-            precision=p,
-            recall=r,
-            f1=f1,
+            precision=None if p is None else round(p, 4),
+            recall=None if r is None else round(r, 4),
+            f1=None if f1 is None else round(f1, 4),
         )
 
 
@@ -186,12 +200,43 @@ class Result:
     unlabeled_with_fp: int = 0
     detections: int = 0
     duplicate_detections: int = 0
+    excluded_labeled_bibs: int = 0
 
 
 class Provider(Protocol):
     name: str
 
     def detect(self, entry: Entry, image: bytes) -> tuple[Detection, ...]: ...
+
+
+def _inside_repository(path: Path) -> bool:
+    """True if path (after resolving symlinks) is the repository or inside it.
+
+    Compares file identity, not spelling, so case-insensitive (APFS) paths and
+    symlinks cannot slip a location inside the repository past the check.
+    """
+    try:
+        resolved = path.resolve()
+    except (OSError, RuntimeError):
+        return True
+    for candidate in (resolved, *resolved.parents):
+        try:
+            if candidate.exists() and os.path.samefile(candidate, ROOT):
+                return True
+        except OSError:
+            return True
+    return False
+
+
+def _read_bounded(path: Path, limit: int) -> bytes:
+    """Read a regular file outside the repository, refusing FIFOs, devices and oversize."""
+    if _inside_repository(path) or not path.is_file() or path.stat().st_size > limit:
+        raise OSError("unreadable")
+    with path.open("rb") as handle:
+        data = handle.read(limit + 1)
+    if len(data) > limit:
+        raise OSError("unreadable")
+    return data
 
 
 class RecordedResponses:
@@ -204,8 +249,9 @@ class RecordedResponses:
 
     def detect(self, entry: Entry, image: bytes) -> tuple[Detection, ...]:
         try:
-            response = json.loads((self.directory / f"{entry.id}.json").read_text("utf-8"))
-        except (OSError, ValueError):
+            raw = _read_bounded(self.directory / f"{entry.id}.json", MAX_RESPONSE_BYTES)
+            response = json.loads(raw.decode("utf-8"))
+        except (OSError, ValueError, RecursionError):
             raise RecognitionError() from None
         return parse_detections(response)
 
@@ -227,20 +273,24 @@ def run(manifest: Manifest, dataset_root: Path, provider: Provider) -> Result:
     for entry in manifest.entries:
         result.images += 1
         try:
-            original = (dataset_root / entry.path).read_bytes()
+            original = _read_bounded(dataset_root / entry.path, MAX_IMAGE_FILE_BYTES)
         except OSError:
             result.errors["image_unreadable"] += 1
+            result.excluded_labeled_bibs += len(entry.bibs)
             continue
         try:
             image = recognition_image(original)
         except Exception:
             result.errors["invalid_image"] += 1
+            result.excluded_labeled_bibs += len(entry.bibs)
             continue
         result.calls += 1
         try:
             detections = provider.detect(entry, image)
         except RecognitionError:
+            # In the worker this photo's bibs would be missed until a retry succeeds.
             result.errors["recognition_unavailable"] += 1
+            result.excluded_labeled_bibs += len(entry.bibs)
             continue
         accepted, predicted = select_bibs(detections, manifest.rules, manifest.roster)
         texts = [d.text for d in detections if manifest.rules.accepts(d.text)]
@@ -295,7 +345,13 @@ def build_report(
             ),
         )
     candidates = result.candidates.report()
+    tally = result.candidates
+    conservative = tally.tp + tally.fn + result.excluded_labeled_bibs
     candidates.update(
+        excluded_labeled_bibs=result.excluded_labeled_bibs,
+        recall_counting_excluded_as_missed=(
+            round(tally.tp / conservative, 4) if conservative else None
+        ),
         exact_image_rate=round(result.exact_images / result.scored, 4) if result.scored else None,
         images_with_false_positive=result.images_with_fp,
         unlabeled_images_with_false_positive=result.unlabeled_with_fp,
@@ -327,10 +383,34 @@ def build_report(
 
 
 def _outside_repository(path: Path, what: str) -> Path:
-    resolved = path.resolve()
-    if resolved == ROOT or ROOT in resolved.parents:
+    if _inside_repository(path):
         raise SystemExit(f"{what} must be outside the repository")
-    return resolved
+    return path.resolve()
+
+
+def _output_path(path: Path) -> Path:
+    """Aggregate reports may go outside the repository or to docs/benchmarks/*.json."""
+    if not _inside_repository(path):
+        return path.resolve()
+    benchmarks = ROOT / "docs" / "benchmarks"
+    resolved = path.resolve()
+    if (
+        resolved.suffix == ".json"
+        and resolved.parent.exists()
+        and os.path.samefile(resolved.parent, benchmarks)
+    ):
+        return resolved
+    raise SystemExit("--output must be outside the repository or docs/benchmarks/*.json")
+
+
+def _price(value: str) -> Decimal:
+    try:
+        price = Decimal(value)
+    except ArithmeticError:
+        raise argparse.ArgumentTypeError("must be a number") from None
+    if not price.is_finite() or not 0 <= price <= MAX_PRICE_PER_1000:
+        raise argparse.ArgumentTypeError(f"must be between 0 and {MAX_PRICE_PER_1000}")
+    return price
 
 
 def main(argv: list[str] | None = None, *, client_factory: Any = None) -> int:
@@ -340,34 +420,43 @@ def main(argv: list[str] | None = None, *, client_factory: Any = None) -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--responses", type=Path)
     source.add_argument("--live", action="store_true")
-    parser.add_argument("--approval-record", help="where the owner's approvals are recorded")
+    parser.add_argument(
+        "--approval-record",
+        help="reference to where the owner's approvals are recorded; not verified here",
+    )
     parser.add_argument("--region")
-    parser.add_argument("--price-per-1000-usd", type=Decimal)
+    parser.add_argument("--price-per-1000-usd", type=_price)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
 
     manifest_path = _outside_repository(args.manifest, "--manifest")
     dataset_root = _outside_repository(args.dataset_root, "--dataset-root")
-    if args.price_per_1000_usd is not None and not (
-        args.price_per_1000_usd.is_finite() and args.price_per_1000_usd >= 0
+    output = _output_path(args.output)
+    if args.live and (
+        not _APPROVAL.fullmatch(args.approval_record or "")
+        or not _REGION.fullmatch(args.region or "")
     ):
-        raise SystemExit("--price-per-1000-usd must be a nonnegative number")
-    if args.live:
-        if not (args.approval_record or "").strip() or not args.region:
-            raise SystemExit("--live needs --approval-record and --region")
+        raise SystemExit("--live needs --approval-record (a short reference) and --region")
+    responses = None if args.live else _outside_repository(args.responses, "--responses")
+    # Validate the whole manifest before any provider client is created.
+    try:
+        raw = _read_bounded(manifest_path, MAX_MANIFEST_BYTES)
+    except OSError:
+        raise SystemExit("manifest rejected: not a readable file outside the repository") from None
+    try:
+        manifest = load_manifest(json.loads(raw))
+    except ManifestError as error:
+        raise SystemExit(f"manifest rejected: {error}") from None
+    except (ValueError, RecursionError):
+        raise SystemExit("manifest rejected: not valid JSON") from None
+    if responses is not None:
+        provider: Provider = RecordedResponses(responses)
+    else:
         if client_factory is None:
             import boto3  # type: ignore[import-untyped]
 
             client_factory = boto3.client
-        provider: Provider = LiveDetectText(client_factory("rekognition", region_name=args.region))
-    else:
-        provider = RecordedResponses(_outside_repository(args.responses, "--responses"))
-    raw = manifest_path.read_bytes()
-    try:
-        manifest = load_manifest(json.loads(raw))
-    except ValueError as error:
-        message = str(error) if isinstance(error, ManifestError) else "manifest is not JSON"
-        raise SystemExit(f"manifest rejected: {message}") from None
+        provider = LiveDetectText(client_factory("rekognition", region_name=args.region))
     result = run(manifest, dataset_root, provider)
     report = build_report(
         result,
@@ -377,8 +466,11 @@ def main(argv: list[str] | None = None, *, client_factory: Any = None) -> int:
         approval_record=args.approval_record if args.live else None,
         generated_at=datetime.now(UTC),
     )
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    except OSError:
+        raise SystemExit("--output could not be written") from None
     print(f"scored {result.scored}/{result.images} images; report written")
     return 0
 

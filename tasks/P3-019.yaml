@@ -1,7 +1,7 @@
 id: P3-019
 phase: P3
 title: Bib recognition benchmark on the consenting dataset
-status: planned
+status: implemented_pending_live_run
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-009, P3-002]
@@ -17,4 +17,7 @@ verification:
   - uv run --project apps/api pytest -q apps/api/tests -k benchmark
 remaining_evidence:
   - Real run waits for the owner's dataset and AWS approvals
+  - "Offline harness implemented (scripts/bib_benchmark.py, apps/api/tests/test_bib_benchmark.py, docs/benchmarks/bib-ocr-benchmark-method.md); validated on synthetic cases only"
+  - "Independent AI security review and full QA of ae4705a (3 Dec 2026): both PASS WITH FINDINGS, no Critical/High/Medium in QA, one Medium in review (case-insensitive repository check), fixed in the follow-up commit with tests; evidence in docs/exec-plans/p3-ai-review-evidence/P3-019.md. Follow-up commit needs re-check"
+  - "Full DB suite at ae4705a: 4 failures in test_migration_0008 traced by QA to an existing flaky test that also fails on base 99412de; hosted CI on a clean database must confirm"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

@@ -123,6 +123,19 @@ def test_errors_are_excluded_and_counted(dataset):
         invalid_image=1, recognition_unavailable=1, image_unreadable=1
     )
     assert result.scored == 6 and result.calls == 7
+    # missed (0003) and exact (0001) were labeled; empty was not.
+    assert result.excluded_labeled_bibs == 2
+    report = bench.build_report(
+        result,
+        provider="recorded-detect-text-responses",
+        manifest_sha256="0" * 64,
+        price_per_1000=None,
+        approval_record=None,
+        generated_at=datetime(2026, 12, 3, tzinfo=UTC),
+    )
+    c = report["roster_candidates"]
+    tp = c["true_positives"]
+    assert c["recall_counting_excluded_as_missed"] == round(tp / (tp + c["false_negatives"] + 2), 4)
 
 
 def test_live_adapter_sends_one_bounded_detect_text_per_image(dataset):
@@ -145,7 +158,11 @@ def test_live_adapter_sends_one_bounded_detect_text_per_image(dataset):
         (lambda m: m["images"][0].update(bibs=["0001", "0001"]), "duplicates"),
         (lambda m: m["roster"].append("12"), "rules reject"),
         (lambda m: m.update(version=2), "version"),
-        (lambda m: m["bib_rules"].update(extra=1), "unknown"),
+        (lambda m: m["bib_rules"].update(extra=1), "four fields"),
+        (lambda m: m["bib_rules"].pop("prefix"), "four fields"),
+        (lambda m: m.update(version=True), "version"),
+        (lambda m: m["images"][1].update(id="EXACT"), "duplicated"),
+        (lambda m: m["images"][1].update(path="EXACT.jpg"), "path is duplicated"),
         (lambda m: m["images"][0].update(extra=1), "exactly"),
         (lambda m: m.update(images=[]), "entries"),
     ],
@@ -169,6 +186,7 @@ def test_cli_offline_report_is_aggregate_only(dataset, tmp_path):
     report = json.loads(text)
     assert report["approval_record"] is None and report["provider"].startswith("recorded")
     assert report["cost"]["estimated_total_usd"] == "0.0135"
+    assert report["roster_candidates"]["excluded_labeled_bibs"] == 0
     for name in CASES:
         assert f'"{name}"' not in text and f"{name}.jpg" not in text
     for bib in ROSTER + ["9999", "SPONSOR"]:
@@ -183,8 +201,14 @@ def test_cli_live_requires_approval_and_region(dataset, tmp_path):
     def forbidden(*args, **kwargs):
         raise AssertionError("client must not be built without approval")
 
-    for extra in ([], ["--region", "us-east-1"], ["--approval-record", " "]):
-        with pytest.raises(SystemExit, match="approval-record and --region"):
+    for extra in (
+        [],
+        ["--region", "us-east-1"],
+        ["--approval-record", " "],
+        ["--approval-record", "tasks/P3-019.yaml", "--region", " "],
+        ["--approval-record", "x" * 300, "--region", "us-east-1"],
+    ):
+        with pytest.raises(SystemExit, match="--live needs"):
             bench.main(base + extra, client_factory=forbidden)
     sdk = SyntheticRekognition([detection("0001")])
     built = []
@@ -214,3 +238,80 @@ def test_cli_refuses_private_inputs_inside_repository(dataset, tmp_path):
         argv = [x for k, v in values.items() for x in (k, v)]
         with pytest.raises(SystemExit, match="outside the repository"):
             bench.main(argv + ["--output", str(tmp_path / "r.json")])
+
+
+def _cli(dataset, tmp_path, *extra):
+    manifest_path, images, responses = dataset
+    argv = ["--manifest", str(manifest_path), "--dataset-root", str(images)]
+    return argv + ["--responses", str(responses), "--output", str(tmp_path / "r.json"), *extra]
+
+
+def test_live_client_is_not_built_before_manifest_validation(dataset, tmp_path):
+    manifest_path, images, _ = dataset
+    manifest_path.write_text(json.dumps({"version": 2}))
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("client built before manifest validation")
+
+    argv = ["--manifest", str(manifest_path), "--dataset-root", str(images), "--live"]
+    argv += ["--approval-record", "tasks/P3-019.yaml", "--region", "us-east-1"]
+    with pytest.raises(SystemExit, match="manifest rejected"):
+        bench.main(argv + ["--output", str(tmp_path / "r.json")], client_factory=forbidden)
+
+
+@pytest.mark.parametrize("price", ["1e30", "abc", "-1", "NaN", "Infinity"])
+def test_price_is_bounded_and_numeric(dataset, tmp_path, price):
+    with pytest.raises(SystemExit):
+        bench.main(_cli(dataset, tmp_path, "--price-per-1000-usd", price))
+
+
+def test_missing_and_deeply_nested_manifests_fail_cleanly(dataset, tmp_path, capsys):
+    manifest_path, _, _ = dataset
+    missing = _cli(dataset, tmp_path)
+    missing[1] = str(tmp_path / "absent.json")
+    with pytest.raises(SystemExit, match="not a readable file"):
+        bench.main(missing)
+    manifest_path.write_text("[" * 100000 + "]" * 100000)
+    with pytest.raises(SystemExit, match="not valid JSON"):
+        bench.main(_cli(dataset, tmp_path))
+
+
+def test_output_inside_repository_is_restricted(dataset, tmp_path):
+    argv = _cli(dataset, tmp_path)
+    argv[-1] = str(_SCRIPT.parent / "report.json")
+    with pytest.raises(SystemExit, match="docs/benchmarks"):
+        bench.main(argv)
+    assert not (_SCRIPT.parent / "report.json").exists()
+
+
+def test_symlinks_into_the_repository_are_not_followed(dataset, tmp_path):
+    manifest_path, images, responses = dataset
+    (images / "exact.jpg").unlink()
+    (images / "exact.jpg").symlink_to(_SCRIPT)
+    (responses / "two-runners.json").unlink()
+    (responses / "two-runners.json").symlink_to(_SCRIPT)
+    manifest = bench.load_manifest(json.loads(manifest_path.read_text()))
+    result = bench.run(manifest, images, bench.RecordedResponses(responses))
+    assert result.errors["image_unreadable"] == 1
+    assert result.errors["recognition_unavailable"] == 1
+
+
+def test_case_variant_of_the_repository_path_is_refused(dataset, tmp_path):
+    variant = Path(str(_SCRIPT.parent).swapcase())
+    if not variant.exists():
+        pytest.skip("case-sensitive filesystem")
+    argv = _cli(dataset, tmp_path)
+    argv[3] = str(variant)
+    with pytest.raises(SystemExit, match="outside the repository"):
+        bench.main(argv)
+
+
+def test_fifo_response_is_refused_without_blocking(dataset, tmp_path):
+    import os
+
+    manifest_path, images, responses = dataset
+    (responses / "exact.json").unlink()
+    os.mkfifo(responses / "exact.json")
+    manifest = bench.load_manifest(json.loads(manifest_path.read_text()))
+    result = bench.run(manifest, images, bench.RecordedResponses(responses))
+    assert result.errors["recognition_unavailable"] == 1
