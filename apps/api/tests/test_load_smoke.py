@@ -235,8 +235,10 @@ def test_load_smoke_pipeline_throughput_failures_and_recovery(load_case):
     assert sum(c["retry"] for c in recorder.outcomes.values()) >= 4
 
     # Replayed SQS deliveries are idempotent and make no new provider calls.
+    assert recorder.dead_letter_reconcile_failures == 0
     calls = w["rekognition"].calls
-    for message in list(w["sent"]):
+    replayed = list(w["sent"])
+    for message in replayed:
         w["queue"].send(ProcessingMessage.model_validate_json(message.model_dump_json()))
     replay = bench.Recorder()
     bench.drain(w["queue"], w["worker"], replay, source_arn="local:test", max_seconds=600)
@@ -257,7 +259,7 @@ def test_load_smoke_pipeline_throughput_failures_and_recovery(load_case):
             duplicate=1,
             fully_processed=PHOTOS,
             ocr_dead_lettered=1,
-            replayed_messages=len(w["sent"]) // 2,
+            replayed_messages=len(replayed),
             replay_extra_provider_calls=0,
         ),
         image_size=(width, height),
@@ -275,7 +277,8 @@ def test_load_smoke_pipeline_throughput_failures_and_recovery(load_case):
         ),
     )
     text = json.dumps(report)
-    assert report["throughput_photos_per_minute"] > 0
+    assert report["work_throughput_photos_per_minute"] > report["wall_throughput_photos_per_minute"]
+    assert report["peak_dead_letter_depth"] >= 1
     assert report["stages"]["preview"]["count"] >= accepted
     assert report["peak_queue_depth"] >= len(payloads)
     assert not any(key[1] in text for key in keys)
@@ -319,6 +322,20 @@ def test_load_smoke_projection_model():
         bench.project(
             stages, lambda_concurrency=0, detect_text_tps=1, detect_text_latency_seconds=0
         )
+    with pytest.raises(ValueError, match="non-negative"):
+        bench.project(
+            {**stages, "preview": -5.0},
+            lambda_concurrency=1,
+            detect_text_tps=1,
+            detect_text_latency_seconds=0,
+        )
+    with pytest.raises(ValueError, match="must be positive"):
+        bench.project(
+            dict(validation=0, preview=0, bib_ocr=0),
+            lambda_concurrency=1,
+            detect_text_tps=1,
+            detect_text_latency_seconds=0,
+        )
 
 
 def test_load_smoke_cli_projects_observed_report(tmp_path, capsys):
@@ -337,7 +354,23 @@ def test_load_smoke_cli_projects_observed_report(tmp_path, capsys):
     assert bench.main(argv) == 0
     result = json.loads(out.read_text())
     assert result["assumptions"]["stage_seconds"] == dict(validation=0.5, preview=1.0, bib_ocr=0.5)
-    assert result["seconds_per_photo"] == 2.75  # (2.0 + 0.5) * 1.1
+    assert result["seconds_per_photo"] == 2.5  # retry overhead is opt-in
+    assert bench.main(argv + ["--use-observed-retry-overhead"]) == 0
+    assert json.loads(out.read_text())["seconds_per_photo"] == 2.75  # (2.0 + 0.5) * 1.1
+    for bad, message in (
+        (["--stage-seconds", "preview"], "STAGE=SECONDS"),
+        (["--stage-seconds", "preview=fast"], "must be a number"),
+        (["--stage-seconds", "preview=-1"], "non-negative"),
+        (["--stage-seconds", "preview=inf"], "non-negative"),
+    ):
+        with pytest.raises(SystemExit, match=message):
+            bench.main(argv + bad)
+    missing = ["project", "--observed", str(tmp_path / "absent.json")] + argv[3:]
+    with pytest.raises(SystemExit, match="could not be read"):
+        bench.main(missing)
+    path.write_text(json.dumps({"schema": bench.SCHEMA, "basis": "observed"}))
+    with pytest.raises(SystemExit, match="could not be read"):
+        bench.main(argv)
     path.write_text(json.dumps({**observed, "basis": "extrapolated"}))
     with pytest.raises(SystemExit, match="not an observed"):
         bench.main(argv)

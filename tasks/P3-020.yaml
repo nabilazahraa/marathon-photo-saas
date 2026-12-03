@@ -1,7 +1,7 @@
 id: P3-020
 phase: P3
 title: 10k–50k photo throughput measurement
-status: planned
+status: implemented_pending_live_run
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-008, P3-009, P3-002]
@@ -15,4 +15,7 @@ verification:
   - uv run --project apps/api pytest -q apps/api/tests -k load_smoke
 remaining_evidence:
   - Event-scale validation on production AWS is Phase 6
+  - "Local harness, synthetic load smoke and projection implemented (scripts/throughput_benchmark.py, apps/api/tests/test_load_smoke.py, docs/benchmarks/throughput-benchmark-method.md). Not yet met: the 10k-image run through the hosted pipeline; the live driver is deferred until the hosted pipeline is deployed, the worker activated, a budget and run limits are agreed with Shaheer Tariq and production_aws approval is recorded"
+  - "Projection finding (3 Dec 2026, local stage times, assumed 0.6 s DetectText latency, extrapolated): the dev worker's concurrency 2 gives about 8.5 h for 50,000 photos and misses NFR-PER-02; concurrency 50 gives about 0.3 h. Worker concurrency must be decided before the live run"
+  - "Independent AI review and focused QA of e4ca6a4 (3 Dec 2026): PASS WITH FINDINGS (report recorded with the change); fixes in the follow-up commit need re-check"
 release_gates: [independent_review, hosted_ci, human_merge_approval]

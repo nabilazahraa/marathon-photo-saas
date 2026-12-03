@@ -116,6 +116,7 @@ class Recorder:
     started: float | None = None
     finished: float | None = None
     dead_letter_deliveries: int = 0
+    dead_letter_reconcile_failures: int = 0
 
     def begin(self) -> None:
         self.started = self.clock()
@@ -198,6 +199,8 @@ def drain(
             raise TimeoutError("load_drain_timeout")
         recorder.sample(len(queue.messages), len(queue.dead_letters))
         event = queue.receive(batch_size)
+        # Sample again after receive: it is receive that moves exhausted messages to the DLQ.
+        recorder.sample(len(queue.messages), len(queue.dead_letters))
         if event["Records"]:
             response = batch_handler(event, consumer, queue, source_arn=source_arn)
             queue.settle(event, response)
@@ -214,13 +217,14 @@ def drain(
                 )
                 for item in letters
             ]
-            batch_handler(
+            response = batch_handler(
                 {"Records": records},
                 consumer,
                 queue,
                 source_arn=source_arn,
                 dead_letter=True,
             )
+            recorder.dead_letter_reconcile_failures += len(response["batchItemFailures"])
             continue
         if not queue.messages:
             break
@@ -265,6 +269,7 @@ def summarize(
     elapsed = recorder.elapsed()
     processed = int(outcomes.get("fully_processed", 0))
     messages = sum(len(v) for v in recorder.durations.values())
+    work = sum(sum(v) for v in recorder.durations.values())
     retries = sum(c["retry"] for c in recorder.outcomes.values())
     step = max(1, len(recorder.depth) // 200)
     timeline = recorder.depth[::step]
@@ -281,11 +286,16 @@ def summarize(
         outcomes=dict(outcomes),
         upload_completion_seconds=round(upload_seconds, 3),
         processing_seconds=round(elapsed, 3),
-        throughput_photos_per_minute=round(processed / elapsed * 60, 2) if elapsed else None,
+        # Wall time includes backoff waits and the dead-letter tail of injected failures;
+        # work time is the sum of worker.process durations on the single consumer.
+        wall_throughput_photos_per_minute=(round(processed / elapsed * 60, 2) if elapsed else None),
+        stage_work_seconds=round(work, 3),
+        work_throughput_photos_per_minute=round(processed / work * 60, 2) if work else None,
         messages_processed=messages,
         retry_outcomes=retries,
         retry_overhead=round(retries / messages, 4) if messages else 0.0,
         dead_letter_deliveries=recorder.dead_letter_deliveries,
+        dead_letter_reconcile_failures=recorder.dead_letter_reconcile_failures,
         peak_queue_depth=max((d for _, d, _ in recorder.depth), default=0),
         peak_dead_letter_depth=max((d for _, _, d in recorder.depth), default=0),
         stages={
@@ -319,6 +329,8 @@ def project(
     missing = [s for s in STAGES if s not in stage_seconds]
     if missing:
         raise ValueError("missing stage timings: " + ",".join(missing))
+    if any(not math.isfinite(stage_seconds[s]) or stage_seconds[s] < 0 for s in STAGES):
+        raise ValueError("stage seconds must be finite and non-negative")
     numbers = [lambda_concurrency, detect_text_tps, photos, target_hours, compute_scale]
     if any(not math.isfinite(n) or n <= 0 for n in numbers) or not (
         math.isfinite(detect_text_latency_seconds) and detect_text_latency_seconds >= 0
@@ -328,8 +340,10 @@ def project(
         raise ValueError("projection inputs must be positive and finite")
     compute = sum(stage_seconds[s] for s in STAGES) * compute_scale
     per_photo = (compute + detect_text_latency_seconds) * (1 + retry_overhead)
+    if per_photo <= 0:
+        raise ValueError("seconds per photo must be positive")
     concurrency = min(lambda_concurrency, db_connections or lambda_concurrency)
-    worker_rate = concurrency / per_photo if per_photo else math.inf
+    worker_rate = concurrency / per_photo
     rate = min(worker_rate, detect_text_tps)
     hours = photos / rate / 3600
     target_seconds = target_hours * 3600
@@ -365,6 +379,10 @@ def project(
                 "folded into stage seconds only as far as the observed run included them.",
                 "One DetectText call per photo; rematches reuse stored evidence.",
                 "Quotas and concurrency are inputs; confirm them in Service Quotas.",
+                "If stage seconds come from a run with real DetectText, set the latency "
+                "input to 0 so it is not counted twice.",
+                "Face indexing is excluded (biometrics disabled). Database contention under "
+                "parallel consumers is not modelled.",
             ],
         ),
     )
@@ -373,10 +391,13 @@ def project(
 def _stage_args(values: list[str]) -> dict[str, float]:
     result: dict[str, float] = {}
     for value in values:
-        name, _, number = value.partition("=")
-        if name not in STAGES:
-            raise SystemExit(f"--stage-seconds: unknown stage {name!r}")
-        result[name] = float(number)
+        name, separator, number = value.partition("=")
+        if not separator or name not in STAGES:
+            raise SystemExit("--stage-seconds must be STAGE=SECONDS with a known stage")
+        try:
+            result[name] = float(number)
+        except ValueError:
+            raise SystemExit("--stage-seconds value must be a number") from None
     return result
 
 
@@ -393,21 +414,38 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--compute-scale", type=float, default=1.0)
     p.add_argument("--photos", type=int, default=50_000)
     p.add_argument("--target-hours", type=float, default=6.0)
+    p.add_argument(
+        "--retry-overhead",
+        type=float,
+        default=0.0,
+        help="extra share of messages retried (default 0; fault-injected runs overstate it)",
+    )
+    p.add_argument(
+        "--use-observed-retry-overhead",
+        action="store_true",
+        help="use the observed report's retry_overhead instead of --retry-overhead",
+    )
     p.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
 
     stages: dict[str, float] = {}
-    retry_overhead = 0.0
+    retry_overhead = args.retry_overhead
+    if args.use_observed_retry_overhead and not args.observed:
+        raise SystemExit("--use-observed-retry-overhead needs --observed")
     if args.observed:
-        observed = json.loads(args.observed.read_text("utf-8"))
-        if observed.get("schema") != SCHEMA or observed.get("basis") != "observed":
-            raise SystemExit("--observed is not an observed throughput report")
-        stages = {
-            s: float(observed["stages"][s]["mean_seconds"])
-            for s in STAGES
-            if observed["stages"].get(s, {}).get("count")
-        }
-        retry_overhead = float(observed.get("retry_overhead", 0.0))
+        try:
+            observed = json.loads(args.observed.read_text("utf-8"))
+            if observed.get("schema") != SCHEMA or observed.get("basis") != "observed":
+                raise SystemExit("--observed is not an observed throughput report")
+            stages = {
+                s: float(observed["stages"][s]["mean_seconds"])
+                for s in STAGES
+                if observed["stages"].get(s, {}).get("count")
+            }
+            if args.use_observed_retry_overhead:
+                retry_overhead = float(observed.get("retry_overhead", 0.0))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            raise SystemExit("--observed could not be read as a throughput report") from None
     stages.update(_stage_args(args.stage_seconds))
     try:
         result = project(

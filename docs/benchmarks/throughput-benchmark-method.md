@@ -48,19 +48,25 @@ Its `maxReceiveCount` of 20 matches `infra/lib/messaging-stack.ts`.
 
 **Report fields:**
 
-- throughput in photos per minute and processing seconds
+- wall-time throughput, which includes backoff waits and the dead-letter tail of the
+  injected permanent failure, and work-time throughput, which sums the time spent inside
+  worker processing on the single consumer
 - upload completion seconds
 - count, mean, p50, p95 and max per stage (`validation`, `preview`, `bib_ocr`, `cleanup`)
-- `short_circuit` deliveries that reached no stage, such as lease waits, terminal replays
-  and redelivered dead letters, kept separate so they do not dilute the stage means
+- `short_circuit`: processing-job deliveries that reached no processor, such as lease
+  waits, terminal replays and redelivered dead letters, kept separate so they do not dilute
+  the preview and OCR means. Validation and cleanup replays still count under their own
+  stage, because the worker enters those stages before it finds the job finished
+- dead-letter reconcile failures (expected 0)
 - retry overhead
 - peak queue and DLQ depth
 - a downsampled queue-depth timeline
 
-Local smoke result from 3 December 2026: 24 photos at 800×533 plus 3 fault images
-processed in about 42 s, roughly 33 photos per minute on one sequential consumer.
-DetectText was synthetic and took close to 0 s. These numbers only show that the harness
-works. They are not a performance claim.
+Local smoke result from 3 December 2026: 24 photos at 800×533 plus 3 fault images. Wall
+time was about 42 to 51 s, most of it the injected permanent failure being redelivered
+until it reached the DLQ; stage work was about 15 s on one sequential consumer. DetectText
+was synthetic and took close to 0 s. These numbers only show that the harness works. They
+are not a performance claim.
 
 ## Projection to 50,000 photos in 6 hours (NFR-PER-02)
 
@@ -77,9 +83,19 @@ DetectText call. Rematches reuse stored evidence.
 - The clock starts when the originals are queued, so upload time is excluded.
 - The DetectText TPS quota, its latency and the Lambda concurrency are inputs. Confirm
   them in Service Quotas and from the measured AWS run.
+- If stage seconds come from a run with real DetectText, set the latency input to 0 so it
+  is not counted twice.
+- Retry overhead defaults to 0. `--use-observed-retry-overhead` applies the observed share,
+  but a fault-injected run overstates it.
+- Face indexing is excluded (biometrics are disabled). Database contention under parallel
+  consumers is not modelled.
 - The current dev worker is configured with `reservedConcurrentExecutions: 2`,
-  `maxConcurrency: 2` and `batchSize: 1` (`infra/lib/dev-stack.ts` on `main`; PR #54 may
-  change this). Those settings fix the ceiling of any dev-account measurement.
+  `maxConcurrency: 2` and `batchSize: 1` (`infra/lib/dev-stack.ts` and
+  `transitional-consumer-stack.ts` on `main` after PR #54). Those settings fix the ceiling
+  of any dev-account measurement. With the local stage times from the independent QA run
+  and an assumed 0.6 s DetectText latency, concurrency 2 projects to about 8.5 hours for
+  50,000 photos, which misses the target; concurrency 50 projects to about 0.3 hours. Both
+  are extrapolations from a laptop, not AWS measurements.
 - Production-scale validation belongs to Phase 6.
 
 ## Live AWS run (not built yet; needs approval)
@@ -96,7 +112,7 @@ needs a live driver:
 
 **Before building or running it:**
 
-- the reviewed runtime (PR #54) is merged and deployed
+- the reviewed runtime (PR #54, now merged) is deployed and the worker is activated
 - worker activation is approved
 - Shaheer and the owner have agreed the budget, run limits and cleanup
 - the owner has recorded `production_aws` approval
