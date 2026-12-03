@@ -1,5 +1,10 @@
 # Phase 3 hosted development runtime amendment
 
+The later [generated HTTPS endpoint amendment](p3-generated-https-endpoints.md)
+supersedes this snapshot's custom API certificate/public ALB and mandatory
+Amplify/session-stack deployment assumptions. Stage 1 is localhost plus HTTP API
+private integration; all deployment/activation guards remain in force.
+
 3 December 2026. Local uncommitted implementation on
 `task/P3-RUNTIME-hosted-development`, base
 `d4f65746f721f2bff02fda42c5b36d48d31a56b1`. Owner: nabilazahraa.

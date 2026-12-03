@@ -24,7 +24,11 @@ export function readCognitoConfig(
     const web = new URL(env.MARATHON_WEB_ORIGIN ?? "");
     const api = new URL(env.MARATHON_API_BASE_URL ?? "");
     for (const url of [web, api]) {
-      if ((local ? !isLoopback(url) || !["http:", "https:"].includes(url.protocol) :
+      // Stage1 keeps the browser/session server on the approved loopback origin.
+      // Only its server-side API target may use the generated regional HTTPS API.
+      const localGateway = url === api && web.origin === "http://localhost:3000" &&
+        /^https:\/\/[a-z0-9]{10}\.execute-api\.us-east-1\.amazonaws\.com$/.test(env.MARATHON_API_BASE_URL ?? "");
+      if ((local ? (!isLoopback(url) || !["http:", "https:"].includes(url.protocol)) && !localGateway :
           url.protocol !== "https:" || isLoopback(url) || !url.hostname.includes(".") ||
           url.origin !== (url === web ? env.MARATHON_WEB_ORIGIN : env.MARATHON_API_BASE_URL)) ||
           url.username || url.password || url.search || url.hash || url.pathname !== "/") return null;

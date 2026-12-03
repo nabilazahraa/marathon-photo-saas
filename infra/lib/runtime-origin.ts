@@ -1,5 +1,12 @@
-/** One exact origin must configure Amplify, API origin checks and original-bucket CORS. */
-export function runtimeOrigin(value: string): string {
+export type HostingStage = 'stage1' | 'stage2';
+export const LOCAL_DASHBOARD_ORIGIN = 'http://localhost:3000';
+
+/** An HTTP loopback exception exists only for the single approved Stage1 origin. */
+export function runtimeOrigin(value: string, stage: HostingStage = 'stage2'): string {
+  if (stage === 'stage1') {
+    if (value !== LOCAL_DASHBOARD_ORIGIN) throw new Error('Stage1 requires the approved localhost origin');
+    return value;
+  }
   const url = new URL(value);
   if (url.protocol !== 'https:' || url.username || url.password || url.origin !== value
     || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(url.hostname)
@@ -9,8 +16,8 @@ export function runtimeOrigin(value: string): string {
   return url.origin;
 }
 
-export function runtimeOriginInputs(value: string) {
-  const origin = runtimeOrigin(value);
+export function runtimeOriginInputs(value: string, stage: HostingStage = 'stage2') {
+  const origin = runtimeOrigin(value, stage);
   return {
     StorageParameters: [{ ParameterKey: 'UploadOrigin', ParameterValue: origin }],
     HostedParameters: [{ ParameterKey: 'DashboardOrigin', ParameterValue: origin }],

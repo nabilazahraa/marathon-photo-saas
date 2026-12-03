@@ -1,0 +1,31 @@
+id: P3-RUNTIME-ENDPOINTS
+phase: P3
+title: Generated HTTPS development endpoint and staged frontend hosting
+status: implemented_with_blockers
+human_owner: nabilazahraa
+risk: protected
+base_head: e4892f9bc597acd73b20e78cb0010f6090902d4a
+branch: task/P3-RUNTIME-deployment-release
+depends_on: [P3-RUNTIME]
+approvals_required: [schema_or_security_invariant, production_aws]
+authorization: "Owner authorized this scoped local endpoint amendment and targeted offline verification only; no AWS mutations, commits, pushes or merges. P3-021 and planned0017 remain untouched."
+release_verification_authorization: "Owner subsequently authorized committing/pushing the existing14-file amendment and a draft PR against main, hosted CI and independent protected security review/QA. No new features, AWS mutations, merges, local DB tests or unrelated investigations."
+allowed_paths: [infra/bin/, infra/lib/, infra/test/, apps/web/src/lib/auth/cognito-config.ts, apps/web/tests/stage1-origin.test.ts, docs/architecture/current-architecture.md, docs/exec-plans/, tasks/P3-RUNTIME-ENDPOINTS.yaml]
+acceptance:
+  - Default HTTPS HTTP API, private VPC Link, internal ALB and private Fargate; no custom API domain/certificate
+  - Stage1 exact localhost3000 origin, direct S3 multipart CORS and local server-side Cognito sessions; no Amplify app/session-stack dependency
+  - Stage2 retains generated Amplify HTTPS origin and encrypted DynamoDB sessions
+  - API authorization, RLS, original-read prohibitions, role separation and activation/local-only guards preserved
+  - Foundation-only generated-ID phase permits resource-pinned child deployment IAM
+verification_results:
+  infrastructure: "TypeScript compilation passed;6 new targeted assertions passed, zero failures/skips"
+  frontend: "2 new Stage1 origin/auth assertions passed in an isolated exact-source snapshot with identical locked dependencies; original running frontend dependencies preserved"
+  synthesis: "Stage1 complete, Stage1 foundation and Stage2 complete hosted assemblies passed offline with no lookups"
+  unrelated_checks: "No database suites, full infrastructure suite/audit or unrelated successful tests repeated"
+remaining_evidence:
+  - Independent protected review/QA and new exact-head release approval; prior runtime reviews do not approve this amendment
+  - LOCAL_ONLY guards deliberately still prevent deployment; their later release requires explicit reviewed authorization
+  - Bounded AWS approval and real account/private-network/Cognito/scoped bootstrap-secret/sealed-image inputs
+  - Pin generated API/VPC Link IDs in deployment IAM between foundation and complete phases
+  - Hosted route/timeout acceptance, RDS initialization and API startup unexecuted; Lambda activation separately gated
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval, production_aws]
