@@ -4,15 +4,23 @@
  */
 export interface HostingScope {
   account: string; vpcId: string; privateSubnets: [string, string];
-  amplifyAppId: string; workerAssetKey: string;
+  amplifyAppId?: string; workerAssetKey: string;
+  frontendStage?: 'stage1' | 'stage2';
+  /** Omit only for the foundation-only change set; child permissions fail closed. */
+  gatewayIds?: { apiId: string; vpcLinkId: string };
 }
 type Statement = { Sid: string; Effect: 'Allow'; Action: string[]; Resource: string | string[]; Condition?: object };
 
 export function hostedProvisioningPolicies(scope: HostingScope) {
+  const webSessions = (scope.frontendStage ?? (scope.amplifyAppId ? 'stage2' : 'stage1')) === 'stage2';
   if (!/^[0-9]{12}$/.test(scope.account) || !/^vpc-[a-f0-9]{8,17}$/.test(scope.vpcId) ||
       scope.privateSubnets.length !== 2 || new Set(scope.privateSubnets).size !== 2 ||
       !scope.privateSubnets.every(s => /^subnet-[a-f0-9]{8,17}$/.test(s)) ||
-      !/^d[a-z0-9]{1,19}$/.test(scope.amplifyAppId) || !/^[a-f0-9]{64}\.zip$/.test(scope.workerAssetKey))
+      (scope.frontendStage !== undefined && !['stage1', 'stage2'].includes(scope.frontendStage)) ||
+      (webSessions && !/^d[a-z0-9]{1,19}$/.test(scope.amplifyAppId ?? '')) ||
+      (!webSessions && scope.amplifyAppId !== undefined) ||
+      (scope.gatewayIds !== undefined && ![scope.gatewayIds.apiId, scope.gatewayIds.vpcLinkId].every(id => typeof id === 'string' && /^[a-z0-9]{6,20}$/.test(id))) ||
+      !/^[a-f0-9]{64}\.zip$/.test(scope.workerAssetKey))
     throw new Error('Exact development deployment scope required');
   const arn = (service: string, resource: string) => `arn:aws:${service}:us-east-1:${scope.account}:${resource}`;
   const iam = (resource: string) => `arn:aws:iam::${scope.account}:${resource}`;
@@ -36,6 +44,22 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
   const table = arn('dynamodb', 'table/marathon-photo-dev-web-auth');
   const kms = arn('kms', 'key/*');
   const locator = arn('secretsmanager', 'secret:marathon-photo/dev/locator-*');
+  const roleNames = ['TaskExecution', 'Initializer', ...(webSessions ? ['WebSession'] : [])];
+  // HTTP API children do not inherit API tags for ABAC. Pin generated IDs after
+  // the foundation-only change set; never grant /apis/*/routes or integrations.
+  const gatewayArn = (path: string) => `arn:aws:apigateway:us-east-1::${path}`;
+  const api = gatewayArn('/apis/' + (scope.gatewayIds?.apiId ?? '*'));
+  const link = gatewayArn('/vpclinks/' + (scope.gatewayIds?.vpcLinkId ?? '*'));
+  const gatewayCreate = allow('TaggedGatewayFoundation', ['apigateway:POST'], [gatewayArn('/apis'), gatewayArn('/vpclinks')], {
+    StringEquals: { 'aws:RequestTag/project': 'marathon-photo', 'aws:RequestTag/env': 'dev', 'aws:RequestTag/component': 'hosted-api' },
+    StringEqualsIfExists: { 'apigateway:Request/ApiName': 'marathon-photo-dev-api' },
+  });
+  const gatewayRoot = allow('OwnedGatewayFoundation', ['apigateway:GET', 'apigateway:PATCH', 'apigateway:DELETE'], [api, link], {
+    StringEquals: { 'aws:ResourceTag/project': 'marathon-photo', 'aws:ResourceTag/env': 'dev', 'aws:ResourceTag/component': 'hosted-api' },
+  });
+  const gatewayChildren = scope.gatewayIds ? [allow('ExactGatewayChildren',
+    ['apigateway:GET', 'apigateway:POST', 'apigateway:PATCH', 'apigateway:DELETE'],
+    ['integrations', 'routes', 'stages'].flatMap(path => [api + '/' + path, api + '/' + path + '/*']))] : [];
   const execution: Statement[] = [
     allow('DiscoveryWithoutData', ['ec2:DescribeVpcs', 'ec2:DescribeSubnets', 'ec2:DescribeSecurityGroups',
       'ec2:DescribeSecurityGroupRules', 'ec2:DescribeAvailabilityZones',
@@ -72,7 +96,7 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
     allow('NamedLoadBalancer', ['elasticloadbalancing:CreateLoadBalancer', 'elasticloadbalancing:DeleteLoadBalancer',
       'elasticloadbalancing:ModifyLoadBalancerAttributes', 'elasticloadbalancing:SetSecurityGroups',
       'elasticloadbalancing:SetSubnets', 'elasticloadbalancing:AddTags', 'elasticloadbalancing:RemoveTags'], alb),
-    allow('HttpsListener', ['elasticloadbalancing:CreateListener', 'elasticloadbalancing:ModifyListener',
+    allow('PrivateHttpListener', ['elasticloadbalancing:CreateListener', 'elasticloadbalancing:ModifyListener',
       'elasticloadbalancing:DeleteListener', 'elasticloadbalancing:AddTags', 'elasticloadbalancing:RemoveTags'], [alb, listener]),
     allow('NamedTargetGroup', ['elasticloadbalancing:CreateTargetGroup', 'elasticloadbalancing:ModifyTargetGroup',
       'elasticloadbalancing:ModifyTargetGroupAttributes', 'elasticloadbalancing:DeleteTargetGroup',
@@ -93,7 +117,7 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
       'kms:EnableKeyRotation', 'kms:DisableKeyRotation', 'kms:GetKeyRotationStatus', 'kms:UpdateKeyDescription',
       'kms:TagResource', 'kms:UntagResource', 'kms:ListResourceTags'], kms, { StringEquals: {
         ...owned.StringEquals, 'aws:ResourceTag/component': 'web-session' } }),
-    ...['TaskExecution', 'Initializer', 'WebSession'].flatMap(name => [
+    ...roleNames.flatMap(name => [
       allow('Create' + name, ['iam:CreateRole'], role(name), { StringEquals: { 'iam:PermissionsBoundary': ceiling(name) } }),
       allow('Manage' + name, ['iam:GetRole', 'iam:DeleteRole', 'iam:UpdateAssumeRolePolicy', 'iam:PutRolePolicy',
         'iam:GetRolePolicy', 'iam:DeleteRolePolicy', 'iam:ListRolePolicies', 'iam:TagRole', 'iam:UntagRole'], role(name)),
@@ -101,8 +125,9 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
     allow('ApiLocatorInlinePolicy', ['iam:GetRole', 'iam:PutRolePolicy', 'iam:DeleteRolePolicy', 'iam:GetRolePolicy'], role('DemoApi')),
     allow('OnlyEcsRuntimePassRole', ['iam:PassRole'], ['DemoApi', 'TaskExecution', 'Initializer'].map(role),
       { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } }),
-  ];
-  const stackArns = ['HostedRuntime', 'HostedWebSessions'].map(name => arn('cloudformation', `stack/MarathonPhotoDev${name}/*`));
+    gatewayCreate, gatewayRoot, ...gatewayChildren,
+  ].filter(s => webSessions || !['SessionTable', 'SessionKeyCreate', 'OwnedSessionKeyConfiguration'].includes(s.Sid));
+  const stackArns = ['HostedRuntime', ...(webSessions ? ['HostedWebSessions'] : [])].map(name => arn('cloudformation', `stack/MarathonPhotoDev${name}/*`));
   const executionRole = role('HostedExecution');
   const changeSets = arn('cloudformation', 'changeSet/marathon-photo-hosted-*/*');
   const asset = `arn:aws:s3:::cdk-hnb659fds-assets-${scope.account}-us-east-1/${scope.workerAssetKey}`;
@@ -122,6 +147,12 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
     if (statement.Resource !== '*' && statement.Condition?.StringEquals)
       delete statement.Condition.StringEquals['aws:RequestedRegion'];
     if (['LocatorCreate', 'LocatorConfiguration'].includes(Sid)) delete statement.Condition;
+    // This is a resource ceiling, intersected with the unchanged finite identity
+    // statements. Compact named-resource service ceilings keep Stage2 below the
+    // 6144-byte boundary limit after adding the generated HTTPS edge.
+    if (Sid === 'SessionTable') statement.Action = ['dynamodb:*'];
+    if (Sid === 'RuntimeLogs') statement.Action = ['logs:*'];
+    if (['TaggedGatewayFoundation', 'OwnedGatewayFoundation'].includes(Sid)) delete statement.Condition;
     return statement;
   };
   const boundary = {
@@ -130,18 +161,22 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
       // A resource ceiling; precise allowed calls/conditions remain in the
       // immutable reviewed identity shards. Data-plane access stays excluded.
       { Effect: 'Allow', Action: ['ec2:Describe*', 'elasticloadbalancing:Describe*', 'cloudformation:ListExports'], Resource: '*', Condition: region },
-      { Effect: 'Allow', Action: ['ecs:*'], Resource: [cluster, service, ...tasks] },
-      { Effect: 'Allow', Action: ['elasticloadbalancing:*'], Resource: [alb, listener, targets] },
-      { Effect: 'Allow', Action: ['ecr:*'], Resource: repository },
+      // Service-prefixed actions only match their own ARN types. Consolidation
+      // leaves the effective ECS/ELB/ECR ceiling unchanged and fits IAM's quota.
+      { Effect: 'Allow', Action: ['ecs:*', 'elasticloadbalancing:*', 'ecr:*'],
+        Resource: [cluster, service, ...tasks, alb, listener, targets, repository] },
+      ...[gatewayCreate, gatewayRoot].map(withoutSid),
+      ...(scope.gatewayIds ? [{ Effect: 'Allow', Action: ['apigateway:GET', 'apigateway:POST', 'apigateway:PATCH', 'apigateway:DELETE'],
+        Resource: [api + '/*'] }] : []),
       ...execution.filter(s => ['CreateVpcBoundGroups', 'TagGroupsOnCreate', 'OwnedGroupLifecycle',
         'RuntimeLogs', 'LocatorCreate', 'LocatorConfiguration', 'LocatorRandomValue', 'SessionTable',
         'SessionKeyCreate', 'OwnedSessionKeyConfiguration',
         'ApiLocatorInlinePolicy', 'OnlyEcsRuntimePassRole'].includes(s.Sid)).map(withoutSid),
-      { Effect: 'Allow', Action: ['iam:CreateRole'], Resource: ['TaskExecution', 'Initializer', 'WebSession'].map(role),
-        Condition: { StringEquals: { 'iam:PermissionsBoundary': ['TaskExecution', 'Initializer', 'WebSession'].map(ceiling) } } },
+      { Effect: 'Allow', Action: ['iam:CreateRole'], Resource: roleNames.map(role),
+        Condition: { StringEquals: { 'iam:PermissionsBoundary': roleNames.map(ceiling) } } },
       { Effect: 'Allow', Action: ['iam:GetRole', 'iam:DeleteRole', 'iam:UpdateAssumeRolePolicy', 'iam:PutRolePolicy',
         'iam:GetRolePolicy', 'iam:DeleteRolePolicy', 'iam:ListRolePolicies', 'iam:TagRole', 'iam:UntagRole'],
-      Resource: ['TaskExecution', 'Initializer', 'WebSession'].map(role) },
+      Resource: roleNames.map(role) },
       { Effect: 'Deny', Action: ['secretsmanager:GetSecretValue', 'kms:Decrypt', 'dynamodb:GetItem',
         'dynamodb:Scan', 'dynamodb:Query', 'dynamodb:BatchGetItem', 'ecs:RunTask', 'ecs:ExecuteCommand',
         'ecr:SetRepositoryPolicy', 'ecr:DeleteRepository', 'iam:PutRolePermissionsBoundary',
@@ -162,15 +197,18 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
     ]),
     BoundarySecurityOperator: policy([allow('ExactNewBoundaryVersions', ['iam:CreatePolicy', 'iam:GetPolicy',
       'iam:GetPolicyVersion', 'iam:ListPolicyVersions', 'iam:CreatePolicyVersion', 'iam:SetDefaultPolicyVersion',
-      'iam:DeletePolicyVersion', 'iam:TagPolicy'], ['TaskExecution', 'Initializer', 'WebSession', 'HostedExecution'].map(ceiling))]),
+      'iam:DeletePolicyVersion', 'iam:TagPolicy'], [...roleNames, 'HostedExecution'].map(ceiling))]),
+    GatewayServiceLinkedRole: policy([allow('OnlyGatewayServiceLinkedRole', ['iam:CreateServiceLinkedRole'],
+      iam('role/aws-service-role/ops.apigateway.amazonaws.com/AWSServiceRoleForAPIGateway'),
+      { StringEquals: { 'iam:AWSServiceName': 'ops.apigateway.amazonaws.com' } })]),
     WorkerAssetPublisher: policy([
       allow('OnlySealedCodeAsset', ['s3:PutObject'], asset),
       allow('AssetBucketLocation', ['s3:GetBucketLocation'], asset.slice(0, asset.lastIndexOf('/'))),
     ]),
     ProcessingCodeAssetReader: policy([allow('OnlySealedCodeRead', ['s3:GetObject'], asset)]),
-    AmplifyComputeBinding: policy([
+    ...(webSessions ? { AmplifyComputeBinding: policy([
       allow('OnlySelectedApp', ['amplify:GetApp', 'amplify:UpdateApp'], arn('amplify', `apps/${scope.amplifyAppId}`)),
       allow('OnlySsrPassRole', ['iam:PassRole'], role('WebSession'), { StringEquals: { 'iam:PassedToService': 'amplify.amazonaws.com' } }),
-    ]),
+    ]) } : {}),
   };
 }

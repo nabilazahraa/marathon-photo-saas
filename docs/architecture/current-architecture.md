@@ -5,6 +5,14 @@
 
 This document supersedes the Django/DRF and Django ORM passages in `docs/historical/marathon_photo_aws_architecture_v0_1.md`. It does not claim that any infrastructure has been deployed. The historical v0.1 schema and API are not authoritative over v0.2.
 
+Phase 3 development endpoint amendment (owner decision, December 2026): use the
+HTTP API default AWS HTTPS endpoint, VPC Link, internal ALB and private ECS tasks.
+Stage 1 keeps Next.js/session storage on exactly `http://localhost:3000`; Stage 2
+uses Amplify's generated HTTPS domain and the existing encrypted DynamoDB session
+store. No custom domain/certificate, Amplify app or session table is needed for
+Stage 1. PostgreSQL remains the sole business-data authority. See the
+[scoped release sequence](../exec-plans/p3-generated-https-endpoints.md).
+
 ## Product boundary
 - **One platform:** an independent, multi-organizer B2B2C SaaS. Sports in Pakistan is the proposed first pilot organizer, not the owner of the software.
 - **One web app:** a Next.js app for public events, participants, a unified organizer/photographer dashboard, and restricted platform-admin pages.
@@ -16,8 +24,8 @@ This document supersedes the Django/DRF and Django ORM passages in `docs/histori
 |---|---|---|
 | Web | Next.js + TypeScript (planned); AWS Amplify Hosting (planned) | Responsive public, participant, organizer/photographer and admin experiences |
 | Main backend | **FastAPI + Pydantic + SQLAlchemy 2.x on Python 3.13** (project-lead decision, 17 Nov 2026), containerized on **ECS Fargate** | Versioned REST API, business rules, identity verification, event permissions, financial state |
-| API ingress | Application Load Balancer + TLS; WAF for public protection | Routes directly to ECS. API Gateway is not required for the MVP |
-| Primary database | PostgreSQL 16+ (local target 17); Amazon RDS PostgreSQL in the cloud | Sole authoritative relational source of truth: one database, the `marathon` schema, v0.2 SQL. No DynamoDB or MongoDB |
+| API ingress | Development: default HTTPS HTTP API → VPC Link → internal HTTP ALB → private ECS | Public TLS terminates at API Gateway; FastAPI retains authentication and tenant/event authorization. Production edge/WAF acceptance is separate |
+| Primary database | PostgreSQL 16+ (local target 17); Amazon RDS PostgreSQL in the cloud | Sole authoritative business-data source: one database, the `marathon` schema, v0.2 SQL plus reviewed migrations. DynamoDB is limited to ephemeral Stage 2 web authentication state |
 | Staff identity | Amazon Cognito User Pools, through a JWT verification adapter | Staff login. The backend checks the subject against PostgreSQL memberships and event assignments |
 | Participant login | Email Magic Link or code, with verified event and registration identity; Amazon SES planned | Single-use challenges and a short-lived session bound to event and registration. No public account enumeration |
 | Photo storage | Private S3: originals, thumbnails/previews, roster imports, temporary permitted selfie/query objects | Direct uploads with presigned operations. No publicly accessible originals |
@@ -56,7 +64,7 @@ are preserved; see [Phase 3 governance](../exec-plans/phase-3-governance.md).
 6. Later, a free, prepaid or provider-verified paid entitlement permits a short-lived HD download.
 
 ## Request paths
-- **Interactive:** Next.js → HTTPS ALB → FastAPI → PostgreSQL, with RLS and backend membership/event authorization.
+- **Interactive development:** Next.js → generated HTTPS HTTP API → private VPC Link/internal ALB → FastAPI → private PostgreSQL, with RLS and backend membership/event authorization. Photo parts go directly from the browser to private S3 using signed PUTs.
 - **Photo:** private S3 upload → authorized API completion → SQS → Lambda stages → OCR and approved recognition → private variants and immutable evidence in PostgreSQL and S3.
 
 ## Deployment approach

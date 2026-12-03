@@ -2,13 +2,13 @@ import { Aws, CfnOutput, CfnParameter, CfnRule, Fn, RemovalPolicy, Stack, aws_ia
 import { Construct } from 'constructs';
 import { RestrictedDevelopmentSynthesizer } from './stack-contracts';
 
-export function hostedBoundaryStatements(stack: Stack): Record<string, iam.PolicyStatement[]> {
+export function hostedBoundaryStatements(stack: Stack, options: { webSessions?: boolean } = {}): Record<string, iam.PolicyStatement[]> {
   const repository = stack.formatArn({ service: 'ecr', resource: 'repository', resourceName: 'marathon-photo-dev-api' });
   const secret = (name: string) => Fn.sub('arn:${AWS::Partition}:secretsmanager:us-east-1:${AWS::AccountId}:secret:marathon-photo/dev/' + name + '-*');
   const denyAdministration = () => new iam.PolicyStatement({
     effect: iam.Effect.DENY, actions: ['iam:*', 'organizations:*', 'account:*'], resources: ['*'],
   });
-  return {
+  const policies = {
     WebSessionBoundary: [
       new iam.PolicyStatement({ actions: ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem'], resources: [
         Fn.sub('arn:${AWS::Partition}:dynamodb:us-east-1:${AWS::AccountId}:table/marathon-photo-dev-web-auth')],
@@ -38,11 +38,16 @@ export function hostedBoundaryStatements(stack: Stack): Record<string, iam.Polic
       denyAdministration(),
     ],
   };
+  if (options.webSessions === false) {
+    const { WebSessionBoundary, ...stage1 } = policies;
+    return stage1;
+  }
+  return policies;
 }
 
 /** Separate security-operator proposal; it never expands the existing CFN ceiling. */
 export class HostedSecurityAmendment extends Stack {
-  constructor(scope: Construct) {
+  constructor(scope: Construct, options: { webSessions?: boolean } = {}) {
     super(scope, 'MarathonPhotoDevHostedSecurity', { env: { region: 'us-east-1' },
       synthesizer: new RestrictedDevelopmentSynthesizer() });
     const account = new CfnParameter(this, 'ApprovedDevAccount', { type: 'String', allowedPattern: '[0-9]{12}' });
@@ -50,7 +55,7 @@ export class HostedSecurityAmendment extends Stack {
       { assert: Fn.conditionEquals(Aws.ACCOUNT_ID, account.valueAsString), assertDescription: 'Exact approved development account' },
       { assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'), assertDescription: 'Security-operator approval and exact amendment release required' },
     ] });
-    for (const [name, statements] of Object.entries(hostedBoundaryStatements(this))) {
+    for (const [name, statements] of Object.entries(hostedBoundaryStatements(this, options))) {
       const policy = new iam.ManagedPolicy(this, name, {
         managedPolicyName: name, path: '/marathon-photo/dev/', statements,
       });
