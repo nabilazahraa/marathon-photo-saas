@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createApiClient } from "../src/lib/api-client.ts";
 import {
   categoryLabel,
   errorLabel,
@@ -35,11 +36,25 @@ describe("admin failed jobs view", () => {
     for (const bad of [undefined, "", `other:${JOB}`, `upload_cleanup:${JOB}&limit=100`, `processing:${JOB}x`, ["a"]]) {
       assert.equal(parseCursor(bad), null);
     }
-    assert.equal(failedJobsPath(null), "/v1/admin/failed-jobs?limit=50");
-    assert.equal(
-      failedJobsPath(`validation:${JOB}`),
-      `/v1/admin/failed-jobs?limit=50&cursor=validation%3A${JOB}`,
-    );
+    assert.equal(failedJobsPath(), "/v1/admin/failed-jobs");
+  });
+
+  it("loads failed jobs through the actual API client and encodes the separate cursor", async () => {
+    const urls: string[] = [];
+    const client = createApiClient({ baseUrl: "https://api.example.invalid", fetchImpl: async (url) => {
+      urls.push(url);
+      return Response.json({ items: [], nextCursor: null });
+    } });
+    for (const value of [undefined, `validation:${JOB}`, `validation:${JOB}&limit=999`]) {
+      await client.get(failedJobsPath(), { limit: 50, cursor: parseCursor(value) });
+    }
+    assert.deepEqual(urls, [
+      "https://api.example.invalid/v1/admin/failed-jobs?limit=50",
+      `https://api.example.invalid/v1/admin/failed-jobs?limit=50&cursor=validation%3A${JOB}`,
+      "https://api.example.invalid/v1/admin/failed-jobs?limit=50",
+    ]);
+    await assert.rejects(client.get(`${failedJobsPath()}?limit=50`), /malformed API path/);
+    assert.equal(urls.length, 3);
   });
 
   it("retries only confirmed upload-cleanup jobs with canonical ids", () => {

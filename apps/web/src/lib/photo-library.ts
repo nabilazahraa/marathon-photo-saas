@@ -79,18 +79,13 @@ export function publicationFilter(value: unknown): PublicationStatus | null {
     : null;
 }
 
-/** Query strings are untrusted: only an allowlisted filter and a canonical UUID cursor pass. */
-export function libraryPath(eventId: string, filter: PublicationStatus | null, after: string | null): string {
-  const query = new URLSearchParams({ limit: "24" });
-  if (filter) query.set("publicationStatus", filter);
-  if (after) query.set("after", after);
-  return `/v1/organizer/events/${eventId}/photos?${query}`;
+/** API paths exclude query strings; callers pass validated queries separately to get(). */
+export function libraryPath(eventId: string): string {
+  return `/v1/organizer/events/${eventId}/photos`;
 }
 
-export function matchesPath(eventId: string, cursor: string | null): string {
-  const query = new URLSearchParams({ limit: "50" });
-  if (cursor) query.set("cursor", cursor);
-  return `/v1/organizer/events/${eventId}/matches?${query}`;
+export function matchesPath(eventId: string): string {
+  return `/v1/organizer/events/${eventId}/matches`;
 }
 
 export function thumbnailPath(eventId: string, photoId: string): string {
@@ -228,6 +223,6 @@ export function parseCorrectionForm(form: FormData): {
   };
 }
 
-export function registrationByBibPath(eventId: string, bib: string): string {
-  return `/v1/organizer/events/${eventId}/registrations?${new URLSearchParams({ bibNumber: bib })}`;
+export function registrationByBibPath(eventId: string): string {
+  return `/v1/organizer/events/${eventId}/registrations`;
 }

@@ -40,7 +40,8 @@ export async function correctBib(form: FormData) {
       const client = await staffClient();
       // The corrected bib must belong to exactly one active runner; the API rechecks it.
       const found = await client.get<{ items: { id: string; status: string }[] }>(
-        registrationByBibPath(eventId, correction.body.correctedBibNumber),
+        registrationByBibPath(eventId),
+        { bibNumber: correction.body.correctedBibNumber },
       );
       const active = found.items.filter((r) => r.status === "active");
       if (active.length !== 1) throw new FormError("no single active runner has that bib");

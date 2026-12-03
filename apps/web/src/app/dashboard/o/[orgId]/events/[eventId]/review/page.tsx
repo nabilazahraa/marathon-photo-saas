@@ -53,7 +53,7 @@ export default async function ReviewPage({
   const correctId = parseUuid(query.correct);
   const api = `/v1/organizer/events/${event.id}`;
   const [page, detection] = await Promise.all([
-    load(client.get<MatchPage>(matchesPath(event.id, cursor))),
+    load(client.get<MatchPage>(matchesPath(event.id), { limit: 50, cursor })),
     correctId ? load(client.get<BibDetection>(`${api}/detected-bibs/${correctId}`)) : Promise.resolve(null),
   ]);
   const correctionMatch = detection ? page.items.find((m) => m.detectedBibId === detection.id) : undefined;

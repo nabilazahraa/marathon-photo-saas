@@ -17,7 +17,7 @@ export default async function FailedJobsPage({ searchParams }: { searchParams: P
   if (!viewer.platformAdmin) notFound();
   const params = await searchParams;
   const cursor = parseCursor(params.cursor);
-  const jobs = await load(client.get<AdminFailedJobList>(failedJobsPath(cursor)));
+  const jobs = await load(client.get<AdminFailedJobList>(failedJobsPath(), { limit: 50, cursor }));
   return (
     <main>
       <p><Link href="/dashboard/admin">Platform admin</Link></p>

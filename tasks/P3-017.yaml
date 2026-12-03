@@ -30,3 +30,25 @@ remaining_evidence:
   - "L1 (CI-fix review) roster test setup inserts sit outside the cleanup try"
   - New PostgreSQL tests run in hosted CI; exact-head human approval of the final PR head
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+local_api_path_fix:
+  date: "2026-12-03"
+  status: implemented_pending_review
+  branch: chore/phase3-frontend-api-query-fix
+  base_head: d4f65746f721f2bff02fda42c5b36d48d31a56b1
+  implementation_paths:
+    - apps/web/src/lib/photo-library.ts
+    - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/photos/page.tsx
+    - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/page.tsx
+    - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/actions.ts
+    - apps/web/tests/photo-library.test.ts
+  change: "Return query-free photo, match and registration paths; pass validated filters, pagination and bibNumber separately to ApiClient.get. API client path validation is unchanged. Call-site audit also found the same defect in P3-018 failed jobs, fixed alongside this change."
+  verification:
+    - "npm run typecheck: PASS"
+    - "npm test: PASS, 318 tests; actual API client regressions cover initial/filtered/paginated requests, corrected bibs and malformed-path rejection before fetch"
+    - "npm run build: PASS"
+    - "scripts/check_repo.py: PASS, including frozen baseline checks"
+    - "Test and build sandbox attempts hit worker spawn EPERM; both passed on authorized unsandboxed reruns"
+  remaining_evidence:
+    - "Independent review/QA of this uncommitted fix and hosted CI remain pending; no new independent approval is claimed"
+    - "Live authenticated browser retest remains pending; running services and synthetic demo data were not modified"
+    - "Final exact-head human approval after review and a future authorized commit; no commit, push, PR or merge performed"
