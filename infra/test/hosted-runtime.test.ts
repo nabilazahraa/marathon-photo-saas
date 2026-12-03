@@ -60,7 +60,7 @@ test('hosted tasks share existing RDS, remain private and default to no running 
   assert.doesNotMatch(JSON.stringify(api), /BOOTSTRAP_SECRET|WORKER_SECRET/);
   assert.match(JSON.stringify(init), /BOOTSTRAP_SECRET/);
   assert.deepEqual(init.ContainerDefinitions[0].Command.slice(0, 4), ['-m', 'marathon_api.initialize_hosted', '--mode', 'verify']);
-  assert.match(JSON.stringify(template.Rules), /LOCAL_ONLY/);
+  assert.doesNotMatch(JSON.stringify(template.Rules), /LOCAL_ONLY/);
   assert.equal(resources.filter(r => r.Type === 'AWS::Lambda::Function').length, 0);
 });
 

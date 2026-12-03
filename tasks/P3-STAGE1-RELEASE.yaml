@@ -1,0 +1,42 @@
+id: P3-STAGE1-RELEASE
+phase: P3
+title: Restricted synthetic Stage 1 deployment guard release and private artifact preparation
+status: implemented_with_blockers
+human_owner: nabilazahraa
+risk: protected
+base_head: 3b75d5824cdcdaa233c3ad80fe84a4ff0118a4cc
+branch: task/P3-RUNTIME-deployment-release
+depends_on: [P3-RUNTIME, P3-RUNTIME-ENDPOINTS]
+approvals_required: [schema_or_security_invariant, production_aws]
+authorization: "4 December 2026 active conversation: prepare the final Stage 1 guard release, private IAM/parameters/templates and executable sequence; targeted checks and independent new-delta review only. No AWS mutations, commits, pushes or merges."
+owner_decision: "Current user reports Nabila approved restricted synthetic-data development deployment and temporary RDS restoration-test deferral. This records the bounded approval, not a performed restore, production acceptance or approval of unseen final candidate bytes. Current turn still prohibits execution."
+G10: RESTRICTED_SYNTHETIC_DEVELOPMENT_ACCEPTANCE_WITH_RESTORATION_OUTSTANDING
+restoration:
+  status: outstanding_temporarily_deferred_by_owner
+  due_date: '2026-12-11'
+  deadline_basis: "Original deadline retained; no revised deadline approved"
+  proposed_execution_operator: Shaheer Tariq
+  operator_assignment_approved: false
+  approval_and_acceptance_owner: nabilazahraa
+  full_recovery_acceptance: false
+allowed_paths: [infra/bin/hosted.ts, infra/lib/hosted-runtime-stack.ts, infra/lib/hosted-security.ts, infra/lib/application-stack.ts, infra/test/, docs/exec-plans/p3-stage1-deployment-release.md, tasks/P3-STAGE1-RELEASE.yaml, .storage/]
+acceptance:
+  - Stage1-only guard release preserves target account/region restrictions and Stage2/legacy prohibitions
+  - ECR-only first phase has no image placeholder, task definition or service; same retained repository survives later phases
+  - Private parameters keep API count zero until verified image publication and successful private RDS initialization
+  - Existing S3/SQS/RDS/Cognito and private networking reused; source runtime rights and original-read denies preserved
+  - Worker package seal verified and exact CDK asset key bound; Lambda activation and biometrics remain disabled
+  - Sensitive inputs/artifacts and independent exact-candidate evidence remain outside Git
+verification_results:
+  typescript: passed
+  affected_existing_assertions: "13 passed, zero failures/skips"
+  new_release_assertions: "3 passed, zero failures/skips"
+  offline_synthesis: "Repository, foundation, complete and packaged-disabled Processing passed"
+  worker_zip: "Matches owner-supplied seal; staged asset bytes independently checked before key-scoped policy rendering"
+remaining_evidence:
+  - Independent protected review/QA and exact final candidate release; no publication or execution authorized in this turn
+  - Verified Linux ARM64 API image provenance and matching published ECR digest
+  - Generated Gateway IDs, exact initializer revision and successful private RDS initialization receipts
+  - Attended operation identities/window and final sealed private inputs/returned change-set IDs
+  - Hosted startup, route/auth/CORS/timeout acceptance; restoration test still outstanding
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval, production_aws]

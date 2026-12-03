@@ -13,12 +13,10 @@ import { LOCAL_DASHBOARD_ORIGIN, type HostingStage } from './runtime-origin';
 export interface HostedRuntimeProps extends StackProps {
   readonly frontendStage?: HostingStage;
   /** First release creates generated IDs before the operator pins child-resource IAM. */
-  readonly gatewayPhase?: 'foundation' | 'complete';
+  readonly gatewayPhase?: 'repository' | 'foundation' | 'complete';
 }
 
-/** Local implementation amendment: no change to the released seven-stack inventory.
- * New hosting/foundation templates remain explicitly deployment-prohibited pending release.
- */
+/** Restricted synthetic-data Stage1 release; Stage2 remains deployment-prohibited. */
 export class HostedRuntimeStack extends Stack {
   constructor(scope: Construct, id = 'MarathonPhotoDevHostedRuntime', props: HostedRuntimeProps = {}) {
     super(scope, id, { ...props, env: { ...props.env, region: 'us-east-1' },
@@ -28,8 +26,20 @@ export class HostedRuntimeStack extends Stack {
     const account = new CfnParameter(this, 'ApprovedDevAccount', { type: 'String', allowedPattern: '[0-9]{12}' });
     new CfnRule(this, 'ApprovedTarget', { assertions: [
       { assert: Fn.conditionEquals(Aws.ACCOUNT_ID, account.valueAsString), assertDescription: 'Exact approved development account' },
-      { assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'), assertDescription: 'Runtime amendment requires independent review, CI and exact-head owner release before deployment' },
+      { assert: Fn.conditionEquals(Aws.REGION, 'us-east-1'), assertDescription: 'Stage1 is restricted to us-east-1' },
+      ...(props.frontendStage === 'stage2' ? [{ assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'),
+        assertDescription: 'Stage2 requires a separate reviewed owner release' }] : []),
     ] });
+    // First create only this retained repository. No task definition, secret,
+    // image digest placeholder or running service is needed to publish an image.
+    const repository = new ecr.Repository(this, 'ApiImage', {
+      repositoryName: 'marathon-photo-dev-api', imageTagMutability: ecr.TagMutability.IMMUTABLE,
+      imageScanOnPush: true, removalPolicy: RemovalPolicy.RETAIN, emptyOnDelete: false,
+    });
+    if (props.gatewayPhase === 'repository') {
+      new CfnOutput(this, 'ImageRepository', { value: repository.repositoryUri });
+      return;
+    }
     const dashboard = new CfnParameter(this, 'DashboardOrigin', {
       type: 'String',
       ...(props.frontendStage === 'stage2'
@@ -58,10 +68,6 @@ export class HostedRuntimeStack extends Stack {
       StringEquals: { 'aws:SourceAccount': Aws.ACCOUNT_ID },
       ArnLike: { 'aws:SourceArn': this.formatArn({ service: 'ecs', resource: '*', arnFormat: ArnFormat.NO_RESOURCE_NAME }) },
     } });
-    const repository = new ecr.Repository(this, 'ApiImage', {
-      repositoryName: 'marathon-photo-dev-api', imageTagMutability: ecr.TagMutability.IMMUTABLE,
-      imageScanOnPush: true, removalPolicy: RemovalPolicy.RETAIN, emptyOnDelete: false,
-    });
     const image = repository.repositoryUriForDigest(digest.valueAsString);
     const logGroup = new logs.LogGroup(this, 'ApiLogs', {
       logGroupName: 'MarathonPhotoDev-HostedRuntime-v1', retention: logs.RetentionDays.ONE_WEEK,

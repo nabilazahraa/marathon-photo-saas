@@ -53,7 +53,9 @@ export class HostedSecurityAmendment extends Stack {
     const account = new CfnParameter(this, 'ApprovedDevAccount', { type: 'String', allowedPattern: '[0-9]{12}' });
     new CfnRule(this, 'LocalAmendmentOnly', { assertions: [
       { assert: Fn.conditionEquals(Aws.ACCOUNT_ID, account.valueAsString), assertDescription: 'Exact approved development account' },
-      { assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'), assertDescription: 'Security-operator approval and exact amendment release required' },
+      { assert: Fn.conditionEquals(Aws.REGION, 'us-east-1'), assertDescription: 'Restricted development region' },
+      ...(options.webSessions !== false ? [{ assert: Fn.conditionEquals('LOCAL_ONLY', 'RELEASED'),
+        assertDescription: 'Stage2 security requires a separate reviewed release' }] : []),
     ] });
     for (const [name, statements] of Object.entries(hostedBoundaryStatements(this, options))) {
       const policy = new iam.ManagedPolicy(this, name, {
