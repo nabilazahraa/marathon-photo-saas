@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createApiClient } from "../src/lib/api-client.ts";
+import { parseUuid } from "../src/lib/ids.ts";
 import {
   allowanceLabel,
   libraryPath,
@@ -35,16 +37,78 @@ describe("organizer photo library", () => {
     assert.ok(eventNav("owner", "/e").some((i) => i.href === "/e/photos"));
   });
 
-  it("forwards only allowlisted filters and canonical cursors", () => {
+  it("keeps API paths separate from filters and cursors", () => {
     assert.equal(publicationFilter("published"), "published");
     assert.equal(publicationFilter("deleted"), null);
-    assert.equal(libraryPath(EVENT, null, null), `/v1/organizer/events/${EVENT}/photos?limit=24`);
-    assert.equal(
-      libraryPath(EVENT, "review", PHOTO),
-      `/v1/organizer/events/${EVENT}/photos?limit=24&publicationStatus=review&after=${PHOTO}`,
-    );
-    assert.equal(matchesPath(EVENT, null), `/v1/organizer/events/${EVENT}/matches?limit=50`);
-    assert.equal(registrationByBibPath(EVENT, "0042"), `/v1/organizer/events/${EVENT}/registrations?bibNumber=0042`);
+    assert.equal(libraryPath(EVENT), `/v1/organizer/events/${EVENT}/photos`);
+    assert.equal(matchesPath(EVENT), `/v1/organizer/events/${EVENT}/matches`);
+    assert.equal(registrationByBibPath(EVENT), `/v1/organizer/events/${EVENT}/registrations`);
+  });
+
+  it("loads initial and filtered photo pages through the actual API client", async () => {
+    const urls: string[] = [];
+    const client = createApiClient({ baseUrl: "https://api.example.invalid", fetchImpl: async (url) => {
+      urls.push(url);
+      return Response.json({ items: [], nextCursor: null });
+    } });
+    const result = await client.get(libraryPath(EVENT), { limit: 24, publicationStatus: null, after: null });
+    assert.deepEqual(result, { items: [], nextCursor: null });
+    await client.get(libraryPath(EVENT), { limit: 24, publicationStatus: publicationFilter("review"), after: parseUuid(PHOTO) });
+    await client.get(libraryPath(EVENT), {
+      limit: 24, publicationStatus: publicationFilter("deleted&limit=999"), after: parseUuid("../admin"),
+    });
+    assert.deepEqual(urls, [
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/photos?limit=24`,
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/photos?limit=24&publicationStatus=review&after=${PHOTO}`,
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/photos?limit=24`,
+    ]);
+  });
+
+  it("loads initial and paginated matches through the actual API client", async () => {
+    const urls: string[] = [];
+    const client = createApiClient({ baseUrl: "https://api.example.invalid", fetchImpl: async (url) => {
+      urls.push(url);
+      return Response.json({ items: [], nextCursor: null });
+    } });
+    await client.get(matchesPath(EVENT), { limit: 50, cursor: null });
+    await client.get(matchesPath(EVENT), { limit: 50, cursor: parseUuid(MATCH) });
+    assert.deepEqual(urls, [
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/matches?limit=50`,
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/matches?limit=50&cursor=${MATCH}`,
+    ]);
+  });
+
+  it("looks up corrected bibs through the actual API client without losing leading zeros", async () => {
+    const urls: string[] = [];
+    const client = createApiClient({ baseUrl: "https://api.example.invalid", fetchImpl: async (url) => {
+      urls.push(url);
+      return Response.json({ items: [] });
+    } });
+    for (const bib of ["0042", "A-0042"]) {
+      const correction = parseCorrectionForm(form({
+        detectedBibId: MATCH, correctedBibNumber: bib, correctionToken: TOKEN, reason: "smudged",
+      }));
+      await client.get(registrationByBibPath(EVENT), { bibNumber: correction.body.correctedBibNumber });
+    }
+    assert.deepEqual(urls, [
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/registrations?bibNumber=0042`,
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/registrations?bibNumber=A-0042`,
+    ]);
+  });
+
+  it("still rejects malformed helper paths before fetching", async () => {
+    let calls = 0;
+    const client = createApiClient({ baseUrl: "https://api.example.invalid", fetchImpl: async () => {
+      calls++;
+      return Response.json({});
+    } });
+    for (const helper of [libraryPath, matchesPath, registrationByBibPath]) {
+      for (const event of ["../admin", "x//y", "x?limit=999", "x#fragment", "%2e%2e"]) {
+        await assert.rejects(client.get(helper(event), { limit: 24 }), /malformed API path/);
+      }
+      await assert.rejects(client.get(`${helper(EVENT)}?limit=24`), /malformed API path/);
+    }
+    assert.equal(calls, 0);
   });
 
   it("renders only https signed preview URLs without credentials", () => {

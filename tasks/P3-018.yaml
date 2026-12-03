@@ -19,3 +19,19 @@ remaining_evidence:
   - "Tests cover library functions only (labels, cursor, retry form); no component or server-action integration test"
   - Hosted CI and human merge approval of the final PR head
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+local_api_path_fix:
+  date: "2026-12-03"
+  status: implemented_pending_review
+  branch: chore/phase3-frontend-api-query-fix
+  base_head: d4f65746f721f2bff02fda42c5b36d48d31a56b1
+  implementation_paths:
+    - apps/web/src/lib/failed-jobs.ts
+    - apps/web/src/app/dashboard/admin/jobs/page.tsx
+    - apps/web/tests/failed-jobs.test.ts
+  change: "Call-site audit during the P3-017 fix found failedJobsPath also embedded a query string rejected by ApiClient.get. Return only the path and pass limit/cursor separately; preserve cursor validation and admin authorization."
+  verification:
+    - "npm run typecheck, npm test (318 passed), npm run build and scripts/check_repo.py: PASS"
+    - "Actual API client regression covers initial load, encoded category cursor, dropped invalid cursor and continued rejection of inline query strings"
+  remaining_evidence:
+    - "Independent review/QA, hosted CI and final exact-head human approval of this uncommitted fix remain pending"
+    - "Live authenticated browser retest remains pending; no commit, push, PR or merge performed"

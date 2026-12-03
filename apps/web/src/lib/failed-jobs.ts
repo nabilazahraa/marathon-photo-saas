@@ -105,9 +105,9 @@ export function parseCursor(value: unknown): string | null {
   return typeof value === "string" && value.length <= 64 && CURSOR.test(value) ? value : null;
 }
 
-export function failedJobsPath(cursor: string | null): string {
-  const query = cursor ? `?${new URLSearchParams({ limit: "50", cursor })}` : "?limit=50";
-  return `/v1/admin/failed-jobs${query}`;
+/** Query parameters belong in the API client's separate query argument. */
+export function failedJobsPath(): string {
+  return "/v1/admin/failed-jobs";
 }
 
 /**

@@ -54,7 +54,7 @@ export default async function PhotosPage({
   const after = parseUuid(query.after);
   const api = `/v1/organizer/events/${event.id}`;
   const [page, progress, usage] = await Promise.all([
-    load(client.get<LibraryPage>(libraryPath(event.id, filter, after))),
+    load(client.get<LibraryPage>(libraryPath(event.id), { limit: 24, publicationStatus: filter, after })),
     load(client.get<PipelineProgress>(`${api}/pipeline-progress`)),
     load(client.get<Usage>(`${api}/usage`)),
   ]);
