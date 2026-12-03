@@ -57,7 +57,8 @@ Its `maxReceiveCount` of 20 matches `infra/lib/messaging-stack.ts`.
   waits, terminal replays and redelivered dead letters, kept separate so they do not dilute
   the preview and OCR means. Validation and cleanup replays still count under their own
   stage, because the worker enters those stages before it finds the job finished
-- dead-letter reconcile failures (expected 0)
+- dead-letter reconcile failures (expected 0). The local driver counts a failed reconcile
+  but does not redeliver it as SQS would; any non-zero count needs investigation
 - retry overhead
 - peak queue and DLQ depth
 - a downsampled queue-depth timeline
@@ -92,10 +93,14 @@ DetectText call. Rematches reuse stored evidence.
 - The current dev worker is configured with `reservedConcurrentExecutions: 2`,
   `maxConcurrency: 2` and `batchSize: 1` (`infra/lib/dev-stack.ts` and
   `transitional-consumer-stack.ts` on `main` after PR #54). Those settings fix the ceiling
-  of any dev-account measurement. With the local stage times from the independent QA run
-  and an assumed 0.6 s DetectText latency, concurrency 2 projects to about 8.5 hours for
-  50,000 photos, which misses the target; concurrency 50 projects to about 0.3 hours. Both
-  are extrapolations from a laptop, not AWS measurements.
+  of any dev-account measurement. Inputs for the figures below: local stage means of about
+  0.04 to 0.07 s (validation), 0.09 s (preview) and 0.06 s (bib OCR) at 800×533, an assumed
+  0.6 s DetectText latency, a DetectText quota of 50 TPS, and no retry overhead. With
+  those, concurrency 2 projects to roughly 7 to 8.5 hours for 50,000 photos depending on
+  the machine (two QA runs gave 7.05 h and 8.53 h), which misses the target; concurrency
+  50 projects to about 0.3 hours, which needs a DetectText quota of at least about 41 TPS
+  (at 5 TPS it becomes about 2.8 hours). All of these are laptop extrapolations, not AWS
+  measurements; rerun `project` with measured AWS stage times.
 - Production-scale validation belongs to Phase 6.
 
 ## Live AWS run (not built yet; needs approval)

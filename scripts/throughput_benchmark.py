@@ -464,7 +464,11 @@ def main(argv: list[str] | None = None) -> int:
     result["observed_source"] = str(args.observed) if args.observed else None
     text = json.dumps(result, indent=2) + "\n"
     if args.output:
-        args.output.write_text(text, encoding="utf-8")
+        try:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(text, encoding="utf-8")
+        except OSError:
+            raise SystemExit("--output could not be written") from None
     print(text, end="")
     return 0
 
