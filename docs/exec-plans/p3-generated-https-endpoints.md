@@ -90,6 +90,9 @@ tag-scoped root reads/lifecycle only. Once IDs exist, the security operator
 rerenders the policy with `gatewayIds.apiId` and `gatewayIds.vpcLinkId`; child
 GET/POST/PATCH/DELETE then target only those exact API paths. Root lifecycle is
 also pinned. Missing/malformed IDs fail closed for child-resource permissions.
+Before pinning, an explicit identity-policy deny covers every API/VPC Link child
+path, including directly tagged stages; IAM root wildcards alone also match
+slashes. This deny leaves foundation collection creation/root reads intact.
 
 The role's finite identity statements remain the effective allowed operations.
 Its resource ceiling consolidates existing ECS/ELB/ECR allowances and uses compact

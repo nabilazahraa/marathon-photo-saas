@@ -9,7 +9,7 @@ export interface HostingScope {
   /** Omit only for the foundation-only change set; child permissions fail closed. */
   gatewayIds?: { apiId: string; vpcLinkId: string };
 }
-type Statement = { Sid: string; Effect: 'Allow'; Action: string[]; Resource: string | string[]; Condition?: object };
+type Statement = { Sid: string; Effect: 'Allow' | 'Deny'; Action: string[]; Resource: string | string[]; Condition?: object };
 
 export function hostedProvisioningPolicies(scope: HostingScope) {
   const webSessions = (scope.frontendStage ?? (scope.amplifyAppId ? 'stage2' : 'stage1')) === 'stage2';
@@ -60,6 +60,12 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
   const gatewayChildren = scope.gatewayIds ? [allow('ExactGatewayChildren',
     ['apigateway:GET', 'apigateway:POST', 'apigateway:PATCH', 'apigateway:DELETE'],
     ['integrations', 'routes', 'stages'].flatMap(path => [api + '/' + path, api + '/' + path + '/*']))] : [];
+  // IAM '*' also matches '/'. Root tag conditions alone would allow lifecycle
+  // calls on directly tagged stages. Deny every child until IDs are pinned.
+  const foundationChildDeny: Statement[] = scope.gatewayIds ? [] : [{
+    Sid: 'DenyUnpinnedGatewayChildren', Effect: 'Deny', Action: ['apigateway:*'],
+    Resource: [gatewayArn('/apis/*/*'), gatewayArn('/vpclinks/*/*')],
+  }];
   const execution: Statement[] = [
     allow('DiscoveryWithoutData', ['ec2:DescribeVpcs', 'ec2:DescribeSubnets', 'ec2:DescribeSecurityGroups',
       'ec2:DescribeSecurityGroupRules', 'ec2:DescribeAvailabilityZones',
@@ -125,7 +131,7 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
     allow('ApiLocatorInlinePolicy', ['iam:GetRole', 'iam:PutRolePolicy', 'iam:DeleteRolePolicy', 'iam:GetRolePolicy'], role('DemoApi')),
     allow('OnlyEcsRuntimePassRole', ['iam:PassRole'], ['DemoApi', 'TaskExecution', 'Initializer'].map(role),
       { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } }),
-    gatewayCreate, gatewayRoot, ...gatewayChildren,
+    gatewayCreate, gatewayRoot, ...gatewayChildren, ...foundationChildDeny,
   ].filter(s => webSessions || !['SessionTable', 'SessionKeyCreate', 'OwnedSessionKeyConfiguration'].includes(s.Sid));
   const stackArns = ['HostedRuntime', ...(webSessions ? ['HostedWebSessions'] : [])].map(name => arn('cloudformation', `stack/MarathonPhotoDev${name}/*`));
   const executionRole = role('HostedExecution');

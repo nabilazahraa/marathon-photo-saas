@@ -110,7 +110,21 @@ test('Stage1 IAM needs no Amplify identity and grants children only after genera
       assert.ok(JSON.stringify(policies.HostingExecutionBoundary).length <= 6144);
       for (const shard of policies.HostingExecutionPolicies) assert.ok(JSON.stringify(shard).length <= 6144);
       const all = policies.HostingExecutionPolicies.flatMap(p => p.Statement);
-      assert.doesNotMatch(JSON.stringify(all), /\/apis\/\*\/|execute-api:|iam:CreateServiceLinkedRole|AdministratorAccess/);
+      assert.doesNotMatch(JSON.stringify(all.filter(s => s.Effect === 'Allow')), /\/apis\/\*\/|execute-api:|iam:CreateServiceLinkedRole|AdministratorAccess/);
+      const deny = all.find(s => s.Sid === 'DenyUnpinnedGatewayChildren');
+      if (!gatewayIds) {
+        assert.ok(deny);
+        assert.equal(deny.Effect, 'Deny');
+        assert.deepEqual(deny.Action, ['apigateway:*']);
+        assert.deepEqual(deny.Resource, ['arn:aws:apigateway:us-east-1::/apis/*/*', 'arn:aws:apigateway:us-east-1::/vpclinks/*/*']);
+        // IAM wildcards cross '/', including stages with directly matching tags.
+        const matches = (pattern: string, resource: string) => new RegExp('^' + pattern.split('*').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$').test(resource);
+        const resources = deny.Resource as string[];
+        for (const child of ['apis/otherapi/stages/$default', 'apis/abcdefghij/routes', 'apis/abcdefghij/integrations/x', 'vpclinks/abc123/child'])
+          assert.ok(resources.some(r => matches(r, 'arn:aws:apigateway:us-east-1::/' + child)));
+        for (const root of ['apis', 'apis/' + ids.apiId, 'vpclinks', 'vpclinks/' + ids.vpcLinkId])
+          assert.ok(!resources.some(r => matches(r, 'arn:aws:apigateway:us-east-1::/' + root)));
+      } else assert.equal(deny, undefined);
       const child = all.find(s => s.Sid === 'ExactGatewayChildren');
       if (gatewayIds) {
         assert.ok(child);
