@@ -115,7 +115,7 @@ export class ProcessingStack extends DevelopmentStack {
     });
     worker.addEventSource(new sources.SqsEventSource(queue, {
       enabled: false, batchSize: 1,
-      reportBatchItemFailures: true, maxConcurrency: 2,
+      reportBatchItemFailures: true,
     }));
     // P3-010 source-only scheduling candidate. Scope is explicit; no tenant enumeration.
     // Both the rule and its separate function remain disabled, even when enableWorker is true.

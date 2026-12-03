@@ -71,11 +71,17 @@ test('MS05 exactly seven native top-level owners reconcile all75 registered base
   assert.ok(!entry.includes('TransitionalConsumerStack') && !entry.includes('DevStack'));
 });
 
-test('MS05 complete resource semantics equal accepted MS04 with only two approved physical-name additions and import expansion', () => {
+test('MS05 complete resource semantics equal accepted MS04 with physical-name additions, import expansion and the Processing concurrency correction', () => {
   for (const id of Object.keys(union)) {
     const expected=expand(withoutPath(old[id]));
     if (id==='WorkerLogsC1193B08') { assert.equal(expected.Properties.LogGroupName,undefined);expected.Properties.LogGroupName='MarathonPhotoDev-WorkerLogs-v1'; }
     if (id==='Alerts91F83244') { assert.equal(expected.Properties.TopicName,undefined);expected.Properties.TopicName='MarathonPhotoDev-Alerts-v1'; }
+    if (id==='WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661') {
+      assert.deepEqual(expected.Properties.ScalingConfig,{MaximumConcurrency:2});
+      assert.equal(union[id].Properties.Enabled,false);
+      assert.equal(Object.hasOwn(union[id].Properties,'ScalingConfig'),false);
+      delete expected.Properties.ScalingConfig;
+    }
     assert.deepEqual(expand(withoutPath(union[id])),expected,id);
   }
   // MS04 tests independently preserve the complete frozen-monolith-to-MS04 comparison.
