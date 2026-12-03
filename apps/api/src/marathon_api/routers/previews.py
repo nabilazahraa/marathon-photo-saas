@@ -34,7 +34,7 @@ class PreviewURLView(BaseModel):
 
 def _signer(context: ContextDep, org: UUID, event: UUID) -> PreviewSigner:
     # Local storage has no public delivery route or signature fallback.
-    storage = create_storage(context.config, org, event)
+    storage = create_storage(context.config, org, event, purpose="preview")
     if not isinstance(storage, S3Storage):
         raise unavailable()
     return PreviewSigner(storage)

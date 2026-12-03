@@ -1,0 +1,10 @@
+import { App } from 'aws-cdk-lib';
+import { HostedRuntimeStack } from '../lib/hosted-runtime-stack';
+import { HostedSecurityAmendment } from '../lib/hosted-security';
+import { ApplicationStack } from '../lib/application-stack';
+import { HostedWebSessionsStack } from '../lib/hosted-web-sessions';
+const app = new App();
+new HostedSecurityAmendment(app);
+new ApplicationStack(app, 'MarathonPhotoDevApplication', { runtimeIntegration: true });
+new HostedRuntimeStack(app);
+new HostedWebSessionsStack(app);

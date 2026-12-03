@@ -41,7 +41,7 @@ def test_storage_and_worker_share_environment_without_credential_coupling(
     monkeypatch.setattr("boto3.client", factory)
     api_settings = Settings(_env_file=config)
     worker_settings = WorkerSettings(_env_file=config)
-    store = create_storage(api_settings, uuid4(), uuid4())
+    store = create_storage(api_settings, uuid4(), uuid4(), purpose="preview")
     assert isinstance(store, LocalDiskStorage if backend == "local" else S3Storage)
     assert worker_settings.worker_dsn.get_secret_value() == (
         "postgresql://synthetic_worker@localhost/test"

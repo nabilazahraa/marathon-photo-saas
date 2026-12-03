@@ -1,5 +1,5 @@
 import type { StaffAuthAdapter } from "./adapter.ts";
-import { ExpiringStore, PENDING_MAX_AGE_MS, type SessionStore, type StaffTokens } from "./session-store.ts";
+import { PENDING_MAX_AGE_MS, type AsyncExpiringStore, type StaffSessionStore, type StaffTokens } from "./session-store.ts";
 
 export interface PendingSignIn {
   transaction: string;
@@ -11,7 +11,7 @@ export type BeginResult =
 
 export async function beginSignIn(
   adapter: StaffAuthAdapter | null,
-  pending: ExpiringStore<PendingSignIn>,
+  pending: AsyncExpiringStore<PendingSignIn>,
   callbackUrl: string,
   now: number = Date.now(),
 ): Promise<BeginResult> {
@@ -23,7 +23,9 @@ export async function beginSignIn(
     return { ok: false, reason: "signin_failed" };
   }
   if (!isSafeRedirect(start.redirectUrl)) return { ok: false, reason: "signin_failed" };
-  const pendingId = pending.put({ transaction: start.transaction }, now + PENDING_MAX_AGE_MS);
+  let pendingId;
+  try { pendingId = await pending.put({ transaction: start.transaction }, now + PENDING_MAX_AGE_MS); }
+  catch { return { ok: false, reason: "signin_failed" }; }
   return {
     ok: true,
     redirectUrl: start.redirectUrl,
@@ -38,15 +40,17 @@ export type FinishResult =
 
 export async function finishSignIn(
   adapter: StaffAuthAdapter | null,
-  pending: ExpiringStore<PendingSignIn>,
-  sessions: SessionStore,
+  pending: AsyncExpiringStore<PendingSignIn>,
+  sessions: StaffSessionStore,
   pendingId: string | undefined,
   callback: URLSearchParams,
   callbackUrl: string,
   authorize: (tokens: StaffTokens) => Promise<boolean>,
 ): Promise<FinishResult> {
   // The pending attempt is single use, even when the callback fails.
-  const attempt = pending.take(pendingId);
+  let attempt;
+  try { attempt = await pending.take(pendingId); }
+  catch { return { ok: false, reason: "signin_failed" }; }
   if (!adapter) return { ok: false, reason: "signin_unavailable" };
   if (!attempt) return { ok: false, reason: "signin_failed" };
   let tokens;
@@ -57,7 +61,9 @@ export async function finishSignIn(
     return { ok: false, reason: "signin_failed" };
   }
   if (!tokens) return { ok: false, reason: "signin_failed" };
-  const session = sessions.create(tokens);
+  let session;
+  try { session = await sessions.create(tokens); }
+  catch { return { ok: false, reason: "signin_failed" }; }
   if (!session) return { ok: false, reason: "signin_failed" };
   return { ok: true, sessionId: session.id, maxAgeSeconds: session.maxAgeSeconds };
 }

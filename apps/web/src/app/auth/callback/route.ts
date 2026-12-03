@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const pendingId = jar.get(PENDING_COOKIE)?.value;
   jar.set(PENDING_COOKIE, "", cookieOptions(0));
   if (!origin || !apiBaseUrl) {
-    stores.pending.take(pendingId);
+    await stores.pending.take(pendingId);
     return NextResponse.redirect(new URL(withFlash("/login", { notice: "signin_unavailable" }), request.url), 303);
   }
   const result = await finishSignIn(
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(withFlash("/login", { notice: result.reason }), origin), 303);
   }
   // Replace any earlier session so a fixed cookie cannot survive sign-in.
-  stores.sessions.destroy(jar.get(SESSION_COOKIE)?.value);
+  await stores.sessions.destroy(jar.get(SESSION_COOKIE)?.value);
   jar.set(SESSION_COOKIE, result.sessionId, cookieOptions(result.maxAgeSeconds));
   return NextResponse.redirect(new URL("/dashboard", origin), 303);
 }

@@ -46,7 +46,7 @@ function form(id = member, revision = "4") {
   return data;
 }
 
-describe("invited-only admission", () => {
+describe("invited-only admission", async () => {
   it("admits a session for own invitations but denies every dashboard capability", async () => {
     const { client, fetchImpl } = fixture();
     assert.equal(await authorizeStaff({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: Date.now() + 60_000 }, baseUrl, fetchImpl), true);
@@ -72,17 +72,17 @@ describe("invited-only admission", () => {
       (tokens) => authorizeStaff(tokens, baseUrl, fixture().fetchImpl));
     assert.ok(result.ok);
     assert.equal((await finishSignIn(adapter, pending, sessions, start.pendingId, query, callback, async () => true)).ok, false);
-    const session = sessions.get(result.sessionId)!;
+    const session = (await sessions.get(result.sessionId))!;
     assert.ok(session);
     now = session.expiresAt;
-    assert.equal(sessions.get(result.sessionId), null);
-    const local = sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: now + 60_000 });
-    sessions.destroy(local?.id);
-    assert.equal(sessions.get(local?.id), null);
+    assert.equal((await sessions.get(result.sessionId)), null);
+    const local = (await sessions.create({ subject: "synthetic-subject", accessToken: "synthetic", expiresAt: now + 60_000 }));
+    (await sessions.destroy(local?.id));
+    assert.equal((await sessions.get(local?.id)), null);
   });
 });
 
-describe("explicit acceptance", () => {
+describe("explicit acceptance", async () => {
   it("posts only the selected invitation and revision, then reloads live access", async () => {
     const { client, calls } = fixture();
     assert.equal(await acceptOwnInvitation(client, form()), `/dashboard/o/${organizationId}`);

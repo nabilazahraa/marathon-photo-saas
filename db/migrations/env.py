@@ -11,9 +11,9 @@ if getattr(context.config.cmd_opts, "autogenerate", False):
 if context.is_offline_mode():
     raise RuntimeError("Offline migration is not supported")
 
-migration_dsn = os.environ["MARATHON_MIGRATION_DSN"].replace(
-    "postgresql+psycopg://", "postgresql://", 1
-)
+migration_dsn = (
+    context.config.attributes.get("migration_dsn") or os.environ["MARATHON_MIGRATION_DSN"]
+).replace("postgresql+psycopg://", "postgresql://", 1)
 engine = create_engine(
     "postgresql+psycopg://",
     hide_parameters=True,
@@ -21,6 +21,14 @@ engine = create_engine(
 )
 
 with engine.connect() as connection:
+    if context.config.attributes.get("temporary_initializer"):
+        if connection.exec_driver_sql("SELECT session_user,current_user").one() != (
+            "marathon_initializer",
+            "marathon_initializer",
+        ):
+            raise RuntimeError("Unsafe temporary migration principal")
+        connection.exec_driver_sql("SET createrole_self_grant = 'set, inherit'")
+        connection.commit()
     context.configure(
         connection=connection,
         target_metadata=None,

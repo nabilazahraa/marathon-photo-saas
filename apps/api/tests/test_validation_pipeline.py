@@ -22,6 +22,7 @@ from test_upload_workflow import (
     call,
     completion,
     location,
+    metadata,
     sql,
     window,
 )
@@ -380,7 +381,7 @@ def test_validation_pipeline_database_failure_rolls_back_all_outputs(pipeline_ca
 def test_validation_pipeline_concurrent_completion_creates_one_intent(pipeline_case):
     w = pipeline_case
     _, uid = upload(w, finish=False)
-    w["stub"].add_client_error("head_object", "404", expected_params=location(uid))
+    metadata(w, uid, missing=True)
     w["stub"].add_response(
         "complete_multipart_upload",
         {},
@@ -391,7 +392,7 @@ def test_validation_pipeline_concurrent_completion_creates_one_intent(pipeline_c
             },
         },
     )
-    w["stub"].add_response("head_object", {"ContentLength": 100}, location(uid))
+    metadata(w, uid, size=100)
     with ThreadPoolExecutor(max_workers=2) as pool:
         responses = list(
             pool.map(lambda _: call(w, "POST", f"uploads/{uid}/complete", body=PARTS), range(2))
@@ -584,7 +585,7 @@ def test_validation_pipeline_downstream_send_failure_never_loses_acceptance(pipe
 def test_validation_pipeline_pins_completion_etag_and_rejects_replacement(pipeline_case):
     w = pipeline_case
     _, uid = upload(w, finish=False)
-    w["stub"].add_client_error("head_object", "404", expected_params=location(uid))
+    metadata(w, uid, missing=True)
     w["stub"].add_response(
         "complete_multipart_upload",
         {},
@@ -596,7 +597,7 @@ def test_validation_pipeline_pins_completion_etag_and_rejects_replacement(pipeli
         },
     )
     tag = '"expected-tag"'
-    w["stub"].add_response("head_object", {"ContentLength": 100, "ETag": tag}, location(uid))
+    metadata(w, uid, size=100, etag=tag)
     assert call(w, "POST", f"uploads/{uid}/complete", body=PARTS).status_code == 200
     w["stub"].add_client_error(
         "get_object", "PreconditionFailed", expected_params={**location(uid), "IfMatch": tag}

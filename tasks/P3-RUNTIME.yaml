@@ -1,0 +1,97 @@
+id: P3-RUNTIME
+phase: P3
+title: Hosted development runtime integration for ECS, RDS, private S3 and Lambda
+status: implemented_with_blockers
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P3-002, P3-003, P3-004, P3-005, P3-006, P3-008, P3-009, P3-017, P3-024]
+approvals_required: [schema_or_security_invariant, production_aws]
+authorization: "3 Dec 2026 active conversation: implement and test locally; prepare deployment amendment; no AWS mutations, push or merge. Keep frontend query fix isolated. No local SQS consumer."
+release_verification_authorization: "Owner subsequently authorized committing/pushing this existing runtime branch and opening a draft PR against nabilazahraa/marathon-photo-saas main, existing GitHub CI and independent protected security review/QA. No merge or AWS changes. No additional features/refactoring or local Windows database reruns."
+base_head: d4f65746f721f2bff02fda42c5b36d48d31a56b1
+branch: task/P3-RUNTIME-hosted-development
+allowed_paths: [apps/api/, apps/web/, db/migrations/, infra/, scripts/, certs/, .github/workflows/, docs/exec-plans/, tasks/P3-RUNTIME.yaml, .dockerignore, .gitignore, .gitattributes, amplify.yml]
+historical_source_approval: "Owner explicitly approved the exact six local guard changes on 3 Dec 2026; see p3-rds-bootstrap-source-approval.md and patch/hash contract. No frozen SQL changes or AWS approval."
+implementation_paths:
+  - apps/api/src/marathon_api/aws_clients.py
+  - apps/api/src/marathon_api/hosted_runtime.py
+  - apps/api/src/marathon_api/initialize_hosted.py
+  - apps/api/src/marathon_api/storage.py
+  - apps/api/src/marathon_api/settings.py
+  - apps/api/src/marathon_api/routers/previews.py
+  - apps/api/Dockerfile
+  - apps/api/tests/test_hosted_storage.py
+  - apps/api/tests/test_hosted_initializer_database.py
+  - apps/api/tests/test_hosted_release.py
+  - apps/api/tests/test_upload_workflow.py
+  - apps/api/tests/test_validation_pipeline.py
+  - infra/lib/application-stack.ts
+  - infra/lib/bootstrap-plan.ts
+  - infra/lib/hosted-runtime-stack.ts
+  - infra/lib/hosted-security.ts
+  - infra/lib/hosted-delivery.ts
+  - infra/lib/hosted-provisioning.ts
+  - infra/lib/hosted-web-sessions.ts
+  - infra/lib/runtime-origin.ts
+  - infra/bin/hosted.ts
+  - infra/bin/hosted-security-plan.ts
+  - infra/bin/runtime-origin.ts
+  - infra/test/hosted-runtime.test.ts
+  - scripts/package_worker.py
+  - scripts/prepare_rds_bootstrap_proposal.py
+  - scripts/amplify_runtime_env.mjs
+  - scripts/qa_reporter.py
+  - apps/web/src/lib/auth/dynamodb-store.ts
+  - apps/web/src/lib/auth/session-store.ts
+  - apps/web/src/lib/auth/flow.ts
+  - apps/web/src/lib/auth/cognito-config.ts
+  - apps/web/src/server/session.ts
+  - apps/web/tests/dynamodb-sessions.test.ts
+  - docs/exec-plans/p3-rds-bootstrap-source-approval.md
+  - docs/exec-plans/p3-rds-bootstrap-guard-hashes.json
+  - docs/exec-plans/p3-rds-bootstrap-guard-changes.patch
+  - .github/workflows/runtime-artifacts.yml
+  - certs/
+  - amplify.yml
+  - docs/exec-plans/p3-hosted-runtime-amendment.md
+  - docs/exec-plans/p3-hosted-runtime-verification.json
+acceptance:
+  - API original metadata without original-byte GET; separate refreshable upload and preview clients
+  - Explicit original-read denies and narrowly scoped opt-in runtime boundary amendments
+  - Matching exact-origin CORS and hosted API configuration
+  - Private ECS API and one-off initializer definitions; scoped runtime and operator identities
+  - Reproducible locked Python 3.13 ARM64 worker asset; existing worker activation stays disabled
+  - Asynchronous encrypted DynamoDB Amplify sessions, atomic OAuth consumption and immediate logout; localhost compatible
+  - Non-superuser PostgreSQL 17 replay through 0016 and unchanged worker startup restrictions
+verification:
+  - Python Ruff format/lint and strict mypy
+  - Offline storage and release/package regressions
+  - Real disposable PostgreSQL initializer/reference migration checks and full database suite
+  - Infrastructure assertions and separate hosted/default syntheses
+  - Frozen baseline and repository checks
+verification_results:
+  ruff: "Format check (160 files) and lint passed"
+  mypy: "Strict source check passed (63 modules)"
+  repository: "Frozen baseline and repository conventions passed"
+  offline_api: "101 passed, 1 Windows symlink test skipped"
+  real_database_affected: "152 passed, 1515 deselected; upload workflow, validation pipeline and failed-job integration"
+  publication_diagnostic: "97 passed, 1570 deselected; final full-run error not reproduced in publication tests"
+  initializer_reference: "1 passed, 5 warnings in 2.38s; actual approved sources replayed under NOSUPERUSER/CREATEROLE PostgreSQL17, runtime isolation and API/all worker startup checks passed"
+  frontend: "319 tests passed; typecheck and Next.js production build passed"
+  infrastructure: "Earlier full 1245 passed; subsequent focused 5 passed, then 3 passed for final session/provisioning changes; not a final full-suite rerun"
+  synthesis: "Latest hosted and actual worker-asset syntheses passed offline; actual asset used --no-staging after Windows EPERM directory rename"
+  worker_reproducibility: "Two final builds identical: SHA256 9af13d0fbae44def9db5bc55b9af328208aeccab2ea31286efd1e2fd431e497a"
+  activation: "Synthesized functions reserved concurrency [0,0]; SQS mapping false; recovery rule DISABLED"
+  full_database: "557 passed, 1 skipped, 9 warnings, 1 error in 731.29s; exit1. Teardown of test_match_review_invalid_bib_correction_rolls_back: OperationalError/SOCKET_RESOURCE at test_upload_workflow.py:25 opening a fresh PostgreSQL connection. Full suite is not green."
+  captured_database_error: "700 passed, 1 skipped, 1 error in 7912.58s: test_backend_loss_after_audit_cannot_release_authority_only teardown ConnectionTimeout at test_events.py:33; assertion passed. Focused rerun 26 passed/1641 deselected in61.91s. Exact transport cause unproven."
+  socket_failure_rerun: "8 passed, 1659 deselected, 1 warning in30.02s in a fresh disposable cluster; no socket error reproduced. Full-suite success remains outstanding."
+  final_signing_configuration: "STS SigV4 and S3 signing separated; final offline regressions passed"
+  linux_image: "Not run: Docker Desktop Linux daemon unavailable; ARM64 CI workflow prepared but not run"
+remaining_evidence:
+  - "Obtain a complete green database run on a stable host: final Windows run failed creating a teardown socket. Exact native cause not established; do not mask/retry or claim full QA passed. Existing Linux CI runs the complete suite."
+  - "Local RDS compatibility passed; actual private RDS initialization needs independent protected review/QA and exact approved task execution"
+  - "Docker daemon unavailable: image build and ARM64 Linux import/invocation not yet demonstrated"
+  - "Bind prepared shared session SSR role/config to approved Amplify app/origins and existing Cognito client during authorized release"
+  - "Hosting CloudFormation execution/publisher/operator permission release, independent security review/full QA, hosted CI and exact-head human approval remain pending"
+  - "Exact development AWS changes, initializer execution, origin/Cognito changes and later worker activation require nabilazahraa's explicit operation approvals"
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval, production_aws]

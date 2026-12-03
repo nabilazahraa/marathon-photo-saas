@@ -134,8 +134,18 @@ BEGIN
   END IF;
   IF EXISTS (SELECT FROM pg_roles WHERE rolname='marathon_validation_authority' AND
       (rolcanlogin OR rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication))
-    OR EXISTS (SELECT FROM pg_auth_members WHERE
-      member='marathon_validation_authority'::regrole OR roleid='marathon_validation_authority'::regrole)
+    OR EXISTS (SELECT FROM pg_auth_members m WHERE
+      m.member='marathon_validation_authority'::regrole OR
+      (m.roleid='marathon_validation_authority'::regrole AND NOT (
+        current_user='marathon_initializer' AND session_user=current_user
+        AND m.member=current_user::regrole
+        AND EXISTS (SELECT FROM pg_roles r WHERE r.oid=m.member
+          AND r.rolcanlogin AND r.rolcreaterole
+          AND NOT (r.rolsuper OR r.rolbypassrls OR r.rolcreatedb OR r.rolreplication))
+        AND ((m.admin_option AND NOT m.inherit_option AND NOT m.set_option)
+          OR (NOT m.admin_option AND m.inherit_option AND m.set_option
+            AND m.grantor=m.member))
+      )))
   THEN RAISE EXCEPTION 'unsafe validation authority'; END IF;
 END;
 $role$;

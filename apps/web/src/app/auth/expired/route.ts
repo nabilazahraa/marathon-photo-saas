@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** The API rejected the token: drop the server-side session and ask for a new sign-in. */
 export async function GET(request: NextRequest) {
   const jar = await cookies();
-  stores.sessions.destroy(jar.get(SESSION_COOKIE)?.value);
+  await stores.sessions.destroy(jar.get(SESSION_COOKIE)?.value);
   jar.set(SESSION_COOKIE, "", cookieOptions(0));
   return NextResponse.redirect(new URL(withFlash("/login", { notice: "session_ended" }), request.url), 303);
 }

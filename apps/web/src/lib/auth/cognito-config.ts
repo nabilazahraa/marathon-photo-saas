@@ -1,4 +1,5 @@
 import "server-only";
+import { sharedSessionConfig } from "./dynamodb-store.ts";
 
 export interface CognitoConfig {
   issuer: string;
@@ -12,16 +13,20 @@ export function isLoopback(url: URL): boolean {
   return ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
 }
 
-/** Local, single-process sessions are deliberately unavailable in deployed environments. */
+/** Hosted sign-in requires the encrypted shared store; memory remains loopback-only. */
 export function readCognitoConfig(
   env: Record<string, string | undefined> = process.env,
 ): CognitoConfig | null {
   try {
-    if (env.MARATHON_ENVIRONMENT !== "development" || env.MARATHON_WEB_SESSION_STORE !== "memory-local") return null;
+    if (env.MARATHON_ENVIRONMENT !== "development") return null;
+    const local = env.MARATHON_WEB_SESSION_STORE === "memory-local";
+    if (!local && !sharedSessionConfig(env)) return null;
     const web = new URL(env.MARATHON_WEB_ORIGIN ?? "");
     const api = new URL(env.MARATHON_API_BASE_URL ?? "");
     for (const url of [web, api]) {
-      if (!isLoopback(url) || !["http:", "https:"].includes(url.protocol) ||
+      if ((local ? !isLoopback(url) || !["http:", "https:"].includes(url.protocol) :
+          url.protocol !== "https:" || isLoopback(url) || !url.hostname.includes(".") ||
+          url.origin !== (url === web ? env.MARATHON_WEB_ORIGIN : env.MARATHON_API_BASE_URL)) ||
           url.username || url.password || url.search || url.hash || url.pathname !== "/") return null;
     }
     const issuer = env.MARATHON_COGNITO_ISSUER?.replace(/\/$/, "") ?? "";

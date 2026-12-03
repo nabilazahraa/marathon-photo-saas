@@ -403,7 +403,25 @@ class S3Storage:
         )
 
     def head(self, key: str) -> ObjectHead:
-        result = self._call("head_object", **self._location(key))
+        location = self._location(key)
+        if key.startswith("originals/"):
+            # HEAD requires original-byte GET permission and can return 403 for a
+            # missing key. The API instead lists one exact, server-held key under
+            # a prefix-constrained role. Never treat AccessDenied as absence.
+            result = self._call("list_objects_v2", Bucket=location["Bucket"], Prefix=key, MaxKeys=1)
+            items = result.get("Contents", [])
+            if not isinstance(items, list):
+                raise StorageError()
+            if not items:
+                raise StorageNotFound()
+            if len(items) != 1 or items[0].get("Key") != key:
+                raise StorageError()
+            item = items[0]
+            size, etag = item.get("Size"), item.get("ETag")
+            if type(size) is not int or size < 0 or not isinstance(etag, str):
+                raise StorageError()
+            return ObjectHead(size, "application/octet-stream", etag)
+        result = self._call("head_object", **location)
         return ObjectHead(
             result["ContentLength"],
             result.get("ContentType", _content_type(key)),
@@ -527,16 +545,19 @@ class S3Storage:
 
 
 def create_storage(
-    settings: Settings, organization_id: UUID, event_id: UUID
+    settings: Settings, organization_id: UUID, event_id: UUID, *, purpose: str = "upload"
 ) -> ObjectStorage | None:
     """Factory for new upload/worker consumers; S9 keeps its existing local wiring."""
     if settings.object_storage_backend == "s3":
+        from marathon_api.aws_clients import storage_client
+
         return S3Storage(
             settings.originals_bucket,
             settings.previews_bucket,
             organization_id,
             event_id,
             region=settings.aws_region,
+            client=storage_client(settings, organization_id, event_id, purpose=purpose),
         )
     if settings.branding_storage_dir:
         return LocalDiskStorage(settings.branding_storage_dir, organization_id, event_id)
