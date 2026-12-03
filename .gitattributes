@@ -10,3 +10,12 @@
 /docs/database/tests/_fixtures.sql -text
 /docs/database/tests/README.md -text
 /docs/database/tests/run_tests.py -text
+# Public trust bundle hashes must also survive Windows Git checkouts unchanged.
+/certs/rds-global-bundle.pem -text
+
+db/migrations/0008_mutation_identity_guard.sql text eol=lf
+db/migrations/0010_worker_event_controls.sql text eol=lf
+db/migrations/0011_photo_validation.sql text eol=lf
+db/migrations/0012_bib_matching.sql text eol=lf
+db/migrations/0013_upload_cleanup.sql text eol=lf
+db/migrations/0014_admin_failed_jobs.sql text eol=lf

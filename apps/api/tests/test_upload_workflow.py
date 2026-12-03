@@ -210,9 +210,18 @@ PART = {"contentLength": 9, "checksumSha256": SHA}
 PARTS = {"parts": [{"partNumber": 1, "etag": "a" * 32, "checksumSha256": SHA}]}
 
 
+def metadata(w, uid, *, size=10, etag="", missing=False):
+    loc = location(uid)
+    w["stub"].add_response(
+        "list_objects_v2",
+        {"Contents": [] if missing else [{"Key": loc["Key"], "Size": size, "ETag": etag}]},
+        {"Bucket": loc["Bucket"], "Prefix": loc["Key"], "MaxKeys": 1},
+    )
+
+
 def completion(w, uid, *, size=10, recovered=False):
     if not recovered:
-        w["stub"].add_client_error("head_object", "404", expected_params=location(uid))
+        metadata(w, uid, missing=True)
         w["stub"].add_response(
             "complete_multipart_upload",
             {},
@@ -223,7 +232,7 @@ def completion(w, uid, *, size=10, recovered=False):
                 },
             },
         )
-    w["stub"].add_response("head_object", {"ContentLength": size}, location(uid))
+    metadata(w, uid, size=size)
     return call(w, "POST", f"uploads/{uid}/complete", body=PARTS)
 
 
@@ -698,7 +707,7 @@ def test_provider_completion_failure_can_retry_without_billable_state(workflow):
     w = workflow
     window(w)
     _, uid, _ = session(w)
-    w["stub"].add_client_error("head_object", "404", expected_params=location(uid))
+    metadata(w, uid, missing=True)
     w["stub"].add_client_error("complete_multipart_upload", "ServiceUnavailable")
     assert call(w, "POST", f"uploads/{uid}/complete", body=PARTS).status_code == 503
     assert sql("SELECT status FROM marathon.photo_upload_sessions WHERE id=%s", (uid,)) == [

@@ -273,11 +273,18 @@ def test_s3_sdk_put_head_get(sdk, storage, scope, namespace, bucket):
         {},
         {**location, "Body": expected, "ContentType": kind, "ServerSideEncryption": "AES256"},
     )
-    stub.add_response(
-        "head_object",
-        {"ContentLength": len(expected), "ContentType": kind, "ETag": '"' + "a" * 32 + '"'},
-        location,
-    )
+    if namespace == Namespace.ORIGINALS:
+        stub.add_response(
+            "list_objects_v2",
+            {"Contents": [{"Key": key, "Size": len(expected), "ETag": '"' + "a" * 32 + '"'}]},
+            {"Bucket": bucket, "Prefix": key, "MaxKeys": 1},
+        )
+    else:
+        stub.add_response(
+            "head_object",
+            {"ContentLength": len(expected), "ContentType": kind, "ETag": '"' + "a" * 32 + '"'},
+            location,
+        )
     raw = BytesIO(expected)
     stub.add_response("get_object", {"Body": StreamingBody(raw, len(expected))}, location)
     storage.put(key, data)
@@ -386,13 +393,10 @@ def test_multipart_branding_bypass_denied(storage, scope):
 def test_s3_failures_are_sanitized(sdk, storage, scope, code, error, caplog):
     key = generate_key(*scope, Namespace.ORIGINALS)
     sdk[1].add_client_error(
-        "head_object",
+        "list_objects_v2",
         code,
         key,
-        expected_params={
-            "Bucket": "synthetic-originals",
-            "Key": key,
-        },
+        expected_params={"Bucket": "synthetic-originals", "Prefix": key, "MaxKeys": 1},
     )
     with pytest.raises(error) as caught:
         storage.head(key)
@@ -506,7 +510,7 @@ def test_factory_s3_provider_chain(scope, monkeypatch):
         originals_bucket="synthetic-originals",
         previews_bucket="synthetic-previews",
     )
-    assert isinstance(create_storage(settings, *scope), S3Storage)
+    assert isinstance(create_storage(settings, *scope, purpose="preview"), S3Storage)
     args, kwargs = factory.call_args
     assert args == ("s3",)
     assert set(kwargs) == {"region_name", "use_ssl", "config"}
@@ -524,7 +528,7 @@ def test_head_repr_does_not_include_etag():
     "operation",
     [
         "put_object",
-        "head_object",
+        "list_objects_v2",
         "get_object",
         "create_multipart_upload",
         "generate_presigned_url",
@@ -541,7 +545,7 @@ def test_all_sdk_failure_surfaces_sanitized(scope, operation, caplog):
     upload = MultipartUpload(key, uuid4().hex)
     actions = {
         "put_object": lambda: store.put(key, b"x"),
-        "head_object": lambda: store.head(key),
+        "list_objects_v2": lambda: store.head(key),
         "get_object": lambda: store.get(key),
         "create_multipart_upload": store.initiate_multipart,
         "generate_presigned_url": lambda: store.presign_part(upload, 1, **PART),

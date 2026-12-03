@@ -62,9 +62,21 @@ class Settings(BaseSettings):
     # S9 local branding wiring remains unchanged. New scoped consumers use create_storage.
     branding_storage_dir: str = ""
     object_storage_backend: Literal["local", "s3"] = "local"
+    upload_role_arn: str = Field(default="", repr=False)
     originals_bucket: str = Field(default="", repr=False)
     previews_bucket: str = Field(default="", repr=False)
     aws_region: str = "us-east-1"
+
+    @field_validator("upload_role_arn")
+    @classmethod
+    def upload_role(cls, value: str) -> str:
+        import re
+
+        if value and not re.fullmatch(
+            r"arn:aws:iam::[0-9]{12}:role/marathon-photo/dev/MarathonPhotoDev-Upload", value
+        ):
+            raise ValueError("A fixed development upload role is required")
+        return value
 
     @field_validator("public_dsn", mode="before")
     @classmethod
