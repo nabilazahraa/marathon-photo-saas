@@ -66,6 +66,10 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
     Sid: 'DenyUnpinnedGatewayChildren', Effect: 'Deny', Action: ['apigateway:*'],
     Resource: [gatewayArn('/apis/*/*'), gatewayArn('/vpclinks/*/*')],
   }];
+  // CloudFormation resolves the existing CDK bootstrap version SSM parameter
+  // under its execution role even for the repository-only Stage1 change set.
+  const bootstrapVersionRead = allow('BootstrapVersionRead', ['ssm:GetParameters'],
+    arn('ssm', 'parameter/cdk-bootstrap/hnb659fds/version'));
   const execution: Statement[] = [
     allow('DiscoveryWithoutData', ['ec2:DescribeVpcs', 'ec2:DescribeSubnets', 'ec2:DescribeSecurityGroups',
       'ec2:DescribeSecurityGroupRules', 'ec2:DescribeAvailabilityZones',
@@ -132,6 +136,7 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
     allow('OnlyEcsRuntimePassRole', ['iam:PassRole'], ['DemoApi', 'TaskExecution', 'Initializer'].map(role),
       { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } }),
     gatewayCreate, gatewayRoot, ...gatewayChildren, ...foundationChildDeny,
+    ...(!webSessions ? [bootstrapVersionRead] : []),
   ].filter(s => webSessions || !['SessionTable', 'SessionKeyCreate', 'OwnedSessionKeyConfiguration'].includes(s.Sid));
   const stackArns = ['HostedRuntime', ...(webSessions ? ['HostedWebSessions'] : [])].map(name => arn('cloudformation', `stack/MarathonPhotoDev${name}/*`));
   const executionRole = role('HostedExecution');
@@ -187,6 +192,7 @@ export function hostedProvisioningPolicies(scope: HostingScope) {
         'dynamodb:Scan', 'dynamodb:Query', 'dynamodb:BatchGetItem', 'ecs:RunTask', 'ecs:ExecuteCommand',
         'ecr:SetRepositoryPolicy', 'ecr:DeleteRepository', 'iam:PutRolePermissionsBoundary',
         'iam:DeleteRolePermissionsBoundary', 'iam:AttachRolePolicy', 'sts:AssumeRole'], Resource: '*' },
+      ...(!webSessions ? [withoutSid(bootstrapVersionRead)] : []),
     ],
   };
   if (JSON.stringify(boundary).length > 6144 || shards.length > 10) throw new Error('Hosting policy quota exceeded: ' + JSON.stringify(boundary).length);

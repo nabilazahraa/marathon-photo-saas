@@ -1,0 +1,30 @@
+id: P3-STAGE1-SSM
+phase: P3
+title: Exact CDK bootstrap version read for Stage 1 HostedExecution
+status: implemented_with_blockers
+human_owner: nabilazahraa
+risk: protected
+base_head: f58db2c6a6c5180bc91b543167ec57df33a13955
+branch: task/P3-RUNTIME-deployment-release
+depends_on: [P3-STAGE1-RELEASE]
+approvals_required: [schema_or_security_invariant, production_aws]
+authorization: "4 December 2026: minimum bootstrap SSM grant, exact private version-update preparation, scoped read-only failure inspection, targeted regressions and independent review. No AWS mutation, deployment retry, commit, push or merge."
+allowed_paths: [infra/lib/hosted-provisioning.ts, infra/test/hosted-bootstrap-ssm.test.ts, docs/exec-plans/p3-hosted-bootstrap-ssm-correction.md, tasks/P3-STAGE1-SSM.yaml, .storage/]
+acceptance:
+  - Only ssm:GetParameters on the exact existing us-east-1 CDK qualifier version parameter in both Stage1 identity and boundary
+  - All other permissions and Stage2 output unchanged; no role recreation or unrelated policy update
+  - Exact new versions prepared for deployed HostedExecutionPermissions2 and HostedExecutionBoundary; Permissions1 untouched
+  - Version slots and 6144-character limits verified; current v1 versions preserved
+  - Actual failed stack/change-set state inspected read-only; no cleanup/recovery or deployment retry inferred
+verification_results:
+  typescript: passed
+  targeted_regressions: "4 passed, zero failed/skipped"
+  complete_renderer_comparison: "Only exact Stage1 bootstrap grant added; Stage2/all unrelated output identical"
+  deployed_document_comparison: "Observed defaults match prior renderer; proposed versions append only the requested grant"
+  policy_characters: "Boundary 4972; identity2 4287; unchanged identity1 5947, all below 6144"
+  version_slots: "Each observed managed policy has 1 version, default v1; no deletion required"
+  failure_state: "Exact hosting stack and named repository change set not found; empty prior create receipt"
+remaining_evidence:
+  - Independent specific-correction review and final release authorization/checks
+  - Separately approved IAM version mutations and fresh readback/state verification before any new deployment attempt
+release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval, production_aws]
