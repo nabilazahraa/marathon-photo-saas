@@ -1,6 +1,7 @@
 // P3-021 photo deletion: the exact infrastructure additions accepted on top of the frozen
-// MS04/MS05/MS06 evidence (approved by Shaheer Tariq, 4 December 2026). Comparisons with the
-// current state add exactly these; comparisons with frozen hashes remove exactly these and
+// MS04/MS05/MS06 evidence (approved by Shaheer Tariq and relayed by nabilazahraa, code only,
+// 4 December 2026; deployment needs a production_aws approval by nabilazahraa). Comparisons
+// with the current state add exactly these; comparisons with frozen hashes remove exactly these and
 // assert their shape, so any other drift still fails.
 import assert from 'node:assert/strict';
 
