@@ -19,7 +19,7 @@ remaining_evidence:
   - Real run waits for the owner's dataset and AWS approvals
   - "Offline harness implemented (scripts/bib_benchmark.py, apps/api/tests/test_bib_benchmark.py, docs/benchmarks/bib-ocr-benchmark-method.md); validated on synthetic cases only"
   - "Independent AI security review and full QA of ae4705a (3 Dec 2026): both PASS WITH FINDINGS, no Critical/High/Medium in QA, one Medium in review (case-insensitive repository check), fixed in the follow-up commit with tests; evidence in docs/exec-plans/p3-ai-review-evidence/P3-019.md"
-  - "Re-check of the follow-up commit 492ec63 (3 Dec 2026): PASS, no new Critical/High/Medium; its optional Low (check type and size on the open descriptor) fixed in 17b9cc0, which needs its own short re-check"
+  - "Re-check of the follow-up commit 492ec63 (3 Dec 2026): PASS, no new Critical/High/Medium; its optional Low (check type and size on the open descriptor) fixed in 17b9cc0; re-check of 5c96383..5315879 (4 Dec 2026): PASS, two Low follow-ups recorded (bare OSError from os.open; direct unit tests for _read_bounded)"
   - "Rebased onto main d436cce (4 Dec 2026); heads fbd63f4, 5c96383, 17b9cc0; -k benchmark 32 passed after rebase"
   - "Full DB suite at ae4705a: 4 failures in test_migration_0008 traced by QA to an existing flaky test that also fails on base 99412de; hosted CI on a clean database must confirm"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
