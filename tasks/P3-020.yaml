@@ -18,4 +18,6 @@ remaining_evidence:
   - "Local harness, synthetic load smoke and projection implemented (scripts/throughput_benchmark.py, apps/api/tests/test_load_smoke.py, docs/benchmarks/throughput-benchmark-method.md). Not yet met: the 10k-image run through the hosted pipeline; the live driver is deferred until the hosted pipeline is deployed, the worker activated, a budget and run limits are agreed with Shaheer Tariq and production_aws approval is recorded"
   - "Projection finding (3 Dec 2026, local 800x533 stage times, assumed 0.6 s DetectText latency, 50 TPS quota, no retry overhead, extrapolated): the dev worker's concurrency 2 gives about 7 to 8.5 h for 50,000 photos and misses NFR-PER-02; concurrency 50 gives about 0.3 h (needs about 41 TPS or more). Worker concurrency must be decided before the live run"
   - "Independent AI review and focused QA of e4ca6a4 (3 Dec 2026): PASS WITH FINDINGS (report recorded with the change); fixes in the follow-up commit need re-check"
+  - "Re-check of the follow-up commit 079528c (3 Dec 2026): PASS; its notes N1/N2 (state projection inputs, harden output writing) addressed in 3d7b248, which needs its own short re-check"
+  - "Rebased onto main d436cce (4 Dec 2026); heads 5c2f793, 1f4f0b7, 3d7b248; load smoke tests pass after rebase"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
