@@ -668,6 +668,59 @@ def test_purge_stuck_behind_preview_dead_letters_after_twelve_hours(deletion_cas
     assert tombstone(w)[2:5] == ("dead_letter", 0, "preview_in_progress")
 
 
+def test_expired_claim_behind_new_preview_returns_to_pending_and_unblocks_event(deletion_case):
+    w = deletion_case
+    assert w["worker"].process(w["message"]).state == "completed"
+    photo2, job2, key2 = another_photo(w)
+    assert w["worker"].process(job2).state == "completed"
+    assert delete(w).status_code == 204
+    assert delete(w, photo=photo2).status_code == 204
+    # A purge invocation died after claiming; later a preview job for that photo is queued.
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute(
+            "UPDATE marathon.photo_deletions SET purge_status='running',attempt_count=1,"
+            "lease_token=gen_random_uuid(),lease_expires_at=clock_timestamp()-interval '1 s',"
+            "next_attempt_at=clock_timestamp()-interval '1 h' WHERE photo_id=%s",
+            (w["photo"],),
+        )
+        conn.execute(
+            "UPDATE marathon.photo_processing_jobs SET status='queued' WHERE photo_id=%s "
+            "AND job_kind='preview'",
+            (w["photo"],),
+        )
+    result = purge(w)
+    assert result.completed == 1
+    assert tombstone(w, photo2)[2] == "completed" and key2 not in stored_keys(w)
+    assert tombstone(w)[2:5] == ("pending", 1, None)  # waits for the preview, no lease
+
+
+def test_sweep_survives_a_failed_scope_listing(deletion_case, caplog):
+    w = deletion_case
+
+    class Broken:
+        def tenant(self, organization):
+            raise RuntimeError("synthetic-private-diagnostics")
+
+    result = purge_all_deleted_photos(
+        Broken(), originals(w), variants(w), session_organization=w["org"]
+    )
+    assert (result.scopes, result.claimed) == (0, 0)
+    assert "photo_purge_scope_list_failed" in caplog.text
+    assert "synthetic-private-diagnostics" not in caplog.text
+
+
+def test_deletion_role_can_lock_but_never_update_photos(deletion_case):
+    w = deletion_case
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute("SET ROLE marathon_photo_deletion")
+        conn.execute("SELECT set_config('marathon.organization_id', %s, false)", (str(w["org"]),))
+        assert conn.execute(
+            "SELECT id FROM marathon.photos WHERE id=%s FOR UPDATE", (w["photo"],)
+        ).fetchall() == [(w["photo"],)]
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("UPDATE marathon.photos SET id=id WHERE id=%s", (w["photo"],))
+
+
 def test_purge_functions_refuse_null_arguments(deletion_case):
     w = deletion_case
     from sqlalchemy import text

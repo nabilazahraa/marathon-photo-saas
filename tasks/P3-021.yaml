@@ -6,7 +6,7 @@ human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-012, P3-003]
 approvals_required: [retention_deletion, schema_or_security_invariant]
-allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/worker/, apps/api/tests/, docs/api/, docs/database/]
+allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/worker/, apps/api/tests/, docs/api/, docs/database/, apps/api/src/marathon_api/schemas.py, apps/api/src/marathon_api/initialize_hosted.py, infra/lib/processing-stack.ts, infra/lib/bootstrap-plan.ts, infra/test/, docs/exec-plans/p3-ai-review-evidence/]
 acceptance:
   - "Tombstone per #14 (v0.2 grants no tenant DELETE); deleted photos hidden everywhere"
   - Originals and variants removed from storage within 24 hours by an idempotent job
@@ -19,16 +19,19 @@ verification:
   - uv run --project apps/api python scripts/db.py test
 remaining_evidence:
   - "#14 and #15 approved by the owner on 19 Nov 2026 under retention_deletion; owner decided no legal review is needed for now"
-scope_expansion: "3 Dec 2026 nabilazahraa approved: apps/api/src/marathon_api/schemas.py (request/response models) and minimal infra (worker s3:DeleteObject on previews/* and thumbnails/* only; purge_deleted_photos flag on the existing UploadCleanupSchedule in infra/lib/processing-stack.ts). Shaheer Tariq approved migration number 0017 on main 99412de; migration 0017, worker and IAM integration must be coordinated with him before merge or deployment; the hosted initializer (EXPECTED_HEAD 0016) is unchanged here"
+scope_expansion: "3 Dec 2026 nabilazahraa approved: apps/api/src/marathon_api/schemas.py (request/response models) and minimal infra (worker s3:DeleteObject on previews/* and thumbnails/* only; purge_deleted_photos flag on the existing UploadCleanupSchedule in infra/lib/processing-stack.ts). Shaheer Tariq approved migration number 0017 on main 99412de; migration 0017, worker and IAM integration must be coordinated with him before merge or deployment; the hosted initializer was later bumped to 0017 with Shaheer's approval (4 Dec 2026)"
 owner_decisions:
   - "3 Dec 2026 nabilazahraa: owners and admins delete; platform admin only reverses usage (also tombstones); no restore; deletion irreversible, audited, idempotent; one reversal per original"
   - "4 Dec 2026 nabilazahraa (retention_deletion): record variant keys before upload so every copy is purged (M-1); scheduled purge sweeps every event with due deletions (M-2); commerce rows stay visible after deletion"
 remaining_evidence_detail:
-  - "Hosted initializer pins EXPECTED_HEAD 0016; test_hosted_release / verify_release will need Shaheer's coordinated bump to 0017"
+  - "4 Dec 2026, Shaheer Tariq approved (relayed by nabilazahraa), code only: hosted initializer EXPECTED_HEAD bumped to 0017 (initialize_hosted.py; test_hosted_release now pinned through 0017 and asserts marathon_photo_deletion); MS05/MS06 baselines re-accepted for exactly the P3-021 additions (infra/test/p3-021-accepted.ts)"
+  - "Gap found while re-accepting the baselines (4 Dec 2026): RuntimeBoundary allowed only s3:PutObject on previews/thumbnails, so AWS would have denied the worker's variant deletes. Shaheer Tariq approved adding VariantDeletes (s3:DeleteObject, same prefixes and own-bucket/region condition) to RuntimeBoundary in infra/lib/bootstrap-plan.ts. MS06: frozen foundation hash checked with exactly that statement removed; boundary size +293 characters (2980 of 6144); authorization matrix +4 negative cases (foreign account, wrong region), Worker variant DeleteObject now ALLOW in both layers, DemoApi/Upload still DENY"
+  - "Deployment preconditions (Shaheer Tariq, production_aws): update the deployed RuntimeBoundary policy, apply migration 0017 to the hosted database (the initializer's initialize mode refuses an existing schema), deploy the worker IAM change, then enable the cleanup schedule"
   - "Purge dead letters are not yet listed in the admin failed-jobs view (operator visibility follow-up)"
   - "Deployment precondition: the cleanup schedule in ProcessingStack stays disabled until Shaheer Tariq enables it under production_aws; one enabled scope now purges every event"
   - "Follow-ups: bib rematch sweeps still enqueue no-op OCR jobs for deleted photos; upload views still return photoId for later-deleted photos (validation history kept by design)"
   - "Independent AI security review and full QA of b4f1e5a: PASS WITH FINDINGS; fixes in the follow-up commit need re-check (docs/exec-plans/p3-ai-review-evidence/P3-021.md)"
+  - "Rebased onto main d436cce (4 Dec 2026): ec81f25, 0836de5. Re-check of 0836de5: PASS WITH FINDINGS (every prior finding fixed; full DB suite 1697 passed with only the expected test_hosted_release failure); new Low N-1 (expired claim behind a new preview broke the lease CHECK) and N-2 (lock policy did not refuse updates) fixed in the next commit with tests; that commit needs a short re-check"
   - "Legacy dev-stack.ts and transitional-consumer-stack.ts worker roles were not changed (only ProcessingStack is instantiated by infra/bin/dev.ts)"
   - Independent AI security review and full QA of the exact head; hosted CI; exact-head human approval
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

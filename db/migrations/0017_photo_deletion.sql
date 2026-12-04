@@ -180,9 +180,13 @@ GRANT SELECT (organization_id, event_id, photo_id, object_key)
 CREATE POLICY photo_deletion_scopes ON marathon.photo_deletions FOR SELECT
   TO marathon_photo_deletion USING (true);
 -- Reversal locks the photo row first (same order as organizer deletion, no deadlock).
--- FOR UPDATE needs UPDATE on one column; the lock policy refuses any actual update.
+-- FOR UPDATE needs UPDATE on one column and a permissive UPDATE policy (the lock is taken
+-- before tenant context is set). Permissive WITH CHECK clauses are OR'd with tenant
+-- isolation, so a restrictive policy is what refuses any actual update by this role.
 GRANT UPDATE (id) ON marathon.photos TO marathon_photo_deletion;
 CREATE POLICY photo_deletion_lock ON marathon.photos FOR UPDATE
+  TO marathon_photo_deletion USING (true) WITH CHECK (false);
+CREATE POLICY photo_deletion_no_update ON marathon.photos AS RESTRICTIVE FOR UPDATE
   TO marathon_photo_deletion USING (true) WITH CHECK (false);
 GRANT SELECT (organization_id, event_id, photo_id, job_kind, status)
   ON marathon.photo_processing_jobs TO marathon_photo_deletion;
@@ -248,7 +252,8 @@ BEGIN
       UPDATE marathon.photo_deletions x
         SET next_attempt_at = clock_timestamp() + interval '5 minutes',
           purge_status = CASE WHEN x.deleted_at < clock_timestamp() - interval '12 hours'
-            THEN 'dead_letter' ELSE x.purge_status END,
+            THEN 'dead_letter' WHEN x.purge_status = 'running' THEN 'pending'
+            ELSE x.purge_status END,
           last_error_code = CASE WHEN x.deleted_at < clock_timestamp() - interval '12 hours'
             THEN 'preview_in_progress' ELSE x.last_error_code END,
           lease_token = NULL, lease_expires_at = NULL

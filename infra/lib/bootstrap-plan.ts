@@ -200,6 +200,9 @@ export function securityPolicies(options: { hostedRuntime?: boolean } = {}): Rec
       sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/originals/*'), ownBuckets),
     allow('VariantWrites', ['s3:PutObject'], ['previews', 'thumbnails'].map(prefix =>
       sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
+    // P3-021: purge derivatives of deleted photos (same prefixes and bucket condition).
+    allow('VariantDeletes', ['s3:DeleteObject'], ['previews', 'thumbnails'].map(prefix =>
+      sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
     ...(options.hostedRuntime ? [
     allow('VariantReads', ['s3:GetObject'], ['previews', 'thumbnails'].map(prefix =>
       sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),

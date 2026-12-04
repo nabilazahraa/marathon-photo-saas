@@ -181,15 +181,22 @@ def purge_all_deleted_photos(
     """
     if type(scope_limit) is not int or not 1 <= scope_limit <= 100:
         raise ValueError("invalid_purge_scope_limit")
-    with database.tenant(session_organization) as session:
-        mutation_timeouts(session)
-        scopes = [
-            (row[0], row[1])
-            for row in session.execute(
-                text("SELECT organization_id,event_id FROM marathon.list_photo_purge_scopes(:n)"),
-                dict(n=scope_limit),
-            )
-        ]
+    try:
+        with database.tenant(session_organization) as session:
+            mutation_timeouts(session)
+            scopes = [
+                (row[0], row[1])
+                for row in session.execute(
+                    text(
+                        "SELECT organization_id,event_id FROM marathon.list_photo_purge_scopes(:n)"
+                    ),
+                    dict(n=scope_limit),
+                )
+            ]
+    except Exception:
+        # A failed listing must not abort the rest of the recovery invocation.
+        _log.warning("photo_purge_scope_list_failed")
+        scopes = []
     claimed = completed = pending = scope_errors = 0
     for organization, event in scopes:
         if not has_budget():

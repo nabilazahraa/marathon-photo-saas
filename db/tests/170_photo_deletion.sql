@@ -93,6 +93,10 @@ BEGIN
       AND tablename = 'photo_usage_events' AND policyname = 'reversal_requires_platform_admin'
       AND permissive = 'RESTRICTIVE' AND cmd = 'INSERT')
   THEN RAISE EXCEPTION 'reversed usage not confined to platform reversal'; END IF;
+  IF NOT EXISTS (SELECT FROM pg_policies WHERE schemaname = 'marathon'
+      AND tablename = 'photos' AND policyname = 'photo_deletion_no_update'
+      AND permissive = 'RESTRICTIVE' AND cmd = 'UPDATE' AND with_check = 'false')
+  THEN RAISE EXCEPTION 'photo lock policy must refuse updates'; END IF;
 END; $test$;
 
 -- Behavioural reversal refusal for an accepted photo is in apps/api/tests/test_photo_deletion.py
