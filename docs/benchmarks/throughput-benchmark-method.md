@@ -93,14 +93,18 @@ DetectText call. Rematches reuse stored evidence.
 - The current dev worker is configured with `reservedConcurrentExecutions: 2`,
   `maxConcurrency: 2` and `batchSize: 1` (`infra/lib/dev-stack.ts` and
   `transitional-consumer-stack.ts` on `main` after PR #54). Those settings fix the ceiling
-  of any dev-account measurement. Inputs for the figures below: local stage means of about
-  0.04 to 0.07 s (validation), 0.09 s (preview) and 0.06 s (bib OCR) at 800×533, an assumed
-  0.6 s DetectText latency, a DetectText quota of 50 TPS, and no retry overhead. With
-  those, concurrency 2 projects to roughly 7 to 8.5 hours for 50,000 photos depending on
-  the machine (two QA runs gave 7.05 h and 8.53 h), which misses the target; concurrency
-  50 projects to about 0.3 hours, which needs a DetectText quota of at least about 41 TPS
-  (at 5 TPS it becomes about 2.8 hours). All of these are laptop extrapolations, not AWS
-  measurements; rerun `project` with measured AWS stage times.
+  of any dev-account measurement. Figures below come from a 100-photo load smoke on a
+  disposable local database (4 December 2026) projected with `project --observed`: stage
+  means of 0.112 s (validation), 0.100 s (preview) and 0.069 s (bib OCR) at 800×533, an
+  assumed 0.6 s DetectText latency, a DetectText quota of 50 TPS and no retry overhead,
+  which is 0.88 s per photo. With those, concurrency 2 projects to about 6.1 hours for
+  50,000 photos (6.3 hours with the observed 2.4% retry overhead), which just misses the
+  6-hour target and leaves no headroom; on a faster machine the same model gives about
+  5.5 hours, so concurrency 2 is marginal at best. Concurrency 50 projects to about
+  0.3 hours, limited by DetectText (0.28 hours at 50 TPS, 0.34 hours at 41 TPS, 2.8 hours
+  at 5 TPS); meeting the 6-hour target needs only about 2.3 TPS sustained. All of these
+  are laptop extrapolations, not AWS measurements; rerun `project` with measured AWS
+  stage times.
 - Production-scale validation belongs to Phase 6.
 
 ## Live AWS run (not built yet; needs approval)
