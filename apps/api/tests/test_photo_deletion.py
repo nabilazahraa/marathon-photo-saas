@@ -21,12 +21,13 @@ from test_previews import endpoint, jpeg
 from test_previews import preview_case as _preview_case  # noqa: F401
 from test_upload_workflow import call
 from test_upload_workflow import workflow as _workflow  # noqa: F401
+from test_worker_runtime import expire
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
 from marathon_api.storage import Namespace, S3Storage, generate_key
 from marathon_api.worker.acceptance import CompletedOriginal, accept_original
 from marathon_api.worker.originals import S3OriginalStore
-from marathon_api.worker.photo_purge import purge_deleted_photos
+from marathon_api.worker.photo_purge import purge_all_deleted_photos, purge_deleted_photos
 from marathon_api.worker.reconcile import RecoveryScope
 from marathon_api.worker.validation import validate_original
 
@@ -75,6 +76,16 @@ def deletion_case(request):
     orgs = ([w["org"], w["foreign"]],)
     sql("DELETE FROM marathon.platform_audit_events WHERE organization_id=ANY(%s::uuid[])", orgs)
     sql("DELETE FROM marathon.photo_deletions WHERE organization_id=ANY(%s::uuid[])", orgs)
+    # The sweep test accepts a photo in the foreign tenant; the shared fixtures only
+    # clean the primary tenant's photo rows.
+    for table in (
+        "photo_variants",
+        "photo_processing_jobs",
+        "job_publications",
+        "photo_usage_events",
+        "photos",
+    ):
+        sql(f"DELETE FROM marathon.{table} WHERE organization_id=%s", (w["foreign"],))
     sql("DELETE FROM marathon.platform_admins WHERE user_id=%s", (platform,))
 
 
@@ -214,7 +225,7 @@ def test_organizer_deletion_hides_everywhere_keeps_usage_and_is_idempotent(delet
         for i in call(w, "GET", "matches", actor="owner").json()["items"]
     )
     assert call(w, "GET", f"detected-bibs/{bib}", actor="owner").status_code == 404
-    assert call(w, "GET", f"matches/{match}/history", actor="owner").status_code in {404, 200}
+    assert call(w, "GET", f"matches/{match}/history", actor="owner").status_code == 404
     assert call(w, "GET", "pipeline-progress", actor="owner").status_code == 200
     assert usage(w) == before_usage == [("accepted_original", 1)]
     owner = w["users"]["owner"]
@@ -522,9 +533,12 @@ def test_purge_is_scoped_to_tenant_and_event(deletion_case):
         (foreign_key, w["photo"]),
     )
     result = purge(w)
-    assert (result.completed, result.pending) == (0, 1)
+    assert (result.completed, result.pending, result.scope_errors) == (0, 0, 1)
     assert (PREVIEWS, foreign_key) in w["sdk"].objects
-    assert foreign_key not in {k for (_, k) in w["sdk"].deletes}
+    # Every key is validated before any deletion: nothing of this photo was removed.
+    assert w["sdk"].deletes == []
+    assert w["key"] in stored_keys(w)
+    assert tombstone(w)[2:5] == ("dead_letter", 1, "key_out_of_scope")
 
 
 def test_purge_lease_fencing_rejects_wrong_token(deletion_case):
@@ -563,3 +577,107 @@ def test_recovery_scope_purge_flag_is_strict():
         RecoveryScope.model_validate({**base, "purge_deleted_photos": "yes"})
     with pytest.raises(ValueError):
         RecoveryScope.model_validate({**base, "purge_limit": 101})
+
+
+def test_failed_preview_attempt_and_rerender_copies_are_all_purged(deletion_case):
+    """M-1: keys are ledgered before upload, so unrecorded copies are purged too."""
+    w = deletion_case
+    sdk = w["sdk"]
+    original_put = sdk.put_object
+    state = {"puts": 0}
+
+    def put_then_fail(**params):
+        original_put(**params)
+        state["puts"] += 1
+        raise RuntimeError("synthetic-private-S3-diagnostics")
+
+    sdk.put_object = put_then_fail
+    assert w["worker"].process(w["message"]).state != "completed"
+    first = {k for (_, k) in sdk.puts}
+    assert len(first) == 1  # one copy uploaded, never recorded in photo_variants
+    sdk.put_object = original_put
+    # A renamed event changes the watermark, so the retry renders different bytes/keys.
+    sql("UPDATE marathon.events SET name='Renamed synthetic event' WHERE id=%s", (w["event"],))
+    expire(w["message"], due=True)
+    assert w["worker"].process(w["message"]).state == "completed"
+    recorded = {
+        r[0]
+        for r in sql(
+            "SELECT private_object_key FROM marathon.photo_variants WHERE photo_id=%s",
+            (w["photo"],),
+        )
+    }
+    assert first and not first & recorded and len(recorded) == 2
+    assert delete(w).status_code == 204
+    assert purge(w).completed == 1
+    assert not (first | recorded | {w["key"]}) & stored_keys(w)
+
+
+def test_sweep_purges_every_event_with_due_deletions(deletion_case):
+    """M-2: one scheduled run covers deletions in other events and tenants."""
+    w = deletion_case
+    assert w["worker"].process(w["message"]).state == "completed"
+    batch = uuid4()
+    foreign_member = w["members"]["foreign"]
+    sql(
+        "INSERT INTO marathon.photo_upload_batches(id,organization_id,event_id,"
+        "uploader_membership_id) VALUES (%s,%s,%s,%s)",
+        (batch, w["foreign"], w["foreign_event"], foreign_member),
+    )
+    source = jpeg((777, 555))
+    key = generate_key(w["foreign"], w["foreign_event"], Namespace.ORIGINALS)
+    with w["db"].tenant(w["foreign"]) as session:
+        accepted = accept_original(
+            session,
+            CompletedOriginal(
+                w["foreign"], w["foreign_event"], batch, foreign_member, key, "synthetic.jpg"
+            ),
+            validate_original(source, event_timezone=ZoneInfo("UTC")),
+        )
+    w["sdk"].objects[(ORIGINALS, key)] = source
+    assert w["worker"].process(accepted.jobs[0]).state == "completed"
+    assert delete(w).status_code == 204
+    sql(
+        "INSERT INTO marathon.photo_deletions(organization_id,event_id,photo_id,source,"
+        "deleted_by_user_id) VALUES (%s,%s,%s,'organizer',%s)",
+        (w["foreign"], w["foreign_event"], accepted.photo_id, w["users"]["foreign"]),
+    )
+    result = purge_all_deleted_photos(
+        w["db"], originals(w), variants(w), session_organization=w["org"]
+    )
+    assert (result.scopes, result.completed) == (2, 2)
+    assert w["key"] not in stored_keys(w) and key not in stored_keys(w)
+    assert tombstone(w, accepted.photo_id)[2] == "completed"
+    again = purge_all_deleted_photos(
+        w["db"], originals(w), variants(w), session_organization=w["org"]
+    )
+    assert (again.scopes, again.claimed) == (0, 0)
+
+
+def test_purge_stuck_behind_preview_dead_letters_after_twelve_hours(deletion_case):
+    w = deletion_case
+    assert delete(w).status_code == 204  # preview job still queued
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute("SET session_replication_role = replica")  # bypass the immutability guard
+        conn.execute(
+            "UPDATE marathon.photo_deletions SET deleted_at=clock_timestamp()-interval '13 h' "
+            "WHERE photo_id=%s",
+            (w["photo"],),
+        )
+    assert purge(w).claimed == 0
+    assert tombstone(w)[2:5] == ("dead_letter", 0, "preview_in_progress")
+
+
+def test_purge_functions_refuse_null_arguments(deletion_case):
+    w = deletion_case
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    params = dict(e=w["event"], p=w["photo"], t=uuid4())
+    for statement in (
+        "SELECT marathon.finish_photo_purge(:e,:p,:t,NULL)",
+        "SELECT * FROM marathon.lock_photo_purge(:e,NULL,:t)",
+        "SELECT * FROM marathon.list_photo_purge_scopes(NULL)",
+    ):
+        with pytest.raises(DBAPIError), w["db"].tenant(w["org"]) as session:
+            session.execute(text(statement), params)

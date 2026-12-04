@@ -50,14 +50,45 @@ BEGIN
   -- Hidden everywhere: one restrictive policy per photo-scoped table for API/participants.
   FOREACH t IN ARRAY ARRAY['photos','photo_variants','photo_processing_jobs',
       'photo_registration_matches','photo_match_evidence','photo_bib_evaluations',
-      'photo_bib_snapshots','detected_bibs','detected_faces','bib_rematch_jobs','order_items',
-      'download_entitlements','download_events'] LOOP
+      'photo_bib_snapshots','detected_bibs','detected_faces','bib_rematch_jobs',
+      'photo_variant_uploads'] LOOP
     IF NOT EXISTS (SELECT FROM pg_policies WHERE schemaname = 'marathon' AND tablename = t
         AND policyname = 'deleted_photo_hidden' AND permissive = 'RESTRICTIVE'
         AND roles @> ARRAY['marathon_app_role','marathon_public_role']::name[]
         AND NOT roles && ARRAY['marathon_worker_role']::name[])
     THEN RAISE EXCEPTION 'deleted photo not hidden on %', t; END IF;
   END LOOP;
+  -- Commerce rows stay visible after deletion (owner decision, 4 Dec 2026).
+  IF EXISTS (SELECT FROM pg_policies WHERE schemaname = 'marathon'
+      AND tablename IN ('order_items','download_entitlements','download_events')
+      AND policyname = 'deleted_photo_hidden')
+  THEN RAISE EXCEPTION 'commerce rows must stay visible'; END IF;
+  -- Definer functions: SECURITY DEFINER, owned by the NOLOGIN authority, fixed search_path,
+  -- no PUBLIC execute.
+  FOREACH t IN ARRAY ARRAY['claim_photo_purge(uuid,uuid)','lock_photo_purge(uuid,uuid,uuid)',
+      'finish_photo_purge(uuid,uuid,uuid,text)','list_photo_purge_scopes(integer)',
+      'admin_reverse_photo_usage(uuid,uuid,text)'] LOOP
+    IF NOT EXISTS (SELECT FROM pg_proc WHERE oid = to_regprocedure('marathon.' || t)
+        AND prosecdef AND proowner = 'marathon_photo_deletion'::regrole
+        AND proconfig = ARRAY['search_path=pg_catalog, marathon, pg_temp']
+        AND NOT EXISTS (SELECT FROM aclexplode(proacl) WHERE grantee = 0))
+    THEN RAISE EXCEPTION 'unsafe photo deletion function %', t; END IF;
+  END LOOP;
+  IF has_function_privilege('marathon_app_role', 'marathon.list_photo_purge_scopes(integer)',
+      'EXECUTE')
+    OR NOT has_function_privilege('marathon_worker_role',
+      'marathon.list_photo_purge_scopes(integer)', 'EXECUTE')
+  THEN RAISE EXCEPTION 'purge scope listing exposure wrong'; END IF;
+  -- Ledger: worker insert-only on identity columns; nobody updates or deletes it.
+  IF NOT has_column_privilege('marathon_worker_role', 'marathon.photo_variant_uploads',
+      'object_key', 'INSERT')
+    OR has_any_column_privilege('marathon_worker_role', 'marathon.photo_variant_uploads',
+      'SELECT,UPDATE')
+    OR has_table_privilege('marathon_worker_role', 'marathon.photo_variant_uploads',
+      'DELETE,TRUNCATE')
+    OR has_any_column_privilege('marathon_app_role', 'marathon.photo_variant_uploads',
+      'SELECT,INSERT,UPDATE')
+  THEN RAISE EXCEPTION 'variant ledger authority wrong'; END IF;
   IF NOT EXISTS (SELECT FROM pg_policies WHERE schemaname = 'marathon'
       AND tablename = 'photo_usage_events' AND policyname = 'reversal_requires_platform_admin'
       AND permissive = 'RESTRICTIVE' AND cmd = 'INSERT')

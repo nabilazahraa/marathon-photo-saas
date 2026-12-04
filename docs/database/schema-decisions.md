@@ -284,7 +284,13 @@ are preserved in [Phase 3 governance](../exec-plans/phase-3-governance.md).
   attempts); only a platform admin may reverse usage, exactly once per photo, through
   `admin_reverse_photo_usage`, which also tombstones the photo and writes platform audit;
   no other role may insert `reversed_original`. A deleted photo cannot be re-uploaded to
-  the same event (v0.2 unique checksum). Review and full QA are outstanding.
+  the same event (v0.2 unique checksum). Owner decisions 4 Dec 2026 (retention_deletion):
+  the preview worker records each variant key in `photo_variant_uploads` before upload so
+  the purge removes every copy; each scheduled run sweeps every event with due deletions
+  (enabling the schedule remains a deployment step); order items and download
+  entitlements/events stay visible after deletion for financial reconciliation. A purge
+  stuck behind a preview for 12 hours, or holding a key outside its tenant/event,
+  dead-letters with its own code. Independent review and QA done; re-check outstanding.
 - **#15 Rights and retention (D-06):** originals are kept 12 months after the event, and
   test datasets are deleted within 30 days. The owner decided (19 Nov 2026) that no legal
   review is needed for now; revisit before a production launch with real participants.

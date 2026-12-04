@@ -2,7 +2,11 @@
 -- Frozen v0.2 and migrations 0001-0016 are unchanged. Owner decisions (nabilazahraa,
 -- 3 Dec 2026): organization owners/admins delete; deletion is irreversible; usage is kept;
 -- only a platform admin may reverse usage (one reversed_original per photo), which also
--- tombstones the photo. Independent security review and full QA are outstanding.
+-- tombstones the photo. Further owner decisions (4 Dec 2026, retention_deletion): the
+-- preview worker records each variant key before upload so the purge removes every
+-- copy; the purge sweeps every event with due deletions; commerce rows (order items,
+-- download entitlements and events) stay visible after deletion.
+-- Independent security review and full QA found two Mediums, fixed here; re-check open.
 --
 -- No tenant role gains DELETE. A deletion is a tombstone row in photo_deletions:
 --   * restrictive RLS hides the photo and every photo-scoped row from the API and public
@@ -46,7 +50,8 @@ CREATE TABLE marathon.photo_deletions (
   next_attempt_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   lease_token uuid,
   lease_expires_at timestamptz,
-  last_error_code text CHECK (last_error_code IN ('provider_unavailable','retries_exhausted')),
+  last_error_code text CHECK (last_error_code IN ('provider_unavailable','retries_exhausted',
+    'key_out_of_scope','preview_in_progress')),
   purged_at timestamptz,
   PRIMARY KEY (organization_id, event_id, photo_id),
   UNIQUE (photo_id),
@@ -92,9 +97,39 @@ GRANT SELECT (organization_id, event_id, photo_id),
 GRANT SELECT (organization_id, event_id, photo_id) ON marathon.photo_deletions
   TO marathon_worker_role, marathon_public_role;
 
+-- Variant upload ledger (M-1): the preview worker commits each intended variant key here
+-- before uploading, so the purge also removes copies whose result row was never written
+-- (failed commit, lost lease, or a re-render with different bytes). Insert-only.
+CREATE TABLE marathon.photo_variant_uploads (
+  organization_id uuid NOT NULL,
+  event_id uuid NOT NULL,
+  photo_id uuid NOT NULL,
+  object_key text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  PRIMARY KEY (organization_id, event_id, object_key),
+  -- No runtime role can delete photos; the cascade only serves superuser test teardown.
+  FOREIGN KEY (organization_id, event_id, photo_id)
+    REFERENCES marathon.photos(organization_id, event_id, id) ON DELETE CASCADE,
+  CHECK (object_key ~ ('^(previews|thumbnails)/' || organization_id::text || '/'
+    || event_id::text || '/[0-9a-f]{32}\.jpg$'))
+);
+ALTER TABLE marathon.photo_variant_uploads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE marathon.photo_variant_uploads FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON marathon.photo_variant_uploads
+  USING (organization_id = NULLIF(current_setting('marathon.organization_id', true), '')::uuid)
+  WITH CHECK (organization_id = NULLIF(current_setting('marathon.organization_id', true), '')::uuid);
+CREATE INDEX photo_variant_uploads_photo ON marathon.photo_variant_uploads
+  (organization_id, event_id, photo_id);
+REVOKE ALL ON marathon.photo_variant_uploads FROM PUBLIC, marathon_app_role,
+  marathon_identity_role, marathon_public_role, marathon_worker_role;
+GRANT INSERT (organization_id, event_id, photo_id, object_key)
+  ON marathon.photo_variant_uploads TO marathon_worker_role;
+
 -- Hidden everywhere: API and participant roles never see a deleted photo or its derived
--- rows. Usage events stay visible (organizer deletion keeps usage) and upload validation
--- history stays visible to its uploader. The worker is deliberately not restricted: it
+-- rows. Usage events stay visible (organizer deletion keeps usage), upload validation
+-- history stays visible to its uploader, and commerce rows (order items, download
+-- entitlements and events) stay visible for financial reconciliation (owner, 4 Dec 2026);
+-- the purged files cannot be downloaded. The worker is deliberately not restricted: it
 -- must see tombstoned photos to skip work and purge storage.
 DO $hide$ DECLARE t text; BEGIN
   EXECUTE 'CREATE POLICY deleted_photo_hidden ON marathon.photos AS RESTRICTIVE '
@@ -105,8 +140,8 @@ DO $hide$ DECLARE t text; BEGIN
     || 'WHERE d.organization_id = photos.organization_id AND d.photo_id = photos.id))';
   FOREACH t IN ARRAY ARRAY['photo_variants','photo_processing_jobs',
     'photo_registration_matches','photo_match_evidence','photo_bib_evaluations',
-    'photo_bib_snapshots','detected_bibs','detected_faces','bib_rematch_jobs','order_items',
-    'download_entitlements','download_events'] LOOP
+    'photo_bib_snapshots','detected_bibs','detected_faces','bib_rematch_jobs',
+    'photo_variant_uploads'] LOOP
     IF NOT EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
         WHERE n.nspname = 'marathon' AND c.relname = t AND c.relrowsecurity)
       OR NOT EXISTS (SELECT FROM information_schema.columns
@@ -138,6 +173,17 @@ CREATE POLICY photo_deletion_resolve ON marathon.photos FOR SELECT
   TO marathon_photo_deletion USING (true);
 GRANT SELECT (organization_id, event_id, photo_id, private_object_key)
   ON marathon.photo_variants TO marathon_photo_deletion;
+GRANT SELECT (organization_id, event_id, photo_id, object_key)
+  ON marathon.photo_variant_uploads TO marathon_photo_deletion;
+-- The scheduled sweep lists due (organization, event) pairs across tenants; every other
+-- definer statement filters by the transaction's own organization explicitly.
+CREATE POLICY photo_deletion_scopes ON marathon.photo_deletions FOR SELECT
+  TO marathon_photo_deletion USING (true);
+-- Reversal locks the photo row first (same order as organizer deletion, no deadlock).
+-- FOR UPDATE needs UPDATE on one column; the lock policy refuses any actual update.
+GRANT UPDATE (id) ON marathon.photos TO marathon_photo_deletion;
+CREATE POLICY photo_deletion_lock ON marathon.photos FOR UPDATE
+  TO marathon_photo_deletion USING (true) WITH CHECK (false);
 GRANT SELECT (organization_id, event_id, photo_id, job_kind, status)
   ON marathon.photo_processing_jobs TO marathon_photo_deletion;
 GRANT SELECT (organization_id, event_id, photo_id, usage_kind),
@@ -181,9 +227,12 @@ BEGIN
   END IF;
   UPDATE marathon.photo_deletions x SET purge_status = 'dead_letter',
     last_error_code = 'retries_exhausted', lease_token = NULL, lease_expires_at = NULL
-  WHERE x.organization_id = org AND x.event_id = p_event AND x.attempt_count >= 5
-    AND (x.purge_status = 'pending'
-      OR x.purge_status = 'running' AND x.lease_expires_at <= clock_timestamp());
+  WHERE (x.organization_id, x.event_id, x.photo_id) IN (
+    SELECT y.organization_id, y.event_id, y.photo_id FROM marathon.photo_deletions y
+    WHERE y.organization_id = org AND y.event_id = p_event AND y.attempt_count >= 5
+      AND (y.purge_status = 'pending'
+        OR y.purge_status = 'running' AND y.lease_expires_at <= clock_timestamp())
+    FOR UPDATE SKIP LOCKED);
   FOR d IN SELECT x.photo_id AS id FROM marathon.photo_deletions x
     WHERE x.organization_id = org AND x.event_id = p_event AND x.attempt_count < 5
       AND x.next_attempt_at <= clock_timestamp()
@@ -195,8 +244,14 @@ BEGIN
     IF EXISTS (SELECT 1 FROM marathon.photo_processing_jobs j
         WHERE j.organization_id = org AND j.event_id = p_event AND j.photo_id = d.id
           AND j.job_kind = 'preview' AND j.status IN ('queued','running')) THEN
+      -- A preview stuck for 12 hours would otherwise block the 24-hour target silently.
       UPDATE marathon.photo_deletions x
-        SET next_attempt_at = clock_timestamp() + interval '5 minutes'
+        SET next_attempt_at = clock_timestamp() + interval '5 minutes',
+          purge_status = CASE WHEN x.deleted_at < clock_timestamp() - interval '12 hours'
+            THEN 'dead_letter' ELSE x.purge_status END,
+          last_error_code = CASE WHEN x.deleted_at < clock_timestamp() - interval '12 hours'
+            THEN 'preview_in_progress' ELSE x.last_error_code END,
+          lease_token = NULL, lease_expires_at = NULL
       WHERE x.organization_id = org AND x.event_id = p_event AND x.photo_id = d.id;
       CONTINUE;
     END IF;
@@ -218,7 +273,9 @@ RETURNS TABLE(object_key text, object_kind text) LANGUAGE plpgsql SECURITY DEFIN
 SET search_path = pg_catalog, marathon, pg_temp AS $fn$
 DECLARE org uuid := NULLIF(current_setting('marathon.organization_id', true), '')::uuid;
 BEGIN
-  IF org IS NULL THEN RAISE EXCEPTION 'request denied' USING ERRCODE = '42501'; END IF;
+  IF org IS NULL OR p_event IS NULL OR p_photo IS NULL OR p_token IS NULL THEN
+    RAISE EXCEPTION 'request denied' USING ERRCODE = '42501';
+  END IF;
   PERFORM 1 FROM marathon.photo_deletions x
     WHERE x.organization_id = org AND x.event_id = p_event AND x.photo_id = p_photo
       AND x.purge_status = 'running' AND x.lease_token = p_token
@@ -236,18 +293,23 @@ BEGIN
     UNION ALL
     SELECT v.private_object_key, 'variant'::text FROM marathon.photo_variants v
       WHERE v.organization_id = org AND v.event_id = p_event AND v.photo_id = p_photo
+    UNION
+    SELECT u.object_key, 'variant'::text FROM marathon.photo_variant_uploads u
+      WHERE u.organization_id = org AND u.event_id = p_event AND u.photo_id = p_photo
     ORDER BY 2, 1;
 END; $fn$;
 
 -- Acknowledge a held claim. Retry backoff: 5, 20, 80 and 240 minutes (about 6 hours in
--- total, inside the 24-hour target); the fifth failure dead-letters for an operator.
+-- total, inside the 24-hour target); the fifth failure dead-letters for an operator. A key
+-- outside the photo's own tenant/event dead-letters at once (key_out_of_scope).
 CREATE FUNCTION marathon.finish_photo_purge(p_event uuid, p_photo uuid, p_token uuid,
   p_result text) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog, marathon, pg_temp AS $fn$
 DECLARE org uuid := NULLIF(current_setting('marathon.organization_id', true), '')::uuid;
   attempts integer;
 BEGIN
-  IF org IS NULL OR p_result NOT IN ('completed','retry') THEN
+  IF org IS NULL OR p_event IS NULL OR p_photo IS NULL OR p_token IS NULL OR p_result IS NULL
+    OR p_result NOT IN ('completed','retry','scope_error') THEN
     RAISE EXCEPTION 'request denied' USING ERRCODE = '42501';
   END IF;
   SELECT x.attempt_count INTO attempts FROM marathon.photo_deletions x
@@ -260,6 +322,10 @@ BEGIN
       purged_at = clock_timestamp(), lease_token = NULL, lease_expires_at = NULL,
       last_error_code = NULL
     WHERE x.organization_id = org AND x.event_id = p_event AND x.photo_id = p_photo;
+  ELSIF p_result = 'scope_error' THEN
+    UPDATE marathon.photo_deletions x SET purge_status = 'dead_letter',
+      last_error_code = 'key_out_of_scope', lease_token = NULL, lease_expires_at = NULL
+    WHERE x.organization_id = org AND x.event_id = p_event AND x.photo_id = p_photo;
   ELSIF attempts >= 5 THEN
     UPDATE marathon.photo_deletions x SET purge_status = 'dead_letter',
       last_error_code = 'retries_exhausted', lease_token = NULL, lease_expires_at = NULL
@@ -267,10 +333,30 @@ BEGIN
   ELSE
     UPDATE marathon.photo_deletions x SET purge_status = 'pending',
       last_error_code = 'provider_unavailable', lease_token = NULL, lease_expires_at = NULL,
-      next_attempt_at = clock_timestamp() + make_interval(mins => 5 * (4 ^ (attempts - 1))::int)
+      next_attempt_at = clock_timestamp()
+        + make_interval(mins => LEAST(240, 5 * (4 ^ (attempts - 1))::int))
     WHERE x.organization_id = org AND x.event_id = p_event AND x.photo_id = p_photo;
   END IF;
   RETURN true;
+END; $fn$;
+
+-- Scheduled sweep (M-2): the (organization, event) pairs with due tombstones, oldest
+-- first. Returns identifiers only; the caller then purges each scope in its own tenant
+-- context through the functions above.
+CREATE FUNCTION marathon.list_photo_purge_scopes(p_limit integer)
+RETURNS TABLE(organization_id uuid, event_id uuid) LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, marathon, pg_temp AS $fn$
+BEGIN
+  IF p_limit IS NULL OR p_limit < 1 OR p_limit > 100 THEN
+    RAISE EXCEPTION 'request denied' USING ERRCODE = '22023';
+  END IF;
+  RETURN QUERY
+    SELECT x.organization_id, x.event_id FROM marathon.photo_deletions x
+    WHERE x.purge_status IN ('pending','running') AND x.next_attempt_at <= clock_timestamp()
+      AND (x.purge_status = 'pending' OR x.lease_expires_at <= clock_timestamp())
+    GROUP BY x.organization_id, x.event_id
+    ORDER BY min(x.next_attempt_at), x.organization_id, x.event_id
+    LIMIT p_limit;
 END; $fn$;
 
 -- Platform-admin billing reversal for errors (D-04). No client organization or event
@@ -292,7 +378,8 @@ BEGIN
       ('billing_error','duplicate_upload','test_upload','processing_error') THEN
     RAISE EXCEPTION 'request denied' USING ERRCODE = '22023';
   END IF;
-  SELECT x.id, x.organization_id, x.event_id INTO p FROM marathon.photos x WHERE x.id = p_photo;
+  SELECT x.id, x.organization_id, x.event_id INTO p FROM marathon.photos x WHERE x.id = p_photo
+    FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'request denied' USING ERRCODE = 'P0002'; END IF;
   PERFORM set_config('marathon.organization_id', p.organization_id::text, true);
   IF NOT EXISTS (SELECT 1 FROM marathon.photo_usage_events u
@@ -330,7 +417,8 @@ END; $fn$;
 DO $ownership$ DECLARE f text; BEGIN
   GRANT CREATE ON SCHEMA marathon TO marathon_photo_deletion;
   FOREACH f IN ARRAY ARRAY['claim_photo_purge(uuid,uuid)', 'lock_photo_purge(uuid,uuid,uuid)',
-    'finish_photo_purge(uuid,uuid,uuid,text)', 'admin_reverse_photo_usage(uuid,uuid,text)'] LOOP
+    'finish_photo_purge(uuid,uuid,uuid,text)', 'list_photo_purge_scopes(integer)',
+    'admin_reverse_photo_usage(uuid,uuid,text)'] LOOP
     EXECUTE 'ALTER FUNCTION marathon.' || f || ' OWNER TO marathon_photo_deletion';
     EXECUTE 'REVOKE ALL ON FUNCTION marathon.' || f || ' FROM PUBLIC';
     IF f = 'admin_reverse_photo_usage(uuid,uuid,text)' THEN

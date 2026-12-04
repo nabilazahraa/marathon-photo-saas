@@ -28,7 +28,7 @@ class RecoveryScope(BaseModel):
     cleanup_rejected: bool = Field(default=False, strict=True)
     cleanup_after: UUID | None = None
     cleanup_limit: int = Field(default=25, ge=1, le=100, strict=True)
-    # P3-021: purge storage of tombstoned photos in the same scheduled invocation.
+    # P3-021: purge storage of tombstoned photos (all due events) in this invocation.
     purge_deleted_photos: bool = Field(default=False, strict=True)
     purge_limit: int = Field(default=25, ge=1, le=100, strict=True)
 
@@ -62,20 +62,20 @@ def recovery_handler(event: object, context: Any = None) -> dict[str, Any]:
             )
         purge = None
         if scope.purge_deleted_photos:
-            from marathon_api.worker.photo_purge import purge_deleted_photos
+            from marathon_api.worker.photo_purge import purge_all_deleted_photos
             from marathon_api.worker.upload_cleanup import cleanup_adapters
 
             if not isinstance(worker, PipelineWorker):
                 raise RuntimeError("purge_unavailable")
             purge_originals, purge_variants = cleanup_adapters()
+            # Sweeps every event with due deletions, not only this scope's event.
             purge = asdict(
-                purge_deleted_photos(
+                purge_all_deleted_photos(
                     worker.database,
                     purge_originals,
                     # cleanup_adapters builds S3Storage, which provides delete_variant.
                     purge_variants,  # type: ignore[arg-type]
-                    organization=scope.organization_id,
-                    event=scope.event_id,
+                    session_organization=scope.organization_id,
                     limit=scope.purge_limit,
                     has_budget=lambda: (
                         context is None or context.get_remaining_time_in_millis() > 65000

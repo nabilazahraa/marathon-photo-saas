@@ -22,9 +22,13 @@ remaining_evidence:
 scope_expansion: "3 Dec 2026 nabilazahraa approved: apps/api/src/marathon_api/schemas.py (request/response models) and minimal infra (worker s3:DeleteObject on previews/* and thumbnails/* only; purge_deleted_photos flag on the existing UploadCleanupSchedule in infra/lib/processing-stack.ts). Shaheer Tariq approved migration number 0017 on main 99412de; migration 0017, worker and IAM integration must be coordinated with him before merge or deployment; the hosted initializer (EXPECTED_HEAD 0016) is unchanged here"
 owner_decisions:
   - "3 Dec 2026 nabilazahraa: owners and admins delete; platform admin only reverses usage (also tombstones); no restore; deletion irreversible, audited, idempotent; one reversal per original"
+  - "4 Dec 2026 nabilazahraa (retention_deletion): record variant keys before upload so every copy is purged (M-1); scheduled purge sweeps every event with due deletions (M-2); commerce rows stay visible after deletion"
 remaining_evidence_detail:
   - "Hosted initializer pins EXPECTED_HEAD 0016; test_hosted_release / verify_release will need Shaheer's coordinated bump to 0017"
   - "Purge dead letters are not yet listed in the admin failed-jobs view (operator visibility follow-up)"
+  - "Deployment precondition: the cleanup schedule in ProcessingStack stays disabled until Shaheer Tariq enables it under production_aws; one enabled scope now purges every event"
+  - "Follow-ups: bib rematch sweeps still enqueue no-op OCR jobs for deleted photos; upload views still return photoId for later-deleted photos (validation history kept by design)"
+  - "Independent AI security review and full QA of b4f1e5a: PASS WITH FINDINGS; fixes in the follow-up commit need re-check (docs/exec-plans/p3-ai-review-evidence/P3-021.md)"
   - "Legacy dev-stack.ts and transitional-consumer-stack.ts worker roles were not changed (only ProcessingStack is instantiated by infra/bin/dev.ts)"
   - Independent AI security review and full QA of the exact head; hosted CI; exact-head human approval
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

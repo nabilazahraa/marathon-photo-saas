@@ -1145,13 +1145,13 @@ paths:
         review authority (the same as publication) are required under transaction-local tenant FORCE RLS;
         photographers, editors, viewers and billing members are denied. Deletion is irreversible: a tombstone
         hides the photo from every organizer and participant path (library, previews, publication, matches,
-        bib evidence, progress, and future gallery/commerce rows) through restrictive RLS, and the worker
-        removes the original and all recorded variants from private storage within 24 hours. Usage is
-        kept (no reversed_original); only a platform admin can reverse usage. Each newly deleted photo
-        writes one photo.deleted tenant audit event; repeating a deletion returns 204 with no new audit
-        row. Unknown, other-event and other-tenant ids return 404 with no change. A deleted photo cannot
-        be uploaded again to the same event (duplicate checksum). Contended row locks return 503 and are
-        safe to retry.'
+        bib evidence, progress and future gallery rows) through restrictive RLS; order and download records
+        stay visible for financial reconciliation. The worker removes the original and every variant copy
+        (keys are recorded before upload) from private storage within 24 hours. Usage is kept (no reversed_original);
+        only a platform admin can reverse usage. Each newly deleted photo writes one photo.deleted tenant
+        audit event; repeating a deletion returns 204 with no new audit row. Unknown, other-event and
+        other-tenant ids return 404 with no change. A deleted photo cannot be uploaded again to the same
+        event (duplicate checksum). Contended row locks return 503 and are safe to retry.'
   /organizer/events/{eventId}/matches:
     get:
       tags:
@@ -4112,14 +4112,14 @@ paths:
         review authority (the same as publication) are required under transaction-local tenant FORCE RLS;
         photographers, editors, viewers and billing members are denied. Deletion is irreversible: a tombstone
         hides the photo from every organizer and participant path (library, previews, publication, matches,
-        bib evidence, progress, and future gallery/commerce rows) through restrictive RLS, and the worker
-        removes the original and all recorded variants from private storage within 24 hours. Usage is
-        kept (no reversed_original); only a platform admin can reverse usage. Each newly deleted photo
-        writes one photo.deleted tenant audit event; repeating a deletion returns 204 with no new audit
-        row. Unknown, other-event and other-tenant ids return 404 with no change. A deleted photo cannot
-        be uploaded again to the same event (duplicate checksum). Contended row locks return 503 and are
-        safe to retry. All ids must belong to the event or nothing changes. Static /photos/deletions precedes
-        the UUID route.'
+        bib evidence, progress and future gallery rows) through restrictive RLS; order and download records
+        stay visible for financial reconciliation. The worker removes the original and every variant copy
+        (keys are recorded before upload) from private storage within 24 hours. Usage is kept (no reversed_original);
+        only a platform admin can reverse usage. Each newly deleted photo writes one photo.deleted tenant
+        audit event; repeating a deletion returns 204 with no new audit row. Unknown, other-event and
+        other-tenant ids return 404 with no change. A deleted photo cannot be uploaded again to the same
+        event (duplicate checksum). Contended row locks return 503 and are safe to retry. All ids must
+        belong to the event or nothing changes. Static /photos/deletions precedes the UUID route.'
   /admin/photos/{photoId}/usage-reversal:
     post:
       summary: Reverse a photo's usage (platform admin, once)

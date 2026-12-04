@@ -169,9 +169,20 @@ class PreviewProcessor:
         if hashlib.sha256(data).digest() != checksum:
             raise ValueError("original_changed")
         generated = render_variants(data, name)
+        keys = [variant_key(org, event, job.photo_id, variant) for variant in generated]
+        # P3-021: commit every intended key before any upload, so a later purge of a
+        # deleted photo removes each copy even if this attempt never records its result.
+        with self.database.tenant(org) as session:
+            for key_to_put in keys:
+                session.execute(
+                    text("""INSERT INTO marathon.photo_variant_uploads
+                    (organization_id,event_id,photo_id,object_key)
+                    VALUES (:org,:event,:photo,:key) ON CONFLICT DO NOTHING"""),
+                    {**params, "key": key_to_put},
+                )
         storage = self.variants(org, event)
-        for variant in generated:
-            storage.put(variant_key(org, event, job.photo_id, variant), variant.data)
+        for variant, key_to_put in zip(generated, keys, strict=True):
+            storage.put(key_to_put, variant.data)
 
         def apply(session: Session) -> None:
             # Runtime already fences/locks the job. Lock the photo as well to

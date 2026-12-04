@@ -95,12 +95,16 @@ def _change(
                 ready[variant["photo_id"]].add(variant["variant_kind"])
             if any(kinds != {"thumbnail", "watermarked_preview"} for kinds in ready.values()):
                 raise denied(409)
-        session.execute(
+        updated = session.execute(
             text("""UPDATE marathon.photos SET publication_status=:status,
             published_at=CASE WHEN :status='published' THEN clock_timestamp() ELSE NULL END
             WHERE organization_id=:org AND event_id=:event AND id=ANY(:photos)"""),
             {**params, "status": status},
         )
+        # A photo deleted (P3-021) while this request waited for its lock is no longer
+        # visible to the update: fail the whole request rather than audit a no-op.
+        if updated.rowcount != len(changed):  # type: ignore[attr-defined]
+            raise denied(404)
         for row in changed:
             record_audit(
                 session,
