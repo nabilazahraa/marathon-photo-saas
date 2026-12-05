@@ -1,6 +1,6 @@
 id: P3-STAGE2-APPROVAL-2
 title: Prepare exact-source frontend release and initial empty-app change set
-status: prepared_release_and_ci_pending
+status: published_ci_runner_fix_prepared
 parent_task: tasks/P3-STAGE2-AMPLIFY.yaml
 authorization: "Record completed first-stage operations and prepare next local manifest/release/CI prerequisites. No additional AWS mutation, commit, push or PR executed."
 previous_approved_manifest: 8824751b958c320f881e6f0377873e5b8e93d825f100bcf89891027b057409da
@@ -18,8 +18,8 @@ source_release_candidate:
 commands: .storage/stage2-gen3-20261205/approval-2-commands.ps1.txt
 publication_paths: .storage/stage2-gen3-20261205/approval-2-publish-paths.json
 remaining_gates:
-  - "Owner authorization to commit/push curated Stage2 branch; none performed. Do not open PR at this stage or stage unrelated dirty work, private .storage or .env files."
-  - "Hosted stage2-frontend CI successful for exact published commit SHA and owner exact-head release. Current base HEAD is not a commit containing Stage2 changes."
+  - "Stage2 publication completed at9db024dd42c2ed63530400590d98734d03936a74. Prepare only the runner correction and this task record for the next owner commit/push; no PR or unrelated/private files."
+  - "Successful hosted stage2-frontend CI for the corrected commit and owner exact-head release. Published9db024dd42c2ed63530400590d98734d03936a74 contains Stage2 source but its hosted CI failed during Python setup."
   - "Reseal with actual released HEAD and obtain explicit new manifest approval before create-web-change-set. No dynamic guard stripping."
   - "Next AWS scope is CREATE change-set only for existing-named frontend/session stack. Inspect/approve exact immutable ARN before separate execution. No API/database/processing redeploy."
   - "Actual hostname binding, Cognito/CORS additions, log retention and source deployment remain subsequent separate approvals."
@@ -27,3 +27,16 @@ carry_forward:
   - "Do not repeat Stage1 IAM provisioning or secret creation."
   - "Keep Lambda processing, outbound email, payments and biometrics disabled/unapproved."
   - "RDS restoration deadline remains 11 December 2026; participant gallery deferred and all existing production acceptance blockers preserved."
+ci_runner_correction_20261206:
+  published_branch: task/P3-STAGE2-amplify-release
+  published_commit: 9db024dd42c2ed63530400590d98734d03936a74
+  failed_run: "https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/47573590277"
+  failure_source: "Owner independently verified hosted CI failure and supplied exact error in active conversation; no unrelated log review repeated."
+  error: "The version '3.13.9' with architecture 'x64' was not found for Ubuntu 26.04."
+  correction: "Only frontend-release.runs-on changes from ubuntu-latest to explicit ubuntu-24.04. Python3.13.9, Node24.14.1, Next16.4.5, workflow steps, branch-push trigger and contents:read permissions unchanged."
+  availability_source: https://raw.githubusercontent.com/actions/python-versions/main/versions-manifest.json
+  availability: "Official actions/python-versions manifest confirms stable3.13.9 asset python-3.13.9-linux-24.04-x64.tar.gz for Linux24.04/x64. No runtime version change or binary execution."
+  preserved_evidence: .storage/stage2-gen3-20261205/approval-2-evidence-before-runner-fix
+  previous_publication_manifest_sha256: 1df08d6f388855efb658fb63602127c95c7c71643cd9ad7adb1f62fabafea99f
+  verification: "Focused structural comparison requires exactly one workflow value changed; YAML parse, version/permission/trigger/steps equality, repository records and git diff whitespace checks. No application/backend build, AWS calls, independent review repeat or completed functional QA rerun. Hosted corrected-run result remains pending push."
+  manifest: "New candidate binds current published HEAD, correction/task hashes and immutable prior review/availability evidence. It is not exact-head owner release approval; successful corrected CI and reseal against the resulting commit are still required before any AWS change set."
