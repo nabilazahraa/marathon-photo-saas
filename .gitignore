@@ -12,6 +12,7 @@ pytest-cache-files-*/
 htmlcov/
 .DS_Store
 node_modules/
+.amplify/
 
 
 # Local development object storage (branding images)

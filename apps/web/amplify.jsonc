@@ -1,0 +1,8 @@
+{
+  "name": "marathon-photo-dev-web",
+  "deploy": {
+    "install": "npm ci --ignore-scripts",
+    "build": "npm run build:gen3",
+    "output_directory": ".amplify"
+  }
+}

@@ -1,9 +1,10 @@
 import { CfnResource, StackProps, Tags, Fn, Duration, RemovalPolicy, ArnFormat, Aws, CfnParameter, CfnCondition, aws_ec2 as ec2, aws_rds as rds, aws_secretsmanager as secretsmanager, aws_s3 as s3, aws_sqs as sqs, aws_iam as iam } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { DevelopmentStack, publishValues, importValue, cleanupRuleArn } from './stack-contracts';
+import { gen3Origin } from './runtime-origin';
 
 export class StorageStack extends DevelopmentStack {
-  constructor(scope: Construct, id = 'MarathonPhotoDevStorage', props: StackProps = {}) {
+  constructor(scope: Construct, id = 'MarathonPhotoDevStorage', props: StackProps & { hostedUploadOrigin?: string } = {}) {
     if (id !== 'MarathonPhotoDevStorage') throw new Error('Storage stack name is fixed');
     super(scope, id, props);
     const bucket = (name: string): s3.Bucket => {
@@ -34,7 +35,7 @@ export class StorageStack extends DevelopmentStack {
     });
     (originals.node.defaultChild as s3.CfnBucket).addPropertyOverride('CorsConfiguration', Fn.conditionIf(
       browserUploads.logicalId,
-      { CorsRules: [{ Id: 'BrowserPartUploads', AllowedMethods: ['PUT'], AllowedOrigins: [uploadOrigin.valueAsString],
+      { CorsRules: [{ Id: 'BrowserPartUploads', AllowedMethods: ['PUT'], AllowedOrigins: [uploadOrigin.valueAsString, ...(props.hostedUploadOrigin ? [gen3Origin(props.hostedUploadOrigin)] : [])],
         AllowedHeaders: ['x-amz-checksum-sha256'], ExposedHeaders: ['ETag'], MaxAge: 600 }] },
       Aws.NO_VALUE,
     ));

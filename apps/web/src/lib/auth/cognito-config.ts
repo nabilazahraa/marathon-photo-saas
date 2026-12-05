@@ -5,6 +5,7 @@ export interface CognitoConfig {
   issuer: string;
   clientId: string;
   clientSecret?: string;
+  clientSecretArn?: string;
   domain: string;
   webOrigin: string;
 }
@@ -40,8 +41,15 @@ export function readCognitoConfig(
         domain.pathname !== "/" || domain.search || domain.hash) return null;
     const clientId = env.MARATHON_COGNITO_CLIENT_ID ?? "";
     if (!/^[A-Za-z0-9]+$/.test(clientId)) return null;
+    const clientSecretArn = env.MARATHON_COGNITO_CLIENT_SECRET_ARN;
+    if (!local && (env.MARATHON_COGNITO_CLIENT_SECRET ||
+        !/^arn:aws:secretsmanager:us-east-1:[0-9]{12}:secret:marathon-photo\/dev\/cognito-web-client-[A-Za-z0-9]{6}$/.test(clientSecretArn ?? "") ||
+        clientSecretArn!.split(":")[4] !== env.MARATHON_WEB_SESSION_KEY_ARN?.split(":")[4] ||
+        env.AWS_ENDPOINT_URL || env.AWS_ENDPOINT_URL_SECRETS_MANAGER)) return null;
+    if (local && clientSecretArn) return null;
     return { issuer, domain: domain.origin, clientId,
-      clientSecret: env.MARATHON_COGNITO_CLIENT_SECRET || undefined, webOrigin: web.origin };
+      clientSecret: local ? env.MARATHON_COGNITO_CLIENT_SECRET || undefined : undefined,
+      clientSecretArn: local ? undefined : clientSecretArn, webOrigin: web.origin };
   } catch {
     return null;
   }

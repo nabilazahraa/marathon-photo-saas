@@ -8,10 +8,11 @@ import {
 } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { importValue, RestrictedDevelopmentSynthesizer } from './stack-contracts';
-import { LOCAL_DASHBOARD_ORIGIN, type HostingStage } from './runtime-origin';
+import { gen3Origin, LOCAL_DASHBOARD_ORIGIN, type HostingStage } from './runtime-origin';
 
 export interface HostedRuntimeProps extends StackProps {
   readonly frontendStage?: HostingStage;
+  readonly additionalDashboardOrigin?: string;
   /** First release creates generated IDs before the operator pins child-resource IAM. */
   readonly gatewayPhase?: 'repository' | 'foundation' | 'complete';
 }
@@ -186,7 +187,7 @@ export class HostedRuntimeStack extends Stack {
     });
     const httpApi = new gateway.CfnApi(this, 'HttpApi', {
       name: 'marathon-photo-dev-api', protocolType: 'HTTP', disableExecuteApiEndpoint: false,
-      corsConfiguration: { allowOrigins: [dashboard.valueAsString], allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      corsConfiguration: { allowOrigins: [dashboard.valueAsString, ...(props.additionalDashboardOrigin ? [gen3Origin(props.additionalDashboardOrigin)] : [])], allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
         allowHeaders: ['authorization', 'content-type'], maxAge: 600 },
       tags: { project: 'marathon-photo', env: 'dev', component: 'hosted-api' },
     });

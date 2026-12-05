@@ -1,6 +1,11 @@
 export type HostingStage = 'stage1' | 'stage2';
 export const LOCAL_DASHBOARD_ORIGIN = 'http://localhost:3000';
 
+export function gen3Origin(value: string): string {
+  if (!/^https:\/\/[a-z0-9][a-z0-9-]{0,62}\.amplify\.app$/.test(value)) throw new Error('Exact generated Gen3 origin required');
+  return value;
+}
+
 /** An HTTP loopback exception exists only for the single approved Stage1 origin. */
 export function runtimeOrigin(value: string, stage: HostingStage = 'stage2'): string {
   if (stage === 'stage1') {
