@@ -1,0 +1,41 @@
+id: P3-STAGE3-APPROVAL-A
+phase: P3
+title: Approved boundary change-set creation and isolated RDS restore
+status: owner_operations_approved_execution_script_prepared_not_executed
+human_owner: nabilazahraa
+approval_reference: P3-STAGE3-A-OWNER-20261206
+authority: "Active owner instruction reports nabilazahraa approved both named operations; finalize consolidated script and return command, manifest and cost. This turn prepares the owner's local execution and performs no submissions."
+approved_operations:
+  boundary_creation:
+    manifest_sha256: dc7905a1b8fba4f053237dca6a407a5090c226c65251f6fc0325edbc5b7b52c8
+    stack_id: arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevSecurityFoundation/994c1860-e735-11f1-a5d6-0affe74ca1b1
+    change_set_name: marathon-photo-stage3-runtime-boundary-20261206
+    scope: "Create UPDATE change set only; exact approved full template, existing parameters, sole RuntimeBoundary Modify/nonreplacement. No EXECUTE."
+  restore:
+    source_snapshot: arn:aws:rds:us-east-1:089296488629:snapshot:rds:marathonphotodev-database-v1-2026-12-06-07-08
+    target: marathonphotodev-restore-20261206
+    scope: "New private encrypted PostgreSQL17.11 db.t4g.micro/20GiB gp3 in approved existing subnet/security/parameter groups; deletion protection. Same-day cost/verification scope retained. Source untouched."
+execution:
+  powershell: scripts/stage3/execute-approved-a.ps1
+  engine: scripts/stage3/execute_approved_a.py
+  manifest: .storage/stage3-20261206/approval-a/execution-manifest.json
+  default: "Fresh read-only verification; no submissions unless SubmitApprovedOperations is supplied."
+  safety: "Verify all packet hashes and live bindings, require distinct attended labels locally, exclusive attempt claim and separate immutable intent before each write. One CLI submission per operation, AWS_MAX_ATTEMPTS1, no blind retry or automatic cleanup. Poll/readback exact created ARN and restored target; preserve evidence on any failure."
+  sql_acceptance: "Restore available is infrastructure evidence only. SQL/RLS/fixture restore verification remains incomplete until the separate verifier is reviewed/launched."
+cost:
+  evidence: [.storage/stage3-20261206/restore-instance-price.json, .storage/stage3-20261206/restore-storage-price.json]
+  verified_unit_prices: "AWS Price List Query API: db.t4g.micro PostgreSQL Single-AZ us-east-1 USD0.016/hour; gp3 USD0.115/GiB-month."
+  estimate: "20GiB storage USD2.30/month, prorated; compute+storage approxUSD0.0192/hour, USD0.04 for2h or USD0.15 for8h (730h month). Excludes verification/logging, burst credits/excess backup and tax; no new hard budget approval inferred. Retained target costs continue until separately approved cleanup."
+separate_gates:
+  - "Boundary change-set EXECUTE: exact returned ARN approval still required."
+  - "Actual restore SQL verifier and in-place0017 operator release/launch remain subject to new-delta review/QA and exact target/input approval."
+  - "Live database migration, source/artifact deployment, processing and cleanup activation remain unapproved."
+  - "Restore target cleanup/protection removal/deletion remains separately gated."
+parallel_preparation:
+  restore_verifier: "Prepared private SELECT-only verifier; actual restored metadata/source fingerprint, sealed launcher, independent review and disposableSQL QA pending."
+  migration_operator: "Offline0017 source verifier and exact privileged operator/recovery contract prepared. Live mutation implementation deliberately unavailable pending review and role/rollback/cleanup QA."
+  hosted_throughput: "Offline bounded10k/five-batch planner and hosted API transport/report contract prepared; live journal/transport/metrics adapter still incomplete."
+carry_forward:
+  - "RDS restore exercise deadline11 December2026."
+  - "Keep Lambda processing, real email, payments and biometrics disabled."
+  - "Preserve restricted Stage1/2 acceptance, deferred final hosted regression/uploads/session invalidation, all production/RLS/IAM/retention/custody/exact-head gates."

@@ -1,0 +1,33 @@
+id: P3-STAGE3-A-INSPECTION
+phase: P3
+title: Existing restore completion and exact boundary execution approval preparation
+status: restore_metadata_verified_boundary_execution_awaiting_owner_approval
+depends_on: [P3-STAGE3-APPROVAL-A]
+authority: "Owner requested read-only inspection after restore_nontransient_state_inspect; no new AWS mutations authorized."
+evidence: .storage/stage3-20261206/restore-inspection-20261206T090511983648Z
+audit:
+  - "Boundary submission and exact-template/nonreplacement ready receipt recorded at08:55:25 UTC. No execution."
+  - "Restore intent08:55:31 UTC and successful submission receipt08:55:34 UTC exist. The local monitor stopped09:03:29 UTC; restore API had succeeded. All original intent/audit/manifest files preserved."
+root_cause:
+  exact_local_failure: "Polling requires DBInstanceStatus to be available or one of five listed transient states. A different state raised restore_nontransient_state_inspect. The rejected status string was not recorded, so its precise historical value cannot be proved from the local receipt."
+  correlated_aws_events: "Snapshot restoration08:58:29 UTC, backup completion09:02:14 UTC, parameter-group update completed09:03:19 UTC, shutdown09:03:23 UTC, restart09:03:41 UTC. The09:03:29 stop falls within that restart."
+  inference: "Rebooting is the likely rejected normal transient state, absent from the script's polling allowlist. This is a local monitoring limitation; no failed restore API response or failed RDS state observed."
+restore:
+  id: marathonphotodev-restore-20261206
+  latest_verified_utc: "2026-12-06T09:07:50.233879+00:00"
+  status: available
+  infrastructure_checks: "7 PASS: exact target, PostgreSQL17.11, micro/gp3/20GiB, private/encrypted/expected key, protected/SingleAZ, exact subnet/SG, parameter group in-sync."
+  sql_verified: false
+  next: "Finish reviewed private SELECT-only restore verifier/sealed launch and SQL/RLS/principal/fixture evidence. Do not initialize or migrate as part of verification."
+boundary:
+  change_set_arn: arn:aws:cloudformation:us-east-1:089296488629:changeSet/marathon-photo-stage3-runtime-boundary-20261206/0250afc5-4638-4f3e-bf66-9143a59d96c4
+  status: CREATE_COMPLETE
+  execution_status: AVAILABLE
+  checks: "Exact ARN/stack/template match, only RuntimeBoundary Modify, Replacement False, zero adds/deletes, unchanged parameters, installed v2 unchanged."
+  approval_request: .storage/stage3-20261206/restore-inspection-20261206T090511983648Z/boundary-execution-approval-request.json
+  owner_execution_approval: pending
+preservation:
+  - "Do not rerun execute-approved-a.ps1, clear attempt markers, recreate the change set or resubmit the restore. No code or approved manifest modified."
+  - "Original dc7905 boundary manifest and c10d5 execution packet hashes unchanged."
+  - "SQL migration, artifact deployment, processing/cleanup activation and restore deletion remain separately gated; Lambda stays disabled."
+  - "RDS restoration exercise deadline11 December2026 remains; available infrastructure alone does not complete SQL/RLS/fixture acceptance."

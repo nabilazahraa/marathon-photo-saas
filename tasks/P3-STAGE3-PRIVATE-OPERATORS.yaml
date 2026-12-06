@@ -1,0 +1,36 @@
+id: P3-STAGE3-PRIVATE-OPERATORS
+phase: P3
+title: Private restore verification and exact-target in-place migration operator
+status: prepared_restore_launch_pending_approval_migration_authority_blocked
+depends_on: [P3-STAGE3-APPROVAL-A, P3-STAGE3-A-INSPECTION, P3-021]
+implementation_paths:
+  - scripts/stage3/complete_existing.py
+  - scripts/stage3/complete-existing.ps1
+  - scripts/stage3/restore_verify.py
+  - scripts/stage3/private_restore_task.py
+  - scripts/stage3/migrate_0017.py
+  - scripts/stage3/private_migration_task.py
+  - scripts/stage3/prepare_integrated.py
+  - apps/api/Dockerfile
+evidence: .storage/stage3-20261206/operator-implementation
+verification:
+  scope: new operators only; real disposable PostgreSQL and focused transport/security checks
+  independent_review: AI reviewer stage3_execution_review; exact hashes and results in independent report
+  hosted_sql: not_executed
+  restore_0017_rehearsal: blocked_not_executed
+approvals:
+  exact_arn_boundary_execute: pending_nabilazahraa
+  exact_source_select_only_restore_task: pending_nabilazahraa
+  operator_image_publication_and_task_revision: pending_nabilazahraa
+  restore_rehearsal: pending_nabilazahraa
+  original_migration: pending_nabilazahraa
+blockers:
+  - Confirm hosted function grant authority via the read-only restore task; faithful local0016 lacks it.
+  - Resolve any proven authority gap narrowly, with independent review and owner approval.
+  - New immutable integrated image/task revision, exact integrated commit, hosted CI and exact-head approval.
+invariants:
+  - No restoration or change-set creation repeated; original audit evidence and markers retained.
+  - No AWS mutation or hosted SQL executed by this implementation session.
+  - Migration0017, existing RLS, IAM boundaries and runtime permissions unchanged.
+  - Lambda, cleanup, real email, payments and biometrics remain disabled.
+  - RDS restoration exercise deadline remains 2026-12-11.

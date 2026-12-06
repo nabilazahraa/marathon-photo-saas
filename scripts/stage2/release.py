@@ -93,7 +93,11 @@ def main():
                             "stage": args.stage,
                             "operation": service + ":" + operation,
                             "manifest_sha256": args.approved_manifest_sha256,
-                            "result_id": data.get("Id") or data.get("StackId"),
+                            "result_id": (
+                                data.get("Id") or data.get("StackId")
+                                if isinstance(data, dict)
+                                else None
+                            ),
                             "success": True,
                         }
                     )

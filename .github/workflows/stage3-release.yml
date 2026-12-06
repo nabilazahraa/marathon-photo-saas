@@ -1,0 +1,76 @@
+name: stage3-release
+on:
+  workflow_dispatch:
+  push:
+    branches: ['task/P3-STAGE3-handover']
+permissions:
+  contents: read
+concurrency:
+  group: stage3-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  focused-checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - name: Focused portable operator and upload transport checks
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          uv run --locked --project apps/api python -m pytest scripts/stage3/test_*.py -q -p no:cacheprovider
+          uv run --locked --project apps/api ruff check scripts/stage3/runtime.py scripts/stage3/authority.py scripts/stage3/private_authority_probe.py scripts/stage3/prepare_authority_probe.py scripts/stage3/release_artifacts.py scripts/stage3/hosted_throughput.py scripts/stage3/test_*.py
+          uv run --locked --project apps/api ruff format --check scripts/stage3/runtime.py scripts/stage3/authority.py scripts/stage3/private_authority_probe.py scripts/stage3/prepare_authority_probe.py scripts/stage3/release_artifacts.py scripts/stage3/hosted_throughput.py scripts/stage3/test_*.py
+  immutable-runtime-artifacts:
+    needs: focused-checks
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+          architecture: arm64
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - name: Build locked worker package without publication
+        run: |
+          python scripts/package_worker.py --output .storage/stage3-artifacts/worker
+          python scripts/package_worker.py --output .storage/stage3-worker-repro
+          cmp .storage/stage3-artifacts/worker/worker.zip .storage/stage3-worker-repro/worker.zip
+      - name: Verify worker in Lambda ARM64 runtime without credentials or network
+        run: |
+          docker run --rm --platform linux/arm64 --network none --read-only --cap-drop ALL \
+            -v "$PWD/.storage/stage3-artifacts/worker/asset:/var/task:ro" --entrypoint /var/lang/bin/python \
+            public.ecr.aws/lambda/python:3.13-arm64 \
+            -c "import index; import PIL.Image; import psycopg; import pydantic_core; from cryptography.hazmat.bindings import _rust; from marathon_api.worker.lambda_handler import _records; assert _records({'Records': []}) == []"
+      - name: Build and verify API image without publication
+        run: |
+          docker build --platform linux/arm64 --target hosted -f apps/api/Dockerfile \
+            --iidfile .storage/stage3-artifacts/api.image-id.txt -t marathon-photo-api:stage3 .
+          docker run --rm --platform linux/arm64 --network none --read-only --cap-drop ALL \
+            --entrypoint /app/.venv/bin/python marathon-photo-api:stage3 \
+            -c "import platform,sys,importlib.util; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import verify_release,verify_bootstrap_sources; assert sys.version_info[:3]==(3,13,9); assert platform.machine()=='aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release')); p=Path('/app/operators/private_migration_task.py'); s=importlib.util.spec_from_file_location('operator_entry',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)"
+          docker save marathon-photo-api:stage3 -o .storage/stage3-artifacts/api.docker.tar
+      - name: Seal exact-source artifact manifest
+        run: |
+          uv run --locked --project apps/api python scripts/stage3/release_artifacts.py seal --artifacts .storage/stage3-artifacts
+          sha256sum .storage/stage3-artifacts/release-manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage3-runtime-${{ github.sha }}
+          path: |
+            .storage/stage3-artifacts/api.docker.tar
+            .storage/stage3-artifacts/api.image-id.txt
+            .storage/stage3-artifacts/release-manifest.json
+            .storage/stage3-artifacts/worker/worker.zip
+            .storage/stage3-artifacts/worker/manifest.json
+          retention-days: 7
+          compression-level: 0
