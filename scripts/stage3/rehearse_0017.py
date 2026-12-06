@@ -29,6 +29,11 @@ import zlib
 from pathlib import Path
 from uuid import uuid4
 
+# Fail at startup, never mid-run: run with `uv run --project apps/api python -I ...`.
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
 ROOT = Path(__file__).resolve().parents[2]
 ACCOUNT, REGION = "089296488629", "us-east-1"
 TARGET = "marathonphotodev-restore-20261206"
@@ -279,10 +284,6 @@ def register(engine: Engine, base: dict, digest: str) -> str:
 
 
 def seal(payload: dict, password: str) -> str:
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-
     binding = f"P3_IN_PLACE_0017_V1|{ACCOUNT}|{REGION}|{TARGET}|{TARGET}{HOST_SUFFIX}".encode()
     salt, nonce = os.urandom(32), os.urandom(12)
     key = HKDF(algorithm=hashes.SHA256(), length=32, salt=salt, info=binding).derive(
@@ -292,7 +293,9 @@ def seal(payload: dict, password: str) -> str:
     return base64.b64encode(salt + nonce + AESGCM(key).encrypt(nonce, body, binding)).decode()
 
 
-def rehearse(engine: Engine, state: dict, definition_arn: str, digest: str, reference: str) -> dict:
+def rehearse(
+    engine: Engine, definition_arn: str, digest: str, reference: str, mark_submitted
+) -> dict:
     definition = engine.cli("ecs", "describe-task-definition", "--task-definition", definition_arn)[
         "taskDefinition"
     ]
@@ -309,6 +312,8 @@ def rehearse(engine: Engine, state: dict, definition_arn: str, digest: str, refe
     )
     require(secret["username"] == "marathon_bootstrap", "bootstrap_secret_binding")
     core = load_module("_core_0017", ROOT / "scripts/stage3/migrate_0017.py")
+    task = load_module("_task_0017", ROOT / "scripts/stage3/private_migration_task.py")
+    state = readback(engine)  # fresh metadata: the task rejects it after 900 s
     now = int(time.time())
     payload = {
         "operation": "private_in_place_0017_v1",
@@ -342,6 +347,20 @@ def rehearse(engine: Engine, state: dict, definition_arn: str, digest: str, refe
         "processing_enabled": False,
         "cleanup_enabled": False,
     }
+    # Same validation the task performs, before spending the single submission.
+    try:
+        task.validate_request(
+            payload,
+            target=TARGET,
+            task_source=(ROOT / "scripts/stage3/private_migration_task.py").read_bytes(),
+            core_source=(ROOT / "scripts/stage3/migrate_0017.py").read_bytes(),
+            source_hashes=payload["source_hashes"],
+            ca_source=CA.read_bytes(),
+            bootstrap_arn=secret_arn,
+            now=time.time(),
+        )
+    except Exception as error:
+        raise Stop("local_request_validation_" + str(error)[:80]) from None
     sealed = seal(payload, secret["password"])
     del secret
     token = str(uuid4())
@@ -386,6 +405,7 @@ def rehearse(engine: Engine, state: dict, definition_arn: str, digest: str, refe
     )
     request_path = EVIDENCE / "run-request.private.json"  # ciphertext only
     save(request_path, request)
+    mark_submitted()
     result = engine.cli("ecs", "run-task", "--cli-input-json", f"file://{request_path}")
     require(not result.get("failures") and len(result.get("tasks", [])) == 1, "task_submission")
     arn = result["tasks"][0]["taskArn"]
@@ -430,6 +450,8 @@ def rehearse(engine: Engine, state: dict, definition_arn: str, digest: str, refe
         {"utc": utc(), "task_arn": arn, "exit_code": exit_code, "outcome": outcome},
     )
     require(outcome is not None, "migration_log_evidence_missing_inspect_without_retry")
+    if not (exit_code == 0 and outcome.get("private_migration_completed") is True):
+        raise Stop("migration_failed_" + str(outcome.get("label", "unlabelled"))[:100])
     return {"exit_code": exit_code, **outcome}
 
 
@@ -451,6 +473,12 @@ def main() -> int:
         ),
         "owner_approval_reference",
     )
+    require(
+        not mutating or not args.approval_reference.upper().startswith("PENDING"),
+        "owner_approval_reference_pending",
+    )
+    # One AWS mutation per invocation keeps metadata fresh and evidence clear.
+    require(sum((args.publish, args.register, args.run)) <= 1, "one_step_per_invocation")
     allowed: set[tuple[str, str]] = set()
     if args.register:
         allowed.add(("ecs", "register-task-definition"))
@@ -465,31 +493,41 @@ def main() -> int:
     status = json.loads(status_path.read_text()) if status_path.exists() else {}
     require(status.get("head", artifact["head"]) == artifact["head"], "evidence_head_mismatch")
     status["head"] = artifact["head"]
+
+    def write_status() -> None:
+        temporary = status_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(status, indent=2, sort_keys=True))
+        temporary.replace(status_path)
+
     if args.publish:
         require("image_digest" not in status, "already_published_inspect")
         status["image_digest"] = publish(engine, artifact, tag)
+        write_status()
     if args.register:
         require(
             "image_digest" in status and "task_definition_arn" not in status,
             "register_order_or_repeat",
         )
         status["task_definition_arn"] = register(engine, state["base"], status["image_digest"])
-    status_path.write_text(json.dumps(status, indent=2, sort_keys=True))
+        write_status()
     if args.run:
         require(
             "task_definition_arn" in status and "rehearsal" not in status,
             "run_order_or_repeat_inspect",
         )
-        status["rehearsal"] = "submitted"
-        status_path.write_text(json.dumps(status, indent=2, sort_keys=True))
+
+        def mark_submitted() -> None:
+            status["rehearsal"] = "submitted_inspect_before_any_repeat"
+            write_status()
+
         status["rehearsal"] = rehearse(
             engine,
-            state,
             status["task_definition_arn"],
             status["image_digest"],
             args.approval_reference,
+            mark_submitted,
         )
-        status_path.write_text(json.dumps(status, indent=2, sort_keys=True))
+        write_status()
     print(
         json.dumps(
             {
