@@ -37,6 +37,8 @@ h3 { font-size: 18px; letter-spacing: -.35px; }
 .button:hover, button:hover { background: #173b2e; border-color: #173b2e; }
 .button-outline, button.secondary { background: transparent; color: var(--text); border-color: #cbd4c7; }
 .button-outline:hover, button.secondary:hover { background: #ecf0e5; border-color: #9caf9d; }
+button.danger { background: var(--err-text); color: #fff; border-color: var(--err-text); }
+button.danger:hover { filter: brightness(0.92); }
 .button-primary { padding: 14px 23px; min-height: 49px; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; color: var(--text); font-size: 21px; font-weight: 750; letter-spacing: -1px; white-space: nowrap; }
