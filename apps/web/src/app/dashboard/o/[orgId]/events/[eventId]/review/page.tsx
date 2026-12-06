@@ -134,6 +134,9 @@ export default async function ReviewPage({
         ),
     correctId ? load(retryBusy(() => client.get<BibDetection>(`${api}/detected-bibs/${correctId}`))) : Promise.resolve(null),
   ]);
+  // Defence in depth: an API without the registrationId filter would return every match,
+  // so a bib search only ever shows that runner's matches.
+  if (runner) page.items = page.items.filter((m) => m.registrationId === runner.id);
   const { thumbs, bibs } = await reviewContext(client, event.id, page.items, retryBusy);
   const correctionMatch = detection ? page.items.find((m) => m.detectedBibId === detection.id) : undefined;
   const base = `/dashboard/o/${org.id}/events/${event.id}/review`;
