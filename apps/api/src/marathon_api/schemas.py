@@ -774,6 +774,41 @@ class PhotoPublicationRequest(RequestModel):
     publication_status: PublicationStatus
 
 
+class BulkPhotoDeletionRequest(RequestModel):
+    """P3-021: irreversible organizer tombstones, at most 100 per atomic request."""
+
+    photo_ids: list[UUID] = Field(min_length=1, max_length=MAX_PUBLICATION_PHOTOS)
+
+    @field_validator("photo_ids")
+    @classmethod
+    def unique_photos(cls, value: list[UUID]) -> list[UUID]:
+        if len(set(value)) != len(value):
+            raise ValueError("Duplicate photograph identifiers")
+        return value
+
+
+PhotoUsageReversalReason = Literal[
+    "billing_error", "duplicate_upload", "test_upload", "processing_error"
+]
+
+
+class AdminPhotoUsageReversalRequest(RequestModel):
+    """Platform-admin billing correction. No organization/event selector is accepted."""
+
+    reason: PhotoUsageReversalReason
+
+
+class AdminPhotoUsageReversalView(ResponseModel):
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, from_attributes=True, extra="forbid"
+    )
+    photo_id: UUID
+    organization_id: UUID
+    event_id: UUID
+    reversed: bool
+    deleted: bool
+
+
 class BulkPhotoPublicationRequest(PhotoPublicationRequest):
     photo_ids: list[UUID] = Field(min_length=1, max_length=MAX_PUBLICATION_PHOTOS)
 

@@ -21,6 +21,7 @@ from marathon_api.database import WorkerDatabase
 from marathon_api.worker.bib_rematch import verify_matching
 from marathon_api.worker.contracts import ErrorCode, Job, ProcessingFailure, ProcessingMessage
 from marathon_api.worker.originals import OriginalStore
+from marathon_api.worker.photo_purge import photo_deleted
 from marathon_api.worker.publication import add_publication
 from marathon_api.worker.recognition import MAX_IMAGE_BYTES, Detection, Recognition
 from marathon_api.worker.runtime import ApplyResult, enqueue_job
@@ -126,6 +127,9 @@ class BibOCRProcessor:
             row = session.execute(text(_PHOTO), params).mappings().one_or_none()
             if row is None:
                 raise ValueError("photo_unavailable")
+            if photo_deleted(session, org, event, job.photo_id):
+                # P3-021: no DetectText call or evidence for a tombstoned photo.
+                return lambda session: None
             key, checksum = row["original_object_key"], bytes(row["original_sha256"])
             snapshot = bool(
                 session.scalar(
@@ -158,6 +162,10 @@ class BibOCRProcessor:
                 or bytes(current["original_sha256"]) != checksum
             ):
                 raise ValueError("bib_source_changed")
+            # Deletion locks the same photo row, so this check is race-free: a photo
+            # tombstoned during DetectText gets no evidence or candidates.
+            if photo_deleted(session, org, event, job.photo_id):
+                return
             # A concurrent version may have won during DetectText. The first fenced
             # commit owns the raw snapshot, including a successful empty response.
             if not reuse and not session.scalar(

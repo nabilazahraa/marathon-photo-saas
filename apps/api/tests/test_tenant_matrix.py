@@ -54,6 +54,7 @@ WRITABLE = [
     "job_publications",
     "photo_bib_evaluations",
     "upload_cleanup_jobs",
+    "photo_deletions",
 ]
 
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
@@ -216,6 +217,14 @@ def attacks(victim: Tenant):
             f"{et}/photos/{{photo_id}}",
             f"{e}/photos/{victim.batch}",
             {"json": {"publicationStatus": "review"}},
+            404,
+        ),
+        ("DELETE", f"{et}/photos/{{photo_id}}", f"{e}/photos/{victim.batch}", {}, 404),
+        (
+            "POST",
+            f"{et}/photos/deletions",
+            f"{e}/photos/deletions",
+            {"json": {"photoIds": [victim.batch]}},
             404,
         ),
         (
@@ -391,6 +400,13 @@ def attacks(victim: Tenant):
             "/v1/admin/failed-jobs/{category}/{job_id}/retry",
             f"/v1/admin/failed-jobs/upload_cleanup/{uuid4()}/retry",
             {"json": {}},
+            403,
+        ),
+        (
+            "POST",
+            "/v1/admin/photos/{photo_id}/usage-reversal",
+            f"/v1/admin/photos/{victim.batch}/usage-reversal",
+            {"json": {"reason": "billing_error"}},
             403,
         ),
         (
