@@ -9,10 +9,14 @@ import {
   parseCorrectionForm,
   parsePublicationForm,
   parseReviewForm,
+  previewVariant,
   publicationFilter,
   registrationByBibPath,
+  reviewPhotoHref,
   safeImageUrl,
   shouldRequestThumbnail,
+  thumbnailPath,
+  variantUrlPath,
 } from "../src/lib/photo-library.ts";
 import { eventNav, roleAllows } from "../src/lib/roles.ts";
 
@@ -164,5 +168,28 @@ describe("thumbnail requests", () => {
     assert.equal(shouldRequestThumbnail({ processingStatus: "running" }), true);
     assert.equal(shouldRequestThumbnail({ processingStatus: "completed" }), true);
     assert.equal(shouldRequestThumbnail({ processingStatus: "failed" }), false);
+  });
+});
+
+describe("review photo previews", () => {
+  it("accepts only the two staff preview variants", () => {
+    assert.equal(previewVariant("thumbnail"), "thumbnail");
+    assert.equal(previewVariant("watermarked_preview"), "watermarked_preview");
+    for (const bad of ["original", "Thumbnail", "", "../thumbnail", null, undefined, 1]) {
+      assert.equal(previewVariant(bad), null);
+    }
+  });
+
+  it("builds the API variant path and the same-origin review link", () => {
+    assert.equal(thumbnailPath(EVENT, PHOTO), `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/thumbnail/url`);
+    assert.equal(
+      variantUrlPath(EVENT, PHOTO, "watermarked_preview"),
+      `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/watermarked_preview/url`,
+    );
+    const ORG = "10000000-0000-4000-8000-000000000001";
+    assert.equal(
+      reviewPhotoHref(ORG, EVENT, PHOTO, "thumbnail"),
+      `/dashboard/o/${ORG}/events/${EVENT}/review/photo/${PHOTO}/thumbnail`,
+    );
   });
 });

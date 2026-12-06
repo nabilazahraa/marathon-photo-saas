@@ -99,7 +99,23 @@ export function shouldRequestThumbnail(photo: Pick<LibraryPhoto, "processingStat
 }
 
 export function thumbnailPath(eventId: string, photoId: string): string {
-  return `/v1/organizer/events/${eventId}/photos/${photoId}/variants/thumbnail/url`;
+  return variantUrlPath(eventId, photoId, "thumbnail");
+}
+
+export type PreviewVariant = PreviewUrl["variantKind"];
+
+/** Only the two staff preview variants exist; anything else (including originals) is refused. */
+export function previewVariant(value: unknown): PreviewVariant | null {
+  return value === "thumbnail" || value === "watermarked_preview" ? value : null;
+}
+
+export function variantUrlPath(eventId: string, photoId: string, variant: PreviewVariant): string {
+  return `/v1/organizer/events/${eventId}/photos/${photoId}/variants/${variant}/url`;
+}
+
+/** Same-origin dashboard link that mints a fresh signed preview URL when clicked. */
+export function reviewPhotoHref(orgId: string, eventId: string, photoId: string, variant: PreviewVariant): string {
+  return `/dashboard/o/${orgId}/events/${eventId}/review/photo/${photoId}/${variant}`;
 }
 
 /** Signed preview URLs must be https and carry no credentials before they reach an <img>. */

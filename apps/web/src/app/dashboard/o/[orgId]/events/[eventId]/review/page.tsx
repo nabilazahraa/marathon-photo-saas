@@ -1,16 +1,49 @@
 import Link from "next/link";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
+import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import {
   decisionLabel,
   matchesPath,
+  reviewPhotoHref,
+  safeImageUrl,
   sourceLabel,
+  thumbnailPath,
   type BibDetection,
   type MatchPage,
+  type PreviewUrl,
   type ReviewMatch,
 } from "../../../../../../../lib/photo-library.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
+
 import { correctBib, reviewMatch } from "./actions.ts";
+
+/**
+ * Thumbnails and detected bib text for the matches on this page, fetched one at a time like
+ * the photo library: the preview-URL route holds a staff write admission slot. Thumbnails are
+ * loaded eagerly because their signed URLs expire two minutes after this render. Anything not
+ * ready or not available is simply left out; the API remains the authority.
+ */
+async function reviewContext(client: ApiClient, eventId: string, matches: ReviewMatch[]) {
+  const thumbs = new Map<string, string>();
+  const bibs = new Map<string, BibDetection>();
+  for (const photoId of new Set(matches.map((m) => m.photoId))) {
+    try {
+      const url = safeImageUrl((await client.get<PreviewUrl>(thumbnailPath(eventId, photoId))).url);
+      if (url) thumbs.set(photoId, url);
+    } catch {
+      // Preview not processed yet.
+    }
+  }
+  for (const id of new Set(matches.map((m) => m.detectedBibId).filter((v): v is string => !!v))) {
+    try {
+      bibs.set(id, await client.get<BibDetection>(`/v1/organizer/events/${eventId}/detected-bibs/${id}`));
+    } catch {
+      // Detection unavailable; the row still shows the match.
+    }
+  }
+  return { thumbs, bibs };
+}
 
 function ReviewForm({ match, orgId, eventId }: { match: ReviewMatch; orgId: string; eventId: string }) {
   const actions: { action: string; label: string }[] = [];
@@ -56,6 +89,7 @@ export default async function ReviewPage({
     load(client.get<MatchPage>(matchesPath(event.id), { limit: 50, cursor })),
     correctId ? load(client.get<BibDetection>(`${api}/detected-bibs/${correctId}`)) : Promise.resolve(null),
   ]);
+  const { thumbs, bibs } = await reviewContext(client, event.id, page.items);
   const correctionMatch = detection ? page.items.find((m) => m.detectedBibId === detection.id) : undefined;
   const base = `/dashboard/o/${org.id}/events/${event.id}/review`;
   return (
@@ -98,13 +132,42 @@ export default async function ReviewPage({
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Match</th><th>Decision</th><th>State</th><th>Review</th></tr>
+              <tr><th>Photo</th><th>Match</th><th>Decision</th><th>State</th><th>Review</th></tr>
             </thead>
             <tbody>
               {page.items.map((match) => (
                 <tr key={match.id}>
                   <td>
-                    {sourceLabel(match.sourceKind)}<br />
+                    {thumbs.has(match.photoId) ? (
+                      <details>
+                        <summary title="Click to enlarge">
+                          <img src={thumbs.get(match.photoId)} alt="Photo preview" width={240} referrerPolicy="no-referrer" />
+                          <br />
+                          <small>Click to enlarge</small>
+                        </summary>
+                        {/* Closed <details> content is not rendered, so this lazy image (and the fresh
+                            signed URL it mints) loads only when the reviewer opens the row. */}
+                        <img
+                          src={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
+                          alt="Large photo preview"
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          style={{ maxWidth: "min(960px, 90vw)", width: "100%", height: "auto", display: "block", marginTop: 8 }}
+                        />
+                      </details>
+                    ) : (
+                      <small className="muted">No preview yet</small>
+                    )}
+                  </td>
+                  <td>
+                    {sourceLabel(match.sourceKind)}
+                    {match.detectedBibId && bibs.has(match.detectedBibId) ? (
+                      <>
+                        {" · bib "}<strong><code>{bibs.get(match.detectedBibId)!.correctedBibNumber ?? bibs.get(match.detectedBibId)!.bibCandidate}</code></strong>
+                        {bibs.get(match.detectedBibId)!.correctedBibNumber ? <small className="muted"> (read as {bibs.get(match.detectedBibId)!.bibCandidate})</small> : null}
+                      </>
+                    ) : null}
+                    <br />
                     <small className="muted">Photo {match.photoId}<br />Registration {match.registrationId}</small>
                   </td>
                   <td><span className="badge">{decisionLabel(match.decision)}</span></td>
