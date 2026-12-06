@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /**
  * Opens a staff preview (thumbnail or watermarked preview, never the original) for match
  * review. Signed URLs expire after two minutes, so one is minted each time the image loads (when
- * the reviewer expands a row) instead of being embedded in the page. Review capability
+ * the reviewer opens the photo pop-up) instead of being embedded in the page. Review capability
  * (owner/admin) is checked by requireEvent and again
  * by the API.
  */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Match review photo: a thumbnail that opens a full-window pop-up over a blurred backdrop.
@@ -11,18 +11,33 @@ export default function PhotoLightbox({ thumbUrl, largeHref }: { thumbUrl: strin
   const [open, setOpen] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
+      // Keep Tab cycling among the dialog's own buttons (Close, and Try again when shown).
+      if (event.key === "Tab") {
+        const buttons = Array.from(dialog.current?.querySelectorAll("button") ?? []);
+        if (buttons.length === 0) return;
+        event.preventDefault();
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next = (index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length;
+        buttons[index === -1 ? 0 : next]!.focus();
+      }
     };
+    const opener = trigger.current;
+    close.current?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
+      opener?.focus();
     };
   }, [open]);
 
@@ -34,11 +49,12 @@ export default function PhotoLightbox({ thumbUrl, largeHref }: { thumbUrl: strin
 
   return (
     <>
-      <button type="button" onClick={show} title="Enlarge photo" style={{ padding: 0, border: 0, background: "none", cursor: "zoom-in" }}>
+      <button ref={trigger} type="button" onClick={show} title="Enlarge photo" style={{ padding: 0, border: 0, background: "none", cursor: "zoom-in" }}>
         <img src={thumbUrl} alt="Photo preview" width={240} referrerPolicy="no-referrer" style={{ display: "block" }} />
       </button>
       {open ? (
         <div
+          ref={dialog}
           role="dialog"
           aria-modal="true"
           aria-label="Enlarged photo"
@@ -58,6 +74,7 @@ export default function PhotoLightbox({ thumbUrl, largeHref }: { thumbUrl: strin
           }}
         >
           <button
+            ref={close}
             type="button"
             aria-label="Close"
             onClick={() => setOpen(false)}
@@ -65,9 +82,11 @@ export default function PhotoLightbox({ thumbUrl, largeHref }: { thumbUrl: strin
           >
             ×
           </button>
-          {state === "loading" ? <p style={{ position: "absolute", color: "#fff" }}>Loading…</p> : null}
+          <p role="status" aria-live="polite" style={{ position: "absolute", color: "#fff", margin: 0 }}>
+            {state === "loading" ? "Loading…" : null}
+          </p>
           {state === "failed" ? (
-            <p style={{ position: "absolute", color: "#fff", textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+            <p role="alert" style={{ position: "absolute", color: "#fff", textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
               The photo couldn’t load (the server may be busy).{" "}
               <button type="button" onClick={() => { setState("loading"); setAttempt((n) => n + 1); }}>Try again</button>
             </p>
