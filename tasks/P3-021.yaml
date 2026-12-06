@@ -1,12 +1,12 @@
 id: P3-021
 phase: P3
 title: Photo deletion
-status: implemented_pending_review
+status: done
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-012, P3-003]
 approvals_required: [retention_deletion, schema_or_security_invariant]
-allowed_paths: [db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/worker/, apps/api/tests/, docs/api/, docs/database/, apps/api/src/marathon_api/schemas.py, apps/api/src/marathon_api/initialize_hosted.py, infra/lib/processing-stack.ts, infra/lib/bootstrap-plan.ts, infra/test/, docs/exec-plans/p3-ai-review-evidence/]
+allowed_paths: [apps/web/, db/migrations/, db/tests/, apps/api/src/marathon_api/routers/, apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/worker/, apps/api/tests/, docs/api/, docs/database/, apps/api/src/marathon_api/schemas.py, apps/api/src/marathon_api/initialize_hosted.py, infra/lib/processing-stack.ts, infra/lib/bootstrap-plan.ts, infra/test/, docs/exec-plans/p3-ai-review-evidence/]
 acceptance:
   - "Tombstone per #14 (v0.2 grants no tenant DELETE); deleted photos hidden everywhere"
   - Originals and variants removed from storage within 24 hours by an idempotent job
@@ -34,4 +34,11 @@ remaining_evidence_detail:
   - "Rebased onto main d436cce (4 Dec 2026): ec81f25, 0836de5. Re-check of 0836de5: PASS WITH FINDINGS (every prior finding fixed; full DB suite 1697 passed with only the expected test_hosted_release failure); new Low N-1 (expired claim behind a new preview broke the lease CHECK) and N-2 (lock policy did not refuse updates) fixed in the next commit with tests; re-check of d55f227: PASS WITH FINDINGS, Low only (Low-1 approval wording fixed in the next commit; Low-2 hosted-only boundary statements not frozen by tests, pre-existing, follow-up)"
   - "Legacy dev-stack.ts and transitional-consumer-stack.ts worker roles were not changed (only ProcessingStack is instantiated by infra/bin/dev.ts)"
   - Independent AI security review and full QA of the exact head; hosted CI; exact-head human approval
+scope_expansion_web: "7 Dec 2026 nabilazahraa asked for a frontend option to delete photos: apps/web/ (photos page bulk delete with explicit permanent-deletion confirmation, deletePhotos server action, parseDeletionForm, notice, tests) added to this task's paths"
+live_evidence:
+  - "Migration 0017 applied to the hosted dev database and the worker/IAM/cleanup changes deployed in Stage 3 under recorded production_aws approvals (tasks/P3-STAGE3-PRIVATE-OPERATORS.yaml)"
+  - "6 Dec 2026 deletion test (approval P3-STAGE3-CLEANUP-2026-12-06): organizer DELETE 204, photo no longer listed; cleanup purge removed its original and both variants; platform-admin usage reversal: first call reversed=true, second call reversed=false (no second reversal)"
+  - "7 Dec 2026: 100 throughput trial photos bulk-deleted (POST .../photos/deletions 204, 0 still listed) and purged by four cleanup runs of 25; S3 for the event back to the 5 kept originals"
+  - "Cleanup schedule left DISABLED with reserved concurrency 0 by owner decision; purges are run on demand under the cleanup approval. The 24-hour purge acceptance holds only while the schedule is enabled; recorded as an operating choice"
+  - "7 Dec 2026 nabilazahraa asked to close out P3-021 once the frontend delete option exists (task/P3-021-delete-photos-ui)"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]
