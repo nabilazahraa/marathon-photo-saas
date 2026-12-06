@@ -440,6 +440,23 @@ class S3Storage:
         except Exception:
             raise StorageError() from None
 
+    def delete_variant(self, key: str) -> None:
+        """P3-021 purge: remove one server-held derivative of a tombstoned photo.
+
+        Only preview/thumbnail keys of this storage's own organization and event are
+        accepted, so originals and branding can never be removed here. Variant keys are
+        content-addressed per photo, so no other photo shares them. Absent is done.
+        """
+        if _validate_key(key, self.organization_id, self.event_id) not in {
+            Namespace.PREVIEWS,
+            Namespace.THUMBNAILS,
+        }:
+            raise InvalidStorageInput()
+        try:
+            self._call("delete_object", **self._location(key))
+        except StorageNotFound:
+            return
+
     def initiate_multipart(self) -> MultipartUpload:
         key = generate_key(self.organization_id, self.event_id, Namespace.ORIGINALS)
         result = self._call(

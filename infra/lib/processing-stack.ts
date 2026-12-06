@@ -75,6 +75,11 @@ export class ProcessingStack extends DevelopmentStack {
     workerRole.addToPolicy(new iam.PolicyStatement({
       actions: ['s3:PutObject'], resources: [previews.arnForObjects('previews/*'), previews.arnForObjects('thumbnails/*')],
     }));
+    // P3-021: purge derivatives of tombstoned photos (exact variant prefixes only; the
+    // previews bucket holds no other objects the worker may reach, and no ListBucket).
+    workerRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['s3:DeleteObject'], resources: [previews.arnForObjects('previews/*'), previews.arnForObjects('thumbnails/*')],
+    }));
     workerRole.addToPolicy(new iam.PolicyStatement({
       actions: ['secretsmanager:GetSecretValue'], resources: [loginSecrets.worker.secretArn],
     }));
@@ -159,6 +164,7 @@ export class ProcessingStack extends DevelopmentStack {
       event: events.RuleTargetInput.fromObject({
         organization_id: cleanupOrganization.valueAsString, event_id: cleanupEvent.valueAsString,
         cleanup_uploads: true, cleanup_limit: 25, limit: 100,
+        purge_deleted_photos: true, purge_limit: 25, // P3-021, same invocation
       }), retryAttempts: 2, maxEventAge: Duration.hours(1), deadLetterQueue: dlq,
     }));
     // Both retained DLQ statements are producer-owned in Messaging using exact C1.

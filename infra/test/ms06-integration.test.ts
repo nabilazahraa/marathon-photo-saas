@@ -42,8 +42,13 @@ test('MS06 retained C1 actual final policy and cleanup rule reproduce960 decisio
   assert.equal(result.C1.case_count,960);assert.equal(result.C1.positive,4);assert.equal(result.C1.negative,956);assert.deepEqual(result.C1.discrepancies,[]);
 });
 test('MS06 final v1 authorization matrix executes preserved1029 scopes accepted987 tag vectors and new both-layer cases',()=>{
-  const a=result.authorization;assert.equal(a.historical1029_reexecuted,1029);assert.equal(a.accepted987_tagging_reexecuted,987);assert.equal(a.case_count,4467);
-  assert.equal(a.cases_with_explicit_both_layer_expectations,3438);assert.equal(a.actual_final_layer_case_count,4369);assert.equal(a.controlled_tagging_ablation_case_count,98);assert.deepEqual(a.discrepancies,[]);assert.equal(a.case_count,a.positive+a.negative);
+  const a=result.authorization;assert.equal(a.historical1029_reexecuted,1029);assert.equal(a.accepted987_tagging_reexecuted,987);// P3-021: +4 cases (Worker variant DeleteObject from a foreign account or wrong region, both denied);
+  // Worker DeleteObject on previews/* and thumbnails/* now allowed in both layers; other roles still denied.
+  assert.equal(a.case_count,4471);
+  assert.equal(a.cases_with_explicit_both_layer_expectations,3442);assert.equal(a.actual_final_layer_case_count,4373);
+  for(const path of ['previews','thumbnails'])for(const role of ['Worker','DemoApi','Upload']){
+    const c=a.cases.find((x:any)=>x.group==='runtime-storage-identity-boundary'&&x.role===role&&x.action==='s3:DeleteObject'&&x.resource.endsWith('-previews-000000000000-us-east-1-v1/'+path+'/SYNTHETIC_FIXTURE'));
+    assert.equal(c.actual_effective,role==='Worker'?'ALLOW':'DENY',role+' '+path);}assert.equal(a.controlled_tagging_ablation_case_count,98);assert.deepEqual(a.discrepancies,[]);assert.equal(a.case_count,a.positive+a.negative);
   for(const group of ['seven-stack-positive','protected-and-legacy','both-PassRole-hops','WorkerMappingTagging','RootRecoveryPolicyReads','DashboardTagging-and-lifecycle','runtime-storage-foreign-account','execution-explicit-denies'])assert.ok(a.cases.some((c:any)=>c.group===group),group);
 });
 test('MS06 evaluator denies override allows independently in either layer and unknown constructs fail closed',()=>{

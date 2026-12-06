@@ -3,7 +3,7 @@ BEGIN;
 DO $test$
 DECLARE f text; r text; owner_role record;
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0008', '0009', '0010','0011','0012','0013','0014','0015','0016') THEN
+  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0008', '0009', '0010','0011','0012','0013','0014','0015','0016','0017') THEN
     RAISE EXCEPTION 'identity guard migration missing';
   END IF;
   SELECT * INTO owner_role FROM pg_roles WHERE rolname='marathon_mutation_guard';

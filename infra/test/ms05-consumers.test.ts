@@ -13,6 +13,7 @@ import { ProcessingStack } from '../lib/processing-stack';
 import { MonitoringStack } from '../lib/monitoring-stack';
 import { TransitionalConsumerStack } from '../lib/transitional-consumer-stack';
 import { exportName } from '../lib/stack-contracts';
+import { acceptP3021 } from './p3-021-accepted';
 
 type Doc = Record<string, any>;
 function seven() {
@@ -82,6 +83,7 @@ test('MS05 complete resource semantics equal accepted MS04 with physical-name ad
       assert.equal(Object.hasOwn(union[id].Properties,'ScalingConfig'),false);
       delete expected.Properties.ScalingConfig;
     }
+    acceptP3021(id,expected);
     assert.deepEqual(expand(withoutPath(union[id])),expected,id);
   }
   // MS04 tests independently preserve the complete frozen-monolith-to-MS04 comparison.
@@ -132,7 +134,7 @@ test('MS05 consumers do not back-mutate any producer resources or policies and e
 
 test('MS05 resolved role paths, names, trust, inline policies and RuntimeBoundary preserve the complete accepted scopes', () => {
   const ids=['DemoApiRole645D9D3A','DemoApiRoleDefaultPolicy5BF8A044','UploadRole66CFAE20','UploadRoleDefaultPolicy918CA478','WorkerRole8DD27D41','WorkerRoleDefaultPolicy1750E153'];
-  for (const id of ids) assert.deepEqual(expand(withoutPath(union[id])),expand(withoutPath(old[id])),id);
+  for (const id of ids) { const expected=expand(withoutPath(old[id]));acceptP3021(id,expected);assert.deepEqual(expand(withoutPath(union[id])),expected,id); }
   for (const [id,name] of [['DemoApiRole645D9D3A','MarathonPhotoDev-DemoApi'],['UploadRole66CFAE20','MarathonPhotoDev-Upload'],['WorkerRole8DD27D41','MarathonPhotoDev-Worker']]) {
     const p=union[id!].Properties;assert.equal(p.RoleName,name);assert.equal(p.Path,'/marathon-photo/dev/');
     assert.deepEqual(p.PermissionsBoundary,baseline.Resources[id!].Properties.PermissionsBoundary);

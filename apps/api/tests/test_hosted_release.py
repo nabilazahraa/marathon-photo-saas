@@ -13,11 +13,12 @@ from marathon_api.initialize_hosted import release_roles, verify_release
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_initializer_release_is_frozen_and_pinned_through_0016():
+def test_initializer_release_is_frozen_and_pinned_through_0017():
     verify_release(ROOT)
     roles = release_roles(ROOT)
     assert "marathon_app_role" in roles
     assert "marathon_bib_matching" in roles
+    assert "marathon_photo_deletion" in roles
     assert all(role.startswith("marathon_") for role in roles)
 
 

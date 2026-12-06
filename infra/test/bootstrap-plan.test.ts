@@ -495,7 +495,10 @@ test('foundation reports external access to a topic and rule the execution role 
 
 test('every runtime-boundary S3 grant is pinned to this account (P3-002 N2)', () => {
   const s3 = policies.RuntimeBoundary!.Statement.filter((s: any) => s.Effect === 'Allow' && s.Action.some((a: string) => a.startsWith('s3:')));
-  assert.equal(s3.length, 4);
+  assert.equal(s3.length, 5); // P3-021 added VariantDeletes
+  const deletes = s3.find((s: any) => s.Sid === 'VariantDeletes');
+  assert.deepEqual(deletes.Action, ['s3:DeleteObject']);
+  assert.deepEqual(deletes.Resource, s3.find((s: any) => s.Sid === 'VariantWrites').Resource);
   for (const statement of s3) {
     assert.deepEqual(statement.Condition.StringEquals['s3:ResourceAccount'], { 'Fn::Sub': '${AWS::AccountId}' }, statement.Sid);
     assert.equal(statement.Condition.StringEquals['aws:RequestedRegion'], 'us-east-1');
