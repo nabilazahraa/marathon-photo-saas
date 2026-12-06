@@ -381,3 +381,21 @@ def test_scope_requires_matching_upload_approval_reference():
     }
     with pytest.raises(m.Stop, match="synthetic_processing_cleanup_approval_required"):
         m.validate_scope(scope)
+
+
+def test_destination_accepts_boto3_us_east_1_global_host(contract):
+    scope, _, _, _ = contract
+    path = f"/originals/{scope['organization_id']}/{scope['event_id']}/{'a' * 32}.bin"
+    query = (
+        "partNumber=1&uploadId=u&X-Amz-Algorithm=AWS4-HMAC-SHA256"
+        "&X-Amz-SignedHeaders=content-length%3Bhost%3Bx-amz-checksum-sha256&X-Amz-Expires=300"
+        "&X-Amz-Credential=AKIAEXAMPLE%2F20261206%2Fus-east-1%2Fs3%2Faws4_request"
+    )
+    for host in (
+        "synthetic-test-only.s3.amazonaws.com",
+        "synthetic-test-only.s3.us-east-1.amazonaws.com",
+    ):
+        m.validate_s3_url(f"https://{host}{path}?{query}", scope)
+    for host in ("other.s3.amazonaws.com", "synthetic-test-only.s3.eu-west-1.amazonaws.com"):
+        with pytest.raises(m.Stop, match="s3_destination"):
+            m.validate_s3_url(f"https://{host}{path}?{query}", scope)
