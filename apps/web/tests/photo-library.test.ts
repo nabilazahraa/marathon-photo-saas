@@ -8,6 +8,8 @@ import {
   matchesPath,
   parseCorrectionForm,
   parseDeletionForm,
+  parseDeleteAllForm,
+  deleteAllPhotos,
   parsePublicationForm,
   photoDeletionPath,
   parseReviewForm,
@@ -264,5 +266,56 @@ describe("photo deletion form", () => {
   });
   it("targets the bulk deletion route", () => {
     assert.equal(photoDeletionPath(EVENT), `/v1/organizer/events/${EVENT}/photos/deletions`);
+  });
+});
+
+describe("delete all photos", () => {
+  it("requires the typed phrase", () => {
+    const f = new FormData();
+    assert.throws(() => parseDeleteAllForm(f), /DELETE ALL/);
+    f.set("confirmDeleteAll", "delete all");
+    assert.throws(() => parseDeleteAllForm(f), /DELETE ALL/);
+    f.set("confirmDeleteAll", " DELETE ALL ");
+    parseDeleteAllForm(f);
+  });
+
+  function fakeEvent(count: number, failFirstDelete = false) {
+    const ids = Array.from({ length: count }, (_, i) => `30000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    const posts: string[][] = [];
+    let failed = !failFirstDelete;
+    const client = {
+      async get<T>(_path: string, query?: Record<string, unknown>) {
+        const limit = Number(query?.limit ?? 50);
+        return { items: ids.slice(0, limit).map((id) => ({ id })), nextCursor: null } as T;
+      },
+      async send<T>(_method: string, path: string, opts?: { body?: unknown }) {
+        assert.equal(path, `/v1/organizer/events/${EVENT}/photos/deletions`);
+        if (!failed) { failed = true; throw new ApiError(503, "unavailable"); }
+        const batch = (opts!.body as { photoIds: string[] }).photoIds;
+        posts.push(batch);
+        for (const id of batch) ids.splice(ids.indexOf(id), 1);
+        return undefined as T;
+      },
+    };
+    return { client, posts, ids };
+  }
+
+  it("deletes everything in batches of at most 100", async () => {
+    const { client, posts, ids } = fakeEvent(250);
+    const result = await deleteAllPhotos(client as never, EVENT);
+    assert.deepEqual(result, { deleted: 250, remaining: false });
+    assert.deepEqual(posts.map((b) => b.length), [100, 100, 50]);
+    assert.equal(ids.length, 0);
+  });
+
+  it("stops at the round limit and reports what remains", async () => {
+    const { client } = fakeEvent(350);
+    assert.deepEqual(await deleteAllPhotos(client as never, EVENT, { maxRounds: 2 }), { deleted: 200, remaining: true });
+  });
+
+  it("retries a busy 503 on a deletion request", async () => {
+    const { client, posts } = fakeEvent(5, true);
+    assert.deepEqual(await deleteAllPhotos(client as never, EVENT), { deleted: 5, remaining: false });
+    assert.equal(posts.length, 1);
   });
 });

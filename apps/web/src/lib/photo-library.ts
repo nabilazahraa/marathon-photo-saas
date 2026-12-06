@@ -1,4 +1,4 @@
-import { ApiError } from "./api-client.ts";
+import { ApiError, type ApiClient } from "./api-client.ts";
 import { FormError } from "./forms.ts";
 import { parseUuid } from "./ids.ts";
 
@@ -165,6 +165,39 @@ export function parseDeletionForm(form: FormData): { photoIds: string[] } {
 
 export function photoDeletionPath(eventId: string): string {
   return `/v1/organizer/events/${eventId}/photos/deletions`;
+}
+
+/** Typed confirmation for deleting every photo in an event. */
+export const DELETE_ALL_PHRASE = "DELETE ALL";
+
+export function parseDeleteAllForm(form: FormData): void {
+  if (String(form.get("confirmDeleteAll") ?? "").trim() !== DELETE_ALL_PHRASE) {
+    throw new FormError(`type ${DELETE_ALL_PHRASE} to delete every photo`);
+  }
+}
+
+/**
+ * Deletes every photo in the event, 100 per atomic API request. Deleted photos drop out of
+ * the library, so each round re-reads the first page. Bounded by rounds and a time budget so
+ * one request stays well inside the hosting timeout; `remaining` tells the caller to repeat.
+ */
+export async function deleteAllPhotos(
+  client: Pick<ApiClient, "get" | "send">,
+  eventId: string,
+  { maxRounds = 10, budgetMs = 20_000, now = () => Date.now() } = {},
+): Promise<{ deleted: number; remaining: boolean }> {
+  const retry = busyRetrier();
+  const started = now();
+  let deleted = 0;
+  for (let round = 0; round < maxRounds && now() - started < budgetMs; round++) {
+    const page = await retry(() => client.get<LibraryPage>(libraryPath(eventId), { limit: MAX_PUBLICATION_PHOTOS }));
+    if (page.items.length === 0) return { deleted, remaining: false };
+    const photoIds = page.items.map((photo) => photo.id);
+    await retry(() => client.send("POST", photoDeletionPath(eventId), { body: { photoIds } }));
+    deleted += photoIds.length;
+  }
+  const rest = await retry(() => client.get<LibraryPage>(libraryPath(eventId), { limit: 1 }));
+  return { deleted, remaining: rest.items.length > 0 };
 }
 
 const REVIEW_ACTIONS = ["approve", "reject", "reset"] as const;

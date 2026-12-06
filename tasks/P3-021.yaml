@@ -1,7 +1,7 @@
 id: P3-021
 phase: P3
 title: Photo deletion
-status: done
+status: done_pending_merge
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-012, P3-003]
@@ -33,7 +33,7 @@ remaining_evidence_detail:
   - "Independent AI security review and full QA of b4f1e5a: PASS WITH FINDINGS; fixes in the follow-up commit need re-check (docs/exec-plans/p3-ai-review-evidence/P3-021.md)"
   - "Rebased onto main d436cce (4 Dec 2026): ec81f25, 0836de5. Re-check of 0836de5: PASS WITH FINDINGS (every prior finding fixed; full DB suite 1697 passed with only the expected test_hosted_release failure); new Low N-1 (expired claim behind a new preview broke the lease CHECK) and N-2 (lock policy did not refuse updates) fixed in the next commit with tests; re-check of d55f227: PASS WITH FINDINGS, Low only (Low-1 approval wording fixed in the next commit; Low-2 hosted-only boundary statements not frozen by tests, pre-existing, follow-up)"
   - "Legacy dev-stack.ts and transitional-consumer-stack.ts worker roles were not changed (only ProcessingStack is instantiated by infra/bin/dev.ts)"
-  - Independent AI security review and full QA of the exact head; hosted CI; exact-head human approval
+  - "Original backend release (PR #61) was merged after its reviews; for the web delete option branch (task/P3-021-delete-photos-ui) the AI review is recorded in docs/exec-plans/p3-ai-review-evidence/P3-021.md, and hosted CI plus exact-head human approval happen on its PR. Status becomes done when that PR is merged"
 scope_expansion_web: "7 Dec 2026 nabilazahraa asked for a frontend option to delete photos: apps/web/ (photos page bulk delete with explicit permanent-deletion confirmation, deletePhotos server action, parseDeletionForm, notice, tests) added to this task's paths"
 live_evidence:
   - "Migration 0017 applied to the hosted dev database and the worker/IAM/cleanup changes deployed in Stage 3 under recorded production_aws approvals (tasks/P3-STAGE3-PRIVATE-OPERATORS.yaml)"
