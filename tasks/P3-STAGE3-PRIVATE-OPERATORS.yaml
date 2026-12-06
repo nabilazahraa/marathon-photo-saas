@@ -1,7 +1,7 @@
 id: P3-STAGE3-PRIVATE-OPERATORS
 phase: P3
 title: Private restore verification and exact-target in-place migration operator
-status: prepared_restore_launch_pending_approval_migration_authority_blocked
+status: authority_correction_ai_reviewed_restore_rehearsal_pending_approval
 depends_on: [P3-STAGE3-APPROVAL-A, P3-STAGE3-A-INSPECTION, P3-021]
 implementation_paths:
   - scripts/stage3/complete_existing.py
@@ -17,7 +17,8 @@ verification:
   scope: new operators only; real disposable PostgreSQL and focused transport/security checks
   independent_review: AI reviewer stage3_execution_review; exact hashes and results in independent report
   hosted_sql: not_executed
-  restore_0017_rehearsal: blocked_not_executed
+  restore_0017_rehearsal: not_executed_pending_artifacts_and_approval
+  authority_correction: "Scoped SET-only bridge in migrate_0017.py (probe master_admin_function_owner=true). AI independent review GO at e10d26afa8505155c3bf98ca225c1a39cefa4d18 after fixes F1-F4; record in .storage/stage3-handover-20261206/authority-correction. Real PG17 tests in scripts/stage3/test_migrate_0017_authority.py."
 approvals:
   exact_arn_boundary_execute: pending_nabilazahraa
   exact_source_select_only_restore_task: pending_nabilazahraa
@@ -25,8 +26,7 @@ approvals:
   restore_rehearsal: pending_nabilazahraa
   original_migration: pending_nabilazahraa
 blockers:
-  - Confirm hosted function grant authority via the read-only restore task; faithful local0016 lacks it.
-  - Resolve any proven authority gap narrowly, with independent review and owner approval.
+  - Prove the bridge on RDS via the separately approved restore-only rehearsal (local PG cannot model row-less ADMIN).
   - New immutable integrated image/task revision, exact integrated commit, hosted CI and exact-head approval.
 invariants:
   - No restoration or change-set creation repeated; original audit evidence and markers retained.
