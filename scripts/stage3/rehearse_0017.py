@@ -169,7 +169,7 @@ def verify_artifact(run_id: str, workdir: Path) -> dict:
     manifest_path = artifacts / "release-manifest.json"
     manifest = json.loads(manifest_path.read_text())
     require(
-        manifest["source_commit"] == head and manifest["architecture"] == "linux/arm64",
+        manifest["source_commit"] == built and manifest["architecture"] == "linux/arm64",
         "manifest_source_binding",
     )
     run(
