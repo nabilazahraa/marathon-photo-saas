@@ -236,8 +236,8 @@ def readback(engine: Engine) -> dict:
     return {"identity": identity, "db": db, "metadata": metadata, "base": base}
 
 
-def registry_config_digest(engine: Engine, digest: str) -> str:
-    """Config digest of the pushed image, following a single-platform index."""
+def registry_config_digest(engine: Engine, digest: str) -> tuple[str, str]:
+    """(platform manifest digest, config digest), following a single-platform index."""
     images = engine.cli(
         "ecr",
         "batch-get-image",
@@ -266,7 +266,9 @@ def registry_config_digest(engine: Engine, digest: str) -> str:
             "registry_platform_binding",
         )
         return registry_config_digest(engine, platforms[0]["digest"])
-    return manifest["config"]["digest"]
+    config = manifest.get("config", {}).get("digest")
+    require(isinstance(config, str), "registry_config_missing")
+    return digest, config
 
 
 def publish(engine: Engine, artifact: dict, tag: str) -> str:
@@ -297,8 +299,10 @@ def publish(engine: Engine, artifact: dict, tag: str) -> str:
     digest = images[0]["imageDigest"]
     # Docker's containerd store reports a different local ID; prove the registry
     # holds exactly the CI-built image by its config digest.
-    require(registry_config_digest(engine, digest) == image_id, "registry_config_binding")
-    return digest
+    platform_digest, config = registry_config_digest(engine, digest)
+    require(config == image_id, "registry_config_binding")
+    # Pin the arm64 image manifest itself, which ECS reports as the image ID.
+    return platform_digest
 
 
 def register(engine: Engine, base: dict, digest: str) -> str:
