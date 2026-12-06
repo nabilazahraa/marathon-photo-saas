@@ -51,6 +51,7 @@ EVIDENCE_KEYS = {
     "cleanup_completed",
     "catalog_verified",
     "temporary_login_disabled",
+    "authority_restored",
 }
 BASE_FIELDS = {
     "operation",
@@ -477,6 +478,7 @@ def main() -> int:
         )
         migration_labels = {
             "migration_cleanup_pending_inspect_without_retry",
+            "function_authority_restore_pending_inspect_without_retry",
             "migration_stopped_inspect_without_retry",
             "required_function_grant_authority_unavailable",
         }

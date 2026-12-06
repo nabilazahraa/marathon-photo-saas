@@ -28,6 +28,21 @@ TARGETS = ("marathonphotodev-database-v1", "marathonphotodev-restore-20261206")
 INITIALIZER = "marathon_initializer"
 SCHEMA_OWNER = "marathon_schema_owner"
 DELETION_AUTHORITY = "marathon_photo_deletion"
+FUNCTION_OWNER = "marathon_platform_admin_resolver"
+FAILED_JOB_RESOLVER = "marathon_failed_job_resolver"
+FUNCTION = "marathon.assert_platform_admin(uuid)"
+FUNCTION_OID = (
+    "SELECT p.oid FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n "
+    "ON n.oid=p.pronamespace WHERE n.nspname='marathon' "
+    "AND p.proname='assert_platform_admin' AND p.proargtypes='2950'::oidvector"
+)
+BASELINE_FUNCTION_ACL = [
+    (FAILED_JOB_RESOLVER, FUNCTION_OWNER, "EXECUTE", False),
+    (FUNCTION_OWNER, FUNCTION_OWNER, "EXECUTE", False),
+]
+MIGRATED_FUNCTION_ACL = sorted(
+    [*BASELINE_FUNCTION_ACL, (DELETION_AUTHORITY, FUNCTION_OWNER, "EXECUTE", False)]
+)
 PINNED = {
     "db/migrations/0017_photo_deletion.sql": (
         "4970890a185792a7104397ffe10f646aea75e171b30b74331b6a297e03ca3627"
@@ -35,9 +50,9 @@ PINNED = {
     "db/migrations/versions/0017_photo_deletion.py": (
         "eeeb3c2c63dabefce2b9155e209ef406d486617efcfb542d920d0680850183ae"
     ),
-    "db/migrations/env.py": ("218386675211e8182d074d02f7e8eede9fcd4438940da0a226e934337a434c7d"),
+    "db/migrations/env.py": ("8ad898c0f022ab2b13bbbb01ca770898753bfc99da842bfaa0e17d1f3014a490"),
     "docs/database/baseline-sha256.json": (
-        "5d378de55ce51b5588510dd6eb3bb6eaff5dc0dbf70a31b6d7807f92b3d5ebc3"
+        "10c951e75e0b6bac4590b195f350dbf3425ac62a274de0d4fba5c0b65f79eef7"
     ),
 }
 
@@ -147,6 +162,12 @@ def catalog_snapshot(connection: Any) -> dict[str, list[Any]]:
         "c.relrowsecurity,c.relforcerowsecurity,c.relkind::text FROM pg_class c "
         "JOIN pg_namespace n ON n.oid=c.relnamespace "
         "WHERE n.nspname IN ('marathon','public') ORDER BY n.nspname,c.relname",
+        "function_acl": "SELECT pg_get_userbyid(a.grantee),pg_get_userbyid(a.grantor),"
+        "a.privilege_type,a.is_grantable FROM pg_catalog.pg_proc p CROSS JOIN LATERAL "
+        "aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a "
+        f"WHERE p.oid=({FUNCTION_OID}) ORDER BY 1,2,3,4",
+        "function_owner": "SELECT pg_get_userbyid(p.proowner),p.prosecdef,md5(p.prosrc) "
+        f"FROM pg_catalog.pg_proc p WHERE p.oid=({FUNCTION_OID})",
         "policies": "SELECT n.nspname,c.relname,p.polname,p.polcmd::text,p.polpermissive,"
         "p.polroles::text,p.polqual::text,p.polwithcheck::text FROM pg_policy p "
         "JOIN pg_class c ON c.oid=p.polrelid JOIN pg_namespace n ON n.oid=c.relnamespace "
@@ -166,6 +187,11 @@ def check_after(connection: Any, before: dict[str, list[Any]], committed: bool) 
         )
         return
     require(after["members"] == before["members"], "membership_cleanup_mismatch")
+    require(after["function_owner"] == before["function_owner"], "function_owner_changed")
+    require(
+        [tuple(row) for row in after["function_acl"]] == MIGRATED_FUNCTION_ACL,
+        "function_acl_mismatch",
+    )
     extra_role = [row for row in after["roles"] if row not in before["roles"]]
     require(
         extra_role == [(DELETION_AUTHORITY, False, True, False, False, False, False, False)]
@@ -187,9 +213,10 @@ def check_after(connection: Any, before: dict[str, list[Any]], committed: bool) 
     )
     require(
         connection.execute(
-            "SELECT relname,pg_get_userbyid(relowner),relrowsecurity,relforcerowsecurity "
-            "FROM pg_class WHERE oid IN ('marathon.photo_deletions'::regclass,"
-            "'marathon.photo_variant_uploads'::regclass) ORDER BY relname"
+            "SELECT c.relname,pg_get_userbyid(c.relowner),c.relrowsecurity,"
+            "c.relforcerowsecurity FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n "
+            "ON n.oid=c.relnamespace WHERE n.nspname='marathon' AND c.relkind='r' "
+            "AND c.relname IN ('photo_deletions','photo_variant_uploads') ORDER BY c.relname"
         ).fetchall()
         == [
             ("photo_deletions", SCHEMA_OWNER, True, True),
@@ -197,6 +224,97 @@ def check_after(connection: Any, before: dict[str, list[Any]], committed: bool) 
         ],
         "new_table_contract_mismatch",
     )
+
+
+def function_authority_available(connection: Any) -> bool:
+    """SELECT-only: exact owner/ACL and bootstrap ADMIN (not SET/INHERIT) on its owner.
+
+    RDS PostgreSQL's master reports ADMIN on non-superuser roles without a
+    pg_auth_members row. No role may currently SET/INHERIT the old definer.
+    """
+    row = connection.execute(
+        "SELECT pg_get_userbyid(p.proowner)=%s AND p.prosecdef,"
+        "pg_has_role(session_user,%s,'MEMBER WITH ADMIN OPTION'),"
+        "NOT pg_has_role(session_user,%s,'SET') AND NOT pg_has_role(session_user,%s,'USAGE'),"
+        "NOT EXISTS(SELECT 1 FROM pg_auth_members m WHERE m.roleid=p.proowner "
+        "AND (m.set_option OR m.inherit_option)),"
+        "NOT EXISTS(SELECT 1 FROM pg_auth_members m WHERE m.member=p.proowner) "
+        f"FROM pg_catalog.pg_proc p WHERE p.oid=({FUNCTION_OID})",
+        (FUNCTION_OWNER, FUNCTION_OWNER, FUNCTION_OWNER, FUNCTION_OWNER),
+    ).fetchone()
+    acl = catalog_snapshot(connection)["function_acl"]
+    return (
+        row is not None
+        and all(value is True for value in row)
+        and [tuple(item) for item in acl] == BASELINE_FUNCTION_ACL
+    )
+
+
+def as_function_owner(connection: Any, statements: list[Any]) -> None:
+    """Run exact statements as the old definer inside the caller's transaction.
+
+    Bootstrap takes SET-only, noninherited, nonadmin membership, issues only the
+    reviewed function ACL statements and revokes the membership before commit,
+    so no old-definer membership is ever committed or visible to other sessions.
+    """
+    from psycopg import sql
+
+    owner = sql.Identifier(FUNCTION_OWNER)
+    connection.execute(
+        sql.SQL("GRANT {} TO marathon_bootstrap WITH ADMIN FALSE, INHERIT FALSE, SET TRUE").format(
+            owner
+        )
+    )
+    connection.execute(sql.SQL("SET LOCAL ROLE {}").format(owner))
+    require(
+        connection.execute("SELECT current_user,session_user").fetchone()
+        == (FUNCTION_OWNER, "marathon_bootstrap"),
+        "function_owner_role_mismatch",
+    )
+    for statement in statements:
+        connection.execute(statement)
+    connection.execute("RESET ROLE")
+    connection.execute(sql.SQL("REVOKE {} FROM marathon_bootstrap").format(owner))
+
+
+def restore_function_authority(connection: Any, before: dict[str, list[Any]]) -> None:
+    """Remove the temporary schema-owner grant option; keep 0017's intended grant.
+
+    If 0017 committed, the owner first grants EXECUTE directly to the new
+    deletion definer, so REVOKE ... CASCADE removes only the schema-owner bridge
+    and its dependent duplicate. Decided from database state, not phase flags.
+    """
+    from psycopg import sql
+
+    migrated = (
+        connection.execute("SELECT version_num FROM public.alembic_version").fetchall()
+        == [(TARGET_HEAD,)]
+        and connection.execute(
+            "SELECT 1 FROM pg_roles WHERE rolname=%s", (DELETION_AUTHORITY,)
+        ).fetchone()
+        is not None
+    )
+    statements = []
+    if migrated:
+        statements.append(
+            sql.SQL("GRANT EXECUTE ON FUNCTION {} TO {}").format(
+                sql.SQL(FUNCTION), sql.Identifier(DELETION_AUTHORITY)
+            )
+        )
+    statements.append(
+        sql.SQL("REVOKE EXECUTE ON FUNCTION {} FROM {} CASCADE").format(
+            sql.SQL(FUNCTION), sql.Identifier(SCHEMA_OWNER)
+        )
+    )
+    with connection.transaction():
+        as_function_owner(connection, statements)
+        after = catalog_snapshot(connection)
+        require(after["members"] == before["members"], "function_authority_membership_mismatch")
+        require(
+            [tuple(row) for row in after["function_acl"]]
+            == (MIGRATED_FUNCTION_ACL if migrated else BASELINE_FUNCTION_ACL),
+            "function_authority_acl_mismatch",
+        )
 
 
 def migrate_existing(
@@ -227,8 +345,10 @@ def migrate_existing(
         "cleanup_completed": False,
         "catalog_verified": False,
         "temporary_login_disabled": False,
+        "authority_restored": False,
     }
     locked = False
+    authority_failed = False
     before = None
     failed = False
     failure_label = "migration_stopped_inspect_without_retry"
@@ -283,18 +403,11 @@ def migrate_existing(
             "unsafe_schema_owner",
         )
         # 0017 grants this existing function to its new definer. Owning the
-        # schema is not authority to grant a different definer's function.
-        # Stop before creating any temporary role if the existing schema owner
-        # cannot make that exact reviewed grant. Never acquire old definer roles.
+        # schema is not authority to grant a different definer's function, and
+        # the old definer has zero committed memberships. Stop before creating
+        # any temporary role unless bootstrap can take transaction-scoped SET.
         require(
-            connection.execute(
-                "SELECT has_function_privilege(%s,p.oid,'EXECUTE WITH GRANT OPTION') "
-                "FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_namespace n "
-                "ON n.oid=p.pronamespace WHERE n.nspname='marathon' "
-                "AND p.proname='assert_platform_admin' AND p.proargtypes='2950'::oidvector",
-                (SCHEMA_OWNER,),
-            ).fetchone()
-            == (True,),
+            function_authority_available(connection),
             "required_function_grant_authority_unavailable",
         )
         before = catalog_snapshot(connection)
@@ -328,6 +441,17 @@ def migrate_existing(
                 sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(
                     sql.Identifier(connection.info.dbname), sql.Identifier(INITIALIZER)
                 )
+            )
+            # Transaction-scoped bridge: the old definer (owner) grants only
+            # EXECUTE WITH GRANT OPTION on this one function to the schema owner
+            # so the unchanged 0017 GRANT succeeds. Removed after Alembic.
+            as_function_owner(
+                connection,
+                [
+                    sql.SQL("GRANT EXECUTE ON FUNCTION {} TO {} WITH GRANT OPTION").format(
+                        sql.SQL(FUNCTION), sql.Identifier(SCHEMA_OWNER)
+                    )
+                ],
             )
             hook("during_setup")
         evidence["setup_committed"] = True
@@ -420,7 +544,15 @@ def migrate_existing(
             finally:
                 if cleanup is not None:
                     cleanup.close()
-        if before is not None and not cleanup_failed:
+        if evidence["setup_committed"] and before is not None:
+            # Independent of temporary-role cleanup: never leave the bridge.
+            try:
+                hook("before_authority_restore")
+                restore_function_authority(connection, before)
+                evidence["authority_restored"] = True
+            except BaseException:
+                authority_failed = True
+        if before is not None and not cleanup_failed and not authority_failed:
             try:
                 check_after(connection, before, evidence["migration_committed"])
                 evidence["catalog_verified"] = True
@@ -433,6 +565,8 @@ def migrate_existing(
                 failed = True
     if cleanup_failed:
         raise MigrationFailure("migration_cleanup_pending_inspect_without_retry", evidence)
+    if authority_failed:
+        raise MigrationFailure("function_authority_restore_pending_inspect_without_retry", evidence)
     if failed:
         raise MigrationFailure(failure_label, evidence)
     return evidence

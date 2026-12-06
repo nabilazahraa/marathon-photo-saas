@@ -2,7 +2,7 @@ name: stage3-release
 on:
   workflow_dispatch:
   push:
-    branches: ['task/P3-STAGE3-handover']
+    branches: ['task/P3-STAGE3-handover', 'task/P3-STAGE3-integration']
 permissions:
   contents: read
 concurrency:
@@ -11,6 +11,15 @@ concurrency:
 jobs:
   focused-checks:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        # Disposable cluster for the real PostgreSQL 0017 authority-bridge QA only.
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci-disposable-only
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,10 +32,11 @@ jobs:
       - name: Focused portable operator and upload transport checks
         env:
           AWS_EC2_METADATA_DISABLED: 'true'
+          MARATHON_STAGE3_MIGRATION_TEST_ADMIN_DSN: 'host=127.0.0.1 port=5432 user=postgres password=ci-disposable-only dbname=postgres'
         run: |
           uv run --locked --project apps/api python -m pytest scripts/stage3/test_*.py -q -p no:cacheprovider
-          uv run --locked --project apps/api ruff check scripts/stage3/runtime.py scripts/stage3/authority.py scripts/stage3/private_authority_probe.py scripts/stage3/prepare_authority_probe.py scripts/stage3/release_artifacts.py scripts/stage3/hosted_throughput.py scripts/stage3/test_*.py
-          uv run --locked --project apps/api ruff format --check scripts/stage3/runtime.py scripts/stage3/authority.py scripts/stage3/private_authority_probe.py scripts/stage3/prepare_authority_probe.py scripts/stage3/release_artifacts.py scripts/stage3/hosted_throughput.py scripts/stage3/test_*.py
+          uv run --locked --project apps/api ruff check scripts/stage3/runtime.py scripts/stage3/authority.py scripts/stage3/private_authority_probe.py scripts/stage3/prepare_authority_probe.py scripts/stage3/release_artifacts.py scripts/stage3/hosted_throughput.py scripts/stage3/migrate_0017.py scripts/stage3/private_migration_task.py scripts/stage3/test_*.py
+          uv run --locked --project apps/api ruff format --check scripts/stage3/runtime.py scripts/stage3/authority.py scripts/stage3/private_authority_probe.py scripts/stage3/prepare_authority_probe.py scripts/stage3/release_artifacts.py scripts/stage3/hosted_throughput.py scripts/stage3/migrate_0017.py scripts/stage3/private_migration_task.py scripts/stage3/test_*.py
   immutable-runtime-artifacts:
     needs: focused-checks
     runs-on: ubuntu-24.04-arm
