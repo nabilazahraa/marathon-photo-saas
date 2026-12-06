@@ -1,3 +1,4 @@
+import { ApiError } from "./api-client.ts";
 import { FormError } from "./forms.ts";
 import { parseUuid } from "./ids.ts";
 
@@ -251,4 +252,36 @@ export function parseCorrectionForm(form: FormData): {
 
 export function registrationByBibPath(eventId: string): string {
   return `/v1/organizer/events/${eventId}/registrations`;
+}
+
+/** Match review lists this many matches per page; each row costs API admission slots. */
+export const REVIEW_PAGE_SIZE = 10;
+
+/**
+ * Review reads share the organization's two staff admission slots, which answer 503 at once
+ * when busy (another tab, a review action, or a previous render still running). A retrier
+ * retries such a 503 briefly, but never an unreachable or timed-out API ("api_unreachable"),
+ * and all calls sharing one retrier spend at most budgetMs waiting, so a render stays well
+ * inside the hosting request timeout. Any other error, or a 503 once the delays or budget
+ * run out, is rethrown.
+ */
+export function busyRetrier(
+  budgetMs = 5000,
+  delaysMs: readonly number[] = [250, 600, 1200],
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): <T>(call: () => Promise<T>) => Promise<T> {
+  let remaining = budgetMs;
+  return async <T>(call: () => Promise<T>): Promise<T> => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await call();
+      } catch (error) {
+        const busy = error instanceof ApiError && error.status === 503 && error.code !== "api_unreachable";
+        const delay = delaysMs[attempt];
+        if (!busy || delay === undefined || delay > remaining) throw error;
+        remaining -= delay;
+        await sleep(delay);
+      }
+    }
+  };
 }

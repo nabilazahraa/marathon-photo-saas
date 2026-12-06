@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
+import PhotoLightbox from "../../../../../../../components/PhotoLightbox.tsx";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import {
   decisionLabel,
   matchesPath,
+  busyRetrier,
+  REVIEW_PAGE_SIZE,
   reviewPhotoHref,
   safeImageUrl,
   sourceLabel,
@@ -24,12 +27,17 @@ import { correctBib, reviewMatch } from "./actions.ts";
  * loaded eagerly because their signed URLs expire two minutes after this render. Anything not
  * ready or not available is simply left out; the API remains the authority.
  */
-async function reviewContext(client: ApiClient, eventId: string, matches: ReviewMatch[]) {
+async function reviewContext(
+  client: ApiClient,
+  eventId: string,
+  matches: ReviewMatch[],
+  retryBusy: <T>(call: () => Promise<T>) => Promise<T>,
+) {
   const thumbs = new Map<string, string>();
   const bibs = new Map<string, BibDetection>();
   for (const photoId of new Set(matches.map((m) => m.photoId))) {
     try {
-      const url = safeImageUrl((await client.get<PreviewUrl>(thumbnailPath(eventId, photoId))).url);
+      const url = safeImageUrl((await retryBusy(() => client.get<PreviewUrl>(thumbnailPath(eventId, photoId)))).url);
       if (url) thumbs.set(photoId, url);
     } catch {
       // Preview not processed yet.
@@ -37,7 +45,7 @@ async function reviewContext(client: ApiClient, eventId: string, matches: Review
   }
   for (const id of new Set(matches.map((m) => m.detectedBibId).filter((v): v is string => !!v))) {
     try {
-      bibs.set(id, await client.get<BibDetection>(`/v1/organizer/events/${eventId}/detected-bibs/${id}`));
+      bibs.set(id, await retryBusy(() => client.get<BibDetection>(`/v1/organizer/events/${eventId}/detected-bibs/${id}`)));
     } catch {
       // Detection unavailable; the row still shows the match.
     }
@@ -85,11 +93,13 @@ export default async function ReviewPage({
   const cursor = parseUuid(query.cursor);
   const correctId = parseUuid(query.correct);
   const api = `/v1/organizer/events/${event.id}`;
+  // One retry budget for the whole render.
+  const retryBusy = busyRetrier();
   const [page, detection] = await Promise.all([
-    load(client.get<MatchPage>(matchesPath(event.id), { limit: 50, cursor })),
-    correctId ? load(client.get<BibDetection>(`${api}/detected-bibs/${correctId}`)) : Promise.resolve(null),
+    load(retryBusy(() => client.get<MatchPage>(matchesPath(event.id), { limit: REVIEW_PAGE_SIZE, cursor }))),
+    correctId ? load(retryBusy(() => client.get<BibDetection>(`${api}/detected-bibs/${correctId}`))) : Promise.resolve(null),
   ]);
-  const { thumbs, bibs } = await reviewContext(client, event.id, page.items);
+  const { thumbs, bibs } = await reviewContext(client, event.id, page.items, retryBusy);
   const correctionMatch = detection ? page.items.find((m) => m.detectedBibId === detection.id) : undefined;
   const base = `/dashboard/o/${org.id}/events/${event.id}/review`;
   return (
@@ -139,22 +149,10 @@ export default async function ReviewPage({
                 <tr key={match.id}>
                   <td>
                     {thumbs.has(match.photoId) ? (
-                      <details>
-                        <summary title="Click to enlarge">
-                          <img src={thumbs.get(match.photoId)} alt="Photo preview" width={240} referrerPolicy="no-referrer" />
-                          <br />
-                          <small>Click to enlarge</small>
-                        </summary>
-                        {/* Closed <details> content is not rendered, so this lazy image (and the fresh
-                            signed URL it mints) loads only when the reviewer opens the row. */}
-                        <img
-                          src={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
-                          alt="Large photo preview"
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          style={{ maxWidth: "min(960px, 90vw)", width: "100%", height: "auto", display: "block", marginTop: 8 }}
-                        />
-                      </details>
+                      <PhotoLightbox
+                        thumbUrl={thumbs.get(match.photoId)!}
+                        largeHref={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
+                      />
                     ) : (
                       <small className="muted">No preview yet</small>
                     )}

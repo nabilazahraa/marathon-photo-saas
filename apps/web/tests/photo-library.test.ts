@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createApiClient } from "../src/lib/api-client.ts";
+import { ApiError, createApiClient } from "../src/lib/api-client.ts";
 import { parseUuid } from "../src/lib/ids.ts";
 import {
   allowanceLabel,
@@ -12,6 +12,7 @@ import {
   previewVariant,
   publicationFilter,
   registrationByBibPath,
+  busyRetrier,
   reviewPhotoHref,
   safeImageUrl,
   shouldRequestThumbnail,
@@ -191,5 +192,50 @@ describe("review photo previews", () => {
       reviewPhotoHref(ORG, EVENT, PHOTO, "thumbnail"),
       `/dashboard/o/${ORG}/events/${EVENT}/review/photo/${PHOTO}/thumbnail`,
     );
+  });
+});
+
+describe("busyRetrier", () => {
+  const noSleep = async () => {};
+  it("retries a busy 503 with the given delays and returns the later success", async () => {
+    const slept: number[] = [];
+    let calls = 0;
+    const retry = busyRetrier(5000, [250, 600, 1200], async (ms) => { slept.push(ms); });
+    const value = await retry(async () => {
+      calls++;
+      if (calls < 3) throw new ApiError(503, "unavailable");
+      return "ok";
+    });
+    assert.equal(value, "ok");
+    assert.equal(calls, 3);
+    assert.deepEqual(slept, [250, 600]);
+  });
+
+  it("gives up after the last delay and rethrows the 503", async () => {
+    let calls = 0;
+    const retry = busyRetrier(5000, [1, 1], noSleep);
+    await assert.rejects(
+      retry(async () => { calls++; throw new ApiError(503, "unavailable"); }),
+      (e: unknown) => e instanceof ApiError && e.status === 503,
+    );
+    assert.equal(calls, 3);
+  });
+
+  it("never retries other errors or an unreachable API", async () => {
+    for (const error of [new ApiError(503, "api_unreachable"), new ApiError(403, "denied"), new ApiError(404, "missing"), new Error("boom")]) {
+      let calls = 0;
+      const retry = busyRetrier(5000, [1, 1], noSleep);
+      await assert.rejects(retry(async () => { calls++; throw error; }));
+      assert.equal(calls, 1);
+    }
+  });
+
+  it("shares one waiting budget across calls", async () => {
+    const slept: number[] = [];
+    const retry = busyRetrier(1000, [600, 600], async (ms) => { slept.push(ms); });
+    const busy = async () => { throw new ApiError(503, "unavailable"); };
+    await assert.rejects(retry(busy));
+    await assert.rejects(retry(busy));
+    assert.deepEqual(slept, [600]);
   });
 });
