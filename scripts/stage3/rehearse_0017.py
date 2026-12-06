@@ -1,4 +1,4 @@
-"""Restore-only 0017 rehearsal launcher (operator workstation, macOS/Linux).
+"""0017 rehearsal and original-migration launcher (operator workstation, macOS/Linux).
 
 Default mode is read-only: verifies the CI artifact, the local exact-source
 checkout and fresh AWS metadata, then prints the plan. Each AWS mutation needs
@@ -6,11 +6,16 @@ its own flag and the owner's approval reference:
 
   --publish   push the exact CI-built ARM64 API image to the immutable ECR repo
   --register  register a new initializer task revision pinned to that digest
-  --run       submit exactly one private migration task against the restored copy
+  --snapshot  (original only) manual encrypted snapshot, read back
+  --run       submit exactly one private migration task against the target
 
-Evidence goes to an exclusive .storage directory. Uncertain states stop with a
-fixed label for attended inspection; nothing is retried automatically. The
-original development database is never a target of this launcher.
+--target restore (default) rehearses on the restored copy. --target original
+reuses the exact rehearsed image digest and task revision (no new publish or
+register), and requires the passed rehearsal, a fresh verified snapshot and an
+approval reference distinct from the rehearsal's.
+
+Evidence goes to an exclusive .storage directory per target. Uncertain states
+stop with a fixed label for attended inspection; nothing is retried automatically.
 """
 
 from __future__ import annotations
@@ -37,7 +42,14 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 ROOT = Path(__file__).resolve().parents[2]
 ACCOUNT, REGION = "089296488629", "us-east-1"
-TARGET = "marathonphotodev-restore-20261206"
+RESTORE = "marathonphotodev-restore-20261206"
+ORIGINAL = "marathonphotodev-database-v1"
+KMS_KEY = f"arn:aws:kms:{REGION}:{ACCOUNT}:key/e133fd5b-ac79-481c-9388-fd26f31aae72"
+RESTORE_SNAPSHOT = (
+    f"arn:aws:rds:{REGION}:{ACCOUNT}:snapshot:rds:marathonphotodev-database-v1-2026-12-06-07-08"
+)
+# Selected once in main() from --target; restore is the default.
+TARGET = RESTORE
 HOST_SUFFIX = ".cuzqu6ogwmuq.us-east-1.rds.amazonaws.com"
 REPOSITORY = "marathon-photo-dev-api"
 REGISTRY = f"{ACCOUNT}.dkr.ecr.{REGION}.amazonaws.com"
@@ -49,8 +61,23 @@ TASK_GROUP = "sg-0d63edd776e333aa7"
 RESTORE_VERIFIED = ROOT / (
     ".storage/stage3-20261206/operator-implementation/restore-attempt/verified.json"
 )
-EVIDENCE = ROOT / ".storage/stage3-handover-20261206/rehearsal-0017"
+EVIDENCE_ROOT = ROOT / ".storage/stage3-handover-20261206"
+EVIDENCE_DIRS = {RESTORE: "rehearsal-0017", ORIGINAL: "original-0017"}
+SCOPES = {RESTORE: "restore_0017_rehearsal", ORIGINAL: "original_0017_migration"}
+REHEARSAL_RESULT = EVIDENCE_ROOT / "rehearsal-0017/run-result.json"
+EVIDENCE = EVIDENCE_ROOT / EVIDENCE_DIRS[RESTORE]
 CA = ROOT / "certs/rds-global-bundle.pem"
+# Reusing an already published image needs only these migration inputs unchanged;
+# the task re-hashes each of them inside the image before connecting.
+MIGRATION_INPUTS = (
+    "db",
+    "docs/database",
+    "alembic.ini",
+    "certs",
+    "docs/exec-plans/p3-rds-bootstrap-guard-hashes.json",
+    "scripts/stage3/migrate_0017.py",
+    "scripts/stage3/private_migration_task.py",
+)
 IMAGE_INPUTS = (
     "apps/api",
     "db",
@@ -69,6 +96,7 @@ READS = {
     ("ecr", "describe-images"),
     ("ecr", "batch-get-image"),
     ("logs", "get-log-events"),
+    ("rds", "describe-db-snapshots"),
 }
 
 
@@ -147,7 +175,7 @@ def load_module(name: str, path: Path):
     return module
 
 
-def verify_artifact(run_id: str, workdir: Path) -> dict:
+def verify_artifact(run_id: str, workdir: Path, inputs: tuple[str, ...]) -> dict:
     head = run("git", "-C", str(ROOT), "rev-parse", "HEAD")
     require(
         run("git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no") == "",
@@ -166,8 +194,7 @@ def verify_artifact(run_id: str, workdir: Path) -> dict:
             ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", built, head]
         ).returncode
         == 0
-        and run("git", "-C", str(ROOT), "diff", "--name-only", built, head, "--", *IMAGE_INPUTS)
-        == "",
+        and run("git", "-C", str(ROOT), "diff", "--name-only", built, head, "--", *inputs) == "",
         "image_inputs_changed_since_ci_build",
     )
     artifacts = workdir / "artifacts"
@@ -224,7 +251,7 @@ def readback(engine: Engine) -> dict:
     }
     require(
         db["Endpoint"]["Address"] == TARGET + HOST_SUFFIX and db["DBName"] == "marathon_photo_dev",
-        "restore_endpoint_binding",
+        "target_endpoint_binding",
     )
     base = engine.cli("ecs", "describe-task-definition", "--task-definition", BASE_DEFINITION)[
         "taskDefinition"
@@ -334,6 +361,58 @@ def register(engine: Engine, base: dict, digest: str) -> str:
     return arn
 
 
+def snapshot(engine: Engine, reference: str) -> dict:
+    """Manual encrypted snapshot of the original, read back before migration."""
+    require(TARGET == ORIGINAL, "snapshot_original_only")
+    name = f"{ORIGINAL}-pre0017-" + time.strftime("%Y%m%d%H%M", time.gmtime())
+    save(
+        EVIDENCE / "snapshot-intent.json",
+        {"utc": utc(), "snapshot_id": name, "approval_reference": reference},
+    )
+    engine.cli(
+        "rds",
+        "create-db-snapshot",
+        "--db-instance-identifier",
+        ORIGINAL,
+        "--db-snapshot-identifier",
+        name,
+        "--tags",
+        "Key=purpose,Value=pre-0017-migration",
+        f"Key=approval,Value={reference}",
+    )
+    for _ in range(120):
+        found = engine.cli("rds", "describe-db-snapshots", "--db-snapshot-identifier", name)[
+            "DBSnapshots"
+        ]
+        require(len(found) == 1, "snapshot_readback")
+        current = found[0]
+        if current["Status"] == "available":
+            break
+        time.sleep(15)
+    else:
+        raise Stop("snapshot_not_available_inspect_without_retry")
+    require(
+        current["DBInstanceIdentifier"] == ORIGINAL
+        and current["Encrypted"] is True
+        and current["KmsKeyId"] == KMS_KEY
+        and current["Engine"] == "postgres"
+        and current["EngineVersion"] == "17.11"
+        and current["SnapshotType"] == "manual",
+        "snapshot_binding",
+    )
+    evidence = {
+        "utc": utc(),
+        "snapshot_arn": current["DBSnapshotArn"],
+        "status": current["Status"],
+        "encrypted": True,
+        "kms_key_arn": KMS_KEY,
+        "created": str(current["SnapshotCreateTime"]),
+        "verified_at": int(time.time()),
+    }
+    save(EVIDENCE / "backup-verified.json", evidence)
+    return evidence
+
+
 def seal(payload: dict, password: str) -> str:
     binding = f"P3_IN_PLACE_0017_V1|{ACCOUNT}|{REGION}|{TARGET}|{TARGET}{HOST_SUFFIX}".encode()
     salt, nonce = os.urandom(32), os.urandom(12)
@@ -345,7 +424,12 @@ def seal(payload: dict, password: str) -> str:
 
 
 def rehearse(
-    engine: Engine, definition_arn: str, digest: str, reference: str, mark_submitted
+    engine: Engine,
+    definition_arn: str,
+    digest: str,
+    reference: str,
+    mark_submitted,
+    backup: dict | None = None,
 ) -> dict:
     definition = engine.cli("ecs", "describe-task-definition", "--task-definition", definition_arn)[
         "taskDefinition"
@@ -375,13 +459,10 @@ def rehearse(
         "resource_id": state["db"]["DbiResourceId"],
         "endpoint": TARGET + HOST_SUFFIX,
         "dbname": "marathon_photo_dev",
-        "snapshot_arn": (
-            f"arn:aws:rds:{REGION}:{ACCOUNT}:snapshot:rds:"
-            "marathonphotodev-database-v1-2026-12-06-07-08"
-        ),
+        "snapshot_arn": RESTORE_SNAPSHOT if TARGET == RESTORE else backup["snapshot_arn"],
         "not_before": now,
         "expires_at": now + 1800,
-        "approval_scope": "restore_0017_rehearsal",
+        "approval_scope": SCOPES[TARGET],
         "approval_reference": reference,
         "approved_by": "nabilazahraa",
         "operator_arn": state["identity"]["Arn"],
@@ -396,6 +477,14 @@ def rehearse(
         "task_definition_arn": definition_arn,
         "image_digest": digest,
         "processing_enabled": False,
+        **(
+            {
+                "rehearsal_verified_sha256": sha(REHEARSAL_RESULT),
+                "backup_verified_sha256": sha(EVIDENCE / "backup-verified.json"),
+            }
+            if TARGET == ORIGINAL
+            else {}
+        ),
         "cleanup_enabled": False,
     }
     # Same validation the task performs, before spending the single submission.
@@ -422,7 +511,7 @@ def rehearse(
         "count": 1,
         "clientToken": token,
         "enableExecuteCommand": False,
-        "startedBy": "stage3-0017-rehearsal",
+        "startedBy": "stage3-0017-" + ("rehearsal" if TARGET == RESTORE else "original"),
         "networkConfiguration": {
             "awsvpcConfiguration": {
                 "subnets": TASK_SUBNETS,
@@ -512,10 +601,14 @@ def main() -> int:
     )
     parser.add_argument("--run-id", required=True, help="successful stage3-release CI run")
     parser.add_argument("--approval-reference")
-    for flag in ("publish", "register", "run"):
+    parser.add_argument("--target", choices=("restore", "original"), default="restore")
+    for flag in ("publish", "register", "snapshot", "run"):
         parser.add_argument(f"--{flag}", action="store_true")
     args = parser.parse_args()
-    mutating = args.publish or args.register or args.run
+    global TARGET, EVIDENCE
+    TARGET = ORIGINAL if args.target == "original" else RESTORE
+    EVIDENCE = EVIDENCE_ROOT / EVIDENCE_DIRS[TARGET]
+    mutating = args.publish or args.register or args.snapshot or args.run
     require(
         not mutating
         or (
@@ -529,21 +622,52 @@ def main() -> int:
         "owner_approval_reference_pending",
     )
     # One AWS mutation per invocation keeps metadata fresh and evidence clear.
-    require(sum((args.publish, args.register, args.run)) <= 1, "one_step_per_invocation")
+    require(
+        sum((args.publish, args.register, args.snapshot, args.run)) <= 1, "one_step_per_invocation"
+    )
     allowed: set[tuple[str, str]] = set()
     if args.register:
         allowed.add(("ecs", "register-task-definition"))
     if args.run:
         allowed |= {("ecs", "run-task"), ("secretsmanager", "get-secret-value")}
+    if args.snapshot:
+        allowed.add(("rds", "create-db-snapshot"))
     engine = Engine(allowed)
     EVIDENCE.mkdir(parents=True, exist_ok=True)
-    artifact = verify_artifact(args.run_id, EVIDENCE)
+    if TARGET == ORIGINAL:
+        artifact = verify_artifact(
+            args.run_id, EVIDENCE_ROOT / EVIDENCE_DIRS[RESTORE], MIGRATION_INPUTS
+        )
+    else:
+        artifact = verify_artifact(args.run_id, EVIDENCE, IMAGE_INPUTS)
     state = readback(engine)
     tag = "stage3-" + artifact["head"][:12]
     status_path = EVIDENCE / "status.json"
     status = json.loads(status_path.read_text()) if status_path.exists() else {}
     require(status.get("head", artifact["head"]) == artifact["head"], "evidence_head_mismatch")
     status["head"] = artifact["head"]
+    if TARGET == ORIGINAL:
+        # Bind the original to exactly what was rehearsed: same CI build, same
+        # image digest, same task revision. Never publish or register anew.
+        require(not (args.publish or args.register), "original_reuses_rehearsed_image")
+        rehearsed = json.loads((EVIDENCE_ROOT / EVIDENCE_DIRS[RESTORE] / "status.json").read_text())
+        require(
+            rehearsed.get("head") == artifact["head"]
+            and isinstance(rehearsed.get("rehearsal"), dict)
+            and rehearsed["rehearsal"].get("private_migration_completed") is True,
+            "rehearsed_build_required",
+        )
+        for key in ("image_digest", "task_definition_arn"):
+            require(status.get(key, rehearsed[key]) == rehearsed[key], "rehearsed_binding_changed")
+            status[key] = rehearsed[key]
+        if args.snapshot or args.run:
+            intent = json.loads(
+                (EVIDENCE_ROOT / EVIDENCE_DIRS[RESTORE] / "run-intent.json").read_text()
+            )
+            require(
+                args.approval_reference != intent["approval_reference"],
+                "distinct_original_approval_required",
+            )
 
     def write_status() -> None:
         temporary = status_path.with_suffix(".tmp")
@@ -561,11 +685,52 @@ def main() -> int:
         )
         status["task_definition_arn"] = register(engine, state["base"], status["image_digest"])
         write_status()
+    if args.snapshot:
+        require(
+            "task_definition_arn" in status and "backup" not in status, "snapshot_order_or_repeat"
+        )
+        status["backup"] = snapshot(engine, args.approval_reference)
+        write_status()
     if args.run:
         require(
             "task_definition_arn" in status and "rehearsal" not in status,
             "run_order_or_repeat_inspect",
         )
+        backup = None
+        if TARGET == ORIGINAL:
+            # The original needs a passed restore rehearsal and a fresh verified backup.
+            prior = json.loads(REHEARSAL_RESULT.read_text())
+            require(
+                prior.get("exit_code") == 0
+                and prior.get("outcome", {}).get("private_migration_completed") is True
+                and prior["outcome"].get("restore_rehearsal") is True,
+                "passed_rehearsal_required",
+            )
+            backup_path = EVIDENCE / "backup-verified.json"
+            require(backup_path.exists(), "snapshot_step_required_first")
+            backup = json.loads(backup_path.read_text())
+            age = time.time() - backup["verified_at"]
+            require(
+                status.get("backup", {}).get("snapshot_arn") == backup["snapshot_arn"]
+                and 0 <= age < 6 * 3600,
+                "fresh_verified_backup_required",
+            )
+            live = engine.cli(
+                "rds",
+                "describe-db-snapshots",
+                "--db-snapshot-identifier",
+                backup["snapshot_arn"].rsplit(":", 1)[1],
+            )["DBSnapshots"]
+            require(
+                len(live) == 1
+                and live[0]["DBSnapshotArn"] == backup["snapshot_arn"]
+                and live[0]["Status"] == "available"
+                and live[0]["Encrypted"] is True
+                and live[0]["KmsKeyId"] == KMS_KEY
+                and live[0]["SnapshotType"] == "manual"
+                and live[0]["DBInstanceIdentifier"] == ORIGINAL,
+                "backup_live_readback",
+            )
 
         def mark_submitted() -> None:
             status["rehearsal"] = "submitted_inspect_before_any_repeat"
@@ -577,6 +742,7 @@ def main() -> int:
             status["image_digest"],
             args.approval_reference,
             mark_submitted,
+            backup,
         )
         write_status()
     print(
@@ -586,7 +752,7 @@ def main() -> int:
                 "manifest_sha256": artifact["manifest_sha256"],
                 "api_image_id": artifact["manifest"]["api_image_id"],
                 "ecr_tag": tag,
-                "restore_metadata": {
+                "target_metadata": {
                     k: v for k, v in state["metadata"].items() if k != "verified_at"
                 },
                 **{k: v for k, v in status.items() if k != "head"},
