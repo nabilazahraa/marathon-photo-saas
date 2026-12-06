@@ -5,7 +5,7 @@ import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import {
   decisionLabel,
   matchesPath,
-  retryBusy,
+  busyRetrier,
   REVIEW_PAGE_SIZE,
   reviewPhotoHref,
   safeImageUrl,
@@ -26,7 +26,12 @@ import { correctBib, reviewMatch } from "./actions.ts";
  * loaded eagerly because their signed URLs expire two minutes after this render. Anything not
  * ready or not available is simply left out; the API remains the authority.
  */
-async function reviewContext(client: ApiClient, eventId: string, matches: ReviewMatch[]) {
+async function reviewContext(
+  client: ApiClient,
+  eventId: string,
+  matches: ReviewMatch[],
+  retryBusy: <T>(call: () => Promise<T>) => Promise<T>,
+) {
   const thumbs = new Map<string, string>();
   const bibs = new Map<string, BibDetection>();
   for (const photoId of new Set(matches.map((m) => m.photoId))) {
@@ -87,11 +92,13 @@ export default async function ReviewPage({
   const cursor = parseUuid(query.cursor);
   const correctId = parseUuid(query.correct);
   const api = `/v1/organizer/events/${event.id}`;
+  // One retry budget for the whole render.
+  const retryBusy = busyRetrier();
   const [page, detection] = await Promise.all([
     load(retryBusy(() => client.get<MatchPage>(matchesPath(event.id), { limit: REVIEW_PAGE_SIZE, cursor }))),
     correctId ? load(retryBusy(() => client.get<BibDetection>(`${api}/detected-bibs/${correctId}`))) : Promise.resolve(null),
   ]);
-  const { thumbs, bibs } = await reviewContext(client, event.id, page.items);
+  const { thumbs, bibs } = await reviewContext(client, event.id, page.items, retryBusy);
   const correctionMatch = detection ? page.items.find((m) => m.detectedBibId === detection.id) : undefined;
   const base = `/dashboard/o/${org.id}/events/${event.id}/review`;
   return (
