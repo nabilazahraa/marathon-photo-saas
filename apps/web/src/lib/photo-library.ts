@@ -184,18 +184,23 @@ export function parseDeleteAllForm(form: FormData): void {
 export async function deleteAllPhotos(
   client: Pick<ApiClient, "get" | "send">,
   eventId: string,
-  { maxRounds = 10, budgetMs = 20_000, now = () => Date.now() } = {},
+  { maxRounds = 10, budgetMs = 12_000, now = () => Date.now() } = {},
 ): Promise<{ deleted: number; remaining: boolean }> {
   const retry = busyRetrier();
   const started = now();
+  // Checked before every API call, not only per round, so one request stays inside the
+  // hosting timeout; stopping early only means "more remain" and the user runs it again.
+  const inBudget = () => now() - started < budgetMs;
   let deleted = 0;
-  for (let round = 0; round < maxRounds && now() - started < budgetMs; round++) {
+  for (let round = 0; round < maxRounds && inBudget(); round++) {
     const page = await retry(() => client.get<LibraryPage>(libraryPath(eventId), { limit: MAX_PUBLICATION_PHOTOS }));
     if (page.items.length === 0) return { deleted, remaining: false };
+    if (!inBudget()) return { deleted, remaining: true };
     const photoIds = page.items.map((photo) => photo.id);
     await retry(() => client.send("POST", photoDeletionPath(eventId), { body: { photoIds } }));
     deleted += photoIds.length;
   }
+  if (!inBudget()) return { deleted, remaining: true };
   const rest = await retry(() => client.get<LibraryPage>(libraryPath(eventId), { limit: 1 }));
   return { deleted, remaining: rest.items.length > 0 };
 }

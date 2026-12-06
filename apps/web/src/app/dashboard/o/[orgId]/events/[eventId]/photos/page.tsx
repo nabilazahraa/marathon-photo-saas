@@ -165,7 +165,7 @@ export default async function PhotosPage({
           </fieldset>
         </form>
       )}
-      {page.items.length > 0 ? (
+      {page.items.length > 0 || filter || after ? (
         <form action={deleteAllEventPhotos} className="card">
           <input type="hidden" name="organizationId" value={org.id} />
           <input type="hidden" name="eventId" value={event.id} />

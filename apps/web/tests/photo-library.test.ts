@@ -313,6 +313,22 @@ describe("delete all photos", () => {
     assert.deepEqual(await deleteAllPhotos(client as never, EVENT, { maxRounds: 2 }), { deleted: 200, remaining: true });
   });
 
+  it("stops before the next call once the time budget is spent", async () => {
+    const { client, posts } = fakeEvent(500);
+    let t = 0;
+    const result = await deleteAllPhotos(client as never, EVENT, { budgetMs: 1000, now: () => (t += 400) });
+    assert.equal(result.remaining, true);
+    assert.ok(posts.length <= 1);
+  });
+
+  it("does not retry or swallow a non-busy error", async () => {
+    const client = {
+      async get<T>() { return { items: [{ id: PHOTO }], nextCursor: null } as T; },
+      async send<T>(): Promise<T> { throw new ApiError(404, "not_found"); },
+    };
+    await assert.rejects(deleteAllPhotos(client as never, EVENT), (e: unknown) => e instanceof ApiError && e.status === 404);
+  });
+
   it("retries a busy 503 on a deletion request", async () => {
     const { client, posts } = fakeEvent(5, true);
     assert.deepEqual(await deleteAllPhotos(client as never, EVENT), { deleted: 5, remaining: false });
