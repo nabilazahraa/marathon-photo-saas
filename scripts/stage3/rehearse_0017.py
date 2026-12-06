@@ -706,7 +706,9 @@ def main() -> int:
                 and prior["outcome"].get("restore_rehearsal") is True,
                 "passed_rehearsal_required",
             )
-            backup = json.loads((EVIDENCE / "backup-verified.json").read_text())
+            backup_path = EVIDENCE / "backup-verified.json"
+            require(backup_path.exists(), "snapshot_step_required_first")
+            backup = json.loads(backup_path.read_text())
             age = time.time() - backup["verified_at"]
             require(
                 status.get("backup", {}).get("snapshot_arn") == backup["snapshot_arn"]
@@ -724,7 +726,9 @@ def main() -> int:
                 and live[0]["DBSnapshotArn"] == backup["snapshot_arn"]
                 and live[0]["Status"] == "available"
                 and live[0]["Encrypted"] is True
-                and live[0]["KmsKeyId"] == KMS_KEY,
+                and live[0]["KmsKeyId"] == KMS_KEY
+                and live[0]["SnapshotType"] == "manual"
+                and live[0]["DBInstanceIdentifier"] == ORIGINAL,
                 "backup_live_readback",
             )
 
