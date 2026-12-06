@@ -82,6 +82,7 @@ function ReviewForm({
       <input type="hidden" name="matchId" value={match.id} />
       <input type="hidden" name="returnMatchId" value={match.id} />
       {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
+      {bib ? <input type="hidden" name="bib" value={bib} /> : null}
       <input type="hidden" name="expectedDecision" value={match.decision} />
       <input type="hidden" name="reviewToken" value={match.reviewToken} />
       <label>Reason (optional)<input name="reason" maxLength={500} placeholder="Optional" /></label>

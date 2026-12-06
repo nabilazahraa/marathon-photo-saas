@@ -1,4 +1,4 @@
-"""Generate v0.16 from preserved v0.15: document the match review photoId/registrationId filters."""
+"""Generate v0.16 from preserved v0.15: add the match review registrationId filter (photoId already documented)."""
 
 from pathlib import Path
 
