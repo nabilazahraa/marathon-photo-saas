@@ -12,6 +12,7 @@ import {
   publicationFilter,
   registrationByBibPath,
   safeImageUrl,
+  shouldRequestThumbnail,
 } from "../src/lib/photo-library.ts";
 import { eventNav, roleAllows } from "../src/lib/roles.ts";
 
@@ -154,5 +155,14 @@ describe("organizer photo library", () => {
     assert.equal(allowanceLabel(null), null);
     assert.match(allowanceLabel("exceeded")!, /exceeds/);
     assert.equal(allowanceLabel("<b>"), null);
+  });
+});
+
+describe("thumbnail requests", () => {
+  it("asks the API for every photo except failed ones, since processingStatus stays pending", () => {
+    assert.equal(shouldRequestThumbnail({ processingStatus: "pending" }), true);
+    assert.equal(shouldRequestThumbnail({ processingStatus: "running" }), true);
+    assert.equal(shouldRequestThumbnail({ processingStatus: "completed" }), true);
+    assert.equal(shouldRequestThumbnail({ processingStatus: "failed" }), false);
   });
 });

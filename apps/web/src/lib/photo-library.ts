@@ -88,6 +88,16 @@ export function matchesPath(eventId: string): string {
   return `/v1/organizer/events/${eventId}/matches`;
 }
 
+/**
+ * The API keeps whole-photo processingStatus at "pending" after previews and OCR
+ * finish (per-job state lives in processing jobs), and its thumbnail route itself
+ * requires a completed preview job, answering 404 otherwise. So request a thumbnail
+ * for every photo that has not failed and let the API decide.
+ */
+export function shouldRequestThumbnail(photo: Pick<LibraryPhoto, "processingStatus">): boolean {
+  return photo.processingStatus !== "failed";
+}
+
 export function thumbnailPath(eventId: string, photoId: string): string {
   return `/v1/organizer/events/${eventId}/photos/${photoId}/variants/thumbnail/url`;
 }

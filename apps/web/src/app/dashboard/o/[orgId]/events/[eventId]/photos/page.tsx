@@ -10,6 +10,7 @@ import {
   publicationFilter,
   publicationLabel,
   safeImageUrl,
+  shouldRequestThumbnail,
   thumbnailPath,
   type LibraryPage,
   type LibraryPhoto,
@@ -28,7 +29,7 @@ import { changePublication } from "./actions.ts";
 async function thumbnails(client: ApiClient, eventId: string, photos: LibraryPhoto[]) {
   const urls = new Map<string, string>();
   for (const photo of photos) {
-    if (photo.processingStatus !== "completed") continue;
+    if (!shouldRequestThumbnail(photo)) continue;
     try {
       const preview = await client.get<PreviewUrl>(thumbnailPath(eventId, photo.id));
       const url = safeImageUrl(preview.url);
