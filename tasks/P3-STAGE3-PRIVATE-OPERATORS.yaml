@@ -1,7 +1,7 @@
 id: P3-STAGE3-PRIVATE-OPERATORS
 phase: P3
 title: Private restore verification and exact-target in-place migration operator
-status: restore_0017_rehearsal_passed_original_migration_pending_approval
+status: original_0017_migration_applied_runtime_deployment_pending_approval
 depends_on: [P3-STAGE3-APPROVAL-A, P3-STAGE3-A-INSPECTION, P3-021]
 implementation_paths:
   - scripts/stage3/complete_existing.py
@@ -24,7 +24,8 @@ approvals:
   exact_source_select_only_restore_task: executed_verified_per_handover_receipt_13852e8d
   operator_image_publication_and_task_revision: approved_nabilazahraa_P3-STAGE3-REHEARSAL-0017-2026-12-06_executed
   restore_rehearsal: approved_nabilazahraa_P3-STAGE3-REHEARSAL-0017-2026-12-06_executed_passed
-  original_migration: pending_nabilazahraa
+  original_migration: approved_nabilazahraa_P3-STAGE3-ORIGINAL-0017-2026-12-06_executed_passed
+  original_0017_migration: "APPLIED 2026-12-06 on marathonphotodev-database-v1 with the rehearsed image sha256:2edefa5628d81f7ab2a5f48ae5ef25d0a6b8a615fc09d4bdcbb5bc0847cdbc0c and task revision :2, after manual encrypted snapshot marathonphotodev-database-v1-pre0017-202612061344. Exit 0; all six operator checks true. API service steady (1/1, target healthy); processing and cleanup still disabled. Launcher original-target extension AI-reviewed GO at b0d0462. Evidence .storage/stage3-handover-20261206/original-0017."
 blockers:
   - New immutable integrated image/task revision, exact integrated commit, hosted CI and exact-head approval.
 invariants:
