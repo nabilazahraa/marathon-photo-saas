@@ -67,7 +67,7 @@ jobs:
             --iidfile .storage/stage3-artifacts/api.image-id.txt -t marathon-photo-api:stage3 .
           docker run --rm --platform linux/arm64 --network none --read-only --cap-drop ALL \
             --entrypoint /app/.venv/bin/python marathon-photo-api:stage3 \
-            -c "import platform,sys,importlib.util; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import verify_release,verify_bootstrap_sources; assert sys.version_info[:3]==(3,13,9); assert platform.machine()=='aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release')); p=Path('/app/operators/private_migration_task.py'); s=importlib.util.spec_from_file_location('operator_entry',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m)"
+            -c "import platform,sys,importlib.util; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import verify_release,verify_bootstrap_sources; assert sys.version_info[:3]==(3,13,9); assert platform.machine()=='aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release')); p=Path('/app/operators/private_migration_task.py'); s=importlib.util.spec_from_file_location('operator_entry',p); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); c=m.load_core(p.with_name('migrate_0017.py')); assert c.prepare(Path('/app/release'),'marathonphotodev-restore-20261206')['source_package_checks_passed']"
           docker save marathon-photo-api:stage3 -o .storage/stage3-artifacts/api.docker.tar
       - name: Seal exact-source artifact manifest
         run: |
