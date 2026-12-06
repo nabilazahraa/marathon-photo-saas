@@ -1,0 +1,34 @@
+id: P3-STAGE2-APPROVAL-1
+title: Record Basic plan confirmation and prepare first Stage 2 provisioning approval
+status: completed_by_owner
+parent_task: tasks/P3-STAGE2-AMPLIFY.yaml
+authorization: "Record owner console evidence and prepare commands only. No AWS writes, infrastructure deployment, processing activation, commit or push."
+reviewed_manifest_sha256: 8824751b958c320f881e6f0377873e5b8e93d825f100bcf89891027b057409da
+base_head: d436cce71201cc219c03560da12a2cd95e1dc123
+plan_verification:
+  status: CLOSED
+  source: "Owner read-only console verification reported 5 December 2026 in active conversation; not an agent live API readback."
+  evidence: .storage/stage2-gen3-20261205/basic-plan-evidence-20261205.json
+  result: "Basic $0/month; CPU 0/18,000 vCPU-seconds; other allowances 0%; overages disabled; 5 vCPU-hours available versus 1.3 required. Supersedes prior pending-plan status."
+first_approval_scope:
+  - "Install only four reviewed dedicated Gen3 boundary policies and two bounded Gen3Execution/Gen3Deploy roles with exact reviewed trust and inline policies. Existing Stage1 HostedExecution policy/boundary untouched."
+  - "Then create only the missing dedicated Cognito web-client secret through the reviewed in-memory helper, and read-only verify its binding. No plaintext payload in files, argv or output."
+ordering: "IAM first, dedicated secret second. Secret creation updates bindings.private.json and intentionally invalidates the old full-file manifest verification; no further mutation stage may use that old digest. Preserve a local pre-stage bindings copy."
+sealed_source: "Original 158-file candidate and literal manifest preserved unchanged; all file hashes verified locally. Plan evidence is a supplemental record outside that manifest. No material implementation change or repeated independent review/QA. Propagate Basic confirmation flags with the new secret ARN into the next staged approval manifest."
+operator_tools:
+  aws: "E:\\marathon\\aws.exe; locally confirmed AWS CLI 2.43.3."
+  python: "E:\\marathon\\marathon_photo_fix\\apps\\api\\.venv\\Scripts\\python.exe; locally confirmed Python 3.13.9; owner explicitly selected this existing interpreter in the active conversation."
+commands: .storage/stage2-gen3-20261205/approval-1-commands.ps1.txt
+remaining_gates:
+  - "Later change sets, exact-head source release, hostname binding and source deployment retain separate exact approvals and required CI gates."
+  - "Partial/ambiguous failure requires read-only inspection, no blind retry or permission broadening."
+carry_forward:
+  - "Keep Lambda processing, outbound email, payments and biometrics disabled/unapproved."
+  - "RDS restoration deadline remains 11 December 2026. Existing production acceptance blockers and deferred participant gallery remain."
+completion_20261206:
+  source: "Owner execution report in active conversation plus matching local audit and metadata receipts; no new agent live AWS readback or mutation."
+  result: "exact_source_manifest_verified; stage_completed install-iam; dedicated_secret_created_no_payload_recorded; existing_secret_client_binding_verified true."
+  iam_evidence: ".storage/stage2-gen3-20261205/approval-1-evidence/stage-audit.jsonl: four create-policy, two create-role and two put-role-policy successes, all citing the reviewed manifest."
+  secret_evidence: ".storage/stage2-gen3-20261205/approval-1-evidence/secret-copy-receipt.json and secret-binding.json: exact ARN/version match bindings.private.json. No payload recorded."
+  retry: "Initial secret provisioning failed for missing awscrt. Owner installed boto3 CRT support, verified awscrt0.38.0 and Boto3 authentication, confirmed absence, retried only the secret operation, then verified binding. IAM was not repeated. No backend dependency lock/image change inferred from this local operator dependency installation."
+  preservation: "Original literal manifest882475... archived byte-for-byte with its reports, audit/secret receipts and pre-stage bindings. Stage1 operations must not be rerun."

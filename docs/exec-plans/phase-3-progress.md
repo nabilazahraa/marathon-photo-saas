@@ -1,11 +1,15 @@
 # Phase 3: bulk photo ingestion and AI processing
 
-**Status:** in progress. The project owner confirmed Phase 2 complete on 19 November 2026 ([phase-2-progress.md](phase-2-progress.md)); Phase 3 is current work. P3-001 decisions are recorded; P3-002 has local infrastructure implementation. No development AWS deployment or Phase 3 exit is claimed.
+**Status (6 December 2026):** Phase 3 remains in progress. Stages 1 and 2 are accepted for restricted synthetic development against the deployed AWS backend and hosted frontend. Phase 3 exit and production/recovery acceptance remain outstanding. See the [current task status, dependencies and shortest execution plan](phase-3-current-status-2026-12-06.md), [Stage 1 acceptance](../../tasks/P3-STAGE1-ACCEPTANCE.yaml) and [Stage 2 acceptance](../../tasks/P3-STAGE2-ACCEPTANCE.yaml). The RDS restoration deadline remains **11 December 2026**. The project owner confirmed Phase 2 complete on 19 November 2026 ([phase-2-progress.md](phase-2-progress.md)).
 Scope and acceptance criteria are in [phase-delivery-plan.md](phase-delivery-plan.md#phase-3-bulk-photo-ingestion-and-ai-processing).
+
+Latest source update: P3-019/020/021 are merged; live processing, restoration and benchmarks remain. See the [Stage 3 consolidated implementation/deployment plan](p3-stage3-consolidated-plan-2026-12-06.md).
 
 `status: planned` means not started. `status: implemented` never means reviewed, merged or approved.
 
-## Current Phase 3 ownership (20 November 2026)
+The dated records below preserve historical evidence. Current ownership is governed by the 22 November decision in [phase-3-governance.md](phase-3-governance.md): nabilazahraa owns Phase 3 implementation, review coordination and final human approvals; Shaheer Tariq remains project lead. Historical ownership and deployment-status statements below are superseded in that scope.
+
+## Historical Phase 3 ownership (20 November 2026; superseded 22 November)
 
 The active-conversation project ownership decision assigns Phase 3 implementation,
 API/schema decisions, review coordination and final human approvals to **Shaheer

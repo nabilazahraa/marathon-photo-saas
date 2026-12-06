@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
+import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
 import { CognitoAuthAdapter } from "../src/lib/auth/cognito.ts";
 import { getAuthAdapter } from "../src/lib/auth/adapter.ts";
 import { readCognitoConfig, type CognitoConfig } from "../src/lib/auth/cognito-config.ts";
@@ -35,6 +36,7 @@ interface Options {
   kid?: string;
   wrongKey?: boolean;
   publicClient?: boolean;
+  hostedSecret?: boolean;
 }
 
 async function fixture(options: Options = {}) {
@@ -73,7 +75,8 @@ async function fixture(options: Options = {}) {
       return start;
     }
   }
-  const adapter = new ProviderAdapter({ ...config, clientSecret: options.publicClient ? undefined : config.clientSecret }, fetchImpl, () => time);
+  const adapter = new ProviderAdapter({ ...config, clientSecret: options.publicClient || options.hostedSecret ? undefined : config.clientSecret,
+    clientSecretArn: options.hostedSecret ? "arn:aws:secretsmanager:us-east-1:000000000000:secret:marathon-photo/dev/cognito-web-client-AbCd12" : undefined }, fetchImpl, () => time);
   async function next() {
     const start = await adapter.startSignIn(callbackUrl);
     const params = new URL(start.redirectUrl).searchParams;
@@ -210,6 +213,26 @@ describe("signed Cognito callbacks through the single-use flow", async () => {
 });
 
 describe("Cognito authorization code adapter", async () => {
+  it("exchanges with the runtime secret and fails closed before token exchange when secret access fails", async () => {
+    const sdk = mock.method(SecretsManagerClient.prototype, "send", async (command: { input: { SecretId: string; VersionStage: string } }) => {
+      assert.equal(command.input.VersionStage, "AWSCURRENT");
+      return { ARN: command.input.SecretId, VersionStages: ["AWSCURRENT"],
+        SecretString: JSON.stringify({ clientId: config.clientId, clientSecret: "synthetic-runtime" }) };
+    });
+    try {
+      const f = await fixture({ hostedSecret: true });
+      const badState = new URLSearchParams(f.query); badState.set("state", "wrong");
+      assert.equal(await f.adapter.completeSignIn(badState, f.start.transaction, callbackUrl), null);
+      assert.equal(sdk.mock.callCount(), 0);
+      assert.ok(await f.adapter.completeSignIn(f.query, f.start.transaction, callbackUrl));
+      assert.equal(new Headers(f.calls[0]!.init.headers).get("Authorization"), `Basic ${Buffer.from(`${config.clientId}:synthetic-runtime`).toString("base64")}`);
+      sdk.mock.mockImplementation(async () => { throw new Error("synthetic provider credentials"); });
+      const denied = await fixture({ hostedSecret: true });
+      assert.equal(await denied.adapter.completeSignIn(denied.query, denied.start.transaction, callbackUrl), null);
+      assert.equal(denied.calls.length, 0);
+    } finally { sdk.mock.restore(); }
+  });
+
   it("uses S256, state and nonce, exchanges server-side, and validates both signing keys", async () => {
     const f = await fixture();
     const attempt = JSON.parse(f.start.transaction);

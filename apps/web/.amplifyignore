@@ -1,0 +1,9 @@
+.env
+.env.*
+.next/
+.amplify/
+node_modules/
+*.log
+*.tsbuildinfo
+.storage/
+.git/

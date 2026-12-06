@@ -1,0 +1,35 @@
+id: P3-STAGE3-PRIVATE-OPERATORS
+phase: P3
+title: Private restore verification and exact-target in-place migration operator
+status: restore_0017_rehearsal_passed_original_migration_pending_approval
+depends_on: [P3-STAGE3-APPROVAL-A, P3-STAGE3-A-INSPECTION, P3-021]
+implementation_paths:
+  - scripts/stage3/complete_existing.py
+  - scripts/stage3/complete-existing.ps1
+  - scripts/stage3/restore_verify.py
+  - scripts/stage3/private_restore_task.py
+  - scripts/stage3/migrate_0017.py
+  - scripts/stage3/private_migration_task.py
+  - scripts/stage3/prepare_integrated.py
+  - apps/api/Dockerfile
+evidence: .storage/stage3-20261206/operator-implementation
+verification:
+  scope: new operators only; real disposable PostgreSQL and focused transport/security checks
+  independent_review: AI reviewer stage3_execution_review; exact hashes and results in independent report
+  hosted_sql: not_executed
+  restore_0017_rehearsal: "PASSED 2026-12-06 on marathonphotodev-restore-20261206 only. CI run 47646953322 (d5bdb3f) image config sha256:9405545d..., ECR manifest sha256:2edefa5628d81f7ab2a5f48ae5ef25d0a6b8a615fc09d4bdcbb5bc0847cdbc0c, task revision marathon-photo-dev-initialize:2. Exit 0; setup/migration/cleanup/catalog/temporary-login/authority-restored all true. Launcher scripts/stage3/rehearse_0017.py AI-reviewed (GO at 5326238; publish binding 26b154a GO with M1 fixed in 86b363b). Evidence .storage/stage3-handover-20261206/rehearsal-0017."
+  authority_correction: "Scoped SET-only bridge in migrate_0017.py (probe master_admin_function_owner=true). AI independent review GO at e10d26afa8505155c3bf98ca225c1a39cefa4d18 after fixes F1-F4; record in .storage/stage3-handover-20261206/authority-correction. Real PG17 tests in scripts/stage3/test_migrate_0017_authority.py."
+approvals:
+  exact_arn_boundary_execute: executed_verified_per_handover_receipt_8b403874
+  exact_source_select_only_restore_task: executed_verified_per_handover_receipt_13852e8d
+  operator_image_publication_and_task_revision: approved_nabilazahraa_P3-STAGE3-REHEARSAL-0017-2026-12-06_executed
+  restore_rehearsal: approved_nabilazahraa_P3-STAGE3-REHEARSAL-0017-2026-12-06_executed_passed
+  original_migration: pending_nabilazahraa
+blockers:
+  - New immutable integrated image/task revision, exact integrated commit, hosted CI and exact-head approval.
+invariants:
+  - No restoration or change-set creation repeated; original audit evidence and markers retained.
+  - No AWS mutation or hosted SQL executed by this implementation session.
+  - Migration0017, existing RLS, IAM boundaries and runtime permissions unchanged.
+  - Lambda, cleanup, real email, payments and biometrics remain disabled.
+  - RDS restoration exercise deadline remains 2026-12-11.

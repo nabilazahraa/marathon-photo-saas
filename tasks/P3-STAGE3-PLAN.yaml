@@ -1,0 +1,50 @@
+id: P3-STAGE3-PLAN
+phase: P3
+title: Consolidated integrated processing, deletion, restore and benchmark deployment plan
+status: approval_a_approved_remaining_implementation_and_operation_gates_pending
+approval_a_update: "Nabilazahraa approved RuntimeBoundary change-set CREATE under dc7905a1b8fba4f053237dca6a407a5090c226c65251f6fc0325edbc5b7b52c8 and exact isolated RDS restore. See P3-STAGE3-APPROVAL-A; execution, migration and processing remain separately gated. No submissions performed by this preparation."
+human_owner: nabilazahraa
+depends_on: [P3-STAGE2-ACCEPTANCE, P3-019, P3-020, P3-021, P3-RUNTIME, P3-024]
+owner_evidence:
+  - "Owner reports nabilazahraa approved P3-021 and PR61 merged at 406fc78292f6d92500c3cfee6622ef241bf1236c."
+  - "Owner reports P3-019 and P3-020 merged, live benchmarks outstanding. Local origin/main contains the reported merge and both benchmark implementations."
+  - "These source approvals do not approve production_aws operations."
+source_preparation:
+  deployed_frontend_head: 3e4a99439c325b29f02a1e95532b53c2e69937be
+  integrated_main: 406fc78292f6d92500c3cfee6622ef241bf1236c
+  common_ancestor: d436cce71201cc219c03560da12a2cd95e1dc123
+  preserved_stage2_paths: 31
+  integrated_main_paths: 47
+  overlapping_paths: 0
+  candidate: .storage/stage3-20261206/candidate-406fc78/source
+  manifest_sha256: 4598168707302a2b83c8f6338c76a4dfcf5aa25443074213c43a7f66e678c413
+  boundary_manifest_sha256: dc7905a1b8fba4f053237dca6a407a5090c226c65251f6fc0325edbc5b7b52c8
+  state: "Local blob export only; no branch merge, commit, push or new exact-head approval. Existing local scalar-audit fix preserved separately. No frontend application delta from main; retain operational deployed frontend."
+read_only_evidence:
+  directory: .storage/stage3-20261206/preflight-20261206
+  decision: COLLECTED
+  aws_mutations: false
+  sensitive_payload_reads: false
+  facts:
+    - "ECS API revision1, one running task, immutable image digest bound."
+    - "Both Lambda functions concurrency0, source mapping Disabled, cleanup rule DISABLED; real worker package installed and matches retained source/package."
+    - "Private encrypted RDS PostgreSQL17.11 with available encrypted snapshots; original restoration deadline unchanged. SQL head was not freshly read because no ECS task mutation was authorized."
+    - "Live RuntimeBoundary v2 lacks VariantDeletes. Prepared complete foundation template changes only that statement and retains all hosted policies."
+    - "DetectText service quota50 TPS."
+    - "SQS approx6 visible/0 in-flight/0 delayed versus retained five-photo evidence; reconcile under approved private operator before activation. Message retention345600 seconds."
+minimum_missing_implementation:
+  - "Reviewed exact-target restore verifier and in-place Alembic0017 private operator, with transaction/rollback and temporary-role cleanup QA on disposable PostgreSQL/restored copy; never reinitialize hosted RDS."
+  - "Missing hosted throughput transport/report adapter; merged P3-020 only provides local smoke and projection."
+approval_packets:
+  - "A: exact snapshot/restore/custody/cleanup scope; boundary change-set CREATE then separate returned-ARN EXECUTE."
+  - "B: reviewed exact-head source and artifact publication; private0017 migration; exact API/Processing UPDATE change sets, code/IAM/schedule input installed disabled."
+  - "C: bounded five-photo worker activation then separately approved cleanup activation; preapproved pause operations, real scope and global due-deletion sweep acknowledged."
+  - "D: separately approved labeled OCR dataset/run/deletion and synthetic10k load/cost/concurrency/cleanup limits."
+carry_forward:
+  - "RDS restoration exercise due11 December2026."
+  - "Only the two exact ApprovalA operations are authorized for local execution; boundary EXECUTE, migration, deployment and activation remain gated. Keep Lambda processing, real email, payments and biometrics disabled pending applicable decisions."
+  - "Phase4 participant gallery, participant bib/selfie search and registered-email verification gaps; Phase5 payment/entitlement delivery gaps remain separate."
+  - "Comprehensive hosted regression, upload retest and session invalidation remain deferred to final P3-022 acceptance."
+  - "Existing production, RLS/principal/IAM, manual deployment, F2/snapshot, notification/cost/custody and exact-head review/QA/CI/owner gates retained."
+plan: docs/exec-plans/p3-stage3-consolidated-plan-2026-12-06.md
+commands: docs/exec-plans/p3-stage3-next-commands-2026-12-06.md

@@ -3,6 +3,7 @@ import { createHash, createPublicKey, timingSafeEqual, verify, type JsonWebKey }
 import type { StaffAuthAdapter, SignInStart } from "./adapter.ts";
 import type { CognitoConfig } from "./cognito-config.ts";
 import { newOpaqueId, type StaffTokens } from "./session-store.ts";
+import { cognitoClientSecret } from "./client-secret.ts";
 
 type Claims = Record<string, unknown>;
 type SigningKey = JsonWebKey & { kid?: string; alg?: string; use?: string };
@@ -104,8 +105,9 @@ export class CognitoAuthAdapter implements StaffAuthAdapter {
       const body = new URLSearchParams({ grant_type: "authorization_code", client_id: this.#config.clientId,
         code, code_verifier: attempt.verifier, redirect_uri: callbackUrl });
       const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" };
-      if (this.#config.clientSecret) {
-        headers.Authorization = `Basic ${Buffer.from(`${this.#config.clientId}:${this.#config.clientSecret}`).toString("base64")}`;
+      const secret = await cognitoClientSecret(this.#config);
+      if (secret) {
+        headers.Authorization = `Basic ${Buffer.from(`${this.#config.clientId}:${secret}`).toString("base64")}`;
       }
       const tokens = object(await this.#json(`${this.#config.domain}/oauth2/token`, { method: "POST", headers, body: body.toString() }));
       if (tokens.token_type !== "Bearer" || typeof tokens.access_token !== "string" || typeof tokens.id_token !== "string" ||

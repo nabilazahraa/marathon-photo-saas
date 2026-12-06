@@ -132,15 +132,19 @@ test("hosted configuration requires exact HTTPS origins and encrypted DynamoDB; 
     MARATHON_WEB_SESSION_TABLE: config.table, MARATHON_WEB_SESSION_KEY_ARN: config.keyArn,
     MARATHON_WEB_ORIGIN: origin, MARATHON_API_BASE_URL: "https://api.example.invalid",
     MARATHON_COGNITO_ISSUER: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Synthetic",
-    MARATHON_COGNITO_DOMAIN: "https://synthetic.auth.us-east-1.amazoncognito.com", MARATHON_COGNITO_CLIENT_ID: "synthetic" };
+    MARATHON_COGNITO_DOMAIN: "https://synthetic.auth.us-east-1.amazoncognito.com", MARATHON_COGNITO_CLIENT_ID: "synthetic",
+    MARATHON_COGNITO_CLIENT_SECRET_ARN: "arn:aws:secretsmanager:us-east-1:000000000000:secret:marathon-photo/dev/cognito-web-client-AbCd12" };
   assert.ok(readCognitoConfig(env));
   assert.deepEqual(sharedSessionConfig(env), config);
   for (const change of [
     { MARATHON_WEB_SESSION_STORE: "memory-local" }, { MARATHON_WEB_SESSION_KEY_ARN: "" },
     { MARATHON_WEB_ORIGIN: "http://dashboard.example.invalid" }, { MARATHON_WEB_ORIGIN: "https://dashboard.example.invalid/path" },
     { MARATHON_API_BASE_URL: "http://localhost:8000" }, { AWS_ENDPOINT_URL: "http://localhost:9000" },
+    { MARATHON_COGNITO_CLIENT_SECRET_ARN: undefined }, { MARATHON_COGNITO_CLIENT_SECRET: "synthetic" },
+    { MARATHON_COGNITO_CLIENT_SECRET_ARN: env.MARATHON_COGNITO_CLIENT_SECRET_ARN.replace("000000000000", "111111111111") },
+    { AWS_ENDPOINT_URL_SECRETS_MANAGER: "https://example.invalid" },
   ]) assert.equal(readCognitoConfig({ ...env, ...change }), null);
-  assert.ok(readCognitoConfig({ ...env, MARATHON_WEB_SESSION_STORE: "memory-local", MARATHON_WEB_ORIGIN: "http://localhost:3000", MARATHON_API_BASE_URL: "http://localhost:8000" }));
+  assert.ok(readCognitoConfig({ ...env, MARATHON_COGNITO_CLIENT_SECRET_ARN: undefined, MARATHON_WEB_SESSION_STORE: "memory-local", MARATHON_WEB_ORIGIN: "http://localhost:3000", MARATHON_API_BASE_URL: "http://localhost:8000" }));
   const policy = authCookiePolicy(env);
   assert.equal(policy.sessionName, "__Host-mp_session"); assert.equal(policy.options.secure, true);
   assert.equal(policy.options.httpOnly, true); assert.equal(policy.options.sameSite, "lax");
