@@ -50,6 +50,13 @@ describe("API client", () => {
     assert.equal(calls.length, 0);
   });
 
+  it("allows underscores in enum path segments", async () => {
+    const { calls, fetchImpl } = stub(() => json({}));
+    const client = createApiClient({ baseUrl: "http://api.internal", fetchImpl });
+    await client.get("/v1/organizer/events/e/photos/p/variants/watermarked_preview/url");
+    assert.equal(calls.length, 1);
+  });
+
   it("keeps only status and a safe code from error bodies", async () => {
     const leaky = new Response(JSON.stringify({ code: "SELECT * FROM secrets", detail: "row data" }), { status: 409 });
     const client = createApiClient({ baseUrl: "http://api.internal", fetchImpl: async () => leaky });

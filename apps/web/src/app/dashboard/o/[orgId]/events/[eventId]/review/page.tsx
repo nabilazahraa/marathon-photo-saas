@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
+import PhotoLightbox from "../../../../../../../components/PhotoLightbox.tsx";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import {
@@ -148,22 +149,10 @@ export default async function ReviewPage({
                 <tr key={match.id}>
                   <td>
                     {thumbs.has(match.photoId) ? (
-                      <details>
-                        <summary title="Click to enlarge">
-                          <img src={thumbs.get(match.photoId)} alt="Photo preview" width={240} referrerPolicy="no-referrer" />
-                          <br />
-                          <small>Click to enlarge</small>
-                        </summary>
-                        {/* Closed <details> content is not rendered, so this lazy image (and the fresh
-                            signed URL it mints) loads only when the reviewer opens the row. */}
-                        <img
-                          src={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
-                          alt="Large photo preview"
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          style={{ maxWidth: "min(960px, 90vw)", width: "100%", height: "auto", display: "block", marginTop: 8 }}
-                        />
-                      </details>
+                      <PhotoLightbox
+                        thumbUrl={thumbs.get(match.photoId)!}
+                        largeHref={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
+                      />
                     ) : (
                       <small className="muted">No preview yet</small>
                     )}

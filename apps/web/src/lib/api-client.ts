@@ -39,7 +39,8 @@ export interface ApiClient {
   getBinary(path: string): Promise<Response>;
 }
 
-const PATH = /^\/v1\/[A-Za-z0-9\-/]+$/;
+// Underscore is needed for enum path segments such as variants/watermarked_preview.
+const PATH = /^\/v1\/[A-Za-z0-9_\-/]+$/;
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const fetchImpl = options.fetchImpl ?? fetch;
