@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import tarfile
 import time
 import zlib
 from pathlib import Path
@@ -66,6 +67,7 @@ READS = {
     ("ecs", "describe-task-definition"),
     ("ecs", "describe-tasks"),
     ("ecr", "describe-images"),
+    ("ecr", "batch-get-image"),
     ("logs", "get-log-events"),
 }
 
@@ -234,16 +236,57 @@ def readback(engine: Engine) -> dict:
     return {"identity": identity, "db": db, "metadata": metadata, "base": base}
 
 
+def registry_config_digest(engine: Engine, digest: str) -> str:
+    """Config digest of the pushed image, following a single-platform index."""
+    images = engine.cli(
+        "ecr",
+        "batch-get-image",
+        "--repository-name",
+        REPOSITORY,
+        "--image-ids",
+        f"imageDigest={digest}",
+        "--accepted-media-types",
+        "application/vnd.oci.image.index.v1+json",
+        "application/vnd.oci.image.manifest.v1+json",
+        "application/vnd.docker.distribution.manifest.v2+json",
+        "application/vnd.docker.distribution.manifest.list.v2+json",
+    )
+    require(not images.get("failures") and len(images.get("images", [])) == 1, "registry_manifest")
+    manifest = json.loads(images["images"][0]["imageManifest"])
+    if "manifests" in manifest:
+        platforms = [
+            m
+            for m in manifest["manifests"]
+            if m.get("platform", {}).get("os") != "unknown"  # skip attestation entries
+        ]
+        require(
+            len(platforms) == 1
+            and platforms[0]["platform"].get("architecture") == "arm64"
+            and platforms[0]["platform"].get("os") == "linux",
+            "registry_platform_binding",
+        )
+        return registry_config_digest(engine, platforms[0]["digest"])
+    return manifest["config"]["digest"]
+
+
 def publish(engine: Engine, artifact: dict, tag: str) -> str:
     image_id = artifact["manifest"]["api_image_id"]
-    loaded = run("docker", "load", "-i", str(artifact["artifacts"] / "api.docker.tar"))
-    require("marathon-photo-api:stage3" in loaded, "image_load_binding")
+    archive = artifact["artifacts"] / "api.docker.tar"
+    # The archive hash is verified against the CI manifest; bind its config too.
+    with tarfile.open(archive) as bundle:
+        member = bundle.extractfile("manifest.json")
+        require(member is not None, "archive_manifest_missing")
+        entries = json.loads(member.read())
     require(
-        run("docker", "image", "inspect", "-f", "{{.Id}}", "marathon-photo-api:stage3") == image_id,
-        "image_id_binding",
+        len(entries) == 1
+        and entries[0]["Config"] == "blobs/sha256/" + image_id.removeprefix("sha256:")
+        and entries[0]["RepoTags"] == ["marathon-photo-api:stage3"],
+        "archive_config_binding",
     )
+    loaded = run("docker", "load", "-i", str(archive))
+    require("marathon-photo-api:stage3" in loaded, "image_load_binding")
     remote = f"{REGISTRY}/{REPOSITORY}:{tag}"
-    run("docker", "tag", image_id, remote)
+    run("docker", "tag", "marathon-photo-api:stage3", remote)
     password = run("aws", "ecr", "get-login-password", "--region", REGION)
     run("docker", "login", "--username", "AWS", "--password-stdin", REGISTRY, stdin=password)
     run("docker", "push", remote)
@@ -251,7 +294,11 @@ def publish(engine: Engine, artifact: dict, tag: str) -> str:
         "ecr", "describe-images", "--repository-name", REPOSITORY, "--image-ids", f"imageTag={tag}"
     )["imageDetails"]
     require(len(images) == 1, "registry_readback")
-    return images[0]["imageDigest"]
+    digest = images[0]["imageDigest"]
+    # Docker's containerd store reports a different local ID; prove the registry
+    # holds exactly the CI-built image by its config digest.
+    require(registry_config_digest(engine, digest) == image_id, "registry_config_binding")
+    return digest
 
 
 def register(engine: Engine, base: dict, digest: str) -> str:
