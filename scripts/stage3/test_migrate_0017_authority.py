@@ -59,11 +59,17 @@ def database(tmp_path, monkeypatch):
     assert admin.execute("SELECT rolsuper FROM pg_roles WHERE rolname=current_user").fetchone()[0]
     name = f"marathon_photo_test_{secrets.token_hex(6)}"
     password = secrets.token_urlsafe(32)
-    exists = admin.execute("SELECT 1 FROM pg_roles WHERE rolname='marathon_bootstrap'").fetchone()
-    verb = "ALTER" if exists else "CREATE"
+    # Roles are cluster-wide: refuse any cluster that already holds project roles
+    # or a development database, so a mistaken DSN cannot alter real principals.
+    if admin.execute(
+        "SELECT 1 FROM pg_roles WHERE rolname LIKE 'marathon\\_%' UNION ALL "
+        "SELECT 1 FROM pg_database WHERE datname NOT IN ('postgres','template0','template1')"
+    ).fetchone():
+        admin.close()
+        pytest.fail("cluster is not empty and disposable; refusing to run")
     admin.execute(
         sql.SQL(
-            verb + " ROLE marathon_bootstrap LOGIN NOSUPERUSER CREATEROLE NOCREATEDB "
+            "CREATE ROLE marathon_bootstrap LOGIN NOSUPERUSER CREATEROLE NOCREATEDB "
             "INHERIT NOBYPASSRLS NOREPLICATION PASSWORD {}"
         ).format(sql.Literal(password))
     )
@@ -92,7 +98,7 @@ def database(tmp_path, monkeypatch):
         admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
         for (role,) in admin.execute(
             "SELECT rolname FROM pg_roles WHERE rolname LIKE 'marathon\\_%' "
-            "AND rolname<>'marathon_bootstrap' ORDER BY rolname"
+            "ORDER BY rolname='marathon_bootstrap',rolname"
         ).fetchall():
             admin.execute(sql.SQL("DROP ROLE {}").format(sql.Identifier(role)))
         admin.close()
@@ -182,3 +188,33 @@ def test_successful_migration_keeps_owner_grant_and_no_membership(database):
     assert bootstrap.execute("SELECT version_num FROM public.alembic_version").fetchall() == [
         ("0017",)
     ]
+
+
+@pytest.mark.parametrize("phase", ["before_cleanup", "during_cleanup"])
+def test_cleanup_failure_still_removes_bridge(database, phase):
+    bootstrap, admin_db, dsn = database
+    emulate_rds_admin(admin_db)
+
+    def fail(current: str) -> None:
+        if current == phase:
+            raise RuntimeError("qa")
+
+    with pytest.raises(m.MigrationFailure) as error:
+        m.migrate_existing(bootstrap, ROOT, dsn, local_test=True, failure_hook=fail)
+    assert str(error.value) == "migration_cleanup_pending_inspect_without_retry"
+    assert error.value.evidence["authority_restored"] is True
+    assert error.value.evidence["cleanup_completed"] is False
+    acl = [tuple(r) for r in m.catalog_snapshot(bootstrap)["function_acl"]]
+    assert acl == m.MIGRATED_FUNCTION_ACL
+
+
+def test_precheck_rejects_membership_drift(database):
+    bootstrap, admin_db, _ = database
+    emulate_rds_admin(admin_db)
+    assert m.function_authority_available(bootstrap, local_test=True)
+    # Hosted mode requires zero old-definer rows; the emulation row is drift there.
+    assert not m.function_authority_available(bootstrap, local_test=False)
+    admin_db.execute(
+        f"GRANT {m.FUNCTION_OWNER} TO marathon_app WITH ADMIN TRUE, INHERIT FALSE, SET FALSE"
+    )
+    assert not m.function_authority_available(bootstrap, local_test=True)

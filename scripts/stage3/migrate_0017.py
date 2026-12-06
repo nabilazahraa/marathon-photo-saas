@@ -226,7 +226,19 @@ def check_after(connection: Any, before: dict[str, list[Any]], committed: bool) 
     )
 
 
-def function_authority_available(connection: Any) -> bool:
+OWNER_MEMBERSHIPS = (
+    "SELECT r.rolname,u.rolname,g.rolname,m.admin_option,m.inherit_option,m.set_option "
+    "FROM pg_auth_members m JOIN pg_roles r ON r.oid=m.roleid JOIN pg_roles u ON u.oid=m.member "
+    "JOIN pg_roles g ON g.oid=m.grantor WHERE r.rolname=%s OR u.rolname=%s ORDER BY 1,2,3"
+)
+
+
+def owner_memberships(connection: Any) -> list[Any]:
+    """Every membership row in which the old definer is the role or the member."""
+    return connection.execute(OWNER_MEMBERSHIPS, (FUNCTION_OWNER, FUNCTION_OWNER)).fetchall()
+
+
+def function_authority_available(connection: Any, *, local_test: bool = False) -> bool:
     """SELECT-only: exact owner/ACL and bootstrap ADMIN (not SET/INHERIT) on its owner.
 
     RDS PostgreSQL's master reports ADMIN on non-superuser roles without a
@@ -243,8 +255,16 @@ def function_authority_available(connection: Any) -> bool:
         (FUNCTION_OWNER, FUNCTION_OWNER, FUNCTION_OWNER, FUNCTION_OWNER),
     ).fetchone()
     acl = catalog_snapshot(connection)["function_acl"]
+    # Hosted RDS: ADMIN comes from the master's provider capability and the old
+    # definer has zero membership rows. Any row is drift and stops the operator.
+    # Local emulation alone may carry bootstrap's single ADMIN-only row.
+    allowed = (
+        [[(FUNCTION_OWNER, "marathon_bootstrap", True, False, False)], []] if local_test else [[]]
+    )
+    rows = [(r[0], r[1], r[3], r[4], r[5]) for r in owner_memberships(connection)]
     return (
-        row is not None
+        rows in allowed
+        and row is not None
         and all(value is True for value in row)
         and [tuple(item) for item in acl] == BASELINE_FUNCTION_ACL
     )
@@ -260,6 +280,7 @@ def as_function_owner(connection: Any, statements: list[Any]) -> None:
     from psycopg import sql
 
     owner = sql.Identifier(FUNCTION_OWNER)
+    baseline = owner_memberships(connection)
     connection.execute(
         sql.SQL("GRANT {} TO marathon_bootstrap WITH ADMIN FALSE, INHERIT FALSE, SET TRUE").format(
             owner
@@ -275,6 +296,15 @@ def as_function_owner(connection: Any, statements: list[Any]) -> None:
         connection.execute(statement)
     connection.execute("RESET ROLE")
     connection.execute(sql.SQL("REVOKE {} FROM marathon_bootstrap").format(owner))
+    # A REVOKE matching no row is only a WARNING; prove removal before COMMIT.
+    require(
+        owner_memberships(connection) == baseline
+        and connection.execute(
+            "SELECT pg_has_role(session_user,%s,'SET')", (FUNCTION_OWNER,)
+        ).fetchone()
+        == (False,),
+        "function_owner_membership_not_removed",
+    )
 
 
 def restore_function_authority(connection: Any, before: dict[str, list[Any]]) -> None:
@@ -309,7 +339,13 @@ def restore_function_authority(connection: Any, before: dict[str, list[Any]]) ->
     with connection.transaction():
         as_function_owner(connection, statements)
         after = catalog_snapshot(connection)
-        require(after["members"] == before["members"], "function_authority_membership_mismatch")
+        # Compare only old-definer rows: a pending temporary-initializer
+        # membership after failed cleanup must not block removing the bridge.
+        old = [row for row in before["members"] if FUNCTION_OWNER in (row[0], row[1])]
+        require(
+            [tuple(row) for row in owner_memberships(connection)] == [tuple(r) for r in old],
+            "function_authority_membership_mismatch",
+        )
         require(
             [tuple(row) for row in after["function_acl"]]
             == (MIGRATED_FUNCTION_ACL if migrated else BASELINE_FUNCTION_ACL),
@@ -407,7 +443,7 @@ def migrate_existing(
         # the old definer has zero committed memberships. Stop before creating
         # any temporary role unless bootstrap can take transaction-scoped SET.
         require(
-            function_authority_available(connection),
+            function_authority_available(connection, local_test=local_test),
             "required_function_grant_authority_unavailable",
         )
         before = catalog_snapshot(connection)
@@ -563,10 +599,11 @@ def migrate_existing(
                 connection.execute("SELECT pg_advisory_unlock(731961,16)")
             except BaseException:
                 failed = True
-    if cleanup_failed:
-        raise MigrationFailure("migration_cleanup_pending_inspect_without_retry", evidence)
+    # The bridge is the more sensitive pending state; evidence flags show both.
     if authority_failed:
         raise MigrationFailure("function_authority_restore_pending_inspect_without_retry", evidence)
+    if cleanup_failed:
+        raise MigrationFailure("migration_cleanup_pending_inspect_without_retry", evidence)
     if failed:
         raise MigrationFailure(failure_label, evidence)
     return evidence
