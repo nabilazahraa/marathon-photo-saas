@@ -9,8 +9,12 @@ Use the existing five-photo pilot before approving additional load. Keep worker
 concurrency under the separate activation approval (initially 2); this adapter uses
 one in-flight upload to bound API/database admission. Ramping worker concurrency
 requires the separately approved live benchmark plan and observed database/quota
-headroom. End-to-end elapsed time includes generation, upload, interruptions and
-processing; the aggregate rate is not a pure worker-capacity measurement. The existing
+headroom. Reported elapsed time starts at the first S3 PUT and ends when every photo is
+first observed accepted by validation (up to one 15 s poll late). It still includes
+resume gaps and re-sign-in prompts (see `runs`), and it measures validation acceptance,
+not variant/OCR processing; take processing latency from worker metrics. Upload-phase,
+validation-tail and seal timings are reported separately. Each `/complete` makes the
+server queue a validation job; the adapter itself never touches SQS. The existing
 P3-020 projection tool remains the tool for scenario projections.
 
 ## Portable preparation and execution
@@ -24,9 +28,12 @@ task inventory and Lambda configuration; the script changes no IAM permissions.
 Copy `scripts/stage3/hosted-load-scope.example.json` to a private evidence directory.
 Replace placeholders from verified deployed outputs and the separately verified
 synthetic Cognito subject. Record owner approval references for processing, cleanup
-and bounded load/cost. Use UTC expiry within 24 hours. Keep the completed scope private;
-do not commit identity claims or credentials. The scope must bind the exact release
-manifest, serving API image digest and deployed worker ZIP SHA-256. Before sign-in,
+and bounded load/cost; `upload_approval_reference` must equal the `--approval-reference`
+given at execution. Use UTC expiry within 24 hours; expiry is rechecked before every
+mutation and observation pass. Keep the completed scope private;
+do not commit identity claims or credentials. The scope must bind the serving API image
+digest and deployed worker ZIP SHA-256 (the owner approves the exact scope and source
+hashes). Before sign-in,
 the script verifies all serving API tasks and worker code against those digests.
 
 ```powershell
@@ -58,6 +65,9 @@ lock. Never remove another active process's lock. Only local atomic journal rena
 are retried briefly for Windows scanner locks; HTTP mutations are never retried.
 
 To collect progress later, use the same arguments with `observe` instead of `execute`.
+Re-sign-in (about every 55 minutes, before any step is recorded as pending) prompts for
+the password and repeats the ECS/Lambda readbacks, so long uploads and observations
+need an attended console; an API rollout during the run stops it safely.
 The observer emits counters only; a pending pipeline returns exit code 2 with
 `INCOMPLETE_PENDING_PROCESSING`, never a benchmark PASS. The progress route performs
 no provider work. No queue receipts, object keys, tokens, personal claims or credentials
