@@ -69,7 +69,9 @@ def validate_scope(s):
     require(
         s.get("synthetic_only") is True
         and s.get("processing_approval_reference")
-        and s.get("cleanup_approval_reference"),
+        and s.get("cleanup_approval_reference")
+        and re.fullmatch(r"[A-Za-z0-9_.:/-]{8,160}", s.get("upload_approval_reference", ""))
+        and not s["upload_approval_reference"].startswith("PENDING"),
         "synthetic_processing_cleanup_approval_required",
     )
     require(type(s.get("photos")) is int and 1 <= s["photos"] <= 10000, "photo_limit")
@@ -81,7 +83,7 @@ def validate_scope(s):
     require(s.get("username", "").endswith("@example.invalid"), "synthetic_identity_required")
     for key in ("organization_id", "event_id", "subject"):
         require(str(UUID(s[key])) == s[key], "scope_uuid")
-    for key in ("release_manifest_sha256", "api_image_sha256", "worker_package_sha256"):
+    for key in ("api_image_sha256", "worker_package_sha256"):
         require(re.fullmatch(r"[a-f0-9]{64}", s.get(key, "")), "artifact_binding")
     patterns = {
         "issuer": r"https://cognito-idp\.us-east-1\.amazonaws\.com/us-east-1_[A-Za-z0-9]+",
@@ -206,7 +208,9 @@ class Journal:
 
 
 class RunLock:
-    """An interrupted process leaves evidence; never remove a foreign/stale lock automatically."""
+    """Exclusive per-journal lock. Released on exit (including Ctrl-C); an interruption
+    is evidenced by the journal's pending entry, not by the lock. A lock left by a killed
+    process is never removed automatically."""
 
     def __init__(self, journal):
         self.path = Path(str(journal) + ".lock")
@@ -222,6 +226,12 @@ class RunLock:
 
     def __exit__(self, *args):
         self.path.unlink()
+
+
+def require_unexpired(s):
+    """Recheck approval expiry before every mutation and observation pass."""
+    if "expires_at" in s:
+        require(datetime.fromisoformat(s["expires_at"]) > datetime.now(UTC), "approval_expired")
 
 
 def validate_s3_url(url, s):
@@ -381,13 +391,19 @@ class Driver:
         self.reauthenticate = reauthenticate
         self.base = scope["api_origin"] + "/v1/organizer/events/" + scope["event_id"]
 
-    def api(self, method, suffix="", body=None):
+    def refresh(self):
+        """Re-sign-in when near expiry. Runs before a pending mutation is recorded, so a
+        failed re-sign-in (wrong password, rollout in progress) stops with nothing pending."""
         if self.reauthenticate:
             import jwt
 
             expiry = jwt.decode(self.token, options={"verify_signature": False})["exp"]
-            if expiry - time.time() < 120:
+            if expiry - time.time() < 300:
                 self.token = self.reauthenticate()
+
+    def api(self, method, suffix="", body=None, refresh=True):
+        if refresh:
+            self.refresh()
         headers = {"Accept": "application/json", "Authorization": "Bearer " + self.token}
         if body is not None:
             headers["Content-Type"] = "application/json"
@@ -428,9 +444,21 @@ class Driver:
 
     def write(self, label, suffix, body=None):
         require(self.j.state["pending"] is None, "pending_mutation_inspect_without_retry")
+        require_unexpired(self.s)
+        self.refresh()
         self.j.state["pending"] = {"label": label, "suffix": suffix}
         self.j.save()
-        return self.api("POST", suffix, body)
+        return self.api("POST", suffix, body, refresh=False)
+
+    def mark(self, key):
+        """Record phase timestamps (first PUT, last completion, seals) for observe()."""
+        now = time.time()
+        if key == "seals":
+            self.j.state.setdefault("seals", []).append(now)
+        elif key == "first_put_at":
+            self.j.state.setdefault(key, now)
+        else:
+            self.j.state[key] = now
 
     def recover(self):
         p = self.j.state["pending"]
@@ -440,7 +468,10 @@ class Driver:
         batch = self.j.state["batches"][-1]
         if label == "batch":
             row = self.api("GET", "/upload-batches/" + batch["id"])
-            require(row["id"] == batch["id"], "batch_recovery_binding")
+            require(
+                row["id"] == batch["id"] and row["eventId"] == self.s["event_id"],
+                "batch_recovery_binding",
+            )
             batch["created"] = True
         elif label == "session":
             row = self.api("GET", suffix.removesuffix("/sessions"))
@@ -516,6 +547,8 @@ class Driver:
                     require(signed["partNumber"] == 1, "part_binding")
                     validate_s3_url(signed["url"], self.s)
                     self.ack()
+                    require_unexpired(self.s)
+                    self.mark("first_put_at")
                     self.j.state["pending"] = {"label": "s3_put", "suffix": path}
                     self.j.save()
                     _, headers, _ = self.t.request(
@@ -544,19 +577,24 @@ class Driver:
                     )
                     require(row["status"] == "completed", "upload_completion")
                     upload["stage"] = "completed"
+                    self.mark("last_complete_at")
                     self.ack()
             if not batch["sealed"]:
                 row = self.write("seal", bp + "/complete")
                 require(row["status"] in ("processing", "completed", "failed"), "batch_seal")
                 batch["sealed"] = True
+                self.mark("seals")
                 self.ack()
             print(json.dumps({"sealed_batches": number + 1}), flush=True)
 
     def observe(self, seconds):
         deadline = time.monotonic() + seconds
         while True:
+            require_unexpired(self.s)
             counts = dict.fromkeys(COUNTERS, 0)
             for batch in self.j.state["batches"]:
+                if not batch["created"]:
+                    continue
                 row = self.api("GET", "/upload-batches/" + batch["id"] + "/progress")
                 require(
                     row["batchId"] == batch["id"] and row["eventId"] == self.s["event_id"],
@@ -565,11 +603,32 @@ class Driver:
                 for key in COUNTERS:
                     require(type(row[key]) is int and row[key] >= 0, "progress_counter")
                     counts[key] += row[key]
-            elapsed = time.time() - self.j.state["started"]
+            st = self.j.state
+            now = time.time()
+            first_put = st.get("first_put_at")
+            if counts["acceptedPhotoCount"] == self.s["photos"]:
+                st.setdefault("all_accepted_at", now)
+            accepted_end = st.get("all_accepted_at", now)
+            elapsed = (accepted_end - first_put) if first_put else 0.0
             result = {
                 "schema": "marathon-photo/hosted-throughput-observed/v1",
                 "counts": counts,
+                # Measured from the first S3 PUT, not journal creation, so prompts and
+                # gaps before uploading do not dilute the rate.
                 "elapsed_seconds": round(elapsed, 3),
+                "upload_phase_seconds": (
+                    round(st["last_complete_at"] - first_put, 3)
+                    if first_put and st.get("last_complete_at")
+                    else None
+                ),
+                "validation_tail_seconds": (
+                    round(st["all_accepted_at"] - st["last_complete_at"], 3)
+                    if st.get("all_accepted_at") and st.get("last_complete_at")
+                    else None
+                ),
+                "seal_times_relative_seconds": [
+                    round(t - first_put, 3) for t in st.get("seals", []) if first_put
+                ],
                 "uploaded_bytes": sum(
                     u.get("size", 0)
                     for b in self.j.state["batches"]
@@ -579,7 +638,11 @@ class Driver:
                 "accepted_photos_per_second": round(
                     counts["acceptedPhotoCount"] / max(elapsed, 1), 4
                 ),
+                # Rate is validation acceptance only; processing/publication latency is
+                # measured from worker metrics, not these counters.
+                "rate_basis": "validation_acceptance_from_first_put",
                 "processing_activated_by_adapter": False,
+                "validation_jobs_queued_by_server_on_complete": True,
                 "inflight_uploads": 1,
             }
             self.j.state["last_observation"] = result
@@ -640,7 +703,8 @@ def main():
         require(
             a.journal
             and re.fullmatch(r"[A-Za-z0-9_.:/-]{8,160}", a.approval_reference or "")
-            and not a.approval_reference.startswith("PENDING"),
+            and not a.approval_reference.startswith("PENDING")
+            and a.approval_reference == scope["upload_approval_reference"],
             "owner_approval_required",
         )
         require(sys.stdin.isatty(), "interactive_console_required")

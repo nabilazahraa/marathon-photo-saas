@@ -316,3 +316,67 @@ def test_live_artifact_binding_rejects_wrong_digest():
     scope["api_image_sha256"] = "c" * 64
     with pytest.raises(m.Stop, match="api_image_binding"):
         m.verify_deployed_artifacts(scope, ECS(), Worker())
+
+
+def test_failed_reauth_leaves_nothing_pending_and_resumes(contract):
+    import jwt
+
+    scope, state, journal, transport = contract
+    expired = jwt.encode({"exp": time.time() + 1}, "local-test-only" * 3, algorithm="HS256")
+    fresh = jwt.encode({"exp": time.time() + 10000}, "local-test-only" * 3, algorithm="HS256")
+
+    def failing():
+        raise m.Stop("simulated_wrong_password")
+
+    driver = m.Driver(scope, journal, expired, transport, failing)
+    with pytest.raises(m.Stop, match="simulated_wrong_password"):
+        driver.write("batch", "/upload-batches", {"batchId": str(uuid4())})
+    assert journal.state["pending"] is None
+    m.Driver(scope, journal, fresh, transport).upload()
+    assert state["puts"] == state["session_posts"] == 5
+
+
+def test_expired_approval_stops_before_mutation(contract):
+    scope, state, journal, transport = contract
+    scope["expires_at"] = "2000-01-01T00:00:00+00:00"
+    driver = m.Driver(scope, journal, "test-token", transport)
+    with pytest.raises(m.Stop, match="approval_expired"):
+        driver.upload()
+    assert journal.state["pending"] is None and state["session_posts"] == 0
+
+
+def test_observe_reports_phase_timing_from_first_put(contract):
+    scope, _, journal, transport = contract
+    driver = m.Driver(scope, journal, "test-token", transport)
+    journal.state["started"] -= 3600  # journal created long before uploading
+    driver.upload()
+    result = driver.observe(0)
+    assert result["decision"] == "PASS"
+    assert result["elapsed_seconds"] < 60
+    assert result["upload_phase_seconds"] is not None
+    assert len(result["seal_times_relative_seconds"]) == 3
+    assert result["validation_jobs_queued_by_server_on_complete"] is True
+
+
+def test_observe_skips_uncreated_batch(contract):
+    scope, _, journal, transport = contract
+    driver = m.Driver(scope, journal, "test-token", transport)
+    journal.state["batches"].append(
+        {"id": str(uuid4()), "created": False, "sealed": False, "uploads": []}
+    )
+    assert driver.observe(0)["decision"] == "INCOMPLETE_PENDING_PROCESSING"
+
+
+def test_scope_requires_matching_upload_approval_reference():
+    scope = {
+        "schema": "marathon-photo/hosted-load-approval/v1",
+        "account": m.ACCOUNT,
+        "region": m.REGION,
+        "api_origin": m.API,
+        "synthetic_only": True,
+        "processing_approval_reference": "P",
+        "cleanup_approval_reference": "C",
+        "upload_approval_reference": "PENDING-OWNER",
+    }
+    with pytest.raises(m.Stop, match="synthetic_processing_cleanup_approval_required"):
+        m.validate_scope(scope)
