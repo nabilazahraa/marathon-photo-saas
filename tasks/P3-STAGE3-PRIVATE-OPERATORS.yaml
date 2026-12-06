@@ -1,7 +1,7 @@
 id: P3-STAGE3-PRIVATE-OPERATORS
 phase: P3
 title: Private restore verification and exact-target in-place migration operator
-status: original_0017_migration_applied_runtime_deployment_pending_approval
+status: original_0017_applied_runtime_deployed_processing_disabled
 depends_on: [P3-STAGE3-APPROVAL-A, P3-STAGE3-A-INSPECTION, P3-021]
 implementation_paths:
   - scripts/stage3/complete_existing.py
@@ -26,6 +26,7 @@ approvals:
   restore_rehearsal: approved_nabilazahraa_P3-STAGE3-REHEARSAL-0017-2026-12-06_executed_passed
   original_migration: approved_nabilazahraa_P3-STAGE3-ORIGINAL-0017-2026-12-06_executed_passed
   original_0017_migration: "APPLIED 2026-12-06 on marathonphotodev-database-v1 with the rehearsed image sha256:2edefa5628d81f7ab2a5f48ae5ef25d0a6b8a615fc09d4bdcbb5bc0847cdbc0c and task revision :2, after manual encrypted snapshot marathonphotodev-database-v1-pre0017-202612061344. Exit 0; all six operator checks true. API service steady (1/1, target healthy); processing and cleanup still disabled. Launcher original-target extension AI-reviewed GO at b0d0462. Evidence .storage/stage3-handover-20261206/original-0017."
+  runtime_deployment: "DEPLOYED 2026-12-06 under P3-STAGE3-DEPLOY-2026-12-06 (create and execute approved separately). HostedRuntime change set stage3-api-2edefa5628d8: UsePreviousTemplate, only ApiImageDigest -> sha256:2edefa5628d81f7ab2a5f48ae5ef25d0a6b8a615fc09d4bdcbb5bc0847cdbc0c (CI d5bdb3f; merged head differs only by dev-only filelock). API service steady on marathon-photo-dev-api:2, /health/live and /health/ready 200. Processing change set stage3-processing-d5bdb3f: both Lambda codes = CI worker 3goowf2x7YK8T2iMFCIZokPXX9Wrtn81o/6Db3kaezo=, Worker s3:DeleteObject on previews/* and thumbnails/*, cleanup input adds purge_deleted_photos. Concurrency 0 both, SQS mapping Disabled, cleanup rule DISABLED. Note: deployed HostedRuntime template differs from current CDK synth (DashboardOrigin/CORS with Amplify origin); reconcile before any future template-based deploy."
 blockers:
   - New immutable integrated image/task revision, exact integrated commit, hosted CI and exact-head approval.
 invariants:
