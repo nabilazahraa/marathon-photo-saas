@@ -14,6 +14,7 @@ import {
   registrationByBibPath,
   busyRetrier,
   reviewPhotoHref,
+  reviewReturnPath,
   safeImageUrl,
   shouldRequestThumbnail,
   thumbnailPath,
@@ -140,7 +141,9 @@ describe("organizer photo library", () => {
     const base = { action: "reject", matchId: MATCH, expectedDecision: "candidate", reviewToken: TOKEN, reason: "x" };
     assert.throws(() => parseReviewForm(form({ ...base, action: "delete" })));
     assert.throws(() => parseReviewForm(form({ ...base, reviewToken: "zz" })));
-    assert.throws(() => parseReviewForm(form({ ...base, reason: "" })));
+    assert.equal(parseReviewForm(form({ ...base, reason: "" })).body.reason, "Rejected in match review");
+    assert.equal(parseReviewForm(form({ ...base, action: "approve", reason: "   " })).body.reason, "Approved in match review");
+    assert.equal(parseReviewForm(form({ ...base, action: "reset", expectedDecision: "approved", reason: "" })).body.reason, "Reset to candidate in match review");
     assert.throws(() => parseReviewForm(form({ ...base, reason: "line\nbreak" })));
     assert.throws(() => parseReviewForm(form({ ...base, reason: "x".repeat(501) })));
     assert.throws(() => parseReviewForm(form({ ...base, expectedDecision: "deleted" })));
@@ -153,6 +156,7 @@ describe("organizer photo library", () => {
     assert.throws(() => parseCorrectionForm(form({ ...base, correctedBibNumber: "-1" })));
     assert.throws(() => parseCorrectionForm(form({ ...base, correctedBibNumber: "4 2" })));
     assert.throws(() => parseCorrectionForm(form({ ...base, detectedBibId: "x" })));
+    assert.equal(parseCorrectionForm(form({ ...base, reason: "" })).body.reason, "Bib corrected in match review");
   });
 
   it("shows fixed allowance messages only", () => {
@@ -237,5 +241,20 @@ describe("busyRetrier", () => {
     await assert.rejects(retry(busy));
     await assert.rejects(retry(busy));
     assert.deepEqual(slept, [600]);
+  });
+});
+
+describe("reviewReturnPath", () => {
+  const ORG = "10000000-0000-4000-8000-000000000001";
+  const MATCH = "40000000-0000-4000-8000-000000000001";
+  const CURSOR = "50000000-0000-4000-8000-000000000001";
+  const base = `/dashboard/o/${ORG}/events/${EVENT}/review`;
+  it("returns to the same page, scrolled to the reviewed match", () => {
+    assert.equal(reviewReturnPath(ORG, EVENT, CURSOR, MATCH), `${base}?cursor=${CURSOR}#match-${MATCH}`);
+    assert.equal(reviewReturnPath(ORG, EVENT, null, MATCH), `${base}#match-${MATCH}`);
+    assert.equal(reviewReturnPath(ORG, EVENT, null, null), base);
+  });
+  it("ignores anything that is not a UUID", () => {
+    assert.equal(reviewReturnPath(ORG, EVENT, "https://evil.example", "x#y"), base);
   });
 });

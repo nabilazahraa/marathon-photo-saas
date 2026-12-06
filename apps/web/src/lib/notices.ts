@@ -90,5 +90,9 @@ export function withFlash(path: string, flash: { notice?: NoticeCode; error?: Er
   if (flash.notice) params.set("notice", flash.notice);
   if (flash.error) params.set("error", flash.error);
   const query = params.toString();
-  return query ? `${path}${path.includes("?") ? "&" : "?"}${query}` : path;
+  // Keep a #fragment (scroll target) after the query string.
+  const hashAt = path.indexOf("#");
+  const base = hashAt === -1 ? path : path.slice(0, hashAt);
+  const hash = hashAt === -1 ? "" : path.slice(hashAt);
+  return query ? `${base}${base.includes("?") ? "&" : "?"}${query}${hash}` : path;
 }

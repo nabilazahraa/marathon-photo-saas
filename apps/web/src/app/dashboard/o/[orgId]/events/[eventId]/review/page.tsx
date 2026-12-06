@@ -53,7 +53,7 @@ async function reviewContext(
   return { thumbs, bibs };
 }
 
-function ReviewForm({ match, orgId, eventId }: { match: ReviewMatch; orgId: string; eventId: string }) {
+function ReviewForm({ match, orgId, eventId, cursor }: { match: ReviewMatch; orgId: string; eventId: string; cursor: string | null }) {
   const actions: { action: string; label: string }[] = [];
   if (match.decision === "candidate") {
     if (match.sourceKind !== "face") actions.push({ action: "approve", label: "Approve" });
@@ -66,9 +66,11 @@ function ReviewForm({ match, orgId, eventId }: { match: ReviewMatch; orgId: stri
       <input type="hidden" name="organizationId" value={orgId} />
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="matchId" value={match.id} />
+      <input type="hidden" name="returnMatchId" value={match.id} />
+      {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
       <input type="hidden" name="expectedDecision" value={match.decision} />
       <input type="hidden" name="reviewToken" value={match.reviewToken} />
-      <label>Reason<input name="reason" required maxLength={500} /></label>
+      <label>Reason (optional)<input name="reason" maxLength={500} placeholder="Optional" /></label>
       <span>
         {actions.map((a) => (
           <button key={a.action} type="submit" name="action" value={a.action} className={a.action === "approve" ? "" : "secondary"}>
@@ -107,8 +109,8 @@ export default async function ReviewPage({
       <Flash params={query} />
       <h2>Match review</h2>
       <p className="muted">
-        Bib and manual matches are candidates until a reviewer approves them. Every decision needs a
-        reason and is recorded in the match history. Face matching is disabled.
+        Bib and manual matches are candidates until a reviewer approves them. Every decision is
+        recorded in the match history; a reason is optional. Face matching is disabled.
       </p>
 
       {detection ? (
@@ -123,10 +125,12 @@ export default async function ReviewPage({
               <input type="hidden" name="organizationId" value={org.id} />
               <input type="hidden" name="eventId" value={event.id} />
               <input type="hidden" name="detectedBibId" value={detection.id} />
+              {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
+              {correctionMatch ? <input type="hidden" name="returnMatchId" value={correctionMatch.id} /> : null}
               <input type="hidden" name="correctionToken" value={detection.correctionToken} />
               <input type="hidden" name="expectedCorrectedBibNumber" value={detection.correctedBibNumber ?? ""} />
               <label>Corrected bib number<input name="correctedBibNumber" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9\-]*" /></label>
-              <label>Reason<input name="reason" required maxLength={500} /></label>
+              <label>Reason (optional)<input name="reason" maxLength={500} placeholder="Optional" /></label>
               <button type="submit">Save correction</button>
             </form>
           ) : (
@@ -146,7 +150,7 @@ export default async function ReviewPage({
             </thead>
             <tbody>
               {page.items.map((match) => (
-                <tr key={match.id}>
+                <tr key={match.id} id={`match-${match.id}`}>
                   <td>
                     {thumbs.has(match.photoId) ? (
                       <PhotoLightbox
@@ -177,7 +181,7 @@ export default async function ReviewPage({
                     </small>
                   </td>
                   <td>
-                    <ReviewForm match={match} orgId={org.id} eventId={event.id} />
+                    <ReviewForm match={match} orgId={org.id} eventId={event.id} cursor={cursor} />
                     {match.sourceKind === "bib" && match.detectedBibId ? (
                       <Link href={`${base}?${new URLSearchParams({ correct: match.detectedBibId, ...(cursor ? { cursor } : {}) })}`}>
                         Correct bib
