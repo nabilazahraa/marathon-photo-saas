@@ -7,7 +7,9 @@ import {
   libraryPath,
   matchesPath,
   parseCorrectionForm,
+  parseDeletionForm,
   parsePublicationForm,
+  photoDeletionPath,
   parseReviewForm,
   previewVariant,
   publicationFilter,
@@ -237,5 +239,30 @@ describe("busyRetrier", () => {
     await assert.rejects(retry(busy));
     await assert.rejects(retry(busy));
     assert.deepEqual(slept, [600]);
+  });
+});
+
+describe("photo deletion form", () => {
+  const form = (entries: [string, string][]) => {
+    const f = new FormData();
+    for (const [k, v] of entries) f.append(k, v);
+    return f;
+  };
+  it("requires the explicit confirmation", () => {
+    assert.throws(() => parseDeletionForm(form([["photoId", PHOTO]])), /permanent/);
+    assert.throws(() => parseDeletionForm(form([["photoId", PHOTO], ["confirmDelete", "on"]])), /permanent/);
+  });
+  it("accepts unique valid ids and dedupes repeats", () => {
+    assert.deepEqual(parseDeletionForm(form([["confirmDelete", "yes"], ["photoId", PHOTO], ["photoId", PHOTO]])), { photoIds: [PHOTO] });
+  });
+  it("rejects missing, malformed and too many ids", () => {
+    assert.throws(() => parseDeletionForm(form([["confirmDelete", "yes"]])), /select at least one/);
+    assert.throws(() => parseDeletionForm(form([["confirmDelete", "yes"], ["photoId", "x"]])), /invalid/);
+    const many: [string, string][] = [["confirmDelete", "yes"]];
+    for (let i = 0; i < 101; i++) many.push(["photoId", `30000000-0000-4000-8000-${String(i).padStart(12, "0")}`]);
+    assert.throws(() => parseDeletionForm(form(many)), /too many/);
+  });
+  it("targets the bulk deletion route", () => {
+    assert.equal(photoDeletionPath(EVENT), `/v1/organizer/events/${EVENT}/photos/deletions`);
   });
 });

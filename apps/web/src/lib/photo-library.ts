@@ -146,6 +146,27 @@ export function parsePublicationForm(form: FormData): { status: PublicationStatu
   return { status, photoIds: [...ids] };
 }
 
+/**
+ * Organizer photo deletion (P3-021): irreversible, so the form must carry an explicit
+ * confirmation. At most MAX_PUBLICATION_PHOTOS ids per atomic API request.
+ */
+export function parseDeletionForm(form: FormData): { photoIds: string[] } {
+  if (form.get("confirmDelete") !== "yes") throw new FormError("confirm that deletion is permanent");
+  const ids = new Set<string>();
+  for (const raw of form.getAll("photoId")) {
+    const id = parseUuid(raw);
+    if (!id) throw new FormError("photoId is invalid");
+    ids.add(id);
+  }
+  if (ids.size === 0) throw new FormError("select at least one photo");
+  if (ids.size > MAX_PUBLICATION_PHOTOS) throw new FormError("too many photos");
+  return { photoIds: [...ids] };
+}
+
+export function photoDeletionPath(eventId: string): string {
+  return `/v1/organizer/events/${eventId}/photos/deletions`;
+}
+
 const REVIEW_ACTIONS = ["approve", "reject", "reset"] as const;
 const DECISIONS = ["candidate", "approved", "rejected"] as const;
 const TOKEN = /^[a-f0-9]{64}$/;

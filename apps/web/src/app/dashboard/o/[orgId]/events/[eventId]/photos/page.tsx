@@ -19,7 +19,7 @@ import {
 } from "../../../../../../../lib/photo-library.ts";
 import type { Usage } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
-import { changePublication } from "./actions.ts";
+import { changePublication, deletePhotos } from "./actions.ts";
 
 /**
  * Thumbnail URLs are minted one at a time: the preview-URL route holds a staff write
@@ -147,6 +147,20 @@ export default async function PhotosPage({
           <p className="muted">
             Publishing needs processed thumbnail and watermarked previews; otherwise the change is refused.
           </p>
+          <fieldset className="card">
+            <legend>Delete selected photos</legend>
+            <p className="muted">
+              Deletion is permanent and cannot be undone. Deleted photos disappear from the library, review and
+              participant galleries, and their files are removed within 24 hours. Usage already counted is kept.
+            </p>
+            <label>
+              <input type="checkbox" name="confirmDelete" value="yes" /> I understand the selected photos will be
+              permanently deleted
+            </label>
+            <p>
+              <button type="submit" formAction={deletePhotos} className="danger">Delete selected</button>
+            </p>
+          </fieldset>
         </form>
       )}
       <p>
