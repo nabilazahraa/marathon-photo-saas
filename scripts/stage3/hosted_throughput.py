@@ -237,7 +237,13 @@ def validate_s3_url(url, s):
     p = urllib.parse.urlsplit(url)
     require(
         p.scheme == "https"
-        and p.netloc == f"{s['originals_bucket']}.s3.{REGION}.amazonaws.com"
+        # Boto3 presigns us-east-1 with the global virtual-hosted endpoint; accept it and
+        # the regional form for the exact bucket only.
+        and p.netloc
+        in (
+            f"{s['originals_bucket']}.s3.amazonaws.com",
+            f"{s['originals_bucket']}.s3.{REGION}.amazonaws.com",
+        )
         and not p.fragment,
         "s3_destination",
     )
