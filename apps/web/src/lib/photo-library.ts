@@ -307,9 +307,25 @@ export function busyRetrier(
  * Where a review action returns: the same review page (cursor) scrolled to the reviewed
  * match. Only validated UUIDs are used, so no caller text reaches the redirect.
  */
-export function reviewReturnPath(orgId: string, eventId: string, cursor: unknown, matchId: unknown): string {
+export function reviewReturnPath(
+  orgId: string,
+  eventId: string,
+  cursor: unknown,
+  matchId: unknown,
+  bib?: unknown,
+): string {
   const page = parseUuid(cursor);
   const match = parseUuid(matchId);
+  const search = parseBibSearch(bib);
+  const params = new URLSearchParams({ ...(search ? { bib: search } : {}), ...(page ? { cursor: page } : {}) });
+  const query = params.toString();
   const base = `/dashboard/o/${orgId}/events/${eventId}/review`;
-  return `${base}${page ? `?${new URLSearchParams({ cursor: page })}` : ""}${match ? `#match-${match}` : ""}`;
+  return `${base}${query ? `?${query}` : ""}${match ? `#match-${match}` : ""}`;
+}
+
+/** A review bib search term, exactly as the roster stores bibs (leading zeros kept), or null. */
+export function parseBibSearch(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return BIB.test(trimmed) ? trimmed : null;
 }

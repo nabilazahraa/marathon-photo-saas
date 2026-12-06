@@ -15,6 +15,7 @@ import {
   busyRetrier,
   reviewPhotoHref,
   reviewReturnPath,
+  parseBibSearch,
   safeImageUrl,
   shouldRequestThumbnail,
   thumbnailPath,
@@ -256,5 +257,20 @@ describe("reviewReturnPath", () => {
   });
   it("ignores anything that is not a UUID", () => {
     assert.equal(reviewReturnPath(ORG, EVENT, "https://evil.example", "x#y"), base);
+  });
+});
+
+describe("bib search", () => {
+  const ORG = "10000000-0000-4000-8000-000000000001";
+  const base = `/dashboard/o/${ORG}/events/${EVENT}/review`;
+  it("keeps bibs exactly, including leading zeros", () => {
+    assert.equal(parseBibSearch(" 0042 "), "0042");
+    assert.equal(parseBibSearch("A-12"), "A-12");
+    for (const bad of ["", " ", "-1", "4 2", "x".repeat(33), "<b>", null, 42]) assert.equal(parseBibSearch(bad), null);
+  });
+  it("keeps the bib search when returning from a review action", () => {
+    const MATCH = "40000000-0000-4000-8000-000000000001";
+    assert.equal(reviewReturnPath(ORG, EVENT, null, MATCH, "0042"), `${base}?bib=0042#match-${MATCH}`);
+    assert.equal(reviewReturnPath(ORG, EVENT, null, null, "bad bib"), base);
   });
 });

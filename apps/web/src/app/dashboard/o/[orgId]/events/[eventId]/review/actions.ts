@@ -14,7 +14,7 @@ function scope(form: FormData) {
   const orgId = parseUuid(form.get("organizationId"));
   const eventId = parseUuid(form.get("eventId"));
   // Return to the same page of matches, scrolled to the one just reviewed.
-  const path = orgId && eventId ? reviewReturnPath(orgId, eventId, form.get("cursor"), form.get("returnMatchId")) : "/dashboard";
+  const path = orgId && eventId ? reviewReturnPath(orgId, eventId, form.get("cursor"), form.get("returnMatchId"), form.get("bib")) : "/dashboard";
   return { eventId, path };
 }
 

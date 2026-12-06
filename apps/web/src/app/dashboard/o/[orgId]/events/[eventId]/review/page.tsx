@@ -6,6 +6,8 @@ import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import {
   decisionLabel,
   matchesPath,
+  parseBibSearch,
+  registrationByBibPath,
   busyRetrier,
   REVIEW_PAGE_SIZE,
   reviewPhotoHref,
@@ -53,7 +55,19 @@ async function reviewContext(
   return { thumbs, bibs };
 }
 
-function ReviewForm({ match, orgId, eventId, cursor }: { match: ReviewMatch; orgId: string; eventId: string; cursor: string | null }) {
+function ReviewForm({
+  match,
+  orgId,
+  eventId,
+  cursor,
+  bib,
+}: {
+  match: ReviewMatch;
+  orgId: string;
+  eventId: string;
+  cursor: string | null;
+  bib: string | null;
+}) {
   const actions: { action: string; label: string }[] = [];
   if (match.decision === "candidate") {
     if (match.sourceKind !== "face") actions.push({ action: "approve", label: "Approve" });
@@ -97,8 +111,26 @@ export default async function ReviewPage({
   const api = `/v1/organizer/events/${event.id}`;
   // One retry budget for the whole render.
   const retryBusy = busyRetrier();
+  const rawBib = typeof query.bib === "string" ? query.bib : "";
+  const bib = parseBibSearch(rawBib);
+  // Bib search: resolve the exact bib to its registration, then list only that runner's matches.
+  const runner = bib
+    ? (await load(retryBusy(() => client.get<{ items: { id: string }[] }>(registrationByBibPath(event.id), { bibNumber: bib }))))
+        .items[0] ?? null
+    : null;
+  const empty: MatchPage = { items: [], nextCursor: null };
   const [page, detection] = await Promise.all([
-    load(retryBusy(() => client.get<MatchPage>(matchesPath(event.id), { limit: REVIEW_PAGE_SIZE, cursor }))),
+    bib && !runner
+      ? Promise.resolve(empty)
+      : load(
+          retryBusy(() =>
+            client.get<MatchPage>(matchesPath(event.id), {
+              limit: REVIEW_PAGE_SIZE,
+              cursor,
+              ...(runner ? { registrationId: runner.id } : {}),
+            }),
+          ),
+        ),
     correctId ? load(retryBusy(() => client.get<BibDetection>(`${api}/detected-bibs/${correctId}`))) : Promise.resolve(null),
   ]);
   const { thumbs, bibs } = await reviewContext(client, event.id, page.items, retryBusy);
@@ -108,6 +140,17 @@ export default async function ReviewPage({
     <>
       <Flash params={query} />
       <h2>Match review</h2>
+      <form method="get" action={base} className="inline">
+        <label>
+          Search by bib{" "}
+          <input name="bib" defaultValue={bib ?? rawBib} maxLength={32} placeholder="e.g. 0042" aria-label="Bib number" />
+        </label>{" "}
+        <button type="submit" className="secondary">Search</button>
+        {bib || rawBib ? <> <Link href={base}>Clear</Link></> : null}
+      </form>
+      {rawBib && !bib ? <p className="muted">That is not a valid bib number.</p> : null}
+      {bib && !runner ? <p className="muted">No runner has bib <code>{bib}</code> in this event.</p> : null}
+      {bib && runner ? <p className="muted">Showing matches for bib <code>{bib}</code> only.</p> : null}
       <p className="muted">
         Bib and manual matches are candidates until a reviewer approves them. Every decision is
         recorded in the match history; a reason is optional. Face matching is disabled.
@@ -126,6 +169,7 @@ export default async function ReviewPage({
               <input type="hidden" name="eventId" value={event.id} />
               <input type="hidden" name="detectedBibId" value={detection.id} />
               {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
+              {bib ? <input type="hidden" name="bib" value={bib} /> : null}
               {correctionMatch ? <input type="hidden" name="returnMatchId" value={correctionMatch.id} /> : null}
               <input type="hidden" name="correctionToken" value={detection.correctionToken} />
               <input type="hidden" name="expectedCorrectedBibNumber" value={detection.correctedBibNumber ?? ""} />
@@ -181,9 +225,9 @@ export default async function ReviewPage({
                     </small>
                   </td>
                   <td>
-                    <ReviewForm match={match} orgId={org.id} eventId={event.id} cursor={cursor} />
+                    <ReviewForm match={match} orgId={org.id} eventId={event.id} cursor={cursor} bib={bib} />
                     {match.sourceKind === "bib" && match.detectedBibId ? (
-                      <Link href={`${base}?${new URLSearchParams({ correct: match.detectedBibId, ...(cursor ? { cursor } : {}) })}`}>
+                      <Link href={`${base}?${new URLSearchParams({ correct: match.detectedBibId, ...(bib ? { bib } : {}), ...(cursor ? { cursor } : {}) })}`}>
                         Correct bib
                       </Link>
                     ) : null}
@@ -195,10 +239,10 @@ export default async function ReviewPage({
         </div>
       )}
       <p>
-        {cursor ? <Link href={base}>First page</Link> : null}
+        {cursor ? <Link href={bib ? `${base}?${new URLSearchParams({ bib })}` : base}>First page</Link> : null}
         {cursor && page.nextCursor ? " · " : null}
         {page.nextCursor && parseUuid(page.nextCursor) ? (
-          <Link href={`${base}?${new URLSearchParams({ cursor: parseUuid(page.nextCursor)! })}`}>Next page</Link>
+          <Link href={`${base}?${new URLSearchParams({ ...(bib ? { bib } : {}), cursor: parseUuid(page.nextCursor)! })}`}>Next page</Link>
         ) : null}
       </p>
     </>

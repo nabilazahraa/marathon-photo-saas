@@ -68,3 +68,19 @@ def test_match_review_correction_contract_represents_pending_discovery():
     assert validator.is_valid(pending)
     assert not validator.is_valid({k: v for k, v in pending.items() if k != "rematchPending"})
     assert not validator.is_valid({**pending, "match": {"decision": "approved"}})
+
+
+def test_match_review_bib_search_filters_are_documented_in_v0_16():
+    current = yaml.safe_load(
+        (API / "marathon_photo_openapi_v0_16.yaml").read_text(encoding="utf-8")
+    )
+    app = FastAPI()
+    app.include_router(matches.router)
+    runtime = {
+        p["name"] for p in app.openapi()["paths"]["/events/{event_id}/matches"]["get"]["parameters"]
+    }
+    documented = {
+        p.get("name")
+        for p in current["paths"]["/organizer/events/{eventId}/matches"]["get"]["parameters"]
+    }
+    assert {"photoId", "registrationId"} <= runtime & documented
