@@ -5,6 +5,8 @@ import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import {
   decisionLabel,
   matchesPath,
+  retryBusy,
+  REVIEW_PAGE_SIZE,
   reviewPhotoHref,
   safeImageUrl,
   sourceLabel,
@@ -29,7 +31,7 @@ async function reviewContext(client: ApiClient, eventId: string, matches: Review
   const bibs = new Map<string, BibDetection>();
   for (const photoId of new Set(matches.map((m) => m.photoId))) {
     try {
-      const url = safeImageUrl((await client.get<PreviewUrl>(thumbnailPath(eventId, photoId))).url);
+      const url = safeImageUrl((await retryBusy(() => client.get<PreviewUrl>(thumbnailPath(eventId, photoId)))).url);
       if (url) thumbs.set(photoId, url);
     } catch {
       // Preview not processed yet.
@@ -37,7 +39,7 @@ async function reviewContext(client: ApiClient, eventId: string, matches: Review
   }
   for (const id of new Set(matches.map((m) => m.detectedBibId).filter((v): v is string => !!v))) {
     try {
-      bibs.set(id, await client.get<BibDetection>(`/v1/organizer/events/${eventId}/detected-bibs/${id}`));
+      bibs.set(id, await retryBusy(() => client.get<BibDetection>(`/v1/organizer/events/${eventId}/detected-bibs/${id}`)));
     } catch {
       // Detection unavailable; the row still shows the match.
     }
@@ -86,8 +88,8 @@ export default async function ReviewPage({
   const correctId = parseUuid(query.correct);
   const api = `/v1/organizer/events/${event.id}`;
   const [page, detection] = await Promise.all([
-    load(client.get<MatchPage>(matchesPath(event.id), { limit: 50, cursor })),
-    correctId ? load(client.get<BibDetection>(`${api}/detected-bibs/${correctId}`)) : Promise.resolve(null),
+    load(retryBusy(() => client.get<MatchPage>(matchesPath(event.id), { limit: REVIEW_PAGE_SIZE, cursor }))),
+    correctId ? load(retryBusy(() => client.get<BibDetection>(`${api}/detected-bibs/${correctId}`))) : Promise.resolve(null),
   ]);
   const { thumbs, bibs } = await reviewContext(client, event.id, page.items);
   const correctionMatch = detection ? page.items.find((m) => m.detectedBibId === detection.id) : undefined;

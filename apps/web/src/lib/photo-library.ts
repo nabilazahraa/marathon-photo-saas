@@ -1,3 +1,4 @@
+import { ApiError } from "./api-client.ts";
 import { FormError } from "./forms.ts";
 import { parseUuid } from "./ids.ts";
 
@@ -251,4 +252,27 @@ export function parseCorrectionForm(form: FormData): {
 
 export function registrationByBibPath(eventId: string): string {
   return `/v1/organizer/events/${eventId}/registrations`;
+}
+
+/** Match review lists this many matches per page; each row costs API admission slots. */
+export const REVIEW_PAGE_SIZE = 10;
+
+/**
+ * Review reads share the organization's two staff admission slots, which answer 503 at once
+ * when busy (another tab, a review action, or a previous render still running). Retry such
+ * a 503 briefly; any other error, or a 503 after the last attempt, is rethrown.
+ */
+export async function retryBusy<T>(
+  call: () => Promise<T>,
+  delaysMs: readonly number[] = [250, 600, 1200],
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call();
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 503 || attempt >= delaysMs.length) throw error;
+      await sleep(delaysMs[attempt]!);
+    }
+  }
 }

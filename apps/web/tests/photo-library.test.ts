@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createApiClient } from "../src/lib/api-client.ts";
+import { ApiError, createApiClient } from "../src/lib/api-client.ts";
 import { parseUuid } from "../src/lib/ids.ts";
 import {
   allowanceLabel,
@@ -12,6 +12,7 @@ import {
   previewVariant,
   publicationFilter,
   registrationByBibPath,
+  retryBusy,
   reviewPhotoHref,
   safeImageUrl,
   shouldRequestThumbnail,
@@ -191,5 +192,36 @@ describe("review photo previews", () => {
       reviewPhotoHref(ORG, EVENT, PHOTO, "thumbnail"),
       `/dashboard/o/${ORG}/events/${EVENT}/review/photo/${PHOTO}/thumbnail`,
     );
+  });
+});
+
+describe("retryBusy", () => {
+  const noSleep = async () => {};
+  it("retries a busy 503 and returns the later success", async () => {
+    let calls = 0;
+    const value = await retryBusy(async () => {
+      calls++;
+      if (calls < 3) throw new ApiError(503, "unavailable");
+      return "ok";
+    }, [1, 1, 1], noSleep);
+    assert.equal(value, "ok");
+    assert.equal(calls, 3);
+  });
+
+  it("gives up after the last delay and rethrows the 503", async () => {
+    let calls = 0;
+    await assert.rejects(
+      retryBusy(async () => { calls++; throw new ApiError(503, "unavailable"); }, [1, 1], noSleep),
+      (e: unknown) => e instanceof ApiError && e.status === 503,
+    );
+    assert.equal(calls, 3);
+  });
+
+  it("never retries other errors", async () => {
+    for (const error of [new ApiError(403, "denied"), new ApiError(404, "missing"), new Error("boom")]) {
+      let calls = 0;
+      await assert.rejects(retryBusy(async () => { calls++; throw error; }, [1, 1], noSleep));
+      assert.equal(calls, 1);
+    }
   });
 });
