@@ -230,8 +230,7 @@ class RunLock:
 
 def require_unexpired(s):
     """Recheck approval expiry before every mutation and observation pass."""
-    if "expires_at" in s:
-        require(datetime.fromisoformat(s["expires_at"]) > datetime.now(UTC), "approval_expired")
+    require(datetime.fromisoformat(s["expires_at"]) > datetime.now(UTC), "approval_expired")
 
 
 def validate_s3_url(url, s):
@@ -416,8 +415,7 @@ class Driver:
         return json.loads(raw)
 
     def check_authority(self):
-        self.api("GET")  # Refresh near-expiry tokens before constructing the next request.
-        event = self.api("GET")
+        event = self.api("GET")  # api() refreshes a near-expiry token first.
         require(
             event.get("organizationId") == self.s["organization_id"]
             and event.get("name") == "Demo Karachi Marathon 2027",
@@ -446,6 +444,7 @@ class Driver:
         require(self.j.state["pending"] is None, "pending_mutation_inspect_without_retry")
         require_unexpired(self.s)
         self.refresh()
+        require_unexpired(self.s)  # refresh() may block on a password prompt.
         self.j.state["pending"] = {"label": label, "suffix": suffix}
         self.j.save()
         return self.api("POST", suffix, body, refresh=False)
@@ -484,10 +483,12 @@ class Driver:
             row = self.api("GET", suffix.removesuffix("/complete"))
             require(row["status"] == "completed", "completion_outcome_unknown")
             batch["uploads"][-1]["stage"] = "completed"
+            self.mark("last_complete_at")
         elif label == "seal":
             row = self.api("GET", suffix.removesuffix("/complete"))
             require(row["status"] in ("processing", "completed", "failed"), "seal_outcome_unknown")
             batch["sealed"] = True
+            self.mark("seals")
         elif label == "sign":
             row = self.api("GET", suffix.removesuffix("/parts"))
             require(row["status"] in ("initiated", "uploading"), "sign_outcome_unknown")
@@ -641,6 +642,10 @@ class Driver:
                 # Rate is validation acceptance only; processing/publication latency is
                 # measured from worker metrics, not these counters.
                 "rate_basis": "validation_acceptance_from_first_put",
+                # Wall-clock figures include resume gaps and re-sign-in prompts; the count
+                # of runs (approval references appended per start) qualifies them.
+                "runs": len(st.get("approval_references", [])),
+                "all_photos_accepted": "all_accepted_at" in st,
                 "processing_activated_by_adapter": False,
                 "validation_jobs_queued_by_server_on_complete": True,
                 "inflight_uploads": 1,

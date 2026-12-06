@@ -30,6 +30,7 @@ def contract(tmp_path):
         "originals_bucket": "synthetic-test-only",
         "photos": 5,
         "batch_size": 2,
+        "expires_at": "2999-01-01T00:00:00+00:00",
     }
 
     class Handler(BaseHTTPRequestHandler):

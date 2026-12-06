@@ -12,7 +12,6 @@
   "client_id": "REPLACE_WITH_EXISTING_COGNITO_CLIENT_ID",
   "client_secret_arn": "REPLACE_WITH_PROVISIONED_DEDICATED_CLIENT_SECRET_ARN",
   "originals_bucket": "REPLACE_WITH_EXISTING_ORIGINALS_BUCKET",
-  "release_manifest_sha256": "REPLACE_WITH_EXACT_APPROVED_RELEASE_MANIFEST_SHA256",
   "api_image_sha256": "REPLACE_WITH_DEPLOYED_API_IMAGE_DIGEST_WITHOUT_PREFIX",
   "worker_package_sha256": "REPLACE_WITH_DEPLOYED_LAMBDA_ZIP_SHA256_HEX",
   "photos": 10000,
@@ -20,5 +19,6 @@
   "observe_seconds": 21600,
   "expires_at": "REPLACE_WITH_OWNER_APPROVED_UTC_EXPIRY_WITHIN_24_HOURS",
   "processing_approval_reference": "",
-  "cleanup_approval_reference": ""
+  "cleanup_approval_reference": "",
+  "upload_approval_reference": "REPLACE_WITH_OWNER_UPLOAD_APPROVAL_REFERENCE"
 }
