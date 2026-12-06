@@ -16,9 +16,12 @@ import {
 } from "../../../../../../../lib/photo-library.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
 
+import { correctBib, reviewMatch } from "./actions.ts";
+
 /**
  * Thumbnails and detected bib text for the matches on this page, fetched one at a time like
- * the photo library: the preview-URL route holds a staff write admission slot. Anything not
+ * the photo library: the preview-URL route holds a staff write admission slot. Thumbnails are
+ * loaded eagerly because their signed URLs expire two minutes after this render. Anything not
  * ready or not available is simply left out; the API remains the authority.
  */
 async function reviewContext(client: ApiClient, eventId: string, matches: ReviewMatch[]) {
@@ -41,7 +44,6 @@ async function reviewContext(client: ApiClient, eventId: string, matches: Review
   }
   return { thumbs, bibs };
 }
-import { correctBib, reviewMatch } from "./actions.ts";
 
 function ReviewForm({ match, orgId, eventId }: { match: ReviewMatch; orgId: string; eventId: string }) {
   const actions: { action: string; label: string }[] = [];
@@ -137,18 +139,33 @@ export default async function ReviewPage({
                 <tr key={match.id}>
                   <td>
                     {thumbs.has(match.photoId) ? (
-                      <a href={reviewPhotoHref(org.id, event.id, match.photoId, "thumbnail")} target="_blank" rel="noopener noreferrer" title="Open larger">
-                        <img src={thumbs.get(match.photoId)} alt="Photo preview" width={240} loading="lazy" referrerPolicy="no-referrer" />
-                      </a>
+                      <details>
+                        <summary title="Click to enlarge">
+                          <img src={thumbs.get(match.photoId)} alt="Photo preview" width={240} referrerPolicy="no-referrer" />
+                          <br />
+                          <small>Click to enlarge</small>
+                        </summary>
+                        {/* Closed <details> content is not rendered, so these lazy images (and the
+                            fresh signed URL each one mints) load only when the reviewer opens it. */}
+                        <img
+                          src={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
+                          alt="Large photo preview (watermarked)"
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          style={{ maxWidth: "min(960px, 90vw)", width: "100%", height: "auto", display: "block", marginTop: 8 }}
+                        />
+                        <small className="muted">Large preview is watermarked. Unwatermarked version:</small>
+                        <img
+                          src={reviewPhotoHref(org.id, event.id, match.photoId, "thumbnail")}
+                          alt="Photo preview without watermark"
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          style={{ maxWidth: "min(500px, 90vw)", width: "100%", height: "auto", display: "block" }}
+                        />
+                      </details>
                     ) : (
                       <small className="muted">No preview yet</small>
                     )}
-                    <br />
-                    <small>
-                      <a href={reviewPhotoHref(org.id, event.id, match.photoId, "thumbnail")} target="_blank" rel="noopener noreferrer">Open larger</a>
-                      {" · "}
-                      <a href={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")} target="_blank" rel="noopener noreferrer">Open watermarked preview</a>
-                    </small>
                   </td>
                   <td>
                     {sourceLabel(match.sourceKind)}
