@@ -3,6 +3,7 @@ import { Flash, type SearchParams } from "../../../../../../../components/Flash.
 import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import {
+  DELETE_ALL_PHRASE,
   PUBLICATION_STATUSES,
   allowanceLabel,
   libraryPath,
@@ -19,7 +20,7 @@ import {
 } from "../../../../../../../lib/photo-library.ts";
 import type { Usage } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
-import { changePublication } from "./actions.ts";
+import { changePublication, deleteAllEventPhotos, deletePhotos } from "./actions.ts";
 
 /**
  * Thumbnail URLs are minted one at a time: the preview-URL route holds a staff write
@@ -147,8 +148,41 @@ export default async function PhotosPage({
           <p className="muted">
             Publishing needs processed thumbnail and watermarked previews; otherwise the change is refused.
           </p>
+          <fieldset className="card">
+            <legend>Delete selected photos</legend>
+            <p className="muted">
+              Deletion is permanent and cannot be undone. Deleted photos disappear from the library, review and
+              participant galleries, and their files are removed by the cleanup job (within 24 hours while its schedule is
+              enabled). Usage already counted is kept.
+            </p>
+            <label>
+              <input type="checkbox" name="confirmDelete" value="yes" /> I understand the selected photos will be
+              permanently deleted
+            </label>
+            <p>
+              <button type="submit" formAction={deletePhotos} className="danger">Delete selected</button>
+            </p>
+          </fieldset>
         </form>
       )}
+      {page.items.length > 0 || filter || after ? (
+        <form action={deleteAllEventPhotos} className="card">
+          <input type="hidden" name="organizationId" value={org.id} />
+          <input type="hidden" name="eventId" value={event.id} />
+          <h3>Delete all photos in this event</h3>
+          <p className="muted">
+            Permanently deletes every photo in this event, whatever its status or page. This cannot be undone. Large
+            events are deleted in batches; if some remain, run it again.
+          </p>
+          <label>
+            Type <code>{DELETE_ALL_PHRASE}</code> to confirm
+            <input name="confirmDeleteAll" autoComplete="off" required pattern={DELETE_ALL_PHRASE} />
+          </label>
+          <p>
+            <button type="submit" className="danger">Delete all photos</button>
+          </p>
+        </form>
+      ) : null}
       <p>
         {after ? <Link href={filterHref(filter)}>First page</Link> : null}
         {after && page.nextCursor ? " · " : null}

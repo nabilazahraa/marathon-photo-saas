@@ -1,7 +1,7 @@
 id: P3-024
 phase: P3
 title: Close production_aws review blockers (P3-002 N1/N2, P3-004 part binding, P3-007 M1, cleanup IAM) and browser-upload CORS
-status: approved
+status: done
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-002, P3-004, P3-007, P3-010, P3-023]
@@ -36,4 +36,8 @@ remaining_evidence:
   - "Before deployment, confirm the cleanup AddPermission and PutTargets conditions with the IAM policy simulator"
   - "Existing analyzer: nabilazahraa stated on 23 Nov 2026 that the development account has no IAM Access Analyzer, so the foundation's account analyzer will not collide with one. This is an owner statement, not checked in AWS by this task"
   - "Owner decision 23 Nov 2026 (nabilazahraa): http://localhost is acceptable as UploadOrigin for development for now; it must be replaced with the real dashboard origin before any client handover"
+deployment_evidence:
+  - "7 Dec 2026 read-only AWS check by the Phase 3 session (account 089296488629, us-east-1), after the Stage 3 deployment: IAM Access Analyzer MarathonPhotoDev-ExternalAccess (ACCOUNT) ACTIVE; EventBridge rule marathon-photo-dev-external-access ENABLED; SNS topics MarathonPhotoDev-SecurityAlerts and MarathonPhotoDev-Alerts-v1 each have a confirmed subscription; originals bucket CORS allows PUT from http://localhost:3000 and the deployed dashboard origin only"
+  - "Browser part uploads with signed SHA-256 part checksums work live: the dashboard uploader put the 100-photo trial and more than 1,000 OCR benchmark photos into the dev originals bucket on 6-7 Dec 2026"
+  - "7 Dec 2026 nabilazahraa: the AWS deployment is done, so the blockers are closed; marked done on that basis with the checks above. Open, non-blocking: per-photographer validation concurrency (P3-007 M1 sub-item), P3-004 L1/L2, a delivered test finding to the security topic was not exercised here, and the UploadOrigin must become the real dashboard origin before client handover. Also still open: the planned IAM policy simulator check of the cleanup AddPermission and PutTargets conditions was not evidenced (the cleanup Lambda has since been invoked successfully by EventBridge-shaped payloads and manual runs, which does not replace that check)"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

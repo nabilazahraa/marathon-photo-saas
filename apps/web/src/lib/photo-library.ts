@@ -1,4 +1,4 @@
-import { ApiError } from "./api-client.ts";
+import { ApiError, type ApiClient } from "./api-client.ts";
 import { FormError } from "./forms.ts";
 import { parseUuid } from "./ids.ts";
 
@@ -144,6 +144,65 @@ export function parsePublicationForm(form: FormData): { status: PublicationStatu
   if (ids.size === 0) throw new FormError("select at least one photo");
   if (ids.size > MAX_PUBLICATION_PHOTOS) throw new FormError("too many photos");
   return { status, photoIds: [...ids] };
+}
+
+/**
+ * Organizer photo deletion (P3-021): irreversible, so the form must carry an explicit
+ * confirmation. At most MAX_PUBLICATION_PHOTOS ids per atomic API request.
+ */
+export function parseDeletionForm(form: FormData): { photoIds: string[] } {
+  if (form.get("confirmDelete") !== "yes") throw new FormError("confirm that deletion is permanent");
+  const ids = new Set<string>();
+  for (const raw of form.getAll("photoId")) {
+    const id = parseUuid(raw);
+    if (!id) throw new FormError("photoId is invalid");
+    ids.add(id);
+  }
+  if (ids.size === 0) throw new FormError("select at least one photo");
+  if (ids.size > MAX_PUBLICATION_PHOTOS) throw new FormError("too many photos");
+  return { photoIds: [...ids] };
+}
+
+export function photoDeletionPath(eventId: string): string {
+  return `/v1/organizer/events/${eventId}/photos/deletions`;
+}
+
+/** Typed confirmation for deleting every photo in an event. */
+export const DELETE_ALL_PHRASE = "DELETE ALL";
+
+export function parseDeleteAllForm(form: FormData): void {
+  if (String(form.get("confirmDeleteAll") ?? "").trim() !== DELETE_ALL_PHRASE) {
+    throw new FormError(`type ${DELETE_ALL_PHRASE} to delete every photo`);
+  }
+}
+
+/**
+ * Deletes every photo in the event, 100 per atomic API request. Deleted photos drop out of
+ * the library, so each round re-reads the first page. Bounded by rounds and a time budget so
+ * one request stays well inside the hosting timeout; `remaining` tells the caller to repeat.
+ */
+export async function deleteAllPhotos(
+  client: Pick<ApiClient, "get" | "send">,
+  eventId: string,
+  { maxRounds = 10, budgetMs = 12_000, now = () => Date.now() } = {},
+): Promise<{ deleted: number; remaining: boolean }> {
+  const retry = busyRetrier();
+  const started = now();
+  // Checked before every API call, not only per round, so one request stays inside the
+  // hosting timeout; stopping early only means "more remain" and the user runs it again.
+  const inBudget = () => now() - started < budgetMs;
+  let deleted = 0;
+  for (let round = 0; round < maxRounds && inBudget(); round++) {
+    const page = await retry(() => client.get<LibraryPage>(libraryPath(eventId), { limit: MAX_PUBLICATION_PHOTOS }));
+    if (page.items.length === 0) return { deleted, remaining: false };
+    if (!inBudget()) return { deleted, remaining: true };
+    const photoIds = page.items.map((photo) => photo.id);
+    await retry(() => client.send("POST", photoDeletionPath(eventId), { body: { photoIds } }));
+    deleted += photoIds.length;
+  }
+  if (!inBudget()) return { deleted, remaining: true };
+  const rest = await retry(() => client.get<LibraryPage>(libraryPath(eventId), { limit: 1 }));
+  return { deleted, remaining: rest.items.length > 0 };
 }
 
 const REVIEW_ACTIONS = ["approve", "reject", "reset"] as const;

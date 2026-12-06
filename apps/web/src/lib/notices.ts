@@ -22,6 +22,8 @@ export const NOTICES = {
   signin_failed: "Sign-in did not complete. Try again.",
   session_ended: "Your session has ended. Sign in again.",
   publication_saved: "Publication status updated.",
+  photos_deleted: "Photos deleted. They are hidden everywhere now and their files are removed by the cleanup job.",
+  photos_deleted_more_remain: "A batch of photos was deleted, but more remain. Run Delete all again to continue.",
   match_reviewed: "Match review saved.",
   bib_corrected: "Bib corrected. Matches are being re-evaluated.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
