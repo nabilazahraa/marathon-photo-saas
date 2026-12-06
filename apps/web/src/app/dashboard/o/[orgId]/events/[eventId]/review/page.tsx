@@ -145,22 +145,14 @@ export default async function ReviewPage({
                           <br />
                           <small>Click to enlarge</small>
                         </summary>
-                        {/* Closed <details> content is not rendered, so these lazy images (and the
-                            fresh signed URL each one mints) load only when the reviewer opens it. */}
+                        {/* Closed <details> content is not rendered, so this lazy image (and the fresh
+                            signed URL it mints) loads only when the reviewer opens the row. */}
                         <img
                           src={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
-                          alt="Large photo preview (watermarked)"
+                          alt="Large photo preview"
                           loading="lazy"
                           referrerPolicy="no-referrer"
                           style={{ maxWidth: "min(960px, 90vw)", width: "100%", height: "auto", display: "block", marginTop: 8 }}
-                        />
-                        <small className="muted">Large preview is watermarked. Unwatermarked version:</small>
-                        <img
-                          src={reviewPhotoHref(org.id, event.id, match.photoId, "thumbnail")}
-                          alt="Photo preview without watermark"
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          style={{ maxWidth: "min(500px, 90vw)", width: "100%", height: "auto", display: "block" }}
                         />
                       </details>
                     ) : (
