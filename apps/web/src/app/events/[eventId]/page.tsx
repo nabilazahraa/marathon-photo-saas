@@ -26,6 +26,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
       <main className="directory-main event-detail" id="main-content">
         <Link className="breadcrumb" href="/#events">← All events</Link>
         <section className="event-detail-hero" aria-labelledby="event-title">
+          <div className="mini-track" aria-hidden="true"><span /><span /><span /><span /></div>
           <div>
             <p className="eyebrow"><span className="status-dot" /> {event.galleryMode === "free" ? "FREE GALLERY" : "PAID GALLERY"}</p>
             <h1 id="event-title">{event.name}</h1>
