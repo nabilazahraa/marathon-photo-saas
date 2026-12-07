@@ -4,3 +4,4 @@ cf2207dd940416ae3cd82e1304c93cf38683d0f4:docs/implementation/staff-onboarding.md
 7239c384afb208501f0f132d330627b8028060b1:docs/exec-plans/p3-002-independent-live-aws-evidence-2026-11-24.json:generic-api-key:6056
 7239c384afb208501f0f132d330627b8028060b1:docs/exec-plans/p3-002-independent-live-aws-evidence-2026-11-24.json:generic-api-key:6080
 eeab51776d8e248777970a150f105d0adb059fa3:scripts/stage3/complete_existing.py:generic-api-key:428
+fec8378016276343dc52c70a8d7738c2b48a295a:apps/web/.env.example:generic-api-key:23

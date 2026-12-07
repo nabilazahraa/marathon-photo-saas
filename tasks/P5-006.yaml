@@ -1,0 +1,19 @@
+id: P5-006
+phase: P5
+title: Event form uses the derived gallery mode
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P5-001]
+process: docs/exec-plans/p4-p6-fast-track.md
+request: "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): follow-up to P5-001, done by Track C after P5-001 merges, not inside P5-001. Scope from shared-contract Amendment 1 part 2, which must merge before this task starts (branch chore/p4-p6-contract-amend-1, pending at the time of writing)"
+acceptance:
+  - "gallery_mode is removed from EventUpdate and the events PATCH; the gallery-mode endpoint from P5-001 is the only writer of free, prepaid or paid"
+  - "The dashboard event form no longer sets gallery mode and links to the event's gallery-mode page"
+  - "EventView exposes the derived mode (free, prepaid or paid) so a prepaid event is never shown as paid"
+  - "A Track C helper returns the derived mode for an event; routers/public.py (Track A, P4-002) calls it and is not edited by this task"
+  - "Only the gallery-mode lines of schemas.py and routers/events.py change (narrow exception in shared-contract Amendment 1)"
+  - "The removed request field is recorded in this task's OpenAPI update script"
+  - "Tests cover the PATCH rejecting galleryMode, the derived mode in event views, and tenant and role denial"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

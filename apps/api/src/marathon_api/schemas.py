@@ -346,18 +346,6 @@ class ParticipantView(ResponseModel):
     has_face_enrollment: bool = False
 
 
-class ChallengeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
-    event_id: UUID = Field(alias="eventId")
-    bib_number: str = Field(alias="bibNumber", strict=True, min_length=1, pattern=r"^\S(?:.*\S)?$")
-    registered_email: str = Field(alias="registeredEmail", min_length=3, max_length=320)
-
-
-class ConsumeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    token: str = Field(min_length=16, max_length=2048)
-
-
 # Platform admin (P2-007). Requests reject unknown fields; responses carry no roster,
 # photo, order or personal data.
 SLUG = r"^[a-z0-9]+(-[a-z0-9]+)*$"

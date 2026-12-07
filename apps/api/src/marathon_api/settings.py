@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     # Empty sender address means no sender is configured outside test.
     email_sender_address: str = ""
     ses_configuration_set: str = ""
+    # P4-001: shared secret proving that a forwarded participant source address comes from
+    # the Next.js server (owner decision 7 December 2026). Unset: the connected peer is the
+    # rate-limit source. Value supplied by the hosted stack (P4-006).
+    participant_proxy_secret: SecretStr | None = Field(default=None, repr=False)
 
     @field_validator("email_sender_address")
     @classmethod
@@ -98,6 +102,15 @@ class Settings(BaseSettings):
             r"arn:aws:iam::[0-9]{12}:role/marathon-photo/dev/MarathonPhotoDev-Upload", value
         ):
             raise ValueError("A fixed development upload role is required")
+        return value
+
+    @field_validator("participant_proxy_secret", mode="before")
+    @classmethod
+    def proxy_secret(cls, value: object) -> object:
+        if value in ("", None):
+            return None
+        if not isinstance(value, str) or len(value.encode()) < 32:
+            raise ValueError("The participant proxy secret must contain at least 32 bytes")
         return value
 
     @field_validator("public_dsn", mode="before")

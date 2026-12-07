@@ -2,7 +2,7 @@
 BEGIN;
 DO $test$
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0012','0013','0014','0015','0016','0017')
+  IF (SELECT version_num FROM public.alembic_version) < '0012'
     OR NOT EXISTS(SELECT 1 FROM pg_constraint WHERE
       conrelid='marathon.photo_registration_matches'::regclass AND conname='logical_photo_registration_match')
   THEN RAISE EXCEPTION 'matching migration missing'; END IF;

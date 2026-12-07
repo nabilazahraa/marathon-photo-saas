@@ -3,7 +3,7 @@ BEGIN;
 \ir ../../docs/database/tests/_fixtures.sql
 INSERT INTO marathon.platform_admins(user_id) VALUES ('11000000-0000-4000-8000-000000000001');
 DO $test$ DECLARE f text; r text; t text; BEGIN
-  IF (SELECT version_num FROM public.alembic_version)NOT IN ('0014','0015','0016','0017') THEN
+  IF (SELECT version_num FROM public.alembic_version) < '0014' THEN
     RAISE EXCEPTION 'failed-job migration missing'; END IF;
   IF EXISTS(SELECT FROM pg_roles WHERE rolname='marathon_failed_job_resolver' AND
     (rolcanlogin OR rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication))
