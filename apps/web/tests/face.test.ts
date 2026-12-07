@@ -89,6 +89,8 @@ describe("face flash and parsing", () => {
     assert.deepEqual(readFaceFlash({ n: "searched", c: "3" }).count, 3);
     assert.equal(readFaceFlash({ n: "<script>" }).notice, null);
     assert.equal(readFaceFlash({ e: "nope" }).error, null);
+    assert.equal(readFaceFlash({ e: "constructor" }).error, null);
+    assert.equal(readFaceFlash({ e: "toString" }).error, null);
     assert.equal(readFaceFlash({ c: "1e9" }).count, null);
     assert.match(readFaceFlash({ e: "already_enrolled" }).error ?? "", /organizer/);
   });

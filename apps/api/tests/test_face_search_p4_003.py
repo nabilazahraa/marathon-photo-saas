@@ -64,12 +64,15 @@ class FakeSelfieProvider(FakeProvider):
         self.selfie_faces = 1
         self.answers: list[tuple[str, Decimal]] = []
         self.during_search = None
+        self.during_index = None
         self.fail_search = False
         self.enrolled: list[str] = []
 
     def index_selfie(self, collection, image, external_image_id):
         self.calls.append(("index_selfie", collection))
         assert isinstance(image, bytes) and external_image_id.startswith("enrollment-")
+        if self.during_index:
+            self.during_index()
         if self.selfie_faces != 1:
             raise SelfieRejected()
         face = str(uuid4())
@@ -534,6 +537,12 @@ def test_api_cannot_call_the_p3_contribute_path_or_rewrite_enrollments(world):
         "WHERE registration_id=:r",
         "UPDATE marathon.face_enrollments SET provider_deleted_at=now() WHERE registration_id=:r",
         "UPDATE marathon.face_search_requests SET match_threshold=50 WHERE registration_id=:r",
+        # An indexed face may leave service only through deletion_pending (swept).
+        "UPDATE marathon.face_enrollments SET status='revoked', revoked_at=now() "
+        "WHERE registration_id=:r",
+        "UPDATE marathon.face_enrollments SET provider_deletion_requested_at=now() "
+        "WHERE registration_id=:r",
+        "UPDATE marathon.face_enrollments SET status='deletion_pending' WHERE registration_id=:r",
     ):
         with pytest.raises(Exception) as caught, w.context.db.tenant(c.organization) as session:
             session.execute(
@@ -541,6 +550,113 @@ def test_api_cannot_call_the_p3_contribute_path_or_rewrite_enrollments(world):
                 {"e": c.event, "p": c.photo, "r": w.registrations[c]},
             )
         assert getattr(caught.value, "orig", caught.value).sqlstate in {"42501", "22023"}
+
+
+def processing_request(w, c):
+    """A second, processing search request for the case (status set as the owner)."""
+    first = admin(
+        "SELECT id FROM marathon.face_search_requests WHERE registration_id=%s",
+        (w.registrations[c],),
+    )[0][0]
+    fresh = admin(
+        """INSERT INTO marathon.face_search_requests (id,organization_id,event_id,
+        registration_id,participant_session_id,face_enrollment_id,consent_event_id,status,
+        match_threshold) SELECT gen_random_uuid(),organization_id,event_id,registration_id,
+        participant_session_id,face_enrollment_id,consent_event_id,'authorized',match_threshold
+        FROM marathon.face_search_requests WHERE id=%s RETURNING id""",
+        (first,),
+    )[0][0]
+    admin("UPDATE marathon.face_search_requests SET status='processing' WHERE id=%s", (fresh,))
+    return fresh
+
+
+def contribute(w, c, request_id, face, similarity):
+    with w.context.db.tenant(c.organization) as session:
+        session.execute(
+            sql_text("SELECT marathon.contribute_face_search_match(:r,:f,:s)"),
+            {"r": request_id, "f": face, "s": similarity},
+        )
+
+
+def test_database_accepts_exact_threshold_and_refuses_deleted_faces_and_photos(world):
+    w = world
+    c = w.cases[0]
+    w.ready(c)
+    w.provider.answers = []
+    w.search(w.session(c))
+    fresh = processing_request(w, c)
+    first, second = face_ids(c)
+    contribute(w, c, fresh, first, THRESHOLD)  # exactly the recorded threshold is strong
+    admin(
+        "UPDATE marathon.detected_faces SET provider_deletion_requested_at=now() WHERE id=%s",
+        (second,),
+    )
+    with pytest.raises(Exception) as caught:
+        contribute(w, c, fresh, second, Decimal("99"))
+    assert getattr(caught.value, "orig", caught.value).sqlstate == "42501"
+    admin(
+        "UPDATE marathon.detected_faces SET provider_deletion_requested_at=NULL WHERE id=%s",
+        (second,),
+    )
+    admin(
+        """INSERT INTO marathon.photo_deletions
+        (organization_id,event_id,photo_id,source,deleted_by_user_id)
+        VALUES (%s,%s,%s,'organizer',%s)""",
+        (c.organization, c.event, c.photo, w.user),
+        tenant=c.organization,
+    )
+    try:
+        with pytest.raises(Exception) as caught:
+            contribute(w, c, fresh, second, Decimal("99"))
+        assert getattr(caught.value, "orig", caught.value).sqlstate == "42501"
+    finally:
+        admin("DELETE FROM marathon.photo_deletions WHERE photo_id=%s", (c.photo,))
+
+
+def test_match_count_reveals_only_photos_the_participant_can_see(world):
+    w = world
+    c = w.cases[0]
+    token = w.ready(c)
+    admin("UPDATE marathon.photos SET publication_status='hidden' WHERE id=%s", (c.photo,))
+    w.provider.answers = [(face_refs(c)[0], Decimal("97"))]
+    body = w.search(token).json()
+    assert body["status"] == "completed"
+    assert body["matchCount"] == 0 and body["photoIds"] == []
+    assert searches(w, c)[-1][2] == 0
+
+
+def test_refusals_come_before_the_selfie_is_decoded(world):
+    w = world
+    c = w.cases[0]
+    token = w.session(c)
+    w.provider.calls.clear()
+    # No consent yet: refused for consent even though the body is not an image.
+    response = w.enroll(token, b"not an image")
+    assert response.status_code == 409 and response.json()["reason"] == "consent_required"
+    admin(
+        "UPDATE marathon.participant_sessions SET revoked_at=now() WHERE registration_id=%s",
+        (w.registrations[c],),
+    )
+    assert w.enroll(token, b"not an image").status_code == 401
+    assert not w.provider.calls
+
+
+def test_session_revoked_during_enrollment_still_records_the_failure(world):
+    w = world
+    c = w.cases[0]
+    token = w.session(c)
+    w.consent(token, "face_enrollment")
+
+    def revoke():
+        admin(
+            "UPDATE marathon.participant_sessions SET revoked_at=now() WHERE registration_id=%s",
+            (w.registrations[c],),
+        )
+
+    w.provider.during_index = revoke
+    w.provider.selfie_faces = 0
+    assert w.enroll(token).status_code in {401, 422}
+    assert enrollment(w, c)[0][0] == "failed"  # no pending row left blocking a retry
 
 
 # --- Rate limits ------------------------------------------------------------------------

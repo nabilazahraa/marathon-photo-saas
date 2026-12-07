@@ -12,7 +12,7 @@ Face ids, similarity values and the selfie never appear in logs, errors or respo
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -182,6 +182,7 @@ class PendingEnrollment:
 _ENROLLMENTS = """SELECT id, status, created_at FROM marathon.face_enrollments
     WHERE organization_id=:o AND event_id=:e AND registration_id=:r
     ORDER BY created_at DESC, id FOR UPDATE"""
+_ENROLLMENTS_READ = _ENROLLMENTS.removesuffix(" FOR UPDATE")
 
 
 def enrollment_status(session: Session, scope: ParticipantSession) -> str:
@@ -192,6 +193,45 @@ def enrollment_status(session: Session, scope: ParticipantSession) -> str:
         _params(scope),
     ).first()
     return "none" if row is None else str(row[0])
+
+
+def precheck_enrollment(
+    session: Session, scope: ParticipantSession, settings: FaceSettings
+) -> None:
+    """Read-only refusals checked before the selfie is decoded (no lock, no write).
+
+    begin_enrollment repeats every check under the runner lock; this only keeps unentitled
+    or rate-limited callers from spending image-decoding memory.
+    """
+    if search_collection(session, scope) is None:
+        raise FaceRefused("face_search_unavailable", 503)
+    now = db_now(session)
+    if current_grant(session, scope, "face_enrollment", now) is None:
+        raise FaceRefused("consent_required")
+    rows = session.execute(text(_ENROLLMENTS_READ), _params(scope)).mappings().all()
+    _enrollment_refusals(rows, now, settings, mark_stale=None)
+
+
+def _enrollment_refusals(
+    rows: Sequence[RowMapping],
+    now: datetime,
+    settings: FaceSettings,
+    mark_stale: Callable[[UUID], None] | None,
+) -> None:
+    recent = 0
+    for row in rows:
+        age = (now - row["created_at"]).total_seconds()
+        if row["status"] == "pending" and age > STALE_PENDING_SECONDS:
+            if mark_stale is not None:
+                # An attempt that never finished (process ended mid-call) counts as failed.
+                mark_stale(row["id"])
+        elif row["status"] != "failed":
+            # One enrolled face per registration; replacing it needs staff action.
+            raise FaceRefused("already_enrolled")
+        if age < 3600:
+            recent += 1
+    if recent >= settings.enrollments_per_hour:
+        raise FaceRefused("rate_limited", 429)
 
 
 def begin_enrollment(
@@ -207,23 +247,15 @@ def begin_enrollment(
     if grant is None:
         raise FaceRefused("consent_required")
     rows = session.execute(text(_ENROLLMENTS), _params(scope)).mappings().all()
-    recent = 0
-    for row in rows:
-        age = (now - row["created_at"]).total_seconds()
-        if row["status"] == "pending" and age > STALE_PENDING_SECONDS:
-            # An attempt that never finished (process ended mid-call) counts as failed.
-            session.execute(
-                text("""UPDATE marathon.face_enrollments SET status='failed'
-                    WHERE organization_id=:o AND event_id=:e AND id=:id"""),
-                {**_params(scope), "id": row["id"]},
-            )
-        elif row["status"] != "failed":
-            # One enrolled face per registration; replacing it needs staff action.
-            raise FaceRefused("already_enrolled")
-        if age < 3600:
-            recent += 1
-    if recent >= settings.enrollments_per_hour:
-        raise FaceRefused("rate_limited", 429)
+
+    def mark_stale(enrollment_id: UUID) -> None:
+        session.execute(
+            text("""UPDATE marathon.face_enrollments SET status='failed'
+                WHERE organization_id=:o AND event_id=:e AND id=:id"""),
+            {**_params(scope), "id": enrollment_id},
+        )
+
+    _enrollment_refusals(rows, now, settings, mark_stale)
     enrollment_id = uuid4()
     session.execute(
         text("""INSERT INTO marathon.face_enrollments
@@ -275,11 +307,12 @@ def complete_enrollment(
     return face_id
 
 
-def fail_enrollment(session: Session, scope: ParticipantSession, enrollment_id: UUID) -> None:
+def fail_enrollment(session: Session, keys: dict[str, UUID], enrollment_id: UUID) -> None:
+    """Record a failed attempt; keys come from the live session that began it."""
     session.execute(
         text("""UPDATE marathon.face_enrollments SET status='failed'
             WHERE organization_id=:o AND event_id=:e AND id=:id AND status='pending'"""),
-        {**_params(scope), "id": enrollment_id},
+        {**keys, "id": enrollment_id},
     )
 
 
@@ -306,6 +339,7 @@ def enroll(
     """Pending row (committed), provider call and activation, or a recorded failure."""
     with tenant() as session:
         scope = scope_of(session)
+        keys = _params(scope)
         pending = begin_enrollment(session, scope, settings)
     face_id: str | None = None
     try:
@@ -315,7 +349,7 @@ def enroll(
     except BaseException as exc:
         compensate(provider, pending.collection, face_id)
         with tenant() as session:
-            fail_enrollment(session, scope_of(session), pending.enrollment_id)
+            fail_enrollment(session, keys, pending.enrollment_id)
         if isinstance(exc, SelfieRejected):
             raise FaceRefused("selfie_face_required", 422) from None
         if isinstance(exc, FaceProviderError):
@@ -460,18 +494,8 @@ def run_search(
         if matched
         else ()
     )
-    count = (
-        int(
-            session.scalar(
-                text("""SELECT count(DISTINCT photo_id) FROM marathon.detected_faces
-                    WHERE organization_id=:o AND event_id=:e AND id = ANY(:faces)"""),
-                {**_params(scope), "faces": list(matched)},
-            )
-            or 0
-        )
-        if matched
-        else 0
-    )
+    # Count only what the participant can see, so the count reveals nothing more.
+    count = len(photo_ids)
     session.execute(
         text("""UPDATE marathon.face_search_requests
             SET status='completed', processed_at=GREATEST(clock_timestamp(), requested_at),
@@ -482,13 +506,14 @@ def run_search(
     return SearchResult(search_id, "completed", count, photo_ids)
 
 
-def fail_search(session: Session, scope: ParticipantSession, search_id: UUID) -> None:
+def fail_search(session: Session, keys: dict[str, UUID], search_id: UUID) -> None:
+    """Record a failed search; keys come from the live session that began it."""
     session.execute(
         text("""UPDATE marathon.face_search_requests
             SET status='failed', processed_at=GREATEST(clock_timestamp(), requested_at)
             WHERE organization_id=:o AND event_id=:e AND id=:id
               AND status IN ('authorized','processing')"""),
-        {**_params(scope), "id": search_id},
+        {**keys, "id": search_id},
     )
 
 
@@ -499,13 +524,15 @@ def search(
     provider: SelfieProvider,
 ) -> SearchResult:
     with tenant() as session:
-        search_id = begin_search(session, scope_of(session), settings)
+        scope = scope_of(session)
+        keys = _params(scope)
+        search_id = begin_search(session, scope, settings)
     try:
         with tenant() as session:
             return run_search(session, scope_of(session), search_id, provider)
     except BaseException as exc:
         with tenant() as session:
-            fail_search(session, scope_of(session), search_id)
+            fail_search(session, keys, search_id)
         if isinstance(exc, FaceProviderError):
             raise FaceRefused("provider_unavailable", 503) from None
         if _trigger_refusal(exc):

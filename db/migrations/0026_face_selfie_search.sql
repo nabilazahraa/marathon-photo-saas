@@ -90,6 +90,12 @@ BEGIN
       (OLD.status = 'pending' AND NEW.status IN ('active','failed','revoked','deletion_pending'))
       OR (OLD.status = 'active' AND NEW.status IN ('revoked','deletion_pending'))
       OR (OLD.status = 'deletion_pending' AND NEW.status = 'deleted')))
+    -- An indexed face can only leave service through deletion_pending, which the
+    -- retention sweep finds; revoked is only for rows that never held a provider face.
+    OR (NEW.status = 'revoked' AND NEW.provider_face_reference IS NOT NULL)
+    OR (NEW.status = 'deletion_pending' AND NEW.provider_deletion_requested_at IS NULL)
+    OR (NEW.provider_deletion_requested_at IS NOT NULL
+      AND NEW.status NOT IN ('deletion_pending','deleted'))
   THEN
     RAISE EXCEPTION 'face enrollment change not allowed' USING ERRCODE = '22023';
   END IF;

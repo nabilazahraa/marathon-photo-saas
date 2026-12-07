@@ -8,6 +8,7 @@ detail is ever returned or logged. Registered in main.py by the P4-P6 shared con
 """
 
 import json
+import threading
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
 from functools import lru_cache
@@ -47,6 +48,15 @@ REFUSED: dict[int | str, dict[str, Any]] = {
     429: {"description": "Rate limited per registration"},
     503: {"description": "Face search is not available for this event"},
 }
+
+
+# Concurrent selfie decodes per API process; each holds at most a 12 MP image.
+_DECODE_SLOTS = threading.BoundedSemaphore(2)
+
+
+def _decode(content_type: str, data: bytes) -> bytes:
+    with _DECODE_SLOTS:
+        return normalize_selfie(content_type, data)
 
 
 def settings_dep() -> FaceSettings:
@@ -227,14 +237,24 @@ async def post_enrollment(
     request: Request, context: ContextDep, settings: SettingsDep, provider: ProviderDep
 ) -> Any:
     locator = _locator(request, context, mutation=True)
+    tenant = _Tenant(context, locator)
+
+    def precheck() -> None:
+        with mapped_db_errors(), tenant() as session:
+            service.precheck_enrollment(session, tenant.scope(session), settings)
+
+    # Live session, consent, one-face and rate-limit refusals come before any decoding,
+    # and decoding runs off the event loop with a small concurrency cap.
+    refused = await run_in_threadpool(_refusals, request, precheck)
+    if refused is not None:
+        return refused
     content_type, data = await _read_selfie(request)
     try:
-        image = normalize_selfie(content_type, data)
+        image = await run_in_threadpool(_decode, content_type, data)
     except InvalidSelfie:
         raise denied(422) from None
     finally:
         del data
-    tenant = _Tenant(context, locator)
 
     def work() -> FaceEnrollmentView:
         with mapped_db_errors():

@@ -5,7 +5,7 @@ from io import BytesIO
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_SELFIE_BYTES = 4 * 1024 * 1024
-MAX_SELFIE_PIXELS = 40_000_000
+MAX_SELFIE_PIXELS = 12_000_000
 _EDGE = 1920
 
 

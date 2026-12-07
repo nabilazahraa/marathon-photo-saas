@@ -195,7 +195,7 @@ export function readFaceFlash(params: Record<string, string | string[] | undefin
   const count = rawCount !== null && /^\d{1,5}$/.test(rawCount) ? Number(rawCount) : null;
   return {
     notice: notice && (NOTICES as readonly string[]).includes(notice) ? NOTICE_TEXT[notice as Notice] : null,
-    error: error && error in FAILURE_TEXT ? FAILURE_TEXT[error as Failure] : null,
+    error: error && Object.hasOwn(FAILURE_TEXT, error) ? FAILURE_TEXT[error as Failure] : null,
     count,
   };
 }
