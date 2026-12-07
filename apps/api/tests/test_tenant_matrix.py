@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 
 import psycopg
 import pytest
-from conftest import EVENT_A, EVENT_B, ORG_A, ORG_B, TestVerifier
+from conftest import EVENT_A, EVENT_B, ORG_A, ORG_B, REG_A, TestVerifier
 from fastapi.testclient import TestClient
 from test_events import PNG
 from test_upload_workflow import PART, PARTS
@@ -373,6 +373,14 @@ def attacks(victim: Tenant):
         # Gallery mode (P5-001).
         ("GET", f"{et}/gallery-mode", f"{e}/gallery-mode", {}, 404),
         ("PUT", f"{et}/gallery-mode", f"{e}/gallery-mode", {"json": {"mode": "free"}}, 404),
+        # Roster email correction (P4-004): a real registration of the victim's event.
+        (
+            "PUT",
+            f"{et}/registrations/{{registration_id}}/email",
+            f"{e}/registrations/{REG_A if victim.event == EVENT_A else uuid4()}/email",
+            {"json": {"email": "matrix@example.invalid"}},
+            404,
+        ),
         # Staff management (P2-008).
         ("GET", f"{ot}/members", f"{o}/members", {}, 403),
         (

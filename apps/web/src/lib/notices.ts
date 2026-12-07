@@ -25,6 +25,8 @@ export const NOTICES = {
   photos_deleted: "Photos deleted. They are hidden everywhere now and their files are removed by the cleanup job.",
   photos_deleted_more_remain: "A batch of photos was deleted, but more remain. Run Delete all again to continue.",
   match_reviewed: "Match review saved.",
+  email_changed:
+    "Email corrected. The runner's open sign-in codes were cancelled and they were signed out; new codes go to the corrected email.",
   bib_corrected: "Bib corrected. Matches are being re-evaluated.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
   retry_unchanged: "That job was already pending; nothing changed.",

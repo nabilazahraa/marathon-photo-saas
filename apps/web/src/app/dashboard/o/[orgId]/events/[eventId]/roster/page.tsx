@@ -5,7 +5,7 @@ import { statusLabel, statusTone } from "../../../../../../../components/format.
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import type { ImportBatch, Page, Registration } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
-import { finishImport, importRoster } from "../actions.ts";
+import { changeRegistrationEmail, finishImport, importRoster } from "../actions.ts";
 
 export default async function RosterPage({
   params,
@@ -102,7 +102,24 @@ export default async function RosterPage({
             <tbody>
               {roster.items.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.bibNumber}</td><td>{r.displayName ?? "—"}</td><td>{r.email}</td>
+                  <td>{r.bibNumber}</td><td>{r.displayName ?? "—"}</td>
+                  <td>
+                    {r.email}
+                    <details className="inline-edit">
+                      <summary>Correct email</summary>
+                      <form action={changeRegistrationEmail} className="field-row">
+                        {ids}
+                        <input type="hidden" name="registrationId" value={r.id} />
+                        <label>
+                          New email for bib {r.bibNumber}
+                          <input type="email" name="email" required maxLength={320} autoComplete="off" />
+                        </label>
+                        <ConfirmButton confirm="Correct this email? The runner is signed out and any sign-in codes already sent stop working.">
+                          Save email
+                        </ConfirmButton>
+                      </form>
+                    </details>
+                  </td>
                   <td>{r.raceCategory ?? "—"}</td><td><span className={`badge ${statusTone(r.status)}`}>{statusLabel(r.status)}</span></td>
                 </tr>
               ))}

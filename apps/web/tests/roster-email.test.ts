@@ -1,0 +1,26 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { FormError, email } from "../src/lib/forms.ts";
+import { NOTICES } from "../src/lib/notices.ts";
+
+function form(value: string | null) {
+  const data = new FormData();
+  if (value !== null) data.set("email", value);
+  return data;
+}
+
+describe("roster email correction (P4-004)", () => {
+  it("trims a plausible email and leaves normalization to the API", () => {
+    assert.equal(email(form("  Runner@Example.INVALID "), "email"), "Runner@Example.INVALID");
+  });
+
+  it("refuses empty, malformed and oversized values before calling the API", () => {
+    for (const value of [null, "", "   ", "no-at-sign", "two@@example.invalid", "a b@example.invalid", `${"x".repeat(310)}@example.invalid`]) {
+      assert.throws(() => email(form(value), "email"), FormError);
+    }
+  });
+
+  it("uses a fixed notice that never echoes an address", () => {
+    assert.ok(!/@/.test(NOTICES.email_changed));
+  });
+});

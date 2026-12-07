@@ -1,7 +1,7 @@
 id: P4-004
 phase: P4
 title: Staff handling of privacy requests and face search settings
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-002, P4-003]
@@ -22,3 +22,21 @@ release_gates: [independent_review, hosted_ci, human_merge_approval]
 owner_decisions:
   - "nabilazahraa, 7 Dec 2026 (active conversation, recorded in P4-002): participant withdrawal and deletion requests are not wanted. The acceptance items on seeing and handling those requests, and the participant-deletion part of the FR-OPS-04 item, are dropped; event-level retention and deletion stay"
 assignee: claude (nabilazahraa's sessions)
+branch: task/P4-004-staff-privacy
+delivery: "Two PRs on this task. Part 1 (this branch, from main without P4-003): roster email correction and migration 0020. Part 2 after P4-003 (#79) merges: face settings with attestation, clearing an enrolled face, face enrollment revocation and match hiding on an email change, and event-level retention verification"
+implementation_paths:
+  - db/migrations/0020_registration_email_change.sql
+  - db/migrations/versions/0020_registration_email_change.py
+  - db/tests/200_registration_email.sql
+  - apps/api/src/marathon_api/routers/privacy_staff.py
+  - apps/api/src/marathon_api/schemas_privacy_staff.py
+  - apps/api/tests/test_registration_email_change.py
+  - apps/api/tests/test_p4_004_contract.py
+  - docs/api/update_p4_004_contract.py
+  - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx
+  - apps/web/tests/roster-email.test.ts
+implementation_notes:
+  - "PUT /v1/organizer/events/{eventId}/registrations/{registrationId}/email, roster rights (owners and admins) only. In one transaction: update the email, revoke the registration's participant sessions, void open sign-in codes (consumed_at), audit registration.email_changed with counts only. The same email is a no-op without an audit entry"
+  - "Migration 0020 (approved by nabilazahraa, 7 Dec 2026): v0.2 tied participant_auth_challenges.sent_to_email_normalized to the registration's current email by a composite foreign key, so the email could not change while any challenge row existed, and the app role has no DELETE. 0020 replaces that key with a plain registration key plus a BEFORE INSERT OR UPDATE trigger that requires a new or changed challenge to name the current email. Old rows keep the address they were sent to"
+  - "db/tests/210_orders_checkout.sql (a Track C file) gets a one-line change approved by nabilazahraa: its version check becomes a probe for marathon.order_snapshots, because 0020 merges after 0021 and text comparison of version numbers no longer holds. Shared contract Amendment 2 records the probe rule"
+  - "models.py still declares the old email foreign key on the challenge model. It is ORM metadata only (no create_all) and models.py is a shared file; left as is and noted for the shared-file owner"
