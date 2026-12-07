@@ -3,7 +3,7 @@ BEGIN;
 DO $test$
 DECLARE t text;
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0017') THEN
+  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0017','0018') THEN
     RAISE EXCEPTION 'photo deletion requires migration 0017';
   END IF;
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'marathon_photo_deletion'
