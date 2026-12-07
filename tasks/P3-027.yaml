@@ -24,6 +24,7 @@ verification:
   - python3 scripts/check_repo.py
 verification_evidence:
   - "7 Dec 2026 local: typecheck PASS; npm test PASS; screenshots of /, a published event page, /login and an empty search at 1280px and 400px (headless Chrome against the local dev server); Staff workspace href is /login"
+  - "7 Dec 2026 AI independent review/QA (owner rule, AGENTS.md) of c6e35fc: APPROVE WITH FINDINGS, two Low; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-027.md. Both fixed in the next commit (lime focus ring in the dark callout; white empty state scoped to public pages), not reviewed"
 remaining_evidence:
   - "npm run build not run locally (dev server running); hosted CI pending"
   - "Independent AI review/QA pending; exact-head human approval pending"

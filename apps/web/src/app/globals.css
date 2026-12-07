@@ -449,7 +449,8 @@ th { background: #f3f6ee; }
 .auth-grid { border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 10px 30px #173d330d; }
 .event-detail-hero { position: relative; overflow: hidden; isolation: isolate; }
 .event-detail-hero .mini-track { color: var(--lime); top: -40px; right: -40px; width: 360px; height: 210px; opacity: .2; z-index: -1; }
-.empty-state { background: var(--surface); border-color: #d9e0cf; }
+.organizer-callout a:focus-visible { outline-color: var(--lime); }
+.directory-main .empty-state { background: var(--surface); border-color: #d9e0cf; }
 @media (max-width: 700px) {
   .public-header-inner { min-height: 64px; padding: 12px 20px; }
   .public-header .button { min-height: 36px; }
