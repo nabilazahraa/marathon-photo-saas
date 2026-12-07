@@ -1,4 +1,4 @@
--- 0026 face settings: the single definer writer and its narrow authority (read-only).
+-- 0027 face settings: the single definer writer and its narrow authority (read-only).
 BEGIN;
 DO $test$
 DECLARE f regprocedure;
@@ -6,7 +6,7 @@ BEGIN
   -- Probe the feature, not the version: migrations merge out of number order.
   f := to_regprocedure('marathon.set_event_face_features(uuid,uuid,boolean,boolean,text)');
   IF f IS NULL THEN
-    RAISE EXCEPTION 'face settings require migration 0026';
+    RAISE EXCEPTION 'face settings require migration 0027';
   END IF;
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = f) THEN
     RAISE EXCEPTION 'face settings writer must be SECURITY DEFINER';

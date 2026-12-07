@@ -9,7 +9,7 @@ revokes its live sessions in the same transaction, and is audited without the em
 Face settings (part 2): owners and admins turn an event's face indexing and selfie search
 on or off. Turning indexing on records their attestation; turning it off revokes it, which
 makes the event's face data due for deletion (migration 0019), and cannot be undone. All
-writes go through marathon.set_event_face_features (migration 0026). Clearing an enrolled
+writes go through marathon.set_event_face_features (migration 0027). Clearing an enrolled
 face follows once selfie enrollment (P4-003 step 2) exists.
 
 Registered in main.py by the P4-P6 shared contract; this task edits only this module.

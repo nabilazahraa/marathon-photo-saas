@@ -1,5 +1,5 @@
--- 0026 P4-004 part 2: organizer face settings with the recorded attestation. Forward only;
--- frozen v0.2 and migrations 0001-0022 are unchanged.
+-- 0027 P4-004 part 2: organizer face settings with the recorded attestation. Forward only;
+-- frozen v0.2 and migrations 0001-0026 are unchanged.
 --
 -- 0019 created event_face_attestations with no writer and 0016 removed the API's writes on
 -- event_ai_configs ("enablement needs a reviewed migration"). This migration is that

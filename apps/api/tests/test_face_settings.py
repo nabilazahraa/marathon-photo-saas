@@ -2,7 +2,7 @@
 
 Owners and admins turn an event's face indexing and selfie search on or off; turning
 indexing on records their attestation, turning it off revokes it for good. Writes go only
-through marathon.set_event_face_features (migration 0026).
+through marathon.set_event_face_features (migration 0027).
 """
 
 import os
