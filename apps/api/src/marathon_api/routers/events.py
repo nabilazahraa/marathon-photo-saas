@@ -33,7 +33,16 @@ from marathon_api.schemas import (
     RaceUpdate,
     RaceView,
 )
-from marathon_api.storage import CONTENT_TYPES, EXTENSIONS, MAX_BRANDING_BYTES, image_matches
+from marathon_api.storage import (
+    CONTENT_TYPES,
+    EXTENSIONS,
+    MAX_BRANDING_BYTES,
+    ObjectStorage,
+    StorageError,
+    StorageNotFound,
+    create_storage,
+    image_matches,
+)
 
 router = APIRouter(prefix="/v1/organizer")
 TRANSITIONS = {("draft", "published"), ("published", "draft"), ("published", "archived")}
@@ -159,9 +168,19 @@ def set_event_status(
         return EventView.model_validate(event)
 
 
-def _require_storage(context: AppContext) -> None:
-    if context.storage is None:
+def _branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectStorage:
+    """Branding storage for one event: S3 on the hosted stack (P4-007; before this the
+    hosted API had no branding storage and answered 503), local disk in development."""
+    if context.config.object_storage_backend == "s3":
+        try:
+            storage = create_storage(context.config, org, event_id, purpose="branding")
+        except StorageError:
+            raise unavailable() from None
+    else:
+        storage = context.storage
+    if storage is None:
         raise unavailable()
+    return storage
 
 
 def _save_branding(
@@ -189,7 +208,7 @@ async def upload_event_branding(
     event_id: UUID, kind: BrandingKind, request: Request, actor: StaffDep, context: ContextDep
 ) -> EventView:
     org, _ = await run_in_threadpool(event_scope, context, actor, event_id, "manage")
-    _require_storage(context)
+    storage = _branding_storage(context, org, event_id)
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in EXTENSIONS:
         raise denied(415)
@@ -205,8 +224,10 @@ async def upload_event_branding(
         raise denied(422)
     # Server-generated key: no client-supplied path segment.
     key = f"branding/{org}/{event_id}/{kind}-{uuid4().hex}.{EXTENSIONS[content_type]}"
-    assert context.storage is not None
-    await run_in_threadpool(context.storage.put, key, bytes(data))
+    try:
+        await run_in_threadpool(storage.put, key, bytes(data))
+    except StorageError:
+        raise unavailable() from None
     return await run_in_threadpool(_save_branding, context, actor, org, event_id, kind, key)
 
 
@@ -215,8 +236,7 @@ def get_event_branding(
     event_id: UUID, kind: BrandingKind, actor: StaffDep, context: ContextDep
 ) -> Response:
     org, _ = event_scope(context, actor, event_id, "metadata")
-    _require_storage(context)
-    assert context.storage is not None
+    storage = _branding_storage(context, org, event_id)
     with context.db.tenant(org) as session:
         # Recheck the assignment in the reading transaction (not only event_scope's).
         event = authorize_event(session, membership(session, actor, org), event_id, "metadata")
@@ -224,9 +244,11 @@ def get_event_branding(
     if key is None:
         raise denied(404)
     try:
-        data = context.storage.get(key)
-    except FileNotFoundError:
+        data = storage.get(key)
+    except (FileNotFoundError, StorageNotFound):
         raise denied(404) from None
+    except StorageError:
+        raise unavailable() from None
     return Response(
         content=data,
         media_type=CONTENT_TYPES[key.rsplit(".", 1)[-1]],

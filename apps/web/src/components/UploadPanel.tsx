@@ -61,7 +61,7 @@ export default function UploadPanel({ ownerScope, orgId, eventId, eventName, ini
   const open = engine?.windowOpen ?? initialWindowOpen;
   return <section aria-labelledby="upload-heading">
     <div className="card upload-intro">
-      <div><p className="eyebrow">PHOTOGRAPHER WORKSPACE</p><h2 id="upload-heading">Upload originals</h2><p className="muted">{eventName} · JPEG originals · up to 50 MiB each · 2,000 files per batch</p></div>
+      <div><p className="eyebrow">PHOTOGRAPHER WORKSPACE</p><h2 id="upload-heading">Upload originals</h2><p className="muted">{eventName} · JPEG or MPO originals · up to 50 MiB each · 2,000 files per batch</p></div>
       <span className={`badge ${open ? "ok" : "warn"}`}>Upload window {open ? "open" : "closed"}</span>
     </div>
     {!open && <p className="flash error">The organizer has closed this event’s upload window. New sessions, part signing and completion are unavailable. You can refresh results or cancel an existing upload. The event may remain published.</p>}
@@ -71,7 +71,7 @@ export default function UploadPanel({ ownerScope, orgId, eventId, eventName, ini
     <div className="card upload-drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!selectingDisabled && engine) void engine.select(Array.from(e.dataTransfer.files)); }}>
       <h3>Choose your photographs</h3><p className="muted">Select or drop multiple JPEGs. To resume after reloading, reselect the exact originals. Files are checked in slices; your originals stay on this device until transfer starts.</p>
       <label htmlFor="photo-files">JPEG original files</label>
-      <input id="photo-files" type="file" accept="image/jpeg,.jpg,.jpeg" multiple disabled={selectingDisabled} onChange={e => { if (engine && e.target.files) void engine.select(Array.from(e.target.files)); e.target.value = ""; }} />
+      <input id="photo-files" type="file" accept="image/jpeg,image/mpo,.jpg,.jpeg,.mpo" multiple disabled={selectingDisabled} onChange={e => { if (engine && e.target.files) void engine.select(Array.from(e.target.files)); e.target.value = ""; }} />
       {engine?.selecting && <p>Checking file identities. Large selections may take time.</p>}
     </div>
     {engine && <>
