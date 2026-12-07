@@ -1,0 +1,136 @@
+import { formatMinor } from "../../../components/format.ts";
+import {
+  canCheckout,
+  priceFor,
+  stateLabel,
+  type Order,
+  type OrderList,
+} from "../../../lib/orders.ts";
+
+type FormAction = string | ((formData: FormData) => void | Promise<void>);
+
+export interface OrdersViewProps {
+  list: OrderList;
+  /** Fresh UUIDv4 rendered into the package form, so a double submit replays one order. */
+  newOrderId: string;
+  notice?: string | null;
+  error?: string | null;
+  buyPackage: FormAction;
+  startCheckout: FormAction;
+}
+
+const wrap = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" } as const;
+
+function itemLabel(order: Order): string {
+  const singles = order.items.filter((item) => item.productKind === "single_photo").length;
+  const parts: string[] = [];
+  if (order.items.some((item) => item.productKind === "all_event_photos")) parts.push("All my event photos");
+  if (singles) parts.push(singles === 1 ? "1 photo" : `${singles} photos`);
+  return parts.join(" and ");
+}
+
+function Offer({ list, newOrderId, buyPackage }: OrdersViewProps) {
+  if (list.galleryMode === "free") {
+    return (
+      <section className="card" aria-labelledby="offer-title">
+        <h2 id="offer-title">Your photos are free</h2>
+        <p className="muted">The organizer has made this event&apos;s photos free for every runner.</p>
+        {list.ownsAllEventPhotos ? (
+          <p role="status">You have access to all your photos.</p>
+        ) : (
+          <form action={buyPackage}>
+            <input type="hidden" name="newOrderId" value={newOrderId} />
+            <button type="submit">Get all my photos</button>
+          </form>
+        )}
+      </section>
+    );
+  }
+  if (list.galleryMode === "prepaid") {
+    return (
+      <section className="card" aria-labelledby="offer-title">
+        <h2 id="offer-title">Photos are prepaid</h2>
+        <p className="muted">Access comes with your race voucher. There is nothing to buy here.</p>
+      </section>
+    );
+  }
+  if (!list.paymentsReady) {
+    return (
+      <section className="card" aria-labelledby="offer-title">
+        <h2 id="offer-title">Purchases are not open yet</h2>
+        <p className="muted">The organizer has not set up payments for this event. Try again later.</p>
+      </section>
+    );
+  }
+  const pkg = priceFor(list, "all_event_photos");
+  const single = priceFor(list, "single_photo");
+  return (
+    <section className="card" aria-labelledby="offer-title">
+      <h2 id="offer-title">Buy your photos</h2>
+      {list.ownsAllEventPhotos ? (
+        <p role="status">You own all your photos from this event.</p>
+      ) : (
+        <>
+          {pkg ? (
+            <form action={buyPackage} style={wrap}>
+              <input type="hidden" name="newOrderId" value={newOrderId} />
+              <p style={{ margin: 0 }}>
+                All my event photos: <strong>{formatMinor(pkg.priceMinor, pkg.currency)}</strong>
+              </p>
+              <button type="submit">Buy all my photos</button>
+            </form>
+          ) : null}
+          {single ? (
+            <p className="muted">
+              Single photos cost {formatMinor(single.priceMinor, single.currency)} each. Choose them in your gallery.
+            </p>
+          ) : null}
+          {!pkg && !single ? <p className="muted">Nothing is on sale right now.</p> : null}
+        </>
+      )}
+    </section>
+  );
+}
+
+export function OrdersView(props: OrdersViewProps) {
+  const { list, notice, error, startCheckout } = props;
+  return (
+    <main className="directory-main" id="main-content" style={{ maxWidth: 760, padding: "32px 16px" }}>
+      <h1>Your photo orders</h1>
+      {notice ? <p className="flash notice" role="status">{notice}</p> : null}
+      {error ? <p className="flash error" role="alert">{error}</p> : null}
+      <Offer {...props} />
+      <section aria-labelledby="orders-title">
+        <h2 id="orders-title">Orders</h2>
+        {list.orders.length === 0 ? (
+          <p className="muted">You have no orders yet.</p>
+        ) : (
+          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            {list.orders.map((order) => (
+              <li key={order.id} className="card">
+                <div style={{ ...wrap, justifyContent: "space-between" }}>
+                  <h3 style={{ margin: 0, overflowWrap: "anywhere" }}>Order {order.orderReference}</h3>
+                  <span>{stateLabel(order.state)}</span>
+                </div>
+                <p>
+                  {itemLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
+                </p>
+                {canCheckout(order) ? (
+                  <form action={startCheckout}>
+                    <input type="hidden" name="orderId" value={order.id} />
+                    <button type="submit" aria-label={`Continue to payment for order ${order.orderReference}`}>
+                      Continue to payment
+                    </button>
+                  </form>
+                ) : null}
+                {order.state === "awaiting_payment" ? (
+                  <p className="muted">Payment is being set up. Your photos unlock once payment is confirmed.</p>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

@@ -1,0 +1,258 @@
+/**
+ * P5-001 participant orders: types, fixed messages and a small server-side client.
+ *
+ * Runs only inside the Next.js server. The participant session token is sent as the API's
+ * participant cookie and never reaches the browser; mutations carry the web origin, which
+ * the API checks. New orders carry a client-chosen UUIDv4 id so a retry is idempotent. Error bodies are reduced to status plus a whitelisted reason code; no
+ * body, URL or token is logged or rethrown.
+ */
+
+export type GalleryMode = "free" | "prepaid" | "paid";
+export type ProductKind = "single_photo" | "all_event_photos";
+export type OrderState =
+  | "pending"
+  | "awaiting_payment"
+  | "paid"
+  | "failed"
+  | "cancelled"
+  | "refunded"
+  | "partially_refunded";
+
+export interface CatalogPrice { productKind: ProductKind; currency: string; priceMinor: string }
+export interface OrderItem {
+  id: string;
+  productKind: ProductKind;
+  photoId: string | null;
+  unitPriceMinor: string;
+  currency: string;
+}
+export interface Order {
+  id: string;
+  orderReference: string;
+  state: OrderState;
+  currency: string;
+  totalMinor: string;
+  createdAt: string;
+  paidAt: string | null;
+  items: OrderItem[];
+}
+export interface OrderList {
+  galleryMode: GalleryMode;
+  paymentsReady: boolean;
+  ownsAllEventPhotos: boolean;
+  prices: CatalogPrice[];
+  orders: Order[];
+}
+export interface OrderCreated {
+  galleryMode: GalleryMode;
+  order: Order | null;
+  accessGranted: boolean;
+  ownedPhotoOverlap: string[];
+}
+export interface CheckoutResult { orderId: string; state: OrderState }
+
+export const REASONS = [
+  "already_owned",
+  "in_open_order",
+  "prepaid_gallery",
+  "gallery_closed",
+  "payments_not_ready",
+  "price_unavailable",
+  "order_id_reused",
+  "gallery_mode_changed",
+] as const;
+export type Reason = (typeof REASONS)[number];
+
+const REASON_MESSAGES: Record<Reason, string> = {
+  already_owned: "You already own this. It is in your downloads.",
+  in_open_order: "This is already in one of your open orders below. Continue that order instead.",
+  prepaid_gallery: "Photos for this event are prepaid. Access comes with your race voucher.",
+  gallery_closed: "This gallery is not open for purchases.",
+  payments_not_ready: "The organizer has not set up payments yet. Try again later.",
+  price_unavailable: "This item is not on sale right now.",
+  order_id_reused: "That order was already placed with different items. Reload the page.",
+  gallery_mode_changed: "The organizer changed how this gallery is sold. Reload the page.",
+};
+
+export function isReason(value: unknown): value is Reason {
+  return typeof value === "string" && (REASONS as readonly string[]).includes(value);
+}
+
+export function reasonMessage(reason: Reason): string {
+  return REASON_MESSAGES[reason];
+}
+
+const STATE_LABELS: Record<OrderState, string> = {
+  pending: "Not paid",
+  awaiting_payment: "Waiting for payment",
+  paid: "Paid",
+  failed: "Payment failed",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+  partially_refunded: "Partly refunded",
+};
+
+export function stateLabel(state: OrderState): string {
+  return STATE_LABELS[state];
+}
+
+export function canCheckout(order: Order): boolean {
+  return order.state === "pending";
+}
+
+export function priceFor(list: OrderList, kind: ProductKind): CatalogPrice | null {
+  return list.prices.find((price) => price.productKind === kind) ?? null;
+}
+
+/** Client-chosen order id (UUIDv4): a retried submit replays the same order. */
+export function newOrderId(): string {
+  return crypto.randomUUID();
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function parseOrderId(value: unknown): string | null {
+  return typeof value === "string" && UUID4.test(value) ? value.toLowerCase() : null;
+}
+
+export function parseUuidValue(value: unknown): string | null {
+  return typeof value === "string" && UUID.test(value) ? value.toLowerCase() : null;
+}
+
+export class OrderApiError extends Error {
+  readonly status: number;
+  readonly reason: Reason | null;
+
+  constructor(status: number, reason: Reason | null) {
+    super(`Order request failed with status ${status}`);
+    this.name = "OrderApiError";
+    this.status = status;
+    this.reason = reason;
+  }
+}
+
+/** Fixed message for any failure; nothing from the response body is shown. */
+export function describeOrderError(error: unknown): string {
+  if (error instanceof OrderApiError) {
+    if (error.reason) return reasonMessage(error.reason);
+    if (error.status === 401) return "Your session has ended. Sign in again.";
+    if (error.status === 404) return "That photo or order is not available to you.";
+    if (error.status === 422) return "That request was not valid. Reload the page and try again.";
+  }
+  return "Something went wrong. Try again.";
+}
+
+export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+
+export interface OrdersClientOptions {
+  baseUrl: string;
+  token: string;
+  origin: string;
+  fetchImpl?: FetchLike;
+  timeoutMs?: number;
+}
+
+export interface OrdersClient {
+  list(): Promise<OrderList>;
+  get(orderId: string): Promise<Order>;
+  create(orderId: string, items: Array<{ productKind: ProductKind; photoId?: string }>): Promise<OrderCreated>;
+  checkout(orderId: string): Promise<CheckoutResult>;
+}
+
+export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const base = options.baseUrl.replace(/\/+$/, "");
+  const timeoutMs = options.timeoutMs ?? 10_000;
+
+  async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      Cookie: `participant_session=${options.token}`,
+    };
+    if (method === "POST") headers.Origin = options.origin;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    let response: Response;
+    try {
+      response = await fetchImpl(`${base}/v1/participant/${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch {
+      throw new OrderApiError(503, null);
+    }
+    if (!response.ok) throw new OrderApiError(response.status, await readReason(response));
+    return (await response.json()) as T;
+  }
+
+  function orderPath(orderId: string): string {
+    const id = parseUuidValue(orderId);
+    if (!id) throw new OrderApiError(404, null);
+    return `orders/${id}`;
+  }
+
+  return {
+    list: async () => call<OrderList>("GET", "orders"),
+    get: async (orderId) => call<Order>("GET", orderPath(orderId)),
+    create: async (orderId, items) => {
+      const id = parseOrderId(orderId);
+      if (!id) throw new OrderApiError(422, null);
+      return call<OrderCreated>("POST", "orders", { orderId: id, items });
+    },
+    checkout: async (orderId) => call<CheckoutResult>("POST", `${orderPath(orderId)}/checkout`),
+  };
+}
+
+async function readReason(response: Response): Promise<Reason | null> {
+  if (response.status !== 409) return null;
+  try {
+    const body: unknown = await response.json();
+    if (body && typeof body === "object" && "reason" in body) {
+      const reason = (body as { reason: unknown }).reason;
+      if (isReason(reason)) return reason;
+    }
+  } catch {
+    // Non-JSON error bodies are ignored; only the status is kept.
+  }
+  return null;
+}
+
+// Redirect flash codes for the purchase page. Only these fixed codes travel in the URL.
+const NOTICES = {
+  created: "Order created. Continue to payment when you are ready.",
+  granted: "You now have access to all your photos.",
+  checkout: "Checkout started. Your photos unlock once payment is confirmed.",
+} as const;
+export type OrderNotice = keyof typeof NOTICES;
+const FAILURES = ["unauthenticated", "not_found", "invalid", "failed"] as const;
+export type OrderFailure = Reason | (typeof FAILURES)[number];
+
+export function failureFor(error: unknown): OrderFailure {
+  if (error instanceof OrderApiError) {
+    if (error.reason) return error.reason;
+    if (error.status === 401) return "unauthenticated";
+    if (error.status === 404) return "not_found";
+    if (error.status === 422) return "invalid";
+  }
+  return "failed";
+}
+
+export function readOrderFlash(params: Record<string, string | string[] | undefined>): {
+  notice: string | null;
+  error: string | null;
+} {
+  const n = typeof params.n === "string" ? params.n : null;
+  const e = typeof params.e === "string" ? params.e : null;
+  const notice = n && n in NOTICES ? NOTICES[n as OrderNotice] : null;
+  let error: string | null = null;
+  if (e && isReason(e)) error = reasonMessage(e);
+  else if (e === "unauthenticated") error = describeOrderError(new OrderApiError(401, null));
+  else if (e === "not_found") error = describeOrderError(new OrderApiError(404, null));
+  else if (e === "invalid") error = describeOrderError(new OrderApiError(422, null));
+  else if (e === "failed") error = describeOrderError(null);
+  return { notice, error };
+}

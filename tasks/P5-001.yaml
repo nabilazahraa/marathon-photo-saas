@@ -1,7 +1,7 @@
 id: P5-001
 phase: P5
 title: Orders and checkout
-status: planned
+status: implemented_pending_review
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-001]
@@ -17,3 +17,20 @@ acceptance:
   - "Purchase and download pages work at 320px width and meet the accessibility target (NFR-UX-01, NFR-UX-02)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)
+decisions:
+  - "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): paid orders require a verified organizer merchant account (option b); schema v0.2 orders.merchant_account_id stays NOT NULL"
+  - "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): a runner can buy photos matched by bib or face without relying on staff-approved bib matches. Implemented in marathon.photo_purchasable (published, current non-rejected match, staff rejection wins); 0021 replaces the 0012 order-line check. Open for owner confirmation: gallery visibility follows the same rule (P4-002), and no extra bib confidence threshold beyond what the worker already applies"
+  - "Contract (P0-007 S3, OpenAPI draft): client-supplied UUIDv4 order id; exact retry 200, changed 409 order_id_reused, foreign id plain 409; no Idempotency-Key header"
+implementation:
+  - db/migrations/0021_orders_checkout.sql and versions/0021_orders_checkout.py
+  - db/tests/210_orders_checkout.sql (grants, FORCE RLS, missing-context denial); '0021' added to the version lists of seven earlier db/tests suites
+  - apps/api/src/marathon_api/orders_routes.py, schemas_orders.py
+  - apps/api/tests/test_orders.py
+  - apps/web/src/lib/orders.ts, src/server/participant-orders.ts, src/app/participant/orders/, dashboard .../events/[eventId]/gallery-mode/
+  - apps/web/tests/orders.test.ts
+  - docs/api/update_p5_001_contract.py (generates the next OpenAPI version at the last rebase)
+remaining:
+  - "After the shared contract merges: rebase, include orders_routes.router from routers/orders.py, drop the test-only include in test_orders.py, set initialize_hosted.EXPECTED_HEAD to 0021 and the migration parent to main's head, generate the OpenAPI YAML"
+  - "After P4-001 merges: participantToken() in apps/web/src/server/participant-orders.ts reads the participant session; until then /participant/orders shows the sign-in prompt"
+  - "Link the gallery-mode page from the event dashboard tabs (existing layout file, edited after the contract merges)"
+  - "Security review plus QA by a fresh subagent at the final head; hosted CI; exact-head human approval"
