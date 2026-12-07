@@ -14,7 +14,13 @@ from sqlalchemy.orm import Session
 
 from marathon_api.database import Database
 from marathon_api.errors import denied
-from marathon_api.models import ParticipantChallenge, ParticipantSession, Registration
+from marathon_api.models import (
+    Event,
+    Organization,
+    ParticipantChallenge,
+    ParticipantSession,
+    Registration,
+)
 from marathon_api.settings import Settings
 
 
@@ -73,7 +79,33 @@ class Credentials:
             raise denied(401) from None
 
 
-def live_session(session: Session, locator: Locator) -> ParticipantSession:
+def live_session(
+    session: Session, locator: Locator, *, require_open: bool = True
+) -> ParticipantSession:
+    """The live session for a verified locator, or 401.
+
+    A session works only while its registration is active, its event is published (the
+    gallery is open while the event is published; owner decision 7 Dec 2026, P4-002) and
+    its organization is active. Unpublishing or archiving an event suspends its sessions:
+    they are refused until the event is published again, and never outlive their expiry.
+
+    require_open=False is for sign-out only: it finds an unexpired, unrevoked session
+    whatever the registration, event or organization status, so sign-out can always
+    revoke it on the server (P4-002 review).
+    """
+    conditions = [
+        ParticipantSession.id == locator.record_id,
+        ParticipantSession.organization_id == locator.organization_id,
+        ParticipantSession.event_id == locator.event_id,
+        ParticipantSession.session_token_hash == hashlib.sha256(locator.secret).digest(),
+        ParticipantSession.expires_at > datetime.now(UTC),
+        ParticipantSession.revoked_at.is_(None),
+    ]
+    if not require_open:
+        found = session.scalar(select(ParticipantSession).where(*conditions))
+        if found is None:
+            raise denied(401)
+        return found
     found = session.scalar(
         select(ParticipantSession)
         .join(
@@ -82,14 +114,17 @@ def live_session(session: Session, locator: Locator) -> ParticipantSession:
             & (Registration.event_id == ParticipantSession.event_id)
             & (Registration.organization_id == ParticipantSession.organization_id),
         )
+        .join(
+            Event,
+            (Event.id == ParticipantSession.event_id)
+            & (Event.organization_id == ParticipantSession.organization_id),
+        )
+        .join(Organization, Organization.id == ParticipantSession.organization_id)
         .where(
-            ParticipantSession.id == locator.record_id,
-            ParticipantSession.organization_id == locator.organization_id,
-            ParticipantSession.event_id == locator.event_id,
-            ParticipantSession.session_token_hash == hashlib.sha256(locator.secret).digest(),
-            ParticipantSession.expires_at > datetime.now(UTC),
-            ParticipantSession.revoked_at.is_(None),
+            *conditions,
             Registration.status == "active",
+            Event.status == "published",
+            Organization.status == "active",
         )
     )
     if found is None:

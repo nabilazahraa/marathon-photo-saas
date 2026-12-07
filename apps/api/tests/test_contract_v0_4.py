@@ -28,6 +28,7 @@ from marathon_api.routers import (
     onboarding,
     organizer,
     participant,
+    participant_gallery,
     pricing,
     public,
     roster,
@@ -35,7 +36,7 @@ from marathon_api.routers import (
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_17.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_18.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
@@ -52,7 +53,18 @@ def _camel(name: str) -> str:
 
 
 def runtime_routes() -> set[tuple[str, str]]:
-    modules = (admin, events, organizer, onboarding, participant, pricing, public, roster, staff)
+    modules = (
+        admin,
+        events,
+        organizer,
+        onboarding,
+        participant,
+        participant_gallery,
+        pricing,
+        public,
+        roster,
+        staff,
+    )
     app = FastAPI()
     for module in modules:
         app.include_router(module.router)

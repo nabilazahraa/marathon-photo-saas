@@ -220,7 +220,9 @@ def logout(request: Request, response: Response, context: ContextDep) -> None:
     require_origin(request, context)
     locator = context.credentials.verify(participant_token(request))
     with context.db.tenant(locator.organization_id) as session:
-        scope = live_session(session, locator)
+        # Sign-out revokes even while the event is unpublished, so a captured token cannot
+        # come back when the event is published again.
+        scope = live_session(session, locator, require_open=False)
         session.execute(
             select(ParticipantSession).where(ParticipantSession.id == scope.id).with_for_update()
         )
