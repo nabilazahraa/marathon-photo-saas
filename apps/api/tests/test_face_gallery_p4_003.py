@@ -163,11 +163,11 @@ def test_unpublished_photo_is_not_shown(shown):
     assert photos(w, token) == [] == purchasable_photos(w, c)
 
 
-def test_other_registrations_events_and_tenants_see_nothing(shown):
+def test_each_runner_sees_only_their_own_face_matched_photos(shown):
     w = shown
     c, other, foreign = w.cases
-    matched(w, c)
-    # Another runner of the same event.
+    # Another runner of the same event, registered before any search: a roster insert
+    # bumps the event's match revision, so adding it later would hide every match.
     neighbour = uuid4()
     admin(
         """INSERT INTO marathon.registrations
@@ -175,8 +175,10 @@ def test_other_registrations_events_and_tenants_see_nothing(shown):
         VALUES (%s,%s,%s,'0043',%s)""",
         (neighbour, c.organization, c.event, uuid4().hex + "@example.invalid"),
     )
+    tokens = {case: matched(w, case)[0] for case in (c, other, foreign)}
+    for case, token in tokens.items():
+        # Each runner (another event, another tenant) sees exactly their own photo.
+        assert photos(w, token) == [str(case.photo)] == purchasable_photos(w, case)
     assert photos(w, w.session(c, neighbour)) == []
     assert purchasable_photos(w, c, neighbour) == []
-    # Runners of another event and of another tenant see only their own (none yet).
-    assert photos(w, w.session(other)) == []
-    assert photos(w, w.session(foreign)) == []
+    assert photos(w, tokens[c]) == [str(c.photo)]  # still visible to its own runner
