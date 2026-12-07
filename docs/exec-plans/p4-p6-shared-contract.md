@@ -161,3 +161,13 @@ view in `routers/public.py` belongs to Track A (P4-002): Track C adds a helper t
 the derived mode, and Track A calls it. The removed field is an API contract change and
 goes into P5-006's contract update script. Track C adds `tasks/P5-006.yaml` on its P5-001
 branch.
+
+## Amendment 2 (7 December 2026)
+Raised by Track A while building P4-004, approved by nabilazahraa.
+
+**Feature probes instead of version comparisons in `db/tests`.** Reserved numbers do not
+merge in order (0021 merged before 0020), so `version_num < 'NNNN'` can fail on a database
+that has every migration. New suites probe the objects their migration adds (for example
+`to_regclass(...)`, a constraint name or a trigger) and never compare version numbers. An
+existing suite whose check breaks because of merge order is switched to a probe by the PR
+that hits it, which tells the owning track.
