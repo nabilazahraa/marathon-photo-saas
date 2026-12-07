@@ -1,7 +1,7 @@
 id: P3-027
 phase: P3
 title: Public pages match the staff workspace look; Staff workspace links to the sign-in page
-status: implemented_pending_review
+status: merged
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-025]
@@ -29,3 +29,8 @@ remaining_evidence:
   - "npm run build not run locally (dev server running); hosted CI pending"
   - "Independent AI review/QA pending; exact-head human approval pending"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+release_2026_12_07:
+  - "PR #75 merged by the owner at bd64a5c (PR head dbed70a). Hosted CI on the final head and exact-head approval were the owner's merge decision; the fix commit dbed70a was not independently reviewed, as recorded above"
+  - "production_aws decision P3-FRONTEND-REDEPLOY-PR75-2026-12-07 (nabilazahraa, 7 Dec 2026, active conversation): redeploy the Gen 3 frontend from main bd64a5c. The owner ran it herself: git archive of apps/web at bd64a5c, then aws amplifygen3 deploy --app marathon-photo-dev-web --env production --config amplify.jsonc with the gen3deploy profile (MarathonPhotoDev-Gen3Deploy role)"
+  - "Outcome: owner reported 'deployed' on 7 Dec 2026. The release script's read-only pre-deploy checks were not run (sealed release folder not on this machine). No deployment ID is recorded"
+  - "Post-deploy check: asked whether she had looked at the live site, the owner answered 'yep' (nabilazahraa, 7 Dec 2026, active conversation)"
