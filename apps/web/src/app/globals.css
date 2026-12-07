@@ -420,3 +420,38 @@ th { background: #f3f6ee; }
   .event-band-logo { max-height: 56px; }
   .match-card { grid-template-columns: 1fr; }
 }
+
+/* Public pages: same frame and surfaces as the staff workspace */
+.public-header { background: #173d33; border-bottom: 0; box-shadow: 0 1px 0 #0d2a21; }
+.public-header-inner { min-height: 76px; padding: 14px 32px; }
+.public-header .brand { color: #f3f7ea; }
+.public-header .brand-mark { background: var(--lime); color: #173d33; }
+.public-header .brand-light { color: #cfe0b8; }
+.public-header .brand-dot { color: var(--lime); }
+.public-header .explore-link { color: #c4d6c6; }
+.public-header .explore-link:hover { color: #fff; }
+.public-header .button-outline { background: transparent; color: #f3f7ea; border-color: #ffffff40; }
+.public-header .button-outline:hover { background: #ffffff14; border-color: #ffffff80; }
+.public-header a:focus-visible { outline-color: var(--lime); }
+.race-art, .event-detail-hero, .auth-grid { border-radius: 16px; }
+.event-filters { background: var(--surface); border-color: #e3e8dc; border-radius: 14px; box-shadow: 0 1px 2px #173d330a, 0 4px 16px #173d3308; }
+.event-card, .gallery-notice, .organizer-callout { border-radius: 14px; }
+.event-card, .gallery-notice { border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 4px 16px #173d3308; }
+.event-card:hover { box-shadow: 0 10px 28px #173d3314; transform: translateY(-2px); }
+.event-card-art { border-radius: 0; }
+.organizer-callout { background: #19483d; color: #f3f5e9; position: relative; overflow: hidden; }
+.organizer-callout .eyebrow { color: #d9e9b0; }
+.organizer-callout h2 { color: #f6f8ee; }
+.organizer-callout p:not(.eyebrow) { color: #bfd1c3; }
+.organizer-callout .callout-icon { background: #ffffff14; color: var(--lime); }
+.organizer-callout .button-outline { background: var(--lime); border-color: var(--lime); color: #173d33; }
+.organizer-callout .button-outline:hover { background: #e9f7b8; border-color: #e9f7b8; }
+.auth-grid { border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 10px 30px #173d330d; }
+.event-detail-hero { position: relative; overflow: hidden; isolation: isolate; }
+.event-detail-hero .mini-track { color: var(--lime); top: -40px; right: -40px; width: 360px; height: 210px; opacity: .2; z-index: -1; }
+.organizer-callout a:focus-visible { outline-color: var(--lime); }
+.directory-main .empty-state { background: var(--surface); border-color: #d9e0cf; }
+@media (max-width: 700px) {
+  .public-header-inner { min-height: 64px; padding: 12px 20px; }
+  .public-header .button { min-height: 36px; }
+}
