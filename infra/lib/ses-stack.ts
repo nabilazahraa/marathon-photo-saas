@@ -166,7 +166,7 @@ export class SesStack extends Stack {
       ],
     });
     // Unattached policies: P6-001 must reconcile runtime drift and both permission boundaries first.
-    for (const [name, value] of Object.entries({ DeploymentApprovalReference: approval.valueAsString, ConfigurationSet: configuration.ref,
+    for (const [name, value] of Object.entries({ DeploymentApprovalEvidence: approval.valueAsString, ConfigurationSet: configuration.ref,
       RuntimeSettingsSecretArn: settings.ref, ApiSendingPolicyArn: sending.managedPolicyArn,
       ExecutionSettingsReadPolicyArn: settingsRead.managedPolicyArn, FeedbackQueueUrl: queue.queueUrl,
     })) new CfnOutput(this, name, { value });
