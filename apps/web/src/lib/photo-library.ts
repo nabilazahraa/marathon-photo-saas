@@ -211,12 +211,25 @@ const TOKEN = /^[a-f0-9]{64}$/;
 // Mirrors the API reason rule: printable text, no control characters.
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
-export function reason(form: FormData): string {
+/**
+ * The API records a reason with every review decision (match history and audit). Reviewers
+ * may leave it blank; the dashboard then records a standard reason naming the action.
+ */
+export function reason(form: FormData, fallback?: string): string {
   const value = form.get("reason");
   const trimmed = typeof value === "string" ? value.trim() : "";
+  if (!trimmed && fallback) return fallback;
   if (!trimmed || trimmed.length > 500 || CONTROL.test(trimmed)) throw new FormError("reason is invalid");
   return trimmed;
 }
+
+const DEFAULT_REVIEW_REASON = {
+  approve: "Approved in match review",
+  reject: "Rejected in match review",
+  reset: "Reset to candidate in match review",
+} as const;
+
+export const DEFAULT_CORRECTION_REASON = "Bib corrected in match review";
 
 export function parseReviewForm(form: FormData): {
   action: (typeof REVIEW_ACTIONS)[number];
@@ -238,7 +251,11 @@ export function parseReviewForm(form: FormData): {
   return {
     action: action as (typeof REVIEW_ACTIONS)[number],
     matchId,
-    body: { expectedDecision: expected as MatchDecision, reviewToken: token, reason: reason(form) },
+    body: {
+      expectedDecision: expected as MatchDecision,
+      reviewToken: token,
+      reason: reason(form, DEFAULT_REVIEW_REASON[action as (typeof REVIEW_ACTIONS)[number]]),
+    },
   };
 }
 
@@ -305,7 +322,7 @@ export function parseCorrectionForm(form: FormData): {
   if (typeof token !== "string" || !TOKEN.test(token)) throw new FormError("correctionToken is invalid");
   return {
     detectedBibId,
-    body: { correctedBibNumber: value, expectedCorrectedBibNumber: expected, correctionToken: token, reason: reason(form) },
+    body: { correctedBibNumber: value, expectedCorrectedBibNumber: expected, correctionToken: token, reason: reason(form, DEFAULT_CORRECTION_REASON) },
   };
 }
 
@@ -343,4 +360,31 @@ export function busyRetrier(
       }
     }
   };
+}
+
+/**
+ * Where a review action returns: the same review page (cursor) scrolled to the reviewed
+ * match. Only validated UUIDs are used, so no caller text reaches the redirect.
+ */
+export function reviewReturnPath(
+  orgId: string,
+  eventId: string,
+  cursor: unknown,
+  matchId: unknown,
+  bib?: unknown,
+): string {
+  const page = parseUuid(cursor);
+  const match = parseUuid(matchId);
+  const search = parseBibSearch(bib);
+  const params = new URLSearchParams({ ...(search ? { bib: search } : {}), ...(page ? { cursor: page } : {}) });
+  const query = params.toString();
+  const base = `/dashboard/o/${orgId}/events/${eventId}/review`;
+  return `${base}${query ? `?${query}` : ""}${match ? `#match-${match}` : ""}`;
+}
+
+/** A review bib search term, exactly as the roster stores bibs (leading zeros kept), or null. */
+export function parseBibSearch(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return BIB.test(trimmed) ? trimmed : null;
 }

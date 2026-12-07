@@ -2,13 +2,19 @@
 
 import { FormError } from "../../../../../../../lib/forms.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
-import { parseCorrectionForm, parseReviewForm, registrationByBibPath } from "../../../../../../../lib/photo-library.ts";
+import {
+  parseCorrectionForm,
+  parseReviewForm,
+  registrationByBibPath,
+  reviewReturnPath,
+} from "../../../../../../../lib/photo-library.ts";
 import { act, staffClient } from "../../../../../../../server/staff.ts";
 
 function scope(form: FormData) {
   const orgId = parseUuid(form.get("organizationId"));
   const eventId = parseUuid(form.get("eventId"));
-  const path = orgId && eventId ? `/dashboard/o/${orgId}/events/${eventId}/review` : "/dashboard";
+  // Return to the same page of matches, scrolled to the one just reviewed.
+  const path = orgId && eventId ? reviewReturnPath(orgId, eventId, form.get("cursor"), form.get("returnMatchId"), form.get("bib")) : "/dashboard";
   return { eventId, path };
 }
 

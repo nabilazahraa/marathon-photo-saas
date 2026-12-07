@@ -147,6 +147,11 @@ def test_match_review_manual_and_bounded_pagination(match_review_case):
     assert page["items"][0]["id"] != following["items"][0]["id"]
     assert call(w, "GET", "matches?limit=101", actor="owner").status_code == 422
     assert call(w, "GET", f"matches?photoId={uuid4()}", actor="owner").json()["items"] == []
+    assert call(w, "GET", f"matches?registrationId={uuid4()}", actor="owner").json()["items"] == []
+    target = str(w["target"])
+    by_runner = call(w, "GET", f"matches?registrationId={target}", actor="owner").json()["items"]
+    assert by_runner and {item["registrationId"] for item in by_runner} == {target}
+    assert call(w, "GET", "matches?registrationId=not-a-uuid", actor="owner").status_code == 422
     w["match"] = created.json()["id"]
     assert review(w).status_code == 200
     assert review(w, "reset", "approved").status_code == 200  # Manual reviewer stays mandatory.

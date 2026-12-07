@@ -162,6 +162,8 @@ describe("forms and flash", () => {
     assert.equal(readFlash({ error: "constructor" }).error, null);
     assert.ok(readFlash({ notice: "saved" }).notice);
     assert.equal(withFlash("/x", { error: "conflict" }), "/x?error=conflict");
+    assert.equal(withFlash("/x?cursor=c#match-m", { notice: "match_reviewed" }), "/x?cursor=c&notice=match_reviewed#match-m");
+    assert.equal(withFlash("/x#match-m", { notice: "match_reviewed" }), "/x?notice=match_reviewed#match-m");
     assert.equal(errorCodeFor(new ApiError(409, "resource_conflict"), "transition"), "transition");
     assert.equal(errorCodeFor(new Error("db detail")), "failed");
   });

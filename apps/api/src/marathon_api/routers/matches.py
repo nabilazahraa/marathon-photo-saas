@@ -233,6 +233,7 @@ def list_matches(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: UUID | None = None,
     photo_id: Annotated[UUID | None, Query(alias="photoId")] = None,
+    registration_id: Annotated[UUID | None, Query(alias="registrationId")] = None,
 ) -> MatchList:
     with _transaction(context, actor, event_id) as (session, _, params):
         clauses = ""
@@ -240,10 +241,19 @@ def list_matches(
             clauses += " AND m.id>:cursor"
         if photo_id is not None:
             clauses += " AND m.photo_id=:photo"
+        if registration_id is not None:
+            # Lets reviewers search by bib: the dashboard resolves the bib to a registration.
+            clauses += " AND m.registration_id=:registration"
         rows = list(
             session.execute(
                 text(PROJECTION + clauses + " ORDER BY m.id LIMIT :limit"),
-                {**params, "cursor": cursor, "photo": photo_id, "limit": limit + 1},
+                {
+                    **params,
+                    "cursor": cursor,
+                    "photo": photo_id,
+                    "registration": registration_id,
+                    "limit": limit + 1,
+                },
             ).mappings()
         )
         return MatchList(
