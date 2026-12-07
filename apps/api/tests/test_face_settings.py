@@ -236,25 +236,104 @@ def test_the_api_role_writes_only_through_the_function(face_case):
                 (ORG_A, EVENT_A),
             )
         app.rollback()
-        # Without tenant context the function refuses; in another tenant it finds nothing.
+        # Without tenant context the function refuses.
         app.execute("SELECT set_config('marathon.organization_id', '', false)")
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             app.execute(
-                "SELECT marathon.set_event_face_features(%s,%s,true,true,%s)",
+                "SELECT * FROM marathon.set_event_face_features(%s,%s,true,true,%s)",
                 (EVENT_A, OWNER_A, ATTESTATION_VERSION),
             )
         app.rollback()
+        # In another tenant the actor has no membership, so the call is refused outright.
         app.execute("SELECT set_config('marathon.organization_id', %s, false)", (str(ORG_B),))
-        with pytest.raises(psycopg.errors.NoDataFound):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
             app.execute(
-                "SELECT marathon.set_event_face_features(%s,%s,true,true,%s)",
+                "SELECT * FROM marathon.set_event_face_features(%s,%s,true,true,%s)",
                 (EVENT_A, OWNER_A, ATTESTATION_VERSION),
             )
         app.rollback()
         app.execute("SELECT set_config('marathon.organization_id', %s, false)", (str(ORG_A),))
         with pytest.raises(psycopg.errors.CheckViolation):
             app.execute(
-                "SELECT marathon.set_event_face_features(%s,%s,false,true,NULL)",
+                "SELECT * FROM marathon.set_event_face_features(%s,%s,false,true,NULL)",
                 (EVENT_OTHER, OWNER_A),
             )
     assert face_rows() == ([], []) and face_rows(EVENT_OTHER) == ([], [])
+
+
+def test_a_later_start_date_cannot_extend_the_deadline(face_case):
+    start = datetime.now(UTC).replace(microsecond=0)
+    sql("UPDATE marathon.events SET starts_at=%s WHERE id=%s", (start, EVENT_A))
+    first = face_case.put(url(), json=body(), headers=bearer()).json()["deleteAfter"]
+    assert sql(
+        "SELECT face_retention_until FROM marathon.event_ai_configs WHERE event_id=%s", (EVENT_A,)
+    ) == [(start + timedelta(days=90),)]
+    sql(
+        "UPDATE marathon.events SET starts_at=%s WHERE id=%s",
+        (start + timedelta(days=365), EVENT_A),
+    )
+    assert face_case.get(url(), headers=bearer()).json()["deleteAfter"] == first
+    # An earlier start still brings the deadline forward.
+    sql(
+        "UPDATE marathon.events SET starts_at=%s WHERE id=%s",
+        (start - timedelta(days=100), EVENT_A),
+    )
+    view = face_case.get(url(), headers=bearer()).json()
+    assert view["deleteAfter"] < first and not view["canTurnOn"]
+
+
+def test_pausing_search_and_turning_off_work_in_every_state(face_case):
+    face_case.put(url(), json=body(), headers=bearer())
+    sql("UPDATE marathon.events SET status='archived' WHERE id=%s", (EVENT_A,))
+    paused = face_case.put(url(), json=body(search=False, version=None), headers=bearer())
+    assert paused.status_code == 200 and not paused.json()["searchEnabled"]
+    assert (
+        face_case.put(url(), json=body(search=True, version=None), headers=bearer()).status_code
+        == 409
+    )
+    sql(
+        "UPDATE marathon.event_ai_configs SET collection_deletion_requested_at=now(),"
+        " face_indexing_enabled=false WHERE event_id=%s",
+        (EVENT_A,),
+    )
+    view = face_case.get(url(), headers=bearer()).json()
+    assert view["deletionRequested"] and not view["canTurnOn"]
+    off = face_case.put(url(), json=body(indexing=False, search=False), headers=bearer())
+    assert off.status_code == 200 and face_rows()[1][0][2] is True
+
+
+def test_deletion_requested_or_foreign_collections_cannot_be_turned_on(face_case):
+    sql(
+        "INSERT INTO marathon.event_ai_configs(organization_id,event_id,face_collection_reference,"
+        "collection_deletion_requested_at) VALUES (%s,%s,%s,now())",
+        (ORG_A, EVENT_A, f"marathon-{ORG_A.hex}-{EVENT_A.hex}"),
+    )
+    assert face_case.put(url(), json=body(), headers=bearer()).status_code == 409
+    sql("DELETE FROM marathon.event_ai_configs WHERE event_id=%s", (EVENT_A,))
+    # A real row under another collection name, switched on without any attestation.
+    sql(
+        "INSERT INTO marathon.event_ai_configs(organization_id,event_id,face_collection_reference,"
+        "face_indexing_enabled,face_search_enabled) VALUES (%s,%s,'legacy-x',true,true)",
+        (ORG_A, EVENT_A),
+    )
+    view = face_case.get(url(), headers=bearer()).json()
+    assert not view["indexingEnabled"] and not view["searchEnabled"]
+    assert face_case.put(url(), json=body(), headers=bearer()).status_code == 409
+    assert face_rows()[1] == []
+
+
+def test_the_actor_must_be_an_active_owner_or_admin(face_case):
+    with psycopg.connect(app_conninfo()) as app:
+        app.execute("SELECT set_config('marathon.organization_id', %s, false)", (str(ORG_A),))
+        for actor in (
+            "11000000-0000-4000-8000-000000000003",  # photographer-a
+            "11000000-0000-4000-8000-000000000004",  # stranger, no membership
+        ):
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                app.execute(
+                    "SELECT * FROM marathon.set_event_face_features(%s,%s,true,true,%s)",
+                    (EVENT_A, actor, ATTESTATION_VERSION),
+                )
+            app.rollback()
+            app.execute("SELECT set_config('marathon.organization_id', %s, false)", (str(ORG_A),))
+    assert face_rows() == ([], [])

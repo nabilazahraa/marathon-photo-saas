@@ -35,6 +35,8 @@ BEGIN
          'collection_deletion_requested_at', 'UPDATE')
     OR has_column_privilege('marathon_face_settings', 'marathon.event_ai_configs',
          'provider', 'UPDATE')
+    OR has_column_privilege('marathon_face_settings', 'marathon.event_ai_configs',
+         'face_collection_reference', 'UPDATE')
     OR has_column_privilege('marathon_face_settings', 'marathon.event_face_attestations',
          'attestation_version', 'UPDATE') THEN
     RAISE EXCEPTION 'face settings authority too broad';

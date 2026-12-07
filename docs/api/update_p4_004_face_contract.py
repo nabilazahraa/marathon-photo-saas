@@ -9,6 +9,7 @@ live Pydantic models.
 """
 
 import argparse
+import copy
 import re
 import runpy
 from pathlib import Path
@@ -75,7 +76,7 @@ def build(base: int) -> dict[str, Any]:
     }
     spec["paths"][PATH] = {
         "get": {
-            **common,
+            **copy.deepcopy(common),
             "summary": "Read an event's face settings and attestation",
             "operationId": "getEventFaceSettings",
             "responses": {
@@ -87,10 +88,12 @@ def build(base: int) -> dict[str, Any]:
             },
             "description": RULES
             + " deleteAfter is the event's face-data deadline: gallery close or 90 days "
-            "after the event (or after the first attestation when it has no start time).",
+            "after the event (or after the first attestation when it has no start time); "
+            "turning on caps it, so a later start-date edit can only bring it forward. "
+            "indexingEnabled and searchEnabled are true only under an active attestation.",
         },
         "put": {
-            **common,
+            **copy.deepcopy(common),
             "summary": "Turn an event's face indexing and selfie search on or off",
             "operationId": "changeEventFaceSettings",
             "requestBody": {
@@ -117,8 +120,11 @@ def build(base: int) -> dict[str, Any]:
             "revokes the attestation, which makes the event's face data due for deletion; "
             "turning on again afterwards is refused (409), as is an archived event, an event "
             "past its face-data deadline, an event whose face data deletion was requested, or "
-            "a synthetic test configuration. Audited as event.face_settings_changed with the "
-            "settings and attestation version only. A repeated request changes nothing.",
+            "a synthetic test configuration or another collection name. Pausing search or "
+            "turning off is allowed in every state. Only photos accepted while indexing is on "
+            "are scanned; photos uploaded earlier are not indexed. Audited as "
+            "event.face_settings_changed with the settings, whether an attestation was "
+            "recorded or revoked, and its version only. A repeated request changes nothing.",
         },
     }
     return spec

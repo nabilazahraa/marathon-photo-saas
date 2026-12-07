@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from marathon_api import roster
 from marathon_api.audit import MetadataValue, record_audit
-from marathon_api.auth import authorize_event
+from marathon_api.auth import authorize_event, membership
 from marathon_api.deps import ContextDep, StaffDep, event_scope
 from marathon_api.errors import denied, mapped_db_errors
 from marathon_api.models import Event, ParticipantChallenge, ParticipantSession, Registration
@@ -181,8 +181,9 @@ def _face_view(session: Session, org: UUID, event_id: UUID) -> FaceSettingsView:
     )
     return FaceSettingsView.model_validate(
         {
-            "indexingEnabled": bool(row["face_indexing_enabled"]) and real,
-            "searchEnabled": bool(row["face_search_enabled"]) and real,
+            # On only under an active attestation, whatever an older row says.
+            "indexingEnabled": bool(row["face_indexing_enabled"]) and real and attested,
+            "searchEnabled": bool(row["face_search_enabled"]) and real and attested,
             "attested": attested,
             "attestedAt": row["attested_at"],
             "attestationVersion": row["attestation_version"],
@@ -199,8 +200,9 @@ def _face_view(session: Session, org: UUID, event_id: UUID) -> FaceSettingsView:
 @router.get("/organizer/events/{event_id}/face-settings", response_model=FaceSettingsView)
 def get_face_settings(event_id: UUID, actor: StaffDep, context: ContextDep) -> FaceSettingsView:
     org, _ = event_scope(context, actor, event_id, "manage")
-    with mapped_db_errors(), staff_transaction(context.db, actor, org) as (session, member):
-        authorize_event(session, member, event_id, "manage")
+    # A read: tenant transaction with the membership rechecked, no write admission slot.
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        authorize_event(session, membership(session, actor, org), event_id, "manage")
         return _face_view(session, org, event_id)
 
 
@@ -219,27 +221,32 @@ def change_face_settings(
         if attesting and body.attestation_version != ATTESTATION_VERSION:
             # The organizer must confirm the wording the server currently shows.
             raise denied(422)
-        changed = session.scalar(
-            text(
-                "SELECT marathon.set_event_face_features("
-                ":event, :actor, :indexing, :search, :version)"
-            ),
-            {
-                "event": event_id,
-                "actor": actor.user_id,
-                "indexing": body.indexing_enabled,
-                "search": body.search_enabled,
-                "version": ATTESTATION_VERSION if attesting else None,
-            },
+        result = (
+            session.execute(
+                text(
+                    "SELECT changed, attested, revoked FROM marathon.set_event_face_features("
+                    ":event, :actor, :indexing, :search, :version)"
+                ),
+                {
+                    "event": event_id,
+                    "actor": actor.user_id,
+                    "indexing": body.indexing_enabled,
+                    "search": body.search_enabled,
+                    "version": ATTESTATION_VERSION if attesting else None,
+                },
+            )
+            .mappings()
+            .one()
         )
-        if changed:
+        if result["changed"]:
+            # What the function actually did under its lock, not the earlier read.
             metadata: dict[str, MetadataValue] = {
                 "indexing_enabled": body.indexing_enabled,
                 "search_enabled": body.search_enabled,
-                "attested": attesting,
-                "attestation_revoked": before.attested and not body.indexing_enabled,
+                "attested": bool(result["attested"]),
+                "attestation_revoked": bool(result["revoked"]),
             }
-            if attesting:
+            if result["attested"]:
                 metadata["attestation_version"] = ATTESTATION_VERSION
             record_audit(
                 session,

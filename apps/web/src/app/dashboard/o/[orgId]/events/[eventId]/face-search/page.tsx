@@ -45,8 +45,9 @@ export default async function FaceSearchPage({
       <Flash params={await searchParams} />
       <h2 style={{ marginTop: 0 }}>Face search</h2>
       <p className="section-note">
-        With face search on, this event&apos;s photos are scanned for faces and a registered runner can find their own
-        photos by uploading a selfie. It stays off until you confirm the statement below.
+        With face search on, photos uploaded to this event are scanned for faces and a registered runner can find their
+        own photos by uploading a selfie. Only photos uploaded while face search is on are scanned, so turn it on before
+        uploading. It stays off until you confirm the statement below.
       </p>
 
       {face.indexingEnabled ? (
@@ -95,7 +96,7 @@ export default async function FaceSearchPage({
               ? "Face search was turned off for this event and its face data is being deleted. It cannot be turned on again."
               : !wordingCurrent
                 ? "The confirmation statement has changed. Refresh the page to see the current wording."
-                : "Face search is not available for this event: its gallery is closed or the 90-day face data period has passed."}
+                : "Face search is not available for this event, for example because its gallery is closed or the 90-day face data period has passed."}
           </p>
           {face.deletionConfirmed ? <p>Face data deletion is confirmed.</p> : null}
         </div>
