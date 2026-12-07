@@ -39,9 +39,17 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
   owner directed that the "Unresolved" list at the end of
   `docs/database/biometric_data_lifecycle.md` does not block building it. The rest of
   that document (two consents, consent ledger, deletion tracking) remains the design.
-  The biometrics invariant in AGENTS.md is unchanged: the feature stays off by default
-  per event, and switching it on needs the owner's recorded `biometric_policy` and
-  `retention_deletion` decisions.
+  The biometrics invariant in AGENTS.md is unchanged; its gates are met by the consent,
+  identity-binding and deletion work in P4-003 and P4-004 plus the decisions below.
+- 7 December 2026, `biometric_policy` and `retention_deletion` decisions by the owner:
+  - Selfie and query images are deleted within 24 hours.
+  - Event face data is deleted at gallery close or 90 days after the event, whichever
+    is first.
+  - Selfie search is for adults (18+); no guardian flow.
+  - Strong face matches (at or above the similarity threshold) are shown to the
+    enrolled participant right away. Staff do not review face matches at all; matches
+    below the threshold are dropped. This revises decision #10 and D-03 for face
+    matches only; bib matches keep their staff review.
 - 7 December 2026: a real pilot will be run (task P4-005). The owner approved it as the
   `real_participant_data` authority and holds the dataset, authorization, consent and
   deletion details herself; they are not recorded in the repository.
@@ -58,18 +66,12 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
   selfie search (a registered participant could enrol a photo of someone else), with
   one enrolled face per registration and recorded searches as limits.
 
-## Proposed values awaiting the owner's decision
-Chosen by the implementing session; none is owner-approved policy. The first three
-need her `retention_deletion` decision, the last her revision of decision #10 and
-D-03; until then every selfie match waits for staff approval:
-- Face indexing is per event, off by default, turned on by the organizer.
+## Implementation defaults (chosen by the implementing session, changeable)
+- Face indexing is per event, off by default, turned on by the organizer with a
+  recorded attestation.
 - Selfie search needs a live OTP-verified session, enrollment consent and search consent.
-- Selfie and query images are deleted within 24 hours.
-- Event face data is deleted at gallery close or 90 days after the event.
 - Withdrawal triggers provider deletion, confirmed by the provider response.
-- Selfie matches at or above a similarity threshold are approved automatically for the
-  enrolled participant; lower scores go to staff review.
-- Minimum age for selfie search: 18, no guardian flow.
+- The similarity threshold value is set from the measured false-positive rate.
 
 ## Open
 - Payment provider: the owner will name it later (decision of 7 December 2026). Until

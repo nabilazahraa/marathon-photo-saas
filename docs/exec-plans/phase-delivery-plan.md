@@ -179,7 +179,7 @@ Each phase describes **product** delivery. Engineering workflow and tooling may 
   - A bib or face match never proves identity.
   - Sessions are server-bound to event and registration.
   - Search selfies are ephemeral, under an approved retention rule.
-  - Unverified face matches are never auto-released (D-03).
+  - Unverified face matches are never auto-released (D-03). Revised 7 December 2026 by the owner: strong selfie matches for a signed-in, consented participant are released without staff review.
 - **Acceptance: the core MVP gate (observable):**
   - Demonstrate end to end, on a real authorized pilot sample: organizer upload → asynchronous processing → corrected and approved match → verified participant login → protected personal gallery.
   - Two-tenant negative tests.

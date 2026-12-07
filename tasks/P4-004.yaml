@@ -6,6 +6,7 @@ human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-002, P4-003]
 approvals_required: [biometric_policy, retention_deletion]
+approvals_recorded: "biometric_policy and retention_deletion decided by nabilazahraa on 7 Dec 2026 (active conversation); see docs/exec-plans/p4-p6-fast-track.md"
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
   - "Organizer staff with event management rights turn face indexing and selfie search on or off per event, with the attestation recorded; photographers cannot"
