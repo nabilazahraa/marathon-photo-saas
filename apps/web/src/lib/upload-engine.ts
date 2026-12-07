@@ -1,7 +1,16 @@
-import { fileProblem, hexToBase64, partRanges, UPLOAD_CONCURRENCY, MAX_FILES, ETAG, UploadFailure, type UploadBatch, type UploadSession, type UploadWindow, type SignedPart, type UploadErrorCode } from "./upload-contract.ts";
+import { API_CONCURRENCY, BUSY_RETRY_DELAYS_MS, fileProblem, hexToBase64, partRanges, UPLOAD_CONCURRENCY, MAX_FILES, ETAG, UploadFailure, type UploadBatch, type UploadSession, type UploadWindow, type SignedPart, type UploadErrorCode } from "./upload-contract.ts";
 import { fingerprint, UploadPlanStore, type FilePlan, type UploadPlan } from "./upload-storage.ts";
 import type { PutPart, UploadApi } from "./upload-transport.ts";
 
+/** Abortable wait: rejects with the pause AbortError as soon as the signal aborts. */
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(new DOMException("Paused", "AbortError")); return; }
+    const timer = setTimeout(() => { signal.removeEventListener("abort", stop); resolve(); }, ms);
+    const stop = () => { clearTimeout(timer); reject(new DOMException("Paused", "AbortError")); };
+    signal.addEventListener("abort", stop, { once: true });
+  });
+}
 export type FileState = "queued" | "creating" | "uploading" | "paused" | "retryable" | "awaiting" | "accepted" | "duplicate" | "rejected" | "failed" | "aborted" | "expired";
 export const stateLabel: Record<FileState, string> = { queued: "Queued", creating: "Creating session", uploading: "Uploading", paused: "Paused · reselect original if needed", retryable: "Retryable failure", awaiting: "Transfer completed · awaiting validation", accepted: "Accepted", duplicate: "Duplicate", rejected: "Rejected", failed: "Validation failed", aborted: "Aborted", expired: "Expired" };
 export interface UploadRow { plan: FilePlan; file?: File; state: FileState; loaded: number; session?: UploadSession; error?: UploadErrorCode }
@@ -38,15 +47,29 @@ export class UploadEngine {
   #paused = new Set<string>();
   #calls = 0;
   #waiters: (() => void)[] = [];
-  constructor(options: { api: UploadApi; put: PutPart; store: UploadPlanStore; windowOpen: boolean }) {
+  #busyDelays: readonly number[];
+  constructor(options: { api: UploadApi; put: PutPart; store: UploadPlanStore; windowOpen: boolean; busyRetryDelaysMs?: readonly number[] }) {
     this.api = options.api; this.put = options.put; this.store = options.store; this.windowOpen = options.windowOpen;
+    this.#busyDelays = options.busyRetryDelaysMs ?? BUSY_RETRY_DELAYS_MS;
     this.plan = { version: 1, orgId: this.store.orgId, eventId: this.store.eventId, batchId: crypto.randomUUID(), files: [] };
   }
   notify(): void { if (!this.#disposed) this.onChange(); }
   async call<T>(command: Parameters<UploadApi>[0]): Promise<T> {
-    if (this.#calls >= UPLOAD_CONCURRENCY) await new Promise<void>(resolve => this.#waiters.push(resolve));
+    if (this.#calls >= API_CONCURRENCY) await new Promise<void>(resolve => this.#waiters.push(resolve));
     else this.#calls++;
-    try { this.lifetime.signal.throwIfAborted(); return await this.api<T>(command, this.lifetime.signal); }
+    try {
+      // A busy API answers 503 ("unavailable") before doing any work, and every upload command
+      // is replay-safe (stable batch/session ids), so retry it a few times with backoff.
+      for (let attempt = 0; ; attempt++) {
+        this.lifetime.signal.throwIfAborted();
+        try { return await this.api<T>(command, this.lifetime.signal); }
+        catch (error) {
+          const delay = this.#busyDelays[attempt];
+          if (!(error instanceof UploadFailure && error.code === "unavailable") || delay === undefined) throw error;
+          await wait(delay + Math.random() * delay * 0.25, this.lifetime.signal);
+        }
+      }
+    }
     finally { const next = this.#waiters.shift(); if (next) next(); else this.#calls--; }
   }
   fail(error: unknown): void { this.message = error instanceof UploadFailure ? error.message : "The upload operation could not finish. Refresh results and retry."; this.notify(); }

@@ -98,6 +98,7 @@ _FILL = re.compile(rb"\xff*")
 _ENTROPY_END = re.compile(rb"\xff[^\x00\xd0-\xd7\xff]")
 # Real files carry tens of header segments; a flood of tiny ones only costs CPU.
 MAX_JPEG_SEGMENTS = 4096
+ACCEPTED_FORMATS = frozenset({"JPEG", "MPO"})
 
 
 def _scan_count(data: bytes, limit: int) -> int:
@@ -159,7 +160,10 @@ def validate_original(data: bytes, *, event_timezone: ZoneInfo) -> ImageMetadata
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             with Image.open(BytesIO(data)) as image:
-                if image.format != "JPEG":
+                # MPO (multi-picture JPEG, e.g. stereo or depth cameras) is a baseline JPEG
+                # primary image followed by extra frames. Only the primary image is checked,
+                # decoded and rendered; the original bytes stay unchanged.
+                if image.format not in ACCEPTED_FORMATS:
                     raise InvalidOriginal("unsupported_format")
                 if image.width * image.height > MAX_ORIGINAL_PIXELS:
                     raise InvalidOriginal("image_too_large")
