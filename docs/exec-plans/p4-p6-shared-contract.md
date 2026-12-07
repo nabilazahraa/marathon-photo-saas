@@ -6,7 +6,10 @@ What every track builds against, so parallel branches do not collide. Part of
 
 ## API paths
 The participant paths already drafted in `docs/api/marathon_photo_openapi_v0_16.yaml` are
-the contract; tasks implement them and change a path only through this file.
+the starting point; tasks implement them and change a path only through this file.
+Request and response bodies may change inside a task. P4-001 changes both login
+schemas: the request (`requestMagicLink`) returns a server-issued challenge handle, and
+consume takes that handle plus the 6-digit code in place of the signed link token.
 
 | Task | Paths |
 |---|---|
@@ -15,7 +18,7 @@ the contract; tasks implement them and change a path only through this file.
 | P4-003 | `/participant/consents`, `/participant/face-enrollments`, `/participant/face-search/*` |
 | P4-004 | organizer and admin privacy-request and face-setting paths (new) |
 | P5-001 | `/participant/orders`, `/participant/orders/{orderId}`, `/participant/orders/{orderId}/checkout`, gallery mode on the event (new) |
-| P5-002 | provider webhook path (new, unauthenticated, signature-verified) |
+| P5-002 | existing `/webhooks/payments/{provider}/{merchantLocator}` (unauthenticated, signature-verified) |
 | P5-003 | `/participant/entitlements`, `/participant/photos/{photoId}/download`, `/organizer/events/{eventId}/orders`, refund path (new) |
 | P5-004 | admin and organizer invoice paths (new) |
 | P5-005 | organizer merchant account paths (new) |
@@ -30,9 +33,14 @@ the contract; tasks implement them and change a path only through this file.
   free version number, so two PRs never claim the same version.
 
 ## Migrations
-Latest on main: 0017. Numbers are reserved per task; an unused number is skipped. Each
-migration's parent is the head on main at the last rebase before merge. CI fails on more
-than one head or a number that belongs to another task.
+Latest on main: 0017. Numbers are reserved per task as identifiers only; an unused
+number is skipped and numeric order is not merge order. Each migration's parent is the
+head on main at its last rebase before merge. The contract PR adds a CI check that
+fails on more than one head or a reused number; no such check exists today.
+
+`apps/api/src/marathon_api/initialize_hosted.py` hardcodes `EXPECTED_HEAD`. Every
+migration PR sets it to its own revision at the last rebase before merge; it is the one
+shared line each migration PR must touch.
 
 | Number | Task |
 |---|---|

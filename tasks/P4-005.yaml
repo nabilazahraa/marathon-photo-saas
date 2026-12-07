@@ -4,8 +4,8 @@ title: Real pilot run and core MVP gate
 status: planned
 human_owner: nabilazahraa
 risk: protected
-depends_on: [P4-002, P4-003, P4-004]
-approvals_required: [real_participant_data]
+depends_on: [P4-002, P4-003, P4-004, P4-006, P4-007, P6-003]
+approvals_required: [real_participant_data, biometric_policy, retention_deletion]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
   - "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): the real pilot goes ahead; she holds the dataset, authorization, consent and deletion details herself and they are not recorded in the repository"
@@ -13,6 +13,7 @@ acceptance:
   - "End-to-end run on the pilot data: upload, processing, corrected and approved match, verified participant login, protected personal gallery"
   - "Bib-search precision and recall are measured on a labelled subset and reported as totals only"
   - "Face search on pilot runners happens only for people who gave face consent in the product; false positives are reviewed and counted"
-  - "No-match behaviour and no-original-access are demonstrated; pilot data is deleted when the owner says so and the deletion is confirmed"
+  - "No-match behaviour and no-original-access are demonstrated; pilot data is deleted when the owner says so, at the latest 90 days after the run, and the deletion is confirmed"
+  - "The only messages sent to pilot runners are login codes, and only after the owner's go-ahead to start the pilot"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)

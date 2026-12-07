@@ -5,6 +5,7 @@ status: planned
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P6-001]
+approvals_required: [production_aws]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
   - At least 10,000 synthetic images processed on the hosted development stack with injected failures recovered

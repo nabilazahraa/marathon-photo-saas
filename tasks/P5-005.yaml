@@ -5,11 +5,14 @@ status: planned
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-002]
+approvals_required: [payment_provider]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
   - "Each organizer connects their own merchant account with the chosen provider; sales settle to that account and the platform takes no commission"
   - "Checkout is unavailable for an event until its organizer's merchant account is verified"
   - "Merchant credentials are stored in Secrets Manager, never in the database, logs or responses"
   - "One organizer can never charge through or see another organizer's merchant account"
+  - "Verified status comes from the provider, never from client input; only the organization's owner-level role may connect or change an account, and it is audited"
+  - "Each merchant has its own webhook secret; access to each secret is scoped to it, and secret names stay out of logs"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)

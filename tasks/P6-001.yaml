@@ -3,8 +3,9 @@ phase: P6
 title: Monitoring, alarms, budget and edge protection
 status: planned
 human_owner: nabilazahraa
-risk: substantive
+risk: protected
 depends_on: []
+approvals_required: [production_aws]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
   - Alarms on API errors, worker failures, dead-letter depth and database health reach the owner
@@ -12,5 +13,5 @@ acceptance:
   - Public and participant endpoints are behind rate limiting or WAF rules
   - Logs contain no originals, object keys, participant data, tokens or SQL errors
   - "Alarms also cover queue age, Rekognition throttling, payment exceptions and estimated spend (NFR-OBS-01); billing alerts are active before any bulk run (NFR-CST-01)"
-release_gates: [hosted_ci, human_merge_approval]
+release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)

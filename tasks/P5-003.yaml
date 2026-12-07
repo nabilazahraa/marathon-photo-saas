@@ -7,9 +7,9 @@ risk: protected
 depends_on: [P5-002]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
-  - Clean originals download only through short-lived signed links for entitled personal matches
+  - "Clean originals download only through signed links of at most a few minutes' lifetime; at issue the server rechecks the live session, registration, entitlement, that the match is still approved and that the photo is not deleted. Signed links and object keys are never logged"
   - Every download is audited
-  - A full refund revokes the related entitlements; unrelated and over-cap refunds fail
+  - "A refund changes state only after the provider confirms it. A full refund revokes the related entitlements; a partial refund revokes the entitlements of the refunded lines only; unrelated and over-cap refunds fail. Refund actions check role and event assignment"
   - Organizer sees sales; platform usage is reported separately from organizer sales
   - "Entitlements follow the download period and package rules (D-08, values set by the owner); expired entitlements stop downloads"
   - "Organizer can issue a full or partial refund from the dashboard; refunds and downloads write audit events (FR-OPS-03)"

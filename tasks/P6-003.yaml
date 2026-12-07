@@ -4,7 +4,7 @@ title: End-to-end acceptance and load check
 status: planned
 human_owner: nabilazahraa
 risk: substantive
-depends_on: [P4-003, P5-003, P6-001, P6-002]
+depends_on: [P4-003, P4-004, P5-003, P6-001, P6-002, P6-004, P6-005]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
   - Hosted run: upload, processing, review, OTP login, bib and selfie gallery, purchase, clean download

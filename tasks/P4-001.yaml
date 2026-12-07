@@ -19,5 +19,12 @@ acceptance:
   - "Build and merge do not wait for P4-006; the hosted login check does, and needs only the P4-006 sender deployed, not production access (verified test addresses until then)"
   - "Bib and email lookup uses a keyed one-way verifier or equivalent protected matching, not a plaintext scan (FR-AUT-04)"
   - "Sessions have an explicit expiry and a sign-out that revokes them on the server (NFR-SEC-02)"
+  - "The request returns a server-issued challenge handle whether or not a registration matched; the code is submitted with that handle, never with bib and email alone, and is checked only against that challenge under tenant context resolved by the server"
+  - "Failed attempts are also counted per registration across challenges; past a limit, sign-in for that registration is locked for a short fixed period, so re-requesting codes does not give unlimited guesses"
+  - "Matched and unmatched requests take the same time from outside (email is queued, equal work is done)"
+  - "Emails per address and per registration are capped per hour so the form cannot be used to flood a runner"
+  - "The session cookie stays the signed locator checked by the existing live-session lookup; it is SameSite and state-changing participant routes are protected against cross-site requests"
+  - "Rate-limit counters live in a named server-side store; if that needs a table it is migration 0018, with schema v0.2 untouched"
+  - "The request and consume schemas in the API contract change from the Magic Link token to handle plus code"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)
