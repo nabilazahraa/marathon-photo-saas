@@ -764,3 +764,29 @@ def test_rekognition_search_drops_query_face_and_weak_matches():
     assert caught.value.__cause__ is None and "private" not in str(caught.value)
     with pytest.raises(FaceProviderError):
         provider.search_faces(COLLECTION, QUERY, Decimal("40"))
+
+
+# --- Measurement arithmetic (no AWS) ---------------------------------------------------
+
+
+def test_threshold_choice_meets_the_false_positive_target():
+    from marathon_api.face.measure import Pair, choose_threshold, rates
+
+    pairs = [Pair(True, Decimal("99")), Pair(True, Decimal("93")), Pair(True, None)]
+    pairs += [Pair(False, Decimal("91")), Pair(False, Decimal("80")), Pair(False, None)]
+    pairs += [Pair(False, None)] * 7
+    assert rates(pairs, Decimal("90")) == (0.1, 1 / 3)
+    report = choose_threshold(pairs, 0.0)
+    assert report["threshold"] == "91.5" and report["matching_pairs"] == 3
+    assert choose_threshold(pairs, 0.1)["threshold"] == "80.5"
+    with pytest.raises(ValueError):
+        rates([Pair(True, Decimal("99"))], Decimal("90"))
+
+
+def test_latency_percentile_and_aws_guard():
+    from marathon_api.face.measure import main, percentile
+
+    assert percentile([0.2, 0.4, 0.1, 5.5] + [0.3] * 16, 95) == 0.4
+    assert percentile([1.0, 2.0], 50) == 1.0
+    with pytest.raises(SystemExit):
+        main(["threshold", "--manifest", "x.json", "--region", "eu-west-1"])
