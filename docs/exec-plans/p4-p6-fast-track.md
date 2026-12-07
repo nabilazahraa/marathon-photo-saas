@@ -51,6 +51,11 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
     enrolled participant right away. Staff do not review face matches at all; matches
     below the threshold are dropped. This revises decision #10 and D-03 for face
     matches only; bib matches keep their staff review.
+- 7 December 2026, owner override as `biometric_policy` authority: the items in the
+  biometric document's "Unresolved" list that her decisions do not settle (jurisdiction
+  and lawful basis for indexing, provider deletion proof, external deletion SLAs, legal
+  audit retention) do not need to be decided before the pilot or before production
+  launch. They stay listed as open, for information only.
 - 7 December 2026: a real pilot will be run (task P4-005). The owner approved it as the
   `real_participant_data` authority and holds the dataset, authorization, consent and
   deletion details herself; they are not recorded in the repository.
@@ -185,5 +190,5 @@ Phase acceptance items the fast track does not meet, by design:
   verdict REQUEST CHANGES with 16 findings; fixed in b94c818.
 - 7 December 2026, head e178f8f: delta review by a second fresh Claude subagent,
   verdict APPROVE WITH FINDINGS (one Medium, N1; Low items and nits). All are addressed
-  in the following commit, which has not itself been reviewed. N1 is closed only by the
-  owner's statement required in P4-005.
+  in the following commits, which have not themselves been reviewed. N1 is closed by
+  the owner override recorded above.
