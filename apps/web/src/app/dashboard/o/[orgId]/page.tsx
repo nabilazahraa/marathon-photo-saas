@@ -92,8 +92,11 @@ export default async function EventsPage({
         </div>
       ) : (
         <div className="grid">
-          {events.items.map((event) => (
+          {events.items.map((event, index) => (
             <article className="card event-list-card" key={event.id}>
+              <div className={`event-list-art art-variant-${index % 3}`} aria-hidden="true">
+                <div className="mini-track"><span /><span /><span /><span /></div>
+              </div>
               <span className={`badge ${statusTone(event.status)}`}>{statusLabel(event.status)}</span>
               <h3><Link href={`${base}/events/${event.id}`}>{event.name}</Link></h3>
               <p>{formatDateTime(event.startsAt, event.timezoneName)}</p>
