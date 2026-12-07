@@ -309,10 +309,11 @@ def test_closed_gate_refuses_scheduling_and_claim_without_provider_calls(face_ca
     elif closing == "foreign_collection":
         config(c.organization, c.event, face_collection_reference=collection_id(uuid4(), uuid4()))
     elif closing == "retention_passed":
-        config(
-            c.organization, c.event, face_retention_until=datetime.now(UTC) + timedelta(seconds=1)
+        admin(
+            "UPDATE marathon.event_ai_configs SET face_retention_until=now()-interval '1 second' "
+            "WHERE event_id=%s",
+            (c.event,),
         )
-        admin("SELECT pg_sleep(1.1)")
     elif closing == "attested_over_90_days_ago":
         # No event start time: the deadline is the first attestation + 90 days.
         admin("DELETE FROM marathon.event_face_attestations WHERE event_id=%s", (c.event,))
@@ -592,6 +593,42 @@ def test_worker_cannot_rewind_face_deletion(face_case):
                 {"p": c.photo},
             )
         assert isinstance(error.value.orig, psycopg.errors.InsufficientPrivilege)
+
+
+def test_database_refuses_starting_a_face_job_for_unattested_events(face_case):
+    db, (c, *_), user = face_case
+    msg = schedule(db, c)
+    revoke(c, user)
+    # Bypassing the Python claim still cannot move the job to running (delta N2).
+    with pytest.raises(DBAPIError) as error, db.tenant(c.organization) as session:
+        session.execute(
+            text("""UPDATE marathon.photo_processing_jobs SET status='running',
+            attempt_count=attempt_count+1,lease_owner='synthetic-lease',
+            lease_expires_at=clock_timestamp()+interval '60 seconds',
+            started_at=clock_timestamp() WHERE id=:job"""),
+            {"job": msg.job_id},
+        )
+    assert isinstance(error.value.orig, psycopg.errors.InsufficientPrivilege)
+
+
+def test_post_call_failure_removes_new_faces(face_case, monkeypatch):
+    db, (c, *_), _ = face_case
+    provider = FakeProvider()
+    w = worker(db, provider)
+    job = w.claim(schedule(db, c))
+    calls = []
+    real = indexing_config
+
+    def failing(session, *args, **kwargs):
+        calls.append(1)
+        if len(calls) == 3:  # the re-check right after the provider call
+            raise RuntimeError("synthetic database failure")
+        return real(session, *args, **kwargs)
+
+    monkeypatch.setattr("marathon_api.worker.face_index.indexing_config", failing)
+    with pytest.raises(RuntimeError):
+        w.processors["face_index"].prepare(job)
+    assert provider.collections[c.collection] == set() and not faces(c)
 
 
 def test_database_refuses_face_records_for_unattested_events(face_case):

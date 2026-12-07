@@ -135,18 +135,24 @@ class FaceIndexProcessor:
         # deletion request takes it exclusively, so it waits for this call to finish,
         # and a request already committed closes the gate before the collection could
         # be recreated by ensure_collection.
-        with self.database.tenant(org) as session:
-            session.execute(
-                text(
-                    "SELECT pg_catalog.set_config("
-                    "'idle_in_transaction_session_timeout','120000ms',true)"
+        try:
+            with self.database.tenant(org) as session:
+                session.execute(
+                    text(
+                        "SELECT pg_catalog.set_config("
+                        "'idle_in_transaction_session_timeout','120000ms',true)"
+                    )
                 )
-            )
-            if indexing_config(session, org, event, photo, lock=True) is None:
-                raise _disabled()
-            self.provider.ensure_collection(collection)
-            faces = self.provider.index_faces(collection, image, photo.hex)
-            closed = bool(faces) and indexing_config(session, org, event, photo) is None
+                if indexing_config(session, org, event, photo, lock=True) is None:
+                    raise _disabled()
+                self.provider.ensure_collection(collection)
+                faces = self.provider.index_faces(collection, image, photo.hex)
+                closed = bool(faces) and indexing_config(session, org, event, photo) is None
+        except BaseException:
+            # Any failure after the call (re-check query, commit, killed session)
+            # removes what was just indexed (delta review N1). No-op before the call.
+            FaceApply(job, collection, faces, self.provider).compensate()
+            raise
         result = FaceApply(job, collection, faces, self.provider)
         if closed:
             # Closed during the call (attestation revoked, indexing switched off).
