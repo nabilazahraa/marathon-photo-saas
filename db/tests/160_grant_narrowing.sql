@@ -2,7 +2,7 @@
 BEGIN;
 DO $test$
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0016','0017') THEN
+  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0016','0017','0018') THEN
     RAISE EXCEPTION '0016 grant narrowing requires migration 0016';
   END IF;
   IF has_any_column_privilege('marathon_worker_role','marathon.participant_consent_events','SELECT')
