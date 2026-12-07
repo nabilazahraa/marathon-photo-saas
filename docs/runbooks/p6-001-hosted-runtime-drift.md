@@ -114,6 +114,19 @@ were left untouched.
 
 ## Remaining read-only and review steps
 
+After the separately approved standalone SES creation, at 18:46 UTC on 7 December,
+all 11 existing stack templates/statuses/timestamps still matched their preflight
+baseline; API live/ready and frontend HTTP checks were 200, with healthy ECS/ALB and
+active processing functions/mapping. HostedRuntime remained unchanged and its drift
+metadata remained NOT_CHECKED. The deployed API digest was identified without pulling
+the image, but P4 release provenance has not been established. Further read-only
+comparison confirms RuntimeBoundary matches source semantically, differing only in
+ordering/Sids. No IAM change to that boundary occurred.
+
+The next staged operations, exact SES outputs and remaining image/proxy/hop gates are
+prepared in `p6-001-runtime-integration-plan.md`. Only the metadata drift-assessment
+step is ready for its next separate decision; integration/activation remain proposals.
+
 1. Keep the authenticated account/region and exact stack scope fixed. Refresh the
    evidence before any later proposal or approval; do not treat this snapshot as a
    permanent statement of current state.
