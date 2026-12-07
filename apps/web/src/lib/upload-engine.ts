@@ -1,7 +1,16 @@
-import { fileProblem, hexToBase64, partRanges, UPLOAD_CONCURRENCY, MAX_FILES, ETAG, UploadFailure, type UploadBatch, type UploadSession, type UploadWindow, type SignedPart, type UploadErrorCode } from "./upload-contract.ts";
+import { API_CONCURRENCY, BUSY_RETRY_DELAYS_MS, fileProblem, hexToBase64, partRanges, UPLOAD_CONCURRENCY, MAX_FILES, ETAG, UploadFailure, type UploadBatch, type UploadSession, type UploadWindow, type SignedPart, type UploadErrorCode } from "./upload-contract.ts";
 import { fingerprint, UploadPlanStore, type FilePlan, type UploadPlan } from "./upload-storage.ts";
 import type { PutPart, UploadApi } from "./upload-transport.ts";
 
+/** Abortable wait: rejects with the pause AbortError as soon as the signal aborts. */
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(new DOMException("Paused", "AbortError")); return; }
+    const timer = setTimeout(() => { signal.removeEventListener("abort", stop); resolve(); }, ms);
+    const stop = () => { clearTimeout(timer); reject(new DOMException("Paused", "AbortError")); };
+    signal.addEventListener("abort", stop, { once: true });
+  });
+}
 export type FileState = "queued" | "creating" | "uploading" | "paused" | "retryable" | "awaiting" | "accepted" | "duplicate" | "rejected" | "failed" | "aborted" | "expired";
 export const stateLabel: Record<FileState, string> = { queued: "Queued", creating: "Creating session", uploading: "Uploading", paused: "Paused · reselect original if needed", retryable: "Retryable failure", awaiting: "Transfer completed · awaiting validation", accepted: "Accepted", duplicate: "Duplicate", rejected: "Rejected", failed: "Validation failed", aborted: "Aborted", expired: "Expired" };
 export interface UploadRow { plan: FilePlan; file?: File; state: FileState; loaded: number; session?: UploadSession; error?: UploadErrorCode }
@@ -38,15 +47,33 @@ export class UploadEngine {
   #paused = new Set<string>();
   #calls = 0;
   #waiters: (() => void)[] = [];
-  constructor(options: { api: UploadApi; put: PutPart; store: UploadPlanStore; windowOpen: boolean }) {
+  #busyDelays: readonly number[];
+  constructor(options: { api: UploadApi; put: PutPart; store: UploadPlanStore; windowOpen: boolean; busyRetryDelaysMs?: readonly number[] }) {
     this.api = options.api; this.put = options.put; this.store = options.store; this.windowOpen = options.windowOpen;
+    this.#busyDelays = options.busyRetryDelaysMs ?? BUSY_RETRY_DELAYS_MS;
     this.plan = { version: 1, orgId: this.store.orgId, eventId: this.store.eventId, batchId: crypto.randomUUID(), files: [] };
   }
   notify(): void { if (!this.#disposed) this.onChange(); }
-  async call<T>(command: Parameters<UploadApi>[0]): Promise<T> {
-    if (this.#calls >= UPLOAD_CONCURRENCY) await new Promise<void>(resolve => this.#waiters.push(resolve));
+  /** `stop` (a file's pause/cancel signal) ends any retry wait at once; the request itself only follows the engine lifetime. */
+  async call<T>(command: Parameters<UploadApi>[0], stop?: AbortSignal): Promise<T> {
+    const halt = stop ? AbortSignal.any([this.lifetime.signal, stop]) : this.lifetime.signal;
+    if (this.#calls >= API_CONCURRENCY) await new Promise<void>(resolve => this.#waiters.push(resolve));
     else this.#calls++;
-    try { this.lifetime.signal.throwIfAborted(); return await this.api<T>(command, this.lifetime.signal); }
+    try {
+      // "unavailable" covers a busy API (503 before any work) but also timeouts, 5xx and network
+      // failures, where the server may already have done the work. Every upload command is
+      // replay-safe (stable batch/session ids, idempotent create/complete/abort, re-signing,
+      // reads), so retrying a few times with back-off is safe.
+      for (let attempt = 0; ; attempt++) {
+        halt.throwIfAborted();
+        try { return await this.api<T>(command, this.lifetime.signal); }
+        catch (error) {
+          const delay = this.#busyDelays[attempt];
+          if (!(error instanceof UploadFailure && error.code === "unavailable") || delay === undefined) throw error;
+          await wait(delay + Math.random() * delay * 0.25, halt);
+        }
+      }
+    }
     finally { const next = this.#waiters.shift(); if (next) next(); else this.#calls--; }
   }
   fail(error: unknown): void { this.message = error instanceof UploadFailure ? error.message : "The upload operation could not finish. Refresh results and retry."; this.notify(); }
@@ -181,16 +208,16 @@ export class UploadEngine {
       if (row.plan.sessionAttempted) {
         // Session creation is replayed with the SAME id if its prior response was lost.
         // It also safely reports a completed/aborted/expired receipt.
-        const s = await this.call<UploadSession>({ operation: "createSession", batchId: this.plan.batchId, uploadId: row.plan.id, sourceFilename: row.plan.name });
+        const s = await this.call<UploadSession>({ operation: "createSession", batchId: this.plan.batchId, uploadId: row.plan.id, sourceFilename: row.plan.name }, controller.signal);
         this.applySession(row, s);
       } else {
         row.state = "creating"; row.plan.sessionAttempted = true;
         this.store.saveFile(this.plan.batchId, row.plan); this.notify();
-        this.applySession(row, await this.call<UploadSession>({ operation: "createSession", batchId: this.plan.batchId, uploadId: row.plan.id, sourceFilename: row.plan.name }));
+        this.applySession(row, await this.call<UploadSession>({ operation: "createSession", batchId: this.plan.batchId, uploadId: row.plan.id, sourceFilename: row.plan.name }, controller.signal));
       }
       check();
       // GET recovers any durable completion and dispatches existing pending validation.
-      this.applySession(row, await this.call<UploadSession>({ operation: "session", uploadId: row.plan.id }));
+      this.applySession(row, await this.call<UploadSession>({ operation: "session", uploadId: row.plan.id }, controller.signal));
       if (terminal(row.state)) return;
       // The server's clock and durable status decide expiry; a skewed browser clock
       // must not extend or prematurely expire the original session lifetime.
@@ -200,7 +227,7 @@ export class UploadEngine {
         row.state = "uploading"; row.loaded = this.confirmedBytes(row); this.notify();
         // The URL is bound to this exact slice: S3 refuses any other length or SHA-256 (P3-024).
         const checksumSha256 = hexToBase64(row.plan.hashes[range.partNumber - 1]!);
-        const signed = await this.call<SignedPart>({ operation: "signPart", uploadId: row.plan.id, partNumber: range.partNumber, contentLength: range.end - range.start, checksumSha256 });
+        const signed = await this.call<SignedPart>({ operation: "signPart", uploadId: row.plan.id, partNumber: range.partNumber, contentLength: range.end - range.start, checksumSha256 }, controller.signal);
         check();
         if (signed.partNumber !== range.partNumber) throw new UploadFailure("invalid");
         const confirmed = this.confirmedBytes(row);
@@ -212,7 +239,7 @@ export class UploadEngine {
       }
       check();
       if (row.plan.parts.length !== partRanges(row.plan.size).length) throw new UploadFailure("invalid");
-      this.applySession(row, await this.call<UploadSession>({ operation: "completeUpload", uploadId: row.plan.id, parts: row.plan.parts.map(p => ({ ...p, checksumSha256: hexToBase64(row.plan.hashes[p.partNumber - 1]!) })) }));
+      this.applySession(row, await this.call<UploadSession>({ operation: "completeUpload", uploadId: row.plan.id, parts: row.plan.parts.map(p => ({ ...p, checksumSha256: hexToBase64(row.plan.hashes[p.partNumber - 1]!) })) }, controller.signal));
     } catch (e) {
       row.loaded = this.confirmedBytes(row);
       if (controller.signal.aborted || this.#disposed || this.lifetime.signal.aborted) row.state = "paused";

@@ -221,3 +221,41 @@ def test_standard_nested_exif_ifd_and_no_private_diagnostics(caplog):
     result = decode(image_bytes(exif=exif))
     assert result.captured_at == datetime(2026, 11, 20, 9, 30, tzinfo=UTC)
     assert "synthetic-private" not in repr(result) + caplog.text
+
+
+def mpo_bytes(primary=(32, 24), secondary=(16, 12)):
+    stream = BytesIO()
+    first = Image.new("RGB", primary, (200, 10, 10))
+    first.save(stream, format="MPO", save_all=True, append_images=[Image.new("RGB", secondary)])
+    return stream.getvalue()
+
+
+def test_mpo_primary_image_is_accepted_and_original_kept():
+    data = mpo_bytes()
+    assert Image.open(BytesIO(data)).format == "MPO"
+    before = bytes(data)
+    metadata = decode(data)
+    assert (metadata.width, metadata.height) == (32, 24)
+    assert metadata.sha256 == hashlib.sha256(before).digest() and data == before
+
+
+def test_mpo_primary_image_limits_still_apply(monkeypatch):
+    monkeypatch.setattr(validation, "MAX_ORIGINAL_PIXELS", 32 * 24 - 1)
+    with pytest.raises(InvalidOriginal, match="image_too_large"):
+        decode(mpo_bytes())
+
+
+def test_truncated_mpo_is_rejected():
+    data = mpo_bytes()
+    with pytest.raises(InvalidOriginal):
+        decode(data[: len(data) - 40])
+
+
+def test_mpo_renders_previews_and_ocr_input_from_the_primary_image():
+    from marathon_api.worker.bib_ocr import recognition_image
+    from marathon_api.worker.previews import render_variants
+
+    data = mpo_bytes(primary=(640, 480))
+    variants = render_variants(data, "Synthetic Event")
+    assert variants and all(Image.open(BytesIO(v.data)).format == "JPEG" for v in variants)
+    assert Image.open(BytesIO(recognition_image(data))).format == "JPEG"

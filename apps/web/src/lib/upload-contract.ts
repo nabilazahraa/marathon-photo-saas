@@ -3,6 +3,14 @@ export const PART_BYTES = 10 * 1024 * 1024;
 export const MAX_FILE_BYTES = 5 * PART_BYTES;
 export const MAX_FILES = 2000;
 export const UPLOAD_CONCURRENCY = 3;
+/**
+ * Upload API calls in flight at once. The API admits two upload requests per organization
+ * and answers 503 at once beyond that, so the browser never sends more than two; storage
+ * PUTs (UPLOAD_CONCURRENCY files) do not count against it.
+ */
+export const API_CONCURRENCY = 2;
+/** Backoff before retrying a 503 "unavailable" upload API call; the commands are replay-safe. */
+export const BUSY_RETRY_DELAYS_MS: readonly number[] = [500, 1000, 2000, 4000];
 export const ETAG = /^(?:[0-9a-fA-F]{32}|"[0-9a-fA-F]{32}")$/;
 /** Canonical base64 SHA-256, as S3's x-amz-checksum-sha256 header (P3-024). */
 export const SHA256_BASE64 = /^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/;
