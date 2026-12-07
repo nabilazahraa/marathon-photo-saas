@@ -1,7 +1,8 @@
 """Face provider port (P4-003). No client construction or AWS calls at import time.
 
-Only collection lifecycle and IndexFaces are reachable here; participant search arrives
-with enrollment and consent. Provider identifiers, collection names and similarity data
+Collection lifecycle and IndexFaces serve event photo indexing (worker); index_selfie and
+search_faces serve the participant API (P4-003 step 2), which calls them only after its
+consent, enrollment and session checks. Provider identifiers, collection names and similarity data
 never leave through exceptions or logs: every failure is one fixed code, raised outside
 the SDK handler so private diagnostics are not chained.
 """
@@ -66,6 +67,59 @@ class FaceProvider(Protocol):
     def delete_collection(self, collection: str) -> None:
         """Return only once the provider confirms the collection is gone."""
         ...
+
+
+class SelfieRejected(ValueError):
+    """The selfie holds no usable face or more than one (fixed code, nothing echoed)."""
+
+    def __init__(self) -> None:
+        super().__init__("selfie_face_required")
+
+
+@dataclass(frozen=True, repr=False)
+class FaceMatch:
+    face_id: str
+    similarity: Decimal
+
+
+class SelfieProvider(Protocol):
+    def index_selfie(self, collection: str, image: bytes, external_image_id: str) -> str:
+        """Index exactly one face; return its id. Raise SelfieRejected otherwise."""
+        ...
+
+    def search_faces(
+        self, collection: str, face_id: str, threshold: Decimal
+    ) -> tuple[FaceMatch, ...]:
+        """Faces at or above the threshold, excluding the query face itself."""
+        ...
+
+    def delete_faces(self, collection: str, face_ids: tuple[str, ...]) -> frozenset[str]: ...
+
+
+MAX_SEARCH_MATCHES = 4096
+_ENROLLMENT_IMAGE_ID = re.compile(r"^enrollment-[0-9a-f]{32}$")
+
+
+def parse_face_matches(response: Any, query: str, threshold: Decimal) -> tuple[FaceMatch, ...]:
+    """Validate bounded SearchFaces output; drop anything below the threshold."""
+    try:
+        records = response["FaceMatches"]
+        if not isinstance(records, list) or len(records) > MAX_SEARCH_MATCHES:
+            raise ValueError
+        best: dict[str, Decimal] = {}
+        for record in records:
+            similarity = record["Similarity"]
+            face_id = record["Face"]["FaceId"]
+            if type(similarity) not in (int, float) or not 0 <= similarity <= 100:
+                raise ValueError
+            if not valid_face_id(face_id):
+                raise ValueError
+            value = Decimal(str(similarity)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            if face_id != query and value >= threshold:
+                best[face_id] = max(value, best.get(face_id, value))
+        return tuple(FaceMatch(f, s) for f, s in sorted(best.items()))
+    except (KeyError, TypeError, ValueError, OverflowError, ArithmeticError):
+        raise FaceProviderError() from None
 
 
 def parse_indexed_faces(response: Any) -> tuple[IndexedFace, ...]:
@@ -202,3 +256,63 @@ class RekognitionFaceProvider:
             failed = _error_code(exc) != "ResourceNotFoundException"
         if failed:
             raise FaceProviderError()
+
+    def index_selfie(self, collection: str, image: bytes, external_image_id: str) -> str:
+        """IndexFaces with MaxFaces=1; a second face in the picture rejects the selfie."""
+        if (
+            not valid_collection(collection)
+            or not isinstance(image, bytes)
+            or not 0 < len(image) <= MAX_IMAGE_BYTES
+            or not _ENROLLMENT_IMAGE_ID.fullmatch(external_image_id)
+        ):
+            raise FaceProviderError()
+        failed = False
+        try:
+            response = self.client.index_faces(
+                CollectionId=collection,
+                Image={"Bytes": image},
+                ExternalImageId=external_image_id,
+                DetectionAttributes=["DEFAULT"],
+                MaxFaces=1,
+                QualityFilter="AUTO",
+            )
+        except Exception:
+            failed = True
+        if failed:
+            raise FaceProviderError()
+        faces = parse_indexed_faces(response)
+        unindexed = response.get("UnindexedFaces", []) if isinstance(response, dict) else None
+        if not isinstance(unindexed, list):
+            if faces:
+                self.delete_faces(collection, tuple(f.face_id for f in faces))
+            raise FaceProviderError()
+        if len(faces) != 1 or unindexed:
+            # No face, a low-quality face, or more than one face: never keep any of it.
+            if faces:
+                self.delete_faces(collection, tuple(f.face_id for f in faces))
+            raise SelfieRejected()
+        return faces[0].face_id
+
+    def search_faces(
+        self, collection: str, face_id: str, threshold: Decimal
+    ) -> tuple[FaceMatch, ...]:
+        if (
+            not valid_collection(collection)
+            or not valid_face_id(face_id)
+            or not isinstance(threshold, Decimal)
+            or not Decimal(50) <= threshold <= Decimal(100)
+        ):
+            raise FaceProviderError()
+        failed = False
+        try:
+            response = self.client.search_faces(
+                CollectionId=collection,
+                FaceId=face_id,
+                FaceMatchThreshold=float(threshold),
+                MaxFaces=MAX_SEARCH_MATCHES,
+            )
+        except Exception:
+            failed = True
+        if failed:
+            raise FaceProviderError()
+        return parse_face_matches(response, face_id, threshold)
