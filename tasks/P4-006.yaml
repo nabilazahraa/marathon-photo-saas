@@ -1,7 +1,7 @@
 id: P4-006
 phase: P4
 title: SES sender setup and production access
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: []
@@ -18,3 +18,30 @@ acceptance:
   - "The bounce and complaint topic is encrypted with restricted subscribers, since notifications carry recipient addresses; test recipient addresses are not committed"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
+implementation:
+  base: "PR #78 merged main, 526996c3cef81e476fb1bd9cae0352809f0be488"
+  branch: task/P4-006-ses
+  paths:
+    - infra/bin/ses.ts
+    - infra/lib/ses-stack.ts
+    - infra/test/ses-stack.test.ts
+    - infra/package.json
+    - .github/workflows/checks.yml
+    - docs/runbooks/p4-006-ses.md
+  handoff: docs/runbooks/p4-006-ses.md
+  runtime_integration: "Prepared encrypted settings and unattached policies; activation blocked on P6-001 drift reconciliation. HostedRuntime unchanged."
+  evidence: "Actual checks, fresh Codex security review/QA, final head and pending gates belong in the PR description."
+owner_constraints:
+  date: '2026-12-07'
+  source: active conversation beginning P4-006
+  manual_test: "Owner reports temporary sender and test recipient verified and one inbox delivery successful; addresses remain private; do not repeat."
+  restrictions: "No deployment, DNS change, extra email or AWS request submission without separately recorded approval."
+  production_access: "Prepare request only; do not submit without specific approval, overriding the day-1 submission timing."
+remaining_acceptance:
+  - Recorded production_aws decision, deployment-role readiness and SES-only deployment
+  - P6-001 runtime drift reconciliation, reviewed role/boundary wiring and private settings injection
+  - Existing identity default association and suppression/feedback/monitoring activation checks under approval
+  - P4-001 coordinated hosted login acceptance under separate sending authorization
+  - Dedicated domain purchase, approved DNS records and verified DKIM, SPF and custom MAIL FROM
+  - Specifically approved production-access submission, case/reference and AWS outcome
+  - Hosted CI and final exact-head human approval before merge
