@@ -62,7 +62,7 @@ export default function UploadPanel({ ownerScope, orgId, eventId, eventName, ini
   return <section aria-labelledby="upload-heading">
     <div className="card upload-intro">
       <div><p className="eyebrow">PHOTOGRAPHER WORKSPACE</p><h2 id="upload-heading">Upload originals</h2><p className="muted">{eventName} · JPEG originals · up to 50 MiB each · 2,000 files per batch</p></div>
-      <span className="badge">Upload window {open ? "open" : "closed"}</span>
+      <span className={`badge ${open ? "ok" : "warn"}`}>Upload window {open ? "open" : "closed"}</span>
     </div>
     {!open && <p className="flash error">The organizer has closed this event’s upload window. New sessions, part signing and completion are unavailable. You can refresh results or cancel an existing upload. The event may remain published.</p>}
     {initError && <p className="flash error" role="alert">{initError}</p>}

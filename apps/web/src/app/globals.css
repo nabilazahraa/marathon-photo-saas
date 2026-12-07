@@ -206,6 +206,7 @@ small { font-size: 12px; }
 .page-head .actions, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .section-note { margin: -8px 0 18px; color: var(--muted); font-size: 13px; max-width: 720px; }
 .empty-state.compact { padding: 32px 24px; margin-bottom: 22px; }
+section > .empty-state { margin-bottom: 16px; }
 .event-list-card { position: relative; display: grid; gap: 8px; }
 .event-list-card h3 { margin: 0; }
 .event-list-card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 11px; }

@@ -32,6 +32,8 @@ verification:
 verification_evidence:
   - "7 Dec 2026 local: npm run typecheck PASS; npm test PASS (351 tests); npm run build PASS"
   - "7 Dec 2026: new markup checked against the real stylesheet in a static mock at desktop and phone widths (headless Chrome screenshots); not a signed-in browser test"
+  - "7 Dec 2026 signed-in local check (Claude session, headless Chrome via Playwright) with the synthetic photographer account demo-karachi-2027-photographer@example.invalid, linked as photographer on the published Karachi Marathon event in marathon_photo_dev only: one-click Staff workspace reached Cognito and returned to the dashboard; Assigned events, breadcrumb, Overview and Upload tabs with the current tab highlighted, desktop and 400px widths; photos, review, roster and members return 404 for the photographer. Owner/admin pages (photo grid, select-all, match review cards, inline bib correction, confirmations) were not exercised: this account cannot reach them and the local event has no photos"
+  - "Sign-in failed intermittently during that check because requests to AWS took 4-30 seconds from this network; not caused by this change"
   - "7 Dec 2026 AI independent review/QA (owner rule, AGENTS.md) of 7b47a568466a630d32b87b1b22a5f30956109cec: APPROVE WITH FINDINGS, one Medium (F1), two Low, nits; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-025.md. F1-F4 fixed in a follow-up commit that the reviewer has not seen"
   - "The event edit form now applies the same browser pattern check to the web address name as the create form"
 remaining_evidence:
