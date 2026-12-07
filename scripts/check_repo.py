@@ -3,6 +3,7 @@
 import ast
 import hashlib
 import json
+import runpy
 from pathlib import Path
 
 import yaml
@@ -49,6 +50,7 @@ def main() -> None:
     for path in (ROOT / "apps/api/src").rglob("*.py"):
         source = path.read_text()
         assert "create_all(" not in source and "drop_all(" not in source, "ORM DDL is forbidden"
+    runpy.run_path(str(ROOT / "scripts/check_migrations.py"))["main"]()
     print("OK repository conventions, task YAML and frozen v0.2 baseline")
 
 

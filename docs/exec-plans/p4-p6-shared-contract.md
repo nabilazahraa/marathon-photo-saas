@@ -23,11 +23,45 @@ consume takes that handle plus the 6-digit code in place of the signed link toke
 | P5-004 | admin and organizer invoice paths (new) |
 | P5-005 | organizer merchant account paths (new) |
 
+Paths in this table follow the OpenAPI file, whose server URL ends in `/v1`; in the app
+every path carries the `/v1` prefix (for example `/v1/participant/me`).
+
+Found against the draft when the contract PR was written (7 December 2026):
+- P4-001's four paths already exist in `routers/participant.py` (challenge returns a
+  generic acknowledgement, consume works only in `test` through the synthetic stub). P4-001
+  fills that module; it gets no new router.
+- P4-003's `face-search/*` in OpenAPI v0.16 is `/participant/face-search/uploads`,
+  `/participant/face-search/queries` and `/participant/face-search/requests/{uploadId}`.
+- `/organizer/events/{eventId}/orders` already exists as a Phase 2 placeholder in
+  `routers/organizer.py` (event billing check, then 503). P5-003 removes that handler from
+  `organizer.py` and implements the path in `routers/entitlements.py`; that removal is the
+  one edit to `organizer.py` this contract allows.
+- The P5-002 webhook path is drafted in OpenAPI only; no route exists on main.
+
 ## Shared files
 - `main.py`: the contract PR adds one empty router module per task area and registers
-  it. Tracks fill their own module and do not edit `main.py`.
+  it. Tracks fill their own module and do not edit `main.py`. Modules, all in
+  `apps/api/src/marathon_api/routers/`, each with its `APIRouter` prefix:
+
+  | Task | Module | Prefix | Track |
+  |---|---|---|---|
+  | P4-001 | `participant.py` (existing) | `/v1/participant` | A |
+  | P4-002 | `participant_gallery.py` | `/v1/participant` | A |
+  | P4-003 | `face.py` | `/v1/participant` | B |
+  | P4-004 | `privacy_staff.py` | `/v1` (organizer and admin paths) | A |
+  | P5-001 | `orders.py` | `/v1` (participant orders, event gallery mode) | C |
+  | P5-002 | `payment_webhooks.py` | `/v1/webhooks/payments` | C |
+  | P5-003 | `entitlements.py` | `/v1` (participant and organizer paths) | C |
+  | P5-004 | `invoices.py` | `/v1` (admin and organizer paths) | E |
+  | P5-005 | `merchant_accounts.py` | `/v1/organizer` | C |
+
+  P4-002 also keeps the public event page paths in the existing `routers/public.py`.
+  Staff routes check event scope through `deps.event_scope`; nesting under
+  `routers/organizer.py` is not needed. A task may change its own module's prefix.
 - `models.py`, `schemas.py`: tracks add new models and schemas in their own new modules
   and leave these two files alone, except P4-001 for the existing participant models.
+  Name them after the router module: `models_<module>.py` and `schemas_<module>.py` in
+  `marathon_api/` (for example `schemas_face.py`, `models_orders.py`).
 - OpenAPI: each task adds a `docs/api/update_<task>_contract.py` script, as in Phase 3.
   The next versioned YAML is generated at the last rebase before merge, taking the next
   free version number, so two PRs never claim the same version.
@@ -35,12 +69,20 @@ consume takes that handle plus the 6-digit code in place of the signed link toke
 ## Migrations
 Latest on main: 0017. Numbers are reserved per task as identifiers only; an unused
 number is skipped and numeric order is not merge order. Each migration's parent is the
-head on main at its last rebase before merge. The contract PR adds a CI check that
-fails on more than one head or a reused number; no such check exists today.
+head on main at its last rebase before merge.
+
+CI check: `scripts/check_migrations.py`, run by `scripts/check_repo.py` in the `checks`
+workflow's first step (so `.github/`, owned by track D, is unchanged). It fails when:
+- a number is used twice in `db/migrations/*.sql` or `db/migrations/versions/*.py`, or a
+  file is not named `NNNN_lowercase_words`;
+- a revision id differs from its file number, or a parent revision is missing;
+- the graph has more than one root, a branch point or more than one head (checked from
+  the files and again with Alembic's `ScriptDirectory`);
+- `initialize_hosted.EXPECTED_HEAD` is not the single head.
 
 `apps/api/src/marathon_api/initialize_hosted.py` hardcodes `EXPECTED_HEAD`. Every
 migration PR sets it to its own revision at the last rebase before merge; it is the one
-shared line each migration PR must touch.
+shared line each migration PR must touch. The CI check fails until it does.
 
 | Number | Task |
 |---|---|
@@ -64,9 +106,28 @@ P4-001 merges, tests create sessions with the existing test-only stub.
 
 ## Email sender
 The API sends through one sender interface with two implementations: an in-memory fake
-for tests and SES for the hosted stack. Setting names for the sender address and the SES
-configuration set are added to `settings.py` by the contract PR; P4-006 supplies the
-values through the hosted stack.
+for tests and SES for the hosted stack. P4-006 supplies the setting values through the
+hosted stack.
+
+- Module: `apps/api/src/marathon_api/email_sender.py` (not `email.py`, which would shadow
+  the standard library). `EmailMessage(to, subject, text_body)` keeps recipient and body
+  out of `repr`; `EmailSender` is the protocol with `send(message)`;
+  `EmailDeliveryError` is the generic failure.
+- `InMemoryEmailSender(config)`: refuses any environment but `test`; records messages in
+  `.sent`.
+- `SesEmailSender(config)`: stub. Needs a sender address; `send` raises
+  `NotImplementedError` until P4-001 implements SES delivery (track A owns this module).
+- `configured_email_sender(config)`: the fake in `test`, SES when a sender address is set,
+  otherwise `None` (no sender, so nothing can send).
+- Wiring: `AppContext.email_sender`, set in `create_app`. Tests inject a sender with
+  `create_app(settings, email_sender=...)`, refused outside `test` like the other
+  injected adapters. P4-001 reads `context.email_sender` and does not edit `main.py` or
+  `context.py`.
+- Settings (`Settings` in `settings.py`, environment prefix `MARATHON_`):
+  `email_sender_address` (`MARATHON_EMAIL_SENDER_ADDRESS`, a plain address, no display
+  name) and `ses_configuration_set` (`MARATHON_SES_CONFIGURATION_SET`, letters, digits,
+  `_` and `-`, at most 64; needs a sender address). Both default to empty and are listed
+  in `.env.example`.
 
 ## Owned paths
 See the track table in the fast-track record. A change outside a track's own paths is
