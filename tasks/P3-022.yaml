@@ -1,7 +1,7 @@
 id: P3-022
 phase: P3
 title: Phase 3 exit — live end-to-end demo, acceptance evidence and API contract v0.5
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-018, P3-010, P3-015, P3-016, P3-017, P3-018, P3-019, P3-020, P3-021]
@@ -20,3 +20,22 @@ remaining_evidence:
   - Participant login and personal gallery remain Phase 4 (core MVP gate)
   - "Schedule risk: exit depends on owner-only gates through P3-019 (real_participant_data) and P3-021 (retention_deletion, approved 19 Nov 2026)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+exit_evidence_2026_12_07:
+  summary: "Stage 3 (hosted processing) confirmed complete by the owner; see docs/exec-plans/phase-3-stage3-completion-2026-12-07.md. Phase 3 exit itself is not claimed: the items below marked open remain"
+  evidenced:
+    - "Upload to dev S3, SQS-triggered worker validation, previews and DetectText bib reads: pilot P3-STAGE3-PILOT-2026-12-06 (16 invocations, 0 errors, DLQ 0) and throughput trial (100/100 accepted, 200 previews, queue and DLQ 0)"
+    - "Candidates against the roster, organizer review and bib correction in the hosted dashboard: OCR live run on the owner's consenting dataset (P3-019), reviewed by the owner"
+    - "Deletion and purge: P3-021 live evidence; cleanup schedule enabled 7 Dec 2026"
+    - "API contract: OpenAPI v0.16 is the current contract (the v0.5 named in acceptance is superseded by later versions). 7 Dec 2026 check against the running API's /openapi.json: all 67 operations marked implemented are live (plus 3 test-only and 2 placeholder Phase 2 participant/orders stubs), nothing live is undocumented, the 18 documented-only operations are all future-phase, and query parameters match"
+    - "Publish: 7 Dec 2026 the owner published a photo from the hosted dashboard photos page (owner statement; no photo id recorded)"
+    - "Demo script and results: docs/exec-plans/phase-3-demo.md (no separate phase-3-runtime.md exists; the contract check against the running API is recorded there)"
+    - "Isolation: hosted Stage 1 run passed 57 authorization/isolation checks (recorded in docs/exec-plans/phase-3-current-status-2026-12-06.md; the linked P3-STAGE1-ACCEPTANCE task file is not in the repository); two-tenant matrix in apps/api/tests/test_tenant_matrix.py runs in hosted CI"
+  closed_by_owner:
+    - "Dead-letter retry: 7 Dec 2026 owner decision (nabilazahraa, 'no close it it works'), based on her earlier observation that Retry in Admin > Jobs re-ran a failed job on the hosted stack. No job id, timestamp or worker log is attached, and no deliberately forced failure was run (no safe fault-injection switch exists; the SQS DLQ stayed at 0)"
+  waived_or_deferred_by_owner:
+    - "Deduplicated usage from a repeated upload and a replayed queue notification: closed on test evidence by owner decision 7 Dec 2026 ('close both on test evidence'); covered by the PostgreSQL suite in hosted CI, not demonstrated on the hosted stack"
+    - "P3-002 MS-03 and MS-08 (deploy IAM scoping, dedicated CloudFormation execution role): deferred to Phase 4 hardening; MS-04..07, 07B and 09 marked done by owner decision 7 Dec 2026 on the deployed seven-stack evidence; their listed remaining_evidence (independent review/QA, hosted CI, exact-head approval, IR02/IR03, F2) is waived by that decision, not demonstrated, and IR02/IR03/F2 stay open as Phase 4 hardening"
+    - "10k-50k measurement: waived for now by owner decision (P3-020)"
+    - "Bib benchmark score: deferred by owner decision 7 Dec 2026 (P3-019)"
+  open:
+    - "Independent review, hosted CI and the owner's exact-head approval of the exit record"

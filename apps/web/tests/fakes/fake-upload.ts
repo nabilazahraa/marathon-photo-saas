@@ -15,7 +15,7 @@ export class MemoryPlanStorage implements PlanStorage {
   removeItem(key: string) { this.data.delete(key); }
 }
 export const syntheticFile = (size = 10, name = "synthetic.jpg", fill = 7) => new File([new Uint8Array(size).fill(fill)], name, { type: "image/jpeg", lastModified: 1000 });
-export function harness(options: { storage?: MemoryPlanStorage; put?: PutPart; intercept?: (command: UploadCommand) => void | Promise<void>; now?: () => number } = {}) {
+export function harness(options: { storage?: MemoryPlanStorage; put?: PutPart; intercept?: (command: UploadCommand) => void | Promise<void>; now?: () => number; busyRetryDelaysMs?: readonly number[] } = {}) {
   const storage = options.storage ?? new MemoryPlanStorage();
   const commands: UploadCommand[] = [];
   const sessions = new Map<string, UploadSession>();
@@ -69,7 +69,7 @@ export function harness(options: { storage?: MemoryPlanStorage; put?: PutPart; i
     signal.throwIfAborted(); progress(blob.size); return ETAG_VALUE;
   };
   const store = new UploadPlanStore(storage, OWNER, ORG, EVENT);
-  const engine = new UploadEngine({ api, put, store, windowOpen: open });
+  const engine = new UploadEngine({ api, put, store, windowOpen: open, busyRetryDelaysMs: options.busyRetryDelaysMs ?? [] });
   return { engine, api, put, store, storage, commands, sessions, batches, puts, getBatch, setOpen: (v: boolean) => { open = v; } };
 }
 export async function until(predicate: () => boolean) {

@@ -1,7 +1,8 @@
 id: P3-STAGE3-APPROVAL-A
 phase: P3
 title: Approved boundary change-set creation and isolated RDS restore
-status: owner_operations_approved_execution_script_prepared_not_executed
+status: stage3_complete_owner_confirmed
+status_history: "owner_operations_approved_execution_script_prepared_not_executed (superseded 7 Dec 2026; see docs/exec-plans/phase-3-stage3-completion-2026-12-07.md)"
 human_owner: nabilazahraa
 approval_reference: P3-STAGE3-A-OWNER-20261206
 authority: "Active owner instruction reports nabilazahraa approved both named operations; finalize consolidated script and return command, manifest and cost. This turn prepares the owner's local execution and performs no submissions."

@@ -271,3 +271,58 @@ describe("bounded work and large lists", () => {
     assert.ok(h.commands.every(c => !String(c.operation).includes("pipeline")));
   });
 });
+
+describe("upload API admission (P3-026)", () => {
+  it("never has more than two upload API calls in flight", async () => {
+    let inFlight = 0, peak = 0;
+    const h = harness({ intercept: async () => { inFlight++; peak = Math.max(peak, inFlight); await new Promise(r => setTimeout(r, 2)); inFlight--; } });
+    await h.engine.restore(); await h.engine.select([syntheticFile(1, "a.jpg"), syntheticFile(1, "b.jpg"), syntheticFile(1, "c.jpg"), syntheticFile(1, "d.jpg")]);
+    await h.engine.start();
+    assert.ok([...h.engine.rows.values()].every(r => r.state === "awaiting"));
+    assert.equal(peak, 2);
+  });
+  it("retries a busy 503 and finishes the upload", async () => {
+    let busy = 2;
+    const h = harness({ busyRetryDelaysMs: [1, 1, 1], intercept: c => { if (c.operation === "signPart" && busy-- > 0) throw new UploadFailure("unavailable"); } });
+    await h.engine.restore(); await h.engine.select([syntheticFile()]); await h.engine.start();
+    assert.equal([...h.engine.rows.values()][0]!.state, "awaiting");
+    assert.equal(h.commands.filter(c => c.operation === "signPart").length, 3);
+  });
+  it("gives up after the retry delays and leaves the file retryable", async () => {
+    const h = harness({ busyRetryDelaysMs: [1, 1], intercept: c => { if (c.operation === "signPart") throw new UploadFailure("unavailable"); } });
+    await h.engine.restore(); await h.engine.select([syntheticFile()]); await h.engine.start();
+    const row = [...h.engine.rows.values()][0]!;
+    assert.equal(row.state, "retryable"); assert.equal(row.error, "unavailable");
+    assert.equal(h.commands.filter(c => c.operation === "signPart").length, 3);
+  });
+  it("does not retry other failures", async () => {
+    const h = harness({ busyRetryDelaysMs: [1, 1, 1], intercept: c => { if (c.operation === "signPart") throw new UploadFailure("invalid"); } });
+    await h.engine.restore(); await h.engine.select([syntheticFile()]); await h.engine.start();
+    assert.equal(h.commands.filter(c => c.operation === "signPart").length, 1);
+  });
+  it("stops waiting when the file is paused", async () => {
+    const h = harness({ busyRetryDelaysMs: [60_000], intercept: c => { if (c.operation === "signPart") throw new UploadFailure("unavailable"); } });
+    await h.engine.restore(); await h.engine.select([syntheticFile()]); const job = h.engine.start();
+    await until(() => h.commands.some(c => c.operation === "signPart"));
+    const id = [...h.engine.rows.keys()][0]!; h.engine.pause(id); await job;
+    assert.equal(h.engine.rows.get(id)!.state, "paused");
+    assert.equal(h.commands.filter(c => c.operation === "signPart").length, 1);
+  });
+  it("stops waiting on pause all and when the page closes", async () => {
+    for (const stop of [(e: UploadEngine) => e.pauseAll(), (e: UploadEngine) => e.lifetime.abort()]) {
+      const h = harness({ busyRetryDelaysMs: [60_000], intercept: c => { if (c.operation === "signPart") throw new UploadFailure("unavailable"); } });
+      await h.engine.restore(); await h.engine.select([syntheticFile()]); const job = h.engine.start();
+      await until(() => h.commands.some(c => c.operation === "signPart"));
+      stop(h.engine); await job;
+      assert.equal(h.commands.filter(c => c.operation === "signPart").length, 1);
+    }
+  });
+  it("replays a session create whose first response was lost", async () => {
+    let lost = true;
+    const h = harness({ busyRetryDelaysMs: [1], intercept: async c => { if (c.operation === "createSession" && lost) { lost = false; await Promise.resolve(); throw new UploadFailure("unavailable"); } } });
+    await h.engine.restore(); await h.engine.select([syntheticFile()]); await h.engine.start();
+    const creates = h.commands.filter(c => c.operation === "createSession");
+    assert.equal(creates.length, 2); assert.deepEqual(creates[0], creates[1]);
+    assert.equal([...h.engine.rows.values()][0]!.state, "awaiting");
+  });
+});

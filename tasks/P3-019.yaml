@@ -1,7 +1,7 @@
 id: P3-019
 phase: P3
 title: Bib recognition benchmark on the consenting dataset
-status: implemented_pending_live_run
+status: live_run_done_scoring_deferred
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-009, P3-002]
@@ -16,7 +16,10 @@ acceptance:
 verification:
   - uv run --project apps/api pytest -q apps/api/tests -k benchmark
 remaining_evidence:
-  - Real run waits for the owner's dataset and AWS approvals
+  - "Live run (7 Dec 2026) under owner approval P3-STAGE3-OCR-2026-12-07 (real_participant_data; owner states the people in the photos consented), extended to the OCR Test 2 event by nabilazahraa's statement ('I extend P3-STAGE3-OCR-2026-12-07 to the OCR Test 2 event as described'): owner's photos uploaded through the hosted pipeline, DetectText bib reads matched against the event roster, matches reviewed by the owner in the dashboard. Private evidence: .storage/stage3-handover-20261206/ocr/"
+  - "First event (OCR Benchmark) used a roster whose bibs had lost leading zeros in a spreadsheet save, producing short-bib false candidates; OCR Test 2 was created with the corrected 4-digit roster. 87 of 1,153 photos were MPO and rejected as unsupported_format (follow-up)"
+  - "7 Dec 2026 owner decision (nabilazahraa): formal scoring deferred ('i cant score it for now so lets leave the score'). Owner observation that results seen so far are accurate is qualitative, not a measured accuracy figure; the benchmark acceptance stays open until scored"
+  - "Retention: both OCR events' photos and the local dataset must be deleted by 14 Dec 2026 under the approval; owner chose to keep them until then"
   - "Offline harness implemented (scripts/bib_benchmark.py, apps/api/tests/test_bib_benchmark.py, docs/benchmarks/bib-ocr-benchmark-method.md); validated on synthetic cases only"
   - "Independent AI security review and full QA of ae4705a (3 Dec 2026): both PASS WITH FINDINGS, no Critical/High/Medium in QA, one Medium in review (case-insensitive repository check), fixed in the follow-up commit with tests; evidence in docs/exec-plans/p3-ai-review-evidence/P3-019.md"
   - "Re-check of the follow-up commit 492ec63 (3 Dec 2026): PASS, no new Critical/High/Medium; its optional Low (check type and size on the open descriptor) fixed in 17b9cc0; re-check of 5c96383..5315879 (4 Dec 2026): PASS, two Low follow-ups recorded (bare OSError from os.open; direct unit tests for _read_bounded)"

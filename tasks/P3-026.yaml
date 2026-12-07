@@ -1,0 +1,22 @@
+id: P3-026
+phase: P3
+title: Phase 3 follow-up — upload 503 back-off and MPO photo acceptance
+status: implemented_pending_review
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-006, P3-007]
+approvals_required: [product_scope]
+allowed_paths: [apps/web/src/lib/upload-contract.ts, apps/web/src/lib/upload-engine.ts, apps/web/tests/, apps/api/src/marathon_api/worker/validation.py, apps/api/tests/test_original_validation.py, tasks/P3-026.yaml, docs/exec-plans/p3-ai-review-evidence/]
+owner_request: "7 Dec 2026, after the Phase 3 exit merge (PR #71), nabilazahraa asked: 'fix the upload issue and mpo photo rejected'. This is the owner's product_scope decision to accept MPO originals"
+acceptance:
+  - "Upload 503s: the browser sends at most two upload API calls at once (the API admits two upload requests per organization and answers 503 beyond that); storage PUTs still run three files in parallel"
+  - "A 503 'unavailable' upload API call is retried with back-off (0.5, 1, 2, 4 s plus jitter) because every upload command is replay-safe (stable batch and session ids); other failures are not retried; pausing stops the wait at once"
+  - "MPO (multi-picture JPEG) originals are accepted: the primary image goes through the same pixel, mode, scan, EOI and full-decode checks as a JPEG, previews and the OCR input are rendered from it, and the original bytes are stored unchanged"
+verification:
+  - "apps/api: uv run ruff format --check .; uv run ruff check .; uv run mypy --strict src; uv run pytest -q tests/test_original_validation.py"
+  - "apps/web: npm run typecheck; npm run lint; npm test"
+remaining_evidence:
+  - "Extra MPO frames are stored inside the unchanged original but never decoded; a later participant download would deliver the MPO as uploaded"
+  - "The browser file picker still accepts only .jpg/.jpeg names; MPO files saved with a .mpo extension need renaming"
+  - "Deploy: the web change needs a frontend redeploy; the MPO change needs a worker package release (production_aws decision)"
+release_gates: [independent_review, focused_qa, hosted_ci, human_merge_approval]
