@@ -124,7 +124,7 @@ export default async function PhotosPage({
           <input type="hidden" name="organizationId" value={org.id} />
           <input type="hidden" name="eventId" value={event.id} />
           <div className="action-bar">
-            <SelectAll name="photoId" noun="photos" />
+            <SelectAll key={page.items.map((photo) => photo.id).join()} name="photoId" noun="photos" />
             <div className="actions">
               <button type="submit" name="publicationStatus" value="published">Publish</button>
               <button type="submit" name="publicationStatus" value="review" className="secondary">Move to review</button>

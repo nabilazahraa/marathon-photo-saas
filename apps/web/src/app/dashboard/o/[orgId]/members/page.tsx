@@ -75,7 +75,7 @@ export default async function MembersPage({
                           <ConfirmButton className="secondary" confirm={`Remove ${member.email} from this organization? They lose access immediately.`}>Remove access</ConfirmButton>
                         </form>
                       </div>
-                    ) : <small className="muted">{member.status === "revoked" ? "Access removed" : "Cannot be changed by your role"}</small>}
+                    ) : <small className="muted">{member.status === "revoked" ? "Access removed" : "No changes available"}</small>}
                   </td>
                 </tr>
               );

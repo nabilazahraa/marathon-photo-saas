@@ -34,7 +34,7 @@ export const ERRORS = {
   invalid: "Some values are invalid. Check the form and try again.",
   forbidden: "You don't have permission to do that.",
   not_found: "Not found, or not available to you.",
-  conflict: "That conflicts with existing data (for example a duplicate slug, code or email).",
+  conflict: "That conflicts with existing data (for example a duplicate web address name, code or email).",
   transition: "That status change is not allowed from the current status.",
   too_large: "The file is too large.",
   unsupported: "That file type is not supported.",

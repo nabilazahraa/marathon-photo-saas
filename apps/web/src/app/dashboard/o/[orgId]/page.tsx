@@ -86,7 +86,7 @@ export default async function EventsPage({
             {cursor
               ? "You have reached the end of the list."
               : canManage
-                ? "Create your first event below. It stays a private draft until you publish it."
+                ? "Create your first event with the form above. It stays a private draft until you publish it."
                 : "An owner or admin of this organization needs to assign you to an event."}
           </p>
         </div>

@@ -10,7 +10,11 @@ import { PENDING_COOKIE, SESSION_COOKIE, cookieOptions, currentSession, stores }
 
 export async function signIn(): Promise<never> {
   const jar = await cookies();
-  await stores.pending.take(jar.get(PENDING_COOKIE)?.value);
+  let storeFailed = false;
+  try { await stores.pending.take(jar.get(PENDING_COOKIE)?.value); }
+  catch { storeFailed = true; }
+  // Redirects stay outside the try block so Next.js control flow is never swallowed.
+  if (storeFailed) redirect(withFlash("/login", { notice: "signin_unavailable" }));
   const origin = readConfig().webOrigin;
   const result = origin
     ? await beginSignIn(getAuthAdapter(), stores.pending, `${origin}/auth/callback`)
@@ -25,6 +29,8 @@ export async function signIn(): Promise<never> {
  * otherwise straight to the identity provider. Failures land on /login with a notice.
  */
 export async function openWorkspace(): Promise<never> {
+  // Without a configured identity provider the session stores refuse every call.
+  if (!getAuthAdapter()) redirect(withFlash("/login", { notice: "signin_unavailable" }));
   if (await currentSession()) redirect("/dashboard");
   return signIn();
 }

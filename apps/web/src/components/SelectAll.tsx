@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 /**
  * "Select all on this page" plus a live count for the checkboxes named `name` in the
  * surrounding form. Selection still works without it; the server reads the checked boxes.
+ * Give it a `key` that changes with the list so the count starts fresh on each page.
  */
 export default function SelectAll({ name, noun }: { name: string; noun: string }) {
   const box = useRef<HTMLInputElement>(null);
@@ -19,8 +20,14 @@ export default function SelectAll({ name, noun }: { name: string; noun: string }
       setCounts({ checked: all.filter((item) => item.checked).length, total: all.length });
     };
     update();
+    // A reset (for example after a server action) clears the boxes just after the event.
+    const afterReset = () => setTimeout(update, 0);
     form.addEventListener("change", update);
-    return () => form.removeEventListener("change", update);
+    form.addEventListener("reset", afterReset);
+    return () => {
+      form.removeEventListener("change", update);
+      form.removeEventListener("reset", afterReset);
+    };
   }, [name]);
 
   useEffect(() => {

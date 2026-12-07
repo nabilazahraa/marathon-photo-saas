@@ -14,7 +14,7 @@ acceptance:
   - Match review is a card per match with the bib, status and actions together; bib correction opens inside the match card
   - Form fields have visible labels and hints; hard-to-undo actions (unpublish, archive, remove access, discard import) ask for confirmation
   - No change to existing server actions, form field names, API calls, authorization or role rules
-  - "Owner request (nabilazahraa, 7 Dec 2026): one-step sign-in. The public Staff workspace buttons submit a new openWorkspace server action that redirects a signed-in user to /dashboard and otherwise calls the unchanged signIn action (same PKCE/state/nonce flow, same pending cookie). /login stays as the landing page for sign-in errors, session expiry and sign-out"
+  - "Owner request (nabilazahraa, 7 Dec 2026): one-step sign-in. The public Staff workspace buttons submit a new openWorkspace server action that redirects a signed-in user to /dashboard and otherwise calls the signIn action (same PKCE/state/nonce flow, same pending cookie); when sign-in is not configured both land on /login with the signin_unavailable notice instead of throwing (review finding F1). /login stays as the landing page for sign-in errors, session expiry and sign-out"
 implementation_paths:
   - apps/web/src/app/globals.css
   - apps/web/src/components/ (NavLink, Tabs, OrgHeader, ConfirmButton, SelectAll, format.ts)
@@ -22,13 +22,21 @@ implementation_paths:
   - apps/web/src/app/login/page.tsx
   - apps/web/src/app/events/[eventId]/page.tsx
   - apps/web/src/app/invitations/page.tsx
+  - apps/web/src/app/page.tsx
+  - apps/web/src/components/PublicChrome.tsx
+  - apps/web/src/server/auth-actions.ts (new openWorkspace; signIn now maps a session-store failure to the signin_unavailable notice)
+  - apps/web/src/lib/notices.ts (conflict wording)
 verification:
   - cd apps/web && npm run typecheck && npm test && npm run build
   - python3 scripts/check_repo.py
 verification_evidence:
   - "7 Dec 2026 local: npm run typecheck PASS; npm test PASS (351 tests); npm run build PASS"
   - "7 Dec 2026: new markup checked against the real stylesheet in a static mock at desktop and phone widths (headless Chrome screenshots); not a signed-in browser test"
+  - "7 Dec 2026 AI independent review/QA (owner rule, AGENTS.md) of 7b47a568466a630d32b87b1b22a5f30956109cec: APPROVE WITH FINDINGS, one Medium (F1), two Low, nits; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-025.md. F1-F4 fixed in a follow-up commit that the reviewer has not seen"
+  - "The event edit form now applies the same browser pattern check to the web address name as the create form"
 remaining_evidence:
+  - "Fresh AI review of the follow-up fix commit pending"
+  - "No unit test covers openWorkspace or the unconfigured sign-in path (server actions depend on request cookies)"
   - "No signed-in browser test of the live pages: select-all, confirmations, tab highlighting and the inline bib correction have not been exercised against a running API"
   - "openWorkspace is auth-adjacent: needs the independent security review even though signIn, the callback and session handling are unchanged"
   - "Independent review and focused QA pending; hosted CI pending; exact-head human approval pending"

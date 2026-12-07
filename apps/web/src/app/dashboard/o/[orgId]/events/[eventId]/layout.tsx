@@ -18,7 +18,7 @@ export default async function EventLayout({
     <>
       <nav aria-label="Breadcrumb">
         <ol className="crumbs">
-          <li><Link href={`/dashboard/o/${org.id}`}>{org.name}</Link></li>
+          <li>{org.name}</li>
           <li><Link href={`/dashboard/o/${org.id}`}>{org.role === "photographer" ? "Assigned events" : "Events"}</Link></li>
           <li aria-current="page">{event.name}</li>
         </ol>

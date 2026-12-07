@@ -10,7 +10,7 @@ export default async function DashboardHome() {
   return (
     <main id="main-content">
       <div className="empty-state">
-        <h3>No workspace yet</h3>
+        <h1 style={{ fontSize: 22, margin: "0 0 10px", letterSpacing: "-.6px", fontWeight: 500 }}>No workspace yet</h1>
         <p>
           Your account has no active organization membership. If an owner has invited you, accept
           the invitation to get access.

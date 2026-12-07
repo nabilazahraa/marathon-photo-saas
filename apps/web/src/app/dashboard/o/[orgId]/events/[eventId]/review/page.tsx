@@ -161,7 +161,8 @@ export default async function ReviewPage({
       <h2 style={{ marginTop: 0 }}>Match review</h2>
       <p className="section-note">
         Each card pairs a photo with the runner whose bib was read in it. Approve the match if the bib is right,
-        reject it if not, or correct a misread bib. Every decision is recorded in the match history.
+        reject it if not, or correct a misread bib. Every decision is recorded in the match history. Face matching is
+        disabled.
       </p>
       <form method="get" action={base} className="search-bar" role="search">
         <label>
