@@ -10,6 +10,10 @@ describe("JPEG selection and batch capacity", () => {
     for (const file of [{ name: "x.jpg", type: "image/jpeg", size: 0 }, { name: "x.png", type: "image/png", size: 1 }, { name: "x.jpg", type: "image/png", size: 1 }, { name: "x.jpg", type: "image/jpeg", size: MAX_FILE_BYTES + 1 }, { name: "../x.jpg", type: "image/jpeg", size: 1 }]) assert.ok(fileProblem(file));
     assert.equal(fileProblem({ name: "x.JPG", type: "image/jpeg", size: MAX_FILE_BYTES }), null);
     assert.equal(fileProblem({ name: "x.jpeg", type: "", size: 1 }), null);
+    // MPO originals (P4-007): accepted by name with the types browsers report for them.
+    for (const type of ["", "image/mpo", "image/jpeg"]) assert.equal(fileProblem({ name: "Camera.MPO", type, size: 1 }), null);
+    assert.ok(fileProblem({ name: "x.mpo", type: "image/png", size: 1 }));
+    assert.ok(fileProblem({ name: "x.mpo.png", type: "", size: 1 }));
   });
   it("reports individual invalid selections without creating server sessions", async () => {
     const h = harness(); await h.engine.restore(); await h.engine.select([syntheticFile(0), syntheticFile(1, "bad.png")]);
