@@ -4,7 +4,7 @@ title: Organizer merchant account onboarding
 status: planned
 human_owner: nabilazahraa
 risk: protected
-depends_on: [P5-002]
+depends_on: [P5-002, P5-003]
 approvals_required: [payment_provider]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:

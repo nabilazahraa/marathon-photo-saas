@@ -63,7 +63,8 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
   viewing. No extra selfie-to-photo matching step and no separate email-recovery flow.
 
 - 7 December 2026: the owner accepted the remaining risk of email-only binding for
-  selfie search (a registered participant could enrol a photo of someone else), with
+  selfie search (a registered participant could enrol a photo of someone else; this departs from
+  the SRS FR-AI-05 acceptance text), with
   one enrolled face per registration and recorded searches as limits.
 
 ## Implementation defaults (chosen by the implementing session, changeable)
@@ -76,7 +77,8 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
 ## Open
 - Payment provider: the owner will name it later (decision of 7 December 2026). Until
   then P5-001 to P5-003 are built and tested against the adapter's free test mode;
-  the real provider integration in P5-002 and all of P5-005 wait for her choice.
+  the real provider integration in P5-002 and the provider-specific part of P5-005
+  wait for her choice; the rest of P5-005 is built on 10 December.
 - Test faces for development are synthetic or people who agreed.
 - Deferred after the fast track: real-image OCR benchmark (P3-019, needs a consented
   dataset) and any move from the current hosted runtime to ECS/ALB.
@@ -179,5 +181,8 @@ Phase acceptance items the fast track does not meet, by design:
 
 ## Review record
 - 7 December 2026, PR #77 head 26c67e7: independent AI review (fresh Claude subagent),
-  verdict REQUEST CHANGES with 16 findings. Fixes are in the follow-up commit; a delta
-  review of that commit is still required.
+  verdict REQUEST CHANGES with 16 findings; fixed in b94c818.
+- 7 December 2026, head e178f8f: delta review by a second fresh Claude subagent,
+  verdict APPROVE WITH FINDINGS (one Medium, N1; Low items and nits). All are addressed
+  in the following commit, which has not itself been reviewed. N1 is closed only by the
+  owner's statement required in P4-005.

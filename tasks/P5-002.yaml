@@ -8,7 +8,7 @@ depends_on: [P5-001]
 approvals_required: [payment_provider]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
-  - "Provider adapter with a sandbox mode and a free test mode; provider chosen by the owner. The test-mode adapter refuses to start outside environment=test or an explicitly flagged development stack"
+  - "Provider adapter with a sandbox mode and a free test mode; provider chosen by the owner. The test-mode adapter is selected only by one named setting, refuses to start outside environment=test or a development stack carrying that setting, and always refuses when environment=production"
   - Only a cryptographically verified provider callback marks an order paid and creates entitlements
   - A spoofed success page grants nothing; duplicate webhooks have one effect
   - Amount, currency, merchant and order are checked against the stored order

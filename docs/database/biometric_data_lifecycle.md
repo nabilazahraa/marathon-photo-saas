@@ -90,12 +90,12 @@ The database cannot stop external Rekognition calls already in flight. Workers m
 
 1. Do not default-enable face indexing or face searching. `event_ai_configs` flags default `FALSE`.
 2. Never infer enrollment/search consent from participant registration, a communications checkbox, face presence in a race photo or a bib lookup.
-3. Before each search, authenticate the participant magic-link session and verify enrollment, current consent version, feature state and retention deadline. Log a face search request **before** the provider call.
+3. Before each search, authenticate the participant login session (email OTP from 7 December 2026) and verify enrollment, current consent version, feature state and retention deadline. Log a face search request **before** the provider call.
 4. Do not expose candidates until match decision is `approved`; all galleries still require approved+published relationships. From 7 December 2026 a selfie match at or above the similarity threshold is approved automatically for the enrolled participant (owner decision); weaker matches are dropped.
 5. On withdrawal, reject not-yet-executed searches, revoke enrollments, queue provider deletion, delete selfie/query S3 objects and record actual provider confirmation. Retrying deletion must be safe.
 6. Expiry is time-driven: because an expired `expires_at` does **not** fire a database trigger, worker cleanup must discover expiration and apply revocation/deletion. Authorization checks already reject expired grants.
 7. Separate legal retention of consent/audit history from retention of biometric identifiers; do not retain raw face images just to keep evidence of consent.
 
-**Owner decision, 7 December 2026 (nabilazahraa):** the list below does not block building selfie face search in Phase 4. She recorded her `biometric_policy` and `retention_deletion` decisions the same day (retention periods, adults only, strong face matches shown without staff review); see `docs/exec-plans/p4-p6-fast-track.md`. Items in the list that those decisions do not settle remain open and are on the P6-006 launch checklist.
+**Owner decision, 7 December 2026 (nabilazahraa):** the list below does not block building selfie face search in Phase 4. She recorded her `biometric_policy` and `retention_deletion` decisions the same day (retention periods, adults only, strong face matches shown without staff review); see `docs/exec-plans/p4-p6-fast-track.md`. Items in the list that those decisions do not settle remain open: they are on the P6-006 launch checklist, and face search on real pilot runners (P4-005) needs her dated statement naming them or deciding them.
 
 **Unresolved:** jurisdiction, minimum age and guardian policy, face-indexing lawful basis, precise retention duration, external deletion SLAs, provider-deletion proof, selfie binding-review procedure, temporary S3 object expiry, and legal audit retention. These must be approved before live facial features are enabled.

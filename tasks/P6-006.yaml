@@ -14,5 +14,7 @@ acceptance:
   - "Launch checklist also lists: published privacy policy covering consent, retention, deletion and minors, with legal review before production (NFR-PRV-01); the full 50,000-photo rehearsal; how previews and downloads are served at the edge"
   - "The production definition keeps separate database LOGIN principals per service and rejects superuser, owner, CREATEROLE, CREATEDB and BYPASSRLS credentials"
   - "Launch checklist also lists the biometric items the owner's 7 Dec 2026 decisions do not settle: jurisdiction and lawful basis for indexing, provider deletion proof, consent record retention"
+  - "The production definition cannot set the test-payment setting; a synthesis test asserts it"
+  - "Launch checklist item added: external deletion SLAs"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
