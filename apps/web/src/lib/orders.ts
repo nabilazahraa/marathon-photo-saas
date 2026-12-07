@@ -50,7 +50,7 @@ export interface OrderCreated {
   ownedPhotoOverlap: string[];
   supersededOrderIds: string[];
 }
-export interface CheckoutResult { orderId: string; state: OrderState }
+export interface CheckoutResult { orderId: string; state: OrderState; paymentUrl?: string | null }
 
 export const REASONS = [
   "already_owned",

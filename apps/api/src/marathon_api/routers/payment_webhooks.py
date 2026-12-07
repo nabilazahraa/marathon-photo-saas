@@ -1,9 +1,9 @@
 """P5-002 payment provider webhooks (unauthenticated, signature-verified).
 
-Empty until that task fills it. Registered in main.py by the P4-P6 shared contract
-(docs/exec-plans/p4-p6-shared-contract.md); the task edits this module, not main.py.
+Registered in main.py by the P4-P6 shared contract; the implementation lives in
+marathon_api.payment_webhook_routes.
 """
 
-from fastapi import APIRouter
+from marathon_api.payment_webhook_routes import router
 
-router = APIRouter(prefix="/v1/webhooks/payments")
+__all__ = ["router"]

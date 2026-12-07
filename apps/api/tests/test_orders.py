@@ -25,8 +25,14 @@ from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
 from marathon_api.participant import SyntheticChallengeAdapter
+from marathon_api.payments import FreeTestModeAdapter, install_payment_adapter
 
 COMMERCE_TABLES = (
+    "payment_webhook_events",
+    "payment_captures_to_refund",
+    "payment_reconciliation_findings",
+    "payment_attempts",
+    "merchant_webhook_endpoints",
     "download_events",
     "order_checkouts",
     "order_snapshots",
@@ -57,6 +63,9 @@ def orders_case(request):
     context = w["client"].app.state.context
     w["context"] = context
     w["runner"] = runner(w)
+    # P5-002: the free test-mode payment adapter (no money moves).
+    w["payments"] = FreeTestModeAdapter(context.config)
+    install_payment_adapter(w["client"].app, context.config, w["payments"])
     assert w["worker"].process(w["message"]).state == "completed"
     assert process(w).state == "completed"
     assert publish(w) == 204
@@ -218,15 +227,17 @@ def test_paid_order_snapshots_prices_and_merchant_and_grants_nothing(orders_case
 
     checkout = participant(w, "POST", f"orders/{view['id']}/checkout", token)
     assert checkout.status_code == 200
-    assert checkout.json() == {"orderId": view["id"], "state": "awaiting_payment"}
-    assert participant(w, "POST", f"orders/{view['id']}/checkout", token).json() == {
-        "orderId": view["id"],
-        "state": "awaiting_payment",
-    }
+    expected = {"orderId": view["id"], "state": "awaiting_payment", "paymentUrl": None}
+    assert checkout.json() == expected
+    assert participant(w, "POST", f"orders/{view['id']}/checkout", token).json() == expected
     assert count("order_checkouts", w["org"]) == 1
-    # Paid mode never grants access here; only a verified provider callback (P5-002) can.
+    # Checkout opens one provider payment (P5-002) and still grants nothing; only a
+    # verified provider callback can.
     assert count("download_entitlements", w["org"]) == 0
-    assert count("payment_attempts", w["org"]) == 0
+    assert sql(
+        "SELECT status, amount_minor, currency FROM marathon.payment_attempts WHERE order_id=%s",
+        (view["id"],),
+    ) == [("pending", 500, "USD")]
     assert sql("SELECT status FROM marathon.orders WHERE id=%s", (view["id"],)) == [("pending",)]
     assert len(audits(w, "order.created")) == 1
     assert len(audits(w, "order.checkout_started")) == 1
