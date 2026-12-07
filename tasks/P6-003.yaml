@@ -1,0 +1,18 @@
+id: P6-003
+phase: P6
+title: End-to-end acceptance and load check
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P4-003, P5-003, P6-001, P6-002]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - Hosted run: upload, processing, review, OTP login, bib and selfie gallery, purchase, clean download
+  - Two-tenant negative tests pass on the hosted stack
+  - About 1,000 synthetic images processed with failures recovered; time and cost recorded
+  - Owner acceptance recorded with the exact commit
+  - "Effective database roles are checked on the hosted stack and the RLS service-role tests pass there"
+  - "Consent-withdrawal race and failure-injection checks are run and recorded"
+  - "API contract document matches the shipped P4-P6 routes"
+release_gates: [hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

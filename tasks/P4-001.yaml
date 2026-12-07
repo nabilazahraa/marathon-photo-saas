@@ -1,0 +1,23 @@
+id: P4-001
+phase: P4
+title: Participant email OTP login and session
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: []
+process: docs/exec-plans/p4-p6-fast-track.md
+request: "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): participant login uses a one-time code emailed through AWS SES instead of a Magic Link"
+acceptance:
+  - Participant enters bib and email; if they match a registration, a 6-digit one-time code is emailed through SES. The response is identical whether or not a registration exists
+  - The code expires in 10 minutes, works once, and is locked after 5 wrong attempts (existing failed_attempt_count); a new request invalidates the previous code
+  - Requests and attempts are rate limited per email, per registration and per source
+  - Codes are stored only as a keyed hash bound to the challenge (existing participant_auth_challenges.token_hash); no schema change; codes never appear in logs or errors
+  - A correct code creates a server session bound to event and registration, in a secure HTTP-only cookie
+  - No route creates a session from client identity fields; the synthetic test stub stays test-only
+  - Two-tenant and cross-event negative tests pass on real PostgreSQL
+  - "Email goes through a sender interface: automated tests use an in-memory fake, the hosted stack uses the SES sender from P4-006 (sender address and configuration set names fixed in the shared contract)"
+  - "Build and merge do not wait for P4-006; the hosted login check does, and needs only the P4-006 sender deployed, not production access (verified test addresses until then)"
+  - "Bib and email lookup uses a keyed one-way verifier or equivalent protected matching, not a plaintext scan (FR-AUT-04)"
+  - "Sessions have an explicit expiry and a sign-out that revokes them on the server (NFR-SEC-02)"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

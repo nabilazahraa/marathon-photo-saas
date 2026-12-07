@@ -1,0 +1,15 @@
+id: P5-005
+phase: P5
+title: Organizer merchant account onboarding
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-002]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - "Each organizer connects their own merchant account with the chosen provider; sales settle to that account and the platform takes no commission"
+  - "Checkout is unavailable for an event until its organizer's merchant account is verified"
+  - "Merchant credentials are stored in Secrets Manager, never in the database, logs or responses"
+  - "One organizer can never charge through or see another organizer's merchant account"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

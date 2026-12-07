@@ -1,0 +1,17 @@
+id: P5-004
+phase: P5
+title: Usage-based platform invoices
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: []
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - Platform invoices are generated per organization from deduplicated photo usage (FR-BIL-04)
+  - Platform invoices are separate from organizer sales and take no commission on them
+  - Platform administrator can list and view invoices; organizers see only their own
+  - Regenerating an invoice for the same period has one effect
+  - "Rates come from the pricing tiers (D-04, values set by the owner); fixtures use labelled example rates until then"
+  - "Per-event report of unique photos, selfie searches, storage and bandwidth (NFR-CST-01)"
+release_gates: [hosted_ci, human_merge_approval]
+assignee: codex (Shaheer Tariq's sessions)

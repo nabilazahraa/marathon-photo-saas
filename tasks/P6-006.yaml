@@ -1,0 +1,16 @@
+id: P6-006
+phase: P6
+title: Production environment definition
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-001, P6-002]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - "A production stack is defined in CDK from the hardened development stack: private database, protected originals, separate secrets and keys, custom domain"
+  - "Synthesis and infrastructure tests pass; nothing is bootstrapped or deployed"
+  - "Deployment needs a separate production_aws approval from the owner"
+  - "Launch checklist lists the remaining blockers: merchant terms, SES production access, real participant data approval, event-scale rehearsal"
+  - "Launch checklist also lists: published privacy policy covering consent, retention, deletion and minors, with legal review before production (NFR-PRV-01); the full 50,000-photo rehearsal; how previews and downloads are served at the edge"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: codex (Shaheer Tariq's sessions)

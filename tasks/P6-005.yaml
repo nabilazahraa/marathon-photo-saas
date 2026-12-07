@@ -1,0 +1,15 @@
+id: P6-005
+phase: P6
+title: Automated browser end-to-end suite
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: []
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - Scripted browser run covers staff sign-in, upload, review, participant login, gallery, purchase in test mode and download
+  - Runs against a local stack in CI and on demand against the hosted development stack with synthetic data only
+  - Includes the two-tenant negative checks and the unauthorized-selfie check
+  - Failures produce screenshots without participant data, tokens or object keys
+release_gates: [hosted_ci, human_merge_approval]
+assignee: codex (Shaheer Tariq's sessions)

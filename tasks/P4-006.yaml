@@ -1,0 +1,19 @@
+id: P4-006
+phase: P4
+title: SES sender setup and production access
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: []
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - Sender domain identity is created in SES in the hosted stack's region with DKIM, SPF and a custom MAIL FROM, defined in CDK; the owner adds the DNS records
+  - A configuration set sends bounces and complaints to an SNS topic; bounced and complained addresses are suppressed and an alarm fires above AWS's bounce and complaint thresholds
+  - The API's sending role may send only from the login sender address through that configuration set
+  - SES production access request is submitted on day 1 with the use case (transactional one-time login codes to registered participants, no marketing); the case number and outcome are recorded
+  - Until access is granted, sending works to verified test addresses only and the login flow is tested that way
+  - No recipient addresses, message bodies or codes appear in logs, alarms or evidence
+  - The AWS changes are deployed only on the owner's go-ahead for this task
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: codex (Shaheer Tariq's sessions)
