@@ -28,10 +28,9 @@ export default async function PricingPage({
   return (
     <>
       <Flash params={await searchParams} />
-      <h2>Photo prices</h2>
-      <p className="muted">
-        Organizers keep all photo sales. Amounts are in minor units (for example paisa). Leave an
-        amount empty to remove that price.
+      <h2 style={{ marginTop: 0 }}>Photo prices</h2>
+      <p className="section-note">
+        Organizers keep all photo sales. Leave an amount empty to stop offering that product.
       </p>
       <form className="stack" action={updatePricing}>
         <input type="hidden" name="organizationId" value={org.id} />
@@ -39,10 +38,17 @@ export default async function PricingPage({
         {KINDS.map(({ kind, field, label }) => {
           const price = current.get(kind);
           return (
-            <fieldset key={kind} className="card">
+            <fieldset key={kind}>
               <legend>{label}{price ? ` — now ${formatMinor(price.priceMinor, price.currency)}` : " — not offered"}</legend>
-              <label>Amount (minor units)<input name={`${field}Minor`} type="number" min={0} defaultValue={price?.priceMinor ?? ""} /></label>
-              <label>Currency<input name={`${field}Currency`} maxLength={3} pattern="[A-Za-z]{3}" defaultValue={price?.currency ?? ""} /></label>
+              <label>
+                Amount in minor units
+                <input name={`${field}Minor`} type="number" min={0} inputMode="numeric" defaultValue={price?.priceMinor ?? ""} />
+                <span className="hint">The smallest currency unit: enter 50000 for PKR 500.00.</span>
+              </label>
+              <label>
+                Currency code
+                <input name={`${field}Currency`} maxLength={3} pattern="[A-Za-z]{3}" placeholder="PKR" defaultValue={price?.currency ?? ""} />
+              </label>
             </fieldset>
           );
         })}
@@ -71,7 +77,6 @@ export default async function PricingPage({
           </tbody>
         </table>
       </div>
-      <p className="muted">Photo counts stay at zero until photo ingestion arrives in Phase 3.</p>
     </>
   );
 }

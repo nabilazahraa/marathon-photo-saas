@@ -20,3 +20,12 @@ export function formatMinor(minor: string | null, currency: string): string {
 export function statusLabel(status: string): string {
   return status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, " ");
 }
+
+/** Badge colour for a status word: live, waiting, switched off or failed. */
+export function statusTone(status: string): "ok" | "warn" | "off" | "bad" | "" {
+  if (["published", "active", "approved", "completed", "committed"].includes(status)) return "ok";
+  if (["draft", "candidate", "invited", "pending", "review", "uploaded"].includes(status)) return "warn";
+  if (["archived", "revoked", "hidden", "closed", "rejected", "discarded", "suspended"].includes(status)) return "off";
+  if (["failed", "dead_letter"].includes(status)) return "bad";
+  return "";
+}

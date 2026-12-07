@@ -1,5 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { Brand } from "../../components/Brand.tsx";
+import { NavLink } from "../../components/NavLink.tsx";
 import SignOutForm from "../../components/SignOutForm.tsx";
 import { roleLabel } from "../../lib/roles.ts";
 import { signOut } from "../../server/auth-actions.ts";
@@ -12,16 +13,17 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const { viewer } = await requireViewer();
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="topbar">
-        <Link className="brand" href="/dashboard">Marathon Photo</Link>
-        <nav aria-label="Workspaces" style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
+        <Brand href="/dashboard" />
+        <nav aria-label="Workspaces" className="workspace-nav">
           {viewer.organizations.map((org) => (
-            <Link key={org.id} href={`/dashboard/o/${org.id}`}>
+            <NavLink key={org.id} href={`/dashboard/o/${org.id}`}>
               {org.name} <span className="badge">{roleLabel(org.role)}</span>
-            </Link>
+            </NavLink>
           ))}
-          {viewer.platformAdmin ? <Link href="/dashboard/admin">Platform admin</Link> : null}
-          <Link href="/invitations">Invitations</Link>
+          {viewer.platformAdmin ? <NavLink href="/dashboard/admin">Platform admin</NavLink> : null}
+          <NavLink href="/invitations">Invitations</NavLink>
         </nav>
         <span className="spacer" />
         <SignOutForm action={signOut} />

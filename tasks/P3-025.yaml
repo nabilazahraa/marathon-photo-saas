@@ -1,0 +1,48 @@
+id: P3-025
+phase: P3
+title: Staff dashboard usability pass
+status: implemented_pending_review
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P3-017, P3-021]
+approvals_required: []
+allowed_paths: [apps/web/, tasks/P3-025.yaml]
+request: "Owner request (nabilazahraa, 7 Dec 2026, active conversation): improve the website's UI/UX, usability first"
+acceptance:
+  - Navigation shows the current workspace, event and tab; event pages have a breadcrumb back to the events list
+  - Photo library is a selectable thumbnail grid with select-all, a sticky action bar and status filters; FR-UPL-03 checksum, photographer and capture time stay visible per photo
+  - Match review is a card per match with the bib, status and actions together; bib correction opens inside the match card
+  - "Visual pass (owner request, nabilazahraa 7 Dec 2026: make it look better and prettier, same PR): dark green staff top bar, event header band with date, location and logo, softer cards and shadows, event list art strips, larger review photos, system UI font; CSS and presentation only. The global button radius, shadow and white outline-button background also apply to public pages and the upload panel"
+  - Form fields have visible labels and hints; hard-to-undo actions (unpublish, archive, remove access, discard import) ask for confirmation
+  - No change to existing server actions, form field names, API calls, authorization or role rules
+  - "Owner request (nabilazahraa, 7 Dec 2026): one-step sign-in. The public Staff workspace buttons submit a new openWorkspace server action that redirects a signed-in user to /dashboard and otherwise calls the signIn action (same PKCE/state/nonce flow, same pending cookie); when sign-in is not configured both land on /login with the signin_unavailable notice instead of throwing (review finding F1). /login stays as the landing page for sign-in errors, session expiry and sign-out"
+implementation_paths:
+  - apps/web/src/app/globals.css
+  - apps/web/src/components/UploadPanel.tsx (upload-window badge colour only)
+  - apps/web/src/components/ (NavLink, Tabs, OrgHeader, ConfirmButton, SelectAll, format.ts)
+  - apps/web/src/app/dashboard/ (layouts and pages)
+  - apps/web/src/app/login/page.tsx
+  - apps/web/src/app/events/[eventId]/page.tsx
+  - apps/web/src/app/invitations/page.tsx
+  - apps/web/src/app/page.tsx
+  - apps/web/src/components/PublicChrome.tsx
+  - apps/web/src/server/auth-actions.ts (new openWorkspace; signIn now maps a session-store failure to the signin_unavailable notice)
+  - apps/web/src/lib/notices.ts (conflict wording)
+verification:
+  - cd apps/web && npm run typecheck && npm test && npm run build
+  - python3 scripts/check_repo.py
+verification_evidence:
+  - "7 Dec 2026 local: npm run typecheck PASS; npm test PASS (351 tests); npm run build PASS"
+  - "7 Dec 2026: new markup checked against the real stylesheet in a static mock at desktop and phone widths (headless Chrome screenshots); not a signed-in browser test"
+  - "7 Dec 2026 signed-in local check (Claude session, headless Chrome via Playwright) with the synthetic photographer account demo-karachi-2027-photographer@example.invalid, linked as photographer on the published Karachi Marathon event in marathon_photo_dev only: one-click Staff workspace reached Cognito and returned to the dashboard; Assigned events, breadcrumb, Overview and Upload tabs with the current tab highlighted, desktop and 400px widths; photos, review, roster and members return 404 for the photographer. Owner/admin pages (photo grid, select-all, match review cards, inline bib correction, confirmations) were not exercised: this account cannot reach them and the local event has no photos"
+  - "Sign-in failed intermittently during that check because requests to AWS took 4-30 seconds from this network; not caused by this change"
+  - "7 Dec 2026 AI independent review/QA (owner rule, AGENTS.md) of 7b47a568466a630d32b87b1b22a5f30956109cec: APPROVE WITH FINDINGS, one Medium (F1), two Low, nits; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-025.md. F1-F4 fixed in a follow-up commit that the reviewer has not seen"
+  - "The event edit form now applies the same browser pattern check to the web address name as the create form"
+remaining_evidence:
+  - "7 Dec 2026 fresh AI review/QA of 7b47a56..a73027e (5b0434f, 897bd0b, a73027e): APPROVE WITH FINDINGS, no High or Medium; two Low, three Nit; F1-F4 resolved, F5 accepted; see docs/exec-plans/p3-ai-review-evidence/P3-025.md"
+  - "Follow-up commit after a73027e fixes review round 2 Low 1 (stale-cookie store failure in openWorkspace now lands on /login), the duplicate logo and record wording; not reviewed. Low 2 (store-failure notice wording) left as is"
+  - "No unit test covers openWorkspace or the unconfigured sign-in path (server actions depend on request cookies)"
+  - "No signed-in browser test for owner/admin roles: select-all, confirmations, tab highlighting on their pages and the inline bib correction have not been exercised against a running API"
+  - "openWorkspace is auth-adjacent: needs the independent security review even though signIn, the callback and session handling are unchanged"
+  - "Independent review and focused QA pending; hosted CI pending; exact-head human approval pending"
+release_gates: [independent_review, hosted_ci, human_merge_approval]

@@ -4,6 +4,8 @@ import { ApiError } from "../../../lib/api-client.ts";
 import { parseUuid } from "../../../lib/ids.ts";
 import type { PublicEvent } from "../../../lib/types.ts";
 import { formatDateTime } from "../../../components/format.ts";
+import { Icon } from "../../../components/Icon.tsx";
+import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
 import { publicClient } from "../../../server/public-api.ts";
 
 export const dynamic = "force-dynamic";
@@ -20,20 +22,37 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
   }
   return (
     <>
-      <header className="topbar">
-        <Link className="brand" href="/">Marathon Photo</Link>
-      </header>
-      <main>
-        <p><Link href="/">← All events</Link></p>
-        <h1>{event.name}</h1>
-        <p>{formatDateTime(event.startsAt, event.timezoneName)} ({event.timezoneName})</p>
-        {event.locationLabel ? <p>{event.locationLabel}</p> : null}
-        <p>Organized by {event.organizerName}</p>
-        <p className="muted">
-          {event.galleryMode === "free" ? "Free gallery" : "Paid gallery"}. Participant galleries
-          open in a later release.
-        </p>
+      <PublicHeader />
+      <main className="directory-main event-detail" id="main-content">
+        <Link className="breadcrumb" href="/#events">← All events</Link>
+        <section className="event-detail-hero" aria-labelledby="event-title">
+          <div>
+            <p className="eyebrow"><span className="status-dot" /> {event.galleryMode === "free" ? "FREE GALLERY" : "PAID GALLERY"}</p>
+            <h1 id="event-title">{event.name}</h1>
+            <p>Organized by {event.organizerName}</p>
+          </div>
+          <div className="event-facts">
+            <div className="event-fact">
+              <Icon name="calendar" size={18} />
+              <div><span>Date and time</span><p>{formatDateTime(event.startsAt, event.timezoneName)} ({event.timezoneName})</p></div>
+            </div>
+            {event.locationLabel ? (
+              <div className="event-fact">
+                <Icon name="pin" size={18} />
+                <div><span>Location</span><p>{event.locationLabel}</p></div>
+              </div>
+            ) : null}
+          </div>
+        </section>
+        <section className="gallery-notice" aria-labelledby="gallery-title">
+          <span className="empty-icon"><Icon name="camera" size={26} /></span>
+          <div>
+            <h2 id="gallery-title">Photos are not open to runners yet</h2>
+            <p>Participant galleries open in a later release. Check back after race day.</p>
+          </div>
+        </section>
       </main>
+      <PublicFooter />
     </>
   );
 }

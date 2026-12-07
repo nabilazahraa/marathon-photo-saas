@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
+import { statusTone } from "../../../../../../../components/format.ts";
 import PhotoLightbox from "../../../../../../../components/PhotoLightbox.tsx";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import type { ApiClient } from "../../../../../../../lib/api-client.ts";
@@ -61,22 +62,24 @@ function ReviewForm({
   eventId,
   cursor,
   bib,
+  correctHref,
 }: {
   match: ReviewMatch;
   orgId: string;
   eventId: string;
   cursor: string | null;
   bib: string | null;
+  correctHref: string | null;
 }) {
   const actions: { action: string; label: string }[] = [];
   if (match.decision === "candidate") {
     if (match.sourceKind !== "face") actions.push({ action: "approve", label: "Approve" });
     actions.push({ action: "reject", label: "Reject" });
   } else {
-    actions.push({ action: "reset", label: "Reset to candidate" });
+    actions.push({ action: "reset", label: "Undo decision" });
   }
   return (
-    <form className="stack" action={reviewMatch}>
+    <form className="match-actions" action={reviewMatch}>
       <input type="hidden" name="organizationId" value={orgId} />
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="matchId" value={match.id} />
@@ -85,14 +88,18 @@ function ReviewForm({
       {bib ? <input type="hidden" name="bib" value={bib} /> : null}
       <input type="hidden" name="expectedDecision" value={match.decision} />
       <input type="hidden" name="reviewToken" value={match.reviewToken} />
-      <label>Reason (optional)<input name="reason" maxLength={500} placeholder="Optional" /></label>
-      <span>
+      <div className="actions">
         {actions.map((a) => (
           <button key={a.action} type="submit" name="action" value={a.action} className={a.action === "approve" ? "" : "secondary"}>
             {a.label}
           </button>
         ))}
-      </span>
+        {correctHref ? <Link className="button button-outline" href={correctHref}>Correct bib</Link> : null}
+      </div>
+      <details className="inline-more">
+        <summary>Add a reason (optional)</summary>
+        <input name="reason" maxLength={500} placeholder="Why this decision?" aria-label="Reason" />
+      </details>
     </form>
   );
 }
@@ -140,115 +147,142 @@ export default async function ReviewPage({
   const { thumbs, bibs } = await reviewContext(client, event.id, page.items, retryBusy);
   const correctionMatch = detection ? page.items.find((m) => m.detectedBibId === detection.id) : undefined;
   const base = `/dashboard/o/${org.id}/events/${event.id}/review`;
+  const here = (extra: Record<string, string> = {}) => {
+    const q = new URLSearchParams({ ...(bib ? { bib } : {}), ...(cursor ? { cursor } : {}), ...extra }).toString();
+    return q ? `${base}?${q}` : base;
+  };
+  // The correction form opens inside the first match on this page that uses the detection.
+  const correctionAnchor = (detectedBibId: string) =>
+    `match-${page.items.find((m) => m.detectedBibId === detectedBibId)!.id}`;
+  const nextCursor = parseUuid(page.nextCursor);
   return (
     <>
       <Flash params={query} />
-      <h2>Match review</h2>
-      <form method="get" action={base} className="inline">
-        <label>
-          Search by bib{" "}
-          <input name="bib" defaultValue={bib ?? rawBib} maxLength={32} placeholder="e.g. 0042" aria-label="Bib number" />
-        </label>{" "}
-        <button type="submit" className="secondary">Search</button>
-        {bib || rawBib ? <> <Link href={base}>Clear</Link></> : null}
-      </form>
-      {rawBib && !bib ? <p className="muted">That is not a valid bib number.</p> : null}
-      {bib && !runner ? <p className="muted">No runner has bib <code>{bib}</code> in this event.</p> : null}
-      {bib && runner ? <p className="muted">Showing matches for bib <code>{bib}</code> only.</p> : null}
-      <p className="muted">
-        Bib and manual matches are candidates until a reviewer approves them. Every decision is
-        recorded in the match history; a reason is optional. Face matching is disabled.
+      <h2 style={{ marginTop: 0 }}>Match review</h2>
+      <p className="section-note">
+        Each card pairs a photo with the runner whose bib was read in it. Approve the match if the bib is right,
+        reject it if not, or correct a misread bib. Every decision is recorded in the match history. Face matching is
+        disabled.
       </p>
+      <form method="get" action={base} className="search-bar" role="search">
+        <label>
+          Find a runner by bib number
+          <input name="bib" defaultValue={bib ?? rawBib} maxLength={32} placeholder="e.g. 0042" inputMode="text" />
+        </label>
+        <button type="submit" className="secondary">Search</button>
+        {bib || rawBib ? <Link className="button button-outline" href={base}>Show all matches</Link> : null}
+      </form>
+      {rawBib && !bib ? <p className="flash error" role="alert">That is not a valid bib number.</p> : null}
+      {bib && !runner ? <p className="flash warning" role="status">No runner has bib <code>{bib}</code> in this event.</p> : null}
+      {bib && runner ? <p className="flash notice" role="status">Showing matches for bib <code>{bib}</code> only.</p> : null}
 
-      {detection ? (
+      {detection && !correctionMatch ? (
         <section className="card">
-          <h3>Correct bib</h3>
-          <p>
-            Detected text: <code>{detection.bibCandidate}</code>
-            {detection.correctedBibNumber ? <> · current correction <code>{detection.correctedBibNumber}</code></> : null}
-          </p>
-          {correctionMatch ? (
-            <form className="stack" action={correctBib}>
-              <input type="hidden" name="organizationId" value={org.id} />
-              <input type="hidden" name="eventId" value={event.id} />
-              <input type="hidden" name="detectedBibId" value={detection.id} />
-              {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
-              {bib ? <input type="hidden" name="bib" value={bib} /> : null}
-              {correctionMatch ? <input type="hidden" name="returnMatchId" value={correctionMatch.id} /> : null}
-              <input type="hidden" name="correctionToken" value={detection.correctionToken} />
-              <input type="hidden" name="expectedCorrectedBibNumber" value={detection.correctedBibNumber ?? ""} />
-              <label>Corrected bib number<input name="correctedBibNumber" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9\-]*" /></label>
-              <label>Reason (optional)<input name="reason" maxLength={500} placeholder="Optional" /></label>
-              <button type="submit">Save correction</button>
-            </form>
-          ) : (
-            <p className="muted">Open the correction from a match on the current page.</p>
-          )}
-          <p><Link href={base}>Cancel</Link></p>
+          <h3 style={{ marginTop: 0 }}>Correct bib</h3>
+          <p className="muted">That match is not on this page. Open the correction from a match on the current page.</p>
+          <Link className="button button-outline" href={here()}>Close</Link>
         </section>
       ) : null}
 
       {page.items.length === 0 ? (
-        <p>No matches to review{cursor ? " on this page" : ""}.</p>
+        bib && !runner ? null : (
+          <div className="empty-state compact">
+            <h3>{cursor ? "No more matches" : "Nothing to review"}</h3>
+            <p>{cursor ? "You have reached the end of the list." : "Matches appear here once uploaded photos have been processed and bibs have been read."}</p>
+          </div>
+        )
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Photo</th><th>Match</th><th>Decision</th><th>State</th><th>Review</th></tr>
-            </thead>
-            <tbody>
-              {page.items.map((match) => (
-                <tr key={match.id} id={`match-${match.id}`}>
-                  <td>
-                    {thumbs.has(match.photoId) ? (
-                      <PhotoLightbox
-                        thumbUrl={thumbs.get(match.photoId)!}
-                        largeHref={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
-                      />
-                    ) : (
-                      <small className="muted">No preview yet</small>
-                    )}
-                  </td>
-                  <td>
-                    {sourceLabel(match.sourceKind)}
-                    {match.detectedBibId && bibs.has(match.detectedBibId) ? (
-                      <>
-                        {" · bib "}<strong><code>{bibs.get(match.detectedBibId)!.correctedBibNumber ?? bibs.get(match.detectedBibId)!.bibCandidate}</code></strong>
-                        {bibs.get(match.detectedBibId)!.correctedBibNumber ? <small className="muted"> (read as {bibs.get(match.detectedBibId)!.bibCandidate})</small> : null}
-                      </>
+        <ul className="match-list">
+          {page.items.map((match) => {
+            const read = match.detectedBibId ? bibs.get(match.detectedBibId) : undefined;
+            const correcting = detection && correctionMatch?.id === match.id;
+            return (
+              <li className="match-card" key={match.id} id={`match-${match.id}`}>
+                <div className="match-photo">
+                  {thumbs.has(match.photoId) ? (
+                    <PhotoLightbox
+                      thumbUrl={thumbs.get(match.photoId)!}
+                      largeHref={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
+                    />
+                  ) : (
+                    "No preview yet"
+                  )}
+                </div>
+                <div className="match-body">
+                  <div className="match-title">
+                    {read ? (
+                      <span className="match-bib">
+                        <small>Bib </small><code>{read.correctedBibNumber ?? read.bibCandidate}</code>
+                        {read.correctedBibNumber ? <small> corrected, read as {read.bibCandidate}</small> : null}
+                      </span>
                     ) : null}
-                    <br />
-                    <small className="muted">Photo {match.photoId}<br />Registration {match.registrationId}</small>
-                  </td>
-                  <td><span className="badge">{decisionLabel(match.decision)}</span></td>
-                  <td>
-                    <small>
+                    <span className={`badge ${statusTone(match.decision)}`}>{decisionLabel(match.decision)}</span>
+                    <span className="badge off">{sourceLabel(match.sourceKind)}</span>
+                    <span className={`badge ${match.currentEligibility ? "ok" : "off"}`}>
                       {match.currentEligibility ? "Eligible for buyers" : "Not eligible"}
-                      {match.outdated ? " · outdated" : ""}
-                      {match.revalidationRequired ? " · needs revalidation" : ""}
-                    </small>
-                  </td>
-                  <td>
-                    <ReviewForm match={match} orgId={org.id} eventId={event.id} cursor={cursor} bib={bib} />
-                    {match.sourceKind === "bib" && match.detectedBibId ? (
-                      <Link href={`${base}?${new URLSearchParams({ correct: match.detectedBibId, ...(bib ? { bib } : {}), ...(cursor ? { cursor } : {}) })}`}>
-                        Correct bib
-                      </Link>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    </span>
+                    {match.outdated ? <span className="badge warn">Outdated</span> : null}
+                    {match.revalidationRequired ? <span className="badge warn">Needs revalidation</span> : null}
+                  </div>
+                  <p className="match-ids">
+                    Photo <code title={match.photoId}>{match.photoId.slice(0, 8)}…</code> · Registration{" "}
+                    <code title={match.registrationId}>{match.registrationId.slice(0, 8)}…</code>
+                  </p>
+                  {correcting ? (
+                    <form className="match-actions" action={correctBib}>
+                      <input type="hidden" name="organizationId" value={org.id} />
+                      <input type="hidden" name="eventId" value={event.id} />
+                      <input type="hidden" name="detectedBibId" value={detection.id} />
+                      {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
+                      {bib ? <input type="hidden" name="bib" value={bib} /> : null}
+                      <input type="hidden" name="returnMatchId" value={match.id} />
+                      <input type="hidden" name="correctionToken" value={detection.correctionToken} />
+                      <input type="hidden" name="expectedCorrectedBibNumber" value={detection.correctedBibNumber ?? ""} />
+                      <p className="muted" style={{ margin: 0 }}>
+                        Read from the photo as <code>{detection.bibCandidate}</code>
+                        {detection.correctedBibNumber ? <>, currently corrected to <code>{detection.correctedBibNumber}</code></> : null}.
+                        Look at the photo and type the bib it really shows.
+                      </p>
+                      <div className="field-row">
+                        <label>
+                          Correct bib number
+                          <input name="correctedBibNumber" required maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9\-]*" autoFocus />
+                        </label>
+                        <label>Reason<input name="reason" maxLength={500} placeholder="Optional" /></label>
+                      </div>
+                      <div className="actions">
+                        <button type="submit">Save correction</button>
+                        <Link className="button button-outline" href={`${here()}#match-${match.id}`}>Cancel</Link>
+                      </div>
+                    </form>
+                  ) : (
+                    <ReviewForm
+                      match={match}
+                      orgId={org.id}
+                      eventId={event.id}
+                      cursor={cursor}
+                      bib={bib}
+                      correctHref={
+                        match.sourceKind === "bib" && match.detectedBibId
+                          ? `${here({ correct: match.detectedBibId })}#${correctionAnchor(match.detectedBibId)}`
+                          : null
+                      }
+                    />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
-      <p>
-        {cursor ? <Link href={bib ? `${base}?${new URLSearchParams({ bib })}` : base}>First page</Link> : null}
-        {cursor && page.nextCursor ? " · " : null}
-        {page.nextCursor && parseUuid(page.nextCursor) ? (
-          <Link href={`${base}?${new URLSearchParams({ ...(bib ? { bib } : {}), cursor: parseUuid(page.nextCursor)! })}`}>Next page</Link>
-        ) : null}
-      </p>
+      {cursor || nextCursor ? (
+        <p className="pager">
+          {cursor ? <Link className="button button-outline" href={bib ? `${base}?${new URLSearchParams({ bib })}` : base}>First page</Link> : null}
+          {nextCursor ? (
+            <Link className="button button-outline" href={`${base}?${new URLSearchParams({ ...(bib ? { bib } : {}), cursor: nextCursor })}`}>Next page</Link>
+          ) : null}
+        </p>
+      ) : null}
     </>
   );
 }

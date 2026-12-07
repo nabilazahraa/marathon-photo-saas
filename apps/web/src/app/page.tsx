@@ -7,6 +7,7 @@ import { formatDateTime } from "../components/format.ts";
 import { Icon } from "../components/Icon.tsx";
 import { PublicHeader, PublicFooter } from "../components/PublicChrome.tsx";
 import { RaceArtwork } from "../components/RaceArtwork.tsx";
+import { openWorkspace } from "../server/auth-actions.ts";
 import { publicClient } from "../server/public-api.ts";
 
 export const dynamic = "force-dynamic";
@@ -94,7 +95,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
         <aside className="organizer-callout">
           <span className="callout-icon"><Icon name="camera" size={28} /></span>
           <div><p className="eyebrow">BEHIND THE FINISH LINE?</p><h2>Your event. Every detail in one place.</h2><p>One workspace for organizers and their photography teams.</p></div>
-          <Link className="button button-outline" href="/login">Staff workspace <Icon name="arrow" size={17} /></Link>
+          <form action={openWorkspace} style={{ display: "contents" }}>
+            <button type="submit" className="button button-outline">Staff workspace <Icon name="arrow" size={17} /></button>
+          </form>
         </aside>
       </main>
       <PublicFooter />

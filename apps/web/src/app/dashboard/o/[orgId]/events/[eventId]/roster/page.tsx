@@ -1,6 +1,7 @@
 import Link from "next/link";
+import ConfirmButton from "../../../../../../../components/ConfirmButton.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
-import { statusLabel } from "../../../../../../../components/format.ts";
+import { statusLabel, statusTone } from "../../../../../../../components/format.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import type { ImportBatch, Page, Registration } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
@@ -34,22 +35,22 @@ export default async function RosterPage({
   return (
     <>
       <Flash params={query} />
-      <h2>Import roster</h2>
-      <p className="muted">
+      <h2 style={{ marginTop: 0 }}>Import roster</h2>
+      <p className="section-note">
         CSV with <code>bib</code>, <code>email</code> and <code>status</code> columns (optional{" "}
         <code>display_name</code>, <code>race_category</code>). Up to 5 MB and 20,000 rows. The
-        whole file is validated first; nothing is imported until you commit.
+        whole file is checked first; nothing is imported until you confirm.
       </p>
-      <form className="inline" action={importRoster}>
+      <form className="field-row" action={importRoster} style={{ maxWidth: 640 }}>
         {ids}
-        <input type="file" name="file" accept=".csv,text/csv" required aria-label="Roster CSV" />
-        <button type="submit">Validate file</button>
+        <label>Roster CSV file<input type="file" name="file" accept=".csv,text/csv" required /></label>
+        <button type="submit">Check file</button>
       </form>
 
       {batch ? (
         <section className="card" style={{ marginTop: 16 }}>
           <h3 style={{ marginTop: 0 }}>
-            Import <span className="badge">{statusLabel(batch.status)}</span>
+            Import check <span className={`badge ${statusTone(batch.status)}`}>{statusLabel(batch.status)}</span>
           </h3>
           <p>{batch.acceptedCount} rows accepted · {batch.rejectedCount} rows rejected</p>
           {batch.errors.length > 0 ? (
@@ -80,11 +81,11 @@ export default async function RosterPage({
                   </tbody>
                 </table>
               </div>
-              <form className="inline" action={finishImport} style={{ marginTop: 10 }}>
+              <form className="actions" action={finishImport} style={{ marginTop: 10 }}>
                 {ids}
                 <input type="hidden" name="importId" value={batch.id} />
-                <button type="submit" name="intent" value="commit">Commit import</button>
-                <button type="submit" name="intent" value="discard" className="secondary">Discard</button>
+                <button type="submit" name="intent" value="commit">Import {batch.acceptedCount} rows</button>
+                <ConfirmButton name="intent" value="discard" className="secondary" confirm="Discard this file? Nothing from it will be imported.">Discard</ConfirmButton>
               </form>
             </>
           ) : null}
@@ -93,7 +94,7 @@ export default async function RosterPage({
 
       <h2>Registrations</h2>
       {roster.items.length === 0 ? (
-        <p className="muted">No registrations yet.</p>
+        <div className="empty-state compact"><h3>No runners yet</h3><p>Import a roster CSV above to add this event’s registered runners.</p></div>
       ) : (
         <div className="table-wrap">
           <table>
@@ -102,15 +103,20 @@ export default async function RosterPage({
               {roster.items.map((r) => (
                 <tr key={r.id}>
                   <td>{r.bibNumber}</td><td>{r.displayName ?? "—"}</td><td>{r.email}</td>
-                  <td>{r.raceCategory ?? "—"}</td><td>{statusLabel(r.status)}</td>
+                  <td>{r.raceCategory ?? "—"}</td><td><span className={`badge ${statusTone(r.status)}`}>{statusLabel(r.status)}</span></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      {roster.nextCursor ? (
-        <p><Link href={`${base}/roster?cursor=${encodeURIComponent(roster.nextCursor)}`}>Next page</Link></p>
+      {cursor || roster.nextCursor ? (
+        <p className="pager">
+          {cursor ? <Link className="button button-outline" href={`${base}/roster`}>First page</Link> : null}
+          {roster.nextCursor ? (
+            <Link className="button button-outline" href={`${base}/roster?cursor=${encodeURIComponent(roster.nextCursor)}`}>Next page</Link>
+          ) : null}
+        </p>
       ) : null}
     </>
   );
