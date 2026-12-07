@@ -138,6 +138,41 @@ REVOKE ALL ON FUNCTION marathon.face_event_lock_key(uuid, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION marathon.face_event_lock_key(uuid, uuid)
   TO marathon_worker_role, marathon_face_retention;
 
+-- Database backstop for the attestation and deadline (review F1): for a real-provider
+-- event, a face job may not start and an indexed face may not be recorded unless the
+-- event is attested and not due. The v0.2 guard still checks the enabled flag.
+CREATE FUNCTION marathon.guard_attested_face_index() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, marathon, pg_temp AS $fn$
+DECLARE required boolean := false; allowed boolean;
+BEGIN
+  IF TG_TABLE_NAME = 'detected_faces' THEN
+    required := NEW.provider_face_reference IS NOT NULL;
+  ELSIF TG_TABLE_NAME = 'photo_processing_jobs' THEN
+    required := NEW.job_kind = 'face_index' AND NEW.status = 'running';
+  END IF;
+  IF required AND EXISTS (SELECT 1 FROM marathon.event_ai_configs a
+      WHERE a.organization_id = NEW.organization_id AND a.event_id = NEW.event_id
+        AND a.provider = 'aws_rekognition') THEN
+    SELECT s.attested AND NOT s.due INTO allowed
+    FROM marathon.event_face_data_state(NEW.organization_id, NEW.event_id) s;
+    IF NOT COALESCE(allowed, false) THEN
+      RAISE EXCEPTION 'event face indexing is not attested' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END; $fn$;
+CREATE TRIGGER attested_face_index_job_guard
+  BEFORE INSERT OR UPDATE OF job_kind, status ON marathon.photo_processing_jobs
+  FOR EACH ROW EXECUTE FUNCTION marathon.guard_attested_face_index();
+CREATE TRIGGER attested_detected_face_guard
+  BEFORE INSERT OR UPDATE OF provider_face_reference ON marathon.detected_faces
+  FOR EACH ROW EXECUTE FUNCTION marathon.guard_attested_face_index();
+REVOKE ALL ON FUNCTION marathon.guard_attested_face_index() FROM PUBLIC;
+
+-- Review F6: the API never writes detected faces; drop the v0.2 table-wide rights so
+-- it cannot rewrite face references or deletion bookkeeping.
+REVOKE INSERT, UPDATE ON marathon.detected_faces FROM marathon_app_role;
+
 -- Definer authority for the scheduled sweep: identifiers of due events across tenants.
 GRANT USAGE ON SCHEMA marathon TO marathon_face_retention;
 GRANT SELECT (organization_id, event_id, provider, face_collection_reference,
@@ -171,13 +206,16 @@ BEGIN
   RETURN QUERY
     SELECT a.organization_id, a.event_id FROM marathon.event_ai_configs a
     CROSS JOIN LATERAL marathon.event_face_data_state(a.organization_id, a.event_id) s
-    WHERE a.provider = 'aws_rekognition' AND a.face_collection_reference IS NOT NULL
+    WHERE a.provider = 'aws_rekognition'
+      AND a.face_collection_reference = 'marathon-' || replace(a.organization_id::text, '-', '')
+        || '-' || replace(a.event_id::text, '-', '')
       AND a.collection_deleted_at IS NULL
       AND (s.due OR a.collection_deletion_requested_at IS NOT NULL
         OR EXISTS (SELECT 1 FROM marathon.detected_faces f
           WHERE (f.organization_id, f.event_id) = (a.organization_id, a.event_id)
             AND f.provider_deletion_requested_at IS NOT NULL AND f.provider_deleted_at IS NULL))
-    ORDER BY a.organization_id, a.event_id
+    -- Random order: a scope that keeps failing cannot starve the others.
+    ORDER BY random()
     LIMIT p_limit;
 END; $fn$;
 

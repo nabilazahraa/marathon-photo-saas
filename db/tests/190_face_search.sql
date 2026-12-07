@@ -21,6 +21,13 @@ BEGIN
       OR has_any_column_privilege(t, 'marathon.event_ai_configs', 'INSERT,UPDATE')
     THEN RAISE EXCEPTION 'face configuration write granted to %', t; END IF;
   END LOOP;
+  IF has_any_column_privilege('marathon_app_role', 'marathon.detected_faces', 'INSERT,UPDATE')
+  THEN RAISE EXCEPTION 'API may not write detected faces'; END IF;
+  IF (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgenabled = 'O' AND
+      tgfoid = 'marathon.guard_attested_face_index()'::regprocedure AND
+      tgrelid IN ('marathon.detected_faces'::regclass,
+                  'marathon.photo_processing_jobs'::regclass)) <> 2
+  THEN RAISE EXCEPTION 'attested face index guards missing'; END IF;
   IF has_table_privilege('marathon_public_role', 'marathon.event_face_attestations', 'SELECT')
     OR has_table_privilege('marathon_identity_role', 'marathon.event_face_attestations', 'SELECT')
   THEN RAISE EXCEPTION 'attestation read too broad'; END IF;

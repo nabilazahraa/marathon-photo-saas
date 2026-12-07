@@ -99,12 +99,13 @@ def indexing_config(
 ) -> RowMapping | None:
     """The single real-provider indexing gate, under the caller's tenant RLS.
 
-    ``lock`` first takes the event's advisory lock, which the deletion-request
+    ``lock`` first takes the event's advisory lock in shared mode; the
+    deletion-request function takes it exclusively,
     function also takes, so indexing results and a deletion request serialize.
     """
     if lock:
         session.execute(
-            text("SELECT pg_advisory_xact_lock(marathon.face_event_lock_key(:org,:event))"),
+            text("SELECT pg_advisory_xact_lock_shared(marathon.face_event_lock_key(:org,:event))"),
             dict(org=organization, event=event),
         )
     return (

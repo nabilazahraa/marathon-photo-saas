@@ -20,7 +20,7 @@ from sqlalchemy.exc import DBAPIError
 from test_original_acceptance import accept, acceptance_database  # noqa: F401
 from test_original_acceptance import originals as _originals  # noqa: F401
 from test_original_validation import image_bytes
-from test_worker_runtime import state
+from test_worker_runtime import expire, state
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
 from marathon_api.worker.contracts import ProcessingFailure
@@ -281,6 +281,8 @@ def test_deadline_uses_event_start_and_earlier_configured_retention(face_case):
         "synthetic_provider",
         "foreign_collection",
         "photo_deleted",
+        "retention_passed",
+        "attested_over_90_days_ago",
     ],
 )
 def test_closed_gate_refuses_scheduling_and_claim_without_provider_calls(face_case, closing):
@@ -293,12 +295,8 @@ def test_closed_gate_refuses_scheduling_and_claim_without_provider_calls(face_ca
     elif closing == "disabled":
         config(c.organization, c.event, face_indexing_enabled=False)
     elif closing == "deletion_requested":
-        config(
-            c.organization,
-            c.event,
-            face_indexing_enabled=False,
-            collection_deletion_requested_at=datetime.now(UTC),
-        )
+        # Indexing left enabled so only the deletion-request clause closes the gate.
+        config(c.organization, c.event, collection_deletion_requested_at=datetime.now(UTC))
     elif closing == "archived":
         admin("UPDATE marathon.events SET status='archived' WHERE id=%s", (c.event,))
     elif closing == "past_deadline":
@@ -310,6 +308,20 @@ def test_closed_gate_refuses_scheduling_and_claim_without_provider_calls(face_ca
         config(c.organization, c.event, provider="synthetic_p3_015")
     elif closing == "foreign_collection":
         config(c.organization, c.event, face_collection_reference=collection_id(uuid4(), uuid4()))
+    elif closing == "retention_passed":
+        config(
+            c.organization, c.event, face_retention_until=datetime.now(UTC) + timedelta(seconds=1)
+        )
+        admin("SELECT pg_sleep(1.1)")
+    elif closing == "attested_over_90_days_ago":
+        # No event start time: the deadline is the first attestation + 90 days.
+        admin("DELETE FROM marathon.event_face_attestations WHERE event_id=%s", (c.event,))
+        admin(
+            """INSERT INTO marathon.event_face_attestations
+            (organization_id,event_id,attested_by_user_id,attestation_version,attested_at)
+            VALUES (%s,%s,%s,'organizer-2026-12-07',now()-interval '91 days')""",
+            (c.organization, c.event, user),
+        )
     elif closing == "photo_deleted":
         admin(
             """INSERT INTO marathon.photo_deletions
@@ -381,10 +393,68 @@ def test_gate_closing_before_apply_rolls_back(face_case):
     w = worker(db, provider)
     job = w.claim(schedule(db, c))
     apply = w.processors["face_index"].prepare(job)
+    assert len(provider.collections[c.collection]) == 2
     revoke(c, user)
     with pytest.raises(ProcessingFailure):
         w.complete(job, apply)
     assert not faces(c)
+    # Not recorded, so removed from the provider at once (review F2).
+    assert provider.collections[c.collection] == set()
+
+
+def test_lost_lease_after_indexing_removes_unrecorded_faces(face_case):
+    db, (c, *_), _ = face_case
+    provider = FakeProvider()
+    w = worker(db, provider)
+    msg = schedule(db, c)
+    job = w.claim(msg)
+    apply = w.processors["face_index"].prepare(job)
+    expire(msg)
+    assert w.complete(job, apply).state == "retry"
+    assert not faces(c) and provider.collections[c.collection] == set()
+
+
+def test_gate_closing_before_provider_call_makes_no_call(face_case):
+    db, (c, *_), user = face_case
+    provider = FakeProvider()
+
+    class Revoking(Originals):
+        def read(self, key, *, etag=None):
+            revoke(c, user)
+            return super().read(key, etag=etag)
+
+    w = FaceIndexWorker(db, lambda org, event: Revoking(), provider)
+    msg = schedule(db, c)
+    assert w.process(msg).state == "retry"
+    assert state(db, msg)["last_error_code"] == "biometrics_disabled"
+    assert not provider.calls and not faces(c)
+
+
+def test_deletion_request_waits_for_in_flight_provider_call(face_case):
+    db, (c, *_), _ = face_case
+    provider = FakeProvider()
+    blocked = []
+
+    def request_during_call():
+        admin("UPDATE marathon.events SET status='archived' WHERE id=%s", (c.event,))
+        try:
+            with db.tenant(c.organization) as session:
+                session.execute(text("SET LOCAL lock_timeout='300ms'"))
+                session.execute(
+                    text("SELECT marathon.request_face_data_deletion(:e)"), {"e": c.event}
+                )
+        except DBAPIError as error:
+            blocked.append(isinstance(error.orig, psycopg.errors.LockNotAvailable))
+
+    provider.during_index = request_during_call
+    msg = schedule(db, c)
+    assert worker(db, provider).process(msg).state == "retry"
+    # The request could not interleave with the call (review F3); the gate then
+    # closed after the call and the new faces were removed.
+    assert blocked == [True]
+    assert provider.collections[c.collection] == set() and not faces(c)
+    assert ai(c)[2] is None
+    assert sweep_event(db, provider, c.organization, c.event).collections_deleted == 1
 
 
 def test_provider_failure_logs_and_errors_carry_no_identifiers(face_case, caplog):
@@ -510,14 +580,42 @@ def test_worker_cannot_rewind_face_deletion(face_case):
         "UPDATE marathon.detected_faces SET provider_deletion_requested_at=now() WHERE photo_id=%s",
         (c.photo,),
     )
-    with pytest.raises(DBAPIError), db.tenant(c.organization) as session:
+    for column in ("provider_deletion_requested_at", "provider_deleted_at"):
+        if column == "provider_deleted_at":
+            admin(
+                "UPDATE marathon.detected_faces SET provider_deleted_at=now() WHERE photo_id=%s",
+                (c.photo,),
+            )
+        with pytest.raises(DBAPIError) as error, db.tenant(c.organization) as session:
+            session.execute(
+                text(f"UPDATE marathon.detected_faces SET {column}=NULL WHERE photo_id=:p"),
+                {"p": c.photo},
+            )
+        assert isinstance(error.value.orig, psycopg.errors.InsufficientPrivilege)
+
+
+def test_database_refuses_face_records_for_unattested_events(face_case):
+    db, (c, *_), user = face_case
+    revoke(c, user)
+    # A worker bug or compromise still cannot record a face (review F1).
+    with pytest.raises(DBAPIError) as error, db.tenant(c.organization) as session:
         session.execute(
-            text(
-                "UPDATE marathon.detected_faces SET provider_deletion_requested_at=NULL "
-                "WHERE photo_id=:p"
-            ),
-            {"p": c.photo},
+            text("""INSERT INTO marathon.detected_faces
+            (organization_id,event_id,photo_id,provider_face_reference)
+            VALUES (:o,:e,:p,:r)"""),
+            {"o": c.organization, "e": c.event, "p": c.photo, "r": str(uuid4())},
         )
+    assert isinstance(error.value.orig, psycopg.errors.InsufficientPrivilege)
+    # The API principal has no write right on detected faces at all (review F6).
+    with psycopg.connect(os.environ["MARATHON_APP_DSN"].replace("+psycopg", "")) as conn:
+        conn.execute(
+            "SELECT set_config('marathon.organization_id',%s,false)", (str(c.organization),)
+        )
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(
+                "UPDATE marathon.detected_faces SET provider_deleted_at=NULL WHERE photo_id=%s",
+                (c.photo,),
+            )
 
 
 def test_retention_listing_returns_only_identifiers(face_case):
@@ -635,6 +733,27 @@ def test_sweep_never_acts_on_a_foreign_collection_reference(face_case):
     provider = FakeProvider()
     assert sweep_event(db, provider, c.organization, c.event).scope_errors == 1
     assert not provider.calls and ai(c)[2] is None
+    # Never listed, so it cannot crowd out other due events (review F4).
+    with db.tenant(uuid4()) as session:
+        rows = session.execute(text("SELECT * FROM marathon.list_face_retention_scopes(100)")).all()
+    assert (c.organization, c.event) not in [tuple(r) for r in rows]
+
+
+def test_confirm_deletion_cannot_reach_another_tenant(face_case):
+    db, (c, _, foreign), _ = face_case
+    admin("UPDATE marathon.events SET status='archived' WHERE id=%s", (foreign.event,))
+    with db.tenant(foreign.organization) as session:
+        assert session.scalar(
+            text("SELECT marathon.request_face_data_deletion(:e)"), {"e": foreign.event}
+        )
+    with db.tenant(c.organization) as session:
+        assert (
+            session.scalar(
+                text("SELECT marathon.confirm_face_collection_deleted(:e)"), {"e": foreign.event}
+            )
+            is None
+        )
+    assert ai(foreign)[2] is not None and ai(foreign)[3] is None
 
 
 # --- Rekognition adapter (stubbed SDK, no transport) ----------------------------------
@@ -792,3 +911,19 @@ def test_recovery_flag_runs_face_retention_sweep(face_case, monkeypatch):
     outcome = recovery_handler({**scope, "purge_face_data": True})
     assert outcome["face_retention"]["collections_deleted"] >= 1
     assert ai(c)[3] is not None and c.collection not in provider.collections
+
+
+def test_rekognition_face_not_found_confirms_but_other_failures_stay_pending():
+    client, stub = rekognition()
+    other = str(uuid4())
+    stub.add_response(
+        "delete_faces",
+        {
+            "UnsuccessfulFaceDeletions": [
+                {"FaceId": FACE, "Reasons": ["FACE_NOT_FOUND"]},
+                {"FaceId": other, "Reasons": ["ASSOCIATED_TO_AN_EXISTING_USER"]},
+            ]
+        },
+    )
+    with stub:
+        assert RekognitionFaceProvider(client).delete_faces(COLLECTION, (FACE, other)) == {FACE}

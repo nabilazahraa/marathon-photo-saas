@@ -174,10 +174,22 @@ class RekognitionFaceProvider:
             raise FaceProviderError()
         if absent:
             return frozenset(face_ids)
-        deleted = response.get("DeletedFaces") if isinstance(response, dict) else None
-        if not isinstance(deleted, list):
+        deleted = response.get("DeletedFaces", []) if isinstance(response, dict) else None
+        failed_items = (
+            response.get("UnsuccessfulFaceDeletions", []) if isinstance(response, dict) else None
+        )
+        if not isinstance(deleted, list) or not isinstance(failed_items, list):
             raise FaceProviderError()
-        return frozenset(face_ids) & frozenset(d for d in deleted if isinstance(d, str))
+        confirmed = {d for d in deleted if isinstance(d, str)}
+        # A face the provider reports as not found is confirmed absent (review F5);
+        # any other reason (for example still associated to a user) stays pending.
+        for item in failed_items:
+            reasons = item.get("Reasons") if isinstance(item, dict) else None
+            if isinstance(reasons, list) and reasons == ["FACE_NOT_FOUND"]:
+                face = item.get("FaceId")
+                if isinstance(face, str):
+                    confirmed.add(face)
+        return frozenset(face_ids) & frozenset(confirmed)
 
     def delete_collection(self, collection: str) -> None:
         if not valid_collection(collection):
