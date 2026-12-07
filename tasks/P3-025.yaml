@@ -1,7 +1,7 @@
 id: P3-025
 phase: P3
 title: Staff dashboard usability pass
-status: implemented_pending_review
+status: merged
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P3-017, P3-021]
@@ -46,3 +46,9 @@ remaining_evidence:
   - "openWorkspace is auth-adjacent: needs the independent security review even though signIn, the callback and session handling are unchanged"
   - "Independent review and focused QA pending; hosted CI pending; exact-head human approval pending"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+release_2026_12_07:
+  - "PR #72 merged by the owner at b57e25f (PR head 6ea084a: 8e9b18d plus a merge of main bringing in PRs #71 and #73, which touched no P3-025 files). Hosted CI on the final head and exact-head approval were the owner's merge decision"
+  - "The last P3-025 commit 8e9b18d (round 2 fixes) was not independently reviewed, as recorded above"
+  - "production_aws decision P3-FRONTEND-REDEPLOY-PR72-2026-12-07 (nabilazahraa, 7 Dec 2026, active conversation): redeploy the Gen 3 frontend from main b57e25f. The owner ran it herself: git archive of apps/web at b57e25f, then aws amplifygen3 deploy --app marathon-photo-dev-web --env production --config amplify.jsonc with the gen3deploy profile (MarathonPhotoDev-Gen3Deploy role). The release also ships the PR #73 upload changes"
+  - "Outcome: owner reported 'deployed' on 7 Dec 2026. The release script's read-only pre-deploy checks (scripts/stage2/release.py deploy-frontend) were not run because the sealed release folder is not on this machine. No deployment ID is recorded"
+  - "Post-deploy check: owner reviewed the deployed site and reported 'its perfect' (nabilazahraa, 7 Dec 2026, active conversation)"
