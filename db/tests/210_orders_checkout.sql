@@ -4,7 +4,8 @@ DO $test$
 DECLARE t text;
   r text;
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) < '0021' THEN
+  -- Probe the feature, not the version: migrations merge out of number order (P4-004).
+  IF to_regclass('marathon.order_snapshots') IS NULL THEN
     RAISE EXCEPTION 'orders and checkout require migration 0021';
   END IF;
   IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class

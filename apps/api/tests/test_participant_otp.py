@@ -247,6 +247,55 @@ def test_new_request_invalidates_previous_code(otp_client, outbox):
     assert submit(otp_client, second_handle, second_code).status_code == 204
 
 
+def test_a_code_works_only_for_the_email_it_was_sent_to(otp_client, outbox):
+    # P4-004 voids codes on an email change; consume also checks the address itself.
+    handle, code = sign_in(otp_client, outbox)
+    with owner() as conn:
+        conn.execute(
+            "UPDATE marathon.registrations SET email_normalized='moved@example.invalid' "
+            "WHERE id=%s",
+            (REG_A,),
+        )
+    try:
+        assert submit(otp_client, handle, code).status_code == 401
+    finally:
+        with owner() as conn:
+            conn.execute(
+                "UPDATE marathon.registrations SET email_normalized=%s WHERE id=%s", (EMAIL, REG_A)
+            )
+
+
+def test_a_correction_between_the_two_reads_sends_no_code(otp_client, outbox, monkeypatch):
+    # The email changes after the unlocked check but before the lock: the locked read must
+    # see the new email (no code, generic answer), not the cached one (a trigger error).
+    original = service.ParticipantAuth._email_verifier
+    calls = []
+
+    def verifier(self, kid, email_normalized):
+        # Call 0 hashes the submitted email; call 1 checks the unlocked read.
+        if len(calls) == 1:
+            with owner() as conn:
+                conn.execute(
+                    "UPDATE marathon.registrations SET email_normalized='moved@example.invalid' "
+                    "WHERE id=%s",
+                    (REG_A,),
+                )
+        calls.append(email_normalized)
+        return original(self, kid, email_normalized)
+
+    monkeypatch.setattr(service.ParticipantAuth, "_email_verifier", verifier)
+    try:
+        response = ask(otp_client)
+        assert response.status_code == 202
+        assert outbox == []
+        assert "moved@example.invalid" in calls
+    finally:
+        with owner() as conn:
+            conn.execute(
+                "UPDATE marathon.registrations SET email_normalized=%s WHERE id=%s", (EMAIL, REG_A)
+            )
+
+
 def test_expired_code_is_refused(otp_client, outbox):
     handle, code = sign_in(otp_client, outbox)
     with owner() as conn:

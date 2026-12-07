@@ -15,6 +15,13 @@ export function text(form: FormData, name: string, max = 200): string {
   return trimmed;
 }
 
+/** A plausible email: one @, no spaces, at most 320 characters. The API normalizes and decides. */
+export function email(form: FormData, name: string): string {
+  const value = text(form, name, 320);
+  if (!/^[^\s@]+@[^\s@]+$/.test(value)) throw new FormError(`${name} is invalid`);
+  return value;
+}
+
 export function optionalText(form: FormData, name: string, max = 200): string | null {
   const value = form.get(name);
   const trimmed = typeof value === "string" ? value.trim() : "";

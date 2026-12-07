@@ -30,13 +30,14 @@ from marathon_api.routers import (
     participant,
     participant_gallery,
     pricing,
+    privacy_staff,
     public,
     roster,
     staff,
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_18.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_19.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
@@ -61,6 +62,7 @@ def runtime_routes() -> set[tuple[str, str]]:
         participant,
         participant_gallery,
         pricing,
+        privacy_staff,
         public,
         roster,
         staff,
