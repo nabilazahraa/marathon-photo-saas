@@ -21,6 +21,7 @@ decisions:
   - "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): paid orders require a verified organizer merchant account (option b); schema v0.2 orders.merchant_account_id stays NOT NULL"
   - "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): a runner can buy photos matched by bib or face without relying on staff-approved bib matches. Implemented in marathon.photo_purchasable (published, current non-rejected match, staff rejection wins); 0021 replaces the 0012 order-line check. No extra bib confidence threshold beyond what the worker already applies"
   - "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): the same rule (marathon.photo_purchasable) governs viewing (P4-002 gallery), buying (P5-001) and downloading (P5-003). P5-003 acceptance updated here; the P4-002 acceptance text is requested from Track A"
+  - "Unresolved against AGENTS.md and the fast-track record, which still say bib matches keep staff review; the owner parked the question on 7 Dec 2026. Track A will not change P4-002 until she settles it"
   - "Contract (P0-007 S3, OpenAPI draft): client-supplied UUIDv4 order id; exact retry 200, changed 409 order_id_reused, foreign id plain 409; no Idempotency-Key header"
 implementation:
   - db/migrations/0021_orders_checkout.sql and versions/0021_orders_checkout.py; initialize_hosted.EXPECTED_HEAD = 0021
@@ -35,7 +36,7 @@ remaining:
   - "At the last rebase before merge: generate the OpenAPI YAML with docs/api/update_p5_001_contract.py and keep the migration parent and EXPECTED_HEAD on main's head"
   - "After P4-001 merges: participantToken() in apps/web/src/server/participant-orders.ts reads the participant session; until then /participant/orders shows the sign-in prompt"
   - "Link the gallery-mode page from the event dashboard tabs (existing layout file)"
-  - "Follow-up outside this track's paths, raised by owner direction (7 Dec 2026) with the shared-contract session: the events PATCH (routers/events.py, schemas.py) still writes events.gallery_mode without the prepaid flag, and event views report paid for a prepaid event"
+  - "Follow-up task P5-006 (owner decision 7 Dec 2026, after P5-001 merges): the events PATCH still writes events.gallery_mode without the prepaid flag, and event views report paid for a prepaid event"
   - "P5-002: payment initiation must require a checkout row and run under the same per-runner advisory lock (supersede safety depends on it), must recheck photo_purchasable, and an awaiting_payment order whose merchant account changed must be failed or cancelled so it cannot block the item for ever"
   - "0021 also replaces validate_download_event (purchase and download follow one rule); P4-002 acceptance text change requested from Track A"
   - "Hosted CI; exact-head human approval"
