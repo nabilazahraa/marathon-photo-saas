@@ -1,12 +1,12 @@
 """Outbound email interface (P4-P6 shared contract). No AWS calls at import time.
 
-Two implementations: an in-memory fake for tests and SES for the hosted stack. The SES
-implementation is a stub until P4-001 (email OTP login) fills in delivery; P4-006 supplies
-the sender address and configuration set through the hosted stack. Nothing sends yet.
+Two implementations: an in-memory fake for tests and SES (v2 API) for the hosted stack.
+P4-006 supplies the sender address and configuration set through the hosted stack.
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from functools import lru_cache
+from typing import Any, Protocol
 
 from marathon_api.settings import Settings
 
@@ -45,18 +45,52 @@ class InMemoryEmailSender:
         self.sent.append(message)
 
 
-class SesEmailSender:
-    """Amazon SES sender for the hosted stack. Stub: P4-001 implements delivery."""
+@lru_cache(maxsize=4)
+def _ses_client(region: str) -> Any:
+    import boto3  # type: ignore[import-untyped]
+    from botocore.config import Config  # type: ignore[import-untyped]
 
-    def __init__(self, config: Settings) -> None:
+    return boto3.client(
+        "sesv2",
+        region_name=region,
+        config=Config(
+            connect_timeout=3,
+            read_timeout=10,
+            retries={"max_attempts": 2, "mode": "standard"},
+            ignore_configured_endpoint_urls=True,
+        ),
+    )
+
+
+class SesEmailSender:
+    """Amazon SES sender for the hosted stack. The client is created on first send."""
+
+    def __init__(self, config: Settings, client: Any = None) -> None:
         if not config.email_sender_address:
             raise RuntimeError("SES email requires a sender address")
         self.sender_address = config.email_sender_address
         self.configuration_set = config.ses_configuration_set
         self.region = config.aws_region
+        self._client = client
 
     def send(self, message: EmailMessage) -> None:
-        raise NotImplementedError("SES delivery is implemented by P4-001")
+        request: dict[str, Any] = {
+            "FromEmailAddress": self.sender_address,
+            "Destination": {"ToAddresses": [message.to]},
+            "Content": {
+                "Simple": {
+                    "Subject": {"Data": message.subject, "Charset": "UTF-8"},
+                    "Body": {"Text": {"Data": message.text_body, "Charset": "UTF-8"}},
+                }
+            },
+        }
+        if self.configuration_set:
+            request["ConfigurationSetName"] = self.configuration_set
+        try:
+            client = self._client if self._client is not None else _ses_client(self.region)
+            client.send_email(**request)
+        except Exception:  # noqa: BLE001 - botocore errors can echo request fields
+            raise EmailDeliveryError() from None
 
 
 def configured_email_sender(config: Settings) -> EmailSender | None:

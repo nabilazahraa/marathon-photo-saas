@@ -10,6 +10,7 @@ from pydantic import ValidationError
 
 from marathon_api import main as main_module
 from marathon_api.email_sender import (
+    EmailDeliveryError,
     EmailMessage,
     InMemoryEmailSender,
     SesEmailSender,
@@ -78,8 +79,45 @@ def test_email_sender_selection():
     )
     assert isinstance(ses, SesEmailSender)
     assert ses.configuration_set == "marathon-dev"
-    with pytest.raises(NotImplementedError):
-        ses.send(EmailMessage(to="runner@example.invalid", subject="Code", text_body="123456"))
+
+
+class _FakeSes:
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.requests: list[dict[str, object]] = []
+
+    def send_email(self, **request: object) -> None:
+        if self.fail:
+            raise RuntimeError(f"provider rejected {request}")
+        self.requests.append(request)
+
+
+def test_ses_sender_sends_one_plain_text_message_without_leaking():
+    settings = config(
+        environment="development",
+        email_sender_address="no-reply@example.invalid",
+        ses_configuration_set="marathon-dev",
+    )
+    message = EmailMessage(to="runner@example.invalid", subject="Code", text_body="123456")
+    client = _FakeSes()
+    SesEmailSender(settings, client).send(message)
+    assert client.requests == [
+        {
+            "FromEmailAddress": "no-reply@example.invalid",
+            "Destination": {"ToAddresses": ["runner@example.invalid"]},
+            "Content": {
+                "Simple": {
+                    "Subject": {"Data": "Code", "Charset": "UTF-8"},
+                    "Body": {"Text": {"Data": "123456", "Charset": "UTF-8"}},
+                }
+            },
+            "ConfigurationSetName": "marathon-dev",
+        }
+    ]
+    with pytest.raises(EmailDeliveryError) as raised:
+        SesEmailSender(settings, _FakeSes(fail=True)).send(message)
+    assert raised.value.__cause__ is None and raised.value.__suppress_context__
+    assert "runner@" not in str(raised.value) and "123456" not in str(raised.value)
 
 
 def test_fake_sender_is_test_only_and_records():

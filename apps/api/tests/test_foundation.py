@@ -4,6 +4,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, ORG_B, REG_A
+from fastapi import HTTPException
 from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -217,17 +218,31 @@ def test_unsafe_principal_rejected(client):
         engine.dispose()
 
 
+def stub_sign_in(client, settings) -> None:
+    """Test-only session through the synthetic adapter, which has no HTTP route (P4-001).
+    The emailed-code sign-in and its cookie are covered in test_participant_otp.py."""
+    adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
+    session_token = adapter.consume(adapter.issue(ORG_A, EVENT_A, REG_A))
+    client.cookies.set("participant_session", session_token, path="/v1/participant")
+
+
 def test_participant_single_use_secure_cookie_and_identity(client, settings):
     adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
     token = adapter.issue(ORG_A, EVENT_A, REG_A)
-    response = client.post("/v1/participant/auth/consume", json={"token": token})
-    assert response.status_code == 204
-    cookie = response.headers["set-cookie"]
-    assert all(
-        value in cookie
-        for value in ["Secure", "HttpOnly", "SameSite=strict", "Path=/v1/participant"]
+    session_token = adapter.consume(token)
+    with pytest.raises(HTTPException) as again:
+        adapter.consume(token)
+    assert again.value.status_code == 401
+    # The old token-consuming route is gone: a stub token is not a challenge handle.
+    assert (
+        client.post(
+            "/v1/participant/auth/consume",
+            json={"challenge": token, "code": "123456"},
+            headers={"Origin": settings.allowed_origin},
+        ).status_code
+        == 401
     )
-    assert client.post("/v1/participant/auth/consume", json={"token": token}).status_code == 401
+    client.cookies.set("participant_session", session_token, path="/v1/participant")
     assert client.get("/v1/participant/me").json() == {
         "eventId": str(EVENT_A),
         "registrationId": str(REG_A),
@@ -275,7 +290,9 @@ def test_invalid_challenge_states(client, settings, mode):
             )
         else:
             conn.execute("UPDATE marathon.registrations SET status='withdrawn'")
-    assert client.post("/v1/participant/auth/consume", json={"token": token}).status_code == 401
+    with pytest.raises(HTTPException) as refused:
+        adapter.consume(token)
+    assert refused.value.status_code == 401
 
 
 @pytest.mark.parametrize(
@@ -310,14 +327,19 @@ def test_session_validation(client, settings, mode):
     assert client.get("/v1/participant/me").status_code == 401
 
 
-def test_generic_challenge_and_reject_client_identity(client):
+def test_generic_challenge_and_reject_client_identity(client, settings):
     payload = {"eventId": str(EVENT_A), "bibNumber": "0001", "registeredEmail": "a@example.invalid"}
-    first = client.post("/v1/participant/auth/challenges", json=payload)
+    origin = {"Origin": settings.allowed_origin}
+    first = client.post("/v1/participant/auth/challenges", json=payload, headers=origin)
     second = client.post(
-        "/v1/participant/auth/challenges", json={**payload, "eventId": str(uuid4())}
+        "/v1/participant/auth/challenges",
+        json={**payload, "eventId": str(uuid4())},
+        headers=origin,
     )
     assert first.status_code == second.status_code == 202
-    assert first.json() == second.json()
+    # Each answer carries its own handle; nothing else tells the two apart.
+    assert first.json().keys() == second.json().keys() == {"challenge", "message"}
+    assert first.json()["message"] == second.json()["message"]
     assert (
         client.post(
             "/v1/participant/auth/challenges", json={**payload, "registrationId": str(REG_A)}
@@ -341,8 +363,6 @@ def test_errors_and_logs_do_not_leak_inputs(client, caplog):
 
 def test_concurrent_challenge_consumption_is_atomic(client, settings):
     from concurrent.futures import ThreadPoolExecutor
-
-    from fastapi import HTTPException
 
     adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
     token = adapter.issue(ORG_A, EVENT_A, REG_A)
@@ -388,10 +408,7 @@ def test_runtime_payloads_validate_against_product_contract(client, settings):
 
     organization = client.get("/v1/organizer/organizations", headers=headers()).json()["items"][0]
     event = client.get(f"/v1/organizer/events/{EVENT_A}", headers=headers()).json()
-    adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
-    client.post(
-        "/v1/participant/auth/consume", json={"token": adapter.issue(ORG_A, EVENT_A, REG_A)}
-    )
+    stub_sign_in(client, settings)
     participant = client.get("/v1/participant/me").json()
     for name, payload in [
         ("OrganizationMembership", organization),
@@ -412,9 +429,16 @@ def test_local_start_without_cognito_has_health_but_no_auth_bypass(settings, see
     with TestClient(create_app(local_settings)) as local:
         assert local.get("/health/ready").status_code == 200
         assert local.get("/v1/organizer/organizations", headers=headers()).status_code == 503
+        # Outside test there is no sender unless one is configured, so no code can be sent.
         assert (
             local.post(
-                "/v1/participant/auth/consume", json={"token": "synthetic-test-token"}
+                "/v1/participant/auth/challenges",
+                json={
+                    "eventId": str(EVENT_A),
+                    "bibNumber": "0001",
+                    "registeredEmail": "a@example.invalid",
+                },
+                headers={"Origin": local_settings.allowed_origin},
             ).status_code
             == 503
         )

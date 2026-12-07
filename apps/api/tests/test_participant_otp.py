@@ -1,13 +1,15 @@
 """P4-001 participant email one-time-code sign-in, on real PostgreSQL.
 
-Until the shared-contract PR merges, the new router is mounted here in place of the stub
-challenge/consume handlers, and email delivery is a capturing fake.
+Email goes to a capturing sender injected through create_app(email_sender=...).
 """
 
+import dataclasses
 import hashlib
 import logging
 import os
+import re
 import time
+from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 import psycopg
@@ -15,9 +17,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from marathon_api import participant_auth as service
+from marathon_api.email_sender import EmailMessage
 from marathon_api.main import create_app
-from marathon_api.participant_auth import OutgoingCode
-from marathon_api.routers import participant_auth as auth_router
+from marathon_api.routers import participant as auth_router
 from tests.conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, ORG_B, REG_A, TestVerifier
 
 ORIGIN = "http://localhost:3000"
@@ -95,26 +97,48 @@ def otp_world(seeded):
         conn.execute("UPDATE marathon.registrations SET status='active'")
 
 
+@dataclass(frozen=True)
+class Sent:
+    """One captured email; recipient and code stay out of repr like EmailMessage."""
+
+    message: EmailMessage
+
+    @property
+    def to(self) -> str:
+        return self.message.to
+
+    @property
+    def code(self) -> str:
+        found = re.search(r"\b(\d{6})\b", self.message.text_body)
+        assert found is not None
+        return found.group(1)
+
+
+class Outbox(list[Sent]):
+    """An EmailSender that records what it was asked to send."""
+
+    def send(self, message: EmailMessage) -> None:
+        self.append(Sent(message))
+
+
+class BrokenSender:
+    def send(self, message: EmailMessage) -> None:
+        raise RuntimeError(f"provider said no to {message.to}")
+
+
 @pytest.fixture
-def outbox() -> list[OutgoingCode]:
-    return []
+def outbox() -> Outbox:
+    return Outbox()
 
 
-def otp_app(settings, delivery=None):
-    app = create_app(settings, verifier=TestVerifier())
-    # Routers are mounted as nested entries, so the stub handlers cannot be filtered out;
-    # the new router is placed first and wins the match for both paths.
-    app.include_router(auth_router.router)
-    app.router.routes.insert(0, app.router.routes.pop())
-    if delivery is not None:
-        app.dependency_overrides[auth_router.code_delivery] = lambda: delivery
-    return app
+def otp_app(settings, sender=None):
+    return create_app(settings, verifier=TestVerifier(), email_sender=sender)
 
 
 @pytest.fixture
 def otp_client(settings, otp_world, outbox, monkeypatch):
     monkeypatch.setattr(auth_router, "RESPONSE_FLOOR_SECONDS", 0.05)
-    app = otp_app(settings, outbox.append)
+    app = otp_app(settings, outbox)
     with TestClient(app, base_url="https://testserver", headers={"Origin": ORIGIN}) as c:
         yield c
 
@@ -359,10 +383,7 @@ def test_code_is_stored_only_as_keyed_hash_and_never_logged(otp_client, outbox, 
 
 
 def test_delivery_failure_keeps_the_generic_answer(settings, otp_world, caplog):
-    def broken(outgoing: OutgoingCode) -> None:
-        raise RuntimeError(f"provider said no to {outgoing.to}")
-
-    app = otp_app(settings, broken)
+    app = otp_app(settings, BrokenSender())
     with TestClient(app, base_url="https://testserver", headers={"Origin": ORIGIN}) as client:
         response = ask(client)
     assert response.status_code == 202
@@ -371,6 +392,7 @@ def test_delivery_failure_keeps_the_generic_answer(settings, otp_world, caplog):
 
 def test_no_sender_means_unavailable(settings, otp_world):
     app = otp_app(settings)
+    app.state.context = dataclasses.replace(app.state.context, email_sender=None)
     with TestClient(app, base_url="https://testserver", headers={"Origin": ORIGIN}) as client:
         assert ask(client).status_code == 503
 
