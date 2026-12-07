@@ -211,6 +211,17 @@ def build() -> tuple[int, dict]:
             },
         )
     }
+    # Step 3: the gallery lists strong face matches at once, with checkout's rule.
+    gallery = paths["/participant/photos"]["get"]
+    before = "when it has an approved current match (bib, face or manual) to that registration"
+    if before not in gallery["description"]:
+        raise SystemExit("participant gallery description changed; update P4-003 step 3 text")
+    gallery["description"] = gallery["description"].replace(
+        before,
+        "when checkout accepts its current match to that registration: approved by staff "
+        "(bib, face or manual), or a strong face match, shown at once without staff review; "
+        "a rejected match hides it",
+    )
     return number + 1, spec
 
 

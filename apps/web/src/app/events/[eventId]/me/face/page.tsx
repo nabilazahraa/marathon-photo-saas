@@ -64,7 +64,8 @@ export default async function FaceSearchPage({
         {flash.notice ? <p className="flash" role="status">{flash.notice}</p> : null}
         {flash.count !== null ? (
           <p className="flash" role="status">
-            {flash.count === 0 ? "No new photos matched your face." : `${flash.count} photo${flash.count === 1 ? "" : "s"} matched your face and now appear in your gallery.`}
+            {flash.count === 0 ? "No published photos matched your face yet." : `${flash.count} photo${flash.count === 1 ? "" : "s"} matched your face and appear in your gallery. `}
+            {flash.count !== 0 ? <Link href={`/events/${eventId}/me`}>See your photos</Link> : null}
           </p>
         ) : null}
         {flash.error ? <p className="flash error" role="alert">{flash.error}</p> : null}
