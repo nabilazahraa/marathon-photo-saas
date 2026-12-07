@@ -43,13 +43,20 @@ def build(base: int) -> dict[str, Any]:
     app.include_router(privacy_staff.router)
     live = helpers["oas30"](app.openapi()["components"]["schemas"])
     spec["components"]["schemas"]["RegistrationEmailChange"] = live["RegistrationEmailChange"]
-    for name in ("Unauthorized", "Forbidden", "NotFound", "Unprocessable"):
+    for name in (
+        "Unauthorized",
+        "Forbidden",
+        "NotFound",
+        "Conflict",
+        "Unprocessable",
+        "FeatureUnavailable",
+    ):
         if name not in spec["components"]["responses"]:
             raise SystemExit(f"base contract lacks components.responses.{name}")
     spec["paths"][PATH] = {
         "put": {
             "x-runtime-status": "implemented",
-            "tags": ["Organizer"],
+            "tags": ["Staff privacy"],
             "summary": "Correct a registration's roster email",
             "operationId": "changeRegistrationEmail",
             "security": [{"StaffJwt": []}],
@@ -82,7 +89,9 @@ def build(base: int) -> dict[str, Any]:
                 "401": {"$ref": "#/components/responses/Unauthorized"},
                 "403": {"$ref": "#/components/responses/Forbidden"},
                 "404": {"$ref": "#/components/responses/NotFound"},
+                "409": {"$ref": "#/components/responses/Conflict"},
                 "422": {"$ref": "#/components/responses/Unprocessable"},
+                "503": {"$ref": "#/components/responses/FeatureUnavailable"},
             },
             "description": (
                 "Organization owners and admins with roster rights for the event only "

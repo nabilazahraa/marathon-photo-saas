@@ -31,3 +31,6 @@ def test_email_change_schema_matches_the_live_api():
     operation = spec["paths"][PATH]["put"]
     assert operation["x-runtime-status"] == "implemented"
     assert operation["security"] == [{"StaffJwt": []}]
+    # Every status the route can answer is documented, under the router's own tag.
+    assert set(operation["responses"]) == {"200", "401", "403", "404", "409", "422", "503"}
+    assert operation["tags"] == list(privacy_staff.router.tags)

@@ -23,7 +23,9 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_trigger
     WHERE tgrelid = 'marathon.participant_auth_challenges'::regclass
-      AND tgname = 'participant_challenge_email_current' AND tgenabled = 'O')
+      AND tgname = 'participant_challenge_email_current' AND tgenabled = 'O'
+      -- Row-level, BEFORE, on INSERT and UPDATE (tgtype bits 1, 2, 4 and 16).
+      AND tgtype & 1 = 1 AND tgtype & 2 = 2 AND tgtype & 4 = 4 AND tgtype & 16 = 16)
   THEN RAISE EXCEPTION 'challenge email guard trigger missing'; END IF;
   -- The guard runs as the caller, so it sees registrations only through the caller's RLS.
   IF (SELECT prosecdef FROM pg_proc

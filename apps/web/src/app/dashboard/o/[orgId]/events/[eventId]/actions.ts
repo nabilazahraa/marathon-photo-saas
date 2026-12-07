@@ -193,7 +193,9 @@ export async function finishImport(form: FormData) {
 /** P4-004: correct a runner's roster email. The API voids their codes and sessions. */
 export async function changeRegistrationEmail(form: FormData) {
   const s = scope(form);
-  await act(`${s.base}/roster`, async () => {
+  // Stay on the roster page the form came from; the cursor is an opaque id.
+  const cursor = parseUuid(form.get("cursor"));
+  await act(`${s.base}/roster${cursor ? `?cursor=${cursor}` : ""}`, async () => {
     requireIds(s);
     const registrationId = id(form, "registrationId");
     const body = { email: email(form, "email") };

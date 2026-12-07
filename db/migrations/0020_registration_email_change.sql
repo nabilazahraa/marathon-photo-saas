@@ -8,6 +8,10 @@
 --    sent_to_email_normalized stays a true historical record of where each code went;
 -- 2. keeps the old insert-time guarantee with a trigger: a new challenge must be sent to
 --    the registration's current email (under the caller's own RLS view of registrations).
+--    Like the foreign key it replaces, the check locks the registration row (FOR KEY
+--    SHARE), so it waits for an uncommitted email change and re-checks the committed
+--    email instead of passing on the old one. Only marathon_app_role writes challenges,
+--    and it already has UPDATE on registrations, which the lock needs.
 -- Changing the email (API, P4-004) also voids open challenges and revokes sessions.
 
 DO $fk$
@@ -34,12 +38,12 @@ ALTER TABLE marathon.participant_auth_challenges
 CREATE FUNCTION marathon.participant_challenge_email_current() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog, marathon, pg_temp AS $fn$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM marathon.registrations r
-    WHERE (r.organization_id, r.event_id, r.id)
-        = (NEW.organization_id, NEW.event_id, NEW.registration_id)
-      AND r.email_normalized = NEW.sent_to_email_normalized
-  ) THEN
+  PERFORM 1 FROM marathon.registrations r
+  WHERE (r.organization_id, r.event_id, r.id)
+      = (NEW.organization_id, NEW.event_id, NEW.registration_id)
+    AND r.email_normalized = NEW.sent_to_email_normalized
+  FOR KEY SHARE OF r;
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'challenge must be sent to the registration email' USING ERRCODE = '23503';
   END IF;
   RETURN NEW;

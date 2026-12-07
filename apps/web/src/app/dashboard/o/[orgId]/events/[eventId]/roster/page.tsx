@@ -106,10 +106,11 @@ export default async function RosterPage({
                   <td>
                     {r.email}
                     <details className="inline-edit">
-                      <summary>Correct email</summary>
+                      <summary>Correct email<span className="visually-hidden"> for bib {r.bibNumber}</span></summary>
                       <form action={changeRegistrationEmail} className="field-row">
                         {ids}
                         <input type="hidden" name="registrationId" value={r.id} />
+                        {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
                         <label>
                           New email for bib {r.bibNumber}
                           <input type="email" name="email" required maxLength={320} autoComplete="off" />

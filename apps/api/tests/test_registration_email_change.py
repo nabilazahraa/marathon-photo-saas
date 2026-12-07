@@ -6,12 +6,15 @@ code was sent as history, and is audited without the email values.
 """
 
 import os
+import threading
+import time
 from uuid import uuid4
 
 import psycopg
 import pytest
-from conftest import EVENT_A, EVENT_OTHER, ORG_A, REG_A
+from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, REG_A
 from fastapi import HTTPException
+from sqlalchemy.engine import make_url
 
 from marathon_api.participant import SyntheticChallengeAdapter
 
@@ -123,6 +126,7 @@ def test_invalid_email_is_refused(roster_case, email):
         ("stranger", EVENT_A, REG_A, 404),  # no membership: the event is not found
         ("owner-a", EVENT_OTHER, REG_A, 404),  # registration belongs to another event
         ("owner-a", EVENT_A, uuid4(), 404),  # unknown registration
+        ("owner-b", EVENT_B, REG_A, 404),  # own event, another tenant's registration
     ],
 )
 def test_only_roster_editors_of_the_event_may_change_it(
@@ -149,3 +153,91 @@ def test_a_new_code_must_go_to_the_current_email(roster_case):
             "VALUES (%s,%s,%s,'login',%s,%s,now()+interval '10 minutes')",
             (ORG_A, EVENT_A, REG_A, os.urandom(32), "someone.else@example.invalid"),
         )
+
+
+def test_an_existing_code_cannot_be_moved_to_another_email(roster_case):
+    _, adapter = roster_case
+    adapter.issue(ORG_A, EVENT_A, REG_A)
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        sql(
+            "UPDATE marathon.participant_auth_challenges SET sent_to_email_normalized=%s "
+            "WHERE registration_id=%s",
+            ("someone.else@example.invalid", REG_A),
+        )
+
+
+def test_a_deleted_registration_is_not_given_an_email_again(roster_case):
+    client, _ = roster_case
+    sql("UPDATE marathon.registrations SET status='deleted' WHERE id=%s", (REG_A,))
+    try:
+        response = client.put(url(), json={"email": CORRECTED}, headers=bearer())
+        assert response.status_code == 409
+        assert "example.invalid" not in response.text
+    finally:
+        sql("UPDATE marathon.registrations SET status='active' WHERE id=%s", (REG_A,))
+    assert sql("SELECT email_normalized FROM marathon.registrations WHERE id=%s", (REG_A,)) == [
+        (ORIGINAL,)
+    ]
+
+
+def test_malformed_requests_change_nothing(roster_case):
+    client, _ = roster_case
+    owner = bearer()
+    assert client.put(url(), json={"email": CORRECTED, "x": 1}, headers=owner).status_code == 422
+    assert client.put(url(), headers=owner).status_code == 422
+    assert (
+        client.put(
+            url(registration="not-a-uuid"), json={"email": CORRECTED}, headers=owner
+        ).status_code
+        == 422
+    )
+    assert client.put(url(), json={"email": CORRECTED}).status_code == 401
+    assert sql("SELECT email_normalized FROM marathon.registrations WHERE id=%s", (REG_A,)) == [
+        (ORIGINAL,)
+    ]
+
+
+def app_conninfo():
+    u = make_url(os.environ["MARATHON_APP_DSN"])
+    return psycopg.conninfo.make_conninfo(
+        host=u.host, port=u.port, dbname=u.database, user=u.username, password=u.password
+    )
+
+
+def test_a_code_inserted_during_a_change_waits_and_is_refused(roster_case):
+    # Like v0.2's foreign key, the guard locks the registration: an insert naming the old
+    # email while a change is uncommitted waits for it, then fails on the committed email.
+    result: dict[str, object] = {}
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as change:
+        change.execute("SELECT 1 FROM marathon.registrations WHERE id=%s FOR UPDATE", (REG_A,))
+        change.execute(
+            "UPDATE marathon.registrations SET email_normalized=%s WHERE id=%s", (CORRECTED, REG_A)
+        )
+
+        def insert() -> None:
+            try:
+                with psycopg.connect(app_conninfo()) as app, app.transaction():
+                    app.execute(
+                        "SELECT set_config('marathon.organization_id', %s, true)", (str(ORG_A),)
+                    )
+                    app.execute(
+                        "INSERT INTO marathon.participant_auth_challenges(organization_id,"
+                        "event_id,registration_id,purpose,token_hash,sent_to_email_normalized,"
+                        "expires_at) VALUES (%s,%s,%s,'login',%s,%s,now()+interval '5 minutes')",
+                        (ORG_A, EVENT_A, REG_A, os.urandom(32), ORIGINAL),
+                    )
+                result["outcome"] = "inserted"
+            except psycopg.Error as error:
+                result["outcome"] = error.sqlstate
+
+        worker = threading.Thread(target=insert)
+        worker.start()
+        time.sleep(0.5)
+        assert worker.is_alive(), "the guard did not wait for the uncommitted change"
+        change.commit()
+        worker.join(10)
+    assert result["outcome"] == "23503"
+    assert sql(
+        "SELECT count(*) FROM marathon.participant_auth_challenges WHERE registration_id=%s",
+        (REG_A,),
+    ) == [(0,)]

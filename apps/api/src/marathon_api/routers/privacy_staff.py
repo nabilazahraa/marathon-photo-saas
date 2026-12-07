@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from typing import Any, cast
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import CursorResult, select, update
 
 from marathon_api import roster
@@ -76,6 +76,9 @@ def change_registration_email(
         )
         if registration is None:
             raise denied(404)
+        if registration.status == "deleted":
+            # Never put personal data back on a privacy-deleted record.
+            raise HTTPException(status.HTTP_409_CONFLICT, "Registration is deleted")
         if registration.email_normalized == email:
             return _view(registration)
         now = datetime.now(UTC)
@@ -90,7 +93,11 @@ def change_registration_email(
             CursorResult[Any],
             session.execute(
                 update(ParticipantSession)
-                .where(scope, ParticipantSession.revoked_at.is_(None))
+                .where(
+                    scope,
+                    ParticipantSession.revoked_at.is_(None),
+                    ParticipantSession.expires_at > now,
+                )
                 .values(revoked_at=now)
             ),
         ).rowcount

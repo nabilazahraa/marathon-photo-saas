@@ -24,6 +24,7 @@ owner_decisions:
 assignee: claude (nabilazahraa's sessions)
 branch: task/P4-004-staff-privacy
 delivery: "Two PRs on this task. Part 1 (this branch, from main without P4-003): roster email correction and migration 0020. Part 2 after P4-003 (#79) merges: face settings with attestation, clearing an enrolled face, face enrollment revocation and match hiding on an email change, and event-level retention verification"
+release_order: "Part 2 must merge before face indexing or selfie search is turned on for any hosted event: until then an email change does not clear face enrollment, consent or face matches (security review medium, 692b0f4). Face search stays off per event until the organizer attestation, which is itself part 2"
 implementation_paths:
   - db/migrations/0020_registration_email_change.sql
   - db/migrations/versions/0020_registration_email_change.py
@@ -31,12 +32,15 @@ implementation_paths:
   - apps/api/src/marathon_api/routers/privacy_staff.py
   - apps/api/src/marathon_api/schemas_privacy_staff.py
   - apps/api/tests/test_registration_email_change.py
+  - apps/api/src/marathon_api/participant_auth.py
   - apps/api/tests/test_p4_004_contract.py
   - docs/api/update_p4_004_contract.py
   - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx
   - apps/web/tests/roster-email.test.ts
 implementation_notes:
   - "PUT /v1/organizer/events/{eventId}/registrations/{registrationId}/email, roster rights (owners and admins) only. In one transaction: update the email, revoke the registration's participant sessions, void open sign-in codes (consumed_at), audit registration.email_changed with counts only. The same email is a no-op without an audit entry"
-  - "Migration 0020 (approved by nabilazahraa, 7 Dec 2026): v0.2 tied participant_auth_challenges.sent_to_email_normalized to the registration's current email by a composite foreign key, so the email could not change while any challenge row existed, and the app role has no DELETE. 0020 replaces that key with a plain registration key plus a BEFORE INSERT OR UPDATE trigger that requires a new or changed challenge to name the current email. Old rows keep the address they were sent to"
+  - "Migration 0020 (approved by nabilazahraa, 7 Dec 2026): v0.2 tied participant_auth_challenges.sent_to_email_normalized to the registration's current email by a composite foreign key, so the email could not change while any challenge row existed, and the app role has no DELETE. 0020 replaces that key with a plain registration key plus a BEFORE INSERT OR UPDATE trigger that requires a new or changed challenge to name the current email; like the old key it locks the registration (FOR KEY SHARE), so an insert during an uncommitted change waits and is refused (QA medium, 692b0f4). Old rows keep the address they were sent to"
   - "db/tests/210_orders_checkout.sql (a Track C file) gets a one-line change approved by nabilazahraa: its version check becomes a probe for marathon.order_snapshots, because 0020 merges after 0021 and text comparison of version numbers no longer holds. Shared contract Amendment 2 records the probe rule"
   - "models.py still declares the old email foreign key on the challenge model. It is ORM metadata only (no create_all) and models.py is a shared file; left as is and noted for the shared-file owner"
+  - "Hardening from the security review: request_code re-reads the registration under its lock with populate_existing (a correction between the two reads previously reached the trigger and gave a 503), consume refuses a code whose sent-to address is not the current email, and a deleted registration cannot be given an email (409). From QA: the contract lists 409 and 503 under the router's tag, the audit counts only live sessions, and the roster form keeps the page cursor and names the bib for screen readers"
+  - "Known and accepted for part 1: old sign-in rows keep the earlier address as history, covered by the event retention in part 2; failures by the wrong-email holder still count toward the registration's sign-in waits after a correction (availability only)"
