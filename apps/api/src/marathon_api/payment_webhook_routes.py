@@ -9,14 +9,16 @@ purchase entitlements. Order of checks (schema decision S1):
 5. Apply the event once: provider event references are unique per merchant, and the
    payment attempt row lock serializes concurrent callbacks.
 
-Webhook bodies, signatures, locators and object keys never reach logs or errors. All
-failures answer the same generic problem body.
+Webhook bodies, signatures, locators and object keys never reach logs or errors. Failures
+answer a generic problem body: 404 for adapter, locator or endpoint failures, 400 for
+signature, replay or event-matching failures.
 
 Exposed to main.py through routers/payment_webhooks.py (P4-P6 shared contract).
 """
 
 import hashlib
 import hmac
+import re
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -55,7 +57,9 @@ class _Duplicate(Exception):
 
 async def _bounded_body(request: Request) -> bytes:
     declared = request.headers.get("content-length")
-    if declared is not None and (not declared.isdigit() or int(declared) > MAX_WEBHOOK_BYTES):
+    if declared is not None and (
+        not re.fullmatch(r"[0-9]+", declared) or int(declared) > MAX_WEBHOOK_BYTES
+    ):
         raise denied(413)
     body = bytearray()
     async for chunk in request.stream():
@@ -250,11 +254,12 @@ def _effect(
 ) -> tuple[WebhookStatus, str]:
     """Apply one verified provider event. Returns the stored processing status and the
     audit action."""
-    if (
-        event.amount_minor != attempt["amount_minor"]
-        or event.currency != attempt["currency"]
-        or (event.payment_attempt_id is not None and event.payment_attempt_id != attempt["id"])
-    ):
+    if event.payment_attempt_id is not None and event.payment_attempt_id != attempt["id"]:
+        return "rejected", "payment.webhook_rejected"
+    if event.amount_minor != attempt["amount_minor"] or event.currency != attempt["currency"]:
+        if event.kind == "payment.succeeded":
+            # Money was captured but cannot pay this order: hold it for refund.
+            _flag_refund(session, adapter, attempt, event, "amount_mismatch")
         return "rejected", "payment.webhook_rejected"
     same_payment = event.provider_payment_reference == attempt["provider_payment_reference"]
     keys = {
@@ -295,7 +300,7 @@ def _effect(
                        FROM marathon.order_items
                        WHERE organization_id=:o AND event_id=:e AND order_id=:order
                        ON CONFLICT (source_order_item_id)
-                         WHERE grant_reason = 'purchase' AND revoked_at IS NULL DO NOTHING"""
+                         WHERE grant_reason = 'purchase' DO NOTHING"""
                 ),
                 keys,
             )
@@ -304,6 +309,9 @@ def _effect(
             return "processed", "payment.event_repeated"
         # A second provider payment for this attempt is a duplicate capture; a capture for
         # an attempt that already failed or was cancelled cannot pay the order either.
+        # Deliberately conservative: only the stored provider payment can pay the order, so
+        # if a second payment succeeds while the stored one later fails, the runner is
+        # refunded rather than granted. Revisit with the real provider's semantics.
         _flag_refund(
             session,
             adapter,

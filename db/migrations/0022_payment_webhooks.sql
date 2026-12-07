@@ -5,15 +5,17 @@
 --    carries a server-signed locator (S1) for (organization, merchant account, endpoint);
 --    only sha256 of its secret is stored, so an endpoint can be revoked and replaced.
 -- 2. payment_captures_to_refund: a captured payment that cannot pay its order (a second
---    capture for an already paid order, or a capture for an order that is no longer
---    payable). Recorded once per provider payment and left for the refund flow (P5-003).
+--    capture for an already paid order, a capture for an order that is no longer payable,
+--    or a capture whose amount or currency differs from the order). Recorded once per
+--    provider payment and left for the refund flow (P5-003).
 -- 3. payment_reconciliation_findings: mismatches between provider records and stored
 --    payments, written by the reconciliation job.
 -- 4. Guards on frozen tables (indexes and an extra trigger, no column changes):
 --    - at most one open (initiated or pending) payment attempt per order;
---    - a payment attempt needs a started checkout (P5-001 order_checkouts);
---    - at most one live purchase entitlement per order item, so concurrent callbacks
---      cannot grant twice (NFR-REL-02).
+--    - a payment attempt needs a started checkout (P5-001 order_checkouts).
+--    One purchase entitlement per order item is already enforced by the frozen v0.2 index
+--    one_purchase_entitlement_per_item, which the webhook uses as its ON CONFLICT arbiter
+--    (NFR-REL-02).
 
 CREATE TABLE marathon.merchant_webhook_endpoints (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -61,7 +63,8 @@ CREATE TABLE marathon.payment_captures_to_refund (
   provider_payment_reference text NOT NULL CHECK (length(provider_payment_reference) BETWEEN 1 AND 255),
   amount_minor bigint NOT NULL CHECK (amount_minor >= 0),
   currency char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  reason text NOT NULL CHECK (reason IN ('duplicate_capture', 'order_not_payable')),
+  reason text NOT NULL
+    CHECK (reason IN ('duplicate_capture', 'order_not_payable', 'amount_mismatch')),
   detected_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   UNIQUE (merchant_account_id, provider, provider_payment_reference),
   FOREIGN KEY (organization_id, event_id, order_id, payment_attempt_id)
@@ -83,6 +86,7 @@ CREATE TABLE marathon.payment_reconciliation_findings (
     'status_mismatch', 'duplicate_capture')),
   detected_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   UNIQUE (run_id, merchant_account_id, provider, provider_payment_reference, kind),
+  FOREIGN KEY (payment_attempt_id) REFERENCES marathon.payment_attempts(id),
   FOREIGN KEY (organization_id, merchant_account_id, provider)
     REFERENCES marathon.merchant_accounts(organization_id, id, provider)
 );
@@ -90,10 +94,6 @@ CREATE TABLE marathon.payment_reconciliation_findings (
 CREATE UNIQUE INDEX one_open_payment_attempt_per_order
   ON marathon.payment_attempts (order_id)
   WHERE status IN ('initiated', 'pending');
-
-CREATE UNIQUE INDEX one_live_purchase_entitlement_per_item
-  ON marathon.download_entitlements (source_order_item_id)
-  WHERE grant_reason = 'purchase' AND revoked_at IS NULL;
 
 CREATE FUNCTION marathon.require_checkout_for_payment()
 RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, pg_temp AS $fn$

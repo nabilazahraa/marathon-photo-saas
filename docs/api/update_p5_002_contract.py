@@ -73,7 +73,10 @@ def build() -> tuple[int, dict]:
         "order (a second provider payment, or a capture after failure) is recorded for "
         "refund. A verified event whose amount, currency or attempt disagrees is stored as "
         "rejected and changes nothing. Bodies, signatures and locators never appear in logs "
-        "or errors; every failure returns the same generic problem body. Body limit 64 KiB."
+        "or errors. Failures return a generic problem body: 404 for locator or endpoint "
+        "failures, 400 for signature, replay or event-matching failures. A verified capture "
+        "whose amount or currency differs is stored as rejected and recorded for refund. "
+        "Body limit 64 KiB."
     )
     operation["requestBody"] = {
         "required": True,

@@ -206,6 +206,12 @@ def test_amount_currency_merchant_and_order_must_match(pay_case):
         )
         == [("rejected", True)] * 3
     )
+    # The mismatched captures hold money: recorded once for refund (one provider payment).
+    assert sql(
+        "SELECT reason, amount_minor, currency FROM marathon.payment_captures_to_refund "
+        "WHERE order_id=%s",
+        (view["id"],),
+    ) == [("amount_mismatch", 499, "USD")]
 
 
 def test_failed_and_cancelled_payments_grant_nothing_and_late_capture_is_flagged(pay_case):
@@ -293,7 +299,7 @@ def test_database_requires_a_started_checkout_for_a_payment(pay_case):
     w = pay_case
     token = session_for(w, w["runner"])
     view = order(w, token, [single(w)]).json()["order"]
-    with pytest.raises(DBAPIError):
+    with pytest.raises(DBAPIError, match="payment requires a started checkout"):
         _as_app(
             w,
             """INSERT INTO marathon.payment_attempts(organization_id,event_id,order_id,
@@ -301,13 +307,23 @@ def test_database_requires_a_started_checkout_for_a_payment(pay_case):
                VALUES (:o,:e,:id,:m,'test',500,'USD')""",
             {"o": w["org"], "e": w["event"], "id": view["id"], "m": w["merchant"]},
         )
-    with pytest.raises(DBAPIError):
+    with pytest.raises(DBAPIError, match="permission denied"):
         _as_app(
             w,
             "UPDATE marathon.merchant_webhook_endpoints SET secret_hash=secret_hash "
             "WHERE organization_id=:o",
             {"o": w["org"]},
         )
+    # Revocation is one-way: a replaced endpoint cannot be revived or re-revoked.
+    issue_webhook_endpoint(w["context"], w["org"], w["merchant"], "test")
+    for value in ("NULL", "clock_timestamp()"):
+        with pytest.raises(DBAPIError, match="webhook endpoint can only be revoked once"):
+            _as_app(
+                w,
+                f"UPDATE marathon.merchant_webhook_endpoints SET revoked_at={value} "
+                "WHERE organization_id=:o AND revoked_at IS NOT NULL",
+                {"o": w["org"]},
+            )
 
 
 def test_reconciliation_records_mismatches(pay_case):

@@ -27,7 +27,7 @@ decisions:
   - "Webhook URL: /v1/webhooks/payments/{provider}/{merchantLocator}. The locator is an S1 server-signed token for (organization, merchant account, endpoint) with its own version tag (pw1), so participant credentials can never be used as one; only sha256 of its secret is stored in merchant_webhook_endpoints and issuing a new endpoint revokes the old URL"
   - "Payment starts at checkout (P5-001 endpoint, same per-runner lock): one pending payment attempt per order, created through the adapter with our attempt id as provider metadata. The database refuses an attempt without a started checkout and more than one open attempt per order"
   - "Failed and cancelled payments (FR-PAY-06) move the attempt and the pending order to failed or cancelled; the runner places a new order to try again"
-  - "A capture that cannot pay its order (a second provider payment for the attempt, or a capture after failure or cancellation) is recorded in payment_captures_to_refund; refunds themselves are P5-003"
+  - "A capture that cannot pay its order (a second provider payment for the attempt, a capture after failure or cancellation, or a capture whose amount or currency differs) is recorded in payment_captures_to_refund; refunds themselves are P5-003. Only the stored provider payment can pay an order: if a second payment succeeds while the stored one later fails, the runner is refunded rather than granted (conservative; revisit with the real provider)"
   - "A verified event whose amount, currency or attempt id disagrees with the stored attempt is stored as rejected and changes nothing; unverifiable requests are not stored"
   - "Replay window 300 seconds either side; provider event references unique per merchant (frozen v0.2 constraint); payment_webhook_events stays insert-only for the API, so each event is written once with its final status"
 implementation:
@@ -45,6 +45,7 @@ remaining:
   - "Independent security review plus QA at the final head; hosted CI; exact-head human approval"
   - "OpenAPI: at the last rebase run docs/api/update_p5_001_contract.py (P5-001 merged without its version) and then update_p5_002_contract.py"
   - "Real provider adapter, its signature scheme and hosted payment page: after the owner names the provider and records payment_provider"
+  - "Before the real adapter (review finding, Medium): start the provider payment outside the database transaction. Insert the attempt as initiated with no reference and commit, call the provider, then set the reference and pending in a second transaction, so a failed insert or commit cannot leave a provider payment with no local attempt and no network call runs under the runner's lock. The in-memory test adapter is unaffected"
   - "Scheduling the reconciliation job on the hosted stack (operations, Track D); the test adapter's provider ledger is in memory, so reconciliation is only meaningful with a real provider or in tests"
   - "A test-mode payment page for demos on the development stack needs a contract path; not built here"
   - "Issuing webhook endpoints from the organizer UI is P5-005 (issue_webhook_endpoint exists for it)"

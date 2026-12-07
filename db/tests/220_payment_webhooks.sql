@@ -31,7 +31,7 @@ BEGIN
     OR has_any_column_privilege('marathon_app_role', 'marathon.payment_webhook_events', 'UPDATE')
   THEN RAISE EXCEPTION 'payment webhook update authority wrong'; END IF;
   FOREACH t IN ARRAY ARRAY['one_live_webhook_endpoint_per_merchant',
-      'one_open_payment_attempt_per_order', 'one_live_purchase_entitlement_per_item'] LOOP
+      'one_open_payment_attempt_per_order', 'one_purchase_entitlement_per_item'] LOOP
     IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'marathon' AND indexname = t)
     THEN RAISE EXCEPTION 'index % missing', t; END IF;
   END LOOP;
