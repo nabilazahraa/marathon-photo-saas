@@ -20,4 +20,16 @@ acceptance:
   - "Organizer-facing product and pricing explanation pages exist alongside the policy pages (FR-PUB-04)"
   - "A participant session stops working when its event is unpublished or its gallery closes, with a test (owner decision 7 Dec 2026, moved from P4-001 review)"
 release_gates: [hosted_ci, human_merge_approval]
+owner_decisions:
+  - "nabilazahraa, 7 Dec 2026 (active conversation): the gallery is open (FR-PUB-03 'live') while the event is published and closes when it is archived or unpublished; no gallery close column or migration. 'Gallery close' in the face-data deletion rule means the event leaving published"
+  - "nabilazahraa, 7 Dec 2026 (active conversation): participant withdrawal and deletion requests (FR-OPS-04 participant workflow) are not wanted; the acceptance item 'Participant can submit a withdrawal or deletion request' is dropped from this task. Runners are pointed to the contact page instead"
+implementation_notes:
+  - "Session end: marathon_api/participant.py live_session also requires the event published and the organization active, so unpublishing or archiving an event ends its sessions for /me, logout, the gallery and tracks B and C, which use the same lookup"
+  - "Gallery API: GET /v1/participant/photos (routers/participant_gallery.py, schemas_participant_gallery.py). Scope only from the session; published photos with an approved current match to the session registration (any source) and a completed preview job; keyset cursor; limit 1-48 (default 24); signed 120 s links to thumbnail and watermarked_preview only; totalCount and galleryStatus 'live'. Contract v0.18 via docs/api/update_p4_002_contract.py"
+  - "Public event page: only published events are public, so it shows 'Gallery live' with the sign-in link; the public API is unchanged"
+  - "Policy pages /privacy, /terms, /contact, /organizers (pricing explanation) carry draft text marked as awaiting owner approval, linked from the footer and the event page's sign-in notice"
+  - "NFR-PER-01 (p95 bib gallery API under 3 s): tests/test_participant_gallery_performance.py on a disposable PostgreSQL 17 with 10,000 registrations, 20,000 published photos and 120 runner photos, 60 requests paging the gallery: p50 66 ms, p95 87 ms, max 194 ms (local machine, 7 Dec 2026). The web page adds one /me call; the P6-004 load test covers hosted scale"
+remaining_evidence:
+  - "Owner supplies or approves the policy, terms, contact and organizer page text (FR-PUB-04)"
+  - "Accessibility and phone-width check of the sign-in, event and gallery pages in a browser (NFR-UX-01, NFR-UX-02); the pages use labels, focus outlines, 44 px pager targets and a two-column grid under 420 px, but no browser audit has been run"
 assignee: claude (nabilazahraa's sessions)

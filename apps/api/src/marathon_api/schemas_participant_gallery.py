@@ -1,0 +1,31 @@
+"""P4-002 participant gallery schemas (shared contract: schemas_<module>.py)."""
+
+from datetime import datetime
+from typing import Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class _View(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+
+class PhotoPreview(_View):
+    """Short-lived links to watermarked derivatives only; never originals or object keys."""
+
+    photo_id: UUID = Field(alias="photoId")
+    preview_url: str = Field(alias="previewUrl")
+    preview_expires_at: datetime = Field(alias="previewExpiresAt")
+    captured_at: datetime | None = Field(default=None, alias="capturedAt")
+    thumbnail_url: str = Field(alias="thumbnailUrl")
+    thumbnail_expires_at: datetime = Field(alias="thumbnailExpiresAt")
+
+
+class PhotoPage(_View):
+    items: list[PhotoPreview]
+    next_cursor: str | None = Field(default=None, alias="nextCursor")
+    total_count: int = Field(alias="totalCount")
+    # FR-PUB-03 term. The session works only while the event is published, so the gallery
+    # of any page served is live.
+    gallery_status: Literal["live"] = Field(default="live", alias="galleryStatus")

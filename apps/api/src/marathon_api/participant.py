@@ -14,7 +14,13 @@ from sqlalchemy.orm import Session
 
 from marathon_api.database import Database
 from marathon_api.errors import denied
-from marathon_api.models import ParticipantChallenge, ParticipantSession, Registration
+from marathon_api.models import (
+    Event,
+    Organization,
+    ParticipantChallenge,
+    ParticipantSession,
+    Registration,
+)
 from marathon_api.settings import Settings
 
 
@@ -74,6 +80,12 @@ class Credentials:
 
 
 def live_session(session: Session, locator: Locator) -> ParticipantSession:
+    """The live session for a verified locator, or 401.
+
+    A session works only while its registration is active, its event is published (the
+    gallery is open while the event is published; owner decision 7 Dec 2026, P4-002) and
+    its organization is active, so unpublishing or archiving an event ends its sessions.
+    """
     found = session.scalar(
         select(ParticipantSession)
         .join(
@@ -82,6 +94,12 @@ def live_session(session: Session, locator: Locator) -> ParticipantSession:
             & (Registration.event_id == ParticipantSession.event_id)
             & (Registration.organization_id == ParticipantSession.organization_id),
         )
+        .join(
+            Event,
+            (Event.id == ParticipantSession.event_id)
+            & (Event.organization_id == ParticipantSession.organization_id),
+        )
+        .join(Organization, Organization.id == ParticipantSession.organization_id)
         .where(
             ParticipantSession.id == locator.record_id,
             ParticipantSession.organization_id == locator.organization_id,
@@ -90,6 +108,8 @@ def live_session(session: Session, locator: Locator) -> ParticipantSession:
             ParticipantSession.expires_at > datetime.now(UTC),
             ParticipantSession.revoked_at.is_(None),
             Registration.status == "active",
+            Event.status == "published",
+            Organization.status == "active",
         )
     )
     if found is None:
