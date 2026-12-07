@@ -1,8 +1,9 @@
 """Alembic migration graph check (P4-P6 shared contract), run by check_repo.py in CI.
 
-Fails when a migration number is reused, a revision id does not match its file number,
-a parent is missing, the graph has more than one root or head, or the hosted
-initializer's EXPECTED_HEAD is not the single head.
+Fails when a migration number is reused, a SQL file and its revision file do not pair by
+name, a revision id does not match its file number, a parent is missing, the graph has
+more than one root or head, or the hosted initializer's EXPECTED_HEAD is not the single
+head.
 """
 
 import ast
@@ -21,9 +22,13 @@ def _assigned(path: Path, names: set[str]) -> dict[str, object]:
     found: dict[str, object] = {}
     for node in ast.parse(path.read_text(encoding="utf-8"), filename=str(path)).body:
         if isinstance(node, ast.Assign) and len(node.targets) == 1:
-            target = node.targets[0]
-            if isinstance(target, ast.Name) and target.id in names:
-                found[target.id] = ast.literal_eval(node.value)
+            target, value = node.targets[0], node.value
+        elif isinstance(node, ast.AnnAssign) and node.value is not None:
+            target, value = node.target, node.value
+        else:
+            continue
+        if isinstance(target, ast.Name) and target.id in names:
+            found[target.id] = ast.literal_eval(value)
     return found
 
 
@@ -40,12 +45,23 @@ def migration_errors(migrations: Path) -> tuple[list[str], list[str]]:
             if count > 1:
                 errors.append(f"{folder.name}: migration number {number} is used {count} times")
 
+    sql_stems = {p.stem for p in migrations.glob("*.sql") if NUMBERED.fullmatch(p.name)}
+    py_stems = {
+        p.stem for p in (migrations / "versions").glob("*.py") if NUMBERED.fullmatch(p.name)
+    }
+    for stem in sorted(sql_stems ^ py_stems):
+        where = "versions/*.py" if stem in sql_stems else "*.sql"
+        errors.append(f"{stem}: no matching {where} file (SQL and revision files pair by name)")
+
     parents: dict[str, str | None] = {}
     for path in sorted((migrations / "versions").glob("*.py")):
         if not NUMBERED.fullmatch(path.name):
             continue
         values = _assigned(path, {"revision", "down_revision"})
-        revision, parent = values.get("revision"), values.get("down_revision")
+        if "revision" not in values or "down_revision" not in values:
+            errors.append(f"versions/{path.name}: revision or down_revision assignment not found")
+            continue
+        revision, parent = values["revision"], values["down_revision"]
         if revision != path.name[:4]:
             errors.append(f"versions/{path.name}: revision must be {path.name[:4]!r}")
             continue

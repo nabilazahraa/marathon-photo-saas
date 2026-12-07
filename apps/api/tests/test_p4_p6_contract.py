@@ -42,19 +42,12 @@ def config(**changes):
 
 
 @pytest.mark.parametrize("name", TASK_ROUTERS)
-def test_task_routers_are_registered_and_empty(name):
+def test_task_routers_are_registered(name):
+    # Registration only: tracks fill these routers without editing this file. That the
+    # contract PR itself added no paths is recorded in its PR (OpenAPI path set unchanged).
     module = importlib.import_module(f"marathon_api.routers.{name}")
-    assert module.router.routes == []
+    assert module.router.__class__.__name__ == "APIRouter"
     assert f"app.include_router({name}.router)" in Path(main_module.__file__).read_text()
-
-
-def test_contract_adds_no_routes():
-    paths = set(create_app(config()).openapi()["paths"])
-    assert "/v1/participant/me" in paths
-    # Phase 2 placeholder (403 or 503), replaced by P5-003; the only later-phase path today.
-    paths.discard("/v1/organizer/events/{event_id}/orders")
-    for fragment in ("face", "order", "invoice", "merchant", "entitlement", "webhook", "privacy"):
-        assert not any(fragment in path for path in paths), fragment
 
 
 @pytest.mark.parametrize(
@@ -96,6 +89,14 @@ def test_fake_sender_is_test_only_and_records():
     sender.send(message)
     assert sender.sent == [message]
     assert "runner@example.invalid" not in repr(message) and "123456" not in repr(message)
+
+
+@pytest.mark.parametrize("field", ["to", "subject"])
+def test_email_header_fields_reject_line_breaks(field):
+    values = {"to": "runner@example.invalid", "subject": "Code", "text_body": "line\nbreaks ok"}
+    with pytest.raises(ValueError):
+        EmailMessage(**(values | {field: values[field] + "\r\nBcc: x@example.invalid"}))
+    EmailMessage(**values)
 
 
 def test_email_sender_injection_is_test_only():
@@ -155,6 +156,29 @@ def test_migration_check_rejects_mismatched_and_missing_parent(migrations):
     errors, _ = load_checker().migration_errors(migrations)
     assert any("revision must be '0003'" in error for error in errors)
     assert any("parent 0007 does not exist" in error for error in errors)
+
+
+def test_migration_check_reads_annotated_assignments(migrations):
+    (migrations / "versions" / "0003_typed.py").write_text(
+        'revision: str = "0003"\ndown_revision: str | None = "0002"\n', encoding="utf-8"
+    )
+    (migrations / "0003_typed.sql").write_text("SELECT 1;\n", encoding="utf-8")
+    assert load_checker().migration_errors(migrations) == ([], ["0003"])
+
+
+def test_migration_check_rejects_unpaired_files(migrations):
+    (migrations / "0003_orphan.sql").write_text("SELECT 1;\n", encoding="utf-8")
+    (migrations / "versions" / "0002_second.py").rename(migrations / "versions" / "0002_renamed.py")
+    errors, _ = load_checker().migration_errors(migrations)
+    assert any("0003_orphan: no matching versions/*.py" in error for error in errors)
+    assert any("0002_second: no matching versions/*.py" in error for error in errors)
+    assert any("0002_renamed: no matching *.sql" in error for error in errors)
+
+
+def test_migration_check_requires_assignments(migrations):
+    (migrations / "versions" / "0002_second.py").write_text("x = 1\n", encoding="utf-8")
+    errors, _ = load_checker().migration_errors(migrations)
+    assert any("assignment not found" in error for error in errors)
 
 
 def test_repository_migrations_pass():

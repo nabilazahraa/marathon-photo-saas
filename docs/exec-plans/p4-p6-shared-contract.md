@@ -73,9 +73,11 @@ head on main at its last rebase before merge.
 
 CI check: `scripts/check_migrations.py`, run by `scripts/check_repo.py` in the `checks`
 workflow's first step (so `.github/`, owned by track D, is unchanged). It fails when:
-- a number is used twice in `db/migrations/*.sql` or `db/migrations/versions/*.py`, or a
-  file is not named `NNNN_lowercase_words`;
-- a revision id differs from its file number, or a parent revision is missing;
+- a number is used twice in `db/migrations/*.sql` or `db/migrations/versions/*.py`, a
+  file is not named `NNNN_lowercase_words`, or a SQL file and its revision file do not
+  share the same name;
+- a revision id differs from its file number, a revision file has no `revision` or
+  `down_revision` assignment (plain or annotated), or a parent revision is missing;
 - the graph has more than one root, a branch point or more than one head (checked from
   the files and again with Alembic's `ScriptDirectory`);
 - `initialize_hosted.EXPECTED_HEAD` is not the single head.
@@ -111,8 +113,8 @@ hosted stack.
 
 - Module: `apps/api/src/marathon_api/email_sender.py` (not `email.py`, which would shadow
   the standard library). `EmailMessage(to, subject, text_body)` keeps recipient and body
-  out of `repr`; `EmailSender` is the protocol with `send(message)`;
-  `EmailDeliveryError` is the generic failure.
+  out of `repr` and rejects line breaks in `to` and `subject`; `EmailSender` is the
+  protocol with `send(message)`; `EmailDeliveryError` is the generic failure.
 - `InMemoryEmailSender(config)`: refuses any environment but `test`; records messages in
   `.sent`.
 - `SesEmailSender(config)`: stub. Needs a sender address; `send` raises

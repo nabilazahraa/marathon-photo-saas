@@ -19,6 +19,11 @@ class EmailMessage:
     subject: str
     text_body: str = field(repr=False)
 
+    def __post_init__(self) -> None:
+        # Header fields never carry line breaks, whichever SES API P4-001 uses.
+        if any(c in value for value in (self.to, self.subject) for c in "\r\n"):
+            raise ValueError("Email header fields must be single-line")
+
 
 class EmailDeliveryError(Exception):
     """Generic delivery failure. Never carries the recipient, body or provider response."""

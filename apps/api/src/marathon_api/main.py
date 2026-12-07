@@ -56,7 +56,9 @@ def create_app(
         storage=(
             LocalDiskStorage(config.branding_storage_dir) if config.branding_storage_dir else None
         ),
-        email_sender=email_sender or configured_email_sender(config),
+        email_sender=(
+            email_sender if email_sender is not None else configured_email_sender(config)
+        ),
     )
 
     @asynccontextmanager
