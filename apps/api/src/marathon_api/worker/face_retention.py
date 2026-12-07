@@ -26,7 +26,7 @@ from uuid import UUID
 from sqlalchemy import text
 
 from marathon_api.database import mutation_timeouts
-from marathon_api.worker.face_index import PROVIDER
+from marathon_api.worker.face_indexing import REKOGNITION_PROVIDER as PROVIDER
 from marathon_api.worker.face_provider import MAX_DELETE_BATCH, FaceProvider, collection_id
 from marathon_api.worker.publication import TenantDatabase
 

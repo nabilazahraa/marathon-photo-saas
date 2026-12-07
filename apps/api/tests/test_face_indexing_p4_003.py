@@ -24,13 +24,9 @@ from test_worker_runtime import state
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
 from marathon_api.worker.contracts import ProcessingFailure
-from marathon_api.worker.face_index import (
-    PROVIDER,
-    FaceIndexProcessor,
-    FaceIndexWorker,
-    enqueue_face_index,
-    indexing_config,
-)
+from marathon_api.worker.face_index import FaceIndexProcessor, FaceIndexWorker
+from marathon_api.worker.face_indexing import REKOGNITION_PROVIDER as PROVIDER
+from marathon_api.worker.face_indexing import face_index_eligible, indexing_config
 from marathon_api.worker.face_provider import (
     FaceProviderError,
     IndexedFace,
@@ -39,7 +35,7 @@ from marathon_api.worker.face_provider import (
     parse_indexed_faces,
 )
 from marathon_api.worker.face_retention import sweep_event, sweep_face_retention
-from marathon_api.worker.runtime import Worker
+from marathon_api.worker.runtime import Worker, enqueue_job
 
 
 @pytest.fixture(autouse=True)
@@ -212,8 +208,12 @@ def revoke(c, user):
 
 def schedule(db, c):
     with db.tenant(c.organization) as session:
-        return enqueue_face_index(
-            session, organization_id=c.organization, event_id=c.event, photo_id=c.photo
+        return enqueue_job(
+            session,
+            organization_id=c.organization,
+            event_id=c.event,
+            photo_id=c.photo,
+            job_kind="face_index",
         )
 
 
@@ -320,6 +320,8 @@ def test_closed_gate_refuses_scheduling_and_claim_without_provider_calls(face_ca
         )
     with pytest.raises(ValueError, match="^face_index_unavailable$"):
         schedule(db, c)
+    with db.tenant(c.organization) as session:
+        assert not face_index_eligible(session, c.organization, c.event, c.photo)
     provider = FakeProvider()
     assert worker(db, provider).process(msg).state == "dead_letter"
     assert state(db, msg)["last_error_code"] == "biometrics_disabled"
@@ -735,3 +737,58 @@ def test_rekognition_rejects_invalid_inputs_before_any_call(call):
     client, stub = rekognition()
     with stub, pytest.raises(FaceProviderError):
         call(RekognitionFaceProvider(client))
+
+
+# --- Hosted wiring --------------------------------------------------------------------
+
+
+def test_lambda_runtime_installs_face_claim_and_still_refuses_unattested(face_case, monkeypatch):
+    from unittest.mock import MagicMock
+
+    from marathon_api.worker import lambda_handler
+    from marathon_api.worker.face_index import FacePipelineWorker
+
+    db, (c, *_), user = face_case
+    sdk = MagicMock()
+    monkeypatch.setenv("MARATHON_WORKER_DSN", db.worker.url.render_as_string(hide_password=False))
+    monkeypatch.setenv("MARATHON_ORIGINALS_BUCKET", "synthetic-originals")
+    monkeypatch.setenv("MARATHON_PREVIEWS_BUCKET", "synthetic-previews")
+    monkeypatch.setenv(
+        "MARATHON_WORKER_QUEUE_URL", "https://sqs.us-east-1.amazonaws.com/000000000000/synthetic"
+    )
+    monkeypatch.setenv("MARATHON_WORKER_QUEUE_ARN", "arn:aws:sqs:us-east-1:000000000000:synthetic")
+    monkeypatch.setattr(boto3, "client", lambda *args, **kwargs: sdk)
+    monkeypatch.setattr(lambda_handler, "WorkerDatabase", lambda config: db)
+    lambda_handler._runtime.cache_clear()
+    try:
+        worker, _, _, _, _ = lambda_handler._runtime()
+        assert isinstance(worker, FacePipelineWorker)
+        assert isinstance(worker.face_provider, RekognitionFaceProvider)
+        msg = schedule(db, c)
+        revoke(c, user)
+        assert worker.process(msg).state == "dead_letter"
+        assert state(db, msg)["last_error_code"] == "biometrics_disabled"
+        assert not sdk.index_faces.called and not sdk.create_collection.called
+    finally:
+        lambda_handler._runtime.cache_clear()
+
+
+def test_recovery_flag_runs_face_retention_sweep(face_case, monkeypatch):
+    from marathon_api.worker import lambda_handler
+    from marathon_api.worker.face_index import FacePipelineWorker
+    from marathon_api.worker.queue import LocalQueue
+    from marathon_api.worker.reconcile import recovery_handler
+
+    db, (c, *_), _ = face_case
+    provider = FakeProvider()
+    index_all(db, (c,), provider)
+    queue = LocalQueue(environment="test")
+    worker = FacePipelineWorker(db, {}, queue, lambda org, event: Originals(), provider)
+    monkeypatch.setattr(lambda_handler, "_runtime", lambda: (worker, queue, "local:test", None, ""))
+    admin("UPDATE marathon.events SET status='archived' WHERE id=%s", (c.event,))
+    scope = {"organization_id": str(c.organization), "event_id": str(c.event)}
+    assert "face_retention" not in recovery_handler(scope)
+    assert ai(c)[3] is None
+    outcome = recovery_handler({**scope, "purge_face_data": True})
+    assert outcome["face_retention"]["collections_deleted"] >= 1
+    assert ai(c)[3] is not None and c.collection not in provider.collections

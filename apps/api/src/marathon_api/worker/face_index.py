@@ -13,8 +13,9 @@ the provider straight away; anything a crash leaves behind is removed with the w
 collection by the retention sweep (``face_retention``). No participant data, match,
 enrollment, search or publication is written here.
 
-Nothing constructs this runtime on hosted stacks yet: the Lambda entrypoint still uses
-the always-deny claim until the wiring change after the shared contract merges.
+The Lambda entrypoint builds ``FacePipelineWorker``. On hosted stacks the gate stays
+closed until P4-004 lets an organizer record an attestation: no service role can write
+one (migration 0019).
 """
 
 import hashlib
@@ -28,118 +29,13 @@ from sqlalchemy.orm import Session
 
 from marathon_api.database import WorkerDatabase
 from marathon_api.worker.bib_ocr import recognition_image
-from marathon_api.worker.contracts import (
-    ErrorCode,
-    Job,
-    ProcessingFailure,
-    ProcessingMessage,
-)
-from marathon_api.worker.face_provider import FaceProvider, IndexedFace, collection_id
+from marathon_api.worker.contracts import ErrorCode, Job, ProcessingFailure
+from marathon_api.worker.face_indexing import indexing_config
+from marathon_api.worker.face_provider import FaceProvider, IndexedFace
 from marathon_api.worker.originals import OriginalStore
+from marathon_api.worker.pipeline import PipelineWorker
+from marathon_api.worker.queue import Queue
 from marathon_api.worker.runtime import ApplyResult, Processor, Worker
-
-PROVIDER = "aws_rekognition"
-
-_GATE = """SELECT a.face_collection_reference, s.delete_after,
-        p.original_object_key, p.original_sha256
-    FROM marathon.event_ai_configs a
-    JOIN marathon.photos p ON (p.organization_id,p.event_id)=(a.organization_id,a.event_id)
-    CROSS JOIN LATERAL marathon.event_face_data_state(a.organization_id,a.event_id) s
-    WHERE a.organization_id=:org AND a.event_id=:event AND p.id=:photo
-      AND a.provider=:provider AND a.face_collection_reference=:collection
-      AND a.face_indexing_enabled AND a.collection_deletion_requested_at IS NULL
-      AND a.collection_deleted_at IS NULL
-      AND s.attested AND NOT s.due
-      AND NOT EXISTS(SELECT 1 FROM marathon.photo_deletions d
-          WHERE (d.organization_id,d.event_id,d.photo_id)=(p.organization_id,p.event_id,p.id))
-      AND EXISTS(SELECT 1 FROM marathon.photo_usage_events u
-          WHERE (u.organization_id,u.event_id,u.photo_id)=
-            (p.organization_id,p.event_id,p.id) AND u.usage_kind='accepted_original')
-      AND EXISTS(SELECT 1 FROM marathon.photo_validation_jobs v
-          JOIN marathon.photo_upload_sessions s2 ON
-            (s2.organization_id,s2.event_id,s2.id)=
-            (v.organization_id,v.event_id,v.upload_session_id)
-          WHERE (v.organization_id,v.event_id,v.photo_id)=
-            (p.organization_id,p.event_id,p.id) AND v.status='accepted'
-            AND v.validated_sha256=p.original_sha256 AND s2.status='completed'
-            AND s2.upload_batch_id=p.upload_batch_id
-            AND s2.object_key=p.original_object_key)"""
-
-
-def indexing_config(
-    session: Session, organization: UUID, event: UUID, photo: UUID, *, lock: bool = False
-) -> RowMapping | None:
-    """The single real-provider indexing gate, under the caller's tenant RLS.
-
-    ``lock`` first takes the event's advisory lock, which the deletion-request
-    function also takes, so indexing results and a deletion request serialize.
-    """
-    if lock:
-        session.execute(
-            text("SELECT pg_advisory_xact_lock(marathon.face_event_lock_key(:org,:event))"),
-            dict(org=organization, event=event),
-        )
-    return (
-        session.execute(
-            text(_GATE),
-            dict(
-                org=organization,
-                event=event,
-                photo=photo,
-                provider=PROVIDER,
-                collection=collection_id(organization, event),
-            ),
-        )
-        .mappings()
-        .one_or_none()
-    )
-
-
-def enqueue_face_index(
-    session: Session,
-    *,
-    organization_id: UUID,
-    event_id: UUID,
-    photo_id: UUID,
-    processing_version: int = 1,
-    max_attempts: int = 5,
-) -> ProcessingMessage:
-    """Insert once under the caller's tenant transaction; publish only after commit.
-
-    Refuses unless the gate is open. Temporary twin of ``runtime.enqueue_job`` for
-    face jobs until the post-contract wiring routes that function through this gate.
-    """
-    if type(processing_version) is not int or processing_version < 1:
-        raise ValueError("invalid_job_configuration")
-    if type(max_attempts) is not int or not 1 <= max_attempts <= 5:
-        raise ValueError("invalid_job_configuration")
-    if indexing_config(session, organization_id, event_id, photo_id) is None:
-        raise ValueError("face_index_unavailable")
-    params = dict(
-        org=organization_id,
-        event=event_id,
-        photo=photo_id,
-        version=processing_version,
-        maximum=max_attempts,
-    )
-    job_id = session.scalar(
-        text("""INSERT INTO marathon.photo_processing_jobs
-            (organization_id,event_id,photo_id,job_kind,processing_version,max_attempts)
-        VALUES (:org,:event,:photo,'face_index',:version,:maximum)
-        ON CONFLICT (organization_id,event_id,photo_id,job_kind,processing_version)
-            DO NOTHING RETURNING id"""),
-        params,
-    )
-    if job_id is None:
-        job_id = session.scalar(
-            text("""SELECT id FROM marathon.photo_processing_jobs WHERE organization_id=:org
-            AND event_id=:event AND photo_id=:photo AND job_kind='face_index'
-            AND processing_version=:version"""),
-            params,
-        )
-    if job_id is None:
-        raise RuntimeError("job_unavailable")
-    return ProcessingMessage(organization_id=organization_id, event_id=event_id, job_id=job_id)
 
 
 def _disabled() -> ProcessingFailure:
@@ -258,3 +154,28 @@ class FaceIndexWorker(FaceIndexClaim, Worker):
             raise ValueError("invalid_worker_configuration")
         extra["face_index"] = FaceIndexProcessor(database, originals, provider)
         super().__init__(database, extra, **options)
+
+
+class FacePipelineWorker(FaceIndexClaim, PipelineWorker):
+    """Hosted pipeline runtime with the real face claim and processor installed."""
+
+    def __init__(
+        self,
+        database: WorkerDatabase,
+        processors: Mapping[str, Processor],
+        queue: Queue,
+        stores: Callable[[UUID, UUID], OriginalStore],
+        provider: FaceProvider,
+        **options: Any,
+    ):
+        extra = dict(processors)
+        if "face_index" in extra:
+            raise ValueError("invalid_worker_configuration")
+        extra["face_index"] = FaceIndexProcessor(database, stores, provider)
+        super().__init__(database, extra, queue, stores, **options)
+
+    @property
+    def face_provider(self) -> FaceProvider:
+        processor = self.processors["face_index"]
+        assert isinstance(processor, FaceIndexProcessor)
+        return processor.provider
