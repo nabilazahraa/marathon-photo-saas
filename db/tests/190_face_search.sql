@@ -30,14 +30,14 @@ BEGIN
       tgfoid = 'marathon.guard_attested_face_index()'::regprocedure AND
       tgrelid IN ('marathon.detected_faces'::regclass,
                   'marathon.photo_processing_jobs'::regclass)) <> 2
-    OR pg_get_triggerdef((SELECT oid FROM pg_trigger
+    OR (pg_get_triggerdef((SELECT oid FROM pg_trigger
       WHERE tgname = 'attested_face_index_job_guard' AND tgrelid = 'marathon.photo_processing_jobs'::regclass
         AND tgfoid = 'marathon.guard_attested_face_index()'::regprocedure))
-      !~ 'BEFORE INSERT OR UPDATE OF job_kind, status, organization_id, event_id, photo_id ON marathon\.photo_processing_jobs FOR EACH ROW WHEN \(\(\(new\.job_kind = ''face_index''::text\) AND \(new\.status = ''running''::text\)\)\)'
-    OR pg_get_triggerdef((SELECT oid FROM pg_trigger
+      ~ 'BEFORE INSERT OR UPDATE OF job_kind, status, organization_id, event_id, photo_id ON marathon\.photo_processing_jobs FOR EACH ROW WHEN \(\(\(new\.job_kind = ''face_index''::text\) AND \(new\.status = ''running''::text\)\)\)') IS NOT TRUE
+    OR (pg_get_triggerdef((SELECT oid FROM pg_trigger
       WHERE tgname = 'attested_detected_face_guard' AND tgrelid = 'marathon.detected_faces'::regclass
         AND tgfoid = 'marathon.guard_attested_face_index()'::regprocedure))
-      !~ 'BEFORE INSERT OR UPDATE OF provider_face_reference, organization_id, event_id, photo_id ON marathon\.detected_faces FOR EACH ROW WHEN \(\(new\.provider_face_reference IS NOT NULL\)\)'
+      ~ 'BEFORE INSERT OR UPDATE OF provider_face_reference, organization_id, event_id, photo_id ON marathon\.detected_faces FOR EACH ROW WHEN \(\(new\.provider_face_reference IS NOT NULL\)\)') IS NOT TRUE
   THEN RAISE EXCEPTION 'attested face index guards missing or widened'; END IF;
   IF has_table_privilege('marathon_public_role', 'marathon.event_face_attestations', 'SELECT')
     OR has_table_privilege('marathon_identity_role', 'marathon.event_face_attestations', 'SELECT')
