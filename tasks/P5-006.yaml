@@ -6,7 +6,7 @@ human_owner: nabilazahraa
 risk: substantive
 depends_on: [P5-001]
 process: docs/exec-plans/p4-p6-fast-track.md
-request: "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): follow-up to P5-001, done by Track C after P5-001 merges, not inside P5-001. Scope from shared-contract Amendment 1 part 2"
+request: "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): follow-up to P5-001, done by Track C after P5-001 merges, not inside P5-001. Scope from shared-contract Amendment 1 part 2, which must merge before this task starts (branch chore/p4-p6-contract-amend-1, pending at the time of writing)"
 acceptance:
   - "gallery_mode is removed from EventUpdate and the events PATCH; the gallery-mode endpoint from P5-001 is the only writer of free, prepaid or paid"
   - "The dashboard event form no longer sets gallery mode and links to the event's gallery-mode page"
