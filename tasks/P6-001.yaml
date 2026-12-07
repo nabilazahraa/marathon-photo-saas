@@ -20,15 +20,29 @@ implementation:
   base: a3c07816681b5d9df0969f97ac886acc21809c96
   assessment: docs/runbooks/p6-001-hosted-runtime-drift.md
   integration_proposal: docs/runbooks/p6-001-runtime-integration-plan.md
-  current_scope: "Read-only HostedRuntime reconciliation, zero-change Gen3 baseline and staged integration/activation proposal after successful standalone SES deployment; no runtime source or AWS runtime changes."
-  verification: "Merged-main Gen3 runtime construction exactly matches deployed template (25 resources); live API, ECS, ALB, three security groups, runtime-owned trust and boundaries match scoped comparisons. Bootstrap-secret parameter is masked and unverified. CFN drift remains NOT_CHECKED; explicit edge throttles and remaining coverage/handoffs pending. No SES tests/QA repeated."
+  current_scope: "Owner-approved runtime drift metadata assessment completed; direct reconciliation of UNKNOWN resources and grouped repair/integration/activation proposal. No resource configuration, runtime source, IAM or service changes."
+  verification: "Detection 84dad970 result DETECTION_FAILED/UNKNOWN: 12 IN_SYNC, 7 UNKNOWN, 6 without drift result; zero modified/deleted reported. Five metadata-read denials identified. All visible declared properties of seven UNKNOWN resources match direct reads; initializer bootstrap parameter masked/unverified. Existing Gen3 renderer again exactly matches all 25 template resources. Metadata-only read-repair appendix prepared with 8 finite read actions; not installed. No SES tests/QA repeated."
+  grouped_operation_draft: infra/operations/p6-001/grouped-package.proposed.json
+  preparation_checks: "Repository/migration/frozen-baseline check and offline artifact/boundary/scope/privacy assertions passed; git diff --check passed. Incorporated main f0e9b1a hosted run 47889119172 passed all five jobs; this is not hosted CI for the local P6 proposal."
+drift_decision:
+  gate: production_aws
+  reference: P6-001-RUNTIME-DRIFT-20261207
+  source: explicit project-owner decision in active conversation
+  scope: "Account 089296488629/us-east-1; exact MarathonPhotoDevHostedRuntime drift detection and read-only results; drift metadata updates only."
+  restrictions: "No resource configuration changes, stack updates, IAM changes, deployments or service restarts."
+  detection_id: 84dad970-f270-11f1-a7bc-12ffd452010d
+  requested_at_utc: '2026-12-07T19:00:50Z'
+  execution_date_karachi: '2026-12-08'
+  result: DETECTION_FAILED
+  stack_drift_status: UNKNOWN
+  coverage: "12 IN_SYNC, 7 UNKNOWN, 6 without resource-drift results; 0 modified/deleted reported."
 owner_constraints:
   date: '2026-12-07'
   source: active conversation continuing PR85 and beginning P6-001
-  aws_mutations: "Not authorized; do not deploy, create a change set or initiate a new drift-detection operation."
-  separate_ses_decision: "P4-006-SES-CREATE-20261207 amended revision1 authorized only standalone SES setup/create. It succeeded with sending disabled; all11 existing stack baselines and health preserved. Does not authorize any P6 mutation."
+  aws_mutations: "Only approved Operation R drift metadata updates were authorized and performed. No IAM/resource changes, updates, deployment or restart; grouped repair/integration/activation draft remains unauthorized."
+  separate_ses_decision: "P4-006-SES-CREATE-20261207 amended revision 1 authorized only standalone SES setup/create. It succeeded with sending disabled; all 11 existing stack baselines and health preserved. Does not authorize any P6 mutation."
 remaining_evidence:
-  - Complete remaining actual-resource coverage and external runtime-policy comparison; masked bootstrap parameter needs metadata provenance
+  - Grouped metadata-read repair and successful authorized drift rerun with coverage limits recorded; masked bootstrap parameter needs metadata provenance
   - Reviewed reconciliation proposal before any HostedRuntime modification
   - Monitoring, budget, edge and coordinated runtime handoff implementation
   - Independent review, hosted CI, exact-head human approval and separate deployment decision

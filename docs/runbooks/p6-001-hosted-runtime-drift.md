@@ -112,20 +112,68 @@ follows. No application requests, processing jobs, logs, messages, secret values
 original objects were accessed; frontend/backend/processing source and configuration
 were left untouched.
 
+## Authorized Operation R result and reconciliation
+
+Owner decision: `production_aws`, reference `P6-001-RUNTIME-DRIFT-20261207`,
+account `089296488629`, region `us-east-1`, exact HostedRuntime stack only.
+Authorization covered drift-metadata updates and result retrieval, with no resource
+configuration changes, stack updates, IAM changes, deployments or service restarts.
+
+Detection ID: `84dad970-f270-11f1-a7bc-12ffd452010d`, requested at 19:00:50 UTC
+on 7 December 2026 (00:00:50 Karachi on 8 December). Result retrieved at 19:01 UTC:
+**DETECTION_FAILED**, stack drift **UNKNOWN**, zero modified/deleted resources
+reported. This is not a clean stack-wide drift result.
+
+| Coverage | Count | Meaning |
+|---|---:|---|
+| IN_SYNC | 12 | Includes HTTP API/current CORS, routes/stage, service/cluster, three security groups, repository, locator secret, listener and VPC Link |
+| UNKNOWN | 7 | Load balancer, target group, log group, both task definitions and both runtime-owned IAM roles |
+| No resource-drift result | 6 | Three inline IAM policies, two standalone ingress resources and HTTP integration; no new coverage claimed |
+
+Sanitized failure diagnostics identify five denied metadata reads in the execution
+role: `elasticloadbalancing:DescribeCapacityReservation`,
+`elasticloadbalancing:DescribeTargetHealth`, `logs:DescribeLogGroups`,
+`ecs:DescribeTaskDefinition` and `iam:ListAttachedRolePolicies`. The role's existing
+ARN-scoped DescribeTaskDefinition grant is ineffective because AWS defines no
+resource-level authorization for that action. No permission was changed to fix this.
+
+Direct read-only comparison at 19:04 UTC covered all seven UNKNOWN resources against
+the unchanged deployed template. All visible declared properties match: ALB attributes,
+private networking and tags; target-group health-check settings; seven-day log
+retention/tags; task/container settings; and role trusts/boundaries/tags. The sole
+unverified field is the initializer environment's masked BootstrapSecretArn parameter;
+its value was not read. Earlier comparisons of inline policies, ingress and HTTP
+integration carry forward as scoped manual evidence; they do not become CFN IN_SYNC.
+
+The existing Gen3 runtime renderer was rendered again locally. It still reproduces
+all 25 resources and the complete deployed template exactly, canonical SHA-256
+`9973a59bf4f33efa5250149c2c3346ae843668932a0460049cd0d7d6f2a3eaf7`.
+Renderer/helper source was byte-compared against the earlier reviewed source and is
+unchanged. No CORS edit or corrective deployment is indicated by these comparisons.
+The service role's missing visibility is distinct from configuration drift.
+
+Stack status remained UPDATE_COMPLETE, and template/last-update timestamp were
+unchanged. Only approved drift metadata was updated. No repair, IAM mutation,
+deployment, restart, secret/log/message read or drift retry was performed. The failed
+check must be retained honestly until an authorized visibility repair and successful
+rerun; no claim of complete reconciliation or completed P6-001 acceptance follows.
+
 ## Remaining read-only and review steps
 
-After the separately approved standalone SES creation, at 18:46 UTC on 7 December,
+Before Operation R, after the separately approved standalone SES creation at 18:46 UTC on 7 December,
 all 11 existing stack templates/statuses/timestamps still matched their preflight
 baseline; API live/ready and frontend HTTP checks were 200, with healthy ECS/ALB and
 active processing functions/mapping. HostedRuntime remained unchanged and its drift
 metadata remained NOT_CHECKED. The deployed API digest was identified without pulling
-the image, but P4 release provenance has not been established. Further read-only
+the image. Its corroborated Phase 3 provenance and the need for a new P4-capable
+release are now recorded in the integration proposal. Further read-only
 comparison confirms RuntimeBoundary matches source semantically, differing only in
 ordering/Sids. No IAM change to that boundary occurred.
 
-The next staged operations, exact SES outputs and remaining image/proxy/hop gates are
-prepared in `p6-001-runtime-integration-plan.md`. Only the metadata drift-assessment
-step is ready for its next separate decision; integration/activation remain proposals.
+The next grouped operations, exact SES outputs and remaining image/schema/hop gates
+are prepared in `p6-001-runtime-integration-plan.md`. The approved R operation is
+finished; its read-permission repair will be part of the grouped future package,
+not a new resource-by-resource approval request.
 
 1. Keep the authenticated account/region and exact stack scope fixed. Refresh the
    evidence before any later proposal or approval; do not treat this snapshot as a
@@ -138,8 +186,9 @@ step is ready for its next separate decision; integration/activation remain prop
 3. Separate three comparisons: current source versus deployed template, deployed
    template versus actual resources, and latest application release versus image/task
    revision. Record freshness and unsupported/not-checked resource gaps explicitly.
-   Do not initiate `DetectStackDrift` or `DetectStackResourceDrift` under the current
-   no-mutation instruction; those operations update drift status/check timestamps.
+   Operation R supplied one authorized DetectStackDrift assessment. Do not repair IAM
+   or run repeat checks under an inferred expansion of that decision. Carry its failed
+   coverage into the grouped repair/retry proposal; avoid repeating an unchanged failure.
 4. Use the existing Gen3 renderer/configuration as the zero-change runtime baseline;
    avoid a CORS source edit or redeployment merely to match the generic renderer.
    Prepare the smallest remaining proposal preserving the live approved origin,

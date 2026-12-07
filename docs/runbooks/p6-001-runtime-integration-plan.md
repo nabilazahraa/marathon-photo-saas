@@ -1,10 +1,12 @@
 # P6-001 runtime integration and activation proposal
 
-Prepared 7 December 2026 in the separate P6 worktree, incorporating merged main
+Prepared 7 December and updated 8 December 2026 in the separate P6 worktree, incorporating merged main
 `f0e9b1aaec086b81fa0b9877245aa3a19d1b7955`. This is a staged proposal, not authority
-to modify HostedRuntime or enable sending. Only the standalone SES operation was
-approved under `P4-006-SES-CREATE-20261207` with Revision 1. No P6 change set, runtime
-edit, migration, image publication, identity mutation or activation has been performed.
+to reconfigure HostedRuntime or enable sending. The standalone SES operation was
+approved under `P4-006-SES-CREATE-20261207` with Revision 1. Operation R was separately
+approved under `P6-001-RUNTIME-DRIFT-20261207` and executed as recorded below.
+No P6 change set, runtime edit, migration, image publication, IAM/identity mutation,
+deployment, service restart or activation has been performed.
 
 ## Verified starting point
 
@@ -29,8 +31,12 @@ No boundary amendment has been applied.
 
 Current task definition: `marathon-photo-dev-api:3`. Existing API image digest:
 `sha256:c9902be1c8980004aace9f14953def37d96d491ad75de71bc4453ad6c187d929`.
-Its presence/push time is verified, but its release-commit provenance and inclusion
-of P4 login code are **not established**. Do not assume merged code is hosted.
+Its ECR tag identifies commit `30c2888698ddef71039ecccc3bebddcc6cfdd44e`
+(Phase 3 PR #70). The historical owner deployment record links this digest prefix
+to task revision 3 and PR #70. That source lacks `email_sender.py`, and P4-001 merge
+`da7793bbd8942d0339880cbe5828ca885e807833` is later. Tags are not cryptographic build
+attestation, but this corroborated mapping establishes that a P4-capable release is
+required; do not activate by wiring variables into the existing Phase 3 image.
 
 ## Fixed SES handoff
 
@@ -52,7 +58,11 @@ commit the sender, resolved identity ARN, proxy secret, challenge/session or rec
 
 ## Operation R: complete reconciliation evidence before proposing runtime changes
 
-This is the next concrete approval request; **not yet authorized or executed**.
+Approved in the active conversation under `P6-001-RUNTIME-DRIFT-20261207`.
+Executed once: detection `84dad970-f270-11f1-a7bc-12ffd452010d`, 7 December
+19:00 UTC / 8 December 00:00 Karachi. Result **DETECTION_FAILED / UNKNOWN**,
+12 IN_SYNC, seven UNKNOWN, six without a drift result, zero modified/deleted
+resources reported. Full scope and reconciliation are in the drift runbook.
 
 - Target only
   `arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevHostedRuntime/f0aaa490-ef60-11f1-b619-12ffc0906c65`.
@@ -71,7 +81,61 @@ This is the next concrete approval request; **not yet authorized or executed**.
   IN_SYNC alone does not establish unsupported-resource or image/application parity.
   Carry completed source/network/policy checks forward rather than repeating them.
 
-## Operation I: dormant runtime integration, a later exact release decision
+## One grouped approval package for the remaining work
+
+The owner requested compatible operations be grouped. Prepare **one** final package,
+with sequential stages and explicit stop conditions, rather than a permission request
+for each role, secret or resource. A final owner decision can authorize all unchanged
+stages conditionally; stage transitions do not require fresh approval when already
+covered. Outbound messages, DNS and production access remain excluded unless explicitly
+and separately specified in that final decision.
+
+The local draft is `infra/operations/p6-001/grouped-package.proposed.json`. It is
+marked NOT_APPROVED/NOT_EXECUTABLE and contains a concrete read-repair appendix:
+
+- New proposed inline policy `P6RuntimeDriftMetadataReads` on only
+  `MarathonPhotoDev-HostedExecution`, plus a candidate version of its existing
+  `HostedExecutionBoundary`. All existing statements/denies are preserved; current
+  boundary version is v3, with three versions present. No version was installed,
+  made default or deleted. Proposed boundary is 5,616 bytes, below 6,144.
+- Five observed missing read actions plus three other read dependencies declared
+  by the registered log-group provider: GetDataProtectionPolicy, DescribeIndexPolicies
+  and DescribeResourcePolicies. This avoids discovering a second metadata denial
+  only after another approval/deployment cycle. No log-event or secret-value read
+  is proposed by this appendix.
+- Resource `*`, restricted to us-east-1, is required for the regional ECS/log/ELB
+  metadata APIs that AWS does not support resource scoping for. ListAttachedRolePolicies
+  is limited to the exact two runtime roles; GetDataProtectionPolicy is limited to
+  the exact runtime log-group ARN forms. The existing ceiling already covers ELB
+  describes and exact-group logs operations; only the missing ceiling entries are added.
+- Candidate artifacts are `drift-read-addition.proposed.json` and
+  `hosted-execution-boundary-read-repair.proposed.json`; their hashes and the baseline
+  boundary hash are in the draft. No Access Analyzer submission, independent final
+  review or installation of these new documents is claimed.
+
+The final grouped execution order is:
+
+1. Validate/install the exact reviewed read-repair delta and rerun only the exact
+   runtime drift assessment; stop on any substantive drift or failed coverage.
+2. Apply the reviewed dormant integration described below, including exact release/
+   schema operations, private configuration, narrowly scoped role/boundary wiring,
+   edge controls and monitored feedback access. Keep sending false.
+3. Verify API/database/frontend/processing health and abuse-control readiness, then
+   perform the explicitly included identity-default and conditional SES activation
+   stage. Stop on any missing prerequisite; no implicit test send.
+
+One important preparation dependency must be solved in the **same final IAM review**:
+the current HostedExecution ceiling explicitly denies AttachRolePolicy,
+GetSecretValue and KMS Decrypt. Merely adding allows cannot override those denies.
+Do not remove them globally or assume that this read-repair appendix permits runtime
+secret wiring. Freeze the precise owning deployment-principal design and scoped
+exceptions/alternatives together with the final integration templates.
+
+Sources: [ECS DescribeTaskDefinition authorization](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ecs.html),
+[log metadata actions](https://docs.aws.amazon.com/service-authorization/latest/reference/list_logs.html),
+[ELB metadata actions](https://docs.aws.amazon.com/service-authorization/latest/reference/list_elb-v2.html).
+
+## Stage I: dormant runtime integration within the grouped decision
 
 Prepare one reviewed release bundle after R. Keep SES sending false throughout.
 The following is its bounded scope; it is **not executable approval** while the
@@ -109,10 +173,14 @@ remain unresolved.
    Do not create it until its exact template and grants are reviewed/approved.
 5. **API/web binding.** Inject that same proxy secret into the API and Next.js
    server, never a browser/NEXT_PUBLIC variable or a plaintext template/context.
-   The live registered `AWS::AmplifyGen3::App` schema supports environment types
-   PLAINTEXT/SENSITIVE and scopes ALL/BACKEND. This establishes schema capability,
-   not proof that BACKEND reaches Next.js SSR: confirm the supported server-only
-   delivery mechanism before freezing this release. Preserve the existing app ID,
+   The registered `AWS::AmplifyGen3::App` schema supports SENSITIVE with scope ALL.
+   AWS documentation confirms ALL reaches build and server runtime; BACKEND reaches
+   neither and must not be used for Next.js SSR. Proposed managed delivery therefore
+   uses SENSITIVE/ALL with a private secret reference; the build also receives it,
+   which the final review must account for. Never export it via NEXT_PUBLIC_/VITE_/
+   PUBLIC_ names or write it into build artifacts. Values are write-only and omitted
+   from secret reads. A new approved web deployment is required for changes to take
+   effect; updating environment metadata alone is insufficient. Preserve the existing app ID,
    roles, URL, session store and existing environment entries; do not add Backend={}
    or recreate hosting resources. Keep secret values write-only and out of evidence.
 6. **Forwarded-source and edge protection.** Measure the actual forwarding chain
@@ -131,7 +199,8 @@ remain unresolved.
    review and approve them explicitly; do not hide them inside email wiring.
 8. **Review and deployment gates.** Obtain independent security review/QA of only the
    substantive P6 delta, hosted CI and exact-head human approval/merge. Request a
-   separate `production_aws` decision identifying the final artifacts/operations.
+   single grouped `production_aws` decision identifying the final artifacts/operations,
+   separate from the completed R decision and including conditional activation.
    Prepare change sets only after that decision. Deploy owning stacks one at a time.
    Recheck API/database/frontend/pipeline health without sending afterward.
 
@@ -140,9 +209,33 @@ changes, scoped secret creation/read/KMS context grants, exact ECS task/service 
 Gen3 environment update and separately reviewed edge/monitoring configuration. The
 standalone SES role has none of these permissions and must not be expanded for them.
 
-## Operation A: separate identity/default and sending activation decision
+Sources for secret delivery: [Amplify environment variables](https://docs.aws.amazon.com/amplify/latest/userguide/environment-variables.html),
+[CloudFormation EnvironmentVariable](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-amplifygen3-app-environmentvariable.html).
 
-After I succeeds, prepare exact activation operations for a separate owner decision:
+## Preparation verification (8 December 2026)
+
+The incorporated main SHA `f0e9b1aaec086b81fa0b9877245aa3a19d1b7955` has a
+successful [hosted checks run](https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/47889119172):
+web, secrets, infrastructure, API/database and the aggregate gate all succeeded.
+This verifies that main baseline, not the unpushed P6 proposal.
+
+Local `scripts/check_repo.py` passed: one migration head (0022), repository/task
+conventions and the frozen v0.2 baseline. Offline proposal checks passed for both
+artifact hashes, the recorded boundary baseline hash, preservation of every existing
+boundary statement/deny, all eight finite metadata-read actions and their region/
+resource restrictions, policy sizes (5,616-byte boundary and 1,024-byte inline policy),
+coverage arithmetic (12 + 7 + 6 = 25), and absence of email literals. These checks
+made no AWS calls. `git diff --check` passed. Existing SES tests and independent
+reviews were carried forward; no new final-package review or hosted P6 CI is claimed.
+
+Draft package SHA-256:
+`2160040bfd7465332af417af9ce3c2e8b19ebd2dd4e96cb078012cc8da2b338f`.
+Its status remains `DRAFT_GROUPED_PACKAGE_NOT_APPROVED_NOT_EXECUTABLE`.
+
+## Stage A: conditional identity/default and sending activation in the grouped decision
+
+After I succeeds, execute only the exact activation operations explicitly included
+in the final grouped owner decision; do not request approval per individual resource:
 
 1. Read/store privately the temporary identity's prior configuration-set default and
    feedback-forwarding state. Under the new approval only, set its default to
@@ -185,6 +278,8 @@ decision. Retain encryption, policies, feedback and secret inventory until separ
 approved cleanup. No stage implicitly authorizes DNS, production access, real data,
 live payments, biometrics or broad workload tests.
 
-Approval readiness: R is concrete and can be decided independently now. I/A are
-reviewable scope proposals whose final hashes, image/migration evidence, proxy-secret
-delivery and measured hop value must be completed before execution approval is sought.
+Approval readiness: R is finished, with a failed visibility result recorded honestly.
+The single grouped repair/I/A package is still a reviewable preparation draft. Final
+source/artifact hashes, image/schema evidence, measured hop value, complete IAM design,
+resource census and independent review/QA must exist before its execution approval is
+requested. No repeated approval is requested now for the already covered R operation.

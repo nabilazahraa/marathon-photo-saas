@@ -1,0 +1,70 @@
+{
+  "status": "DRAFT_GROUPED_PACKAGE_NOT_APPROVED_NOT_EXECUTABLE",
+  "account": "089296488629",
+  "region": "us-east-1",
+  "task": "P6-001",
+  "completedApproval": {
+    "reference": "P6-001-RUNTIME-DRIFT-20261207",
+    "detectionId": "84dad970-f270-11f1-a7bc-12ffd452010d",
+    "result": "DETECTION_FAILED",
+    "stackDriftStatus": "UNKNOWN",
+    "inSync": 12,
+    "unknown": 7,
+    "withoutDriftResult": 6,
+    "modifiedOrDeletedReported": 0
+  },
+  "readRepairAppendix": {
+    "executionRoleArn": "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-HostedExecution",
+    "boundaryArn": "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionBoundary",
+    "baselineBoundaryDefaultVersion": "v3",
+    "baselineBoundaryDocumentSha256": "dc52d90015dcf6c757df850685e85e22e064fe8c609277498925eb47788389d4",
+    "existingBoundaryVersionCount": 3,
+    "newInlinePolicyName": "P6RuntimeDriftMetadataReads",
+    "preserveAllExistingStatements": true,
+    "observedMissingActions": 5,
+    "additionalRegisteredProviderReadDependencies": 3,
+    "regionalMetadataReadResource": "* required by AWS; not falsely resource-ARN-scoped",
+    "resourceScopedRoleRead": [
+      "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-TaskExecution",
+      "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Initializer"
+    ],
+    "exactLogGroupDataProtectionRead": [
+      "arn:aws:logs:us-east-1:089296488629:log-group:MarathonPhotoDev-HostedRuntime-v1",
+      "arn:aws:logs:us-east-1:089296488629:log-group:MarathonPhotoDev-HostedRuntime-v1:*"
+    ],
+    "artifactSha256": {
+      "drift-read-addition.proposed.json": "0cdeb9dea9a3acc974c8cfb913631dbd6f2e582ea7c1ca96d7425d2d65b6be13",
+      "hosted-execution-boundary-read-repair.proposed.json": "0b70f4e1354a5591cbbb8c8289cd74fe7ab8bd77bb8cdb270f817453de9594e4"
+    },
+    "accessAnalyzerValidation": "pending separate grouped-package authorization",
+    "independentReview": "pending final grouped proposal",
+    "installation": "not authorized/not performed"
+  },
+  "groupedSequence": [
+    "Validate and install exact reviewed read-repair policy/boundary delta once authorized; preserve all denies and existing statements; rerun only exact runtime drift check and stop on substantive drift or failure",
+    "Apply exact approved API-only sending ceiling/identity grant and task-execution settings/proxy secret grants; do not widen worker/upload/initializer/web effective rights",
+    "Create exact encrypted participant-proxy secret; deliver same value to API and Gen3 SENSITIVE/ALL server environment through reviewed secret references; preserve existing app and environments",
+    "Deploy only pinned approved API/web artifacts and exact approved schema changes; preserve processing pipeline and feature/provider state",
+    "Apply reviewed origin/forwarded-hop/edge/monitoring/budget settings and verify health without sending",
+    "Only after dormant integration passes, apply exact identity default/feedback permissions and SES configuration activation authorized in the same package; stop on missing prerequisite; no implicit email send"
+  ],
+  "requiredBeforeApproval": [
+    "final source SHA and hosted CI",
+    "immutable API image/web artifact digests and build provenance",
+    "exact database migration plan and current-head evidence",
+    "measured forwarded-hop value",
+    "full final IAM documents including handling of existing HostedExecution explicit denies on AttachRolePolicy/GetSecretValue/Decrypt",
+    "final owning-stack templates/resource census and rollback hashes",
+    "focused independent security review and QA of final substantive delta"
+  ],
+  "excluded": [
+    "resource configuration changes under current Operation R",
+    "IAM installation under current Operation R",
+    "service restarts under current Operation R",
+    "email sending without explicit bounded outbound approval",
+    "DNS",
+    "production-access submission",
+    "pipeline deployment or workload run"
+  ],
+  "failureHandling": "Stop, retain exact existing runtime baseline, and report only remaining delta; never request a fresh approval for covered unchanged operations, never bypass failure gates or broaden unapproved permissions"
+}
