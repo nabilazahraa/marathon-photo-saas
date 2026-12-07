@@ -1,5 +1,5 @@
 {
-  "status": "DRAFT_GROUPED_PACKAGE_NOT_APPROVED_NOT_EXECUTABLE",
+  "status": "SUPERSEDED_DEFERRED_NOT_APPROVED_NOT_EXECUTABLE",
   "account": "089296488629",
   "region": "us-east-1",
   "task": "P6-001",
@@ -66,5 +66,7 @@
     "production-access submission",
     "pipeline deployment or workload run"
   ],
-  "failureHandling": "Stop, retain exact existing runtime baseline, and report only remaining delta; never request a fresh approval for covered unchanged operations, never bypass failure gates or broaden unapproved permissions"
+  "failureHandling": "Stop, retain exact existing runtime baseline, and report only remaining delta; never request a fresh approval for covered unchanged operations, never bypass failure gates or broaden unapproved permissions",
+  "supersededBy": "phase4/preparation.json",
+  "ownerDirection": "8 December 2026: prioritize hosted Phase 4; defer drift metadata permission corrections and non-blocking monitoring"
 }

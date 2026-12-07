@@ -19,10 +19,14 @@ implementation:
   branch: task/P6-001-monitoring-drift
   base: a3c07816681b5d9df0969f97ac886acc21809c96
   assessment: docs/runbooks/p6-001-hosted-runtime-drift.md
-  integration_proposal: docs/runbooks/p6-001-runtime-integration-plan.md
-  current_scope: "Owner-approved runtime drift metadata assessment completed; direct reconciliation of UNKNOWN resources and grouped repair/integration/activation proposal. No resource configuration, runtime source, IAM or service changes."
+  integration_proposal: docs/runbooks/p6-001-phase4-hosted-release.md
+  current_scope: "Minimum hosted Phase 4 release preparation; metadata-read correction and non-blocking monitoring deferred by owner. No hosted resource, IAM, database or service changes."
   verification: "Detection 84dad970 result DETECTION_FAILED/UNKNOWN: 12 IN_SYNC, 7 UNKNOWN, 6 without drift result; zero modified/deleted reported. Five metadata-read denials identified. All visible declared properties of seven UNKNOWN resources match direct reads; initializer bootstrap parameter masked/unverified. Existing Gen3 renderer again exactly matches all 25 template resources. Metadata-only read-repair appendix prepared with 8 finite read actions; not installed. No SES tests/QA repeated."
-  grouped_operation_draft: infra/operations/p6-001/grouped-package.proposed.json
+  grouped_operation_draft: infra/operations/p6-001/phase4/preparation.json
+  application_release: ba196f696d20f092024ed5a1fff34964c851cf1c
+  application_ci: https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/47899012500
+  new_preparation: "Six hash-bound owning-stack candidates; no new resources/secrets/deployment roles. API-only SES ceiling and inline permissions, exact execution-secret grants, reuse encrypted settings for proxy, staged API revision retention, existing Gen3 sensitive configuration. Credential-free native ARM64/Gen3 artifact workflow prepared; not published/run."
+  migration_rehearsal: "Disposable native PG17 passed 0017->0018->0021->0020->0019->0022->0026. Missing old-function authority case rolled back DDL/head; narrow bridge succeeded, temporary role removed, definer memberships zero, old function body/owner/OID and runtime attributes preserved. Local RDS ADMIN emulation only; live launcher/preflight still required."
   preparation_checks: "Repository/migration/frozen-baseline check and offline artifact/boundary/scope/privacy assertions passed; git diff --check passed. Incorporated main f0e9b1a hosted run 47889119172 passed all five jobs; this is not hosted CI for the local P6 proposal."
 drift_decision:
   gate: production_aws
@@ -37,12 +41,15 @@ drift_decision:
   stack_drift_status: UNKNOWN
   coverage: "12 IN_SYNC, 7 UNKNOWN, 6 without resource-drift results; 0 modified/deleted reported."
 owner_constraints:
-  date: '2026-12-07'
+  date: '2026-12-08'
   source: active conversation continuing PR85 and beginning P6-001
-  aws_mutations: "Only approved Operation R drift metadata updates were authorized and performed. No IAM/resource changes, updates, deployment or restart; grouped repair/integration/activation draft remains unauthorized."
+  aws_mutations: "Only approved Operation R drift metadata updates were authorized and performed. Current authorization is preparation only. No IAM/resource/database changes, deployment, sending activation or hosted tests; group minimum release operations for approval."
+  priority: "Operational hosted Phase 4 first; do not pursue formal drift cleanliness independently. Defer metadata permissions and non-blocking monitoring."
   separate_ses_decision: "P4-006-SES-CREATE-20261207 amended revision 1 authorized only standalone SES setup/create. It succeeded with sending disabled; all 11 existing stack baselines and health preserved. Does not authorize any P6 mutation."
 remaining_evidence:
-  - Grouped metadata-read repair and successful authorized drift rerun with coverage limits recorded; masked bootstrap parameter needs metadata provenance
-  - Reviewed reconciliation proposal before any HostedRuntime modification
-  - Monitoring, budget, edge and coordinated runtime handoff implementation
-  - Independent review, hosted CI, exact-head human approval and separate deployment decision
+  - Permission to publish the P6 preparation branch/draft PR and run the credential-free artifact build; local Docker engine is unavailable
+  - Sealed native ARM64 API/Gen3 artifacts and reviewed publication/attended migration launchers
+  - Exact live database head, authority, backup/PITR and masked bootstrap-ARN metadata binding before approved migration
+  - Reviewed private forwarding-source/hop probe before activation; bounded synthetic OTP fixture/messages/cleanup explicitly approved
+  - Independent review of new substantive delta, hosted P6 CI, exact-head human merge and one grouped production_aws execution decision
+  - Deferred non-blocking P6 monitoring/budget/edge acceptance; drift metadata correction is not a release prerequisite

@@ -1,0 +1,117 @@
+name: phase4-artifacts
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/phase4-artifacts.yml'
+      - 'infra/operations/p6-001/seal_phase4_artifacts.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phase4-artifacts-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  AWS_EC2_METADATA_DISABLED: 'true'
+  SOURCE_SHA: ba196f696d20f092024ed5a1fff34964c851cf1c
+jobs:
+  api:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ba196f696d20f092024ed5a1fff34964c851cf1c
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - name: Check the new artifact validator
+        run: python -m unittest discover -s tooling/infra/operations/p6-001 -p test_artifact_seal.py -v
+      - name: Bind the already CI-green application source
+        working-directory: source
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          mkdir ../artifacts
+          git archive --format=tar --output=../artifacts/application-source.tar "$SOURCE_SHA"
+          echo 'a91d678fea6f816c200052b4029ce29ecc8edc1ec9af5952a4054c92c64283e9  ../artifacts/application-source.tar' | sha256sum --check
+      - name: Build and verify native ARM64 API with no AWS credentials
+        working-directory: source
+        run: |
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/arm64 --target hosted -f apps/api/Dockerfile \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --provenance=false --output type=oci,dest=../artifacts/api.oci.tar .
+          docker buildx build --platform linux/arm64 --target hosted -f apps/api/Dockerfile \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --provenance=false --load --tag marathon-photo-api:phase4 .
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --entrypoint /app/.venv/bin/python marathon-photo-api:phase4 \
+            -c "import platform; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import verify_release,verify_bootstrap_sources; assert platform.machine()=='aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release'))"
+          docker image inspect --format '{{.Id}}' marathon-photo-api:phase4 > ../artifacts/tested-image-config.txt
+      - name: Verify and seal exact OCI bytes for later approved publication
+        run: |
+          python tooling/infra/operations/p6-001/seal_phase4_artifacts.py \
+            --archive artifacts/api.oci.tar --source-archive artifacts/application-source.tar \
+            --output artifacts/api-manifest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('artifacts/api-manifest.json').read_bytes())
+          assert Path('artifacts/tested-image-config.txt').read_text().strip() == manifest['imageConfigDigest']
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase4-api-ba196f6-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 7
+          compression-level: 0
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ba196f696d20f092024ed5a1fff34964c851cf1c
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Bind frontend source
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          mkdir -p .storage/phase4-artifacts
+          git archive --format=tar --output=.storage/phase4-artifacts/frontend-source.tar "$SOURCE_SHA" apps/web
+          echo '19a94bbcbcbcc2803772f049bbff3d2822211059f031299ed3f4142dfb1ba465  .storage/phase4-artifacts/frontend-source.tar' | sha256sum --check
+      - name: Build Gen3 deployment output without private runtime settings
+        working-directory: apps/web
+        run: |
+          npm ci --ignore-scripts
+          npm run build:gen3
+          tar -cf ../../.storage/phase4-artifacts/frontend-build.tar .amplify
+      - name: Seal frontend artifacts
+        run: |
+          python - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          root=Path('.storage/phase4-artifacts')
+          result={'sourceSha':os.environ['SOURCE_SHA'],'publishedToAws':False,
+                  'privateRuntimeSettingsIncluded':False,
+                  'filesSha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.glob('*.tar'))}}
+          (root/'frontend-manifest.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase4-frontend-ba196f6-${{ github.run_id }}
+          path: .storage/phase4-artifacts/
+          retention-days: 7
+          compression-level: 0

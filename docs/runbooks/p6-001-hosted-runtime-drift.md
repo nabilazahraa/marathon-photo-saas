@@ -1,5 +1,10 @@
 # P6-001 HostedRuntime reconciliation assessment
 
+Owner direction, 8 December 2026: retain the uncertainty below and defer metadata
+permission repair/retry. Formal clean drift status is not an independent release
+gate. Investigate only differences material to the
+[minimum hosted Phase 4 release](p6-001-phase4-hosted-release.md).
+
 Started 7 December 2026 on `task/P6-001-monitoring-drift`, from main
 `a3c07816681b5d9df0969f97ac886acc21809c96`. This is an initial read-only
 assessment, not a deployment proposal or a claim that drift is reconciled.

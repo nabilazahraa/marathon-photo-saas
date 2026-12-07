@@ -1,5 +1,10 @@
 # P6-001 runtime integration and activation proposal
 
+**Superseded for active preparation on 8 December 2026:** follow
+[the minimum hosted Phase 4 release plan](p6-001-phase4-hosted-release.md).
+The owner deferred metadata-read repairs and non-blocking monitoring work.
+The earlier repair-first sequence below is historical and must not be executed.
+
 Prepared 7 December and updated 8 December 2026 in the separate P6 worktree, incorporating merged main
 `f0e9b1aaec086b81fa0b9877245aa3a19d1b7955`. This is a staged proposal, not authority
 to reconfigure HostedRuntime or enable sending. The standalone SES operation was
