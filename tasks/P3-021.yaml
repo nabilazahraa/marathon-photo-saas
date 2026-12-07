@@ -1,7 +1,7 @@
 id: P3-021
 phase: P3
 title: Photo deletion
-status: done_pending_merge
+status: done
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P3-012, P3-003]
@@ -39,6 +39,7 @@ live_evidence:
   - "Migration 0017 applied to the hosted dev database and the worker/IAM/cleanup changes deployed in Stage 3 under recorded production_aws approvals (tasks/P3-STAGE3-PRIVATE-OPERATORS.yaml)"
   - "6 Dec 2026 deletion test (approval P3-STAGE3-CLEANUP-2026-12-06): organizer DELETE 204, photo no longer listed; cleanup purge removed its original and both variants; platform-admin usage reversal: first call reversed=true, second call reversed=false (no second reversal)"
   - "7 Dec 2026: 100 throughput trial photos bulk-deleted (POST .../photos/deletions 204, 0 still listed) and purged by four cleanup runs of 25; S3 for the event back to the 5 kept originals"
-  - "Cleanup schedule left DISABLED with reserved concurrency 0 by owner decision; purges are run on demand under the cleanup approval. The 24-hour purge acceptance holds only while the schedule is enabled; recorded as an operating choice"
+  - "Cleanup schedule was first left DISABLED with reserved concurrency 0 by owner decision; on 7 Dec 2026 nabilazahraa decided 'turn on the cleanup': rule marathon-photo-dev-upload-cleanup ENABLED at rate(5 minutes), reserved concurrency removed; first scheduled run 1 invocation, 0 errors. The 24-hour purge acceptance holds while the schedule stays enabled"
   - "7 Dec 2026 nabilazahraa asked to close out P3-021 once the frontend delete option exists (task/P3-021-delete-photos-ui)"
+  - "PR #69 (delete selected, delete all) merged and the frontend redeployed by the owner on 7 Dec 2026; task closed"
 release_gates: [independent_security_review, independent_full_qa, hosted_ci, exact_head_human_approval]

@@ -1,7 +1,8 @@
 id: P3-STAGE3-PRIVATE-OPERATORS
 phase: P3
 title: Private restore verification and exact-target in-place migration operator
-status: original_0017_applied_runtime_deployed_processing_disabled
+status: stage3_complete_owner_confirmed
+status_history: "original_0017_applied_runtime_deployed_processing_disabled (superseded 7 Dec 2026; see docs/exec-plans/phase-3-stage3-completion-2026-12-07.md)"
 depends_on: [P3-STAGE3-APPROVAL-A, P3-STAGE3-A-INSPECTION, P3-021]
 implementation_paths:
   - scripts/stage3/complete_existing.py
