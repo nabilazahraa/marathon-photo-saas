@@ -12,7 +12,7 @@ acceptance:
   - Navigation shows the current workspace, event and tab; event pages have a breadcrumb back to the events list
   - Photo library is a selectable thumbnail grid with select-all, a sticky action bar and status filters; FR-UPL-03 checksum, photographer and capture time stay visible per photo
   - Match review is a card per match with the bib, status and actions together; bib correction opens inside the match card
-  - "Visual pass (owner request, nabilazahraa 7 Dec 2026: make it look better and prettier, same PR): dark green staff top bar, event header band with date, location and logo, softer cards and shadows, event list art strips, larger review photos, system UI font; CSS and presentation only"
+  - "Visual pass (owner request, nabilazahraa 7 Dec 2026: make it look better and prettier, same PR): dark green staff top bar, event header band with date, location and logo, softer cards and shadows, event list art strips, larger review photos, system UI font; CSS and presentation only. The global button radius, shadow and white outline-button background also apply to public pages and the upload panel"
   - Form fields have visible labels and hints; hard-to-undo actions (unpublish, archive, remove access, discard import) ask for confirmation
   - No change to existing server actions, form field names, API calls, authorization or role rules
   - "Owner request (nabilazahraa, 7 Dec 2026): one-step sign-in. The public Staff workspace buttons submit a new openWorkspace server action that redirects a signed-in user to /dashboard and otherwise calls the signIn action (same PKCE/state/nonce flow, same pending cookie); when sign-in is not configured both land on /login with the signin_unavailable notice instead of throwing (review finding F1). /login stays as the landing page for sign-in errors, session expiry and sign-out"
@@ -39,9 +39,10 @@ verification_evidence:
   - "7 Dec 2026 AI independent review/QA (owner rule, AGENTS.md) of 7b47a568466a630d32b87b1b22a5f30956109cec: APPROVE WITH FINDINGS, one Medium (F1), two Low, nits; prompt and report in docs/exec-plans/p3-ai-review-evidence/P3-025.md. F1-F4 fixed in a follow-up commit that the reviewer has not seen"
   - "The event edit form now applies the same browser pattern check to the web address name as the create form"
 remaining_evidence:
-  - "Fresh AI review of the follow-up commits (5b0434f fixes, 897bd0b, visual pass) pending"
+  - "7 Dec 2026 fresh AI review/QA of 7b47a56..a73027e (5b0434f, 897bd0b, a73027e): APPROVE WITH FINDINGS, no High or Medium; two Low, three Nit; F1-F4 resolved, F5 accepted; see docs/exec-plans/p3-ai-review-evidence/P3-025.md"
+  - "Follow-up commit after a73027e fixes review round 2 Low 1 (stale-cookie store failure in openWorkspace now lands on /login), the duplicate logo and record wording; not reviewed. Low 2 (store-failure notice wording) left as is"
   - "No unit test covers openWorkspace or the unconfigured sign-in path (server actions depend on request cookies)"
-  - "No signed-in browser test of the live pages: select-all, confirmations, tab highlighting and the inline bib correction have not been exercised against a running API"
+  - "No signed-in browser test for owner/admin roles: select-all, confirmations, tab highlighting on their pages and the inline bib correction have not been exercised against a running API"
   - "openWorkspace is auth-adjacent: needs the independent security review even though signIn, the callback and session handling are unchanged"
   - "Independent review and focused QA pending; hosted CI pending; exact-head human approval pending"
 release_gates: [independent_review, hosted_ci, human_merge_approval]

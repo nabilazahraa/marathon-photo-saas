@@ -31,7 +31,12 @@ export async function signIn(): Promise<never> {
 export async function openWorkspace(): Promise<never> {
   // Without a configured identity provider the session stores refuse every call.
   if (!getAuthAdapter()) redirect(withFlash("/login", { notice: "signin_unavailable" }));
-  if (await currentSession()) redirect("/dashboard");
+  let signedIn = false;
+  let storeFailed = false;
+  try { signedIn = (await currentSession()) !== null; }
+  catch { storeFailed = true; }
+  if (storeFailed) redirect(withFlash("/login", { notice: "signin_unavailable" }));
+  if (signedIn) redirect("/dashboard");
   return signIn();
 }
 

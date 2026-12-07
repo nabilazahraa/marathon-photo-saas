@@ -71,12 +71,11 @@ export default async function EventOverview({
             <div><dt>Brand colour</dt><dd><span className="swatch" style={{ background: event.brandPrimaryColor }} aria-hidden />{event.brandPrimaryColor}</dd></div>
           ) : null}
         </dl>
-        {event.hasLogo || event.hasCover ? (
+        {event.hasCover ? (
           <div className="actions" style={{ marginBottom: 18 }}>
+            {/* The logo is shown in the event header band above. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {event.hasLogo ? <img src={`${base}/branding/logo`} alt="Event logo" style={{ maxHeight: 64 }} /> : null}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {event.hasCover ? <img src={`${base}/branding/cover`} alt="Event cover" style={{ maxHeight: 120 }} /> : null}
+            <img src={`${base}/branding/cover`} alt="Event cover" style={{ maxHeight: 120 }} />
           </div>
         ) : null}
         <div className="next-step">
