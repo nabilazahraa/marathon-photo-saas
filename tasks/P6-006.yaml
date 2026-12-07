@@ -16,5 +16,6 @@ acceptance:
   - "Launch checklist also lists the biometric items the owner's 7 Dec 2026 decisions do not settle: jurisdiction and lawful basis for indexing, provider deletion proof, consent record retention"
   - "The production definition cannot set the test-payment setting; a synthesis test asserts it"
   - "Launch checklist item added: external deletion SLAs"
+  - "Launch checklist item added: selfie search by participants under 18 with no guardian step, for the legal review of the privacy policy (NFR-PRV-01)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)

@@ -45,7 +45,8 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
   - Selfie and query images are deleted within 24 hours.
   - Event face data is deleted at gallery close or 90 days after the event, whichever
     is first.
-  - Selfie search is for adults (18+); no guardian flow.
+  - Selfie search is open to every registered participant: no age limit and no guardian
+    step. (An adults-only rule was recorded earlier the same day and replaced by this.)
   - Strong face matches (at or above the similarity threshold) are shown to the
     enrolled participant right away. Staff do not review face matches at all; matches
     below the threshold are dropped. This revises decision #10 and D-03 for face
