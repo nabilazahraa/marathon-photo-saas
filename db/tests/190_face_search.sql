@@ -3,7 +3,7 @@ BEGIN;
 DO $test$
 DECLARE t text;
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0019') THEN
+  IF (SELECT version_num FROM public.alembic_version) < '0019' THEN
     RAISE EXCEPTION 'face search requires migration 0019';
   END IF;
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'marathon_face_retention'
