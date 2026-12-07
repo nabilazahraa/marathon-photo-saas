@@ -42,7 +42,13 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
      AND ph.event_id = m.event_id AND ph.id = m.photo_id
     WHERE m.organization_id = p_organization_id AND m.event_id = p_event_id
       AND m.registration_id = p_registration_id AND m.photo_id = p_photo_id
-      AND (m.decision = 'approved' OR (m.source_kind = 'face' AND m.decision = 'candidate'))
+      AND (m.decision = 'approved' OR (m.decision = 'candidate' AND EXISTS (
+        -- Judge face eligibility by currently valid face evidence, not the row's first
+        -- source_kind: a row keeps the source of its first contributor (0012).
+        SELECT 1 FROM marathon.photo_match_evidence e
+        WHERE e.organization_id = m.organization_id AND e.event_id = m.event_id
+          AND e.match_id = m.id AND e.source_kind = 'face' AND e.is_active
+          AND e.evaluated_revision = m.evaluated_revision)))
       AND ph.publication_status = 'published'
   ) AND NOT EXISTS (
     SELECT 1 FROM marathon.current_photo_registration_matches r

@@ -16,6 +16,7 @@ from sqlalchemy.exc import DBAPIError
 from test_bib_ocr import no_live_aws as _no_live_aws  # noqa: F401
 from test_bib_ocr import ocr_case as _ocr_case  # noqa: F401
 from test_bib_ocr import process, results, runner, sql
+from test_bib_rematching import contribute_face, synthetic_face_evidence
 from test_match_review import review
 from test_photo_deletion import publish
 from test_previews import preview_case as _preview_case  # noqa: F401
@@ -38,6 +39,11 @@ COMMERCE_TABLES = (
     "merchant_accounts",
     "participant_sessions",
     "participant_auth_challenges",
+    # Synthetic face evidence from the mixed-evidence test.
+    "photo_match_evidence",
+    "face_enrollments",
+    "participant_consent_events",
+    "detected_faces",
 )
 
 
@@ -515,6 +521,36 @@ def test_unreviewed_bib_match_is_neither_buyable_nor_deliverable(orders_case):
             text("SELECT marathon.photo_purchasable(:o,:e,:r,:p)"),
             {"o": w["org"], "e": w["event"], "r": w["runner"], "p": w["photo"]},
         )
+
+
+def test_face_first_row_with_only_bib_evidence_still_needs_approval(orders_case):
+    # A match row keeps the source of its first contributor (0012). A row that began as a
+    # face match and now rests only on bib evidence must not count as a strong face match.
+    w = orders_case
+    assert review(w, "reset", "approved").status_code == 200
+    face, enrollment = synthetic_face_evidence(w, w["runner"])
+    assert contribute_face(w, w["runner"], face, enrollment) == w["match"]
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute("SET session_replication_role = replica")
+        conn.execute(
+            """UPDATE marathon.photo_registration_matches SET source_kind='face',
+               detected_bib_id=NULL, detected_face_id=%s, face_enrollment_id=%s WHERE id=%s""",
+            (face, enrollment, w["match"]),
+        )
+    with w["context"].db.tenant(w["org"]) as session:
+        evidence = session.execute(
+            text(
+                "SELECT source_kind, is_active FROM marathon.photo_match_evidence "
+                "WHERE match_id=:m ORDER BY source_kind"
+            ),
+            {"m": w["match"]},
+        ).all()
+        assert [tuple(row) for row in evidence] == [("bib", True), ("face", False)]
+        assert not session.scalar(
+            text("SELECT marathon.photo_purchasable(:o,:e,:r,:p)"),
+            {"o": w["org"], "e": w["event"], "r": w["runner"], "p": w["photo"]},
+        )
+    assert order(w, session_for(w, w["runner"]), [single(w)]).status_code == 404
 
 
 def test_cross_registration_event_and_tenant_purchase_is_denied(orders_case):
