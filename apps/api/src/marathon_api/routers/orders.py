@@ -1,9 +1,9 @@
 """P5-001 participant orders, checkout and event gallery mode.
 
-Empty until that task fills it. Registered in main.py by the P4-P6 shared contract
-(docs/exec-plans/p4-p6-shared-contract.md); the task edits this module, not main.py.
+Registered in main.py by the P4-P6 shared contract (docs/exec-plans/p4-p6-shared-contract.md).
+The routes live in marathon_api.orders_routes; this module exposes its router.
 """
 
-from fastapi import APIRouter
+from marathon_api.orders_routes import router
 
-router = APIRouter(prefix="/v1")
+__all__ = ["router"]

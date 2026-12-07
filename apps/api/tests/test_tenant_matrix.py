@@ -38,6 +38,7 @@ WRITABLE = [
     "registration_import_batches",
     "registration_import_rows",
     "photo_products",
+    "event_gallery_settings",
     "event_fee_contracts",
     "audit_events",
     "platform_audit_events",
@@ -369,6 +370,9 @@ def attacks(victim: Tenant):
             404,
         ),
         ("GET", f"{et}/usage", f"{e}/usage", {}, 404),
+        # Gallery mode (P5-001).
+        ("GET", f"{et}/gallery-mode", f"{e}/gallery-mode", {}, 404),
+        ("PUT", f"{et}/gallery-mode", f"{e}/gallery-mode", {"json": {"mode": "free"}}, 404),
         # Staff management (P2-008).
         ("GET", f"{ot}/members", f"{o}/members", {}, 403),
         (

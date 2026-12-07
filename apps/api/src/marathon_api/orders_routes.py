@@ -1,0 +1,753 @@
+"""P5-001 participant orders, checkout and event gallery mode (FR-PAY-01, FR-PAY-04).
+
+Participant scope comes only from the verified participant session cookie and its live
+server session, which binds organization, event and registration. No request field
+names a registration, event or price. Prices, currency and the merchant account are read
+from the organizer's settings and snapshotted when the order is created.
+
+Gallery modes:
+- free: placing an order grants the free all-event entitlement; no order, no payment.
+- prepaid: nothing can be bought or granted until vouchers (FR-PAY-08) exist.
+- paid: an order is created and checkout can start. Nothing is granted here: only a
+  verified provider callback (P5-002) can mark an order paid and grant access.
+
+Exposed to main.py through routers/orders.py (P4-P6 shared contract).
+"""
+
+import hashlib
+import json
+import secrets
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from typing import Any, Literal
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Request, Response
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from marathon_api.audit import record_audit
+from marathon_api.auth import authorize_event, membership
+from marathon_api.context import AppContext
+from marathon_api.deps import ContextDep, StaffDep, event_scope
+from marathon_api.errors import denied, mapped_db_errors
+from marathon_api.http import problem
+from marathon_api.models import ParticipantSession
+from marathon_api.participant import live_session
+from marathon_api.schemas_orders import (
+    AllEventPhotosItem,
+    CatalogPrice,
+    CheckoutView,
+    GalleryMode,
+    GalleryModeUpdate,
+    GalleryModeView,
+    OrderCreate,
+    OrderCreated,
+    OrderItemView,
+    OrderList,
+    OrderState,
+    OrderView,
+    SinglePhotoItem,
+)
+
+router = APIRouter(prefix="/v1")
+
+PARTICIPANT_COOKIE = "participant_session"
+
+# Fixed client-facing reasons. Never database text, identifiers of other runners or keys.
+Reason = Literal[
+    "already_owned",
+    "in_open_order",
+    "prepaid_gallery",
+    "gallery_closed",
+    "payments_not_ready",
+    "price_unavailable",
+    "order_id_reused",
+    "gallery_mode_changed",
+    "item_unavailable",
+]
+
+
+class Refused(Exception):
+    """A business refusal the purchase page can explain. Raised inside the transaction so
+    it rolls back, and answered as the standard problem body plus a fixed reason code."""
+
+    def __init__(self, reason: Reason):
+        super().__init__(reason)
+        self.reason: Reason = reason
+
+
+def refused(reason: Reason) -> Refused:
+    return Refused(reason)
+
+
+def refusal(request: Request, exc: Refused) -> JSONResponse:
+    base = problem(request, 409)
+    content = json.loads(bytes(base.body))
+    content["reason"] = exc.reason
+    return JSONResponse(status_code=409, media_type="application/problem+json", content=content)
+
+
+# ---------------------------------------------------------------------------------------
+# Participant scope
+
+
+@contextmanager
+def participant_scope(
+    request: Request, context: AppContext, *, mutation: bool
+) -> Iterator[tuple[Session, ParticipantSession]]:
+    if mutation and request.headers.get("origin") != context.config.allowed_origin:
+        raise denied()
+    token = request.cookies.get(PARTICIPANT_COOKIE)
+    if token is None:
+        raise denied(401)
+    locator = context.credentials.verify(token)
+    with mapped_db_errors(), context.db.tenant(locator.organization_id) as session:
+        yield session, live_session(session, locator)
+
+
+def lock_registration(session: Session, scope: ParticipantSession) -> None:
+    """Serialize this runner's order writes (duplicate checks, idempotency, checkout)."""
+    session.execute(
+        text(
+            "SELECT pg_catalog.pg_advisory_xact_lock("
+            "pg_catalog.hashtextextended('p5-order:' || :r, 0))"
+        ),
+        {"r": str(scope.registration_id)},
+    )
+
+
+def _params(scope: ParticipantSession) -> dict[str, UUID]:
+    return {"o": scope.organization_id, "e": scope.event_id, "r": scope.registration_id}
+
+
+# ---------------------------------------------------------------------------------------
+# Event settings
+
+
+def gallery_mode(gallery: str, prepaid: bool) -> GalleryMode:
+    if gallery == "free":
+        return "free"
+    return "prepaid" if prepaid else "paid"
+
+
+def event_mode(session: Session, scope: ParticipantSession) -> tuple[GalleryMode, bool]:
+    row = (
+        session.execute(
+            text(
+                "SELECT e.gallery_mode, coalesce(g.prepaid, false) AS prepaid, e.status "
+                "FROM marathon.events e LEFT JOIN marathon.event_gallery_settings g "
+                "ON g.organization_id=e.organization_id AND g.event_id=e.id "
+                "WHERE e.organization_id=:o AND e.id=:e"
+            ),
+            _params(scope),
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        raise denied(401)
+    return gallery_mode(row["gallery_mode"], row["prepaid"]), row["status"] == "published"
+
+
+def merchant(session: Session, scope: ParticipantSession) -> Any | None:
+    return (
+        session.execute(
+            text(
+                """SELECT ps.merchant_account_id, ps.currency, ma.provider,
+                          ma.provider_merchant_reference
+                   FROM marathon.event_payment_settings ps
+                   JOIN marathon.merchant_accounts ma
+                     ON ma.organization_id = ps.organization_id AND ma.id = ps.merchant_account_id
+                   WHERE ps.organization_id=:o AND ps.event_id=:e
+                     AND ps.status='verified' AND ma.status='verified'"""
+            ),
+            _params(scope),
+        )
+        .mappings()
+        .one_or_none()
+    )
+
+
+def active_prices(session: Session, scope: ParticipantSession) -> dict[str, Any]:
+    rows = session.execute(
+        text(
+            "SELECT id, product_kind, currency, price_minor FROM marathon.photo_products "
+            "WHERE organization_id=:o AND event_id=:e AND active ORDER BY product_kind"
+        ),
+        _params(scope),
+    ).mappings()
+    return {row["product_kind"]: row for row in rows}
+
+
+# ---------------------------------------------------------------------------------------
+# Ownership
+
+
+def owned(session: Session, scope: ParticipantSession) -> tuple[bool, set[UUID]]:
+    """Live entitlements plus lines of paid orders, so a paid order whose entitlement is
+    not yet written still counts as owned."""
+    rows = session.execute(
+        text(
+            """SELECT access_kind AS kind, photo_id FROM marathon.download_entitlements
+               WHERE organization_id=:o AND event_id=:e AND registration_id=:r
+                 AND revoked_at IS NULL AND valid_from <= now()
+                 AND (valid_until IS NULL OR valid_until > now())
+               UNION ALL
+               SELECT CASE i.product_kind_snapshot WHEN 'all_event_photos' THEN 'event_all'
+                      ELSE 'photo' END, i.photo_id
+               FROM marathon.order_items i JOIN marathon.orders o
+                 ON o.organization_id=i.organization_id AND o.event_id=i.event_id
+                AND o.id=i.order_id
+               WHERE i.organization_id=:o AND i.event_id=:e AND i.registration_id=:r
+                 AND o.registration_id=:r AND o.status IN ('paid','partially_refunded')"""
+        ),
+        _params(scope),
+    ).mappings()
+    event_all, photos = False, set()
+    for row in rows:
+        if row["kind"] == "event_all":
+            event_all = True
+        else:
+            photos.add(row["photo_id"])
+    return event_all, photos
+
+
+OPEN_ITEMS = """SELECT o.id AS order_id, i.product_kind_snapshot AS kind, i.photo_id
+   FROM marathon.order_items i
+   JOIN marathon.orders o
+     ON o.organization_id=i.organization_id AND o.event_id=i.event_id AND o.id=i.order_id
+   LEFT JOIN marathon.order_checkouts c
+     ON c.organization_id=o.organization_id AND c.event_id=o.event_id AND c.order_id=o.id
+   WHERE i.organization_id=:o AND i.event_id=:e AND i.registration_id=:r
+     AND o.registration_id=:r AND o.status='pending'"""
+
+
+def open_items(session: Session, scope: ParticipantSession) -> tuple[bool, set[UUID]]:
+    """Items in pending orders whose checkout has started (they may still be paid)."""
+    rows = session.execute(
+        text(OPEN_ITEMS + " AND c.order_id IS NOT NULL"), _params(scope)
+    ).mappings()
+    event_all, photos = False, set()
+    for row in rows:
+        if row["kind"] == "all_event_photos":
+            event_all = True
+        else:
+            photos.add(row["photo_id"])
+    return event_all, photos
+
+
+def supersede_open_orders(
+    session: Session, scope: ParticipantSession, singles: list[UUID], package: bool
+) -> list[UUID]:
+    """Cancel this runner's pending orders that never started checkout and contain an item
+    of the new order, so an abandoned order cannot block a purchase for ever."""
+    rows = session.execute(text(OPEN_ITEMS + " AND c.order_id IS NULL"), _params(scope)).mappings()
+    stale = sorted(
+        {
+            row["order_id"]
+            for row in rows
+            if (package and row["kind"] == "all_event_photos") or row["photo_id"] in singles
+        },
+        key=str,
+    )
+    for order_id in stale:
+        session.execute(
+            text(
+                "UPDATE marathon.orders SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND registration_id=:r "
+                "AND id=:id AND status='pending'"
+            ),
+            {**_params(scope), "id": order_id},
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="order.cancelled",
+            resource_type="order",
+            resource_id=order_id,
+            event_id=scope.event_id,
+            metadata={"registrationId": scope.registration_id, "reason": "superseded"},
+        )
+    return stale
+
+
+def unavailable_lines(session: Session, scope: ParticipantSession, photos: list[UUID]) -> bool:
+    return any(
+        not session.scalar(
+            text("SELECT marathon.photo_purchasable(:o, :e, :r, :p)"),
+            {**_params(scope), "p": photo_id},
+        )
+        for photo_id in photos
+    )
+
+
+# ---------------------------------------------------------------------------------------
+# Order views
+
+
+def order_state(status: str, checkout_started: bool) -> OrderState:
+    if status == "pending":
+        return "awaiting_payment" if checkout_started else "pending"
+    state: OrderState = status  # type: ignore[assignment]
+    return state
+
+
+def load_orders(
+    session: Session, scope: ParticipantSession, order_id: UUID | None = None
+) -> list[OrderView]:
+    orders = (
+        session.execute(
+            text(
+                """SELECT o.id, o.order_reference, o.status, o.currency, o.total_minor,
+                          o.created_at, o.paid_at, (c.order_id IS NOT NULL) AS checkout_started
+                   FROM marathon.orders o
+                   JOIN marathon.order_snapshots s
+                     ON s.organization_id=o.organization_id AND s.event_id=o.event_id
+                    AND s.order_id=o.id
+                   LEFT JOIN marathon.order_checkouts c
+                     ON c.organization_id=o.organization_id AND c.event_id=o.event_id
+                    AND c.order_id=o.id
+                   WHERE o.organization_id=:o AND o.event_id=:e AND o.registration_id=:r
+                     AND (CAST(:id AS uuid) IS NULL OR o.id = :id)
+                   ORDER BY o.created_at DESC, o.id
+                   LIMIT 100"""
+            ),
+            {**_params(scope), "id": order_id},
+        )
+        .mappings()
+        .all()
+    )
+    if not orders:
+        return []
+    items: dict[UUID, list[OrderItemView]] = {row["id"]: [] for row in orders}
+    for item in session.execute(
+        text(
+            """SELECT id, order_id, product_kind_snapshot AS product_kind, photo_id,
+                      unit_price_minor, currency
+               FROM marathon.order_items
+               WHERE organization_id=:o AND event_id=:e AND registration_id=:r
+                 AND order_id = ANY(:ids)
+               ORDER BY product_kind_snapshot, photo_id NULLS FIRST, id"""
+        ),
+        {**_params(scope), "ids": list(items)},
+    ).mappings():
+        items[item["order_id"]].append(OrderItemView.model_validate(dict(item)))
+    return [
+        OrderView(
+            id=row["id"],
+            order_reference=row["order_reference"],
+            state=order_state(row["status"], row["checkout_started"]),
+            currency=row["currency"],
+            total_minor=row["total_minor"],
+            created_at=row["created_at"],
+            paid_at=row["paid_at"],
+            items=items[row["id"]],
+        )
+        for row in orders
+    ]
+
+
+def request_digest(items: Sequence[SinglePhotoItem | AllEventPhotosItem]) -> bytes:
+    canonical = sorted(
+        [item.product_kind, str(item.photo_id) if isinstance(item, SinglePhotoItem) else ""]
+        for item in items
+    )
+    return hashlib.sha256(json.dumps(canonical, separators=(",", ":")).encode()).digest()
+
+
+# ---------------------------------------------------------------------------------------
+# Participant routes
+
+
+@router.get("/participant/orders", response_model=OrderList)
+def list_orders(request: Request, context: ContextDep) -> OrderList:
+    with participant_scope(request, context, mutation=False) as (session, scope):
+        mode, _ = event_mode(session, scope)
+        prices = active_prices(session, scope)
+        account = merchant(session, scope) if mode == "paid" else None
+        owns_all, _ = owned(session, scope)
+        return OrderList(
+            gallery_mode=mode,
+            payments_ready=account is not None,
+            owns_all_event_photos=owns_all,
+            prices=[
+                CatalogPrice(
+                    product_kind=row["product_kind"],
+                    currency=row["currency"],
+                    price_minor=row["price_minor"],
+                )
+                for row in prices.values()
+            ],
+            orders=load_orders(session, scope),
+        )
+
+
+@router.get("/participant/orders/{order_id}", response_model=OrderView)
+def get_order(order_id: UUID, request: Request, context: ContextDep) -> OrderView:
+    with participant_scope(request, context, mutation=False) as (session, scope):
+        found = load_orders(session, scope, order_id)
+        if not found:
+            raise denied(404)
+        return found[0]
+
+
+def grant_free_access(session: Session, scope: ParticipantSession) -> OrderCreated:
+    granted = session.scalar(
+        text(
+            """INSERT INTO marathon.download_entitlements
+                 (id, organization_id, event_id, registration_id, access_kind, grant_reason)
+               VALUES (:id, :o, :e, :r, 'event_all', 'free_event')
+               ON CONFLICT (organization_id, event_id, registration_id)
+                 WHERE grant_reason = 'free_event' AND revoked_at IS NULL DO NOTHING
+               RETURNING id"""
+        ),
+        {**_params(scope), "id": uuid4()},
+    )
+    if granted is not None:
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="entitlement.free_granted",
+            resource_type="registration",
+            resource_id=scope.registration_id,
+            event_id=scope.event_id,
+            metadata={"entitlementId": granted, "accessKind": "event_all"},
+        )
+    return OrderCreated(
+        gallery_mode="free", order=None, access_granted=True, owned_photo_overlap=[]
+    )
+
+
+@router.post(
+    "/participant/orders",
+    response_model=OrderCreated,
+    status_code=201,
+    responses={409: {"description": "Refused; the body carries a reason code"}},
+)
+def create_order(
+    body: OrderCreate,
+    request: Request,
+    response: Response,
+    context: ContextDep,
+) -> OrderCreated | JSONResponse:
+    try:
+        return _create_order(body, request, response, context)
+    except Refused as exc:
+        return refusal(request, exc)
+
+
+def _create_order(
+    body: OrderCreate,
+    request: Request,
+    response: Response,
+    context: AppContext,
+) -> OrderCreated:
+    singles = [item.photo_id for item in body.items if isinstance(item, SinglePhotoItem)]
+    packages = [item for item in body.items if isinstance(item, AllEventPhotosItem)]
+    if len(set(singles)) != len(singles) or len(packages) > 1:
+        raise denied(422)
+    with participant_scope(request, context, mutation=True) as (session, scope):
+        lock_registration(session, scope)
+        mode, published = event_mode(session, scope)
+        if not published:
+            raise refused("gallery_closed")
+        if mode == "free":
+            response.status_code = 200
+            return grant_free_access(session, scope)
+        digest = request_digest(body.items)
+        replay = (
+            session.execute(
+                text(
+                    """SELECT order_id, request_digest FROM marathon.order_snapshots
+                       WHERE organization_id=:o AND event_id=:e AND registration_id=:r
+                         AND order_id=:id"""
+                ),
+                {**_params(scope), "id": body.order_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if replay is not None:
+            if bytes(replay["request_digest"]) != digest:
+                raise refused("order_id_reused")
+            response.status_code = 200
+            return OrderCreated(
+                gallery_mode=mode,
+                order=load_orders(session, scope, replay["order_id"])[0],
+                access_granted=False,
+                owned_photo_overlap=[],
+            )
+        if mode == "prepaid":
+            raise refused("prepaid_gallery")
+        account = merchant(session, scope)
+        if account is None:
+            raise refused("payments_not_ready")
+        prices = active_prices(session, scope)
+        kinds = {item.product_kind for item in body.items}
+        if any(
+            kind not in prices or prices[kind]["currency"] != account["currency"] for kind in kinds
+        ):
+            raise refused("price_unavailable")
+
+        owns_all, owned_photos = owned(session, scope)
+        if owns_all or owned_photos.intersection(singles):
+            raise refused("already_owned")
+        open_all, open_photos = open_items(session, scope)
+        if (packages and open_all) or open_photos.intersection(singles):
+            raise refused("in_open_order")
+        if unavailable_lines(session, scope, singles):
+            raise denied(404)
+        superseded = supersede_open_orders(session, scope, singles, bool(packages))
+
+        # An id already used by another runner or tenant fails the primary key: 409.
+        order_id = body.order_id
+        lines: list[tuple[UUID, Any, UUID | None]] = [
+            (uuid4(), prices["single_photo"], photo_id) for photo_id in singles
+        ] + [(uuid4(), prices["all_event_photos"], None) for _ in packages]
+        total = sum(int(price["price_minor"]) for _, price, _ in lines)
+        session.execute(
+            text(
+                """INSERT INTO marathon.orders (id, organization_id, event_id, registration_id,
+                     merchant_account_id, order_reference, currency, total_minor)
+                   VALUES (:id, :o, :e, :r, :m, :ref, :cur, :total)"""
+            ),
+            {
+                **_params(scope),
+                "id": order_id,
+                "m": account["merchant_account_id"],
+                "ref": "MP-" + secrets.token_hex(8).upper(),
+                "cur": account["currency"],
+                "total": total,
+            },
+        )
+        for line_id, price, line_photo in lines:
+            session.execute(
+                text(
+                    """INSERT INTO marathon.order_items (id, organization_id, event_id,
+                         registration_id, order_id, product_id, product_kind_snapshot,
+                         photo_id, unit_price_minor, currency)
+                       VALUES (:id, :o, :e, :r, :order, :product, :kind, :photo, :price, :cur)"""
+                ),
+                {
+                    **_params(scope),
+                    "id": line_id,
+                    "order": order_id,
+                    "product": price["id"],
+                    "kind": price["product_kind"],
+                    "photo": line_photo,
+                    "price": price["price_minor"],
+                    "cur": price["currency"],
+                },
+            )
+        session.execute(
+            text(
+                """INSERT INTO marathon.order_snapshots (organization_id, event_id,
+                     registration_id, order_id, merchant_account_id, provider,
+                     provider_merchant_reference, item_ids, currency, total_minor,
+                     request_digest)
+                   VALUES (:o, :e, :r, :order, :m, :provider, :reference, :items, :cur,
+                     :total, :digest)"""
+            ),
+            {
+                **_params(scope),
+                "order": order_id,
+                "m": account["merchant_account_id"],
+                "provider": account["provider"],
+                "reference": account["provider_merchant_reference"],
+                "items": [line_id for line_id, _, _ in lines],
+                "cur": account["currency"],
+                "total": total,
+                "digest": digest,
+            },
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="order.created",
+            resource_type="order",
+            resource_id=order_id,
+            event_id=scope.event_id,
+            metadata={
+                "registrationId": scope.registration_id,
+                "itemCount": len(lines),
+                "totalMinor": total,
+                "currency": str(account["currency"]).lower(),
+            },
+        )
+        overlap = sorted(owned_photos, key=str) if packages else []
+        return OrderCreated(
+            gallery_mode=mode,
+            order=load_orders(session, scope, order_id)[0],
+            access_granted=False,
+            owned_photo_overlap=overlap,
+            superseded_order_ids=superseded,
+        )
+
+
+@router.post(
+    "/participant/orders/{order_id}/checkout",
+    response_model=CheckoutView,
+    responses={409: {"description": "Refused; the body carries a reason code"}},
+)
+def checkout(order_id: UUID, request: Request, context: ContextDep) -> CheckoutView | JSONResponse:
+    try:
+        return _checkout(order_id, request, context)
+    except Refused as exc:
+        return refusal(request, exc)
+
+
+def _checkout(order_id: UUID, request: Request, context: AppContext) -> CheckoutView:
+    with participant_scope(request, context, mutation=True) as (session, scope):
+        lock_registration(session, scope)
+        order = (
+            session.execute(
+                text(
+                    """SELECT o.id, o.status, o.merchant_account_id,
+                              (c.order_id IS NOT NULL) AS checkout_started
+                       FROM marathon.orders o
+                       JOIN marathon.order_snapshots s
+                         ON s.organization_id=o.organization_id AND s.event_id=o.event_id
+                        AND s.order_id=o.id
+                       LEFT JOIN marathon.order_checkouts c
+                         ON c.organization_id=o.organization_id AND c.event_id=o.event_id
+                        AND c.order_id=o.id
+                       WHERE o.organization_id=:o AND o.event_id=:e AND o.registration_id=:r
+                         AND o.id=:id
+                       FOR UPDATE OF o"""
+                ),
+                {**_params(scope), "id": order_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if order is None:
+            raise denied(404)
+        # Idempotent: a started or finished checkout reports its state and changes nothing.
+        if order["checkout_started"] or order["status"] != "pending":
+            return CheckoutView(
+                order_id=order_id, state=order_state(order["status"], order["checkout_started"])
+            )
+        mode, published = event_mode(session, scope)
+        if not published:
+            raise refused("gallery_closed")
+        if mode != "paid":
+            raise refused("gallery_mode_changed")
+        account = merchant(session, scope)
+        if account is None or account["merchant_account_id"] != order["merchant_account_id"]:
+            raise refused("payments_not_ready")
+        lines = (
+            session.execute(
+                text(
+                    """SELECT product_kind_snapshot AS kind, photo_id FROM marathon.order_items
+                   WHERE organization_id=:o AND event_id=:e AND registration_id=:r
+                     AND order_id=:id"""
+                ),
+                {**_params(scope), "id": order_id},
+            )
+            .mappings()
+            .all()
+        )
+        owns_all, owned_photos = owned(session, scope)
+        if owns_all or any(
+            line["kind"] == "single_photo" and line["photo_id"] in owned_photos for line in lines
+        ):
+            raise refused("already_owned")
+        # A staff rejection, unpublication or deletion after the order was placed wins.
+        if unavailable_lines(
+            session, scope, [line["photo_id"] for line in lines if line["kind"] == "single_photo"]
+        ):
+            raise refused("item_unavailable")
+        session.execute(
+            text(
+                "INSERT INTO marathon.order_checkouts (organization_id, event_id, order_id) "
+                "VALUES (:o, :e, :id)"
+            ),
+            {**_params(scope), "id": order_id},
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="order.checkout_started",
+            resource_type="order",
+            resource_id=order_id,
+            event_id=scope.event_id,
+            metadata={"registrationId": scope.registration_id},
+        )
+        return CheckoutView(order_id=order_id, state="awaiting_payment")
+
+
+# ---------------------------------------------------------------------------------------
+# Organizer gallery mode (billing capability: owners, admins, assigned billing members)
+
+
+def _read_mode(session: Session, org: UUID, event_id: UUID) -> GalleryModeView:
+    row = (
+        session.execute(
+            text(
+                "SELECT e.gallery_mode, coalesce(g.prepaid, false) AS prepaid "
+                "FROM marathon.events e LEFT JOIN marathon.event_gallery_settings g "
+                "ON g.organization_id=e.organization_id AND g.event_id=e.id "
+                "WHERE e.organization_id=:o AND e.id=:e"
+            ),
+            {"o": org, "e": event_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        raise denied(404)
+    return GalleryModeView(
+        event_id=event_id, mode=gallery_mode(row["gallery_mode"], row["prepaid"])
+    )
+
+
+@router.get("/organizer/events/{event_id}/gallery-mode", response_model=GalleryModeView)
+def get_gallery_mode(event_id: UUID, actor: StaffDep, context: ContextDep) -> GalleryModeView:
+    org, _ = event_scope(context, actor, event_id, "billing")
+    with context.db.tenant(org) as session:
+        authorize_event(session, membership(session, actor, org), event_id, "billing")
+        return _read_mode(session, org, event_id)
+
+
+@router.put("/organizer/events/{event_id}/gallery-mode", response_model=GalleryModeView)
+def set_gallery_mode(
+    event_id: UUID, body: GalleryModeUpdate, actor: StaffDep, context: ContextDep
+) -> GalleryModeView:
+    org, _ = event_scope(context, actor, event_id, "billing")
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        # Re-authorize inside the write transaction.
+        authorize_event(session, membership(session, actor, org), event_id, "billing")
+        before = _read_mode(session, org, event_id)
+        if before.mode == body.mode:
+            return before
+        values = {"o": org, "e": event_id, "p": body.mode == "prepaid"}
+        session.execute(
+            text("UPDATE marathon.events SET gallery_mode=:g WHERE organization_id=:o AND id=:e"),
+            {**values, "g": "free" if body.mode == "free" else "paid"},
+        )
+        session.execute(
+            text(
+                """INSERT INTO marathon.event_gallery_settings (organization_id, event_id, prepaid)
+                   VALUES (:o, :e, :p)
+                   ON CONFLICT (organization_id, event_id)
+                   DO UPDATE SET prepaid = EXCLUDED.prepaid, updated_at = clock_timestamp()"""
+            ),
+            values,
+        )
+        record_audit(
+            session,
+            organization_id=org,
+            actor_user_id=actor.user_id,
+            action="event.gallery_mode_changed",
+            resource_type="event",
+            resource_id=event_id,
+            event_id=event_id,
+            metadata={"fromMode": before.mode, "toMode": body.mode},
+        )
+        return _read_mode(session, org, event_id)
