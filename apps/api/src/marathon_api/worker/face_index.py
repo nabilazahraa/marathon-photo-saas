@@ -71,12 +71,17 @@ def indexing_config(
 ) -> RowMapping | None:
     """The single real-provider indexing gate, under the caller's tenant RLS.
 
-    ``lock`` takes a share lock on the event config so a concurrent deletion request
-    (an UPDATE by the retention sweep) and this transaction serialize.
+    ``lock`` first takes the event's advisory lock, which the deletion-request
+    function also takes, so indexing results and a deletion request serialize.
     """
+    if lock:
+        session.execute(
+            text("SELECT pg_advisory_xact_lock(marathon.face_event_lock_key(:org,:event))"),
+            dict(org=organization, event=event),
+        )
     return (
         session.execute(
-            text(_GATE + (" FOR SHARE OF a" if lock else "")),
+            text(_GATE),
             dict(
                 org=organization,
                 event=event,

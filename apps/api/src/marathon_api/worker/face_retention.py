@@ -4,12 +4,14 @@ Event face data is deleted at gallery close (event archived) or 90 days after th
 whichever is first, and when the organizer's attestation is revoked with none active
 (``marathon.event_face_data_state``). For a due event the sweep, in order:
 
-1. switches indexing and search off and records the collection deletion request and a
-   deletion request on every detected face, in one tenant transaction;
+1. through ``marathon.request_face_data_deletion`` (a definer scoped to the caller's
+   organization; the worker has no write right on event configs), switches indexing
+   and search off and records the collection and per-face deletion requests;
 2. waits while any face job for the event still holds a live lease, so an in-flight
    IndexFaces call cannot recreate the collection after it is deleted;
-3. deletes the provider collection and records confirmation only after the provider
-   confirms it (or reports it absent).
+3. deletes the provider collection and records confirmation
+   (``marathon.confirm_face_collection_deleted``) only after the provider confirms it
+   or reports it absent.
 
 Faces individually marked for deletion on an event that is not due are deleted face by
 face; only the ids the provider confirms are marked deleted. Every step is idempotent
@@ -40,12 +42,9 @@ class FaceRetentionResult:
     scope_errors: int = 0
 
 
-_CONFIG = """SELECT a.face_collection_reference, a.collection_deletion_requested_at,
-        a.collection_deleted_at, s.due
-    FROM marathon.event_ai_configs a
-    CROSS JOIN LATERAL marathon.event_face_data_state(a.organization_id,a.event_id) s
-    WHERE a.organization_id=:org AND a.event_id=:event AND a.provider=:provider
-    FOR UPDATE OF a"""
+_CONFIG = """SELECT face_collection_reference, collection_deleted_at
+    FROM marathon.event_ai_configs
+    WHERE organization_id=:org AND event_id=:event AND provider=:provider"""
 _LIVE_LEASE = """SELECT EXISTS(SELECT 1 FROM marathon.photo_processing_jobs
     WHERE organization_id=:org AND event_id=:event AND job_kind='face_index'
       AND status='running' AND lease_expires_at>clock_timestamp())"""
@@ -68,24 +67,10 @@ def sweep_event(
         if row["face_collection_reference"] != collection:
             # Never act on a reference that is not this event's own collection.
             return FaceRetentionResult(scope_errors=1)
-        requested = row["collection_deletion_requested_at"] is not None
-        if row["due"] and not requested:
-            session.execute(
-                text("""UPDATE marathon.event_ai_configs SET face_search_enabled=false,
-                    face_indexing_enabled=false,
-                    collection_deletion_requested_at=clock_timestamp(),
-                    updated_at=clock_timestamp()
-                WHERE organization_id=:org AND event_id=:event"""),
-                params,
-            )
-            session.execute(
-                text("""UPDATE marathon.detected_faces
-                SET provider_deletion_requested_at=clock_timestamp()
-                WHERE organization_id=:org AND event_id=:event
-                  AND provider_deletion_requested_at IS NULL"""),
-                params,
-            )
-            requested = True
+        # The function re-checks the deadline itself and is a no-op when not due.
+        requested = bool(
+            session.scalar(text("SELECT marathon.request_face_data_deletion(:event)"), params)
+        )
         busy = bool(session.scalar(text(_LIVE_LEASE), params))
         faces = tuple(
             str(v)
@@ -101,25 +86,12 @@ def sweep_event(
             return FaceRetentionResult(pending=1)
         with database.tenant(organization) as session:
             mutation_timeouts(session)
-            session.execute(
-                text("""UPDATE marathon.event_ai_configs SET face_indexing_enabled=false,
-                    face_search_enabled=false, collection_deleted_at=clock_timestamp(),
-                    updated_at=clock_timestamp()
-                WHERE organization_id=:org AND event_id=:event AND provider=:provider
-                  AND collection_deletion_requested_at IS NOT NULL
-                  AND collection_deleted_at IS NULL"""),
-                params,
+            deleted = session.scalar(
+                text("SELECT marathon.confirm_face_collection_deleted(:event)"), params
             )
-            deleted = session.execute(
-                text("""UPDATE marathon.detected_faces
-                SET provider_deletion_requested_at=
-                      COALESCE(provider_deletion_requested_at,clock_timestamp()),
-                    provider_deleted_at=clock_timestamp()
-                WHERE organization_id=:org AND event_id=:event
-                  AND provider_deleted_at IS NULL RETURNING id"""),
-                params,
-            ).all()
-        return FaceRetentionResult(collections_deleted=1, faces_deleted=len(deleted))
+        if deleted is None:
+            return FaceRetentionResult()
+        return FaceRetentionResult(collections_deleted=1, faces_deleted=int(deleted))
     if not faces:
         return FaceRetentionResult()
     try:
@@ -131,7 +103,7 @@ def sweep_event(
         return FaceRetentionResult(pending=1)
     with database.tenant(organization) as session:
         mutation_timeouts(session)
-        deleted = session.execute(
+        marked = session.execute(
             text("""UPDATE marathon.detected_faces SET provider_deleted_at=clock_timestamp()
             WHERE organization_id=:org AND event_id=:event
               AND provider_face_reference=ANY(:confirmed)
@@ -140,7 +112,7 @@ def sweep_event(
             {**params, "confirmed": sorted(confirmed)},
         ).all()
     return FaceRetentionResult(
-        faces_deleted=len(deleted), pending=1 if len(confirmed) < len(faces) else 0
+        faces_deleted=len(marked), pending=1 if len(confirmed) < len(faces) else 0
     )
 
 

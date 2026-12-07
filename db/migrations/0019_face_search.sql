@@ -12,8 +12,10 @@
 --     (gallery close = event archived; otherwise the earlier of face_retention_until
 --     and 90 days after the event start, or after the first attestation when the
 --     event has no start time). A revoked attestation with no active one is also due.
---   * The worker may only switch face features off and record deletion progress; a
---     guard refuses any worker change that enables a feature or rewinds deletion.
+--   * The worker keeps no write right on event_ai_configs (the P3-015 boundary). Two
+--     definer functions, scoped to the caller's own organization, switch face
+--     features off when the event is due and record a provider-confirmed collection
+--     deletion. A guard stops the worker rewinding per-face deletion bookkeeping.
 --   * A NOLOGIN definer lists due (organization, event) pairs for the scheduled
 --     retention sweep, which then works per tenant under the worker's own RLS.
 
@@ -108,27 +110,7 @@ REVOKE ALL ON FUNCTION marathon.event_face_data_state(uuid, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION marathon.event_face_data_state(uuid, uuid)
   TO marathon_worker_role, marathon_app_role, marathon_face_retention;
 
--- The worker switches face features off and records deletion progress, nothing more.
-GRANT UPDATE (face_indexing_enabled, face_search_enabled, collection_deletion_requested_at,
-  collection_deleted_at, updated_at) ON marathon.event_ai_configs TO marathon_worker_role;
-CREATE FUNCTION marathon.guard_worker_face_config() RETURNS trigger LANGUAGE plpgsql
-SET search_path = pg_catalog, marathon, pg_temp AS $fn$
-BEGIN
-  IF EXISTS (SELECT FROM pg_roles r WHERE r.rolname = current_user AND NOT r.rolsuper)
-    AND pg_has_role(current_user, 'marathon_worker_role', 'USAGE')
-    AND ((NEW.face_indexing_enabled AND NOT OLD.face_indexing_enabled)
-      OR (NEW.face_search_enabled AND NOT OLD.face_search_enabled)
-      OR (OLD.collection_deletion_requested_at IS NOT NULL AND
-          NEW.collection_deletion_requested_at IS DISTINCT FROM OLD.collection_deletion_requested_at)
-      OR (OLD.collection_deleted_at IS NOT NULL AND
-          NEW.collection_deleted_at IS DISTINCT FROM OLD.collection_deleted_at)) THEN
-    RAISE EXCEPTION 'worker may only disable face features' USING ERRCODE = '42501';
-  END IF;
-  RETURN NEW;
-END; $fn$;
-CREATE TRIGGER guard_worker_face_config BEFORE UPDATE ON marathon.event_ai_configs
-  FOR EACH ROW EXECUTE FUNCTION marathon.guard_worker_face_config();
--- Same rule for per-face deletion bookkeeping: requested and confirmed never rewind.
+-- The worker may not rewind per-face deletion bookkeeping: requested and confirmed stay set.
 CREATE FUNCTION marathon.guard_worker_face_deletion() RETURNS trigger LANGUAGE plpgsql
 SET search_path = pg_catalog, marathon, pg_temp AS $fn$
 BEGIN
@@ -144,8 +126,17 @@ BEGIN
 END; $fn$;
 CREATE TRIGGER guard_worker_face_deletion BEFORE UPDATE ON marathon.detected_faces
   FOR EACH ROW EXECUTE FUNCTION marathon.guard_worker_face_deletion();
-REVOKE ALL ON FUNCTION marathon.guard_event_face_attestation(), marathon.guard_worker_face_config(),
+REVOKE ALL ON FUNCTION marathon.guard_event_face_attestation(),
   marathon.guard_worker_face_deletion() FROM PUBLIC;
+
+-- One advisory lock per event serializes indexing results with a deletion request.
+CREATE FUNCTION marathon.face_event_lock_key(p_organization uuid, p_event uuid) RETURNS bigint
+LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog, pg_temp AS $fn$
+  SELECT hashtextextended('marathon.face:' || p_organization::text || ':' || p_event::text, 0)
+$fn$;
+REVOKE ALL ON FUNCTION marathon.face_event_lock_key(uuid, uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION marathon.face_event_lock_key(uuid, uuid)
+  TO marathon_worker_role, marathon_face_retention;
 
 -- Definer authority for the scheduled sweep: identifiers of due events across tenants.
 GRANT USAGE ON SCHEMA marathon TO marathon_face_retention;
@@ -156,8 +147,11 @@ GRANT SELECT (id, organization_id, starts_at, status) ON marathon.events
   TO marathon_face_retention;
 GRANT SELECT (organization_id, event_id, attested_at, revoked_at)
   ON marathon.event_face_attestations TO marathon_face_retention;
-GRANT SELECT (organization_id, event_id, provider_deletion_requested_at, provider_deleted_at)
+GRANT SELECT (organization_id, event_id, provider_deletion_requested_at, provider_deleted_at),
+  UPDATE (provider_deletion_requested_at, provider_deleted_at)
   ON marathon.detected_faces TO marathon_face_retention;
+GRANT UPDATE (face_indexing_enabled, face_search_enabled, collection_deletion_requested_at,
+  collection_deleted_at, updated_at) ON marathon.event_ai_configs TO marathon_face_retention;
 CREATE POLICY face_retention_scopes ON marathon.event_ai_configs FOR SELECT
   TO marathon_face_retention USING (true);
 CREATE POLICY face_retention_scopes ON marathon.events FOR SELECT
@@ -187,10 +181,66 @@ BEGIN
     LIMIT p_limit;
 END; $fn$;
 
-DO $ownership$ BEGIN
+-- Due event in the caller's organization: switch indexing and search off and request
+-- deletion of the collection and every face. Returns whether deletion is requested.
+-- Updates pass the ordinary tenant policy: only the transaction's organization.
+CREATE FUNCTION marathon.request_face_data_deletion(p_event uuid) RETURNS boolean
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, marathon, pg_temp AS $fn$
+DECLARE o uuid := NULLIF(current_setting('marathon.organization_id', true), '')::uuid;
+  requested timestamptz; is_due boolean;
+BEGIN
+  IF o IS NULL OR p_event IS NULL THEN
+    RAISE EXCEPTION 'request denied' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(marathon.face_event_lock_key(o, p_event));
+  SELECT a.collection_deletion_requested_at INTO requested FROM marathon.event_ai_configs a
+  WHERE a.organization_id = o AND a.event_id = p_event AND a.provider = 'aws_rekognition'
+    AND a.collection_deleted_at IS NULL
+  FOR UPDATE;
+  IF NOT FOUND THEN RETURN false; END IF;
+  IF requested IS NOT NULL THEN RETURN true; END IF;
+  SELECT s.due INTO is_due FROM marathon.event_face_data_state(o, p_event) s;
+  IF NOT COALESCE(is_due, false) THEN RETURN false; END IF;
+  UPDATE marathon.event_ai_configs SET face_search_enabled = false,
+    face_indexing_enabled = false, collection_deletion_requested_at = clock_timestamp(),
+    updated_at = clock_timestamp()
+  WHERE organization_id = o AND event_id = p_event;
+  UPDATE marathon.detected_faces SET provider_deletion_requested_at = clock_timestamp()
+  WHERE organization_id = o AND event_id = p_event AND provider_deletion_requested_at IS NULL;
+  RETURN true;
+END; $fn$;
+
+-- Called only after the provider confirmed the collection is gone (or absent).
+-- Returns the number of faces newly recorded as deleted; NULL when nothing was pending.
+CREATE FUNCTION marathon.confirm_face_collection_deleted(p_event uuid) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, marathon, pg_temp AS $fn$
+DECLARE o uuid := NULLIF(current_setting('marathon.organization_id', true), '')::uuid;
+  n integer;
+BEGIN
+  IF o IS NULL OR p_event IS NULL THEN
+    RAISE EXCEPTION 'request denied' USING ERRCODE = '42501';
+  END IF;
+  PERFORM pg_advisory_xact_lock(marathon.face_event_lock_key(o, p_event));
+  UPDATE marathon.event_ai_configs SET face_indexing_enabled = false,
+    face_search_enabled = false, collection_deleted_at = clock_timestamp(),
+    updated_at = clock_timestamp()
+  WHERE organization_id = o AND event_id = p_event AND provider = 'aws_rekognition'
+    AND collection_deletion_requested_at IS NOT NULL AND collection_deleted_at IS NULL;
+  IF NOT FOUND THEN RETURN NULL; END IF;
+  UPDATE marathon.detected_faces SET provider_deleted_at = clock_timestamp(),
+    provider_deletion_requested_at = COALESCE(provider_deletion_requested_at, clock_timestamp())
+  WHERE organization_id = o AND event_id = p_event AND provider_deleted_at IS NULL;
+  GET DIAGNOSTICS n = ROW_COUNT;
+  RETURN n;
+END; $fn$;
+
+DO $ownership$ DECLARE f text; BEGIN
   GRANT CREATE ON SCHEMA marathon TO marathon_face_retention;
-  ALTER FUNCTION marathon.list_face_retention_scopes(integer) OWNER TO marathon_face_retention;
-  REVOKE ALL ON FUNCTION marathon.list_face_retention_scopes(integer) FROM PUBLIC;
-  GRANT EXECUTE ON FUNCTION marathon.list_face_retention_scopes(integer) TO marathon_worker_role;
+  FOREACH f IN ARRAY ARRAY['list_face_retention_scopes(integer)',
+    'request_face_data_deletion(uuid)', 'confirm_face_collection_deleted(uuid)'] LOOP
+    EXECUTE 'ALTER FUNCTION marathon.' || f || ' OWNER TO marathon_face_retention';
+    EXECUTE 'REVOKE ALL ON FUNCTION marathon.' || f || ' FROM PUBLIC';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION marathon.' || f || ' TO marathon_worker_role';
+  END LOOP;
   REVOKE CREATE ON SCHEMA marathon FROM marathon_face_retention;
 END; $ownership$;

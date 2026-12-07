@@ -449,27 +449,56 @@ def test_attestation_is_immutable_and_revoked_once(face_case):
 @pytest.mark.parametrize(
     "assignment",
     [
+        "face_indexing_enabled=false",
         "face_search_enabled=true",
-        "collection_deletion_requested_at=NULL",
+        "collection_deletion_requested_at=now()",
         "face_collection_reference='marathon-other'",
-        "face_retention_until=NULL",
     ],
 )
-def test_worker_may_only_switch_face_features_off(face_case, assignment):
+def test_worker_has_no_write_right_on_event_face_config(face_case, assignment):
     db, (c, *_), _ = face_case
-    config(
-        c.organization,
-        c.event,
-        face_indexing_enabled=False,
-        collection_deletion_requested_at=datetime.now(UTC),
-    )
-    if assignment.startswith("face_search"):
-        config(c.organization, c.event, face_indexing_enabled=True)
-    with pytest.raises(DBAPIError), db.tenant(c.organization) as session:
+    with pytest.raises(DBAPIError) as error, db.tenant(c.organization) as session:
         session.execute(
             text(f"UPDATE marathon.event_ai_configs SET {assignment} WHERE event_id=:e"),
             {"e": c.event},
         )
+    assert isinstance(error.value.orig, psycopg.errors.InsufficientPrivilege)
+
+
+def test_deletion_functions_scope_to_own_tenant_and_due_events(face_case):
+    db, (c, other, foreign), _ = face_case
+    for function in ("request_face_data_deletion", "confirm_face_collection_deleted"):
+        with pytest.raises(DBAPIError), db.worker.begin() as conn:
+            conn.execute(text(f"SELECT marathon.{function}(:e)"), {"e": c.event})
+    with db.tenant(c.organization) as session:
+        # Not due: nothing changes; nothing pending to confirm.
+        assert (
+            session.scalar(text("SELECT marathon.request_face_data_deletion(:e)"), {"e": c.event})
+            is False
+        )
+        assert (
+            session.scalar(
+                text("SELECT marathon.confirm_face_collection_deleted(:e)"), {"e": c.event}
+            )
+            is None
+        )
+    admin(
+        "UPDATE marathon.events SET status='archived' WHERE id=ANY(%s)", ([c.event, foreign.event],)
+    )
+    with db.tenant(c.organization) as session:
+        # Another tenant's due event is invisible from this organization's context.
+        assert (
+            session.scalar(
+                text("SELECT marathon.request_face_data_deletion(:e)"), {"e": foreign.event}
+            )
+            is False
+        )
+        assert (
+            session.scalar(text("SELECT marathon.request_face_data_deletion(:e)"), {"e": c.event})
+            is True
+        )
+    assert ai(c)[2] is not None and ai(foreign)[2] is None and ai(other)[2] is None
+    assert ai(c)[0] is False and ai(other)[0] is True
 
 
 def test_worker_cannot_rewind_face_deletion(face_case):
@@ -494,10 +523,13 @@ def test_retention_listing_returns_only_identifiers(face_case):
     admin("UPDATE marathon.events SET status='archived' WHERE id=%s", (c.event,))
     with db.tenant(uuid4()) as session:
         rows = session.execute(text("SELECT * FROM marathon.list_face_retention_scopes(100)")).all()
-        assert (c.organization, c.event) in [tuple(r) for r in rows]
-        assert all(len(r) == 2 for r in rows)
-        with pytest.raises(DBAPIError):
-            session.execute(text("SELECT * FROM marathon.list_face_retention_scopes(101)"))
+    assert (c.organization, c.event) in [tuple(r) for r in rows]
+    assert all(len(r) == 2 for r in rows)
+    with pytest.raises(DBAPIError), db.tenant(uuid4()) as session:
+        session.execute(text("SELECT * FROM marathon.list_face_retention_scopes(101)"))
+    # Without the definer, the worker sees no other tenant's configuration.
+    with db.tenant(uuid4()) as session:
+        assert not session.scalar(text("SELECT count(*) FROM marathon.event_ai_configs"))
 
 
 # --- Retention sweep ------------------------------------------------------------------
@@ -571,7 +603,7 @@ def test_sweep_waits_for_live_face_job_lease(face_case):
         w.processors["face_index"].prepare(job)
     admin(
         "UPDATE marathon.photo_processing_jobs SET lease_expires_at=clock_timestamp() "
-        "WHERE photo_id=%s",
+        "WHERE photo_id=%s AND job_kind='face_index'",
         (c.photo,),
     )
     assert sweep_event(db, provider, c.organization, c.event).collections_deleted == 1
