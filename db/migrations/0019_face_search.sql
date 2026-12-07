@@ -1,5 +1,5 @@
 -- 0019 P4-003 selfie face search with consent. Forward only, additive; frozen v0.2 and
--- migrations 0001-0018 and 0021 are unchanged. Owner decisions (nabilazahraa, 7 Dec 2026,
+-- migrations 0001-0018, 0020 and 0021 are unchanged. Owner decisions (nabilazahraa, 7 Dec 2026,
 -- biometric_policy and retention_deletion): event face data is deleted at gallery close
 -- or 90 days after the event, whichever is first; face indexing for an event runs only
 -- after the organizer's attestation for that event is recorded.
