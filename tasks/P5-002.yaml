@@ -1,7 +1,7 @@
 id: P5-002
 phase: P5
 title: Payment provider adapter and verified webhook
-status: planned
+status: implemented_pending_review
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-001]
@@ -21,3 +21,30 @@ acceptance:
   - "Webhook bodies and signatures never appear in logs or errors"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)
+decisions:
+  - "Provider not chosen (owner decision, 7 Dec 2026): only the free test-mode adapter is built. The real adapter waits for the owner's choice and the payment_provider approval, which this task does not claim"
+  - "Test mode is selected by MARATHON_PAYMENT_TEST_MODE alone, in environment=test or development; Settings reject it in production and the adapter refuses to start outside test or development. Tests may install an adapter only in environment=test"
+  - "Webhook URL: /v1/webhooks/payments/{provider}/{merchantLocator}. The locator is an S1 server-signed token for (organization, merchant account, endpoint) with its own version tag (pw1), so participant credentials can never be used as one; only sha256 of its secret is stored in merchant_webhook_endpoints and issuing a new endpoint revokes the old URL"
+  - "Payment starts at checkout (P5-001 endpoint, same per-runner lock): one pending payment attempt per order, created through the adapter with our attempt id as provider metadata. The database refuses an attempt without a started checkout and more than one open attempt per order"
+  - "Failed and cancelled payments (FR-PAY-06) move the attempt and the pending order to failed or cancelled; the runner places a new order to try again"
+  - "A capture that cannot pay its order (a second provider payment for the attempt, or a capture after failure or cancellation) is recorded in payment_captures_to_refund; refunds themselves are P5-003"
+  - "A verified event whose amount, currency or attempt id disagrees with the stored attempt is stored as rejected and changes nothing; unverifiable requests are not stored"
+  - "Replay window 300 seconds either side; provider event references unique per merchant (frozen v0.2 constraint); payment_webhook_events stays insert-only for the API, so each event is written once with its final status"
+implementation:
+  - db/migrations/0022_payment_webhooks.sql and versions/0022_payment_webhooks.py (parent 0021), EXPECTED_HEAD 0022
+  - db/tests/220_payment_webhooks.sql
+  - apps/api/src/marathon_api/payments.py (adapter protocol, free test-mode adapter, merchant locator)
+  - apps/api/src/marathon_api/payment_webhook_routes.py (webhook, endpoint issuing), routers/payment_webhooks.py (contract placeholder)
+  - apps/api/src/marathon_api/payment_reconciliation.py
+  - apps/api/src/marathon_api/orders_routes.py and schemas_orders.py (checkout opens the payment; CheckoutView.paymentUrl)
+  - apps/api/src/marathon_api/settings.py and .env.example (payment_test_mode only)
+  - apps/web/src/lib/orders.ts (CheckoutResult.paymentUrl)
+  - apps/api/tests/test_payment_webhooks.py; tests/test_orders.py adjusted for payment attempts at checkout
+  - docs/api/update_p5_002_contract.py
+remaining:
+  - "Independent security review plus QA at the final head; hosted CI; exact-head human approval"
+  - "OpenAPI: at the last rebase run docs/api/update_p5_001_contract.py (P5-001 merged without its version) and then update_p5_002_contract.py"
+  - "Real provider adapter, its signature scheme and hosted payment page: after the owner names the provider and records payment_provider"
+  - "Scheduling the reconciliation job on the hosted stack (operations, Track D); the test adapter's provider ledger is in memory, so reconciliation is only meaningful with a real provider or in tests"
+  - "A test-mode payment page for demos on the development stack needs a contract path; not built here"
+  - "Issuing webhook endpoints from the organizer UI is P5-005 (issue_webhook_endpoint exists for it)"

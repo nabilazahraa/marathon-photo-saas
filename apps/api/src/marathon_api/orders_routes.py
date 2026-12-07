@@ -35,6 +35,7 @@ from marathon_api.errors import denied, mapped_db_errors
 from marathon_api.http import problem
 from marathon_api.models import ParticipantSession
 from marathon_api.participant import live_session
+from marathon_api.payments import PaymentStart, payment_adapter
 from marathon_api.schemas_orders import (
     AllEventPhotosItem,
     CatalogPrice,
@@ -607,7 +608,8 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
         order = (
             session.execute(
                 text(
-                    """SELECT o.id, o.status, o.merchant_account_id,
+                    """SELECT o.id, o.status, o.merchant_account_id, o.total_minor, o.currency,
+                              s.provider_merchant_reference,
                               (c.order_id IS NOT NULL) AS checkout_started
                        FROM marathon.orders o
                        JOIN marathon.order_snapshots s
@@ -640,6 +642,9 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
         account = merchant(session, scope)
         if account is None or account["merchant_account_id"] != order["merchant_account_id"]:
             raise refused("payments_not_ready")
+        adapter = payment_adapter(request.app, context.config)
+        if adapter is None or adapter.provider != account["provider"]:
+            raise refused("payments_not_ready")
         lines = (
             session.execute(
                 text(
@@ -669,6 +674,39 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             ),
             {**_params(scope), "id": order_id},
         )
+        # P5-002: open the provider payment under the same lock. The attempt id goes to the
+        # provider as metadata; nothing is granted until its verified callback.
+        attempt_id = uuid4()
+        instructions = adapter.start_payment(
+            PaymentStart(
+                organization_id=scope.organization_id,
+                event_id=scope.event_id,
+                order_id=order_id,
+                payment_attempt_id=attempt_id,
+                merchant_account_id=order["merchant_account_id"],
+                provider_merchant_reference=order["provider_merchant_reference"],
+                amount_minor=order["total_minor"],
+                currency=order["currency"],
+            )
+        )
+        session.execute(
+            text(
+                """INSERT INTO marathon.payment_attempts
+                     (id, organization_id, event_id, order_id, merchant_account_id, provider,
+                      provider_payment_reference, amount_minor, currency, status)
+                   VALUES (:a, :o, :e, :id, :m, :p, :ref, :amount, :currency, 'pending')"""
+            ),
+            {
+                **_params(scope),
+                "a": attempt_id,
+                "id": order_id,
+                "m": order["merchant_account_id"],
+                "p": adapter.provider,
+                "ref": instructions.provider_payment_reference,
+                "amount": order["total_minor"],
+                "currency": order["currency"],
+            },
+        )
         record_audit(
             session,
             organization_id=scope.organization_id,
@@ -679,7 +717,9 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             event_id=scope.event_id,
             metadata={"registrationId": scope.registration_id},
         )
-        return CheckoutView(order_id=order_id, state="awaiting_payment")
+        return CheckoutView(
+            order_id=order_id, state="awaiting_payment", payment_url=instructions.payment_url
+        )
 
 
 # ---------------------------------------------------------------------------------------

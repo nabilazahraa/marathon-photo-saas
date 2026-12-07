@@ -105,7 +105,9 @@ class OrderCreated(ResponseModel):
 
 
 class CheckoutView(ResponseModel):
-    """Checkout started. Payment instructions come from the P5-002 adapter."""
+    """Checkout state. Starting checkout opens the provider payment (P5-002)."""
 
     order_id: UUID
     state: OrderState
+    # Where to pay, when the provider has a hosted page; None in test mode or on repeat.
+    payment_url: str | None = None
