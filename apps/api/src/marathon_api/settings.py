@@ -66,6 +66,28 @@ class Settings(BaseSettings):
     originals_bucket: str = Field(default="", repr=False)
     previews_bucket: str = Field(default="", repr=False)
     aws_region: str = "us-east-1"
+    # P4-P6 shared contract: outbound email (SES on the hosted stack, values from P4-006).
+    # Empty sender address means no sender is configured outside test.
+    email_sender_address: str = ""
+    ses_configuration_set: str = ""
+
+    @field_validator("email_sender_address")
+    @classmethod
+    def sender_address(cls, value: str) -> str:
+        import re
+
+        if value and not re.fullmatch(r"[^@\s<>\"',;]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", value):
+            raise ValueError("A plain sender email address is required")
+        return value
+
+    @field_validator("ses_configuration_set")
+    @classmethod
+    def configuration_set(cls, value: str) -> str:
+        import re
+
+        if value and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value):
+            raise ValueError("Invalid SES configuration set name")
+        return value
 
     @field_validator("upload_role_arn")
     @classmethod
@@ -121,6 +143,8 @@ class Settings(BaseSettings):
                 raise ValueError("Separate private S3 bucket configuration is required")
             if not re.fullmatch(r"[a-z]{2}(?:-[a-z]+)+-\d", self.aws_region):
                 raise ValueError("AWS region configuration is required")
+        if self.ses_configuration_set and not self.email_sender_address:
+            raise ValueError("An SES configuration set requires a sender address")
         if self.staff_provisioning == "cognito":
             import re
 

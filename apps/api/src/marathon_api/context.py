@@ -6,6 +6,7 @@ from fastapi import Request
 
 from marathon_api.auth import StaffVerifier
 from marathon_api.database import Database
+from marathon_api.email_sender import EmailSender
 from marathon_api.identity import IdentityProvisioner
 from marathon_api.participant import Credentials
 from marathon_api.settings import Settings
@@ -22,6 +23,7 @@ class AppContext:
     provisioner: IdentityProvisioner | None = None
     storage: ObjectStorage | None = None
     queue: Queue | None = None
+    email_sender: EmailSender | None = None
 
 
 def get_context(request: Request) -> AppContext:
