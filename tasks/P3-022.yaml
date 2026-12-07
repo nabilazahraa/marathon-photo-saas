@@ -26,7 +26,10 @@ exit_evidence_2026_12_07:
     - "Upload to dev S3, SQS-triggered worker validation, previews and DetectText bib reads: pilot P3-STAGE3-PILOT-2026-12-06 (16 invocations, 0 errors, DLQ 0) and throughput trial (100/100 accepted, 200 previews, queue and DLQ 0)"
     - "Candidates against the roster, organizer review and bib correction in the hosted dashboard: OCR live run on the owner's consenting dataset (P3-019), reviewed by the owner"
     - "Deletion and purge: P3-021 live evidence; cleanup schedule enabled 7 Dec 2026"
-    - "API contract: OpenAPI v0.16 is the current contract (the v0.5 named in acceptance is superseded by later versions)"
+    - "API contract: OpenAPI v0.16 is the current contract (the v0.5 named in acceptance is superseded by later versions). 7 Dec 2026 check against the running API's /openapi.json: all 67 operations marked implemented are live (plus 3 test-only and 2 placeholder Phase 2 participant/orders stubs), nothing live is undocumented, the 18 documented-only operations are all future-phase, and query parameters match"
+    - "Publish: 7 Dec 2026 the owner published a photo from the hosted dashboard photos page (owner statement; no photo id recorded)"
+    - "Demo script and results: docs/exec-plans/phase-3-demo.md (no separate phase-3-runtime.md exists; the contract check against the running API is recorded there)"
+    - "Isolation: hosted Stage 1 run passed 57 authorization/isolation checks (tasks/P3-STAGE1-ACCEPTANCE.yaml); two-tenant matrix in apps/api/tests/test_tenant_matrix.py runs in hosted CI"
   closed_by_owner:
     - "Dead-letter retry: 7 Dec 2026 owner decision (nabilazahraa, 'no close it it works'), based on her earlier observation that Retry in Admin > Jobs re-ran a failed job on the hosted stack. No job id, timestamp or worker log is attached, and no deliberately forced failure was run (no safe fault-injection switch exists; the SQS DLQ stayed at 0)"
   waived_or_deferred_by_owner:
@@ -34,8 +37,5 @@ exit_evidence_2026_12_07:
     - "Bib benchmark score: deferred by owner decision 7 Dec 2026 (P3-019)"
   open:
     - "Hosted proof of deduplicated usage counts and of a replayed notification"
-    - "Publish step of the demo flow recorded end to end"
-    - "phase-3-demo.md demo script and results; phase-3-runtime.md checked against the running API"
-    - "Two-tenant and cross-event negative tests across all new routes, collected in one place"
     - "Owner decision on P3-002 MS-03..09 (defer or complete)"
     - "Independent review, hosted CI and the owner's exact-head approval of the exit record"
