@@ -20,6 +20,7 @@ interface SalesOrder {
 interface Sales {
   totals: Array<{ currency: string; paidOrders: number; grossMinor: string; refundedMinor: string; netMinor: string }>;
   orders: SalesOrder[];
+  ordersTruncated: boolean;
   platformUsage: { acceptedPhotos: number };
 }
 
@@ -78,6 +79,9 @@ export default async function SalesPage({
       <section aria-labelledby="orders-title">
         <h3 id="orders-title">Orders</h3>
         {sales.orders.length === 0 ? <p className="muted">No orders yet.</p> : null}
+        {sales.ordersTruncated ? (
+          <p className="muted">Showing the {sales.orders.length} most recent orders. Totals above include every order.</p>
+        ) : null}
         {sales.orders.map((order) => {
           const refundable = order.status === "paid" || order.status === "partially_refunded";
           return (
@@ -105,7 +109,7 @@ export default async function SalesPage({
                   <input type="hidden" name="eventId" value={event.id} />
                   <input type="hidden" name="orderId" value={order.id} />
                   <fieldset>
-                    <legend>Lines to refund (none ticked refunds everything not yet refunded)</legend>
+                    <legend>Lines to refund</legend>
                     {order.lines.map((line) => (
                       <label key={line.id}>
                         <input type="checkbox" name="orderItemId" value={line.id} disabled={line.refunded} />{" "}
@@ -115,7 +119,12 @@ export default async function SalesPage({
                       </label>
                     ))}
                   </fieldset>
-                  <button type="submit" aria-label={`Refund order ${order.orderReference}`}>Request refund</button>
+                  <button type="submit" name="scope" value="selected" aria-label={`Refund ticked lines of order ${order.orderReference}`}>
+                    Refund ticked lines
+                  </button>{" "}
+                  <button type="submit" name="scope" value="all" className="secondary" aria-label={`Refund every remaining line of order ${order.orderReference}`}>
+                    Refund all remaining lines
+                  </button>
                 </form>
               ) : null}
             </article>

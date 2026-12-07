@@ -36,6 +36,7 @@ from test_upload_workflow import call
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
+from marathon_api import entitlements_routes
 from marathon_api.entitlements_routes import DOWNLOAD_LINK_SECONDS, install_download_signer
 
 
@@ -77,20 +78,20 @@ def live(w):
     )
 
 
-def refund_event(w, attempt, kind="refund.succeeded"):
+def refund_event(w, attempt, kind="refund.succeeded", refund=None, **overrides):
     refund_id, reference, amount = sql(
         """SELECT id, provider_refund_reference, amount_minor FROM marathon.refunds
-           WHERE payment_attempt_id=%s ORDER BY created_at DESC LIMIT 1""",
-        (attempt[0],),
+           WHERE payment_attempt_id=%s AND (%s::uuid IS NULL OR id=%s::uuid)
+           ORDER BY created_at DESC LIMIT 1""",
+        (attempt[0], refund, refund),
     )[0]
-    return deliver(
-        w,
-        attempt,
-        kind,
-        amount_minor=amount,
-        provider_refund_reference=reference,
-        refund_id=refund_id,
-    )
+    fields = {
+        "amount_minor": amount,
+        "provider_refund_reference": reference,
+        "refund_id": refund_id,
+        **overrides,
+    }
+    return deliver(w, attempt, kind, **fields)
 
 
 def test_paid_photo_downloads_through_a_short_lived_audited_link(ent_case):
@@ -197,6 +198,11 @@ def test_revoked_expired_or_deleted_stops_downloads(ent_case):
     assert download(w, token).status_code == 404
     manual_entitlement(w, w["runner"])  # event_all, no expiry
     assert download(w, token).status_code == 200
+    # A photo taken down (hidden) is no longer downloadable, even with the package.
+    sql("UPDATE marathon.photos SET publication_status='hidden' WHERE id=%s", (w["photo"],))
+    assert download(w, token).status_code == 404
+    sql("UPDATE marathon.photos SET publication_status='published' WHERE id=%s", (w["photo"],))
+    assert download(w, token).status_code == 200
     sql(
         "UPDATE marathon.download_entitlements SET revoked_at=now() WHERE organization_id=%s",
         (w["org"],),
@@ -269,6 +275,27 @@ def test_partial_refund_revokes_only_its_lines(ent_case):
     assert live(w) == []
 
 
+def test_mismatched_refund_webhooks_change_nothing(ent_case):
+    w = ent_case
+    view, attempt, token = bought(w)
+    requested = call(w, "POST", f"orders/{view['id']}/refunds", actor="owner", body={})
+    assert requested.status_code == 201
+    refund = requested.json()["id"]
+    for overrides in (
+        {"amount_minor": 499},
+        {"provider_refund_reference": "re_unknown"},
+        {"refund_id": uuid4()},
+        {"currency": "EUR"},
+    ):
+        assert refund_event(w, attempt, **overrides).json() == {"status": "rejected"}
+    assert sql("SELECT status FROM marathon.refunds WHERE id=%s", (refund,)) == [("pending",)]
+    assert sql("SELECT status FROM marathon.orders WHERE id=%s", (view["id"],)) == [("paid",)]
+    assert live(w) == [("photo", "purchase")]
+    assert download(w, token).status_code == 200
+    assert refund_event(w, attempt).json() == {"status": "processed"}
+    assert sql("SELECT status FROM marathon.orders WHERE id=%s", (view["id"],)) == [("refunded",)]
+
+
 def test_failed_unrelated_unpaid_and_unauthorized_refunds(ent_case):
     w = ent_case
     view, attempt, token = bought(w)
@@ -310,7 +337,7 @@ def test_failed_unrelated_unpaid_and_unauthorized_refunds(ent_case):
     assert call(w, "GET", "orders", actor="owner", event=w["foreign_event"]).status_code == 404
 
 
-def test_sales_show_orders_refunds_and_platform_usage_apart(ent_case):
+def test_sales_show_orders_refunds_and_platform_usage_apart(ent_case, monkeypatch):
     w = ent_case
     view, attempt, token = bought(w, [single(w), PACKAGE])
     lines = {item["productKind"]: item["id"] for item in view["items"]}
@@ -352,35 +379,73 @@ def test_sales_show_orders_refunds_and_platform_usage_apart(ent_case):
         )[0][0]
     }
     assert "acct_" not in sales.text
+    assert body["ordersTruncated"] is False
+    # Totals cover every order even when the list is cut short.
+    monkeypatch.setattr(entitlements_routes, "SALES_ORDER_LIMIT", 1)
+    short = call(w, "GET", "orders", actor="owner").json()
+    assert len(short["orders"]) == 1 and short["ordersTruncated"] is True
+    assert short["totals"] == body["totals"]
 
 
 def test_database_refund_line_guard(ent_case):
     w = ent_case
-    view, attempt, token = bought(w)
-    other, _, _ = bought(w, [PACKAGE], token)
-    call(w, "POST", f"orders/{view['id']}/refunds", actor="owner", body={})
-    refund_id = sql("SELECT id FROM marathon.refunds WHERE order_id=%s", (view["id"],))[0][0]
-    item = view["items"][0]["id"]
-    foreign_item = other["items"][0]["id"]
-    for line, amount, message in (
-        (foreign_item, 2500, "refund line must be a line of the refunded order"),
-        (item, 1, "refund line must be a line of the refunded order"),
-        (item, 500, "duplicate key|already"),
+    view, attempt, _ = bought(w, [single(w), PACKAGE])
+    other, _, _ = bought(w, [PACKAGE], session_for(w, runner(w, "0002")))
+    lines = {item["productKind"]: item["id"] for item in view["items"]}
+    item, package_line = lines["single_photo"], lines["all_event_photos"]
+    first = call(
+        w,
+        "POST",
+        f"orders/{view['id']}/refunds",
+        actor="owner",
+        body={"orderItemIds": [item]},
+    ).json()["id"]
+    second = uuid4()
+    _as_app(
+        w,
+        """INSERT INTO marathon.refunds(id, organization_id, event_id, order_id,
+           payment_attempt_id, provider_refund_reference, amount_minor, status)
+           VALUES (:id, :o, :e, :order, :a, :ref, 500, 'pending')""",
+        {
+            "id": second,
+            "o": w["org"],
+            "e": w["event"],
+            "order": view["id"],
+            "a": attempt[0],
+            "ref": f"re_{uuid4().hex}",
+        },
+    )
+
+    def add(refund, line, amount):
+        _as_app(
+            w,
+            """INSERT INTO marathon.refund_lines(organization_id,event_id,refund_id,
+               order_id,order_item_id,amount_minor) VALUES (:o,:e,:r,:order,:item,:a)""",
+            {
+                "o": w["org"],
+                "e": w["event"],
+                "r": refund,
+                "order": view["id"],
+                "item": line,
+                "a": amount,
+            },
+        )
+
+    for refund, line, amount, message in (
+        (second, other["items"][0]["id"], 2500, "refund line must be a line of the refunded"),
+        (second, item, 1, "refund line must be a line of the refunded order"),
+        (first, item, 500, "duplicate key"),
+        # The guard's main rule: a line already in another live refund.
+        (second, item, 500, "order line is already refunded"),
     ):
         with pytest.raises(DBAPIError, match=message):
-            _as_app(
-                w,
-                """INSERT INTO marathon.refund_lines(organization_id,event_id,refund_id,
-                   order_id,order_item_id,amount_minor) VALUES (:o,:e,:r,:order,:item,:a)""",
-                {
-                    "o": w["org"],
-                    "e": w["event"],
-                    "r": refund_id,
-                    "order": view["id"],
-                    "item": line,
-                    "a": amount,
-                },
-            )
+            add(refund, line, amount)
+    # Once the first refund fails, its line may join another open refund.
+    assert refund_event(w, attempt, "refund.failed", first).json() == {"status": "processed"}
+    add(second, item, 500)
+    # A closed (failed or succeeded) refund takes no new lines.
+    with pytest.raises(DBAPIError, match="only to an open refund"):
+        add(first, package_line, 2500)
 
 
 def test_signed_links_and_keys_never_reach_logs(ent_case, caplog):

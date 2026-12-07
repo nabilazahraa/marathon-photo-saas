@@ -140,8 +140,9 @@ def build() -> tuple[int, dict[str, Any]]:
         "security": [{"StaffJwt": []}],
         "description": (
             "Billing capability on the event. Totals per currency (gross, refunded, net over "
-            "paid and refunded orders), the most recent 500 orders with their lines and "
-            "refunds, and platform usage (accepted original photos) reported apart from sales."
+            "every paid and refunded order), the most recent 500 orders with their lines and "
+            "refunds (ordersTruncated when more exist), and platform usage (accepted original "
+            "photos) reported apart from sales."
         ),
         "parameters": [_ref("parameters", "EventId")],
         "responses": {

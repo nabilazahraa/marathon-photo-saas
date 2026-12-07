@@ -38,7 +38,12 @@ BEGIN
   SELECT * INTO item FROM marathon.order_items
    WHERE organization_id = NEW.organization_id AND event_id = NEW.event_id
      AND id = NEW.order_item_id;
-  IF r.id IS NULL OR item.id IS NULL OR r.order_id <> NEW.order_id
+  -- Lines are added only while the refund is still open (requested or pending).
+  IF r.id IS NULL OR r.status NOT IN ('requested', 'pending') THEN
+    RAISE EXCEPTION 'refund lines may be added only to an open refund'
+      USING ERRCODE = '22023';
+  END IF;
+  IF item.id IS NULL OR r.order_id <> NEW.order_id
      OR item.order_id <> NEW.order_id OR NEW.amount_minor <> item.unit_price_minor THEN
     RAISE EXCEPTION 'refund line must be a line of the refunded order at its price'
       USING ERRCODE = '22023';

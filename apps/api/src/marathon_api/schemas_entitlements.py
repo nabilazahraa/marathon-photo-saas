@@ -92,6 +92,8 @@ class PlatformUsage(ResponseModel):
 
 class EventSales(ResponseModel):
     event_id: UUID
+    # Totals cover every paid or refunded order; the list holds the most recent 500.
     totals: list[SalesTotal]
     orders: list[SalesOrderView]
+    orders_truncated: bool
     platform_usage: PlatformUsage

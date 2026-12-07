@@ -23,7 +23,7 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           error={flash.error}
           buyPackage={buyPackage}
           startCheckout={startCheckout}
-          entitlements={await orders.entitlements()}
+          entitlements={await orders.entitlements().catch(() => null)}
           downloadPhoto={downloadPhoto}
         />
       ) : (

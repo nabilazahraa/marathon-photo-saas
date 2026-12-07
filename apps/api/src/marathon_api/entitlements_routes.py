@@ -51,6 +51,7 @@ router = APIRouter(prefix="/v1")
 
 # Signed original links live at most this long ("a few minutes").
 DOWNLOAD_LINK_SECONDS = 120
+SALES_ORDER_LIMIT = 500
 
 
 class DownloadSigner(Protocol):
@@ -250,9 +251,9 @@ def event_sales(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventSa
                      ON g.organization_id=o.organization_id AND g.event_id=o.event_id
                     AND g.id=o.registration_id
                    WHERE o.organization_id=:o AND o.event_id=:e
-                   ORDER BY o.created_at DESC LIMIT 500"""
+                   ORDER BY o.created_at DESC LIMIT :limit"""
                 ),
-                {"o": org, "e": event_id},
+                {"o": org, "e": event_id, "limit": SALES_ORDER_LIMIT},
             )
             .mappings()
             .all()
@@ -284,14 +285,31 @@ def event_sales(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventSa
                         refunded=line["refunded"],
                     )
                 )
-        totals: dict[str, dict[str, int]] = {}
-        for row in rows:
-            if row["status"] not in ("paid", "partially_refunded", "refunded"):
-                continue
-            total = totals.setdefault(row["currency"], {"paid": 0, "gross": 0, "refunded": 0})
-            total["paid"] += 1
-            total["gross"] += row["total_minor"]
-            total["refunded"] += row["refunded_minor"]
+        # Totals over every paid or refunded order, not just the listed page.
+        totals = (
+            session.execute(
+                text(
+                    """SELECT o.currency, count(*) AS paid,
+                              coalesce(sum(o.total_minor), 0) AS gross,
+                              coalesce(sum((SELECT coalesce(sum(r.amount_minor), 0)
+                                FROM marathon.refunds r
+                                WHERE r.organization_id=o.organization_id
+                                  AND r.event_id=o.event_id AND r.order_id=o.id
+                                  AND r.status='succeeded')), 0) AS refunded
+                       FROM marathon.orders o
+                       WHERE o.organization_id=:o AND o.event_id=:e
+                         AND o.status IN ('paid', 'partially_refunded', 'refunded')
+                       GROUP BY o.currency ORDER BY o.currency"""
+                ),
+                {"o": org, "e": event_id},
+            )
+            .mappings()
+            .all()
+        )
+        order_count = session.scalar(
+            text("SELECT count(*) FROM marathon.orders WHERE organization_id=:o AND event_id=:e"),
+            {"o": org, "e": event_id},
+        )
         accepted = session.scalar(
             text(
                 "SELECT coalesce(sum(photo_delta), 0) FROM marathon.photo_usage_events "
@@ -303,18 +321,19 @@ def event_sales(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventSa
             event_id=event_id,
             totals=[
                 SalesTotal(
-                    currency=currency,
-                    paid_orders=value["paid"],
-                    gross_minor=value["gross"],
-                    refunded_minor=value["refunded"],
-                    net_minor=value["gross"] - value["refunded"],
+                    currency=total["currency"],
+                    paid_orders=total["paid"],
+                    gross_minor=int(total["gross"]),
+                    refunded_minor=int(total["refunded"]),
+                    net_minor=int(total["gross"]) - int(total["refunded"]),
                 )
-                for currency, value in sorted(totals.items())
+                for total in totals
             ],
             orders=[
                 SalesOrderView(**row, refunds=refunds[row["id"]], lines=lines[row["id"]])
                 for row in rows
             ],
+            orders_truncated=int(order_count or 0) > len(rows),
             platform_usage=PlatformUsage(accepted_photos=int(accepted or 0)),
         )
 
@@ -353,6 +372,23 @@ def _create_refund(
         member = membership(session, actor, org)
         authorize_event(session, member, event_id, "billing")
         keys = {"o": org, "e": event_id, "order": order_id}
+        registration = session.scalar(
+            text(
+                "SELECT registration_id FROM marathon.orders "
+                "WHERE organization_id=:o AND event_id=:e AND id=:order"
+            ),
+            keys,
+        )
+        if registration is None:
+            raise denied(404)
+        # The webhook's lock order: per-runner advisory lock, then the attempt and order rows.
+        session.execute(
+            text(
+                "SELECT pg_catalog.pg_advisory_xact_lock("
+                "pg_catalog.hashtextextended('p5-order:' || :r, 0))"
+            ),
+            {"r": str(registration)},
+        )
         order = (
             session.execute(
                 text(

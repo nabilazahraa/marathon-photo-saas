@@ -13,10 +13,13 @@ export async function requestRefund(form: FormData) {
   const base = orgId && eventId ? `/dashboard/o/${orgId}/events/${eventId}/sales` : "/dashboard";
   await act(base, async () => {
     if (!orgId || !eventId || !orderId) throw new FormError("order is invalid");
-    const raw = form.getAll("orderItemId");
-    const items = raw.map(parseUuid);
+    const scope = form.get("scope");
+    const items = form.getAll("orderItemId").map(parseUuid);
     if (items.some((id) => id === null) || items.length > 100) throw new FormError("lines are invalid");
-    const body = items.length > 0 ? { orderItemIds: items } : {};
+    let body: { orderItemIds?: (string | null)[] };
+    if (scope === "all") body = {};
+    else if (scope === "selected" && items.length > 0) body = { orderItemIds: items };
+    else throw new FormError("tick at least one line to refund");
     await (await staffClient()).send("POST", `/v1/organizer/events/${eventId}/orders/${orderId}/refunds`, { body });
     return "saved";
   });
