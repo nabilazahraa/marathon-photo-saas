@@ -1,7 +1,7 @@
 id: P3-022
 phase: P3
 title: Phase 3 exit — live end-to-end demo, acceptance evidence and API contract v0.5
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-018, P3-010, P3-015, P3-016, P3-017, P3-018, P3-019, P3-020, P3-021]
@@ -20,3 +20,21 @@ remaining_evidence:
   - Participant login and personal gallery remain Phase 4 (core MVP gate)
   - "Schedule risk: exit depends on owner-only gates through P3-019 (real_participant_data) and P3-021 (retention_deletion, approved 19 Nov 2026)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+exit_evidence_2026_12_07:
+  summary: "Stage 3 (hosted processing) confirmed complete by the owner; see docs/exec-plans/phase-3-stage3-completion-2026-12-07.md. Phase 3 exit itself is not claimed: the items below marked open remain"
+  evidenced:
+    - "Upload to dev S3, SQS-triggered worker validation, previews and DetectText bib reads: pilot P3-STAGE3-PILOT-2026-12-06 (16 invocations, 0 errors, DLQ 0) and throughput trial (100/100 accepted, 200 previews, queue and DLQ 0)"
+    - "Candidates against the roster, organizer review and bib correction in the hosted dashboard: OCR live run on the owner's consenting dataset (P3-019), reviewed by the owner"
+    - "Deletion and purge: P3-021 live evidence; cleanup schedule enabled 7 Dec 2026"
+    - "API contract: OpenAPI v0.16 is the current contract (the v0.5 named in acceptance is superseded by later versions)"
+  waived_or_deferred_by_owner:
+    - "10k-50k measurement: waived for now by owner decision (P3-020)"
+    - "Bib benchmark score: deferred by owner decision 7 Dec 2026 (P3-019)"
+  open:
+    - "Forced failure dead-lettered and retried on the hosted stack (DLQ has stayed at 0; no forced-failure run recorded)"
+    - "Hosted proof of deduplicated usage counts and of a replayed notification"
+    - "Publish step of the demo flow recorded end to end"
+    - "phase-3-demo.md demo script and results; phase-3-runtime.md checked against the running API"
+    - "Two-tenant and cross-event negative tests across all new routes, collected in one place"
+    - "Owner decision on P3-002 MS-03..09 (defer or complete)"
+    - "Independent review, hosted CI and the owner's exact-head approval of the exit record"

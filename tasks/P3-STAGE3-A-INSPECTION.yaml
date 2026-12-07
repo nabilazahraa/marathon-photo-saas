@@ -1,7 +1,8 @@
 id: P3-STAGE3-A-INSPECTION
 phase: P3
 title: Existing restore completion and exact boundary execution approval preparation
-status: restore_metadata_verified_boundary_execution_awaiting_owner_approval
+status: stage3_complete_owner_confirmed
+status_history: "restore_metadata_verified_boundary_execution_awaiting_owner_approval (superseded 7 Dec 2026; see docs/exec-plans/phase-3-stage3-completion-2026-12-07.md)"
 depends_on: [P3-STAGE3-APPROVAL-A]
 authority: "Owner requested read-only inspection after restore_nontransient_state_inspect; no new AWS mutations authorized."
 evidence: .storage/stage3-20261206/restore-inspection-20261206T090511983648Z

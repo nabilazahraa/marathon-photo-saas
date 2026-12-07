@@ -34,6 +34,9 @@ review_ux_2026_12_07:
   - "Scope expansion for bib search: optional registrationId filter on GET /matches (routers/matches.py, bound equality inside the existing org/event/RLS-scoped review query), OpenAPI v0.16 generated from v0.15 (docs/api/update_p3_017_search_contract.py), contract tests pinned to v0.16"
   - "Owner product decision (product_scope, nabilazahraa 7 Dec 2026: 'remove need to write something for approval'): the review and correction reason is optional in the dashboard. The API still requires a reason; a blank box records a standard reason naming the action (for example 'Approved in match review') with the actor and time in match history and audit. A standard reason cannot be told apart from an identical typed one"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
+review_ux_release_2026_12_07:
+  - "PR #70 (keep place after review actions, optional reason, bib search with API registrationId filter, OpenAPI v0.16): fresh AI review/QA APPROVE at head 2e92072, hosted CI 7/7 SUCCESS, merged by the owner at 30c2888"
+  - "Frontend redeployed by the owner; API image rebuilt by stage3-release run 47778000110 and deployed via change set stage3-api-c9902be1c898 under owner production_aws approval P3-API-REDEPLOY-PR70-2026-12-07 (API task revision 3). Owner verified on the deployed site: 'ok it all works'"
 local_api_path_fix:
   date: "2026-12-03"
   status: implemented_pending_review
