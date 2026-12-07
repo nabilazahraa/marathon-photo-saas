@@ -66,6 +66,7 @@ def _errors(*codes: str) -> dict[str, Any]:
         "403": "Forbidden",
         "404": "NotFound",
         "409": "Conflict",
+        "422": "Unprocessable",
         "503": "FeatureUnavailable",
     }
     return {code: _ref("responses", names[code]) for code in codes}
@@ -101,7 +102,7 @@ def build() -> tuple[int, dict[str, Any]]:
         ),
         "responses": {
             "200": _json("Live entitlements.", "EntitlementList"),
-            **_errors("401", "403"),
+            **_errors("401", "403", "503"),
         },
         "x-scope-source": PARTICIPANT_SCOPE,
     }
@@ -126,7 +127,7 @@ def build() -> tuple[int, dict[str, Any]]:
         "parameters": [_ref("parameters", "PhotoId")],
         "responses": {
             "200": _json("Signed link and its expiry.", "DownloadLink"),
-            **_errors("401", "403", "404", "409", "503"),
+            **_errors("401", "403", "404", "409", "422", "503"),
         },
         "x-scope-source": PARTICIPANT_SCOPE,
     }
@@ -147,7 +148,7 @@ def build() -> tuple[int, dict[str, Any]]:
         "parameters": [_ref("parameters", "EventId")],
         "responses": {
             "200": _json("Event sales.", "EventSales"),
-            **_errors("401", "403", "404"),
+            **_errors("401", "403", "404", "422", "503"),
         },
         "x-required-roles": orders["x-required-roles"],
         "x-scope-source": STAFF_SCOPE,
@@ -176,7 +177,7 @@ def build() -> tuple[int, dict[str, Any]]:
             },
             "responses": {
                 "201": _json("Refund requested.", "RefundView"),
-                **_errors("400", "401", "403", "404", "409"),
+                **_errors("401", "403", "404", "409", "422", "503"),
             },
             "x-required-roles": orders["x-required-roles"],
             "x-scope-source": STAFF_SCOPE,

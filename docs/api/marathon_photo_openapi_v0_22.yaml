@@ -575,6 +575,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
       x-scope-source: Verified S1 session -> active server-bound event and registration; never request
@@ -1553,6 +1555,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
       x-required-roles: &id001
         organization:
         - owner
@@ -2142,6 +2148,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
       x-scope-source: Verified S1 session -> active server-bound event and registration; never request
         identity fields.
   /participant/consents:
@@ -4399,8 +4407,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RefundView'
-        '400':
-          $ref: '#/components/responses/InvalidRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4409,6 +4415,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
       x-required-roles: *id001
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
