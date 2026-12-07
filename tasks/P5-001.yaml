@@ -22,7 +22,8 @@ decisions:
   - "Owner decision (nabilazahraa, 7 Dec 2026, active conversation): a runner can buy photos matched by bib or face without relying on staff-approved bib matches. Implemented in marathon.photo_purchasable (published, current non-rejected match, staff rejection wins); 0021 replaces the 0012 order-line check. Open for owner confirmation: gallery visibility follows the same rule (P4-002), and no extra bib confidence threshold beyond what the worker already applies"
   - "Contract (P0-007 S3, OpenAPI draft): client-supplied UUIDv4 order id; exact retry 200, changed 409 order_id_reused, foreign id plain 409; no Idempotency-Key header"
 implementation:
-  - db/migrations/0021_orders_checkout.sql and versions/0021_orders_checkout.py
+  - db/migrations/0021_orders_checkout.sql and versions/0021_orders_checkout.py; initialize_hosted.EXPECTED_HEAD = 0021
+  - apps/api/src/marathon_api/routers/orders.py exposes orders_routes.router (contract placeholder)
   - db/tests/210_orders_checkout.sql (grants, FORCE RLS, missing-context denial); '0021' added to the version lists of seven earlier db/tests suites
   - apps/api/src/marathon_api/orders_routes.py, schemas_orders.py
   - apps/api/tests/test_orders.py
@@ -30,7 +31,10 @@ implementation:
   - apps/web/tests/orders.test.ts
   - docs/api/update_p5_001_contract.py (generates the next OpenAPI version at the last rebase)
 remaining:
-  - "After the shared contract merges: rebase, include orders_routes.router from routers/orders.py, drop the test-only include in test_orders.py, set initialize_hosted.EXPECTED_HEAD to 0021 and the migration parent to main's head, generate the OpenAPI YAML"
+  - "At the last rebase before merge: generate the OpenAPI YAML with docs/api/update_p5_001_contract.py and keep the migration parent and EXPECTED_HEAD on main's head"
   - "After P4-001 merges: participantToken() in apps/web/src/server/participant-orders.ts reads the participant session; until then /participant/orders shows the sign-in prompt"
-  - "Link the gallery-mode page from the event dashboard tabs (existing layout file, edited after the contract merges)"
-  - "Security review plus QA by a fresh subagent at the final head; hosted CI; exact-head human approval"
+  - "Link the gallery-mode page from the event dashboard tabs (existing layout file)"
+  - "Follow-up outside this track's paths: the events PATCH (routers/events.py, schemas.py) still writes events.gallery_mode without the prepaid flag, and event views report paid for a prepaid event; ask the owner of those files to drop gallery_mode from EventUpdate or expose the derived mode"
+  - "P5-002: payment initiation must recheck photo_purchasable, and an awaiting_payment order whose merchant account changed must be failed or cancelled so it cannot block the item for ever"
+  - "0021 also replaces validate_download_event (purchase and download follow one rule); P4-002 and P5-003 acceptance texts still say approved matches and need the owner's confirmation of the same rule"
+  - "Hosted CI; exact-head human approval"

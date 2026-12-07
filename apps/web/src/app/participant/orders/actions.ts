@@ -28,15 +28,16 @@ async function client() {
 /** All-event package in paid mode; in free mode the same call grants free access. */
 export async function buyPackage(formData: FormData): Promise<void> {
   const orders = await client();
-  let granted = false;
+  let notice: OrderNotice = "created";
   try {
     const created = await orders.create(orderIdFrom(formData), [{ productKind: "all_event_photos" }]);
-    granted = created.accessGranted;
+    if (created.accessGranted) notice = "granted";
+    else if (created.ownedPhotoOverlap.length > 0) notice = "created_overlap";
   } catch (error) {
     unstable_rethrow(error);
     failed(failureFor(error));
   }
-  done(granted ? "granted" : "created");
+  done(notice);
 }
 
 /** Single photos chosen in the participant gallery (P4-002 posts photoId fields here). */

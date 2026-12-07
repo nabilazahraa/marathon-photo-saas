@@ -35,9 +35,9 @@ export default async function GalleryModePage({
           <legend>Gallery mode</legend>
           {MODES.map(({ mode, label, hint }) => (
             <label key={mode}>
-              <input type="radio" name="mode" value={mode} defaultChecked={current.mode === mode} aria-describedby={`mode-${mode}-hint`} />{" "}
+              <input type="radio" name="mode" value={mode} defaultChecked={current.mode === mode} />{" "}
               {label}
-              <span className="hint" id={`mode-${mode}-hint`}>{hint}</span>
+              <span className="hint">{hint}</span>
             </label>
           ))}
         </fieldset>

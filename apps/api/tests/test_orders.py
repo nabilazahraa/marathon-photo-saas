@@ -23,10 +23,10 @@ from test_upload_workflow import call
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
-from marathon_api.orders_routes import router as orders_router
 from marathon_api.participant import SyntheticChallengeAdapter
 
 COMMERCE_TABLES = (
+    "download_events",
     "order_checkouts",
     "order_snapshots",
     "event_gallery_settings",
@@ -48,11 +48,7 @@ def key():
 @pytest.fixture
 def orders_case(request):
     w = request.getfixturevalue("_ocr_case")
-    app = w["client"].app
-    # Until the shared contract registers routers/orders.py, mount the module here.
-    if not any(getattr(r, "path", "") == "/v1/participant/orders" for r in app.routes):
-        app.include_router(orders_router)
-    context = app.state.context
+    context = w["client"].app.state.context
     w["context"] = context
     w["runner"] = runner(w)
     assert w["worker"].process(w["message"]).state == "completed"
@@ -255,32 +251,53 @@ def test_order_creation_is_idempotent_per_client_order_id(orders_case):
     assert count("orders", w["org"]) == 1
 
 
-def test_concurrent_orders_for_the_same_photo_create_one(orders_case):
+def test_concurrent_orders_for_the_same_photo_leave_one_live_order(orders_case):
     w = orders_case
     token = session_for(w, w["runner"])
     with ThreadPoolExecutor(max_workers=2) as pool:
         futures = [pool.submit(order, w, token, [single(w)]) for _ in range(2)]
         codes = sorted(f.result().status_code for f in futures)
-    assert codes == [201, 409]
-    assert count("orders", w["org"]) == 1
+    # Serialized per runner: the later order supersedes the earlier unstarted one.
+    assert codes == [201, 201]
+    assert sorted(
+        r[0]
+        for r in sql("SELECT status FROM marathon.orders WHERE organization_id=%s", (w["org"],))
+    ) == ["cancelled", "pending"]
 
 
 def test_duplicates_are_prevented_or_flagged_before_payment(orders_case):
     w = orders_case
     token = session_for(w, w["runner"])
-    first = order(w, token, [single(w)])
-    assert first.status_code == 201
+    first = order(w, token, [single(w)]).json()["order"]
+    # An order that never started checkout is superseded, not a permanent block.
+    second = order(w, token, [single(w)])
+    assert second.status_code == 201
+    assert sql("SELECT status FROM marathon.orders WHERE id=%s", (first["id"],)) == [("cancelled",)]
+    assert participant(w, "GET", f"orders/{first['id']}", token).json()["state"] == "cancelled"
+    assert [a[0]["reason"] for a in audits(w, "order.cancelled")] == ["superseded"]
+    # Once checkout has started the item is blocked until that order resolves.
+    second_id = second.json()["order"]["id"]
+    assert participant(w, "POST", f"orders/{second_id}/checkout", token).status_code == 200
     dup = order(w, token, [single(w)])
     assert dup.status_code == 409 and dup.json()["reason"] == "in_open_order"
     # A package is not the same item as an open single photo.
-    package = order(w, token, [PACKAGE])
-    assert package.status_code == 201
+    package = order(w, token, [PACKAGE]).json()["order"]
+    assert participant(w, "POST", f"orders/{package['id']}/checkout", token).status_code == 200
     assert order(w, token, [PACKAGE]).json()["reason"] == "in_open_order"
     # Owning the photo blocks buying it again, and checkout of an open order containing it.
+    third = order(w, token, [PACKAGE, single(w)])
+    assert third.status_code == 409
     manual_entitlement(w, w["runner"], w["photo"])
     owned = order(w, token, [single(w)])
     assert owned.status_code == 409 and owned.json()["reason"] == "already_owned"
-    blocked = participant(w, "POST", f"orders/{first.json()['order']['id']}/checkout", token)
+
+
+def test_owned_photo_blocks_checkout_of_an_unstarted_order(orders_case):
+    w = orders_case
+    token = session_for(w, w["runner"])
+    created = order(w, token, [single(w)]).json()["order"]
+    manual_entitlement(w, w["runner"], w["photo"])
+    blocked = participant(w, "POST", f"orders/{created['id']}/checkout", token)
     assert blocked.status_code == 409 and blocked.json()["reason"] == "already_owned"
     assert count("order_checkouts", w["org"]) == 0
 
@@ -412,9 +429,9 @@ def test_missing_price_or_currency_mismatch_refuses(orders_case):
 def test_unpublished_or_rejected_photos_cannot_be_bought(orders_case):
     w = orders_case
     token = session_for(w, w["runner"])
-    review(w, "reject")
+    assert review(w, "reject").status_code == 200
     assert order(w, token, [single(w)]).status_code == 404
-    review(w, "reset", decision="rejected")
+    assert review(w, "reset", decision="rejected").status_code == 200
     assert order(w, token, [single(w)]).status_code == 201
     assert (
         call(
@@ -422,8 +439,51 @@ def test_unpublished_or_rejected_photos_cannot_be_bought(orders_case):
         ).status_code
         == 204
     )
-    other = session_for(w, runner(w, "0009"))
-    assert order(w, other, [single(w)]).status_code == 404
+    # The matched runner, whose open order would otherwise be superseded, is refused.
+    assert order(w, token, [single(w)]).status_code == 404
+    assert count("orders", w["org"]) == 1
+
+
+@pytest.mark.parametrize("change", ["reject", "hide"])
+def test_rejection_or_unpublication_after_ordering_blocks_checkout(orders_case, change):
+    w = orders_case
+    token = session_for(w, w["runner"])
+    created = order(w, token, [single(w)]).json()["order"]
+    if change == "reject":
+        assert review(w, "reject").status_code == 200
+    else:
+        assert (
+            call(
+                w,
+                "PATCH",
+                f"photos/{w['photo']}",
+                body={"publicationStatus": "hidden"},
+                actor="owner",
+            ).status_code
+            == 204
+        )
+    refused = participant(w, "POST", f"orders/{created['id']}/checkout", token)
+    assert refused.status_code == 409 and refused.json()["reason"] == "item_unavailable"
+    assert count("order_checkouts", w["org"]) == 0
+
+
+def test_download_follows_the_purchase_rule(orders_case):
+    w = orders_case
+    assert mode(w, "free").status_code == 200
+    token = session_for(w, w["runner"])
+    assert order(w, token, [PACKAGE]).json()["accessGranted"] is True
+    entitlement = sql(
+        "SELECT id FROM marathon.download_entitlements WHERE registration_id=%s", (w["runner"],)
+    )[0][0]
+    insert = """INSERT INTO marathon.download_events(organization_id,event_id,registration_id,
+        photo_id,entitlement_id,signed_url_expires_at)
+        VALUES (:o,:e,:r,:p,:ent,now() + interval '5 minutes')"""
+    params = {"o": w["org"], "e": w["event"], "r": w["runner"], "p": w["photo"], "ent": entitlement}
+    # An unreviewed bib match is deliverable, matching what can be bought.
+    _as_app(w, insert, params)
+    assert review(w, "reject").status_code == 200
+    with pytest.raises(DBAPIError):
+        _as_app(w, insert, params)
 
 
 def test_unreviewed_bib_match_is_purchasable(orders_case):
@@ -502,6 +562,14 @@ def test_organizer_gallery_mode_authority(orders_case):
     assert mode(w, "prepaid", actor="admin").status_code == 200
     changes = audits(w, "event.gallery_mode_changed")
     assert [c[0] for c in changes] == [{"fromMode": "paid", "toMode": "prepaid"}]
+    # Billing members need an assignment to this event.
+    assert mode(w, "paid", actor="billing").status_code == 403
+    sql(
+        """INSERT INTO marathon.event_staff_assignments
+           (organization_id,event_id,membership_id,event_role) VALUES (%s,%s,%s,'viewer')""",
+        (w["org"], w["event"], w["members"]["billing"]),
+    )
+    assert mode(w, "paid", actor="billing").json()["mode"] == "paid"
 
 
 def _as_app(w, statement, params):
@@ -523,11 +591,26 @@ def test_database_freezes_snapshotted_orders_for_the_api_login(orders_case):
         "DELETE FROM marathon.order_snapshots WHERE order_id=:id",
         "DELETE FROM marathon.order_checkouts WHERE order_id=:id",
         "DELETE FROM marathon.order_items WHERE order_id=:id",
+        """INSERT INTO marathon.order_items(organization_id,event_id,registration_id,order_id,
+           product_id,product_kind_snapshot,unit_price_minor,currency)
+           SELECT organization_id,event_id,registration_id,order_id,product_id,
+             'all_event_photos',2500,'USD'
+           FROM marathon.order_items WHERE order_id=:id""",
     ):
         with pytest.raises(DBAPIError):
             _as_app(w, statement, {"id": view["id"]})
     again = participant(w, "GET", f"orders/{view['id']}", token).json()
     assert again == {**view, "state": "awaiting_payment"}
+    # Checkout state needs a pending order.
+    other = order(w, token, [PACKAGE]).json()["order"]
+    sql("UPDATE marathon.orders SET status='cancelled' WHERE id=%s", (other["id"],))
+    with pytest.raises(DBAPIError):
+        _as_app(
+            w,
+            "INSERT INTO marathon.order_checkouts(organization_id,event_id,order_id) "
+            "VALUES (:o,:e,:id)",
+            {"o": w["org"], "e": w["event"], "id": other["id"]},
+        )
 
 
 def test_database_refuses_inconsistent_snapshots_and_ineligible_lines(orders_case):

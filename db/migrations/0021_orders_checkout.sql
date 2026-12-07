@@ -9,7 +9,8 @@
 --    published photo matched to their registration by bib or face without staff approval.
 --    A staff rejection of any match for that photo and runner wins. This replaces the 0012
 --    order-line check, which required an approved match. One function holds the rule so the
---    gallery (P4-002) and downloads (P5-003) can reuse it.
+--    gallery (P4-002) can reuse it. The 0012 download guard is replaced too, so a runner
+--    can always download what they could buy (no payment for an undeliverable photo).
 -- 3. Order snapshot (FR-PAY-04): item ids, totals and the organizer merchant reference are
 --    copied into an insert-only row in the order's creation transaction. Afterwards the
 --    order's lines and financial identity can no longer change. The client supplies the
@@ -94,7 +95,6 @@ DECLARE ord RECORD;
   merchant RECORD;
   line_ids uuid[];
   line_total numeric;
-  line_currencies integer;
 BEGIN
   IF TG_OP <> 'INSERT' THEN
     RAISE EXCEPTION 'order snapshot is immutable' USING ERRCODE = '22023';
@@ -114,14 +114,14 @@ BEGIN
      OR merchant.provider_merchant_reference <> NEW.provider_merchant_reference THEN
     RAISE EXCEPTION 'order snapshot disagrees with merchant account' USING ERRCODE = '22023';
   END IF;
-  SELECT array_agg(i.id ORDER BY i.id), sum(i.unit_price_minor), count(DISTINCT i.currency)
-    INTO line_ids, line_total, line_currencies
+  SELECT array_agg(i.id ORDER BY i.id), sum(i.unit_price_minor)
+    INTO line_ids, line_total
     FROM marathon.order_items i
    WHERE i.organization_id = NEW.organization_id AND i.event_id = NEW.event_id
      AND i.order_id = NEW.order_id AND i.currency = NEW.currency;
   IF line_ids IS NULL
      OR line_ids <> (SELECT array_agg(x ORDER BY x) FROM unnest(NEW.item_ids) x)
-     OR line_total <> NEW.total_minor OR line_currencies <> 1
+     OR line_total <> NEW.total_minor
      OR EXISTS (
        SELECT 1 FROM marathon.order_items i
         WHERE i.organization_id = NEW.organization_id AND i.event_id = NEW.event_id
@@ -243,10 +243,38 @@ BEGIN
     END IF;
     IF NEW.product_kind_snapshot = 'single_photo' AND NOT marathon.photo_purchasable(
          NEW.organization_id, NEW.event_id, NEW.registration_id, NEW.photo_id) THEN
-      RAISE EXCEPTION 'single photo is not matched and published for runner';
+      RAISE EXCEPTION 'single photo is not matched and published for runner'
+        USING ERRCODE = '22023';
     END IF;
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+  RETURN NEW;
+END;
+$fn$;
+
+-- Replaces the 0012 body. Unchanged except that the photo must be purchasable for the
+-- runner (published, matched by bib or face, no staff rejection) instead of needing an
+-- approved match, so delivery follows the same rule as purchase.
+CREATE OR REPLACE FUNCTION marathon.validate_download_event()
+RETURNS trigger LANGUAGE plpgsql AS $fn$
+DECLARE entitled BOOLEAN;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1 FROM marathon.download_entitlements e
+    JOIN marathon.photos p ON p.organization_id = e.organization_id
+      AND p.event_id = e.event_id AND p.id = NEW.photo_id
+    WHERE e.organization_id = NEW.organization_id AND e.event_id = NEW.event_id
+      AND e.registration_id = NEW.registration_id AND e.id = NEW.entitlement_id
+      AND e.revoked_at IS NULL AND e.valid_from <= now()
+      AND (e.valid_until IS NULL OR e.valid_until > now())
+      AND (e.access_kind = 'event_all' OR (e.access_kind = 'photo' AND e.photo_id = NEW.photo_id))
+      AND p.publication_status = 'published'
+      AND marathon.photo_purchasable(NEW.organization_id, NEW.event_id, NEW.registration_id,
+                                     NEW.photo_id)
+  ) INTO entitled;
+  IF NOT entitled THEN
+    RAISE EXCEPTION 'download requires current entitlement and a purchasable published match';
+  END IF;
   RETURN NEW;
 END;
 $fn$;

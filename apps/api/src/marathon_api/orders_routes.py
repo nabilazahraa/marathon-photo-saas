@@ -11,7 +11,7 @@ Gallery modes:
 - paid: an order is created and checkout can start. Nothing is granted here: only a
   verified provider callback (P5-002) can mark an order paid and grant access.
 
-Registered by routers/orders.py once the P4-P6 shared contract has merged.
+Exposed to main.py through routers/orders.py (P4-P6 shared contract).
 """
 
 import hashlib
@@ -65,6 +65,7 @@ Reason = Literal[
     "price_unavailable",
     "order_id_reused",
     "gallery_mode_changed",
+    "item_unavailable",
 ]
 
 
@@ -213,20 +214,20 @@ def owned(session: Session, scope: ParticipantSession) -> tuple[bool, set[UUID]]
     return event_all, photos
 
 
-def open_items(
-    session: Session, scope: ParticipantSession, exclude: UUID | None = None
-) -> tuple[bool, set[UUID]]:
+OPEN_ITEMS = """SELECT o.id AS order_id, i.product_kind_snapshot AS kind, i.photo_id
+   FROM marathon.order_items i
+   JOIN marathon.orders o
+     ON o.organization_id=i.organization_id AND o.event_id=i.event_id AND o.id=i.order_id
+   LEFT JOIN marathon.order_checkouts c
+     ON c.organization_id=o.organization_id AND c.event_id=o.event_id AND c.order_id=o.id
+   WHERE i.organization_id=:o AND i.event_id=:e AND i.registration_id=:r
+     AND o.registration_id=:r AND o.status='pending'"""
+
+
+def open_items(session: Session, scope: ParticipantSession) -> tuple[bool, set[UUID]]:
+    """Items in pending orders whose checkout has started (they may still be paid)."""
     rows = session.execute(
-        text(
-            """SELECT i.product_kind_snapshot AS kind, i.photo_id
-               FROM marathon.order_items i JOIN marathon.orders o
-                 ON o.organization_id=i.organization_id AND o.event_id=i.event_id
-                AND o.id=i.order_id
-               WHERE i.organization_id=:o AND i.event_id=:e AND i.registration_id=:r
-                 AND o.registration_id=:r AND o.status='pending'
-                 AND o.id IS DISTINCT FROM :x"""
-        ),
-        {**_params(scope), "x": exclude},
+        text(OPEN_ITEMS + " AND c.order_id IS NOT NULL"), _params(scope)
     ).mappings()
     event_all, photos = False, set()
     for row in rows:
@@ -235,6 +236,52 @@ def open_items(
         else:
             photos.add(row["photo_id"])
     return event_all, photos
+
+
+def supersede_open_orders(
+    session: Session, scope: ParticipantSession, singles: list[UUID], package: bool
+) -> list[UUID]:
+    """Cancel this runner's pending orders that never started checkout and contain an item
+    of the new order, so an abandoned order cannot block a purchase for ever."""
+    rows = session.execute(text(OPEN_ITEMS + " AND c.order_id IS NULL"), _params(scope)).mappings()
+    stale = sorted(
+        {
+            row["order_id"]
+            for row in rows
+            if (package and row["kind"] == "all_event_photos") or row["photo_id"] in singles
+        },
+        key=str,
+    )
+    for order_id in stale:
+        session.execute(
+            text(
+                "UPDATE marathon.orders SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND registration_id=:r "
+                "AND id=:id AND status='pending'"
+            ),
+            {**_params(scope), "id": order_id},
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="order.cancelled",
+            resource_type="order",
+            resource_id=order_id,
+            event_id=scope.event_id,
+            metadata={"registrationId": scope.registration_id, "reason": "superseded"},
+        )
+    return stale
+
+
+def unavailable_lines(session: Session, scope: ParticipantSession, photos: list[UUID]) -> bool:
+    return any(
+        not session.scalar(
+            text("SELECT marathon.photo_purchasable(:o, :e, :r, :p)"),
+            {**_params(scope), "p": photo_id},
+        )
+        for photo_id in photos
+    )
 
 
 # ---------------------------------------------------------------------------------------
@@ -452,12 +499,9 @@ def _create_order(
         open_all, open_photos = open_items(session, scope)
         if (packages and open_all) or open_photos.intersection(singles):
             raise refused("in_open_order")
-        for photo_id in singles:
-            if not session.scalar(
-                text("SELECT marathon.photo_purchasable(:o, :e, :r, :p)"),
-                {**_params(scope), "p": photo_id},
-            ):
-                raise denied(404)
+        if unavailable_lines(session, scope, singles):
+            raise denied(404)
+        supersede_open_orders(session, scope, singles, bool(packages))
 
         # An id already used by another runner or tenant fails the primary key: 409.
         order_id = body.order_id
@@ -612,6 +656,11 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             line["kind"] == "single_photo" and line["photo_id"] in owned_photos for line in lines
         ):
             raise refused("already_owned")
+        # A staff rejection, unpublication or deletion after the order was placed wins.
+        if unavailable_lines(
+            session, scope, [line["photo_id"] for line in lines if line["kind"] == "single_photo"]
+        ):
+            raise refused("item_unavailable")
         session.execute(
             text(
                 "INSERT INTO marathon.order_checkouts (organization_id, event_id, order_id) "

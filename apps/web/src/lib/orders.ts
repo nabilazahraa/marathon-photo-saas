@@ -60,6 +60,7 @@ export const REASONS = [
   "price_unavailable",
   "order_id_reused",
   "gallery_mode_changed",
+  "item_unavailable",
 ] as const;
 export type Reason = (typeof REASONS)[number];
 
@@ -72,6 +73,7 @@ const REASON_MESSAGES: Record<Reason, string> = {
   price_unavailable: "This item is not on sale right now.",
   order_id_reused: "That order was already placed with different items. Reload the page.",
   gallery_mode_changed: "The organizer changed how this gallery is sold. Reload the page.",
+  item_unavailable: "A photo in this order is no longer available to you. Start a new order.",
 };
 
 export function isReason(value: unknown): value is Reason {
@@ -224,6 +226,8 @@ async function readReason(response: Response): Promise<Reason | null> {
 // Redirect flash codes for the purchase page. Only these fixed codes travel in the URL.
 const NOTICES = {
   created: "Order created. Continue to payment when you are ready.",
+  created_overlap:
+    "Order created. It also covers single photos you already own; you will not get them twice.",
   granted: "You now have access to all your photos.",
   checkout: "Checkout started. Your photos unlock once payment is confirmed.",
 } as const;
