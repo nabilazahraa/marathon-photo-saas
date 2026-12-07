@@ -134,3 +134,30 @@ hosted stack.
 ## Owned paths
 See the track table in the fast-track record. A change outside a track's own paths is
 requested from the owning track.
+
+## Amendment 1 (7 December 2026)
+Raised by Track C while building P5-001.
+
+**Migration version checks in `db/tests`.** Seven older suites listed every allowed
+Alembic version, so each migration PR had to append its number to the same lines. They
+now check "at least the migration that introduced the feature" (`version_num < 'NNNN'`
+fails; revisions are zero-padded four-digit strings, so text comparison is safe). Tracks
+drop their own edits to those lines when they rebase. A new suite checks at least its own
+migration number in the same way and never lists versions.
+
+**Event gallery mode.** P5-001 stores prepaid as `events.gallery_mode = 'paid'` plus a
+prepaid flag in its own table, because schema v0.2 allows only `paid` and `free`. The
+gallery-mode endpoint in Track C's code is the only intended writer, but the existing event
+edit path can still set `events.gallery_mode` and the event views show only paid or free.
+This is fixed in follow-up task P5-006 (Track C), after P5-001 merges, not inside P5-001.
+P5-006 is a narrow exception to the shared-file rule:
+- remove `gallery_mode` from `EventUpdate` in `schemas.py`, from the event PATCH in
+  `routers/events.py` and from the dashboard event form, which links to the gallery-mode
+  page instead;
+- expose the derived mode (free, prepaid or paid) in `EventView`.
+
+P5-006 touches only those lines in `schemas.py` and `routers/events.py`. The public event
+view in `routers/public.py` belongs to Track A (P4-002): Track C adds a helper that returns
+the derived mode, and Track A calls it. The removed field is an API contract change and
+goes into P5-006's contract update script. Track C adds `tasks/P5-006.yaml` on its P5-001
+branch.
