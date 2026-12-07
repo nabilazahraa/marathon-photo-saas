@@ -5,12 +5,13 @@
 --    and the frozen entitlement guard grants free access only when it is 'free'. Prepaid
 --    is a flag in event_gallery_settings on a paid event, so the frozen guard still refuses
 --    free grants on prepaid events. A free event ignores the flag.
--- 2. Purchase eligibility (owner decision, nabilazahraa, 7 December 2026): a runner can buy a
---    published photo matched to their registration by bib or face without staff approval.
---    A staff rejection of any match for that photo and runner wins. This replaces the 0012
---    order-line check, which required an approved match. One function holds the rule so the
---    gallery (P4-002) can reuse it. The 0012 download guard is replaced too, so a runner
---    can always download what they could buy (no payment for an undeliverable photo).
+-- 2. Purchase eligibility (AGENTS.md and the fast-track record, owner decisions of 7 December
+--    2026): a published photo is eligible for a runner when a current match is staff-approved
+--    (bib, manual or face), or is a face match (P4-003 stores only strong face matches, which
+--    skip staff review). Unreviewed bib matches are not eligible. A staff rejection of any
+--    match for that photo and runner wins. This replaces the 0012 order-line check (approved
+--    matches only). One function holds the rule for viewing (P4-002), buying and downloading;
+--    the 0012 download guard is replaced too, so a runner can download what they could buy.
 -- 3. Order snapshot (FR-PAY-04): item ids, totals and the organizer merchant reference are
 --    copied into an insert-only row in the order's creation transaction. Afterwards the
 --    order's lines and financial identity can no longer change. The client supplies the
@@ -41,7 +42,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
      AND ph.event_id = m.event_id AND ph.id = m.photo_id
     WHERE m.organization_id = p_organization_id AND m.event_id = p_event_id
       AND m.registration_id = p_registration_id AND m.photo_id = p_photo_id
-      AND m.decision IN ('candidate','approved')
+      AND (m.decision = 'approved' OR (m.source_kind = 'face' AND m.decision = 'candidate'))
       AND ph.publication_status = 'published'
   ) AND NOT EXISTS (
     SELECT 1 FROM marathon.current_photo_registration_matches r
@@ -185,8 +186,8 @@ CREATE TRIGGER freeze_snapshotted_order
 BEFORE UPDATE ON marathon.orders
 FOR EACH ROW EXECUTE FUNCTION marathon.freeze_snapshotted_order();
 
--- Replaces the 0012 body. Unchanged except: lines of a snapshotted order are frozen, and
--- single-photo eligibility uses marathon.photo_purchasable instead of an approved match.
+-- Replaces the 0012 body. Unchanged except: lines of a snapshotted order are frozen, the line
+-- runner must match the order, and single-photo eligibility uses marathon.photo_purchasable.
 CREATE OR REPLACE FUNCTION marathon.validate_order_line()
 RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE ord RECORD;
@@ -253,8 +254,8 @@ END;
 $fn$;
 
 -- Replaces the 0012 body. Unchanged except that the photo must be purchasable for the
--- runner (published, matched by bib or face, no staff rejection) instead of needing an
--- approved match, so delivery follows the same rule as purchase.
+-- runner (marathon.photo_purchasable) instead of needing an approved match, so strong face
+-- matches are deliverable and delivery follows the same rule as purchase.
 CREATE OR REPLACE FUNCTION marathon.validate_download_event()
 RETURNS trigger LANGUAGE plpgsql AS $fn$
 DECLARE entitled BOOLEAN;

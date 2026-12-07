@@ -55,6 +55,8 @@ def orders_case(request):
     assert process(w).state == "completed"
     assert publish(w) == 204
     w["match"] = results(w)[0][0]
+    # Bib matches need staff approval before they can be bought (AGENTS.md).
+    assert review(w).status_code == 200
     for org, event in ((w["org"], w["event"]), (w["foreign"], w["foreign_event"])):
         merchant = uuid4()
         sql(
@@ -442,9 +444,12 @@ def test_missing_price_or_currency_mismatch_refuses(orders_case):
 def test_unpublished_or_rejected_photos_cannot_be_bought(orders_case):
     w = orders_case
     token = session_for(w, w["runner"])
-    assert review(w, "reject").status_code == 200
+    assert review(w, "reject", "approved").status_code == 200
     assert order(w, token, [single(w)]).status_code == 404
-    assert review(w, "reset", decision="rejected").status_code == 200
+    # Reset returns the match to an unreviewed candidate: still not buyable.
+    assert review(w, "reset", "rejected").status_code == 200
+    assert order(w, token, [single(w)]).status_code == 404
+    assert review(w).status_code == 200
     assert order(w, token, [single(w)]).status_code == 201
     assert (
         call(
@@ -463,7 +468,7 @@ def test_rejection_or_unpublication_after_ordering_blocks_checkout(orders_case, 
     token = session_for(w, w["runner"])
     created = order(w, token, [single(w)]).json()["order"]
     if change == "reject":
-        assert review(w, "reject").status_code == 200
+        assert review(w, "reject", "approved").status_code == 200
     else:
         assert (
             call(
@@ -492,18 +497,24 @@ def test_download_follows_the_purchase_rule(orders_case):
         photo_id,entitlement_id,signed_url_expires_at)
         VALUES (:o,:e,:r,:p,:ent,now() + interval '5 minutes')"""
     params = {"o": w["org"], "e": w["event"], "r": w["runner"], "p": w["photo"], "ent": entitlement}
-    # An unreviewed bib match is deliverable, matching what can be bought.
+    # An approved match is deliverable; after a staff rejection it is not.
     _as_app(w, insert, params)
-    assert review(w, "reject").status_code == 200
+    assert review(w, "reject", "approved").status_code == 200
     with pytest.raises(DBAPIError):
         _as_app(w, insert, params)
 
 
-def test_unreviewed_bib_match_is_purchasable(orders_case):
+def test_unreviewed_bib_match_is_neither_buyable_nor_deliverable(orders_case):
     w = orders_case
+    assert review(w, "reset", "approved").status_code == 200
     assert results(w)[0][2] == "candidate"
     token = session_for(w, w["runner"])
-    assert order(w, token, [single(w)]).status_code == 201
+    assert order(w, token, [single(w)]).status_code == 404
+    with w["context"].db.tenant(w["org"]) as session:
+        assert not session.scalar(
+            text("SELECT marathon.photo_purchasable(:o,:e,:r,:p)"),
+            {"o": w["org"], "e": w["event"], "r": w["runner"], "p": w["photo"]},
+        )
 
 
 def test_cross_registration_event_and_tenant_purchase_is_denied(orders_case):

@@ -7,7 +7,7 @@ risk: protected
 depends_on: [P5-002]
 process: docs/exec-plans/p4-p6-fast-track.md
 acceptance:
-  - "Clean originals download only through signed links of at most a few minutes' lifetime; at issue the server rechecks the live session, registration, entitlement, that the photo is still purchasable for the runner (marathon.photo_purchasable: published, matched by bib or face, no staff rejection; owner decision 7 Dec 2026, same rule for viewing, buying and downloading) and that the photo is not deleted. Signed links and object keys are never logged"
+  - "Clean originals download only through signed links of at most a few minutes' lifetime; at issue the server rechecks the live session, registration, entitlement, that the photo is still purchasable for the runner (marathon.photo_purchasable: published, a staff-approved match or a strong face match, no staff rejection; owner decision 7 Dec 2026, same rule for viewing, buying and downloading) and that the photo is not deleted. Signed links and object keys are never logged"
   - Every download is audited
   - "A refund changes state only after the provider confirms it. A full refund revokes the related entitlements; a partial refund revokes the entitlements of the refunded lines only; unrelated and over-cap refunds fail. Refund actions check role and event assignment"
   - Organizer sees sales; platform usage is reported separately from organizer sales
