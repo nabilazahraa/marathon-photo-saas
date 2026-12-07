@@ -27,7 +27,7 @@ Participant login and personal galleries are Phase 4 and are not part of this de
 
 | Step | Result | Source |
 |---|---|---|
-| 1–2 | Done in Stage 1 and again for the OCR events | P3-STAGE1-ACCEPTANCE; OCR approval record |
+| 1–2 | Done in Stage 1 and again for the OCR events | [Phase 3 status, 6 Dec](phase-3-current-status-2026-12-06.md); OCR approval record |
 | 3–4 | Pilot: 16 worker invocations, 0 errors, 5 DetectText reads, queue and DLQ 0 | P3-STAGE3-PILOT-2026-12-06 |
 | 3–4 | Throughput trial: 100/100 accepted, 0 rejected or failed, 200 previews, 576.7 s, queue and DLQ 0 | P3-STAGE3-THROUGHPUT-2026-12-06 |
 | 3–6 | OCR live run on the owner's consenting photos: bib reads matched and reviewed by the owner; owner observed accurate results (not yet scored) | P3-STAGE3-OCR-2026-12-07, [P3-019](../../tasks/P3-019.yaml) |

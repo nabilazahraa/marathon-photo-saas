@@ -29,12 +29,12 @@ exit_evidence_2026_12_07:
     - "API contract: OpenAPI v0.16 is the current contract (the v0.5 named in acceptance is superseded by later versions). 7 Dec 2026 check against the running API's /openapi.json: all 67 operations marked implemented are live (plus 3 test-only and 2 placeholder Phase 2 participant/orders stubs), nothing live is undocumented, the 18 documented-only operations are all future-phase, and query parameters match"
     - "Publish: 7 Dec 2026 the owner published a photo from the hosted dashboard photos page (owner statement; no photo id recorded)"
     - "Demo script and results: docs/exec-plans/phase-3-demo.md (no separate phase-3-runtime.md exists; the contract check against the running API is recorded there)"
-    - "Isolation: hosted Stage 1 run passed 57 authorization/isolation checks (tasks/P3-STAGE1-ACCEPTANCE.yaml); two-tenant matrix in apps/api/tests/test_tenant_matrix.py runs in hosted CI"
+    - "Isolation: hosted Stage 1 run passed 57 authorization/isolation checks (recorded in docs/exec-plans/phase-3-current-status-2026-12-06.md; the linked P3-STAGE1-ACCEPTANCE task file is not in the repository); two-tenant matrix in apps/api/tests/test_tenant_matrix.py runs in hosted CI"
   closed_by_owner:
     - "Dead-letter retry: 7 Dec 2026 owner decision (nabilazahraa, 'no close it it works'), based on her earlier observation that Retry in Admin > Jobs re-ran a failed job on the hosted stack. No job id, timestamp or worker log is attached, and no deliberately forced failure was run (no safe fault-injection switch exists; the SQS DLQ stayed at 0)"
   waived_or_deferred_by_owner:
     - "Deduplicated usage from a repeated upload and a replayed queue notification: closed on test evidence by owner decision 7 Dec 2026 ('close both on test evidence'); covered by the PostgreSQL suite in hosted CI, not demonstrated on the hosted stack"
-    - "P3-002 MS-03 and MS-08 (deploy IAM scoping, dedicated CloudFormation execution role): deferred to Phase 4 hardening; MS-04..07, 07B and 09 marked done by owner decision 7 Dec 2026 on the deployed seven-stack evidence"
+    - "P3-002 MS-03 and MS-08 (deploy IAM scoping, dedicated CloudFormation execution role): deferred to Phase 4 hardening; MS-04..07, 07B and 09 marked done by owner decision 7 Dec 2026 on the deployed seven-stack evidence; their listed remaining_evidence (independent review/QA, hosted CI, exact-head approval, IR02/IR03, F2) is waived by that decision, not demonstrated, and IR02/IR03/F2 stay open as Phase 4 hardening"
     - "10k-50k measurement: waived for now by owner decision (P3-020)"
     - "Bib benchmark score: deferred by owner decision 7 Dec 2026 (P3-019)"
   open:

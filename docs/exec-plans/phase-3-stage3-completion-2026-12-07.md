@@ -19,7 +19,7 @@ object keys, participant data, credentials or log contents are reproduced here.
 | 10k–50k measurement | — | Waived for now by owner decision ([P3-020](../../tasks/P3-020.yaml)) |
 | Restore-drill RDS instance | P3-STAGE3-RESTORE-DELETE-2026-12-07 | Deleted; final snapshot `marathonphotodev-restore-20261206-final` kept |
 | Cleanup schedule | Owner decision "turn on the cleanup" | Rule enabled at rate(5 minutes); first run 1 invocation, 0 errors |
-| OCR live run | P3-STAGE3-OCR-2026-12-07 (real_participant_data), extended to OCR Test 2 | Owner's consenting photos processed and reviewed; scoring deferred ([P3-019](../../tasks/P3-019.yaml)) |
+| OCR live run | P3-STAGE3-OCR-2026-12-07 (real_participant_data), extended to OCR Test 2 by nabilazahraa's statement | Owner's consenting photos processed and reviewed; scoring deferred ([P3-019](../../tasks/P3-019.yaml)) |
 | API redeploy for bib search | P3-API-REDEPLOY-PR70-2026-12-07 (production_aws) | Change set `stage3-api-c9902be1c898`; API task revision 3; owner verified |
 
 ## Dashboard changes shipped during Stage 3

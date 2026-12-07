@@ -16,7 +16,7 @@ acceptance:
 verification:
   - uv run --project apps/api pytest -q apps/api/tests -k benchmark
 remaining_evidence:
-  - "Live run (7 Dec 2026) under owner approval P3-STAGE3-OCR-2026-12-07 (real_participant_data; owner states the people in the photos consented), extended to the OCR Test 2 event: owner's photos uploaded through the hosted pipeline, DetectText bib reads matched against the event roster, matches reviewed by the owner in the dashboard. Private evidence: .storage/stage3-handover-20261206/ocr/"
+  - "Live run (7 Dec 2026) under owner approval P3-STAGE3-OCR-2026-12-07 (real_participant_data; owner states the people in the photos consented), extended to the OCR Test 2 event by nabilazahraa's statement ('I extend P3-STAGE3-OCR-2026-12-07 to the OCR Test 2 event as described'): owner's photos uploaded through the hosted pipeline, DetectText bib reads matched against the event roster, matches reviewed by the owner in the dashboard. Private evidence: .storage/stage3-handover-20261206/ocr/"
   - "First event (OCR Benchmark) used a roster whose bibs had lost leading zeros in a spreadsheet save, producing short-bib false candidates; OCR Test 2 was created with the corrected 4-digit roster. 87 of 1,153 photos were MPO and rejected as unsupported_format (follow-up)"
   - "7 Dec 2026 owner decision (nabilazahraa): formal scoring deferred ('i cant score it for now so lets leave the score'). Owner observation that results seen so far are accurate is qualitative, not a measured accuracy figure; the benchmark acceptance stays open until scored"
   - "Retention: both OCR events' photos and the local dataset must be deleted by 14 Dec 2026 under the approval; owner chose to keep them until then"
