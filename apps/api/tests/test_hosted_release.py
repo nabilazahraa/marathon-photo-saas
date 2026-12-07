@@ -20,6 +20,7 @@ def test_initializer_release_is_frozen_and_pinned_through_expected_head():
     assert "marathon_bib_matching" in roles
     assert "marathon_photo_deletion" in roles
     assert "marathon_face_retention" in roles
+    assert "marathon_face_search" in roles
     assert all(role.startswith("marathon_") for role in roles)
 
 
