@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Flash, type SearchParams } from "../../../components/Flash.tsx";
-import { statusLabel } from "../../../components/format.ts";
+import { statusLabel, statusTone } from "../../../components/format.ts";
 import { parseUuid } from "../../../lib/ids.ts";
 import { loadFeeContract } from "../../../lib/fee-contract.ts";
 import type { ApiClient } from "../../../lib/api-client.ts";
@@ -31,10 +31,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const organizationId = parseUuid(params.organizationId);
   const eventId = parseUuid(params.eventId);
   return (
-    <main>
-      <h1>Platform admin</h1>
+    <main id="main-content">
+      <div className="page-head">
+        <h1>Platform admin</h1>
+        <Link className="button button-outline" href="/dashboard/admin/jobs">Failed jobs</Link>
+      </div>
       <Flash params={params} />
-      <p><Link href="/dashboard/admin/jobs">Failed jobs</Link></p>
 
       <h2>Organizations</h2>
       <div className="table-wrap">
@@ -47,7 +49,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <tr key={org.id}>
                 <td>{org.name}<br /><small className="muted">{org.id}</small></td>
                 <td>{org.slug}</td>
-                <td><span className="badge">{statusLabel(org.status)}</span></td>
+                <td><span className={`badge ${statusTone(org.status)}`}>{statusLabel(org.status)}</span></td>
                 <td>{org.createdAt.slice(0, 10)}</td>
                 <td>
                   {(TRANSITIONS[org.status] ?? []).map((t) => (

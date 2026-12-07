@@ -1,5 +1,7 @@
+import Link from "next/link";
+import ConfirmButton from "../../../../../../../components/ConfirmButton.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
-import { statusLabel } from "../../../../../../../components/format.ts";
+import { statusLabel, statusTone } from "../../../../../../../components/format.ts";
 import { EVENT_ROLES } from "../../../../../../../lib/roles.ts";
 import type { Member, Page, StaffAssignment } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
@@ -25,34 +27,40 @@ export default async function EventStaffPage({
   return (
     <>
       <Flash params={await searchParams} />
-      <h2>Event staff</h2>
-      <p className="muted">
+      <h2 style={{ marginTop: 0 }}>Event staff</h2>
+      <p className="section-note">
         Owners and admins can always work on every event. Other members need an assignment.
         Photographer members can only take the photographer event role.
       </p>
-      {assignable.length === 0 ? <p className="muted">No assignable members.</p> : (
+      {assignable.length === 0 ? (
+        <div className="empty-state compact">
+          <h3>No one to assign yet</h3>
+          <p>Invite photographers or other staff to the organization first; active members then appear here.</p>
+          <Link className="button button-outline" href={`/dashboard/o/${org.id}/members`}>Invite staff</Link>
+        </div>
+      ) : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Member</th><th>Assignment</th><th>Change</th></tr></thead>
+            <thead><tr><th>Member</th><th>On this event</th><th>Change</th></tr></thead>
             <tbody>
               {assignable.map((m) => {
                 const current = byMember.get(m.membershipId);
                 const roles = m.role === "photographer" ? ["photographer"] : EVENT_ROLES.filter((r) => r !== "photographer");
                 return (
                   <tr key={m.membershipId}>
-                    <td>{m.displayName ?? "—"}<br /><small className="muted">{m.email} · {m.role}</small></td>
-                    <td>{current ? `${current.eventRole} (${statusLabel(current.status)})` : "Not assigned"}</td>
+                    <td>{m.displayName ?? "—"}<br /><small className="muted">{m.email} · {statusLabel(m.role)}</small></td>
+                    <td>{current ? <>{statusLabel(current.eventRole)} <span className={`badge ${statusTone(current.status)}`}>{statusLabel(current.status)}</span></> : <span className="muted">Not assigned</span>}</td>
                     <td>
                       <form className="inline" action={assignStaff}>
                         <input type="hidden" name="organizationId" value={org.id} />
                         <input type="hidden" name="eventId" value={event.id} />
                         <input type="hidden" name="membershipId" value={m.membershipId} />
                         <select name="eventRole" defaultValue={current?.eventRole ?? roles[0]} aria-label="Event role">
-                          {roles.map((r) => <option key={r} value={r}>{r}</option>)}
+                          {roles.map((r) => <option key={r} value={r}>{statusLabel(r)}</option>)}
                         </select>
-                        <button type="submit" name="status" value="active">Assign</button>
+                        <button type="submit" name="status" value="active">{current?.status === "active" ? "Save role" : "Assign"}</button>
                         {current?.status === "active" ? (
-                          <button type="submit" name="status" value="revoked" className="secondary">Revoke</button>
+                          <ConfirmButton name="status" value="revoked" className="secondary" confirm={`Remove ${m.email} from this event?`}>Remove</ConfirmButton>
                         ) : null}
                       </form>
                     </td>

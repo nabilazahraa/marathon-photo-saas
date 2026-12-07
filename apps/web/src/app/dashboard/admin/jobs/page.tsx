@@ -19,8 +19,8 @@ export default async function FailedJobsPage({ searchParams }: { searchParams: P
   const cursor = parseCursor(params.cursor);
   const jobs = await load(client.get<AdminFailedJobList>(failedJobsPath(), { limit: 50, cursor }));
   return (
-    <main>
-      <p><Link href="/dashboard/admin">Platform admin</Link></p>
+    <main id="main-content">
+      <nav aria-label="Breadcrumb"><ol className="crumbs"><li><Link href="/dashboard/admin">Platform admin</Link></li><li aria-current="page">Failed jobs</li></ol></nav>
       <h1>Failed jobs</h1>
       <Flash params={params} />
       <p className="muted">
@@ -48,10 +48,10 @@ export default async function FailedJobsPage({ searchParams }: { searchParams: P
                   <td><small className="muted">Org {job.organizationId}<br />Event {job.eventId}</small></td>
                   <td>
                     {job.retryable && job.category === "upload_cleanup" ? (
-                      <form className="stack" action={retryFailedJob}>
+                      <form className="match-actions" action={retryFailedJob}>
                         <input type="hidden" name="category" value="upload_cleanup" />
                         <input type="hidden" name="jobId" value={job.jobId} />
-                        <label><input type="checkbox" name="confirm" value="yes" required /> Reset attempts and retry</label>
+                        <label className="check"><input type="checkbox" name="confirm" value="yes" required /> Reset attempts and retry</label>
                         <button type="submit" className="secondary">Retry</button>
                       </form>
                     ) : (

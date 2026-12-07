@@ -1,5 +1,7 @@
+import ConfirmButton from "../../../../../components/ConfirmButton.tsx";
 import { Flash, type SearchParams } from "../../../../../components/Flash.tsx";
-import { statusLabel } from "../../../../../components/format.ts";
+import { statusLabel, statusTone } from "../../../../../components/format.ts";
+import { OrgHeader } from "../../../../../components/OrgHeader.tsx";
 import { invitableRoles, isMembershipRole, roleLabel } from "../../../../../lib/roles.ts";
 import type { Member, Page } from "../../../../../lib/types.ts";
 import { load, requireOrg } from "../../../../../server/staff.ts";
@@ -19,12 +21,30 @@ export default async function MembersPage({
   const roles = invitableRoles(org.role);
   return (
     <>
+      <OrgHeader org={org} />
       <Flash params={await searchParams} />
+      <h2 style={{ marginTop: 0 }}>Invite staff</h2>
+      <p className="section-note">
+        The person signs in with this email address and accepts the invitation under Invitations before getting
+        access. Photographers also need to be assigned to an event (Event staff tab inside the event).
+      </p>
+      <form className="field-row" action={inviteStaff} style={{ maxWidth: 640, marginBottom: 8 }}>
+        <input type="hidden" name="organizationId" value={org.id} />
+        <label>Email address<input type="email" name="email" required maxLength={320} placeholder="name@example.com" /></label>
+        <label className="narrow-field">
+          Role
+          <select name="role" defaultValue="photographer">
+            {roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
+          </select>
+        </label>
+        <button type="submit">Send invitation</button>
+      </form>
+
       <h2>Staff</h2>
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Member</th><th>Role</th><th>Status</th><th>Change</th></tr>
+            <tr><th>Member</th><th>Role</th><th>Status</th><th>Change role or remove</th></tr>
           </thead>
           <tbody>
             {members.items.map((member) => {
@@ -36,26 +56,26 @@ export default async function MembersPage({
                 <tr key={member.membershipId}>
                   <td>{member.displayName ?? "—"}<br /><small className="muted">{member.email}</small></td>
                   <td>{isMembershipRole(member.role) ? roleLabel(member.role) : member.role}</td>
-                  <td>{statusLabel(member.status)}</td>
+                  <td><span className={`badge ${statusTone(member.status)}`}>{statusLabel(member.status)}</span></td>
                   <td>
                     {editable ? (
-                      <>
+                      <div className="actions">
                         <form className="inline" action={updateMember}>
                           <input type="hidden" name="organizationId" value={org.id} />
                           <input type="hidden" name="membershipId" value={member.membershipId} />
                           <select name="role" defaultValue={member.role} aria-label="Role">
                             {roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
                           </select>
-                          <button type="submit" className="secondary">Change role</button>
+                          <button type="submit" className="secondary">Save role</button>
                         </form>
                         <form className="inline" action={updateMember}>
                           <input type="hidden" name="organizationId" value={org.id} />
                           <input type="hidden" name="membershipId" value={member.membershipId} />
                           <input type="hidden" name="intent" value="revoke" />
-                          <button type="submit" className="secondary">Revoke</button>
+                          <ConfirmButton className="secondary" confirm={`Remove ${member.email} from this organization? They lose access immediately.`}>Remove access</ConfirmButton>
                         </form>
-                      </>
-                    ) : null}
+                      </div>
+                    ) : <small className="muted">{member.status === "revoked" ? "Access removed" : "Cannot be changed by your role"}</small>}
                   </td>
                 </tr>
               );
@@ -63,19 +83,6 @@ export default async function MembersPage({
           </tbody>
         </table>
       </div>
-      <h2>Invite staff</h2>
-      <p className="muted">
-        Invitations are recorded as invited memberships. They grant access once invitation
-        acceptance is defined with the identity provider.
-      </p>
-      <form className="inline" action={inviteStaff}>
-        <input type="hidden" name="organizationId" value={org.id} />
-        <input type="email" name="email" required maxLength={320} placeholder="Email" aria-label="Email" />
-        <select name="role" aria-label="Role" defaultValue="photographer">
-          {roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
-        </select>
-        <button type="submit">Invite</button>
-      </form>
     </>
   );
 }

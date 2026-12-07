@@ -6,7 +6,7 @@ import { getAuthAdapter } from "../lib/auth/adapter.ts";
 import { beginSignIn } from "../lib/auth/flow.ts";
 import { readConfig } from "../lib/config.ts";
 import { withFlash } from "../lib/notices.ts";
-import { PENDING_COOKIE, SESSION_COOKIE, cookieOptions, stores } from "./session.ts";
+import { PENDING_COOKIE, SESSION_COOKIE, cookieOptions, currentSession, stores } from "./session.ts";
 
 export async function signIn(): Promise<never> {
   const jar = await cookies();
@@ -18,6 +18,15 @@ export async function signIn(): Promise<never> {
   if (!result.ok) redirect(withFlash("/login", { notice: result.reason }));
   jar.set(PENDING_COOKIE, result.pendingId, cookieOptions(result.maxAgeSeconds));
   redirect(result.redirectUrl);
+}
+
+/**
+ * The public "Staff workspace" button: straight to the dashboard when already signed in,
+ * otherwise straight to the identity provider. Failures land on /login with a notice.
+ */
+export async function openWorkspace(): Promise<never> {
+  if (await currentSession()) redirect("/dashboard");
+  return signIn();
 }
 
 export async function signOut(): Promise<never> {

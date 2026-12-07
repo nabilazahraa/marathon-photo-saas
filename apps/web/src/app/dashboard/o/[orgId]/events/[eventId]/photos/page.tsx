@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
+import { statusTone } from "../../../../../../../components/format.ts";
+import SelectAll from "../../../../../../../components/SelectAll.tsx";
 import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import {
@@ -70,126 +72,144 @@ export default async function PhotosPage({
     const text = q.toString();
     return text ? `${base}?${text}` : base;
   };
+  const stats: [string, number, boolean?][] = [
+    ["Uploaded", progress.uploadedCount],
+    ["Accepted", progress.acceptedPhotoCount],
+    ["Validating", progress.validationPendingCount],
+    ["Processing", progress.processingCount],
+    ["Published", progress.publishedCount],
+    ["Rejected", progress.rejectedCount],
+    ["Duplicates", progress.duplicateCount],
+    ["Failed", progress.failedCount, progress.failedCount > 0],
+  ];
+  const nextCursor = parseUuid(page.nextCursor);
   return (
     <>
       <Flash params={query} />
-      <h2>Pipeline</h2>
-      {warning ? <p className="notice" role="status">{warning}</p> : null}
+      <h2 style={{ marginTop: 0 }}>Upload and processing progress</h2>
+      {warning ? <p className="flash warning" role="status">{warning}</p> : null}
       <ul className="stats">
-        <li>Uploaded <strong>{progress.uploadedCount}</strong></li>
-        <li>Accepted <strong>{progress.acceptedPhotoCount}</strong></li>
-        <li>Validating <strong>{progress.validationPendingCount}</strong></li>
-        <li>Processing <strong>{progress.processingCount}</strong></li>
-        <li>Published <strong>{progress.publishedCount}</strong></li>
-        <li>Rejected <strong>{progress.rejectedCount}</strong></li>
-        <li>Duplicates <strong>{progress.duplicateCount}</strong></li>
-        <li>Failed <strong>{progress.failedCount}</strong></li>
+        {stats.map(([label, value, alert]) => (
+          <li key={label} className={alert ? "alert" : undefined}>{label} <strong>{value}</strong></li>
+        ))}
       </ul>
+      <p className="section-note" style={{ marginTop: 0 }}>Counts update when you reload this page.</p>
 
       <h2>Photos</h2>
-      <p>
-        <Link href={filterHref(null)} aria-current={filter === null ? "page" : undefined}>All</Link>
-        {PUBLICATION_STATUSES.map((status) => (
-          <span key={status}>
-            {" · "}
-            <Link href={filterHref(status)} aria-current={filter === status ? "page" : undefined}>
-              {publicationLabel(status)}
-            </Link>
-          </span>
-        ))}
-      </p>
+      <nav aria-label="Filter photos by status">
+        <ul className="pills">
+          <li><Link href={filterHref(null)} aria-current={filter === null ? "page" : undefined}>All</Link></li>
+          {PUBLICATION_STATUSES.map((status) => (
+            <li key={status}>
+              <Link href={filterHref(status)} aria-current={filter === status ? "page" : undefined}>
+                {publicationLabel(status)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
       {page.items.length === 0 ? (
-        <p>No photos{filter ? " with this status" : ""} yet.</p>
+        <div className="empty-state compact">
+          <h3>{after ? "No more photos" : filter ? `No ${publicationLabel(filter).toLowerCase()} photos` : "No photos yet"}</h3>
+          <p>
+            {after
+              ? "You have reached the end of the list."
+              : filter
+                ? "Try another status above."
+                : "Photos appear here after an assigned photographer uploads them and they pass validation."}
+          </p>
+        </div>
       ) : (
         <form action={changePublication}>
           <input type="hidden" name="organizationId" value={org.id} />
           <input type="hidden" name="eventId" value={event.id} />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Select</th><th>Preview</th><th>Status</th><th>Photographer</th><th>Captured</th><th>Checksum (SHA-256)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {page.items.map((photo) => {
-                  const url = urls.get(photo.id);
-                  return (
-                    <tr key={photo.id}>
-                      <td>
-                        <input type="checkbox" name="photoId" value={photo.id} aria-label={`Select photo ${photo.id}`} />
-                      </td>
-                      <td>
-                        {url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={url} alt="Photo thumbnail" width={120} loading="lazy" referrerPolicy="no-referrer" />
-                        ) : (
-                          <small className="muted">No preview yet</small>
-                        )}
-                      </td>
-                      <td>
-                        <span className="badge">{publicationLabel(photo.publicationStatus)}</span>{" "}
-                        <small className="muted">{processingLabel(photo.processingStatus)}</small>
-                      </td>
-                      <td><code title={photo.photographerMembershipId}>{photo.photographerMembershipId.slice(0, 8)}…</code></td>
-                      <td>{photo.capturedAt ? photo.capturedAt.slice(0, 16).replace("T", " ") : <small className="muted">Unknown</small>}</td>
-                      <td><code title={photo.checksumSha256}>{photo.checksumSha256.slice(0, 12)}…</code></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="action-bar">
+            <SelectAll name="photoId" noun="photos" />
+            <div className="actions">
+              <button type="submit" name="publicationStatus" value="published">Publish</button>
+              <button type="submit" name="publicationStatus" value="review" className="secondary">Move to review</button>
+              <button type="submit" name="publicationStatus" value="hidden" className="secondary">Hide</button>
+            </div>
           </div>
-          <p>
-            <button type="submit" name="publicationStatus" value="published">Publish selected</button>{" "}
-            <button type="submit" name="publicationStatus" value="review" className="secondary">Move to review</button>{" "}
-            <button type="submit" name="publicationStatus" value="hidden" className="secondary">Hide selected</button>
+          <ul className="photo-grid">
+            {page.items.map((photo) => {
+              const url = urls.get(photo.id);
+              return (
+                <li className="photo-card" key={photo.id}>
+                  <label>
+                    <input type="checkbox" name="photoId" value={photo.id} aria-label={`Select photo ${photo.id}`} />
+                    <span className="photo-thumb">
+                      {url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={url} alt="Photo thumbnail" loading="lazy" referrerPolicy="no-referrer" />
+                      ) : (
+                        "No preview yet"
+                      )}
+                    </span>
+                  </label>
+                  <div className="photo-meta">
+                    <div className="badges">
+                      <span className={`badge ${statusTone(photo.publicationStatus)}`}>{publicationLabel(photo.publicationStatus)}</span>
+                      <span className="badge off">{processingLabel(photo.processingStatus)}</span>
+                    </div>
+                    <dl>
+                      <dt>Captured</dt>
+                      <dd>{photo.capturedAt ? photo.capturedAt.slice(0, 16).replace("T", " ") : "Unknown"}</dd>
+                      <dt>Photographer</dt>
+                      <dd><code title={photo.photographerMembershipId}>{photo.photographerMembershipId.slice(0, 8)}…</code></dd>
+                      <dt>Checksum</dt>
+                      <dd><code title={`SHA-256 ${photo.checksumSha256}`}>{photo.checksumSha256.slice(0, 12)}…</code></dd>
+                    </dl>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="section-note" style={{ marginTop: 0 }}>
+            Tick photos, then choose an action above. A photo can only be published once its thumbnail and watermarked
+            preview have been processed; otherwise the change is refused.
           </p>
-          <p className="muted">
-            Publishing needs processed thumbnail and watermarked previews; otherwise the change is refused.
-          </p>
-          <fieldset className="card">
-            <legend>Delete selected photos</legend>
-            <p className="muted">
-              Deletion is permanent and cannot be undone. Deleted photos disappear from the library, review and
-              participant galleries, and their files are removed by the cleanup job (within 24 hours while its schedule is
-              enabled). Usage already counted is kept.
-            </p>
-            <label>
-              <input type="checkbox" name="confirmDelete" value="yes" /> I understand the selected photos will be
-              permanently deleted
-            </label>
-            <p>
-              <button type="submit" formAction={deletePhotos} className="danger">Delete selected</button>
-            </p>
-          </fieldset>
+          <details className="disclosure danger-zone">
+            <summary>Delete selected photos</summary>
+            <div className="disclosure-body">
+              <p className="muted" style={{ margin: 0 }}>
+                Deletion is permanent and cannot be undone. Deleted photos disappear from the library, review and
+                participant galleries, and their files are removed by the cleanup job (within 24 hours while its schedule is
+                enabled). Usage already counted is kept.
+              </p>
+              <label className="check">
+                <input type="checkbox" name="confirmDelete" value="yes" /> I understand the selected photos will be
+                permanently deleted
+              </label>
+              <div><button type="submit" formAction={deletePhotos} className="danger">Delete selected</button></div>
+            </div>
+          </details>
         </form>
       )}
-      {page.items.length > 0 || filter || after ? (
-        <form action={deleteAllEventPhotos} className="card">
-          <input type="hidden" name="organizationId" value={org.id} />
-          <input type="hidden" name="eventId" value={event.id} />
-          <h3>Delete all photos in this event</h3>
-          <p className="muted">
-            Permanently deletes every photo in this event, whatever its status or page. This cannot be undone. Large
-            events are deleted in batches; if some remain, run it again.
-          </p>
-          <label>
-            Type <code>{DELETE_ALL_PHRASE}</code> to confirm
-            <input name="confirmDeleteAll" autoComplete="off" required pattern={DELETE_ALL_PHRASE} />
-          </label>
-          <p>
-            <button type="submit" className="danger">Delete all photos</button>
-          </p>
-        </form>
+      {after || nextCursor ? (
+        <p className="pager">
+          {after ? <Link className="button button-outline" href={filterHref(filter)}>First page</Link> : null}
+          {nextCursor ? <Link className="button button-outline" href={filterHref(filter, nextCursor)}>Next page</Link> : null}
+        </p>
       ) : null}
-      <p>
-        {after ? <Link href={filterHref(filter)}>First page</Link> : null}
-        {after && page.nextCursor ? " · " : null}
-        {page.nextCursor && parseUuid(page.nextCursor) ? (
-          <Link href={filterHref(filter, parseUuid(page.nextCursor)!)}>Next page</Link>
-        ) : null}
-      </p>
+      {page.items.length > 0 || filter || after ? (
+        <details className="disclosure danger-zone">
+          <summary>Delete all photos in this event</summary>
+          <form action={deleteAllEventPhotos} className="disclosure-body">
+            <input type="hidden" name="organizationId" value={org.id} />
+            <input type="hidden" name="eventId" value={event.id} />
+            <p className="muted" style={{ margin: 0 }}>
+              Permanently deletes every photo in this event, whatever its status or page. This cannot be undone. Large
+              events are deleted in batches; if some remain, run it again.
+            </p>
+            <label style={{ maxWidth: 360 }}>
+              <span>Type <code>{DELETE_ALL_PHRASE}</code> to confirm</span>
+              <input name="confirmDeleteAll" autoComplete="off" required pattern={DELETE_ALL_PHRASE} />
+            </label>
+            <div><button type="submit" className="danger">Delete all photos</button></div>
+          </form>
+        </details>
+      ) : null}
     </>
   );
 }

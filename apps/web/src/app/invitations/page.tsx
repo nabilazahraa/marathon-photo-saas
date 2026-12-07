@@ -15,15 +15,22 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
   const client = await staffClient();
   const [viewer, invitations] = await load(Promise.all([loadViewer(client), loadInvitations(client)]));
   return (
-    <main className="narrow">
-      <h1>Organization invitations</h1>
+    <main className="narrow" id="main-content">
+      {canUseDashboard(viewer) ? <Link className="breadcrumb" href="/dashboard" style={{ marginBottom: 16 }}>← Back to dashboard</Link> : null}
+      <h1>Invitations</h1>
       <Flash params={await searchParams} />
-      <p>Review each organization and role. Accepting grants that membership’s permissions.</p>
-      {invitations.length === 0 ? <p>No invitations are available to accept.</p> : null}
+      {invitations.length === 0 ? (
+        <div className="empty-state compact">
+          <h3>No invitations waiting</h3>
+          <p>When an organization invites this email address, the invitation appears here.</p>
+        </div>
+      ) : (
+        <p className="muted">Accepting an invitation gives you that role’s access in the organization.</p>
+      )}
       {invitations.map((invitation) => (
         <section key={invitation.membershipId} className="card">
-          <h2>{invitation.organizationName}</h2>
-          <p>Invited role: {roleLabel(invitation.role)}</p>
+          <h2 style={{ marginTop: 0 }}>{invitation.organizationName}</h2>
+          <p>You are invited as <strong>{roleLabel(invitation.role)}</strong>.</p>
           <form action={acceptInvitation}>
             <input type="hidden" name="membershipId" value={invitation.membershipId} />
             <input type="hidden" name="invitationRevision" value={invitation.invitationRevision} />
@@ -31,8 +38,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
           </form>
         </section>
       ))}
-      {canUseDashboard(viewer) ? <p><Link href="/dashboard">Open dashboard</Link></p> : null}
-      <SignOutForm action={signOut} />
+      <div style={{ marginTop: 24 }}><SignOutForm action={signOut} /></div>
     </main>
   );
 }
