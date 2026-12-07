@@ -37,6 +37,7 @@ from marathon_api.storage import (
     CONTENT_TYPES,
     EXTENSIONS,
     MAX_BRANDING_BYTES,
+    InvalidStorageInput,
     ObjectStorage,
     StorageError,
     StorageNotFound,
@@ -174,7 +175,7 @@ def _branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectS
     if context.config.object_storage_backend == "s3":
         try:
             storage = create_storage(context.config, org, event_id, purpose="branding")
-        except StorageError:
+        except (StorageError, InvalidStorageInput):
             raise unavailable() from None
     else:
         storage = context.storage
@@ -208,7 +209,8 @@ async def upload_event_branding(
     event_id: UUID, kind: BrandingKind, request: Request, actor: StaffDep, context: ContextDep
 ) -> EventView:
     org, _ = await run_in_threadpool(event_scope, context, actor, event_id, "manage")
-    storage = _branding_storage(context, org, event_id)
+    # Building the S3 client is blocking work, so it stays off the event loop.
+    storage = await run_in_threadpool(_branding_storage, context, org, event_id)
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in EXTENSIONS:
         raise denied(415)

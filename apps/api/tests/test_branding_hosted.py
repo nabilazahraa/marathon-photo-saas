@@ -5,9 +5,11 @@ choice and re-encoding are the production code paths; no AWS call is made.
 """
 
 from io import BytesIO
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
+from botocore.exceptions import ClientError
 from conftest import EVENT_A, ORG_A, TestVerifier
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -23,6 +25,7 @@ class MemoryS3:
     def __init__(self, fail: bool = False) -> None:
         self.objects: dict[tuple[str, str], bytes] = {}
         self.fail = fail
+        self.fail_reads = False
 
     def put_object(self, *, Bucket: str, Key: str, Body: bytes, **_: object) -> dict:
         if self.fail:
@@ -31,8 +34,10 @@ class MemoryS3:
         return {}
 
     def get_object(self, *, Bucket: str, Key: str) -> dict:
-        if self.fail:
+        if self.fail or self.fail_reads:
             raise RuntimeError(f"denied {Bucket}/{Key}")
+        if (Bucket, Key) not in self.objects:
+            raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
         return {"Body": BytesIO(self.objects[(Bucket, Key)])}
 
 
@@ -91,8 +96,25 @@ def test_hosted_branding_storage_failure_is_a_generic_503(s3_settings, seeded, m
     assert "denied" not in caplog.text
 
 
-def test_branding_purpose_uses_ambient_credentials_only(s3_settings):
-    org, event = ORG_A, EVENT_A
-    assert aws_clients.storage_client(s3_settings, org, event, purpose="branding") is not None
+def test_hosted_branding_read_failures(s3_settings, seeded, monkeypatch, caplog):
+    s3, calls = MemoryS3(), []
+    logo = f"/v1/organizer/events/{EVENT_A}/branding/logo"
+    with hosted_client(s3_settings, monkeypatch, s3, calls) as client:
+        put = client.put(logo, content=PNG, headers={**headers(), "Content-Type": "image/png"})
+        assert put.status_code == 200, put.text
+        s3.fail_reads = True
+        failed = client.get(logo, headers=headers())
+        assert failed.status_code == 503
+        assert "synthetic-originals" not in failed.text and "branding/" not in failed.text
+        s3.fail_reads = False
+        s3.objects.clear()  # the saved key no longer exists in the bucket
+        assert client.get(logo, headers=headers()).status_code == 404
+    assert "denied" not in caplog.text
+
+
+def test_branding_purpose_uses_ambient_credentials_only():
+    # No database needed: storage_client reads only the region from settings.
+    config = SimpleNamespace(aws_region="eu-west-2")
+    assert aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="branding") is not None
     with pytest.raises(StorageError):
-        aws_clients.storage_client(s3_settings, org, event, purpose="anything-else")
+        aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="anything-else")

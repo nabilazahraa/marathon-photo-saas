@@ -69,8 +69,8 @@ export default function UploadPanel({ ownerScope, orgId, eventId, eventName, ini
     <p role="status" aria-live="polite" aria-atomic="true" className="upload-notice">{engine?.message || "Preparing secure upload recovery…"}</p>
     {engine && !engine.ready && <div className="upload-toolbar"><button disabled={busy} onClick={() => void action(() => engine.restore())}>Retry saved-batch verification</button><button className="secondary" disabled={busy} onClick={() => engine.forgetSavedPlan()}>Forget local recovery metadata</button></div>}
     <div className="card upload-drop" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (!selectingDisabled && engine) void engine.select(Array.from(e.dataTransfer.files)); }}>
-      <h3>Choose your photographs</h3><p className="muted">Select or drop multiple JPEGs. To resume after reloading, reselect the exact originals. Files are checked in slices; your originals stay on this device until transfer starts.</p>
-      <label htmlFor="photo-files">JPEG original files</label>
+      <h3>Choose your photographs</h3><p className="muted">Select or drop multiple JPEG or MPO photos. To resume after reloading, reselect the exact originals. Files are checked in slices; your originals stay on this device until transfer starts.</p>
+      <label htmlFor="photo-files">JPEG or MPO original files</label>
       <input id="photo-files" type="file" accept="image/jpeg,image/mpo,.jpg,.jpeg,.mpo" multiple disabled={selectingDisabled} onChange={e => { if (engine && e.target.files) void engine.select(Array.from(e.target.files)); e.target.value = ""; }} />
       {engine?.selecting && <p>Checking file identities. Large selections may take time.</p>}
     </div>
