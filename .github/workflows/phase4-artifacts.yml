@@ -37,8 +37,8 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           mkdir ../artifacts
-          git archive --format=tar --output=../artifacts/application-source.tar "$SOURCE_SHA"
-          echo 'a91d678fea6f816c200052b4029ce29ecc8edc1ec9af5952a4054c92c64283e9  ../artifacts/application-source.tar' | sha256sum --check
+          git -c core.autocrlf=false archive --format=tar --output=../artifacts/application-source.tar "$SOURCE_SHA"
+          echo '0181b2917d01c5ace7e5e61ceaa36040194675d4d7fecc24fbad4a2910f4ad4a  ../artifacts/application-source.tar' | sha256sum --check
       - name: Build and verify native ARM64 API with no AWS credentials
         working-directory: source
         run: |
@@ -89,8 +89,8 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           mkdir -p .storage/phase4-artifacts
-          git archive --format=tar --output=.storage/phase4-artifacts/frontend-source.tar "$SOURCE_SHA" apps/web
-          echo '19a94bbcbcbcc2803772f049bbff3d2822211059f031299ed3f4142dfb1ba465  .storage/phase4-artifacts/frontend-source.tar' | sha256sum --check
+          git -c core.autocrlf=false archive --format=tar --output=.storage/phase4-artifacts/frontend-source.tar "$SOURCE_SHA" apps/web
+          echo 'c10cc46774bf3cabb463c709b5510110f1d3c3a47d16f4e7a6d040f7c489a69f  .storage/phase4-artifacts/frontend-source.tar' | sha256sum --check
       - name: Build Gen3 deployment output without private runtime settings
         working-directory: apps/web
         run: |

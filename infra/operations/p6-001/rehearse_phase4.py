@@ -41,6 +41,8 @@ def extract_source(revision: str, destination: Path) -> None:
     archive = subprocess.run(
         [
             "git",
+            "-c",
+            "core.autocrlf=false",
             "archive",
             "--format=zip",
             revision,
@@ -121,9 +123,11 @@ def rehearse(pg_bin: Path) -> dict[str, object]:
         handle.write(
             f"\nlisten_addresses='127.0.0.1'\nport={port}\nlog_statement='none'\n"
             "log_min_error_statement='panic'\nlog_parameter_max_length_on_error=0\n"
+            "log_min_messages='panic'\nclient_min_messages='error'\n"
+            "logging_collector=off\nlog_destination='stderr'\n"
             "unix_socket_directories=''\n"
         )
-    pg("pg_ctl", "-D", data, "-l", run / "postgres.log", "-w", "start")
+    pg("pg_ctl", "-D", data, "-l", os.devnull, "-w", "start")
     phase = "baseline17"
     db = "marathon_photo_test_phase4_" + secrets.token_hex(6)
     try:
@@ -392,6 +396,7 @@ def rehearse(pg_bin: Path) -> dict[str, object]:
                     "runtimeLoginAttributesPreserved": True,
                     "priorApplicationAndWorkerStartupGuardsPass": True,
                     "awsCalls": 0,
+                    "serverLogPersisted": False,
                     "liveMigrationOperatorValidated": False,
                     "limitation": (
                         "Local supervisor emulates RDS ADMIN; live "

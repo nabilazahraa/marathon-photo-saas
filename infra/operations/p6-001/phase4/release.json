@@ -1,7 +1,7 @@
 {
   "sourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
-  "sourceArchiveSha256": "a91d678fea6f816c200052b4029ce29ecc8edc1ec9af5952a4054c92c64283e9",
-  "sourceArchiveBytes": 29593600,
+  "sourceArchiveSha256": "0181b2917d01c5ace7e5e61ceaa36040194675d4d7fecc24fbad4a2910f4ad4a",
+  "sourceArchiveBytes": 28917760,
   "fromRevision": "0017",
   "targetRevision": "0026",
   "orderedUpgrade": [
@@ -13,23 +13,23 @@
     "0026"
   ],
   "sourceHashes": {
-    "db/migrations/versions/0018_participant_auth.py": "7dbc5076ebe795ed79bd481d74b70ab7b0e475999bfff7fdaa03fbc557c9fdc2",
-    "db/migrations/0018_participant_auth.sql": "aac936393aaf5e0217e37c6565c97ac45b7697ef4992b44f5ed79154062bf8ea",
-    "db/migrations/versions/0021_orders_checkout.py": "6a3e17364ed5c14ddccd2fbe7004077531a82c00f36cb7a00d90103e43160446",
-    "db/migrations/0021_orders_checkout.sql": "ef980b26a3c9adcbff2ff7d3d2c321644ec66433852fd863e6f09b8bcf25b61e",
-    "db/migrations/versions/0020_registration_email_change.py": "926cbb04d3425c5b9f324f9e73333e2949e7941f31074e5b5b71bc51d67cd792",
-    "db/migrations/0020_registration_email_change.sql": "7767baf61c33e72017c35fdb9a9a21227e5e4f73d80b9d02d071686775dd5cc6",
-    "db/migrations/versions/0019_face_search.py": "553ce4c9f63140de100e521b24d78a616db29f84e3d50be7c3857b8399d30e6c",
-    "db/migrations/0019_face_search.sql": "1de07a5cceee5ff78e4b62de37271a40f2d9e844473b10e77b84cd68e47c0faf",
-    "db/migrations/versions/0022_payment_webhooks.py": "cb11a73adb4bcebba522eec7f5c4af3244083c8d7bb0c0fad55fe8030b9b5b24",
-    "db/migrations/0022_payment_webhooks.sql": "ba71aa13c131d6121b00a7b25f18a3e443db069e721ee498a9028c26007edfd8",
-    "db/migrations/versions/0026_face_selfie_search.py": "28345be15b947b479599291e41b3747e09d3423a497a37f8ef614c799eb2cf85",
-    "db/migrations/0026_face_selfie_search.sql": "897664093df3af5417d87008aee83c6bf29b8f53258ca952873b31b2d68b6f5a"
+    "db/migrations/versions/0018_participant_auth.py": "f6762915f829d86fc838f39c69683c9731580054ba2bd4d49dcb36c31cd0ad79",
+    "db/migrations/0018_participant_auth.sql": "de64742eb4a2c1ce85d8fde5fe5bc048fb261f82b29443048e520734c42c04fc",
+    "db/migrations/versions/0021_orders_checkout.py": "0ba25a8cb561418c4b20a8c2f27ec9e46d240ad5963b74bcdaccde7ee64af651",
+    "db/migrations/0021_orders_checkout.sql": "0deb36a364209b0266e7e8c8cb7cffeb1b6f9942af7ddf2e8a455c97d978ca6d",
+    "db/migrations/versions/0020_registration_email_change.py": "413f38d3420cafd4e6f9eb2a40299bfaf0459d15f6133d6629bb862dd4bfef54",
+    "db/migrations/0020_registration_email_change.sql": "8745bb10a5dbc7003f20e6208a7471168ee3a0d6333c088e6f9fea3e4f74840d",
+    "db/migrations/versions/0019_face_search.py": "aba668344d911885cc68179b8b63f4d2bb28e80560bc7535617ba48dd08167e8",
+    "db/migrations/0019_face_search.sql": "923006215b2a853fcd0eaef3a24bcd559cdeccfb3fd772c748a9ed68b66773dd",
+    "db/migrations/versions/0022_payment_webhooks.py": "e1ee8678e22996aa337bf3f286749640ea2ae02b652ee7fd9d10d223c273a5b3",
+    "db/migrations/0022_payment_webhooks.sql": "35ccb4ec2a509d23e1bc2b59390416285e8ed06ef05f95996d3b6997f660e954",
+    "db/migrations/versions/0026_face_selfie_search.py": "54beef90b83793dcd1c2fbaccd82cd67359ade9d3e04f03ca01fbda54d0d4872",
+    "db/migrations/0026_face_selfie_search.sql": "9d3f9cbeaff10661fdc14551c7ebbae14bcccc242d7192d5a758b35c5bd1ff20"
   },
   "validation": "latest main CI green; disposable native PG17 rollback and successful in-place upgrade passed; live operator/authority/backup preflight remains required",
   "deploymentOrDatabaseAccess": false,
-  "frontendSourceArchiveSha256": "19a94bbcbcbcc2803772f049bbff3d2822211059f031299ed3f4142dfb1ba465",
-  "frontendSourceArchiveBytes": 890880,
+  "frontendSourceArchiveSha256": "c10cc46774bf3cabb463c709b5510110f1d3c3a47d16f4e7a6d040f7c489a69f",
+  "frontendSourceArchiveBytes": 880640,
   "inPlaceRehearsal": {
     "sourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
     "baselineSha": "30c2888698ddef71039ecccc3bebddcc6cfdd44e",
@@ -53,5 +53,6 @@
     "awsCalls": 0,
     "liveMigrationOperatorValidated": false,
     "limitation": "Local supervisor emulates RDS ADMIN; live exact-head/authority/backup preflight and reviewed attended launcher remain mandatory"
-  }
+  },
+  "archiveEncoding": "git -c core.autocrlf=false archive; migration source hashes are exact pinned git blobs (no working-tree conversion)"
 }

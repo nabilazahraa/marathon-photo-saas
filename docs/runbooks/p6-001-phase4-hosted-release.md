@@ -13,8 +13,8 @@ passed all five jobs. The P6 worktree merged it without conflicts. Application,
 authentication and migration source were not edited; existing reviews carry forward.
 
 `infra/operations/p6-001/phase4/release.json` seals source and migration hashes.
-Full source archive: `a91d678fea6f816c200052b4029ce29ecc8edc1ec9af5952a4054c92c64283e9`.
-Frontend source archive: `19a94bbcbcbcc2803772f049bbff3d2822211059f031299ed3f4142dfb1ba465`.
+Full source archive: `0181b2917d01c5ace7e5e61ceaa36040194675d4d7fecc24fbad4a2910f4ad4a`.
+Frontend source archive: `c10cc46774bf3cabb463c709b5510110f1d3c3a47d16f4e7a6d040f7c489a69f`.
 The existing API task revision 3/image and existing frontend are rollback baselines.
 Worker/cleanup deployments, mappings, biometric/provider flags and session stores
 stay unchanged. Merged code does not authorize provider use or payments.

@@ -9,7 +9,7 @@ import tarfile
 from pathlib import Path, PurePosixPath
 
 SOURCE_SHA = "ba196f696d20f092024ed5a1fff34964c851cf1c"
-SOURCE_ARCHIVE_SHA256 = "a91d678fea6f816c200052b4029ce29ecc8edc1ec9af5952a4054c92c64283e9"
+SOURCE_ARCHIVE_SHA256 = "0181b2917d01c5ace7e5e61ceaa36040194675d4d7fecc24fbad4a2910f4ad4a"
 
 
 def file_sha256(path: Path) -> str:
