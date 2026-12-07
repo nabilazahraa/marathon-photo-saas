@@ -173,6 +173,11 @@ def world(request, settings):
             "WHERE id=%s",
             (c.photo,),
         )
+        # Participant sessions work only while the event is published (P4-002).
+        admin(
+            "UPDATE marathon.events SET status='published', published_at=now() WHERE id=%s",
+            (c.event,),
+        )
         registrations[c] = uuid4()
         admin(
             """INSERT INTO marathon.registrations
@@ -358,7 +363,12 @@ def test_face_search_unavailable_makes_no_provider_call(world, closing):
         admin("UPDATE marathon.events SET status='archived' WHERE id=%s", (c.event,))
     w.provider.calls.clear()
     refused = w.search(token)
-    assert refused.status_code == 503 and refused.json()["reason"] == "face_search_unavailable"
+    if closing == "archived":
+        # Gallery close suspends participant sessions before face search is reached (P4-002).
+        assert refused.status_code == 401
+    else:
+        assert refused.status_code == 503
+        assert refused.json()["reason"] == "face_search_unavailable"
     assert w.provider.calls == [] and searches(w, c) == []
 
 
