@@ -1,5 +1,5 @@
 -- 0019 P4-003 selfie face search with consent. Forward only, additive; frozen v0.2 and
--- migrations 0001-0018 are unchanged. Owner decisions (nabilazahraa, 7 Dec 2026,
+-- migrations 0001-0018 and 0021 are unchanged. Owner decisions (nabilazahraa, 7 Dec 2026,
 -- biometric_policy and retention_deletion): event face data is deleted at gallery close
 -- or 90 days after the event, whichever is first; face indexing for an event runs only
 -- after the organizer's attestation for that event is recorded.
@@ -150,7 +150,12 @@ BEGIN
   ELSIF TG_TABLE_NAME = 'photo_processing_jobs' THEN
     required := NEW.job_kind = 'face_index' AND NEW.status = 'running';
   END IF;
-  IF required AND EXISTS (SELECT 1 FROM marathon.event_ai_configs a
+  -- Return before touching event_ai_configs: definers that insert other job kinds
+  -- (bib re-matching) do not hold SELECT on it, and that check is not short-circuited.
+  IF NOT required THEN
+    RETURN NEW;
+  END IF;
+  IF EXISTS (SELECT 1 FROM marathon.event_ai_configs a
       WHERE a.organization_id = NEW.organization_id AND a.event_id = NEW.event_id
         AND a.provider = 'aws_rekognition') THEN
     SELECT s.attested AND NOT s.due INTO allowed
@@ -163,10 +168,12 @@ BEGIN
 END; $fn$;
 CREATE TRIGGER attested_face_index_job_guard
   BEFORE INSERT OR UPDATE OF job_kind, status ON marathon.photo_processing_jobs
-  FOR EACH ROW EXECUTE FUNCTION marathon.guard_attested_face_index();
+  FOR EACH ROW WHEN (NEW.job_kind = 'face_index' AND NEW.status = 'running')
+  EXECUTE FUNCTION marathon.guard_attested_face_index();
 CREATE TRIGGER attested_detected_face_guard
   BEFORE INSERT OR UPDATE OF provider_face_reference ON marathon.detected_faces
-  FOR EACH ROW EXECUTE FUNCTION marathon.guard_attested_face_index();
+  FOR EACH ROW WHEN (NEW.provider_face_reference IS NOT NULL)
+  EXECUTE FUNCTION marathon.guard_attested_face_index();
 REVOKE ALL ON FUNCTION marathon.guard_attested_face_index() FROM PUBLIC;
 
 -- Review F6: the API never writes detected faces; drop the v0.2 table-wide rights so
