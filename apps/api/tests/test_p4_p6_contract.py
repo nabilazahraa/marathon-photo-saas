@@ -1,10 +1,11 @@
-"""P4-P6 shared contract: empty task routers, email sender interface, migration check."""
+"""P4-P6 shared contract: task router registration, email sender, migration check."""
 
 import importlib
 import importlib.util
 from pathlib import Path
 
 import pytest
+from fastapi import APIRouter
 from pydantic import ValidationError
 
 from marathon_api import main as main_module
@@ -46,7 +47,7 @@ def test_task_routers_are_registered(name):
     # Registration only: tracks fill these routers without editing this file. That the
     # contract PR itself added no paths is recorded in its PR (OpenAPI path set unchanged).
     module = importlib.import_module(f"marathon_api.routers.{name}")
-    assert module.router.__class__.__name__ == "APIRouter"
+    assert isinstance(module.router, APIRouter)
     assert f"app.include_router({name}.router)" in Path(main_module.__file__).read_text()
 
 
