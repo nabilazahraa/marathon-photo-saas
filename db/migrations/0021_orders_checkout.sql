@@ -1,5 +1,5 @@
 -- 0021: P5-001 participant orders, checkout states and per-event gallery mode.
--- Forward only. Frozen v0.2 and migrations 0001-0017 are unchanged.
+-- Forward only. Frozen v0.2 and migrations 0001-0018 are unchanged.
 --
 -- 1. Gallery mode (FR-PAY-01). v0.2 events.gallery_mode allows only 'paid' and 'free',
 --    and the frozen entitlement guard grants free access only when it is 'free'. Prepaid

@@ -4,7 +4,7 @@ DO $test$
 DECLARE t text;
   r text;
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) NOT IN ('0021') THEN
+  IF (SELECT version_num FROM public.alembic_version) < '0021' THEN
     RAISE EXCEPTION 'orders and checkout require migration 0021';
   END IF;
   IF NOT (SELECT relrowsecurity AND relforcerowsecurity FROM pg_class
