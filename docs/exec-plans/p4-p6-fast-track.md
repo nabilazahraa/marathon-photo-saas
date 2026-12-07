@@ -26,7 +26,7 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
     deploy roles and edge rules): one security review plus QA. Fixes land in the same
     PR; only the delta is re-reviewed and the last report names the final head.
   - other slices: hosted CI and `/code-review` or the Codex equivalent.
-  - every PR: nabilazahraa's exact-head approval before merge.
+  - every PR: an exact-head approval from nabilazahraa or Shaheer Tariq before merge.
 - This applies to P4-P6 task PRs. A `chore/` change to a protected file such as
   AGENTS.md keeps the standard tier.
 - The PR description is the evidence record. One progress section per phase is added
@@ -56,6 +56,11 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
   and lawful basis for indexing, provider deletion proof, external deletion SLAs, legal
   audit retention) do not need to be decided before the pilot or before production
   launch. They stay listed as open, for information only.
+- 7 December 2026: Shaheer Tariq may approve as well as the owner. For P4-P6 he may give
+  exact-head PR approvals and merge, decide hosted development stack deployments
+  (`production_aws`) and approve the throughput-run spend. Production bootstrap or
+  deployment, live payments, real participant data and biometric policy stay with
+  nabilazahraa (the implementing session's reading of her instruction; she can widen it).
 - 7 December 2026: a real pilot will be run (task P4-005). The owner approved it as the
   `real_participant_data` authority and holds the dataset, authorization, consent and
   deletion details herself; they are not recorded in the repository.
@@ -113,10 +118,11 @@ Workflow:
    change: Claude subagents review Claude's PRs, Codex subagents review Codex's. The
    review report goes in the PR. There is no cross-tool review (owner decision,
    7 December 2026).
-4. nabilazahraa gives exact-head approval and merges. A migration's parent is the head
+4. nabilazahraa or Shaheer Tariq gives exact-head approval and merges. A migration's parent is the head
    on main at its last rebase; reserved numbers are identifiers, not a merge order.
 5. One person deploys to the hosted development stack at a time, only after merge and
-   on the owner's recorded `production_aws` decision for that deployment.
+   on a recorded `production_aws` decision for that deployment from nabilazahraa or
+   Shaheer Tariq.
 6. P6-003 acceptance runs last, using the P6-005 suite.
 7. P4-001 and P4-006 run side by side on 8 December. P4-001 is built and tested against
    a fake email sender; P4-006 deploys the SES sender by 9 December so login can be
@@ -143,11 +149,12 @@ running. Follow-ups from `phase-3-stage3-completion-2026-12-07.md` are picked up
 Main is protected: pull request required, the `checks` run must pass on a branch that is
 up to date with main, conversations resolved, no force push, rules apply to admins.
 
-- Only nabilazahraa merges, one PR at a time, in the sequencing order. No tool merges.
+- Only nabilazahraa or Shaheer Tariq merges, one PR at a time, in the sequencing order;
+  they tell each other before merging so two merges never overlap. No tool merges.
 - Before merge: `checks` green on the exact head, the review report names that head,
-  the branch is up to date with main, and her approval comment quotes the head SHA.
+  the branch is up to date with main, and the approval comment quotes the head SHA.
 - Updating a branch from main with no conflicts does not need a new review; CI reruns
-  and she approves the new head. A conflict resolution is reviewed as a delta.
+  and the approver approves the new head. A conflict resolution is reviewed as a delta.
 - After each merge, wait for the `checks` run on main to pass before the next merge.
   The other open PRs then update from main.
 - The shared contract registers each track's router, schema module and migration

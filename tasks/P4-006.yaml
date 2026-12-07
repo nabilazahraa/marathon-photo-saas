@@ -14,7 +14,7 @@ acceptance:
   - SES production access request is submitted on day 1 with the use case (transactional one-time login codes to registered participants, no marketing); the case number and outcome are recorded
   - Until access is granted, sending works to verified test addresses only and the login flow is tested that way
   - No recipient addresses, message bodies or codes appear in logs, alarms or evidence
-  - The AWS changes are deployed only on the owner's go-ahead for this task
+  - The AWS changes are deployed only on a recorded production_aws decision from nabilazahraa or Shaheer Tariq
   - "The bounce and complaint topic is encrypted with restricted subscribers, since notifications carry recipient addresses; test recipient addresses are not committed"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
