@@ -32,11 +32,11 @@ from marathon_api.models import ParticipantSession
 from marathon_api.participant import Locator, live_session
 from marathon_api.routers.participant import SESSION_COOKIE
 from marathon_api.schemas_face import (
-    ConsentRequest,
-    ConsentState,
-    ConsentsView,
-    EnrollmentView,
-    SearchView,
+    FaceConsentRequest,
+    FaceConsentState,
+    FaceConsentsView,
+    FaceEnrollmentView,
+    FaceSearchView,
 )
 from marathon_api.worker.face_provider import RekognitionFaceProvider, SelfieProvider
 
@@ -137,13 +137,15 @@ def _refusals(request: Request, work: Any) -> Any:
         raise
 
 
-def _consents(session: Session, scope: ParticipantSession, settings: FaceSettings) -> ConsentsView:
+def _consents(
+    session: Session, scope: ParticipantSession, settings: FaceSettings
+) -> FaceConsentsView:
     states = []
     kinds: tuple[service.ConsentKind, ...] = ("face_enrollment", "face_search")
     for kind in kinds:
         row = service.latest_consent(session, scope, kind)
         states.append(
-            ConsentState(
+            FaceConsentState(
                 consent_kind=kind,
                 action=None if row is None else row["action"],
                 policy_version=None if row is None else row["policy_version"],
@@ -154,27 +156,27 @@ def _consents(session: Session, scope: ParticipantSession, settings: FaceSetting
         settings.match_threshold is not None
         and service.search_collection(session, scope) is not None
     )
-    return ConsentsView(
+    return FaceConsentsView(
         current_policy_version=settings.consent_policy_version,
         face_search_available=available,
         consents=states,
     )
 
 
-@router.get("/consents", response_model=ConsentsView)
-def get_consents(request: Request, context: ContextDep, settings: SettingsDep) -> ConsentsView:
+@router.get("/consents", response_model=FaceConsentsView)
+def get_consents(request: Request, context: ContextDep, settings: SettingsDep) -> FaceConsentsView:
     locator = _locator(request, context, mutation=False)
     with _scope(context, locator) as (session, scope):
         return _consents(session, scope, settings)
 
 
-@router.post("/consents", response_model=ConsentsView, status_code=201, responses=REFUSED)
+@router.post("/consents", response_model=FaceConsentsView, status_code=201, responses=REFUSED)
 def post_consent(
-    body: ConsentRequest, request: Request, context: ContextDep, settings: SettingsDep
+    body: FaceConsentRequest, request: Request, context: ContextDep, settings: SettingsDep
 ) -> Any:
     locator = _locator(request, context, mutation=True)
 
-    def work() -> ConsentsView:
+    def work() -> FaceConsentsView:
         with _scope(context, locator) as (session, scope):
             service.record_consent(
                 session, scope, settings, body.consent_kind, body.action, body.policy_version
@@ -184,11 +186,11 @@ def post_consent(
     return _refusals(request, work)
 
 
-@router.get("/face-enrollments", response_model=EnrollmentView)
-def get_enrollment(request: Request, context: ContextDep) -> EnrollmentView:
+@router.get("/face-enrollments", response_model=FaceEnrollmentView)
+def get_enrollment(request: Request, context: ContextDep) -> FaceEnrollmentView:
     locator = _locator(request, context, mutation=False)
     with _scope(context, locator) as (session, scope):
-        return EnrollmentView(status=service.enrollment_status(session, scope))  # type: ignore[arg-type]
+        return FaceEnrollmentView(status=service.enrollment_status(session, scope))  # type: ignore[arg-type]
 
 
 async def _read_selfie(request: Request) -> tuple[str, bytes]:
@@ -208,7 +210,7 @@ async def _read_selfie(request: Request) -> tuple[str, bytes]:
 
 @router.post(
     "/face-enrollments",
-    response_model=EnrollmentView,
+    response_model=FaceEnrollmentView,
     status_code=201,
     responses={**REFUSED, 413: {"description": "Selfie larger than 4 MiB"}},
     openapi_extra={
@@ -234,25 +236,27 @@ async def post_enrollment(
         del data
     tenant = _Tenant(context, locator)
 
-    def work() -> EnrollmentView:
+    def work() -> FaceEnrollmentView:
         with mapped_db_errors():
             service.enroll(tenant, tenant.scope, settings, image, provider)
-        return EnrollmentView(status="active")
+        return FaceEnrollmentView(status="active")
 
     return await run_in_threadpool(_refusals, request, work)
 
 
-@router.post("/face-search/queries", response_model=SearchView, status_code=201, responses=REFUSED)
+@router.post(
+    "/face-search/queries", response_model=FaceSearchView, status_code=201, responses=REFUSED
+)
 def post_search(
     request: Request, context: ContextDep, settings: SettingsDep, provider: ProviderDep
 ) -> Any:
     locator = _locator(request, context, mutation=True)
     tenant = _Tenant(context, locator)
 
-    def work() -> SearchView:
+    def work() -> FaceSearchView:
         with mapped_db_errors():
             result = service.search(tenant, tenant.scope, settings, provider)
-        return SearchView(
+        return FaceSearchView(
             search_id=result.search_id,
             status=result.status,  # type: ignore[arg-type]
             match_count=result.match_count,
@@ -262,14 +266,14 @@ def post_search(
     return _refusals(request, work)
 
 
-@router.get("/face-search/requests/{search_id}", response_model=SearchView)
+@router.get("/face-search/requests/{search_id}", response_model=FaceSearchView)
 def get_search(search_id: UUID, request: Request, context: ContextDep) -> Any:
     locator = _locator(request, context, mutation=False)
 
-    def work() -> SearchView:
+    def work() -> FaceSearchView:
         with _scope(context, locator) as (session, scope):
             row = service.search_status(session, scope, search_id)
-            return SearchView(
+            return FaceSearchView(
                 search_id=row["id"],
                 status=row["status"],
                 match_count=row["result_count"],

@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from marathon_api.schemas import ResponseModel
 
 
-class ConsentRequest(BaseModel):
+class FaceConsentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
     consent_kind: Literal["face_enrollment", "face_search"] = Field(alias="consentKind")
     action: Literal["granted", "withdrawn"]
@@ -21,27 +21,29 @@ class ConsentRequest(BaseModel):
     )
 
 
-class ConsentState(ResponseModel):
+class FaceConsentState(ResponseModel):
     consent_kind: Literal["face_enrollment", "face_search"]
     action: Literal["granted", "withdrawn"] | None
     policy_version: str | None
     recorded_at: datetime | None
 
 
-class ConsentsView(ResponseModel):
+class FaceConsentsView(ResponseModel):
     current_policy_version: str
     face_search_available: bool
-    consents: list[ConsentState]
+    consents: list[FaceConsentState]
 
 
-EnrollmentStatus = Literal["none", "pending", "active", "revoked", "deletion_pending", "deleted"]
+FaceEnrollmentStatus = Literal[
+    "none", "pending", "active", "revoked", "deletion_pending", "deleted"
+]
 
 
-class EnrollmentView(ResponseModel):
-    status: EnrollmentStatus
+class FaceEnrollmentView(ResponseModel):
+    status: FaceEnrollmentStatus
 
 
-class SearchView(ResponseModel):
+class FaceSearchView(ResponseModel):
     search_id: UUID
     status: Literal["authorized", "processing", "completed", "rejected", "failed"]
     match_count: int | None
