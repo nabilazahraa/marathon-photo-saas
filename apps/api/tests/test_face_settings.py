@@ -318,6 +318,7 @@ def test_deletion_requested_or_foreign_collections_cannot_be_turned_on(face_case
     )
     view = face_case.get(url(), headers=bearer()).json()
     assert not view["indexingEnabled"] and not view["searchEnabled"]
+    assert not view["canTurnOn"]
     assert face_case.put(url(), json=body(), headers=bearer()).status_code == 409
     assert face_rows()[1] == []
 

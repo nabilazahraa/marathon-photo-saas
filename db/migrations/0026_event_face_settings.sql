@@ -1,5 +1,5 @@
 -- 0026 P4-004 part 2: organizer face settings with the recorded attestation. Forward only;
--- frozen v0.2 and migrations 0001-0021 are unchanged.
+-- frozen v0.2 and migrations 0001-0022 are unchanged.
 --
 -- 0019 created event_face_attestations with no writer and 0016 removed the API's writes on
 -- event_ai_configs ("enablement needs a reviewed migration"). This migration is that
@@ -21,7 +21,7 @@
 --   * Synthetic P3-015 configurations, and real ones under any collection name other than
 --     the canonical marathon-<org>-<event>, are never turned on here.
 --   * The deadline cannot be extended: turning on caps face_retention_until at 90 days
---     after the event start as it is then (or after now when it has none), so a later
+--     after the event start as it is then (or after the first attestation when it has none), so a later
 --     edit of the start date can only shorten it (0019 takes the earlier of the two).
 --   * Lowering access (pausing search, turning off) is allowed in every state.
 --   * The actor must hold an active owner or admin membership in the organization.
@@ -75,7 +75,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, marathon, pg_tem
 DECLARE o uuid := NULLIF(current_setting('marathon.organization_id', true), '')::uuid;
   event_status text; event_start timestamptz; cfg marathon.event_ai_configs%ROWTYPE;
   has_cfg boolean; active boolean; revoked_before boolean; is_due boolean;
-  canonical text; cap timestamptz;
+  canonical text; cap timestamptz; first_attested timestamptz;
 BEGIN
   changed := false; attested := false; revoked := false;
   IF o IS NULL OR p_actor IS NULL OR NOT EXISTS (
@@ -99,8 +99,8 @@ BEGIN
   WHERE a.organization_id = o AND a.event_id = p_event FOR UPDATE;
   has_cfg := FOUND;
   SELECT COALESCE(bool_or(f.revoked_at IS NULL), false),
-         COALESCE(bool_or(f.revoked_at IS NOT NULL), false)
-    INTO active, revoked_before
+         COALESCE(bool_or(f.revoked_at IS NOT NULL), false), min(f.attested_at)
+    INTO active, revoked_before, first_attested
   FROM marathon.event_face_attestations f
   WHERE f.organization_id = o AND f.event_id = p_event;
 
@@ -140,11 +140,12 @@ BEGIN
     END IF;
     INSERT INTO marathon.event_face_attestations
       (organization_id, event_id, attested_by_user_id, attestation_version)
-    VALUES (o, p_event, p_actor, p_attestation_version);
+    VALUES (o, p_event, p_actor, p_attestation_version)
+    RETURNING LEAST(attested_at, COALESCE(first_attested, attested_at)) INTO first_attested;
     changed := true; attested := true;
   END IF;
   -- Cap the deadline now, so a later start-date edit cannot extend it.
-  cap := COALESCE(event_start, clock_timestamp()) + interval '90 days';
+  cap := COALESCE(event_start, first_attested, clock_timestamp()) + interval '90 days';
   IF NOT has_cfg THEN
     INSERT INTO marathon.event_ai_configs (organization_id, event_id, provider,
       face_collection_reference, face_indexing_enabled, face_search_enabled,

@@ -145,7 +145,8 @@ ATTESTATION_VERSION = "2026-12-07.1"
 FACE_RETENTION = timedelta(days=90)
 
 _FACE_STATE = text("""
-SELECT e.status, e.starts_at, a.provider, a.face_indexing_enabled, a.face_search_enabled,
+SELECT e.status, e.starts_at, a.provider, a.face_collection_reference,
+       a.face_indexing_enabled, a.face_search_enabled,
        a.collection_deletion_requested_at, a.collection_deleted_at,
        s.delete_after, s.due,
        (SELECT f.attested_at FROM marathon.event_face_attestations f
@@ -168,12 +169,15 @@ WHERE e.organization_id = :org AND e.id = :event
 def _face_view(session: Session, org: UUID, event_id: UUID) -> FaceSettingsView:
     row = session.execute(_FACE_STATE, {"org": org, "event": event_id}).mappings().one()
     real = row["provider"] in (None, "aws_rekognition")
+    canonical = f"marathon-{org.hex}-{event_id.hex}"
+    # The function refuses other collection names; the view must not offer them.
+    usable = real and row["face_collection_reference"] in (None, canonical)
     deletion = row["collection_deletion_requested_at"] is not None
     attested = row["attested_at"] is not None
     now = datetime.now(UTC)
     within_window = row["starts_at"] is None or row["starts_at"] + FACE_RETENTION > now
     can_turn_on = (
-        real
+        usable
         and row["status"] != "archived"
         and not deletion
         and not (row["turned_off_before"] and not attested)

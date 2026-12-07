@@ -29,7 +29,7 @@ release_order: "Part 3 must merge before selfie search (P4-003 step 2) is used o
 implementation_paths:
   - db/migrations/0026_event_face_settings.sql
   - db/migrations/versions/0026_event_face_settings.py
-  - db/tests/260_face_settings.sql
+  - db/tests/265_face_settings.sql
   - apps/api/tests/test_face_settings.py
   - docs/api/update_p4_004_face_contract.py
   - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/face-search/
