@@ -45,11 +45,23 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
             ) : null}
           </div>
         </section>
+        {/* Only published events are public, and a published event's gallery is open
+            (owner decision 7 Dec 2026, P4-002); unpublished events are not found. */}
         <section className="gallery-notice" aria-labelledby="gallery-title">
           <span className="empty-icon"><Icon name="camera" size={26} /></span>
           <div>
-            <h2 id="gallery-title">Photos are not open to runners yet</h2>
-            <p>Participant galleries open in a later release. Check back after race day.</p>
+            <p className="eyebrow" role="status"><span className="status-dot" /> GALLERY LIVE</p>
+            <h2 id="gallery-title">Find your race photos</h2>
+            <p>Sign in with your bib number and the email address you registered with. We email you a one-time code.</p>
+            <p>
+              <Link className="button-primary" href={`/events/${eventId}/sign-in`}>
+                Find my photos <Icon name="arrow" size={17} />
+              </Link>
+            </p>
+            <p className="muted">
+              By signing in you agree to the <Link href="/terms">terms</Link>; see how we handle your data in the{" "}
+              <Link href="/privacy">privacy policy</Link>.
+            </p>
           </div>
         </section>
       </main>

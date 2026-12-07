@@ -21,6 +21,12 @@ export function PublicFooter() {
     <footer className="public-footer">
       <Brand />
       <p>For the miles. For the memories.</p>
+      <nav aria-label="Policies and help" className="footer-links">
+        <Link href="/privacy">Privacy</Link>
+        <Link href="/terms">Terms</Link>
+        <Link href="/contact">Contact</Link>
+        <Link href="/organizers">For organizers</Link>
+      </nav>
       <span className="footer-caption">Made for race day.</span>
     </footer>
   );

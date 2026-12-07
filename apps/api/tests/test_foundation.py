@@ -1,4 +1,5 @@
 import os
+from contextlib import contextmanager
 from uuid import uuid4
 
 import psycopg
@@ -218,15 +219,44 @@ def test_unsafe_principal_rejected(client):
         engine.dispose()
 
 
+@contextmanager
+def event_published(event_id=EVENT_A):
+    """Publish a seeded event for the test and restore its status after (P4-002: sessions
+    work only while their event is published)."""
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        saved = conn.execute(
+            "SELECT status, published_at FROM marathon.events WHERE id=%s", (event_id,)
+        ).fetchone()
+        conn.execute(
+            "UPDATE marathon.events SET status='published', published_at=now() WHERE id=%s",
+            (event_id,),
+        )
+    try:
+        yield
+    finally:
+        with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+            conn.execute(
+                "UPDATE marathon.events SET status=%s, published_at=%s WHERE id=%s",
+                (*saved, event_id),
+            )
+
+
+@pytest.fixture
+def published_a(seeded):
+    with event_published(EVENT_A):
+        yield
+
+
 def stub_sign_in(client, settings) -> None:
     """Test-only session through the synthetic adapter, which has no HTTP route (P4-001).
-    The emailed-code sign-in and its cookie are covered in test_participant_otp.py."""
+    The emailed-code sign-in and its cookie are covered in test_participant_otp.py. The
+    session works only while EVENT_A is published: use the published_a fixture."""
     adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
     session_token = adapter.consume(adapter.issue(ORG_A, EVENT_A, REG_A))
     client.cookies.set("participant_session", session_token, path="/v1/participant")
 
 
-def test_participant_single_use_secure_cookie_and_identity(client, settings):
+def test_participant_single_use_secure_cookie_and_identity(client, settings, published_a):
     adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
     token = adapter.issue(ORG_A, EVENT_A, REG_A)
     session_token = adapter.consume(token)
@@ -296,9 +326,20 @@ def test_invalid_challenge_states(client, settings, mode):
 
 
 @pytest.mark.parametrize(
-    "mode", ["expired", "revoked", "withdrawn", "wrong-event", "wrong-org", "wrong-secret"]
+    "mode",
+    [
+        "expired",
+        "revoked",
+        "withdrawn",
+        "wrong-event",
+        "wrong-org",
+        "wrong-secret",
+        "unpublished",
+        "archived",
+        "org-suspended",
+    ],
 )
-def test_session_validation(client, settings, mode):
+def test_session_validation(client, settings, mode, published_a):
     adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
     token = adapter.consume(adapter.issue(ORG_A, EVENT_A, REG_A))
     locator = adapter.credentials.verify(token)
@@ -317,6 +358,16 @@ def test_session_validation(client, settings, mode):
             )
         elif mode == "withdrawn":
             conn.execute("UPDATE marathon.registrations SET status='withdrawn'")
+        elif mode in {"unpublished", "archived"}:
+            # P4-002: a session ends when its event stops being published.
+            conn.execute(
+                "UPDATE marathon.events SET status=%s WHERE id=%s",
+                ("review" if mode == "unpublished" else "archived", EVENT_A),
+            )
+        elif mode == "org-suspended":
+            conn.execute(
+                "UPDATE marathon.organizations SET status='suspended' WHERE id=%s", (ORG_A,)
+            )
         else:
             token, _ = adapter.credentials.issue(
                 ORG_B if mode == "wrong-org" else ORG_A,
@@ -384,7 +435,7 @@ def test_identity_role_cannot_read_tenant_tables(client):
         conn.execute(text("SELECT * FROM marathon.registrations"))
 
 
-def test_runtime_payloads_validate_against_product_contract(client, settings):
+def test_runtime_payloads_validate_against_product_contract(client, settings, published_a):
     from pathlib import Path
 
     import yaml
