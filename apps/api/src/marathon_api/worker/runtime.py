@@ -20,7 +20,7 @@ from marathon_api.worker.contracts import (
     ProcessingFailure,
     ProcessingMessage,
 )
-from marathon_api.worker.face_indexing import eligible_photo
+from marathon_api.worker.face_indexing import face_index_eligible
 
 
 class ApplyResult(Protocol):
@@ -73,9 +73,8 @@ def enqueue_job(
         raise ValueError("invalid_job_configuration")
     if processing_version < 1:
         raise ValueError("invalid_job_configuration")
-    if (
-        job_kind == "face_index"
-        and eligible_photo(session, organization_id, event_id, photo_id) is None
+    if job_kind == "face_index" and not face_index_eligible(
+        session, organization_id, event_id, photo_id
     ):
         raise ValueError("face_index_unavailable")
     params = {

@@ -31,7 +31,7 @@ decisions:
   - "A verified event whose amount, currency or attempt id disagrees with the stored attempt is stored as rejected and changes no order, attempt or entitlement; a mismatched success is also flagged for refund (amount_mismatch). Unverifiable requests are not stored"
   - "Replay window 300 seconds either side; provider event references unique per merchant (frozen v0.2 constraint); payment_webhook_events stays insert-only for the API, so each event is written once with its final status"
 implementation:
-  - db/migrations/0022_payment_webhooks.sql and versions/0022_payment_webhooks.py (parent 0021), EXPECTED_HEAD 0022
+  - db/migrations/0022_payment_webhooks.sql and versions/0022_payment_webhooks.py (parent 0019, the head on main after P4-003 merged), EXPECTED_HEAD 0022
   - db/tests/220_payment_webhooks.sql
   - apps/api/src/marathon_api/payments.py (adapter protocol, free test-mode adapter, merchant locator)
   - apps/api/src/marathon_api/payment_webhook_routes.py (webhook, endpoint issuing), routers/payment_webhooks.py (contract placeholder)
@@ -43,7 +43,7 @@ implementation:
   - docs/api/update_p5_002_contract.py
 remaining:
   - "Independent security review plus QA at the final head; hosted CI; exact-head human approval"
-  - "OpenAPI: v0.19 (P5-001, which merged without its version) and v0.20 (P5-002) are generated in this PR; regenerate both at the last rebase if another PR claims those numbers first"
+  - "OpenAPI: v0.20 (P5-001, which merged without its version) and v0.21 (P5-002) are generated in this PR on top of P4-004's v0.19; regenerate both at the last rebase if another PR claims those numbers first"
   - "Real provider adapter, its signature scheme and hosted payment page: after the owner names the provider and records payment_provider"
   - "Before the real adapter (review finding, Medium): start the provider payment outside the database transaction. Insert the attempt as initiated with no reference and commit, call the provider, then set the reference and pending in a second transaction, so a failed insert or commit cannot leave a provider payment with no local attempt and no network call runs under the runner's lock. The in-memory test adapter is unaffected"
   - "Scheduling the reconciliation job on the hosted stack (operations, Track D); the test adapter's provider ledger is in memory, so reconciliation is only meaningful with a real provider or in tests"

@@ -31,6 +31,8 @@ class RecoveryScope(BaseModel):
     # P3-021: purge storage of tombstoned photos (all due events) in this invocation.
     purge_deleted_photos: bool = Field(default=False, strict=True)
     purge_limit: int = Field(default=25, ge=1, le=100, strict=True)
+    # P4-003: delete event face data due at gallery close or 90 days (all due events).
+    purge_face_data: bool = Field(default=False, strict=True)
 
 
 def recovery_handler(event: object, context: Any = None) -> dict[str, Any]:
@@ -77,6 +79,24 @@ def recovery_handler(event: object, context: Any = None) -> dict[str, Any]:
                     purge_variants,  # type: ignore[arg-type]
                     session_organization=scope.organization_id,
                     limit=scope.purge_limit,
+                    has_budget=lambda: (
+                        context is None or context.get_remaining_time_in_millis() > 65000
+                    ),
+                )
+            )
+        faces = None
+        if scope.purge_face_data:
+            from marathon_api.worker.face_index import FacePipelineWorker
+            from marathon_api.worker.face_retention import sweep_face_retention
+
+            if not isinstance(worker, FacePipelineWorker):
+                raise RuntimeError("face_retention_unavailable")
+            # Sweeps every event with due face data, not only this scope's event.
+            faces = asdict(
+                sweep_face_retention(
+                    worker.database,
+                    worker.face_provider,
+                    session_organization=scope.organization_id,
                     has_budget=lambda: (
                         context is None or context.get_remaining_time_in_millis() > 65000
                     ),
@@ -132,6 +152,8 @@ def recovery_handler(event: object, context: Any = None) -> dict[str, Any]:
             response["cleanup"] = cleanup
         if purge is not None:
             response["purge"] = purge
+        if faces is not None:
+            response["face_retention"] = faces
         return response
     except Exception:
         failed = True

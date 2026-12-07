@@ -46,9 +46,8 @@ info:
     P4-002 implements the participant bib gallery: watermarked links to the session registration''s approved,
     published photos; a participant session is refused while its event is not published or its organization
     not active (the gallery is live while the event is published), and sign-out revokes it whatever the
-    event status. P5-001 implements participant orders and checkout (price, item and merchant snapshots;
-    explicit idempotent states; duplicate-purchase prevention) and the organizer''s free, prepaid or paid
-    gallery mode. Paid mode grants nothing until a verified provider callback (P5-002).'
+    event status. P4-004 adds roster email correction by event owners and admins; it voids open sign-in
+    codes and revokes the registration''s participant sessions.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -393,83 +392,43 @@ paths:
       x-scope-source: Verified S1 session -> active server-bound event and registration; never request
         identity fields.
   /participant/orders:
-    get:
-      x-runtime-status: implemented
-      tags:
-      - ParticipantGallery
-      summary: Gallery mode, prices and the participant's own orders
-      operationId: listParticipantOrders
-      security:
-      - ParticipantSession: []
-      responses:
-        '200':
-          description: Mode, active prices, ownership and own orders.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrderList'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
-      description: Read-only. Lists at most 100 own orders, newest first; never merchant or provider references.
-      x-scope-source: Verified participant session cookie -> live server session bound to organization,
-        event and registration; no request field names a registration, event or price.
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
-      summary: Create a paid order, or claim free access in a free gallery
+      summary: Create a pending single-photo or all-event package order
       operationId: createParticipantOrder
       security:
       - ParticipantSession: []
       responses:
-        '201':
-          description: Pending order created.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrderCreated'
-        '200':
-          description: Exact retry of the same orderId (same order), or free access granted.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/OrderCreated'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/Unprocessable'
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
-      description: 'Requires an Origin header equal to the configured web origin. The client supplies
-        a UUIDv4 orderId (P0-007 S3): an exact retry returns 200 with the same order; changed items return
-        409 order_id_reused, and an id used by another runner returns a plain 409. Paid mode: prices,
-        currency and the verified merchant account come from the organizer and are snapshotted with the
-        item ids; the order is pending and grants nothing. Free mode: grants the free all-event entitlement
-        once and returns no order. Prepaid mode: 409 prepaid_gallery. Single photos must be published
-        and matched to the runner by bib or face without a staff rejection; otherwise 404. Owned items
-        are refused (already_owned); an item already in an open order is refused (in_open_order); a package
-        over owned single photos is allowed and flagged in ownedPhotoOverlap. 409 problem bodies carry
-        a fixed reason code: already_owned, in_open_order, prepaid_gallery, gallery_closed, payments_not_ready,
-        price_unavailable, order_id_reused or gallery_mode_changed.'
-      x-scope-source: Verified participant session cookie -> live server session bound to organization,
-        event and registration; no request field names a registration, event or price.
-      x-runtime-status: implemented
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/OrderCreate'
+      x-gated:
+        requires:
+        - payment
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
+      description: 'Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Provider, merchant onboarding, refund rules and/or download-validity
+        policy remain owner decisions. Browser redirects never grant entitlements. No live payment or
+        signed-original capability is described by this stub. P0-007 S3: the future reviewed request supplies
+        client UUIDv4 order ID. Compare existing same-registration canonical line items under lock for
+        exact retries (200) or 409 for changed/invisible conflicts; server sets merchant, reference, currency
+        and immutable prices. No Idempotency-Key header.'
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
   /participant/orders/{orderId}:
     get:
-      x-runtime-status: implemented
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
       summary: Read own order and entitlement status
@@ -484,7 +443,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/OrderView'
+                $ref: '#/components/schemas/Order'
         '404':
           $ref: '#/components/responses/NotFound'
         '401':
@@ -493,47 +452,48 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Scoped to the session event and registration; other runners' and tenants' orders are
-        404. Immutable line items, orderReference and paidAt; never merchant or provider references. Entitlements
-        are listed by P5-003.
-      x-scope-source: Verified participant session cookie -> live server session bound to organization,
-        event and registration; no request field names a registration, event or price.
+      description: Scope to session event AND registration. Include immutable line items and scoped entitlements,
+        orderReference and paidAt, never merchant/provider references.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
   /participant/orders/{orderId}/checkout:
     post:
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
-      summary: Start checkout for a pending order
+      summary: Initiate organizer merchant checkout
       operationId: createCheckout
-      description: 'Requires the web Origin header. Idempotent: a started or finished checkout returns
-        its state and changes nothing. Starting rechecks paid mode, the same verified merchant account
-        and ownership, then records checkout as awaiting_payment. Payment instructions come from the P5-002
-        provider adapter; browser returns never grant access. 409 problem bodies carry a fixed reason
-        code: already_owned, in_open_order, prepaid_gallery, gallery_closed, payments_not_ready, price_unavailable,
-        order_id_reused or gallery_mode_changed.'
+      description: 'Payment provider is TBD. Returned flow is illustrative and must match an approved
+        merchant''s provider integration. Browser return does not grant access; verified provider webhook
+        does. Unavailable placeholder: do not implement its success path until the named decisions/approvals
+        and a reviewed contract revision exist. Provider, merchant onboarding, refund rules and/or download-validity
+        policy remain owner decisions. Browser redirects never grant entitlements. No live payment or
+        signed-original capability is described by this stub. P0-007 S3: lock the order before finding/reusing
+        any initiated/pending payment attempt; otherwise create once under that lock. The trigger order
+        lock alone is not a replay lookup. Successful capture remains unique.'
       security:
       - ParticipantSession: []
       parameters:
       - $ref: '#/components/parameters/OrderId'
       responses:
-        '200':
-          description: Checkout started, or its existing state.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CheckoutView'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
-      x-scope-source: Verified participant session cookie -> live server session bound to organization,
-        event and registration; no request field names a registration, event or price.
-      x-runtime-status: implemented
+      x-gated:
+        requires:
+        - payment
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
   /participant/photos/{photoId}/download:
     post:
       x-runtime-status: future-phase
@@ -4233,90 +4193,54 @@ paths:
         photo if it is not already deleted. Platform audit events photo.usage_reversed (with the enumerated
         reason) and, when newly deleted, photo.deleted are written. A repeat call returns 200 with reversed=false
         and changes nothing. Non-admins get 403; unknown photos 404; a never-accepted photo 409.
-  /organizer/events/{eventId}/gallery-mode:
-    get:
-      tags:
-      - Organizer
-      security:
-      - StaffJwt: []
-      parameters:
-      - $ref: '#/components/parameters/EventId'
-      x-required-roles:
-        organization:
-        - owner
-        - admin
-        - billing
-        event: []
-        assignmentRequiredFor:
-        - billing
-      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
-        assignment; selectors never grant permission.
-      x-runtime-status: implemented
-      summary: Read the event's gallery mode
-      operationId: getEventGalleryMode
-      responses:
-        '200':
-          description: Current mode.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/GalleryModeView'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
-      description: Owners, admins and assigned billing members (FR-PAY-01).
+  /organizer/events/{eventId}/registrations/{registrationId}/email:
     put:
+      x-runtime-status: implemented
       tags:
-      - Organizer
+      - Staff privacy
+      summary: Correct a registration's roster email
+      operationId: changeRegistrationEmail
       security:
       - StaffJwt: []
       parameters:
       - $ref: '#/components/parameters/EventId'
-      x-required-roles:
-        organization:
-        - owner
-        - admin
-        - billing
-        event: []
-        assignmentRequiredFor:
-        - billing
-      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
-        assignment; selectors never grant permission.
-      x-runtime-status: implemented
-      summary: 'Set the event''s gallery mode: free, prepaid or paid'
-      operationId: setEventGalleryMode
+      - name: registrationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/GalleryModeUpdate'
+              $ref: '#/components/schemas/RegistrationEmailChange'
       responses:
         '200':
-          description: Mode after the change.
+          description: The registration with its corrected email.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/GalleryModeView'
+                $ref: '#/components/schemas/Registration'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Owners, admins and assigned billing members (FR-PAY-01). A change writes one event.gallery_mode_changed
-        audit event; an unchanged mode writes nothing. Prepaid is stored as a paid event with the prepaid
-        flag, so free grants stay impossible; switching to free clears the flag. Pending orders recheck
-        the mode at checkout.
+      description: Organization owners and admins with roster rights for the event only (FR-AUT-06); photographers
+        and other staff are refused and other tenants get 404. The email is trimmed, lower-cased and validated
+        like a roster import row. In one transaction the change voids the registration's open sign-in
+        codes and revokes its participant sessions; earlier codes keep the address they were sent to.
+        Audited as registration.email_changed with counts only, never the addresses. The same email is
+        a no-op without an audit entry. There is no participant email recovery flow.
 components:
   securitySchemes:
     StaffJwt:
@@ -7670,304 +7594,19 @@ components:
       - challenge
       - code
       title: CodeConsumeRequest
-    OrderCreate:
+    RegistrationEmailChange:
       properties:
-        orderId:
+        email:
           type: string
-          format: uuid4
-          title: Orderid
-        items:
-          items:
-            oneOf:
-            - $ref: '#/components/schemas/SinglePhotoItem'
-            - $ref: '#/components/schemas/AllEventPhotosItem'
-            discriminator:
-              propertyName: productKind
-              mapping:
-                all_event_photos: '#/components/schemas/AllEventPhotosItem'
-                single_photo: '#/components/schemas/SinglePhotoItem'
-          type: array
-          maxItems: 100
-          minItems: 1
-          title: Items
+          maxLength: 320
+          minLength: 3
+          title: Email
       additionalProperties: false
       type: object
       required:
-      - orderId
-      - items
-      title: OrderCreate
-      description: 'Client-chosen UUIDv4 order id (P0-007 S3) and the items to buy. An exact retry with
-
-        the same id returns the same order; a changed or foreign retry is a conflict. Prices
-
-        come from the organizer''s active prices, never the client.'
-    SinglePhotoItem:
-      properties:
-        productKind:
-          type: string
-          const: single_photo
-          title: Productkind
-        photoId:
-          type: string
-          format: uuid
-          title: Photoid
-      additionalProperties: false
-      type: object
-      required:
-      - productKind
-      - photoId
-      title: SinglePhotoItem
-    AllEventPhotosItem:
-      properties:
-        productKind:
-          type: string
-          const: all_event_photos
-          title: Productkind
-      additionalProperties: false
-      type: object
-      required:
-      - productKind
-      title: AllEventPhotosItem
-    OrderCreated:
-      properties:
-        galleryMode:
-          type: string
-          enum:
-          - free
-          - prepaid
-          - paid
-          title: Gallerymode
-        order:
-          nullable: true
-          $ref: '#/components/schemas/OrderView'
-        accessGranted:
-          type: boolean
-          title: Accessgranted
-        ownedPhotoOverlap:
-          items:
-            type: string
-            format: uuid
-          type: array
-          title: Ownedphotooverlap
-        supersededOrderIds:
-          items:
-            type: string
-            format: uuid
-          type: array
-          title: Supersededorderids
-          default: []
-      type: object
-      required:
-      - galleryMode
-      - order
-      - accessGranted
-      - ownedPhotoOverlap
-      title: OrderCreated
-      description: 'Paid mode returns the new (or replayed) order. Free mode grants event access and
-
-        returns no order. owned_photo_overlap flags single photos the runner already owns that
-
-        an all-event package also covers. superseded_order_ids lists the runner''s earlier
-
-        unpaid orders (checkout never started) that shared an item and were cancelled whole.'
-    OrderView:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        orderReference:
-          type: string
-          title: Orderreference
-        state:
-          type: string
-          enum:
-          - pending
-          - awaiting_payment
-          - paid
-          - failed
-          - cancelled
-          - refunded
-          - partially_refunded
-          title: State
-        currency:
-          type: string
-          title: Currency
-        totalMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Totalminor
-        createdAt:
-          type: string
-          format: date-time
-          title: Createdat
-        paidAt:
-          title: Paidat
-          nullable: true
-          type: string
-          format: date-time
-        items:
-          items:
-            $ref: '#/components/schemas/OrderItemView'
-          type: array
-          title: Items
-      type: object
-      required:
-      - id
-      - orderReference
-      - state
-      - currency
-      - totalMinor
-      - createdAt
-      - paidAt
-      - items
-      title: OrderView
-    OrderItemView:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        productKind:
-          type: string
-          enum:
-          - single_photo
-          - all_event_photos
-          title: Productkind
-        photoId:
-          title: Photoid
-          nullable: true
-          type: string
-          format: uuid
-        unitPriceMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Unitpriceminor
-        currency:
-          type: string
-          title: Currency
-      type: object
-      required:
-      - id
-      - productKind
-      - photoId
-      - unitPriceMinor
-      - currency
-      title: OrderItemView
-    OrderList:
-      properties:
-        galleryMode:
-          type: string
-          enum:
-          - free
-          - prepaid
-          - paid
-          title: Gallerymode
-        paymentsReady:
-          type: boolean
-          title: Paymentsready
-        ownsAllEventPhotos:
-          type: boolean
-          title: Ownsalleventphotos
-        prices:
-          items:
-            $ref: '#/components/schemas/CatalogPrice'
-          type: array
-          title: Prices
-        orders:
-          items:
-            $ref: '#/components/schemas/OrderView'
-          type: array
-          title: Orders
-      type: object
-      required:
-      - galleryMode
-      - paymentsReady
-      - ownsAllEventPhotos
-      - prices
-      - orders
-      title: OrderList
-      description: 'What the purchase page needs: the event''s mode, its prices and the runner''s orders.'
-    CatalogPrice:
-      properties:
-        productKind:
-          type: string
-          enum:
-          - single_photo
-          - all_event_photos
-          title: Productkind
-        currency:
-          type: string
-          title: Currency
-        priceMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Priceminor
-      type: object
-      required:
-      - productKind
-      - currency
-      - priceMinor
-      title: CatalogPrice
-    CheckoutView:
-      properties:
-        orderId:
-          type: string
-          format: uuid
-          title: Orderid
-        state:
-          type: string
-          enum:
-          - pending
-          - awaiting_payment
-          - paid
-          - failed
-          - cancelled
-          - refunded
-          - partially_refunded
-          title: State
-        paymentUrl:
-          title: Paymenturl
-          nullable: true
-          type: string
-      type: object
-      required:
-      - orderId
-      - state
-      title: CheckoutView
-      description: Checkout state. Starting checkout opens the provider payment (P5-002).
-    GalleryModeUpdate:
-      properties:
-        mode:
-          type: string
-          enum:
-          - free
-          - prepaid
-          - paid
-          title: Mode
-      additionalProperties: false
-      type: object
-      required:
-      - mode
-      title: GalleryModeUpdate
-    GalleryModeView:
-      properties:
-        eventId:
-          type: string
-          format: uuid
-          title: Eventid
-        mode:
-          type: string
-          enum:
-          - free
-          - prepaid
-          - paid
-          title: Mode
-      type: object
-      required:
-      - eventId
-      - mode
-      title: GalleryModeView
+      - email
+      title: RegistrationEmailChange
+      description: The corrected roster email. Validated and normalized like a roster import row.
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

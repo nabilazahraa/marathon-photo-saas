@@ -46,12 +46,11 @@ info:
     P4-002 implements the participant bib gallery: watermarked links to the session registration''s approved,
     published photos; a participant session is refused while its event is not published or its organization
     not active (the gallery is live while the event is published), and sign-out revokes it whatever the
-    event status. P5-001 implements participant orders and checkout (price, item and merchant snapshots;
-    explicit idempotent states; duplicate-purchase prevention) and the organizer''s free, prepaid or paid
-    gallery mode. Paid mode grants nothing until a verified provider callback (P5-002). P5-002 implements
-    the verified payment webhook and opens the provider payment at checkout. Only a verified provider
-    callback marks an order paid and grants entitlements; the provider is not chosen yet, so only the
-    free test-mode adapter exists (test or an explicitly flagged development stack, never production).'
+    event status. P4-004 adds roster email correction by event owners and admins; it voids open sign-in
+    codes and revokes the registration''s participant sessions. P5-001 implements participant orders and
+    checkout (price, item and merchant snapshots; explicit idempotent states; duplicate-purchase prevention)
+    and the organizer''s free, prepaid or paid gallery mode. Paid mode grants nothing until a verified
+    provider callback (P5-002).'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -509,11 +508,10 @@ paths:
       operationId: createCheckout
       description: 'Requires the web Origin header. Idempotent: a started or finished checkout returns
         its state and changes nothing. Starting rechecks paid mode, the same verified merchant account
-        and ownership, then records checkout as awaiting_payment. Starting checkout opens one provider
-        payment through the configured adapter (409 payments_not_ready when none is configured) and returns
-        paymentUrl when the provider has a hosted page. Browser returns never grant access; only the verified
-        webhook does. 409 problem bodies carry a fixed reason code: already_owned, in_open_order, prepaid_gallery,
-        gallery_closed, payments_not_ready, price_unavailable, order_id_reused or gallery_mode_changed.'
+        and ownership, then records checkout as awaiting_payment. Payment instructions come from the P5-002
+        provider adapter; browser returns never grant access. 409 problem bodies carry a fixed reason
+        code: already_owned, in_open_order, prepaid_gallery, gallery_closed, payments_not_ready, price_unavailable,
+        order_id_reused or gallery_mode_changed.'
       security:
       - ParticipantSession: []
       parameters:
@@ -2318,25 +2316,22 @@ paths:
         assignment; selectors never grant permission.
   /webhooks/payments/{provider}/{merchantLocator}:
     post:
+      x-runtime-status: future-phase
       tags:
       - Integrations
-      summary: Receive a signed payment provider event for one merchant
+      summary: Receive signed organizer merchant payment events
       operationId: receivePaymentWebhook
-      description: 'No Cognito or participant session. The merchantLocator is a server-signed S1 locator
-        for (organization, merchant account, webhook endpoint) issued once per endpoint; only a hash of
-        its secret is stored, and replacing the endpoint revokes the old URL. Order of checks: verify
-        the locator and take tenant context from it; match the live endpoint by secret hash; verify the
-        provider signature and a 300-second replay window; match the merchant reference, payment attempt,
-        amount and currency to stored data; apply the event once (provider event references are unique
-        per merchant and the payment attempt row lock serializes concurrent deliveries). payment.succeeded
-        marks the order paid and grants one purchase entitlement per order item; payment.failed and payment.cancelled
-        move the attempt and order to failed or cancelled and grant nothing. A capture that cannot pay
-        its order (a second provider payment, or a capture after failure) is recorded for refund. A verified
-        event whose amount, currency or attempt disagrees is stored as rejected and changes nothing. Bodies,
-        signatures and locators never appear in logs or errors. Failures return a generic problem body:
-        404 for locator or endpoint failures, 400 for signature, replay or event-matching failures. A
-        verified capture whose amount or currency differs is stored as rejected and recorded for refund.
-        Body limit 64 KiB.'
+      description: 'Provider-specific signature header/payload not yet selected. Must verify authenticity,
+        merchant, amount, currency and event reference before any entitlement is created. No Cognito or
+        participant session. Duplicate provider event IDs are idempotent. Unavailable placeholder: do
+        not implement its success path until the named decisions/approvals and a reviewed contract revision
+        exist. Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+        decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+        is described by this stub. S1 merchant locator carries organization_id and merchant_account_id,
+        NOT the participant event/record layout. After locator verification set local context, verify
+        provider signature, then resolve payment/event under merchant context. Reject any merchant/order/amount/currency
+        mismatch. Append payment_webhook_events once per merchant/provider/event reference. Signature_verified
+        is server-owned. Provider contract remains unselected.'
       parameters:
       - name: provider
         in: path
@@ -2351,27 +2346,16 @@ paths:
         description: Server-issued HMAC envelope for organization and merchant; verify before tenant context,
           never log it. Not a caller-authorized organization selector.
       responses:
-        '200':
-          description: processed, duplicate (already seen) or rejected (stored, no effect).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookAck'
-        '400':
-          $ref: '#/components/responses/InvalidRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '413':
-          $ref: '#/components/responses/PayloadTooLarge'
-      x-runtime-status: implemented
-      security: []
-      requestBody:
-        required: true
-        description: Provider event, verified byte for byte against the provider signature.
-        content:
-          application/json:
-            schema:
-              type: object
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-gated:
+        requires:
+        - payment
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
   /organizer/events/{eventId}/status:
     post:
       x-runtime-status: implemented
@@ -4251,6 +4235,54 @@ paths:
         photo if it is not already deleted. Platform audit events photo.usage_reversed (with the enumerated
         reason) and, when newly deleted, photo.deleted are written. A repeat call returns 200 with reversed=false
         and changes nothing. Non-admins get 403; unknown photos 404; a never-accepted photo 409.
+  /organizer/events/{eventId}/registrations/{registrationId}/email:
+    put:
+      x-runtime-status: implemented
+      tags:
+      - Staff privacy
+      summary: Correct a registration's roster email
+      operationId: changeRegistrationEmail
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - name: registrationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationEmailChange'
+      responses:
+        '200':
+          description: The registration with its corrected email.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Organization owners and admins with roster rights for the event only (FR-AUT-06); photographers
+        and other staff are refused and other tenants get 404. The email is trimmed, lower-cased and validated
+        like a roster import row. In one transaction the change voids the registration's open sign-in
+        codes and revokes its participant sessions; earlier codes keep the address they were sent to.
+        Audited as registration.email_changed with counts only, never the addresses. The same email is
+        a no-op without an audit entry. There is no participant email recovery flow.
   /organizer/events/{eventId}/gallery-mode:
     get:
       tags:
@@ -7688,6 +7720,19 @@ components:
       - challenge
       - code
       title: CodeConsumeRequest
+    RegistrationEmailChange:
+      properties:
+        email:
+          type: string
+          maxLength: 320
+          minLength: 3
+          title: Email
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      title: RegistrationEmailChange
+      description: The corrected roster email. Validated and normalized like a roster import row.
     OrderCreate:
       properties:
         orderId:
@@ -7986,19 +8031,6 @@ components:
       - eventId
       - mode
       title: GalleryModeView
-    WebhookAck:
-      properties:
-        status:
-          type: string
-          enum:
-          - processed
-          - duplicate
-          - rejected
-          title: Status
-      type: object
-      required:
-      - status
-      title: WebhookAck
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

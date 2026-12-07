@@ -304,7 +304,11 @@ class ParticipantAuth:
                 return CodeRequestResult(handle_text, None)
             # Only a matching request locks the registration (so a bib alone cannot cause
             # lock contention); the row is read again under the lock.
-            registration = session.scalar(by_bib.with_for_update())
+            # populate_existing: the identity map holds the unlocked read; refresh it so a
+            # concurrent email correction is seen here, not only by the database trigger.
+            registration = session.scalar(
+                by_bib.with_for_update().execution_options(populate_existing=True)
+            )
             if registration is None or not hmac.compare_digest(
                 supplied, self._email_verifier(kid, registration.email_normalized)
             ):
@@ -439,6 +443,10 @@ class ParticipantAuth:
         )
         now = datetime.now(UTC)
         if registration is None or challenge is None or registration.status != "active":
+            return None
+        # A code works only for the email it was sent to (P4-004 voids them on a change; this
+        # also holds if a future path forgets to).
+        if challenge.sent_to_email_normalized != registration.email_normalized:
             return None
         if (
             challenge.consumed_at is not None
