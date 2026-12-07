@@ -20,7 +20,7 @@ from marathon_api.database import WorkerDatabase, mutation_timeouts, root_mutati
 from marathon_api.worker.acceptance import CompletedOriginal, accept_original
 from marathon_api.worker.bib_rematch import schedule_page
 from marathon_api.worker.contracts import Outcome, ProcessingMessage
-from marathon_api.worker.face_indexing import eligible_photo
+from marathon_api.worker.face_indexing import face_index_eligible
 from marathon_api.worker.originals import OriginalChanged, OriginalMissing, OriginalStore
 from marathon_api.worker.publication import Publisher, add_publication
 from marathon_api.worker.queue import Queue
@@ -232,12 +232,8 @@ class PipelineWorker(Worker):
                         raise RuntimeError("lease_lost")
                     # Check only after the canonical accepted receipt exists. The
                     # optional job and publication still commit with acceptance.
-                    if (
-                        result.state == "accepted"
-                        and eligible_photo(
-                            session, message.organization_id, message.event_id, result.photo_id
-                        )
-                        is not None
+                    if result.state == "accepted" and face_index_eligible(
+                        session, message.organization_id, message.event_id, result.photo_id
                     ):
                         face_job = enqueue_job(
                             session,

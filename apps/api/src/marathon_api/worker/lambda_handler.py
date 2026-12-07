@@ -12,8 +12,9 @@ from marathon_api.database import WorkerDatabase
 from marathon_api.storage import S3Storage, _redact_storage_logs
 from marathon_api.worker.bib_ocr import BibOCRProcessor
 from marathon_api.worker.contracts import ProcessingMessage
+from marathon_api.worker.face_index import FacePipelineWorker
+from marathon_api.worker.face_provider import RekognitionFaceProvider
 from marathon_api.worker.originals import S3OriginalStore
-from marathon_api.worker.pipeline import PipelineWorker
 from marathon_api.worker.preview_storage import PreviewWorkerSettings
 from marathon_api.worker.previews import PreviewProcessor
 from marathon_api.worker.queue import Queue, SQSQueue
@@ -148,19 +149,22 @@ def _runtime() -> tuple[Worker, SQSQueue, str, SQSQueue | None, str]:
             settings.originals_bucket, settings.previews_bucket, org, event, client=s3
         ),
     )
-    recognition = RekognitionRecognition(
-        boto3.client("rekognition", region_name=settings.aws_region, config=config)
-    )
+    rekognition = boto3.client("rekognition", region_name=settings.aws_region, config=config)
+    recognition = RekognitionRecognition(rekognition)
     bib_processor = BibOCRProcessor(
         database,
         lambda org, event: S3OriginalStore(s3, settings.originals_bucket, org, event),
         recognition,
     )
-    worker = PipelineWorker(
+    # P4-003: face jobs pass only the attested-event gate; on hosted stacks no
+    # service can record an attestation until P4-004, so every face job still
+    # dead-letters as biometrics_disabled.
+    worker = FacePipelineWorker(
         database,
         {"preview": processor, "bib_ocr": bib_processor},
         queue,
         lambda org, event: S3OriginalStore(s3, settings.originals_bucket, org, event),
+        RekognitionFaceProvider(rekognition),
         lease_seconds=settings.worker_lease_seconds,
         max_attempts=settings.worker_max_attempts,
         backoff_seconds=settings.worker_backoff_seconds,

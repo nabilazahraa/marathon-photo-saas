@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     # the Next.js server (owner decision 7 December 2026). Unset: the connected peer is the
     # rate-limit source. Value supplied by the hosted stack (P4-006).
     participant_proxy_secret: SecretStr | None = Field(default=None, repr=False)
+    # P5-002: selects the free test-mode payment adapter (no money moves). Allowed only in
+    # test or on a development stack; refused in production.
+    payment_test_mode: bool = False
 
     @field_validator("email_sender_address")
     @classmethod
@@ -156,6 +159,8 @@ class Settings(BaseSettings):
                 raise ValueError("Separate private S3 bucket configuration is required")
             if not re.fullmatch(r"[a-z]{2}(?:-[a-z]+)+-\d", self.aws_region):
                 raise ValueError("AWS region configuration is required")
+        if self.payment_test_mode and self.environment == "production":
+            raise ValueError("The test payment adapter is not allowed in production")
         if self.ses_configuration_set and not self.email_sender_address:
             raise ValueError("An SES configuration set requires a sender address")
         if self.staff_provisioning == "cognito":
