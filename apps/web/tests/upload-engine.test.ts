@@ -300,11 +300,29 @@ describe("upload API admission (P3-026)", () => {
     await h.engine.restore(); await h.engine.select([syntheticFile()]); await h.engine.start();
     assert.equal(h.commands.filter(c => c.operation === "signPart").length, 1);
   });
-  it("stops waiting when the upload is paused", async () => {
+  it("stops waiting when the file is paused", async () => {
     const h = harness({ busyRetryDelaysMs: [60_000], intercept: c => { if (c.operation === "signPart") throw new UploadFailure("unavailable"); } });
     await h.engine.restore(); await h.engine.select([syntheticFile()]); const job = h.engine.start();
     await until(() => h.commands.some(c => c.operation === "signPart"));
-    h.engine.lifetime.abort(); await job;
+    const id = [...h.engine.rows.keys()][0]!; h.engine.pause(id); await job;
+    assert.equal(h.engine.rows.get(id)!.state, "paused");
     assert.equal(h.commands.filter(c => c.operation === "signPart").length, 1);
+  });
+  it("stops waiting on pause all and when the page closes", async () => {
+    for (const stop of [(e: UploadEngine) => e.pauseAll(), (e: UploadEngine) => e.lifetime.abort()]) {
+      const h = harness({ busyRetryDelaysMs: [60_000], intercept: c => { if (c.operation === "signPart") throw new UploadFailure("unavailable"); } });
+      await h.engine.restore(); await h.engine.select([syntheticFile()]); const job = h.engine.start();
+      await until(() => h.commands.some(c => c.operation === "signPart"));
+      stop(h.engine); await job;
+      assert.equal(h.commands.filter(c => c.operation === "signPart").length, 1);
+    }
+  });
+  it("replays a session create whose first response was lost", async () => {
+    let lost = true;
+    const h = harness({ busyRetryDelaysMs: [1], intercept: async c => { if (c.operation === "createSession" && lost) { lost = false; await Promise.resolve(); throw new UploadFailure("unavailable"); } } });
+    await h.engine.restore(); await h.engine.select([syntheticFile()]); await h.engine.start();
+    const creates = h.commands.filter(c => c.operation === "createSession");
+    assert.equal(creates.length, 2); assert.deepEqual(creates[0], creates[1]);
+    assert.equal([...h.engine.rows.values()][0]!.state, "awaiting");
   });
 });
