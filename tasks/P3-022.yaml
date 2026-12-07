@@ -27,11 +27,12 @@ exit_evidence_2026_12_07:
     - "Candidates against the roster, organizer review and bib correction in the hosted dashboard: OCR live run on the owner's consenting dataset (P3-019), reviewed by the owner"
     - "Deletion and purge: P3-021 live evidence; cleanup schedule enabled 7 Dec 2026"
     - "API contract: OpenAPI v0.16 is the current contract (the v0.5 named in acceptance is superseded by later versions)"
+  closed_by_owner:
+    - "Dead-letter retry: 7 Dec 2026 owner decision (nabilazahraa, 'no close it it works'), based on her earlier observation that Retry in Admin > Jobs re-ran a failed job on the hosted stack. No job id, timestamp or worker log is attached, and no deliberately forced failure was run (no safe fault-injection switch exists; the SQS DLQ stayed at 0)"
   waived_or_deferred_by_owner:
     - "10k-50k measurement: waived for now by owner decision (P3-020)"
     - "Bib benchmark score: deferred by owner decision 7 Dec 2026 (P3-019)"
   open:
-    - "Forced failure dead-lettered and retried on the hosted stack (DLQ has stayed at 0; no forced-failure run recorded)"
     - "Hosted proof of deduplicated usage counts and of a replayed notification"
     - "Publish step of the demo flow recorded end to end"
     - "phase-3-demo.md demo script and results; phase-3-runtime.md checked against the running API"
