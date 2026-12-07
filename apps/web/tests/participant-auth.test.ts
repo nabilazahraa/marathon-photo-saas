@@ -171,7 +171,9 @@ describe("participant source forwarding", () => {
     badSource.config.proxySecret = "p".repeat(40);
     badSource.config.clientSource = "1.2.3.4\r\nX: y";
     await requestSignInCode(badSource.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" });
-    assert.equal(header(badSource.calls[0]!, "x-marathon-proxy-secret"), null);
+    // The secret still goes, without a source, so the API refuses loudly (503).
+    assert.equal(header(badSource.calls[0]!, "x-marathon-proxy-secret"), "p".repeat(40));
+    assert.equal(header(badSource.calls[0]!, "x-marathon-client-source"), null);
   });
 });
 

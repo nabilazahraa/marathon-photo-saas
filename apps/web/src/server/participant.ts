@@ -19,11 +19,15 @@ export async function participantApi(): Promise<ParticipantApi | null> {
   const { apiBaseUrl, webOrigin } = readConfig();
   if (!apiBaseUrl || !webOrigin) return null;
   const secret = process.env.MARATHON_PARTICIPANT_PROXY_SECRET;
-  const proxySecret = secret && secret.length >= 32 ? secret : undefined;
+  // Same rule as the API: at least 32 bytes.
+  const proxySecret = secret && Buffer.byteLength(secret, "utf8") >= 32 ? secret : undefined;
+  if (secret && !proxySecret) console.warn("MARATHON_PARTICIPANT_PROXY_SECRET is shorter than 32 bytes; it is ignored");
   const hops = Number(process.env.MARATHON_FORWARDED_HOPS ?? "1");
   const clientSource = proxySecret
     ? clientSourceFrom((await headers()).get("x-forwarded-for"), hops) ?? undefined
     : undefined;
+  // Never log the address itself; the API will refuse this call with 503.
+  if (proxySecret && !clientSource) console.warn("participant sign-in: no usable X-Forwarded-For entry for MARATHON_FORWARDED_HOPS");
   return { baseUrl: apiBaseUrl, webOrigin, proxySecret, clientSource };
 }
 

@@ -143,8 +143,9 @@ paths:
         stops working. Codes are stored only as a keyed hash bound to the challenge. Limits: per source
         and per email (429, applied alike to matched and unmatched requests) and codes per registration
         per hour and failed-code locks (silent, so a limit never reveals a registration). The source is
-        the connected peer, or the address forwarded by the web server with the shared proxy secret. 503
-        when no email sender is configured.'
+        the connected peer, or the address forwarded by the web server with the shared proxy secret (IPv6
+        counted per /64); the secret without a usable address is refused with 503. 503 when no email sender
+        is configured.'
       requestBody:
         required: true
         content:
@@ -211,8 +212,9 @@ paths:
         again from its event by the server. The challenge is locked and consumed once under RLS, checking
         login purpose, active registration, expiry, 5 wrong codes per challenge and failed attempts summed
         per registration across challenges (sign-in for the registration pauses for a fixed period past
-        the limit, and for longer past a daily limit). Every refusal is the same 401 after the same minimum
-        response time; attempts are also limited per source (429).
+        the limit; past 10 failures in a day it pauses after the latest failed code for 30 minutes, doubling
+        every 5 failures up to 4 hours). Every refusal is the same 401 after the same minimum response
+        time; attempts are also limited per source (429).
   /participant/auth/logout:
     post:
       x-runtime-status: implemented

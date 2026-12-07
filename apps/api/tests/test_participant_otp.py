@@ -296,14 +296,58 @@ def test_locked_registration_gets_no_new_code(otp_client, outbox):
     assert submit(otp_client, handle, code).status_code == 204
 
 
-def test_daily_failure_cap_outlasts_the_short_window(otp_client, outbox, monkeypatch):
+def test_backoff_wait_grows_and_is_capped():
+    assert service.backoff_wait(service.BACKOFF_START - 1).total_seconds() == 0
+    waits = [service.backoff_wait(n).total_seconds() / 60 for n in (10, 14, 15, 20, 25, 40, 500)]
+    assert waits == [30, 30, 60, 120, 240, 240, 240]
+
+
+def test_waits_grow_with_failures_and_end(otp_client, outbox, monkeypatch):
+    # Only the growing waits apply here; the 30-minute limit is moved out of the way.
     monkeypatch.setattr(service, "REGISTRATION_FAILURE_LIMIT", 1000)
-    monkeypatch.setattr(service, "REGISTRATION_DAILY_FAILURE_LIMIT", 2 * service.CODE_ATTEMPTS)
-    fail_rounds(otp_client, outbox, 2)
+    monkeypatch.setattr(service, "REGISTRATION_CODES_PER_HOUR", 100)
+    monkeypatch.setattr(service, "EMAIL_REQUESTS_PER_HOUR", 100)
+    fail_rounds(otp_client, outbox, 2)  # 10 failures: paused for 30 minutes
+    with owner() as conn:  # 5 more on the newest failed code: 15, a one-hour pause
+        conn.execute(
+            """UPDATE marathon.participant_auth_challenges
+               SET failed_attempt_count = failed_attempt_count + 5
+               WHERE id = (SELECT id FROM marathon.participant_auth_challenges
+                           WHERE failed_attempt_count > 0 ORDER BY created_at DESC LIMIT 1)"""
+        )
     age_failures("31 minutes")
     sent = len(outbox)
+    # Still paused, silently: the same answer and no code.
     assert ask(otp_client).status_code == 202 and len(outbox) == sent
-    age_failures("24 hours")
+    age_failures("30 minutes")
+    handle, code = sign_in(otp_client, outbox)
+    assert submit(otp_client, handle, code).status_code == 204
+
+
+def test_past_the_threshold_each_wrong_code_pauses_at_once(otp_client, outbox, monkeypatch):
+    monkeypatch.setattr(service, "REGISTRATION_FAILURE_LIMIT", 1000)
+    monkeypatch.setattr(service, "REGISTRATION_CODES_PER_HOUR", 100)
+    fail_rounds(otp_client, outbox, 2)
+    age_failures("31 minutes")
+    handle, code = sign_in(otp_client, outbox)
+    assert submit(otp_client, handle, wrong(code)).status_code == 401
+    # The 11th failure starts a new pause, so even the right code is refused now and the
+    # refused attempts are not counted.
+    assert submit(otp_client, handle, code).status_code == 401
+    with owner() as conn:
+        (total,) = conn.execute(
+            "SELECT sum(failed_attempt_count) FROM marathon.participant_auth_challenges"
+        ).fetchone()
+    assert total == 2 * service.CODE_ATTEMPTS + 1
+
+
+def test_ten_failures_pause_for_thirty_minutes(otp_client, outbox, monkeypatch):
+    monkeypatch.setattr(service, "REGISTRATION_FAILURE_LIMIT", 1000)
+    monkeypatch.setattr(service, "REGISTRATION_CODES_PER_HOUR", 100)
+    fail_rounds(otp_client, outbox, 2)
+    sent = len(outbox)
+    assert ask(otp_client).status_code == 202 and len(outbox) == sent
+    age_failures("31 minutes")
     handle, code = sign_in(otp_client, outbox)
     assert submit(otp_client, handle, code).status_code == 204
 
@@ -497,8 +541,21 @@ def test_every_consume_response_takes_the_floor(otp_client, outbox, monkeypatch)
 
 
 def test_the_floor_does_not_hold_worker_threads(otp_client, outbox, monkeypatch):
-    # With a long floor, many waiting requests must not delay an unrelated route.
+    # With two worker threads and a long floor, six waiting requests must not delay a
+    # sync route. A floor that slept in a worker thread would hold both and fail this.
+    import anyio.to_thread
+
     monkeypatch.setattr(auth_router, "RESPONSE_FLOOR_SECONDS", 1.5)
+    limiter = otp_client.portal.call(anyio.to_thread.current_default_thread_limiter)
+    saved = limiter.total_tokens
+    otp_client.portal.call(setattr, limiter, "total_tokens", 2)
+    try:
+        run_waiting_requests(otp_client)
+    finally:
+        otp_client.portal.call(setattr, limiter, "total_tokens", saved)
+
+
+def run_waiting_requests(otp_client) -> None:
     with ThreadPoolExecutor(max_workers=8) as pool:
         waiting = [pool.submit(ask, otp_client, email=f"w{n}@example.invalid") for n in range(6)]
         time.sleep(0.2)
@@ -544,8 +601,12 @@ def test_forwarded_source_is_trusted_only_with_the_proxy_secret(
             202,
             429,
         ]
-        # An oversized source also falls back to the peer, whose bucket is now full.
-        assert from_source("x" * 65, n=9) == 429
+        # The right secret with no usable address is refused, not counted on the peer.
+        for bad in ("x" * 65, "not-an-address", ""):
+            assert from_source(bad, n=9) == 503
+        # IPv6 addresses are counted per /64, so rotating within one network does not help.
+        assert [from_source(f"2001:db8:1:2::{n}", n=n) for n in range(1, 4)] == [202, 202, 429]
+        assert from_source("2001:db8:1:3::1", n=5) == 202
 
 
 def test_rate_counters_survive_key_rotation(settings, otp_world):
@@ -563,9 +624,10 @@ def test_rate_counters_survive_key_rotation(settings, otp_world):
     assert before._buckets(b"request-email", EMAIL)[0] in buckets
     assert len(buckets) == 2 and old in rotated.locator_keys
     for _ in range(2):
-        assert before._hit(before._buckets(b"request-email", EMAIL), 60, 2)
+        assert before._hit(before._buckets(b"request-email", EMAIL), 86400, 2)
     # The old key's counter is still checked after rotation, so the window carries over.
-    assert not after._hit(buckets, 60, 2)
+    # A day-long window, so the test cannot straddle a window boundary.
+    assert not after._hit(buckets, 86400, 2)
 
 
 def test_concurrent_consumes_create_one_session(otp_client, outbox):

@@ -47,10 +47,17 @@ SESSION_TTL = timedelta(hours=2)
 REGISTRATION_CODES_PER_HOUR = 5
 REGISTRATION_FAILURE_WINDOW = timedelta(minutes=30)
 REGISTRATION_FAILURE_LIMIT = 10
-# Long-term cap: past this many failed codes in a day, sign-in for the registration stops
-# until the failures age out, so slow guessing across many codes stays bounded.
-REGISTRATION_DAILY_FAILURE_WINDOW = timedelta(hours=24)
-REGISTRATION_DAILY_FAILURE_LIMIT = 25
+# Growing waits (owner decision 7 Dec 2026): past BACKOFF_START failed codes in a day,
+# sign-in for the registration pauses after its latest failed code for BACKOFF_BASE,
+# doubling for every BACKOFF_STEP further failures, up to BACKOFF_MAX. Attempts refused
+# during a pause are not counted, so each pause admits one counted guess: about 27 wrong
+# codes in the first day and about 6 a day after that. A runner is never paused longer
+# than BACKOFF_MAX after the last wrong code.
+BACKOFF_WINDOW = timedelta(hours=24)
+BACKOFF_START = 10
+BACKOFF_STEP = 5
+BACKOFF_BASE = timedelta(minutes=30)
+BACKOFF_MAX = timedelta(hours=4)
 EMAIL_REQUESTS_PER_HOUR = 10
 SOURCE_REQUESTS_PER_HOUR = 30
 SOURCE_ATTEMPTS_PER_WINDOW = 30
@@ -58,6 +65,15 @@ SOURCE_ATTEMPT_WINDOW_SECONDS = 900
 KEY_LABEL = b"marathon/participant-auth/v1/"
 HANDLE_VERSION = "h1"
 MAX_HANDLE_LENGTH = 512
+
+
+def backoff_wait(failures: int) -> timedelta:
+    """The pause after the latest failed code, given the day's failed-code count."""
+    if failures < BACKOFF_START:
+        return timedelta(0)
+    steps = min((failures - BACKOFF_START) // BACKOFF_STEP, 8)
+    wait: timedelta = BACKOFF_BASE * (1 << steps)
+    return min(wait, BACKOFF_MAX)
 
 
 def normalize_email(value: str) -> str:
@@ -194,7 +210,7 @@ class ParticipantAuth:
         registration_id: UUID,
         now: datetime,
     ) -> bool:
-        return (
+        if (
             self._failures_since(
                 session,
                 organization_id,
@@ -203,15 +219,38 @@ class ParticipantAuth:
                 now - REGISTRATION_FAILURE_WINDOW,
             )
             >= REGISTRATION_FAILURE_LIMIT
-            or self._failures_since(
-                session,
-                organization_id,
-                event_id,
-                registration_id,
-                now - REGISTRATION_DAILY_FAILURE_WINDOW,
-            )
-            >= REGISTRATION_DAILY_FAILURE_LIMIT
+        ):
+            return True
+        failures = self._failures_since(
+            session, organization_id, event_id, registration_id, now - BACKOFF_WINDOW
         )
+        if failures < BACKOFF_START:
+            return False
+        return now < self._latest_failure(
+            session, organization_id, event_id, registration_id, now - BACKOFF_WINDOW
+        ) + backoff_wait(failures)
+
+    def _latest_failure(
+        self,
+        session: Session,
+        organization_id: UUID,
+        event_id: UUID,
+        registration_id: UUID,
+        since: datetime,
+    ) -> datetime:
+        """When the newest challenge with a wrong code was issued (codes live 10 minutes,
+        so this is within 10 minutes of the failure itself)."""
+        latest = session.scalar(
+            select(func.max(ParticipantChallenge.created_at)).where(
+                ParticipantChallenge.organization_id == organization_id,
+                ParticipantChallenge.event_id == event_id,
+                ParticipantChallenge.registration_id == registration_id,
+                ParticipantChallenge.purpose == "login",
+                ParticipantChallenge.failed_attempt_count > 0,
+                ParticipantChallenge.created_at > since,
+            )
+        )
+        return latest if isinstance(latest, datetime) else since
 
     def _event_organization(self, event_id: UUID) -> UUID | None:
         with Session(self.db.app) as session, session.begin():

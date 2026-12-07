@@ -100,9 +100,11 @@ export function isOpaque(value: string | undefined | null): value is string {
 
 async function post(api: ParticipantApi, path: string, init: { body?: unknown; session?: string }) {
   const headers: Record<string, string> = { Accept: "application/json", Origin: api.webOrigin };
-  if (api.proxySecret && api.clientSource && ADDRESS.test(api.clientSource)) {
+  // With a configured secret it is always sent: if no usable address is known the API
+  // refuses the call (503) instead of counting it against this server's shared address.
+  if (api.proxySecret) {
     headers["X-Marathon-Proxy-Secret"] = api.proxySecret;
-    headers["X-Marathon-Client-Source"] = api.clientSource;
+    if (api.clientSource && ADDRESS.test(api.clientSource)) headers["X-Marathon-Client-Source"] = api.clientSource;
   }
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (init.session) headers.Cookie = `${API_SESSION_COOKIE}=${init.session}`;

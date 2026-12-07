@@ -8,6 +8,7 @@ synthetic challenge adapter in marathon_api.participant stays test-only and has 
 
 import asyncio
 import hmac
+import ipaddress
 import logging
 import time
 from collections.abc import Awaitable, Callable
@@ -66,25 +67,41 @@ async def proxy_secret(context: ContextDep) -> str | None:
     return secret.get_secret_value() if secret is not None else None
 
 
+def _source_key(value: str) -> str | None:
+    """A forwarded address as a rate-limit key; IPv6 is counted per /64 so one client
+    cannot rotate through its own network. Anything that is not an IP address is refused."""
+    if not value or len(value) > MAX_SOURCE_LENGTH:
+        return None
+    try:
+        address = ipaddress.ip_address(value)
+    except ValueError:
+        return None
+    if isinstance(address, ipaddress.IPv6Address):
+        if address.ipv4_mapped is not None:
+            return str(address.ipv4_mapped)
+        return str(ipaddress.IPv6Network((address, 64), strict=False))
+    return str(address)
+
+
 async def request_source(
     request: Request, secret: Annotated[str | None, Depends(proxy_secret)]
 ) -> str:
     """The rate-limit source.
 
     Behind the load balancer the connected peer is the same for everyone, and browsers
-    reach the API through the Next.js server. That server forwards the browser address in
-    SOURCE_HEADER, trusted only together with the shared proxy secret. Otherwise the
-    connected peer is used.
+    reach the API through the Next.js server. That server forwards the runner's address in
+    SOURCE_HEADER together with the shared proxy secret. A request with the right secret
+    but no usable address is refused (503) rather than counted against the shared peer,
+    so a misconfigured web server fails loudly. Without the secret, the peer is used.
     """
     if secret:
         supplied = request.headers.get(PROXY_SECRET_HEADER, "")
-        forwarded = request.headers.get(SOURCE_HEADER, "").strip()
-        if (
-            hmac.compare_digest(supplied.encode(), secret.encode())
-            and forwarded
-            and len(forwarded) <= MAX_SOURCE_LENGTH
-        ):
-            return f"client:{forwarded}"
+        if supplied and hmac.compare_digest(supplied.encode(), secret.encode()):
+            key = _source_key(request.headers.get(SOURCE_HEADER, "").strip())
+            if key is None:
+                log.warning("participant sign-in request had the proxy secret but no source")
+                raise unavailable()
+            return f"client:{key}"
     return f"peer:{request.client.host if request.client is not None else 'unknown'}"
 
 
