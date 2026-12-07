@@ -6,7 +6,7 @@ import { Icon } from "../../../../components/Icon.tsx";
 import { PublicFooter, PublicHeader } from "../../../../components/PublicChrome.tsx";
 import { ApiError } from "../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../lib/ids.ts";
-import { participantCookiePolicy } from "../../../../lib/participant-auth.ts";
+import { participantCookiePolicy, unpackChallenge } from "../../../../lib/participant-auth.ts";
 import type { PublicEvent } from "../../../../lib/types.ts";
 import { currentParticipant } from "../../../../server/participant.ts";
 import { publicClient } from "../../../../server/public-api.ts";
@@ -47,7 +47,8 @@ export default async function ParticipantSignInPage({
   }
   if (await currentParticipant(eventId)) redirect(`/events/${eventId}/me`);
   const query = await searchParams;
-  const hasChallenge = Boolean((await cookies()).get(participantCookiePolicy().challengeName)?.value);
+  const hasChallenge =
+    unpackChallenge((await cookies()).get(participantCookiePolicy().challengeName)?.value, eventId) !== null;
   const codeStep = first(query.step) === "code" && hasChallenge;
   const error = ERRORS[first(query.error) ?? ""];
   const notice = NOTICES[first(query.notice) ?? ""];
@@ -102,7 +103,7 @@ export default async function ParticipantSignInPage({
               <form action={requestCode.bind(null, eventId)} style={{ marginTop: 14 }}>
                 <label>
                   Bib number
-                  <input name="bibNumber" autoComplete="off" maxLength={32} required />
+                  <input name="bibNumber" autoComplete="off" maxLength={64} required />
                 </label>
                 <label style={{ marginTop: 10 }}>
                   Registered email

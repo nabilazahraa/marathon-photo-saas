@@ -14,6 +14,10 @@ import type { FetchLike } from "./api-client.ts";
 export interface ParticipantApi {
   baseUrl: string;
   webOrigin: string;
+  /** Shared with the API (MARATHON_PARTICIPANT_PROXY_SECRET); proves the forwarded source. */
+  proxySecret?: string;
+  /** The runner's address as seen by the hosting edge, for per-source rate limits. */
+  clientSource?: string;
   fetchImpl?: FetchLike;
   timeoutMs?: number;
 }
@@ -40,6 +44,34 @@ const CODE = /^[0-9]{6}$/;
 // rather than placed in a Cookie header.
 const OPAQUE = /^[A-Za-z0-9_.-]{16,2048}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ADDRESS = /^[0-9A-Fa-f:.]{2,45}$/;
+
+/**
+ * The runner's address from X-Forwarded-For. Each proxy appends the address it received
+ * from, so the trustworthy entry is `hops` from the right (1 = the entry added by the last
+ * proxy in front of this server). Entries further left are client-controlled and ignored.
+ * Returns null when the header is missing, too short or not an IP address.
+ */
+export function clientSourceFrom(forwardedFor: string | null | undefined, hops: number): string | null {
+  if (!forwardedFor || !Number.isInteger(hops) || hops < 1 || hops > 5) return null;
+  const entries = forwardedFor.split(",").map((entry) => entry.trim());
+  const entry = entries[entries.length - hops];
+  return entry && ADDRESS.test(entry) ? entry : null;
+}
+
+/** The challenge cookie value: the handle, bound to the event it was requested for. */
+export function packChallenge(eventId: string, handle: string): string {
+  return `${eventId.toLowerCase()}.${handle}`;
+}
+
+/** The handle when the cookie belongs to this event, otherwise null. */
+export function unpackChallenge(value: string | undefined, eventId: string): string | null {
+  if (!value) return null;
+  const prefix = `${eventId.toLowerCase()}.`;
+  if (!value.startsWith(prefix)) return null;
+  const handle = value.slice(prefix.length);
+  return isOpaque(handle) ? handle : null;
+}
 
 /** Cookie names and options; `__Host-` prefixed except on local HTTP development. */
 export function participantCookiePolicy(env: Record<string, string | undefined> = process.env) {
@@ -68,6 +100,10 @@ export function isOpaque(value: string | undefined | null): value is string {
 
 async function post(api: ParticipantApi, path: string, init: { body?: unknown; session?: string }) {
   const headers: Record<string, string> = { Accept: "application/json", Origin: api.webOrigin };
+  if (api.proxySecret && api.clientSource && ADDRESS.test(api.clientSource)) {
+    headers["X-Marathon-Proxy-Secret"] = api.proxySecret;
+    headers["X-Marathon-Client-Source"] = api.clientSource;
+  }
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   if (init.session) headers.Cookie = `${API_SESSION_COOKIE}=${init.session}`;
   return (api.fetchImpl ?? fetch)(`${api.baseUrl.replace(/\/+$/, "")}${path}`, {

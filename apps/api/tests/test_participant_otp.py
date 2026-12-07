@@ -8,19 +8,23 @@ import hashlib
 import logging
 import os
 import re
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 import psycopg
 import pytest
+from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, ORG_B, REG_A, TestVerifier
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from marathon_api import participant_auth as service
 from marathon_api.email_sender import EmailMessage
 from marathon_api.main import create_app
 from marathon_api.routers import participant as auth_router
-from tests.conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, ORG_B, REG_A, TestVerifier
 
 ORIGIN = "http://localhost:3000"
 EMAIL = "runner@example.invalid"
@@ -254,22 +258,53 @@ def test_expired_code_is_refused(otp_client, outbox):
     assert submit(otp_client, handle, code).status_code == 401
 
 
-def test_failures_add_up_per_registration_across_challenges(otp_client, outbox):
-    per_challenge = service.CODE_ATTEMPTS
-    rounds = service.REGISTRATION_FAILURE_LIMIT // per_challenge
-    for _ in range(rounds):
-        handle, code = sign_in(otp_client, outbox)
-        for _ in range(per_challenge):
-            submit(otp_client, handle, wrong(code))
-    handle, code = sign_in(otp_client, outbox)
-    assert submit(otp_client, handle, code).status_code == 401
-    # The lock is for a fixed period: once the failed challenges age out, sign-in works.
+def age_failures(by: str) -> None:
     with owner() as conn:
         conn.execute(
             "UPDATE marathon.participant_auth_challenges"
-            " SET created_at = created_at - interval '31 minutes',"
-            " expires_at = expires_at - interval '31 minutes' WHERE failed_attempt_count > 0"
+            f" SET created_at = created_at - interval '{by}',"
+            f" expires_at = expires_at - interval '{by}' WHERE failed_attempt_count > 0"
         )
+
+
+def fail_rounds(client, outbox, rounds: int) -> None:
+    for _ in range(rounds):
+        handle, code = sign_in(client, outbox)
+        for _ in range(service.CODE_ATTEMPTS):
+            assert submit(client, handle, wrong(code)).status_code == 401
+
+
+def test_failures_add_up_per_registration_across_challenges(otp_client, outbox, monkeypatch):
+    # Past the limit, a fresh code requested earlier stops working at submit time.
+    monkeypatch.setattr(service, "REGISTRATION_FAILURE_LIMIT", 100)
+    fail_rounds(otp_client, outbox, 1)
+    handle, code = sign_in(otp_client, outbox)
+    monkeypatch.setattr(service, "REGISTRATION_FAILURE_LIMIT", service.CODE_ATTEMPTS)
+    assert submit(otp_client, handle, code).status_code == 401
+    # The lock is for a fixed period: once the failed challenges age out, sign-in works.
+    age_failures("31 minutes")
+    assert submit(otp_client, handle, code).status_code == 204
+
+
+def test_locked_registration_gets_no_new_code(otp_client, outbox):
+    fail_rounds(otp_client, outbox, service.REGISTRATION_FAILURE_LIMIT // service.CODE_ATTEMPTS)
+    sent = len(outbox)
+    # Same answer as any request, but no code is sent while the registration is locked.
+    assert ask(otp_client).status_code == 202 and len(outbox) == sent
+    age_failures("31 minutes")
+    handle, code = sign_in(otp_client, outbox)
+    assert submit(otp_client, handle, code).status_code == 204
+
+
+def test_daily_failure_cap_outlasts_the_short_window(otp_client, outbox, monkeypatch):
+    monkeypatch.setattr(service, "REGISTRATION_FAILURE_LIMIT", 1000)
+    monkeypatch.setattr(service, "REGISTRATION_DAILY_FAILURE_LIMIT", 2 * service.CODE_ATTEMPTS)
+    fail_rounds(otp_client, outbox, 2)
+    age_failures("31 minutes")
+    sent = len(outbox)
+    assert ask(otp_client).status_code == 202 and len(outbox) == sent
+    age_failures("24 hours")
+    handle, code = sign_in(otp_client, outbox)
     assert submit(otp_client, handle, code).status_code == 204
 
 
@@ -441,3 +476,167 @@ def test_rate_store_and_resolver_are_reachable_only_through_functions(otp_world)
         ):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 conn.execute(statement)
+
+
+def test_logout_requires_the_web_origin(otp_client, outbox):
+    handle, code = sign_in(otp_client, outbox)
+    assert submit(otp_client, handle, code).status_code == 204
+    bad = otp_client.post("/v1/participant/auth/logout", headers={"Origin": "https://evil.invalid"})
+    assert bad.status_code == 403
+    assert otp_client.get("/v1/participant/me").status_code == 200
+
+
+def test_every_consume_response_takes_the_floor(otp_client, outbox, monkeypatch):
+    monkeypatch.setattr(auth_router, "RESPONSE_FLOOR_SECONDS", 0.3)
+    matched = ask(otp_client).json()["challenge"]
+    unmatched = ask(otp_client, email="other@example.invalid").json()["challenge"]
+    for handle in (matched, unmatched):
+        started = time.monotonic()
+        assert submit(otp_client, handle, "000000").status_code == 401
+        assert time.monotonic() - started >= 0.3
+
+
+def test_the_floor_does_not_hold_worker_threads(otp_client, outbox, monkeypatch):
+    # With a long floor, many waiting requests must not delay an unrelated route.
+    monkeypatch.setattr(auth_router, "RESPONSE_FLOOR_SECONDS", 1.5)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        waiting = [pool.submit(ask, otp_client, email=f"w{n}@example.invalid") for n in range(6)]
+        time.sleep(0.2)
+        started = time.monotonic()
+        assert otp_client.get("/health/live").status_code == 200
+        assert time.monotonic() - started < 1.0
+        assert all(f.result().status_code in {202, 429} for f in waiting)
+
+
+def proxied_client(settings, outbox, secret: str):
+    configured = settings.model_copy(update={"participant_proxy_secret": SecretStr(secret)})
+    return TestClient(
+        otp_app(configured, outbox), base_url="https://testserver", headers={"Origin": ORIGIN}
+    )
+
+
+def test_forwarded_source_is_trusted_only_with_the_proxy_secret(
+    settings, otp_world, outbox, monkeypatch
+):
+    monkeypatch.setattr(auth_router, "RESPONSE_FLOOR_SECONDS", 0.0)
+    monkeypatch.setattr(service, "SOURCE_REQUESTS_PER_HOUR", 2)
+    monkeypatch.setattr(service, "EMAIL_REQUESTS_PER_HOUR", 100)
+    secret = "s" * 40
+    with proxied_client(settings, outbox, secret) as client:
+
+        def from_source(source: str, proof: str = secret, n: int = 0) -> int:
+            return client.post(
+                "/v1/participant/auth/challenges",
+                json={
+                    "eventId": str(EVENT_A),
+                    "bibNumber": "9999",
+                    "registeredEmail": f"p{n}@example.invalid",
+                },
+                headers={"X-Marathon-Proxy-Secret": proof, "X-Marathon-Client-Source": source},
+            ).status_code
+
+        # Two runners behind the same proxy are counted separately.
+        assert [from_source("198.51.100.1", n=n) for n in range(3)] == [202, 202, 429]
+        assert [from_source("198.51.100.2", n=n) for n in range(2)] == [202, 202]
+        # Without the right secret, or with an oversized value, the peer is the source.
+        assert [from_source("198.51.100.3", proof="wrong" * 8, n=n) for n in range(3)] == [
+            202,
+            202,
+            429,
+        ]
+        # An oversized source also falls back to the peer, whose bucket is now full.
+        assert from_source("x" * 65, n=9) == 429
+
+
+def test_rate_counters_survive_key_rotation(settings, otp_world):
+    old = settings.locator_active_kid
+    rotated = settings.model_copy(
+        update={
+            "locator_keys": {**settings.locator_keys, "next": SecretStr("n" * 48)},
+            "locator_active_kid": "next",
+        }
+    )
+    db = create_app(settings, verifier=TestVerifier()).state.db
+    before = service.ParticipantAuth(db, service.Credentials(settings))
+    after = service.ParticipantAuth(db, service.Credentials(rotated))
+    buckets = after._buckets(b"request-email", EMAIL)
+    assert before._buckets(b"request-email", EMAIL)[0] in buckets
+    assert len(buckets) == 2 and old in rotated.locator_keys
+    for _ in range(2):
+        assert before._hit(before._buckets(b"request-email", EMAIL), 60, 2)
+    # The old key's counter is still checked after rotation, so the window carries over.
+    assert not after._hit(buckets, 60, 2)
+
+
+def test_concurrent_consumes_create_one_session(otp_client, outbox):
+    handle, code = sign_in(otp_client, outbox)
+    context = otp_client.app.state.context
+    auth = service.ParticipantAuth(context.db, context.credentials)
+
+    def attempt(value: str):
+        try:
+            return auth.consume_code(handle, value, f"peer:concurrent-{threading.get_ident()}")
+        except HTTPException as exc:
+            return exc.status_code
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(attempt, [code] * 8))
+    assert sum(isinstance(r, str) for r in results) == 1
+    assert all(r == 401 for r in results if not isinstance(r, str))
+    with owner() as conn:
+        assert conn.execute("SELECT count(*) FROM marathon.participant_sessions").fetchone()[0] == 1
+
+
+def test_concurrent_wrong_codes_stop_at_the_attempt_limit(otp_client, outbox):
+    handle, code = sign_in(otp_client, outbox)
+    context = otp_client.app.state.context
+    auth = service.ParticipantAuth(context.db, context.credentials)
+
+    def attempt(n: int):
+        try:
+            auth.consume_code(handle, wrong(code), f"peer:wrong-{n}")
+        except HTTPException as exc:
+            return exc.status_code
+        return 204
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        assert set(pool.map(attempt, range(12))) == {401}
+    with owner() as conn:
+        (count,) = conn.execute(
+            "SELECT failed_attempt_count FROM marathon.participant_auth_challenges"
+        ).fetchone()
+    assert count == service.CODE_ATTEMPTS
+
+
+def test_unmatched_request_takes_no_registration_lock(otp_client, outbox):
+    with owner() as conn, conn.transaction():
+        conn.execute("SELECT 1 FROM marathon.registrations WHERE id = %s FOR UPDATE", (REG_A,))
+        started = time.monotonic()
+        # Right bib, wrong email: answered without waiting on the locked row.
+        assert ask(otp_client, email="other@example.invalid").status_code == 202
+        assert time.monotonic() - started < 2.0
+    assert outbox == []
+
+
+def test_proxy_secret_setting_is_optional_long_and_hidden():
+    from pydantic import ValidationError
+
+    from marathon_api.settings import Settings
+
+    base = dict(
+        environment="test",
+        app_dsn="postgresql://scoped_app@localhost/marathon_photo_test_unit",
+        identity_dsn="postgresql://scoped_identity@localhost/marathon_photo_test_unit",
+        locator_keys={"current": "x" * 48},
+        locator_active_kid="current",
+    )
+    assert Settings(_env_file=None, **base).participant_proxy_secret is None
+    assert (
+        Settings(_env_file=None, **base, participant_proxy_secret="").participant_proxy_secret
+        is None
+    )
+    with pytest.raises(ValidationError) as short:
+        Settings(_env_file=None, **base, participant_proxy_secret="too-short-secret")
+    assert "too-short-secret" not in str(short.value)
+    configured = Settings(_env_file=None, **base, participant_proxy_secret="p" * 40)
+    assert "p" * 40 not in repr(configured)

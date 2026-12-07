@@ -6,14 +6,19 @@ and sets the session cookie. No route creates a session from client identity fie
 synthetic challenge adapter in marathon_api.participant stays test-only and has no route.
 """
 
+import asyncio
 import hmac
 import logging
 import time
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Annotated
 
+import anyio.to_thread
+from anyio import CapacityLimiter
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
 
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep
@@ -33,10 +38,14 @@ router = APIRouter(prefix="/v1/participant")
 log = logging.getLogger("marathon.participant_auth")
 
 SESSION_COOKIE = "participant_session"
-# Every challenge response takes at least this long, so the extra work of a matched
-# request (one insert, one update, one audit row) is not visible from outside. Email
-# delivery happens after the response.
+# Every challenge and consume response takes at least this long, so the extra work for a
+# matched registration (locks, counters, writes) is not visible from outside. The wait is
+# asynchronous and holds no worker thread. Email delivery happens after the response.
 RESPONSE_FLOOR_SECONDS = 0.35
+# SES calls run on their own small thread budget so a slow provider cannot occupy the
+# worker threads every other route uses.
+DELIVERY_LIMITER = CapacityLimiter(4)
+
 GENERIC_MESSAGE = "If the details match a registration, a sign-in code has been emailed."
 
 SOURCE_HEADER = "x-marathon-client-source"
@@ -44,20 +53,22 @@ PROXY_SECRET_HEADER = "x-marathon-proxy-secret"
 MAX_SOURCE_LENGTH = 64
 
 
-def code_sender(context: ContextDep) -> EmailSender:
+async def code_sender(context: ContextDep) -> EmailSender:
     """The configured email sender; without one no code can be sent, so 503."""
     if context.email_sender is None:
         raise unavailable()
     return context.email_sender
 
 
-def proxy_secret() -> str | None:
-    """No proxy secret setting exists yet (requested from the shared contract), so
-    forwarded sources are ignored and the connected peer is used."""
-    return None
+async def proxy_secret(context: ContextDep) -> str | None:
+    """MARATHON_PARTICIPANT_PROXY_SECRET; unset means forwarded sources are ignored."""
+    secret = context.config.participant_proxy_secret
+    return secret.get_secret_value() if secret is not None else None
 
 
-def request_source(request: Request, secret: Annotated[str | None, Depends(proxy_secret)]) -> str:
+async def request_source(
+    request: Request, secret: Annotated[str | None, Depends(proxy_secret)]
+) -> str:
     """The rate-limit source.
 
     Behind the load balancer the connected peer is the same for everyone, and browsers
@@ -86,7 +97,7 @@ def require_origin(request: Request, context: AppContext) -> None:
         raise denied()
 
 
-def _deliver(sender: EmailSender, outgoing: OutgoingCode) -> None:
+def _send(sender: EmailSender, outgoing: OutgoingCode) -> None:
     try:
         sender.send(
             EmailMessage(to=outgoing.to, subject=outgoing.subject(), text_body=outgoing.text_body())
@@ -95,8 +106,23 @@ def _deliver(sender: EmailSender, outgoing: OutgoingCode) -> None:
         log.warning("participant sign-in code delivery failed")
 
 
+async def _deliver(sender: EmailSender, outgoing: OutgoingCode) -> None:
+    await anyio.to_thread.run_sync(_send, sender, outgoing, limiter=DELIVERY_LIMITER)
+
+
+async def _with_floor[T](work: Callable[[], Awaitable[T]]) -> T:
+    """Runs work and answers no sooner than the floor, whatever the outcome."""
+    started = time.monotonic()
+    try:
+        return await work()
+    finally:
+        remaining = RESPONSE_FLOOR_SECONDS - (time.monotonic() - started)
+        if remaining > 0:
+            await asyncio.sleep(remaining)
+
+
 @router.post("/auth/challenges", status_code=202, response_model=ChallengeHandleView)
-def request_code(
+async def request_code(
     body: CodeRequest,
     request: Request,
     context: ContextDep,
@@ -104,33 +130,40 @@ def request_code(
     sender: SenderDep,
     source: SourceDep,
 ) -> ChallengeHandleView:
-    started = time.monotonic()
-    try:
+    async def work() -> ChallengeHandleView:
         require_origin(request, context)
-        result = ParticipantAuth(context.db, context.credentials).request_code(
-            body.event_id, body.bib_number, body.registered_email, source
+        result = await run_in_threadpool(
+            ParticipantAuth(context.db, context.credentials).request_code,
+            body.event_id,
+            body.bib_number,
+            body.registered_email,
+            source,
         )
         if result.outgoing is not None:
             background.add_task(_deliver, sender, result.outgoing)
         return ChallengeHandleView(challenge=result.handle, message=GENERIC_MESSAGE)
-    finally:
-        remaining = RESPONSE_FLOOR_SECONDS - (time.monotonic() - started)
-        if remaining > 0:
-            time.sleep(remaining)
+
+    return await _with_floor(work)
 
 
 @router.post("/auth/consume", status_code=204)
-def consume_code(
+async def consume_code(
     body: CodeConsumeRequest,
     request: Request,
     response: Response,
     context: ContextDep,
     source: SourceDep,
 ) -> None:
-    require_origin(request, context)
-    token = ParticipantAuth(context.db, context.credentials).consume_code(
-        body.challenge, body.code, source
-    )
+    async def work() -> str:
+        require_origin(request, context)
+        return await run_in_threadpool(
+            ParticipantAuth(context.db, context.credentials).consume_code,
+            body.challenge,
+            body.code,
+            source,
+        )
+
+    token = await _with_floor(work)
     response.set_cookie(
         SESSION_COOKIE,
         token,

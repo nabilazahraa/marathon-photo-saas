@@ -47,6 +47,10 @@ SESSION_TTL = timedelta(hours=2)
 REGISTRATION_CODES_PER_HOUR = 5
 REGISTRATION_FAILURE_WINDOW = timedelta(minutes=30)
 REGISTRATION_FAILURE_LIMIT = 10
+# Long-term cap: past this many failed codes in a day, sign-in for the registration stops
+# until the failures age out, so slow guessing across many codes stays bounded.
+REGISTRATION_DAILY_FAILURE_WINDOW = timedelta(hours=24)
+REGISTRATION_DAILY_FAILURE_LIMIT = 25
 EMAIL_REQUESTS_PER_HOUR = 10
 SOURCE_REQUESTS_PER_HOUR = 30
 SOURCE_ATTEMPTS_PER_WINDOW = 30
@@ -103,9 +107,14 @@ class ParticipantAuth:
     def _key(self, kid: str, purpose: bytes) -> bytes:
         return hmac.digest(self.credentials.keys[kid], KEY_LABEL + purpose, "sha256")
 
-    def _bucket(self, kind: bytes, value: str) -> bytes:
-        key = self._key(self.credentials.kid, b"rate")
-        return hmac.digest(key, kind + b"\x00" + value.encode(), "sha256")
+    def _buckets(self, kind: bytes, value: str) -> list[bytes]:
+        """One bucket per configured key, so rotating the active key does not reset any
+        counter while the previous key is still configured."""
+        message = kind + b"\x00" + value.encode()
+        return [
+            hmac.digest(self._key(kid, b"rate"), message, "sha256")
+            for kid in sorted(self.credentials.keys)
+        ]
 
     def _email_verifier(self, kid: str, email_normalized: str) -> bytes:
         return hmac.digest(self._key(kid, b"email"), email_normalized.encode(), "sha256")
@@ -147,13 +156,62 @@ class ParticipantAuth:
             raise denied(401) from None
 
     # Shared helpers ---------------------------------------------------------------------
-    def _hit(self, bucket: bytes, window_seconds: int, limit: int) -> bool:
+    def _hit(self, buckets: list[bytes], window_seconds: int, limit: int) -> bool:
+        allowed = True
         with Session(self.db.app) as session, session.begin():
-            allowed = session.scalar(
-                text("SELECT marathon.participant_auth_rate_hit(:b, :w, :l)"),
-                {"b": bucket, "w": window_seconds, "l": limit},
+            for bucket in buckets:
+                hit = session.scalar(
+                    text("SELECT marathon.participant_auth_rate_hit(:b, :w, :l)"),
+                    {"b": bucket, "w": window_seconds, "l": limit},
+                )
+                allowed = allowed and bool(hit)
+        return allowed
+
+    def _failures_since(
+        self,
+        session: Session,
+        organization_id: UUID,
+        event_id: UUID,
+        registration_id: UUID,
+        since: datetime,
+    ) -> int:
+        total = session.scalar(
+            select(func.coalesce(func.sum(ParticipantChallenge.failed_attempt_count), 0)).where(
+                ParticipantChallenge.organization_id == organization_id,
+                ParticipantChallenge.event_id == event_id,
+                ParticipantChallenge.registration_id == registration_id,
+                ParticipantChallenge.purpose == "login",
+                ParticipantChallenge.created_at > since,
             )
-        return bool(allowed)
+        )
+        return int(total or 0)
+
+    def _registration_locked(
+        self,
+        session: Session,
+        organization_id: UUID,
+        event_id: UUID,
+        registration_id: UUID,
+        now: datetime,
+    ) -> bool:
+        return (
+            self._failures_since(
+                session,
+                organization_id,
+                event_id,
+                registration_id,
+                now - REGISTRATION_FAILURE_WINDOW,
+            )
+            >= REGISTRATION_FAILURE_LIMIT
+            or self._failures_since(
+                session,
+                organization_id,
+                event_id,
+                registration_id,
+                now - REGISTRATION_DAILY_FAILURE_WINDOW,
+            )
+            >= REGISTRATION_DAILY_FAILURE_LIMIT
+        )
 
     def _event_organization(self, event_id: UUID) -> UUID | None:
         with Session(self.db.app) as session, session.begin():
@@ -171,9 +229,9 @@ class ParticipantAuth:
         # Both counters are kept for every request, matched or not, so a 429 reveals
         # nothing about whether a registration exists.
         source_ok = self._hit(
-            self._bucket(b"request-source", source), 3600, SOURCE_REQUESTS_PER_HOUR
+            self._buckets(b"request-source", source), 3600, SOURCE_REQUESTS_PER_HOUR
         )
-        email_ok = self._hit(self._bucket(b"request-email", email), 3600, EMAIL_REQUESTS_PER_HOUR)
+        email_ok = self._hit(self._buckets(b"request-email", email), 3600, EMAIL_REQUESTS_PER_HOUR)
         if not (source_ok and email_ok):
             raise denied(429)
 
@@ -185,16 +243,13 @@ class ParticipantAuth:
             return CodeRequestResult(self.encode_handle(handle), None)
 
         with self.db.tenant(organization_id) as session:
-            registration = session.scalar(
-                select(Registration)
-                .where(
-                    Registration.organization_id == organization_id,
-                    Registration.event_id == event_id,
-                    Registration.bib_number == bib,
-                    Registration.status == "active",
-                )
-                .with_for_update()
+            by_bib = select(Registration).where(
+                Registration.organization_id == organization_id,
+                Registration.event_id == event_id,
+                Registration.bib_number == bib,
+                Registration.status == "active",
             )
+            registration = session.scalar(by_bib)
             # Compare keyed verifiers in constant time; an absent registration is compared
             # against a random value so both paths do the same work.
             stored = (
@@ -206,6 +261,16 @@ class ParticipantAuth:
             now = datetime.now(UTC)
             handle_text = self.encode_handle(handle)
             if not matched or registration is None:
+                return CodeRequestResult(handle_text, None)
+            # Only a matching request locks the registration (so a bib alone cannot cause
+            # lock contention); the row is read again under the lock.
+            registration = session.scalar(by_bib.with_for_update())
+            if registration is None or not hmac.compare_digest(
+                supplied, self._email_verifier(kid, registration.email_normalized)
+            ):
+                return CodeRequestResult(handle_text, None)
+            if self._registration_locked(session, organization_id, event_id, registration.id, now):
+                # Silent: a 429 here would reveal that the registration exists.
                 return CodeRequestResult(handle_text, None)
             sent_last_hour = session.scalar(
                 select(func.count())
@@ -277,7 +342,7 @@ class ParticipantAuth:
     def consume_code(self, handle: str, code: str, source: str) -> str:
         """Returns a new session locator, or raises a generic 401/429."""
         if not self._hit(
-            self._bucket(b"consume-source", source),
+            self._buckets(b"consume-source", source),
             SOURCE_ATTEMPT_WINDOW_SECONDS,
             SOURCE_ATTEMPTS_PER_WINDOW,
         ):
@@ -335,20 +400,11 @@ class ParticipantAuth:
         now = datetime.now(UTC)
         if registration is None or challenge is None or registration.status != "active":
             return None
-        recent_failures = session.scalar(
-            select(func.coalesce(func.sum(ParticipantChallenge.failed_attempt_count), 0)).where(
-                ParticipantChallenge.organization_id == organization_id,
-                ParticipantChallenge.event_id == event_id,
-                ParticipantChallenge.registration_id == registration.id,
-                ParticipantChallenge.purpose == "login",
-                ParticipantChallenge.created_at > now - REGISTRATION_FAILURE_WINDOW,
-            )
-        )
         if (
             challenge.consumed_at is not None
             or challenge.expires_at <= now
             or challenge.failed_attempt_count >= CODE_ATTEMPTS
-            or (recent_failures or 0) >= REGISTRATION_FAILURE_LIMIT
+            or self._registration_locked(session, organization_id, event_id, registration.id, now)
         ):
             return None
         valid = code.isascii() and code.isdigit() and len(code) == 6

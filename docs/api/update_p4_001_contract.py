@@ -67,7 +67,9 @@ def build(base: int) -> dict[str, Any]:
         "queued for the roster address only, and any earlier open code for the registration "
         "stops working. Codes are stored only as a keyed hash bound to the challenge. Limits: "
         "per source and per email (429, applied alike to matched and unmatched requests) and "
-        "codes per registration per hour (silent, so a limit never reveals a registration). "
+        "codes per registration per hour and failed-code locks (silent, so a limit never "
+        "reveals a registration). The source is the connected peer, or the address forwarded "
+        "by the web server with the shared proxy secret. "
         "503 when no email sender is configured."
     )
     challenge["requestBody"]["content"]["application/json"]["schema"] = {
@@ -86,12 +88,14 @@ def build(base: int) -> dict[str, Any]:
     consume["operationId"] = "consumeSignInCode"
     consume["summary"] = "Submit the emailed code with its challenge handle"
     consume["description"] = (
-        "Requires the configured web Origin. The handle is verified before any database "
-        "access and the tenant is resolved again from its event by the server. The challenge "
+        "Requires the configured web Origin. After the per-source attempt limit is counted, "
+        "the handle's signature is verified before any tenant data is read, and the tenant is "
+        "resolved again from its event by the server. The challenge "
         "is locked and consumed once under RLS, checking login purpose, active registration, "
         "expiry, 5 wrong codes per challenge and failed attempts summed per registration "
         "across challenges (sign-in for the registration pauses for a fixed period past the "
-        "limit). Every refusal is the same 401; attempts are also limited per source (429)."
+        "limit, and for longer past a daily limit). Every refusal is the same 401 after the "
+        "same minimum response time; attempts are also limited per source (429)."
     )
     consume["requestBody"]["content"]["application/json"]["schema"] = {
         "$ref": "#/components/schemas/SignInCodeConsume"

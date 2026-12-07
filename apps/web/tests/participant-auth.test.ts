@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { FetchLike } from "../src/lib/api-client.ts";
 import {
+  clientSourceFrom,
   consumeSignInCode,
   loadParticipant,
   normalizeCode,
+  packChallenge,
   participantCookiePolicy,
   requestSignInCode,
   sessionFromSetCookie,
   signOutParticipant,
+  unpackChallenge,
   type ParticipantApi,
 } from "../src/lib/participant-auth.ts";
 
@@ -139,5 +142,47 @@ describe("participant session", () => {
     assert.equal(local.options.secure, false);
     const notLocal = participantCookiePolicy({ MARATHON_WEB_ORIGIN: "http://photos.invalid", MARATHON_ENVIRONMENT: "development" });
     assert.equal(notLocal.options.secure, true);
+  });
+});
+
+describe("participant source forwarding", () => {
+  it("takes the entry the trusted proxy appended, never client-supplied ones", () => {
+    assert.equal(clientSourceFrom("203.0.113.9, 198.51.100.7", 1), "198.51.100.7");
+    assert.equal(clientSourceFrom("203.0.113.9, 198.51.100.7, 10.0.0.2", 2), "198.51.100.7");
+    assert.equal(clientSourceFrom("2001:db8::1", 1), "2001:db8::1");
+    for (const [header, hops] of [[null, 1], ["", 1], ["1.2.3.4", 2], ["evil value", 1], ["1.2.3.4", 0], ["1.2.3.4", 1.5]] as const) {
+      assert.equal(clientSourceFrom(header, hops), null);
+    }
+  });
+
+  it("sends the source only together with the proxy secret", async () => {
+    const withSecret = api(() => new Response(JSON.stringify({ challenge: HANDLE }), { status: 202 }));
+    withSecret.config.proxySecret = "p".repeat(40);
+    withSecret.config.clientSource = "198.51.100.7";
+    await requestSignInCode(withSecret.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" });
+    assert.equal(header(withSecret.calls[0]!, "x-marathon-proxy-secret"), "p".repeat(40));
+    assert.equal(header(withSecret.calls[0]!, "x-marathon-client-source"), "198.51.100.7");
+    const noSecret = api(() => new Response(JSON.stringify({ challenge: HANDLE }), { status: 202 }));
+    noSecret.config.clientSource = "198.51.100.7";
+    await requestSignInCode(noSecret.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" });
+    assert.equal(header(noSecret.calls[0]!, "x-marathon-client-source"), null);
+    assert.equal(header(noSecret.calls[0]!, "x-marathon-proxy-secret"), null);
+    const badSource = api(() => new Response(JSON.stringify({ challenge: HANDLE }), { status: 202 }));
+    badSource.config.proxySecret = "p".repeat(40);
+    badSource.config.clientSource = "1.2.3.4\r\nX: y";
+    await requestSignInCode(badSource.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" });
+    assert.equal(header(badSource.calls[0]!, "x-marathon-proxy-secret"), null);
+  });
+});
+
+describe("participant challenge cookie", () => {
+  it("binds the handle to its event", () => {
+    const other = "13000000-0000-4000-8000-000000000002";
+    const value = packChallenge(EVENT, HANDLE);
+    assert.equal(unpackChallenge(value, EVENT), HANDLE);
+    assert.equal(unpackChallenge(value, EVENT.toUpperCase()), HANDLE);
+    assert.equal(unpackChallenge(value, other), null);
+    assert.equal(unpackChallenge(undefined, EVENT), null);
+    assert.equal(unpackChallenge(`${EVENT}.bad handle`, EVENT), null);
   });
 });
