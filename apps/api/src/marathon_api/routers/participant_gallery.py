@@ -12,7 +12,7 @@ Registered in main.py by the P4-P6 shared contract; this task edits only this mo
 import base64
 import binascii
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -26,7 +26,7 @@ from marathon_api.routers.participant import participant_token
 from marathon_api.schemas_participant_gallery import PhotoPage, PhotoPreview
 from marathon_api.storage import S3Storage, StorageError, create_storage
 from marathon_api.worker.preview_storage import PREVIEW_URL_SECONDS, PreviewSigner
-from marathon_api.worker.previews import valid_variant
+from marathon_api.worker.previews import WATERMARK_VERSION, valid_variant
 
 router = APIRouter(prefix="/v1/participant", tags=["ParticipantGallery"])
 
@@ -34,8 +34,10 @@ PAGE_SIZE = 24
 MAX_PAGE_SIZE = 48
 MAX_CURSOR_LENGTH = 200
 
-# Published photos with an approved current match to this registration and a completed
-# preview job. Restrictive RLS already hides deleted photos from the API role.
+# Published photos with an approved current match to this registration, a completed
+# preview job and both derivatives at the current watermark version, so totalCount counts
+# exactly the photos that can be shown. Restrictive RLS hides deleted photos from the API
+# role.
 _ELIGIBLE = """FROM marathon.photos p
     WHERE p.organization_id=:org AND p.event_id=:event AND p.publication_status='published'
       AND EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches c
@@ -43,7 +45,10 @@ _ELIGIBLE = """FROM marathon.photos p
           AND c.registration_id=:registration AND c.decision='approved')
       AND EXISTS (SELECT 1 FROM marathon.photo_processing_jobs j
         WHERE (j.organization_id,j.event_id,j.photo_id)=(p.organization_id,p.event_id,p.id)
-          AND j.job_kind='preview' AND j.status='completed')"""
+          AND j.job_kind='preview' AND j.status='completed')
+      AND (SELECT count(*) FROM marathon.photo_variants v
+        WHERE (v.organization_id,v.event_id,v.photo_id)=(p.organization_id,p.event_id,p.id)
+          AND v.watermark_version=:watermark) = 2"""
 
 _VARIANT_COLUMNS = ("private_object_key", "width_px", "height_px", "watermark_version")
 
@@ -63,7 +68,7 @@ _SELECT = (
     + _variant_columns("thumbnail", "thumb")
     + ","
     + _variant_columns("watermarked_preview", "preview")
-    + ",clock_timestamp() AS now "
+    + " "
     + _ELIGIBLE
 )
 _ORDER = " ORDER BY p.created_at DESC, p.id DESC LIMIT :limit"
@@ -128,6 +133,7 @@ def list_my_photos(
             "org": org,
             "event": event,
             "registration": scope.registration_id,
+            "watermark": WATERMARK_VERSION,
             "limit": limit + 1,
         }
         query = _SELECT
@@ -146,7 +152,8 @@ def list_my_photos(
                 and _valid(row, "preview", "watermarked_preview", org, event)
             ):
                 continue
-            expires = row["now"] + timedelta(seconds=PREVIEW_URL_SECONDS)
+            # The app clock signs the link, so the stated expiry uses it too.
+            expires = datetime.now(UTC) + timedelta(seconds=PREVIEW_URL_SECONDS)
             try:
                 preview = signer.sign(row["preview_private_object_key"], org, event)
                 thumbnail = signer.sign(row["thumb_private_object_key"], org, event)

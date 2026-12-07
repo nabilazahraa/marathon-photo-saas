@@ -41,8 +41,9 @@ def build(base: int) -> dict[str, Any]:
     spec["info"]["version"] = f"0.{base + 1}.0"
     spec["info"]["description"] += (
         " P4-002 implements the participant bib gallery: watermarked links to the session "
-        "registration's approved, published photos; a participant session ends when its event "
-        "is unpublished or archived (the gallery is live while the event is published)."
+        "registration's approved, published photos; a participant session is refused while its "
+        "event is not published or its organization not active (the gallery is live while the "
+        "event is published), and sign-out revokes it whatever the event status."
     )
     app = FastAPI()
     app.include_router(participant_gallery.router)

@@ -70,7 +70,7 @@ def gallery_case(request, settings, monkeypatch):
     set_event(w, "published")
     yield w
     w["client"].cookies.clear()
-    for table in ("participant_sessions", "participant_auth_challenges"):
+    for table in ("participant_sessions", "participant_auth_challenges", "photo_deletions"):
         sql(f"DELETE FROM marathon.{table} WHERE organization_id=%s", (w["org"],))
 
 
@@ -201,3 +201,45 @@ def test_no_preview_storage_is_a_generic_503(gallery_case, monkeypatch):
     response = w["client"].get(PHOTOS)
     assert response.status_code == 503
     assert "synthetic" not in response.text and "previews/" not in response.text
+
+
+def test_sign_out_while_unpublished_still_revokes(gallery_case):
+    w = gallery_case
+    approved_and_published(w)
+    _, token = sign_in(w, w["runner"])
+    set_event(w, "review")
+    origin = {"Origin": w["settings"].allowed_origin}
+    assert w["client"].post("/v1/participant/auth/logout", headers=origin).status_code == 204
+    set_event(w, "published")
+    # The captured token does not come back with the event.
+    w["client"].cookies.set("participant_session", token, path="/v1/participant")
+    assert w["client"].get(PHOTOS).status_code == 401
+    assert w["client"].get("/v1/participant/me").status_code == 401
+
+
+def test_deleted_photo_leaves_the_gallery(gallery_case):
+    w = gallery_case
+    approved_and_published(w)
+    sign_in(w, w["runner"])
+    assert w["client"].get(PHOTOS).json()["totalCount"] == 1
+    sql(
+        "INSERT INTO marathon.photo_deletions(organization_id,event_id,photo_id,source,"
+        "deleted_by_user_id) VALUES (%s,%s,%s,'organizer',%s)",
+        (w["org"], w["event"], w["photo"], w["users"]["owner"]),
+    )
+    w["signed"].clear()
+    body = w["client"].get(PHOTOS).json()
+    assert body["items"] == [] and body["totalCount"] == 0 and w["signed"] == []
+
+
+def test_derivatives_from_an_old_watermark_are_neither_shown_nor_counted(gallery_case):
+    w = gallery_case
+    approved_and_published(w)
+    sign_in(w, w["runner"])
+    sql(
+        "UPDATE marathon.photo_variants SET watermark_version=watermark_version+1 "
+        "WHERE photo_id=%s AND variant_kind='thumbnail'",
+        (w["photo"],),
+    )
+    body = w["client"].get(PHOTOS).json()
+    assert body["items"] == [] and body["totalCount"] == 0

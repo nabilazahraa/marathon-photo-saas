@@ -44,8 +44,9 @@ info:
     for bib search. P4-001 replaces the Magic Link with a 6-digit code emailed through SES: the request
     always returns a server-issued challenge handle, and the code is submitted with that handle only.
     P4-002 implements the participant bib gallery: watermarked links to the session registration''s approved,
-    published photos; a participant session ends when its event is unpublished or archived (the gallery
-    is live while the event is published).'
+    published photos; a participant session is refused while its event is not published or its organization
+    not active (the gallery is live while the event is published), and sign-out revokes it whatever the
+    event status.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -5402,6 +5403,7 @@ components:
           title: Photoid
         previewUrl:
           type: string
+          format: uri
           title: Previewurl
         previewExpiresAt:
           type: string
@@ -5414,6 +5416,7 @@ components:
           format: date-time
         thumbnailUrl:
           type: string
+          format: uri
           title: Thumbnailurl
         thumbnailExpiresAt:
           type: string

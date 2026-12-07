@@ -15,10 +15,10 @@ class PhotoPreview(_View):
     """Short-lived links to watermarked derivatives only; never originals or object keys."""
 
     photo_id: UUID = Field(alias="photoId")
-    preview_url: str = Field(alias="previewUrl")
+    preview_url: str = Field(alias="previewUrl", json_schema_extra={"format": "uri"})
     preview_expires_at: datetime = Field(alias="previewExpiresAt")
     captured_at: datetime | None = Field(default=None, alias="capturedAt")
-    thumbnail_url: str = Field(alias="thumbnailUrl")
+    thumbnail_url: str = Field(alias="thumbnailUrl", json_schema_extra={"format": "uri"})
     thumbnail_expires_at: datetime = Field(alias="thumbnailExpiresAt")
 
 
