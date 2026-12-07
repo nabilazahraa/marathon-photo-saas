@@ -59,11 +59,23 @@ the paginated inventory also has 25 resources (21 `CREATE_COMPLETE`, four
 `9973a59bf4f33efa5250149c2c3346ae843668932a0460049cd0d7d6f2a3eaf7`.
 Raw responses stay in ignored private storage; only sanitized findings are recorded.
 
-The fresh deployed-template versus source comparison reproduces the single
+The generic `infra/bin/hosted.ts` deployed-template versus source comparison reproduces the single
 `HttpApi` CORS-origin difference, with no additions/removals or parameter/rule
 differences for stage1. The actual HTTP API has two CORS origins and matches the
-deployed template. This establishes a source/deployed-template discrepancy; it does
-not establish an out-of-band CORS change to the live resource.
+deployed template. This alone does not establish an out-of-band CORS change or a
+need to modify the stack: renderer selection must also be accounted for.
+
+The existing `infra/bin/gen3-cors.ts` already supplies
+`additionalDashboardOrigin`, validated with `gen3Origin`. Rendering its runtime
+construction with the privately observed current origin reproduces the **entire**
+deployed template exactly: canonical SHA-256 `9973a59b...a3eaf7`, 25 resources,
+zero changes. This used current source from merged main
+`9fc3c94b781037cb636165e29a1f77e075d82f5c`, after a successful locked build.
+No infrastructure source edit or AWS change was needed to establish this parity.
+The earlier single-origin difference is explained by the generic entry point's
+configuration, rather than by unavoidable source drift. Preserve the existing
+approved additional origin. `gen3-cors.ts` also constructs Storage; this assessment
+renders only runtime and authorizes no deployment of either stack.
 
 The ECS service is `ACTIVE` with desired/running counts 1/1, no pending task and a
 completed deployment. It uses the CloudFormation-managed API task definition,
@@ -74,26 +86,50 @@ nor the participant proxy secret is present in the observed container environmen
 there are no ECS-injected secret fields. This confirms those runtime handoffs remain
 pending; no values were printed or changed.
 
-These are scoped spot checks, not a complete resource-drift audit. Security-group
-rules, policy/boundary bodies, integrations and stage throttle values still need
-direct comparison; existing drift metadata supplies no coverage for them. No claim
-of `IN_SYNC`, reconciliation, release readiness or completed P6-001 acceptance follows.
+At 17:16 UTC the three runtime security groups (`ApiIngress`, `AlbNetwork`,
+`VpcLinkNetwork`) had matching VPCs and complete ingress/egress rule sets. No extra
+rule was found. The two runtime-owned roles have matching trust, paths, boundary
+ARNs and inline-policy names, with no unexpected attached managed policies. The
+TaskExecution inline policy matches after resolving ECR/log resource ARNs. The
+Initializer inline policy matches all visible statements; comparison of its
+BootstrapSecretArn remains unverified because CloudFormation masks the NoEcho
+parameter. Do not retrieve its secret value to close this metadata gap. Both live
+TaskExecutionBoundary and InitializerBoundary documents match the existing stage1
+source generator exactly. The runtime-owned locator policy on the external API role
+also matches. This does not audit every other policy on that external role.
+
+The API integration is VPC_LINK/HTTP_PROXY, payload 1.0, 30-second timeout, with
+`overwrite:path=$request.path`, matching the deployed template. The single stage is
+auto-deployed and has DetailedMetricsEnabled=false; no explicit burst/rate throttle
+limits are configured in its default route settings. The `$default` route uses
+AuthorizationType=NONE; application authentication remains responsible for access.
+P6-001 edge protection acceptance is therefore pending, irrespective of template parity.
+
+These are scoped comparisons, not a complete resource-drift audit or frontend/
+processing acceptance test. Existing CloudFormation drift metadata still says
+NOT_CHECKED. No claim of `IN_SYNC`, release readiness or completed P6-001 acceptance
+follows. No application requests, processing jobs, logs, messages, secret values or
+original objects were accessed; frontend/backend/processing source and configuration
+were left untouched.
 
 ## Remaining read-only and review steps
 
 1. Keep the authenticated account/region and exact stack scope fixed. Refresh the
    evidence before any later proposal or approval; do not treat this snapshot as a
    permanent statement of current state.
-2. Continue comparing actual security-group rules, integration/stage details and
-   attached role/boundary metadata against the template. Keep raw inputs private and
-   print only sanitized findings. Do not read application logs, secret values,
-   participant records, message payloads or original objects.
+2. Carry forward completed network, integration and runtime-owned policy comparisons;
+   do not repeat them without a new change/freshness need. Continue remaining resource
+   coverage and externally owned runtime-policy review. Keep raw inputs private and
+   print only sanitized findings. The masked bootstrap-parameter comparison needs
+   approved metadata provenance, not secret-value retrieval.
 3. Separate three comparisons: current source versus deployed template, deployed
    template versus actual resources, and latest application release versus image/task
    revision. Record freshness and unsupported/not-checked resource gaps explicitly.
    Do not initiate `DetectStackDrift` or `DetectStackResourceDrift` under the current
    no-mutation instruction; those operations update drift status/check timestamps.
-4. Prepare the smallest reconciliation proposal preserving the live approved origin,
+4. Use the existing Gen3 renderer/configuration as the zero-change runtime baseline;
+   avoid a CORS source edit or redeployment merely to match the generic renderer.
+   Prepare the smallest remaining proposal preserving the live approved origin,
    private networking, role boundaries and task/image settings. Obtain independent
    security review/QA of substantive changes and exact-head human approval. Deployment
    needs a separate recorded decision after review; do not create a change set now.

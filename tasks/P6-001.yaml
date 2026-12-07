@@ -19,14 +19,14 @@ implementation:
   branch: task/P6-001-monitoring-drift
   base: a3c07816681b5d9df0969f97ac886acc21809c96
   assessment: docs/runbooks/p6-001-hosted-runtime-drift.md
-  current_scope: "Initial read-only HostedRuntime drift assessment; no infrastructure source or runtime changes."
-  verification: "Fresh read-only template/inventory/API/ECS/ALB inspection: source omits the additional deployed CORS origin; live API matches deployed template. Existing CFN drift is NOT_CHECKED. Full reconciliation remains pending. No SES tests/QA repeated."
+  current_scope: "Read-only HostedRuntime reconciliation and zero-change Gen3 renderer baseline; no infrastructure source or runtime changes."
+  verification: "Merged-main Gen3 runtime construction exactly matches deployed template (25 resources); live API, ECS, ALB, three security groups, runtime-owned trust and boundaries match scoped comparisons. Bootstrap-secret parameter is masked and unverified. CFN drift remains NOT_CHECKED; explicit edge throttles and remaining coverage/handoffs pending. No SES tests/QA repeated."
 owner_constraints:
   date: '2026-12-07'
   source: active conversation continuing PR85 and beginning P6-001
   aws_mutations: "Not authorized; do not deploy, create a change set or initiate a new drift-detection operation."
 remaining_evidence:
-  - Complete scoped actual-resource comparisons, including network rules, integrations and role/boundary bodies
+  - Complete remaining actual-resource coverage and external runtime-policy comparison; masked bootstrap parameter needs metadata provenance
   - Reviewed reconciliation proposal before any HostedRuntime modification
   - Monitoring, budget, edge and coordinated runtime handoff implementation
   - Independent review, hosted CI, exact-head human approval and separate deployment decision
