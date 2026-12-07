@@ -35,7 +35,7 @@ from marathon_api.routers import (
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_16.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_17.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
@@ -77,14 +77,10 @@ def test_every_runtime_route_is_in_the_v0_4_contract():
 def test_operation_availability_matches_actual_route_inventory():
     actual = runtime_routes() | {("get", "/health/live"), ("get", "/health/ready")}
     placeholders = {
-        ("post", "/participant/auth/challenges"),
         ("get", "/organizer/events/{eventId}/orders"),
     }
-    synthetic = {
-        ("post", "/participant/auth/consume"),
-        ("get", "/participant/me"),
-        ("post", "/participant/auth/logout"),
-    }
+    # P4-001: participant sign-in is real, so no participant operation is test-only now.
+    synthetic: set[tuple[str, str]] = set()
     for path, item in SPEC["paths"].items():
         for method, operation in item.items():
             if method not in {"get", "post", "put", "patch", "delete"}:
