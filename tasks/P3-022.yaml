@@ -1,7 +1,8 @@
 id: P3-022
 phase: P3
 title: Phase 3 exit — live end-to-end demo, acceptance evidence and API contract v0.5
-status: in_progress
+status: done
+status_history: "in_progress (superseded 7 Dec 2026)"
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P2-018, P3-010, P3-015, P3-016, P3-017, P3-018, P3-019, P3-020, P3-021]
@@ -37,5 +38,5 @@ exit_evidence_2026_12_07:
     - "P3-002 MS-03 and MS-08 (deploy IAM scoping, dedicated CloudFormation execution role): deferred to Phase 4 hardening; MS-04..07, 07B and 09 marked done by owner decision 7 Dec 2026 on the deployed seven-stack evidence; their listed remaining_evidence (independent review/QA, hosted CI, exact-head approval, IR02/IR03, F2) is waived by that decision, not demonstrated, and IR02/IR03/F2 stay open as Phase 4 hardening"
     - "10k-50k measurement: waived for now by owner decision (P3-020)"
     - "Bib benchmark score: deferred by owner decision 7 Dec 2026 (P3-019)"
-  open:
-    - "Independent review, hosted CI and the owner's exact-head approval of the exit record"
+  open: []
+  exit_approval: "PR #71 (exit records) passed AI review (APPROVE at cbf397a) and hosted CI 5/5, and was merged by nabilazahraa on 7 Dec 2026 as the Phase 3 exit sign-off; 7 Dec 2026 she asked to switch P3-022 to done"
