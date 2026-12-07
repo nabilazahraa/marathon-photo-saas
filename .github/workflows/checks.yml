@@ -86,6 +86,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run synth
+      - run: npm run synth:ses
       - run: npm audit --audit-level=moderate
   checks:
     if: always()

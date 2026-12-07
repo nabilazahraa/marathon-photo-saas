@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/test/*.test.js",
     "synth": "cdk synth --no-lookups --quiet",
+    "synth:ses": "cdk synth --app \"node dist/bin/ses.js\" --no-lookups --quiet --output cdk.out/ses",
     "bootstrap:plan": "npm run build && node dist/bin/bootstrap-plan.js",
     "audit": "npm audit --audit-level=moderate"
   },
