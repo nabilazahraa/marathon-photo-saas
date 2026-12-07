@@ -3,7 +3,8 @@ BEGIN;
 DO $test$
 DECLARE t text;
 BEGIN
-  IF (SELECT version_num FROM public.alembic_version) < '0019' THEN
+  -- Lineage-independent: reserved numbers are identifiers, not a merge order.
+  IF to_regclass('marathon.event_face_attestations') IS NULL THEN
     RAISE EXCEPTION 'face search requires migration 0019';
   END IF;
   IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'marathon_face_retention'
@@ -26,8 +27,14 @@ BEGIN
   IF (SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgenabled = 'O' AND
       tgfoid = 'marathon.guard_attested_face_index()'::regprocedure AND
       tgrelid IN ('marathon.detected_faces'::regclass,
-                  'marathon.photo_processing_jobs'::regclass) AND tgqual IS NOT NULL) <> 2
-  THEN RAISE EXCEPTION 'attested face index guards missing'; END IF;
+                  'marathon.photo_processing_jobs'::regclass)) <> 2
+    OR pg_get_triggerdef((SELECT oid FROM pg_trigger
+      WHERE tgname = 'attested_face_index_job_guard'))
+      !~ 'BEFORE INSERT OR UPDATE OF job_kind, status, organization_id, event_id, photo_id ON marathon\.photo_processing_jobs FOR EACH ROW WHEN \(\(\(new\.job_kind = ''face_index''::text\) AND \(new\.status = ''running''::text\)\)\)'
+    OR pg_get_triggerdef((SELECT oid FROM pg_trigger
+      WHERE tgname = 'attested_detected_face_guard'))
+      !~ 'BEFORE INSERT OR UPDATE OF provider_face_reference, organization_id, event_id, photo_id ON marathon\.detected_faces FOR EACH ROW WHEN \(\(new\.provider_face_reference IS NOT NULL\)\)'
+  THEN RAISE EXCEPTION 'attested face index guards missing or widened'; END IF;
   IF has_table_privilege('marathon_public_role', 'marathon.event_face_attestations', 'SELECT')
     OR has_table_privilege('marathon_identity_role', 'marathon.event_face_attestations', 'SELECT')
   THEN RAISE EXCEPTION 'attestation read too broad'; END IF;

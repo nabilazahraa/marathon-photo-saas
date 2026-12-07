@@ -167,11 +167,13 @@ BEGIN
   RETURN NEW;
 END; $fn$;
 CREATE TRIGGER attested_face_index_job_guard
-  BEFORE INSERT OR UPDATE OF job_kind, status ON marathon.photo_processing_jobs
+  BEFORE INSERT OR UPDATE OF job_kind, status, organization_id, event_id, photo_id
+  ON marathon.photo_processing_jobs
   FOR EACH ROW WHEN (NEW.job_kind = 'face_index' AND NEW.status = 'running')
   EXECUTE FUNCTION marathon.guard_attested_face_index();
 CREATE TRIGGER attested_detected_face_guard
-  BEFORE INSERT OR UPDATE OF provider_face_reference ON marathon.detected_faces
+  BEFORE INSERT OR UPDATE OF provider_face_reference, organization_id, event_id, photo_id
+  ON marathon.detected_faces
   FOR EACH ROW WHEN (NEW.provider_face_reference IS NOT NULL)
   EXECUTE FUNCTION marathon.guard_attested_face_index();
 REVOKE ALL ON FUNCTION marathon.guard_attested_face_index() FROM PUBLIC;
