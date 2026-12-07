@@ -13,7 +13,7 @@ from marathon_api.initialize_hosted import release_roles, verify_release
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def test_initializer_release_is_frozen_and_pinned_through_0017():
+def test_initializer_release_is_frozen_and_pinned_through_expected_head():
     verify_release(ROOT)
     roles = release_roles(ROOT)
     assert "marathon_app_role" in roles

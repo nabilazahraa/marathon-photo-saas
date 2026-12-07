@@ -501,7 +501,7 @@ def _create_order(
             raise refused("in_open_order")
         if unavailable_lines(session, scope, singles):
             raise denied(404)
-        supersede_open_orders(session, scope, singles, bool(packages))
+        superseded = supersede_open_orders(session, scope, singles, bool(packages))
 
         # An id already used by another runner or tenant fails the primary key: 409.
         order_id = body.order_id
@@ -585,6 +585,7 @@ def _create_order(
             order=load_orders(session, scope, order_id)[0],
             access_granted=False,
             owned_photo_overlap=overlap,
+            superseded_order_ids=superseded,
         )
 
 

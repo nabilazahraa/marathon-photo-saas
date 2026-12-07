@@ -48,6 +48,7 @@ export interface OrderCreated {
   order: Order | null;
   accessGranted: boolean;
   ownedPhotoOverlap: string[];
+  supersededOrderIds: string[];
 }
 export interface CheckoutResult { orderId: string; state: OrderState }
 
@@ -226,6 +227,8 @@ async function readReason(response: Response): Promise<Reason | null> {
 // Redirect flash codes for the purchase page. Only these fixed codes travel in the URL.
 const NOTICES = {
   created: "Order created. Continue to payment when you are ready.",
+  created_replaced:
+    "Order created. It replaces an earlier unpaid order with the same photo, which was cancelled; check your orders below.",
   created_overlap:
     "Order created. It also covers single photos you already own; you will not get them twice.",
   granted: "You now have access to all your photos.",

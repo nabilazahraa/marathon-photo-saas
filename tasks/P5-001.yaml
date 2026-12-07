@@ -35,6 +35,6 @@ remaining:
   - "After P4-001 merges: participantToken() in apps/web/src/server/participant-orders.ts reads the participant session; until then /participant/orders shows the sign-in prompt"
   - "Link the gallery-mode page from the event dashboard tabs (existing layout file)"
   - "Follow-up outside this track's paths: the events PATCH (routers/events.py, schemas.py) still writes events.gallery_mode without the prepaid flag, and event views report paid for a prepaid event; ask the owner of those files to drop gallery_mode from EventUpdate or expose the derived mode"
-  - "P5-002: payment initiation must recheck photo_purchasable, and an awaiting_payment order whose merchant account changed must be failed or cancelled so it cannot block the item for ever"
+  - "P5-002: payment initiation must require a checkout row and run under the same per-runner advisory lock (supersede safety depends on it), must recheck photo_purchasable, and an awaiting_payment order whose merchant account changed must be failed or cancelled so it cannot block the item for ever"
   - "0021 also replaces validate_download_event (purchase and download follow one rule); P4-002 and P5-003 acceptance texts still say approved matches and need the owner's confirmation of the same rule"
   - "Hosted CI; exact-head human approval"

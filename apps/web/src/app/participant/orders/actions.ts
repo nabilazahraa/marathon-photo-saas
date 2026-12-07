@@ -32,6 +32,7 @@ export async function buyPackage(formData: FormData): Promise<void> {
   try {
     const created = await orders.create(orderIdFrom(formData), [{ productKind: "all_event_photos" }]);
     if (created.accessGranted) notice = "granted";
+    else if (created.supersededOrderIds.length > 0) notice = "created_replaced";
     else if (created.ownedPhotoOverlap.length > 0) notice = "created_overlap";
   } catch (error) {
     unstable_rethrow(error);
@@ -45,16 +46,18 @@ export async function buyPhotos(formData: FormData): Promise<void> {
   const ids = formData.getAll("photoId").map(parseUuidValue);
   if (ids.length === 0 || ids.length > 100 || ids.some((id) => id === null)) failed("invalid");
   const orders = await client();
+  let notice: OrderNotice = "created";
   try {
-    await orders.create(
+    const created = await orders.create(
       orderIdFrom(formData),
       (ids as string[]).map((photoId) => ({ productKind: "single_photo" as const, photoId })),
     );
+    if (created.supersededOrderIds.length > 0) notice = "created_replaced";
   } catch (error) {
     unstable_rethrow(error);
     failed(failureFor(error));
   }
-  done("created");
+  done(notice);
 }
 
 export async function startCheckout(formData: FormData): Promise<void> {

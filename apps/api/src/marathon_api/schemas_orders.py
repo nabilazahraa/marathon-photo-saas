@@ -94,12 +94,14 @@ class OrderList(ResponseModel):
 class OrderCreated(ResponseModel):
     """Paid mode returns the new (or replayed) order. Free mode grants event access and
     returns no order. owned_photo_overlap flags single photos the runner already owns that
-    an all-event package also covers."""
+    an all-event package also covers. superseded_order_ids lists the runner's earlier
+    unpaid orders (checkout never started) that shared an item and were cancelled whole."""
 
     gallery_mode: GalleryMode
     order: OrderView | None
     access_granted: bool
     owned_photo_overlap: list[UUID]
+    superseded_order_ids: list[UUID] = []
 
 
 class CheckoutView(ResponseModel):

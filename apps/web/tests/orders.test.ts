@@ -35,7 +35,7 @@ const headers = (init: RequestInit) => init.headers as Record<string, string>;
 
 describe("participant orders client", () => {
   it("sends the session cookie, origin and client order id server-side only", async () => {
-    const { calls, client } = stub(() => json({ galleryMode: "paid", order: null, accessGranted: false, ownedPhotoOverlap: [] }, 201));
+    const { calls, client } = stub(() => json({ galleryMode: "paid", order: null, accessGranted: false, ownedPhotoOverlap: [], supersededOrderIds: [] }, 201));
     const orderId = newOrderId();
     assert.match(orderId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     await client.create(orderId, [{ productKind: "single_photo", photoId: PHOTO }]);
@@ -84,6 +84,7 @@ describe("participant orders client", () => {
   it("only shows fixed flash messages", () => {
     assert.deepEqual(readOrderFlash({ n: "created" }).notice, "Order created. Continue to payment when you are ready.");
     assert.equal(readOrderFlash({ e: "prepaid_gallery" }).error, "Photos for this event are prepaid. Access comes with your race voucher.");
+    assert.match(readOrderFlash({ n: "created_replaced" }).notice ?? "", /replaces an earlier unpaid order/);
     assert.deepEqual(readOrderFlash({ n: "<b>hi</b>", e: "anything" }), { notice: null, error: null });
   });
 });

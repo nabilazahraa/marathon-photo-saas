@@ -274,6 +274,7 @@ def test_duplicates_are_prevented_or_flagged_before_payment(orders_case):
     assert second.status_code == 201
     assert sql("SELECT status FROM marathon.orders WHERE id=%s", (first["id"],)) == [("cancelled",)]
     assert participant(w, "GET", f"orders/{first['id']}", token).json()["state"] == "cancelled"
+    assert second.json()["supersededOrderIds"] == [first["id"]]
     assert [a[0]["reason"] for a in audits(w, "order.cancelled")] == ["superseded"]
     # Once checkout has started the item is blocked until that order resolves.
     second_id = second.json()["order"]["id"]
@@ -290,6 +291,17 @@ def test_duplicates_are_prevented_or_flagged_before_payment(orders_case):
     manual_entitlement(w, w["runner"], w["photo"])
     owned = order(w, token, [single(w)])
     assert owned.status_code == 409 and owned.json()["reason"] == "already_owned"
+
+
+def test_partial_overlap_supersedes_the_whole_old_order_and_reports_it(orders_case):
+    w = orders_case
+    token = session_for(w, w["runner"])
+    both = order(w, token, [single(w), PACKAGE]).json()["order"]
+    created = order(w, token, [PACKAGE]).json()
+    assert created["supersededOrderIds"] == [both["id"]]
+    assert participant(w, "GET", f"orders/{both['id']}", token).json()["state"] == "cancelled"
+    # The photo that dropped out of the cancelled order can be ordered again.
+    assert order(w, token, [single(w)]).json()["supersededOrderIds"] == []
 
 
 def test_owned_photo_blocks_checkout_of_an_unstarted_order(orders_case):
@@ -352,6 +364,7 @@ def test_free_mode_grants_access_once_without_an_order(orders_case):
             "order": None,
             "accessGranted": True,
             "ownedPhotoOverlap": [],
+            "supersededOrderIds": [],
         }
     assert sql(
         """SELECT access_kind, grant_reason, registration_id FROM marathon.download_entitlements
