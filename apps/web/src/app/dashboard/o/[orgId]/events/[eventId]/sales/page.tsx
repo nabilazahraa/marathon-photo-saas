@@ -1,0 +1,127 @@
+import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
+import { formatMinor } from "../../../../../../../components/format.ts";
+import { load, requireEvent } from "../../../../../../../server/staff.ts";
+import { requestRefund } from "./actions.ts";
+
+interface Refund { id: string; status: string; amountMinor: string; currency: string; orderItemIds: string[] }
+interface SalesOrder {
+  id: string;
+  orderReference: string;
+  bibNumber: string;
+  status: string;
+  currency: string;
+  totalMinor: string;
+  refundedMinor: string;
+  itemCount: number;
+  createdAt: string;
+  refunds: Refund[];
+  lines: Array<{ id: string; productKind: "single_photo" | "all_event_photos"; unitPriceMinor: string; refunded: boolean }>;
+}
+interface Sales {
+  totals: Array<{ currency: string; paidOrders: number; grossMinor: string; refundedMinor: string; netMinor: string }>;
+  orders: SalesOrder[];
+  platformUsage: { acceptedPhotos: number };
+}
+
+const STATUS: Record<string, string> = {
+  pending: "Not paid",
+  paid: "Paid",
+  failed: "Payment failed",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+  partially_refunded: "Partly refunded",
+};
+
+/** P5-003: sales for owners, admins and assigned billing staff only (FR-PAY-07). */
+export default async function SalesPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ orgId: string; eventId: string }>;
+  searchParams: Promise<SearchParams>;
+}) {
+  const { orgId, eventId } = await params;
+  const { client, org, event } = await requireEvent(orgId, eventId, "billing");
+  const sales = await load(client.get<Sales>(`/v1/organizer/events/${event.id}/orders`));
+  return (
+    <>
+      <Flash params={await searchParams} />
+      <h2 style={{ marginTop: 0 }}>Sales</h2>
+      {sales.totals.length === 0 ? (
+        <p className="muted">No paid orders yet.</p>
+      ) : (
+        <table>
+          <caption className="section-note">Your sales. Refunds count once the payment provider confirms them.</caption>
+          <thead>
+            <tr><th scope="col">Currency</th><th scope="col">Paid orders</th><th scope="col">Gross</th><th scope="col">Refunded</th><th scope="col">Net</th></tr>
+          </thead>
+          <tbody>
+            {sales.totals.map((total) => (
+              <tr key={total.currency}>
+                <td>{total.currency}</td>
+                <td>{total.paidOrders}</td>
+                <td>{formatMinor(total.grossMinor, total.currency)}</td>
+                <td>{formatMinor(total.refundedMinor, total.currency)}</td>
+                <td>{formatMinor(total.netMinor, total.currency)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <section aria-labelledby="usage-title">
+        <h3 id="usage-title">Platform usage</h3>
+        <p>
+          {sales.platformUsage.acceptedPhotos} photos counted for this event. Platform usage is billed separately
+          from your sales.
+        </p>
+      </section>
+      <section aria-labelledby="orders-title">
+        <h3 id="orders-title">Orders</h3>
+        {sales.orders.length === 0 ? <p className="muted">No orders yet.</p> : null}
+        {sales.orders.map((order) => {
+          const refundable = order.status === "paid" || order.status === "partially_refunded";
+          return (
+            <article key={order.id} className="card">
+              <h4 style={{ margin: 0, overflowWrap: "anywhere" }}>
+                Order {order.orderReference} · bib {order.bibNumber}
+              </h4>
+              <p>
+                {STATUS[order.status] ?? order.status}: {formatMinor(order.totalMinor, order.currency)}
+                {order.refundedMinor !== "0" ? ` (refunded ${formatMinor(order.refundedMinor, order.currency)})` : ""}
+                {` · ${order.itemCount} ${order.itemCount === 1 ? "line" : "lines"}`}
+              </p>
+              {order.refunds.length > 0 ? (
+                <ul>
+                  {order.refunds.map((refund) => (
+                    <li key={refund.id}>
+                      Refund {formatMinor(refund.amountMinor, refund.currency)}: {refund.status}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {refundable ? (
+                <form action={requestRefund}>
+                  <input type="hidden" name="organizationId" value={org.id} />
+                  <input type="hidden" name="eventId" value={event.id} />
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <fieldset>
+                    <legend>Lines to refund (none ticked refunds everything not yet refunded)</legend>
+                    {order.lines.map((line) => (
+                      <label key={line.id}>
+                        <input type="checkbox" name="orderItemId" value={line.id} disabled={line.refunded} />{" "}
+                        {line.productKind === "all_event_photos" ? "All event photos" : "Single photo"}{" "}
+                        {formatMinor(line.unitPriceMinor, order.currency)}
+                        {line.refunded ? " (refunded)" : ""}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <button type="submit" aria-label={`Refund order ${order.orderReference}`}>Request refund</button>
+                </form>
+              ) : null}
+            </article>
+          );
+        })}
+      </section>
+    </>
+  );
+}

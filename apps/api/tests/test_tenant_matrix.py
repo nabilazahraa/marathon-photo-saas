@@ -381,6 +381,14 @@ def attacks(victim: Tenant):
             {"json": {"email": "matrix@example.invalid"}},
             404,
         ),
+        # Refunds (P5-003); sales (GET orders) are covered above.
+        (
+            "POST",
+            et + "/orders/{order_id}/refunds",
+            f"{e}/orders/{uuid4()}/refunds",
+            {"json": {}},
+            404,
+        ),
         # Staff management (P2-008).
         ("GET", f"{ot}/members", f"{o}/members", {}, 403),
         (

@@ -3,7 +3,7 @@ import type { SearchParams } from "../../../components/Flash.tsx";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
 import { newOrderId, readOrderFlash } from "../../../lib/orders.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
-import { buyPackage, startCheckout } from "./actions.ts";
+import { buyPackage, downloadPhoto, startCheckout } from "./actions.ts";
 import { OrdersView } from "./OrdersView.tsx";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,8 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           error={flash.error}
           buyPackage={buyPackage}
           startCheckout={startCheckout}
+          entitlements={await orders.entitlements()}
+          downloadPhoto={downloadPhoto}
         />
       ) : (
         <main className="directory-main" id="main-content" style={{ maxWidth: 760, padding: "32px 16px" }}>

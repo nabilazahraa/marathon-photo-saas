@@ -26,9 +26,21 @@ from fastapi import FastAPI
 from marathon_api.participant import decode, encode
 from marathon_api.settings import Settings
 
-PaymentEventKind = Literal["payment.succeeded", "payment.failed", "payment.cancelled"]
+PaymentEventKind = Literal[
+    "payment.succeeded",
+    "payment.failed",
+    "payment.cancelled",
+    "refund.succeeded",
+    "refund.failed",
+]
 EVENT_KINDS: frozenset[str] = frozenset(
-    {"payment.succeeded", "payment.failed", "payment.cancelled"}
+    {
+        "payment.succeeded",
+        "payment.failed",
+        "payment.cancelled",
+        "refund.succeeded",
+        "refund.failed",
+    }
 )
 # Provider events older or newer than this are rejected (replay window).
 WEBHOOK_TOLERANCE_SECONDS = 300
@@ -54,6 +66,18 @@ class PaymentStart:
 
 
 @dataclass(frozen=True)
+class RefundStart:
+    organization_id: UUID
+    event_id: UUID
+    # Our refund id, sent to the provider as metadata and echoed in its refund events.
+    refund_id: UUID
+    merchant_account_id: UUID
+    provider_payment_reference: str
+    amount_minor: int
+    currency: str
+
+
+@dataclass(frozen=True)
 class PaymentInstructions:
     provider_payment_reference: str
     # Where the browser goes to pay. None when the provider has no hosted page (test mode).
@@ -71,6 +95,9 @@ class VerifiedEvent:
     currency: str
     # The payment attempt id the provider echoes from our metadata, if any.
     payment_attempt_id: UUID | None
+    # Refund events only: the provider's refund reference and our echoed refund id.
+    provider_refund_reference: str | None = None
+    refund_id: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +114,8 @@ class PaymentAdapter(Protocol):
     provider: str
 
     def start_payment(self, start: PaymentStart) -> PaymentInstructions: ...
+
+    def request_refund(self, start: RefundStart) -> str: ...
 
     def verify_webhook(
         self, merchant_account_id: UUID, headers: dict[str, str], body: bytes, now: datetime
@@ -111,6 +140,7 @@ class FreeTestModeAdapter:
     provider: str = "test"
     signature_header: str = "marathon-test-signature"
     ledger: dict[tuple[UUID, str], ProviderPayment] = field(default_factory=dict)
+    refunds: dict[tuple[UUID, str], RefundStart] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.settings.environment == "production" or not _test_mode_allowed(self.settings):
@@ -130,6 +160,11 @@ class FreeTestModeAdapter:
         )
         return PaymentInstructions(reference, None)
 
+    def request_refund(self, start: RefundStart) -> str:
+        reference = "tr_" + secrets.token_hex(16)
+        self.refunds[(start.merchant_account_id, reference)] = start
+        return reference
+
     def sign(self, merchant_account_id: UUID, body: bytes, timestamp: int) -> str:
         digest = hmac.digest(
             self._merchant_key(merchant_account_id), f"{timestamp}.".encode() + body, "sha256"
@@ -146,6 +181,8 @@ class FreeTestModeAdapter:
         amount_minor: int,
         currency: str,
         payment_attempt_id: UUID | None = None,
+        provider_refund_reference: str | None = None,
+        refund_id: UUID | None = None,
         event_reference: str | None = None,
         timestamp: int | None = None,
     ) -> tuple[bytes, dict[str, str]]:
@@ -165,6 +202,8 @@ class FreeTestModeAdapter:
                     "attempt_reference": None
                     if payment_attempt_id is None
                     else str(payment_attempt_id),
+                    "refund_reference": provider_refund_reference,
+                    "refund_attempt_reference": None if refund_id is None else str(refund_id),
                 },
             },
             separators=(",", ":"),
@@ -213,7 +252,15 @@ class FreeTestModeAdapter:
                 payment_attempt_id=None
                 if data.get("attempt_reference") is None
                 else UUID(_reference(data["attempt_reference"])),
+                provider_refund_reference=None
+                if data.get("refund_reference") is None
+                else _reference(data["refund_reference"]),
+                refund_id=None
+                if data.get("refund_attempt_reference") is None
+                else UUID(_reference(data["refund_attempt_reference"])),
             )
+            if event.kind.startswith("refund.") and event.provider_refund_reference is None:
+                raise ValueError
         except (KeyError, TypeError, ValueError):
             raise WebhookRejected from None
         return event
