@@ -1,7 +1,7 @@
 id: P6-001
 phase: P6
 title: Monitoring, alarms, budget and edge protection
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: []
@@ -15,3 +15,18 @@ acceptance:
   - "Alarms also cover queue age, Rekognition throttling, payment exceptions and estimated spend (NFR-OBS-01); billing alerts are active before any bulk run (NFR-CST-01)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
+implementation:
+  branch: task/P6-001-monitoring-drift
+  base: a3c07816681b5d9df0969f97ac886acc21809c96
+  assessment: docs/runbooks/p6-001-hosted-runtime-drift.md
+  current_scope: "Initial read-only HostedRuntime drift assessment; no infrastructure source or runtime changes."
+  verification: "Fresh read-only template/inventory/API/ECS/ALB inspection: source omits the additional deployed CORS origin; live API matches deployed template. Existing CFN drift is NOT_CHECKED. Full reconciliation remains pending. No SES tests/QA repeated."
+owner_constraints:
+  date: '2026-12-07'
+  source: active conversation continuing PR85 and beginning P6-001
+  aws_mutations: "Not authorized; do not deploy, create a change set or initiate a new drift-detection operation."
+remaining_evidence:
+  - Complete scoped actual-resource comparisons, including network rules, integrations and role/boundary bodies
+  - Reviewed reconciliation proposal before any HostedRuntime modification
+  - Monitoring, budget, edge and coordinated runtime handoff implementation
+  - Independent review, hosted CI, exact-head human approval and separate deployment decision
