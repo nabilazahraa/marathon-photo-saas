@@ -18,5 +18,6 @@ acceptance:
   - "The gallery is built from the bib of the server session only; a bib or registration id supplied by the browser is ignored, and enumeration tests pass (FR-AI-03)"
   - "Gallery shows photo counts and status, and is available only while the event is published and its gallery is open (FR-GAL-01)"
   - "Organizer-facing product and pricing explanation pages exist alongside the policy pages (FR-PUB-04)"
+  - "A participant session stops working when its event is unpublished or its gallery closes, with a test (owner decision 7 Dec 2026, moved from P4-001 review)"
 release_gates: [hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)
