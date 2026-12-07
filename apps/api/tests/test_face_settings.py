@@ -321,6 +321,14 @@ def test_deletion_requested_or_foreign_collections_cannot_be_turned_on(face_case
     assert not view["canTurnOn"]
     assert face_case.put(url(), json=body(), headers=bearer()).status_code == 409
     assert face_rows()[1] == []
+    sql("DELETE FROM marathon.event_ai_configs WHERE event_id=%s", (EVENT_A,))
+    # An existing row with no collection name: the function cannot fill it in.
+    sql(
+        "INSERT INTO marathon.event_ai_configs(organization_id,event_id) VALUES (%s,%s)",
+        (ORG_A, EVENT_A),
+    )
+    assert not face_case.get(url(), headers=bearer()).json()["canTurnOn"]
+    assert face_case.put(url(), json=body(), headers=bearer()).status_code == 409
 
 
 def test_the_actor_must_be_an_active_owner_or_admin(face_case):

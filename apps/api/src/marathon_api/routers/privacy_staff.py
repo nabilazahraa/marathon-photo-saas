@@ -170,8 +170,9 @@ def _face_view(session: Session, org: UUID, event_id: UUID) -> FaceSettingsView:
     row = session.execute(_FACE_STATE, {"org": org, "event": event_id}).mappings().one()
     real = row["provider"] in (None, "aws_rekognition")
     canonical = f"marathon-{org.hex}-{event_id.hex}"
-    # The function refuses other collection names; the view must not offer them.
-    usable = real and row["face_collection_reference"] in (None, canonical)
+    # The function refuses other collection names, and cannot fill in a missing name on an
+    # existing row; the view must not offer either.
+    usable = row["provider"] is None or (real and row["face_collection_reference"] == canonical)
     deletion = row["collection_deletion_requested_at"] is not None
     attested = row["attested_at"] is not None
     now = datetime.now(UTC)
