@@ -90,10 +90,12 @@ The database cannot stop external Rekognition calls already in flight. Workers m
 
 1. Do not default-enable face indexing or face searching. `event_ai_configs` flags default `FALSE`.
 2. Never infer enrollment/search consent from participant registration, a communications checkbox, face presence in a race photo or a bib lookup.
-3. Before each search, authenticate the participant magic-link session and verify enrollment, current consent version, feature state and retention deadline. Log a face search request **before** the provider call.
-4. Do not expose candidates until match decision is `approved`; all galleries still require approved+published relationships.
+3. Before each search, authenticate the participant login session (email OTP from 7 December 2026) and verify enrollment, current consent version, feature state and retention deadline. Log a face search request **before** the provider call.
+4. Do not expose candidates until match decision is `approved`; all galleries still require approved+published relationships. From 7 December 2026 a selfie match at or above the similarity threshold is approved automatically for the enrolled participant (owner decision); weaker matches are dropped.
 5. On withdrawal, reject not-yet-executed searches, revoke enrollments, queue provider deletion, delete selfie/query S3 objects and record actual provider confirmation. Retrying deletion must be safe.
 6. Expiry is time-driven: because an expired `expires_at` does **not** fire a database trigger, worker cleanup must discover expiration and apply revocation/deletion. Authorization checks already reject expired grants.
 7. Separate legal retention of consent/audit history from retention of biometric identifiers; do not retain raw face images just to keep evidence of consent.
 
-**Unresolved:** jurisdiction, minimum age and guardian policy, face-indexing lawful basis, precise retention duration, external deletion SLAs, provider-deletion proof, selfie binding-review procedure, temporary S3 object expiry, and legal audit retention. These must be approved before live facial features are enabled.
+**Owner decisions, 7 December 2026 (nabilazahraa, `biometric_policy` and `retention_deletion` authority):** she decided the retention periods, that selfie search has no age limit, that strong face matches are shown without staff review and that the roster email is the identity binding; see `docs/exec-plans/p4-p6-fast-track.md`. She overrode the requirement below for the items her decisions do not settle (jurisdiction, face-indexing lawful basis, external deletion SLAs, provider-deletion proof, legal audit retention): they do not need to be decided before the pilot or before production launch.
+
+**Unresolved:** jurisdiction, minimum age and guardian policy, face-indexing lawful basis, precise retention duration, external deletion SLAs, provider-deletion proof, selfie binding-review procedure, temporary S3 object expiry, and legal audit retention. These must be approved before live facial features are enabled. (Superseded by the owner decisions of 7 December 2026 above.)

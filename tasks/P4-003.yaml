@@ -1,0 +1,31 @@
+id: P4-003
+phase: P4
+title: Selfie face search with consent
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-001, P4-002]
+approvals_required: [biometric_policy, retention_deletion]
+approvals_recorded: "biometric_policy and retention_deletion decided by nabilazahraa on 7 Dec 2026 (active conversation); see docs/exec-plans/p4-p6-fast-track.md"
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - Worker indexes faces into a per-event collection only when the organizer has enabled it for the event
+  - "Indexing event photos runs only after the organizer's attestation for that event is recorded; until P4-004 ships that setting, indexing is off on hosted stacks with no route to turn it on. Enrollment consent and search consent are separate, recorded in the consent ledger, and required before any enrollment or search provider call"
+  - Selfie results merge and dedupe with bib matches in the gallery
+  - Withdrawal rejects pending searches, revokes enrollment and deletes provider data, confirmed by provider response
+  - "Selfie and query images are deleted within 24 hours; event face data is deleted at gallery close or 90 days after the event, whichever is first (owner decision, nabilazahraa, 7 Dec 2026, retention_deletion)"
+  - A selfie search without session or consent is denied (unauthorized-selfie test)
+  - "Face false-positive rate is measured on a synthetic or consenting test set and recorded before the similarity threshold is fixed"
+  - "Identity binding (FR-AI-05; owner decision, nabilazahraa, 7 Dec 2026): the binding is the roster email. Only a participant signed in with a code sent to the email registered on the roster for that bib can upload a selfie or view photos; anyone else is refused"
+  - "One enrolled face per registration; replacing it needs staff action, and every selfie search is recorded against the registration"
+  - "Release rule (owner decision, nabilazahraa, 7 Dec 2026, revising decision #10 and D-03 for face matches only): selfie matches at or above the similarity threshold are shown to the enrolled participant right away with no staff review; matches below it are dropped and never shown, and there is no staff review queue for face matches (FR-AI-04). Bib matches keep their existing staff review"
+  - "A face match never signs anyone in or widens a session beyond its own event and registration"
+  - "Authorized face search p95 is measured against the 5 second target (NFR-PER-01)"
+  - "A search runs only against the face collection of the session's own event; two-tenant and cross-event negative tests pass on real PostgreSQL"
+  - "Results are limited to published photos, shown as watermarked previews"
+  - "Face ids, selfie object keys and similarity payloads never appear in logs or errors; searches are rate limited per registration"
+  - "Accepted risk (owner, 7 Dec 2026): with the roster email as the only binding, a registered participant could enrol a photo of someone else; one face per registration and recorded searches reduce this but do not remove it"
+  - "Selfie search is open to every registered participant with no age limit and no guardian step (owner decision, nabilazahraa, 7 Dec 2026, replacing the adults-only rule recorded earlier that day)"
+  - "The similarity threshold is set from the measured false-positive rate and recorded; it is a setting, not hard-coded"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

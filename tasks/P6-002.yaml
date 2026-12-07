@@ -1,0 +1,17 @@
+id: P6-002
+phase: P6
+title: Backup, restore and deploy pipeline
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-001]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - A database restore from backup is performed and timed on the hosted development stack
+  - Deploys run from GitHub Actions through OIDC with no long-lived keys
+  - Runbook covers deploy, rollback, restore, failed jobs and deletion requests
+  - "Runbook also covers S3 asset recovery limits, failed indexing recovery and incident escalation (NFR-REL-03)"
+  - "Operational handover walkthrough is held with the owner and the project lead and recorded"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: codex (Shaheer Tariq's sessions)

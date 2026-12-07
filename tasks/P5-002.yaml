@@ -1,0 +1,23 @@
+id: P5-002
+phase: P5
+title: Payment provider adapter and verified webhook
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-001]
+approvals_required: [payment_provider]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - "Provider adapter with a sandbox mode and a free test mode; provider chosen by the owner. The test-mode adapter is selected only by one named setting, refuses to start outside environment=test or a development stack carrying that setting, and always refuses when environment=production"
+  - Only a cryptographically verified provider callback marks an order paid and creates entitlements
+  - A spoofed success page grants nothing; duplicate webhooks have one effect
+  - Amount, currency, merchant and order are checked against the stored order
+  - "A reconciliation job compares provider records with stored orders and flags mismatches"
+  - "A duplicate captured payment for one order is detected and marked for refund"
+  - "Cancelled and failed payments move the order to a defined state and grant nothing (FR-PAY-06)"
+  - "Unique constraints and transactions prevent duplicate orders and duplicate entitlement grants under concurrent callbacks (NFR-REL-02)"
+  - "The existing webhook path /webhooks/payments/{provider}/{merchantLocator} is used; the locator is not guessable"
+  - "Webhook events outside a short time window or already seen are rejected; tenant context comes from the stored order or merchant and is set in the same transaction"
+  - "Webhook bodies and signatures never appear in logs or errors"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

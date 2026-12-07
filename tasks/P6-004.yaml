@@ -1,0 +1,16 @@
+id: P6-004
+phase: P6
+title: Synthetic throughput run (10k images, 50k projection)
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-001]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - At least 10,000 synthetic images processed on the hosted development stack with injected failures recovered
+  - Time and AWS cost recorded; 50,000 images in six hours projected with stated OCR quota assumptions
+  - Run only after nabilazahraa or Shaheer Tariq approves the AWS spend for it
+  - "A roster of about 10,000 synthetic registrations is loaded and the participant gallery is load tested against the NFR-PER-01 targets"
+release_gates: [hosted_ci, human_merge_approval]
+assignee: codex (Shaheer Tariq's sessions)

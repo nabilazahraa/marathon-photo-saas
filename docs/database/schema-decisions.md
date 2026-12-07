@@ -269,7 +269,7 @@ are preserved in [Phase 3 governance](../exec-plans/phase-3-governance.md).
   event, bib and status. Names and emails stay unreadable to the worker.
 - **#9 Bib rules:** a per-event setting for allowed characters, length and an optional
   prefix, with FORCE RLS and tenant keys. The default is digits, 1 to 6 characters.
-- **#10 No auto-approval:** every bib and face match starts as a candidate (D-02, D-03).
+- **#10 No auto-approval:** every bib and face match starts as a candidate (D-02, D-03). Revised for Phase 4 by owner decision (nabilazahraa, 7 December 2026): a participant's selfie face match at or above the similarity threshold is approved automatically; bib matches are unchanged.
 - **#14 / S10 Photo deletion:** v0.2 grants tenants no DELETE, so deletion is a tombstone.
   Originals and variants are removed from storage within 24 hours. Organizer deletion
   keeps usage; an admin reversal for errors writes one `reversed_original`. This is under

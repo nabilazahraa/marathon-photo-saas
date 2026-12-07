@@ -1,0 +1,20 @@
+id: P5-003
+phase: P5
+title: Entitled downloads and refunds
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-002]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - "Clean originals download only through signed links of at most a few minutes' lifetime; at issue the server rechecks the live session, registration, entitlement, that the match is still approved and that the photo is not deleted. Signed links and object keys are never logged"
+  - Every download is audited
+  - "A refund changes state only after the provider confirms it. A full refund revokes the related entitlements; a partial refund revokes the entitlements of the refunded lines only; unrelated and over-cap refunds fail. Refund actions check role and event assignment"
+  - Organizer sees sales; platform usage is reported separately from organizer sales
+  - "Entitlements follow the download period and package rules (D-08, values set by the owner); expired entitlements stop downloads"
+  - "Organizer can issue a full or partial refund from the dashboard; refunds and downloads write audit events (FR-OPS-03)"
+  - "Entitled participants can also view clean HD images in the gallery; unpaid requests are denied (FR-GAL-04)"
+  - "A participant who signs in again later sees their purchases and can download again within the download period"
+  - "Sales and order counts are visible only to authorized organizer staff; photographers see no financial data (FR-PAY-07)"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

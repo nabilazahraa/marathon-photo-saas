@@ -1,0 +1,22 @@
+id: P4-002
+phase: P4
+title: Public event page and personal bib gallery
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P4-001]
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - Public event page shows gallery status (FR-PUB-03)
+  - Logged-in participant sees a paginated, mobile-friendly gallery of approved, published bib matches as watermarked previews only
+  - No original or object key is reachable from the gallery
+  - Empty gallery shows a no-results message and support route
+  - Participant can submit a withdrawal or deletion request (FR-OPS-04)
+  - "Participant pages meet the accessibility and mobile requirements (NFR-UX-01, NFR-UX-02): keyboard use, labels, contrast, phone widths"
+  - "Gallery page response time is measured against NFR-PER-01 with a full synthetic event"
+  - "Privacy policy, terms and contact pages exist and are linked from the event page and consent screens (FR-PUB-04, text supplied or approved by the owner)"
+  - "The gallery is built from the bib of the server session only; a bib or registration id supplied by the browser is ignored, and enumeration tests pass (FR-AI-03)"
+  - "Gallery shows photo counts and status, and is available only while the event is published and its gallery is open (FR-GAL-01)"
+  - "Organizer-facing product and pricing explanation pages exist alongside the policy pages (FR-PUB-04)"
+release_gates: [hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

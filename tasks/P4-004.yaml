@@ -1,0 +1,22 @@
+id: P4-004
+phase: P4
+title: Staff handling of privacy requests and face search settings
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-002, P4-003]
+approvals_required: [biometric_policy, retention_deletion]
+approvals_recorded: "biometric_policy and retention_deletion decided by nabilazahraa on 7 Dec 2026 (active conversation); see docs/exec-plans/p4-p6-fast-track.md"
+process: docs/exec-plans/p4-p6-fast-track.md
+acceptance:
+  - "Organizer staff with event management rights turn face indexing and selfie search on or off per event, with the attestation recorded; photographers cannot"
+  - Organizer and platform administrator see withdrawal and deletion requests for their own events and mark them handled
+  - Handling a deletion request removes the participant's face data and hides their matches, with an audit entry
+  - Photographers have no access to requests or face settings; cross-tenant access is denied
+  - "No separate email-recovery flow (owner decision, 7 Dec 2026): a participant whose email is not on the roster gets no access. A wrong roster email is fixed only by the organizer editing the roster, which is audited; an email is never changed on a bib alone (FR-AUT-06)"
+  - "Event-level retention and participant deletion remove data from S3, PostgreSQL and Rekognition, and a verification step confirms all three (FR-OPS-04)"
+  - "A roster email change revokes that registration's live sessions, pending login challenges and face enrollment, hides its face matches until re-enrolled, is limited to roles that may already edit the roster, and is audited"
+  - "Access is checked per event assignment inside an organization, not only per organization"
+  - "Staff with event management rights can clear a registration's enrolled face on the participant's request so they can enrol again; this is audited and is the only way to replace a face"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)

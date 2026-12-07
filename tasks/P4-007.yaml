@@ -1,0 +1,17 @@
+id: P4-007
+phase: P4
+title: Upload fixes carried over from Phase 3
+status: planned
+human_owner: nabilazahraa
+risk: substantive
+depends_on: []
+process: docs/exec-plans/p4-p6-fast-track.md
+request: "Owner request (nabilazahraa, 7 Dec 2026, active conversation): give the Phase 3 upload follow-ups a task"
+acceptance:
+  - "Branding upload works on the hosted stack instead of returning 503; the cause is recorded, and any hosted configuration part is handed to track D"
+  - "The web uploader never sends more uploads at once than the per-organization admission limit, so a normal upload produces no 503s"
+  - "MPO photos are either accepted and processed as their primary image or refused with a clear message before upload; the choice is recorded"
+  - "No change to upload authorization, checksum or private-storage rules; existing upload tests still pass"
+  - "Done before the P4-005 pilot upload"
+release_gates: [hosted_ci, human_merge_approval]
+assignee: claude (nabilazahraa's sessions)
