@@ -94,7 +94,9 @@ export function validationMessage(code: ValidationCode | null): string {
 export function fileProblem(file: Pick<File, "name" | "size" | "type">): string | null {
   if (!file.size) return "Empty files cannot be uploaded.";
   if (file.size > MAX_FILE_BYTES) return "This file exceeds 50 MiB.";
-  if (!/\.jpe?g$/i.test(file.name) || (file.type !== "" && file.type !== "image/jpeg")) return "Choose JPEG originals (.jpg or .jpeg).";
+  // MPO (multi-picture JPEG) originals are accepted as their primary image (P3-026,
+  // P4-007); browsers report them as image/jpeg, image/mpo or no type. The worker checks the bytes.
+  if (!/\.(jpe?g|mpo)$/i.test(file.name) || !["", "image/jpeg", "image/mpo"].includes(file.type)) return "Choose JPEG or MPO originals (.jpg, .jpeg or .mpo).";
   if (!file.name || file.name.length > 255 || /[\x00-\x1f\x7f/\\]/.test(file.name)) return "Use a filename of 1–255 characters without path separators or control characters.";
   return null;
 }

@@ -104,12 +104,13 @@ def storage_client(settings: Settings, organization: UUID, event: UUID, *, purpo
             raise StorageError()
         if purpose == "upload":
             return _upload_client(settings, organization, event)
-        if purpose != "preview":
+        if purpose not in {"preview", "branding"}:
             raise StorageError()
         import boto3
         from botocore.config import Config
 
-        # Ambient ECS task credentials have derivative GET only, no original GET.
+        # Ambient ECS task credentials: derivative GET and branding/* GET and PUT only, no
+        # original GET (P4-007). S3Storage still confines every key to this org and event.
         return boto3.client(
             "s3",
             region_name=settings.aws_region,
