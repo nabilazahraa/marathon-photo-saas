@@ -1,7 +1,9 @@
 id: P3-002-MS-08
 phase: P3
 parent_task: P3-002
-status: proposed
+status: deferred_to_phase_4
+status_history: "proposed (superseded 7 Dec 2026)"
+closure_2026_12_07: "Owner decision 7 Dec 2026 (nabilazahraa) to close out MS work; not done: the seven split stacks still deploy through the default CDK cfn-exec-role (the hosted stacks have dedicated execution roles); optional hardening deferred to Phase 4. 7 Dec 2026 read-only check: the seven split stacks (MarathonPhotoDevNetwork, Database, Messaging, Storage, Application, Processing, Monitoring) are deployed in 089296488629/us-east-1 in CREATE_COMPLETE or UPDATE_COMPLETE and serve the hosted dev runtime used through Stage 3"
 human_owner: Unassigned; delegated authority confirmation pending
 risk: protected
 baseline_sha: 396f889f3ff7aa1f0b69cc41b218c3d0d9ae7633

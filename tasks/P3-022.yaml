@@ -33,9 +33,9 @@ exit_evidence_2026_12_07:
   closed_by_owner:
     - "Dead-letter retry: 7 Dec 2026 owner decision (nabilazahraa, 'no close it it works'), based on her earlier observation that Retry in Admin > Jobs re-ran a failed job on the hosted stack. No job id, timestamp or worker log is attached, and no deliberately forced failure was run (no safe fault-injection switch exists; the SQS DLQ stayed at 0)"
   waived_or_deferred_by_owner:
+    - "P3-002 MS-03 and MS-08 (deploy IAM scoping, dedicated CloudFormation execution role): deferred to Phase 4 hardening; MS-04..07, 07B and 09 marked done by owner decision 7 Dec 2026 on the deployed seven-stack evidence"
     - "10k-50k measurement: waived for now by owner decision (P3-020)"
     - "Bib benchmark score: deferred by owner decision 7 Dec 2026 (P3-019)"
   open:
     - "Hosted proof of deduplicated usage counts and of a replayed notification"
-    - "Owner decision on P3-002 MS-03..09 (defer or complete)"
     - "Independent review, hosted CI and the owner's exact-head approval of the exit record"
