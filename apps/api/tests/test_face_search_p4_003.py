@@ -655,7 +655,7 @@ def test_session_revoked_during_enrollment_still_records_the_failure(world):
 
     w.provider.during_index = revoke
     w.provider.selfie_faces = 0
-    assert w.enroll(token).status_code in {401, 422}
+    assert w.enroll(token).status_code == 422
     assert enrollment(w, c)[0][0] == "failed"  # no pending row left blocking a retry
 
 

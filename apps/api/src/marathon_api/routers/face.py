@@ -7,6 +7,7 @@ problem body plus a fixed ``reason``; no face id, similarity value, selfie or pr
 detail is ever returned or logged. Registered in main.py by the P4-P6 shared contract.
 """
 
+import asyncio
 import json
 import threading
 from collections.abc import Iterator
@@ -51,12 +52,17 @@ REFUSED: dict[int | str, dict[str, Any]] = {
 
 
 # Concurrent selfie decodes per API process; each holds at most a 12 MP image.
+# Waiting requests poll asynchronously, so they hold no threadpool thread.
 _DECODE_SLOTS = threading.BoundedSemaphore(2)
 
 
-def _decode(content_type: str, data: bytes) -> bytes:
-    with _DECODE_SLOTS:
-        return normalize_selfie(content_type, data)
+async def _decode(content_type: str, data: bytes) -> bytes:
+    while not _DECODE_SLOTS.acquire(blocking=False):
+        await asyncio.sleep(0.05)
+    try:
+        return await run_in_threadpool(normalize_selfie, content_type, data)
+    finally:
+        _DECODE_SLOTS.release()
 
 
 def settings_dep() -> FaceSettings:
@@ -250,7 +256,7 @@ async def post_enrollment(
         return refused
     content_type, data = await _read_selfie(request)
     try:
-        image = await run_in_threadpool(_decode, content_type, data)
+        image = await _decode(content_type, data)
     except InvalidSelfie:
         raise denied(422) from None
     finally:
