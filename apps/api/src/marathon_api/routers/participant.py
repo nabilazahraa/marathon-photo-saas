@@ -102,6 +102,7 @@ async def request_source(
                 log.warning("participant sign-in request had the proxy secret but no source")
                 raise unavailable()
             return f"client:{key}"
+        log.warning("participant sign-in request without the proxy secret; using the peer address")
     return f"peer:{request.client.host if request.client is not None else 'unknown'}"
 
 

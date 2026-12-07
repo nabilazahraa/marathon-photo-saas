@@ -47,11 +47,12 @@ SESSION_TTL = timedelta(hours=2)
 REGISTRATION_CODES_PER_HOUR = 5
 REGISTRATION_FAILURE_WINDOW = timedelta(minutes=30)
 REGISTRATION_FAILURE_LIMIT = 10
-# Growing waits (owner decision 7 Dec 2026): past BACKOFF_START failed codes in a day,
+# Growing waits (owner decision 7 Dec 2026): from the BACKOFF_START-th failed code in a day,
 # sign-in for the registration pauses after its latest failed code for BACKOFF_BASE,
 # doubling for every BACKOFF_STEP further failures, up to BACKOFF_MAX. Attempts refused
 # during a pause are not counted, so each pause admits one counted guess: about 27 wrong
-# codes in the first day and about 6 a day after that. A runner is never paused longer
+# codes in the first day and about 20 a day after that (old failures leave the 24-hour
+# window, so waits shrink again). A runner is never paused longer
 # than BACKOFF_MAX after the last wrong code.
 BACKOFF_WINDOW = timedelta(hours=24)
 BACKOFF_START = 10

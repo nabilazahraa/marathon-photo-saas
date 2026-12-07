@@ -95,7 +95,7 @@ def build(base: int) -> dict[str, Any]:
         "is locked and consumed once under RLS, checking login purpose, active registration, "
         "expiry, 5 wrong codes per challenge and failed attempts summed per registration "
         "across challenges (sign-in for the registration pauses for a fixed period past the "
-        "limit; past 10 failures in a day it pauses after the latest failed code for 30 "
+        "limit; from the 10th failure in a day it pauses after the latest failed code for 30 "
         "minutes, doubling every 5 failures up to 4 hours). Every refusal is the same 401 "
         "after the "
         "same minimum response time; attempts are also limited per source (429)."
