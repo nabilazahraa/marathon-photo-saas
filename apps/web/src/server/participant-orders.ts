@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { createOrdersClient, type OrdersClient } from "../lib/orders.ts";
-import { isOpaque, participantCookiePolicy } from "../lib/participant-auth.ts";
+import { createOrdersClient, participantTokenFrom, type OrdersClient } from "../lib/orders.ts";
+import { participantCookiePolicy } from "../lib/participant-auth.ts";
 import { participantApi } from "./participant.ts";
 
 /**
@@ -10,8 +10,7 @@ import { participantApi } from "./participant.ts";
  * rechecks it on every call; a malformed value is never placed in a Cookie header.
  */
 export async function participantToken(): Promise<string | null> {
-  const value = (await cookies()).get(participantCookiePolicy().sessionName)?.value;
-  return isOpaque(value) ? value : null;
+  return participantTokenFrom((await cookies()).get(participantCookiePolicy().sessionName)?.value);
 }
 
 /** Orders client for the signed-in participant, or null when nobody is signed in or the

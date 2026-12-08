@@ -18,9 +18,9 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
     try {
       list = await orders.list();
     } catch (error) {
-      // An expired or revoked session (or a closed gallery, which suspends it) shows the
-      // sign-in prompt; any other failure is a server error page.
-      if (!(error instanceof OrderApiError) || (error.status !== 401 && error.status !== 403)) throw error;
+      // An expired, revoked or suspended session (the API answers 401; a closed gallery
+      // suspends sessions) shows the sign-in prompt; any other failure is an error page.
+      if (!(error instanceof OrderApiError) || error.status !== 401) throw error;
       signInError = describeOrderError(error);
     }
   }

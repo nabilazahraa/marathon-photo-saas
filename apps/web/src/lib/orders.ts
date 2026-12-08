@@ -128,6 +128,14 @@ export function priceFor(list: OrderList, kind: ProductKind): CatalogPrice | nul
 }
 
 /** Client-chosen order id (UUIDv4): a retried submit replays the same order. */
+/** The participant API session from the value of P4-001's session cookie, or null when the
+ * cookie is missing or malformed (a malformed value never reaches a Cookie header). */
+export function participantTokenFrom(cookieValue: string | undefined | null): string | null {
+  // Same rule as isOpaque in participant-auth.ts (server-only, so not imported by this
+  // module, which client views also load); a test keeps the two in step.
+  return typeof cookieValue === "string" && /^[A-Za-z0-9_.-]{16,2048}$/.test(cookieValue) ? cookieValue : null;
+}
+
 export function newOrderId(): string {
   return crypto.randomUUID();
 }

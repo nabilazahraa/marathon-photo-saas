@@ -8,6 +8,7 @@ import {
   describeOrderError,
   failureFor,
   newOrderId,
+  participantTokenFrom,
   readOrderFlash,
   type FetchLike,
   type OrderList,
@@ -142,5 +143,25 @@ describe("purchase page view", () => {
     const owned = render({ ...base, ownsAllEventPhotos: true, orders: [] });
     assert.match(owned, /You own all your photos/);
     assert.doesNotMatch(owned, /<button/);
+  });
+});
+
+describe("participant session token", () => {
+  it("passes a well-formed session value through", () => {
+    const value = "v1.local.abcDEF0123456789_-.sig";
+    assert.equal(participantTokenFrom(value), value);
+  });
+
+  it("refuses a missing, short or header-breaking value", () => {
+    for (const value of [undefined, null, "", "short", "abc;def=ghijklmnopqrstu", "abcdefghijklmnop\r\nX: y", "a b".repeat(10)]) {
+      assert.equal(participantTokenFrom(value), null);
+    }
+  });
+
+  it("accepts exactly what the sign-in code's isOpaque accepts", async () => {
+    const { isOpaque } = await import("../src/lib/participant-auth.ts");
+    for (const value of ["v1.local.abcDEF0123456789_-.sig", "short", "a".repeat(2048), "a".repeat(2049), "abc;def=ghijklmnopqrstu", ""]) {
+      assert.equal(participantTokenFrom(value) !== null, isOpaque(value), value.slice(0, 20));
+    }
   });
 });
