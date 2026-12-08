@@ -469,6 +469,7 @@ def stack_update(client, manifest, name, updates, reference):
         client.execute_change_set(
             StackName=binding["id"],
             ChangeSetName=result["Id"],
+            RetainExceptOnCreate=False,
             ClientRequestToken=reference + "-" + secrets.token_hex(4),
         )
         deadline = time.monotonic() + 900
@@ -667,6 +668,8 @@ def main():
     settings = sender_settings(read, config)
     sender = settings["MARATHON_EMAIL_SENDER_ADDRESS"]
     stage = args.stage
+    if stage == "dormant" and "amendmentR6" in manifest:
+        require(state.get("logsPermissionApplied") is True, "logs_permission_required")
     if stage == "dormant" and "amendmentR4" in manifest:
         from phase4_reconcile_r4 import verify_permission
 
@@ -979,7 +982,9 @@ def main():
                 ses.put_email_identity_feedback_attributes(
                     EmailIdentity=sender, EmailForwardingEnabled=prior["forwarding"]
                 )
-                actual = ses.get_email_identity(EmailIdentity=sender)
+                actual = read.client("sesv2", config=config).get_email_identity(
+                    EmailIdentity=sender
+                )
                 require(
                     actual.get("ConfigurationSetName") == prior["configuration"]
                     and actual.get("FeedbackForwardingStatus", True) == prior["forwarding"],

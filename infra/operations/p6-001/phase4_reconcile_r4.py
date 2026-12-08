@@ -88,6 +88,10 @@ def previous_manifest():
 
 
 def verify_revision(manifest):
+    if "amendmentR6" in manifest:
+        from phase4_reconcile_r6 import verify_revision as verify_r6
+
+        return verify_r6(manifest)
     if "amendmentR5" in manifest:
         from phase4_reconcile_r5 import verify_revision as verify_r5
 
@@ -162,6 +166,10 @@ def authenticate_previous(raw, tools, password):
 
 
 def require_reconciled(manifest, path, state, record):
+    if "amendmentR6" in manifest:
+        from phase4_reconcile_r6 import require_reconciled as require_r6
+
+        return require_r6(manifest, path, state, record)
     state_name, reference = NEW_STATE, REFERENCE
     if "amendmentR5" in manifest:
         from phase4_reconcile_r5 import NEW_STATE as r5_state

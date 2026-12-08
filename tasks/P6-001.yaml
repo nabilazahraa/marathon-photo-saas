@@ -16,7 +16,9 @@ acceptance:
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
 implementation:
-  branch: task/P6-001-version-transition
+  branch: task/P6-001-consolidated-recovery
+  r6_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r6.md
+  r6_scope: "Provider IAM intersections, task sizing guard and read-session rollback fix; authenticated recovery preserves five journals and four updated stacks; resume HostedRuntime. No AWS mutations or rebuild."
   r5_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r5.md
   r5_scope: "Accept only read-only verified RuntimeBoundary v3/v4 transition with exact policy/candidate hashes; preserve R4 approval, all four journals/progress/budgets, and require new R5 exact-head/hash decision. All live R4 recovery guards verified read-only. No AWS mutation, rebuild, version recreation or deployment retry."
   r4_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r4.md

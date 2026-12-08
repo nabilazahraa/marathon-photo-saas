@@ -160,8 +160,8 @@ def launch(
         and len(task["containerDefinitions"]) == 1
         and task["containerDefinitions"][0]["name"] == "api"
         and task["containerDefinitions"][0]["image"] == IMAGE_URI
-        and task["cpu"] == "256"
-        and task["memory"] == "512"
+        and task["cpu"] == "512"
+        and task["memory"] == "1024"
         and task["runtimePlatform"]["cpuArchitecture"] == "ARM64",
         "operator_task_binding",
     )
