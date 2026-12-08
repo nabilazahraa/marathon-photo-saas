@@ -115,7 +115,7 @@ export default async function RosterPage({
                           New email for bib {r.bibNumber}
                           <input type="email" name="email" required maxLength={320} autoComplete="off" />
                         </label>
-                        <ConfirmButton confirm="Correct this email? The runner is signed out, any sign-in codes already sent stop working, and their face search consent and enrolled face are cleared.">
+                        <ConfirmButton confirm="Correct this email? The runner is signed out, any sign-in codes already sent stop working, their face search consent and enrolled face are cleared, and photos found by face are hidden until the runner enrols again.">
                           Save email
                         </ConfirmButton>
                       </form>
@@ -124,7 +124,7 @@ export default async function RosterPage({
                       {ids}
                       <input type="hidden" name="registrationId" value={r.id} />
                       {cursor ? <input type="hidden" name="cursor" value={cursor} /> : null}
-                      <ConfirmButton className="secondary" confirm="Clear this runner's enrolled face? Do this only when the runner asks. Their selfie face is deleted and they can enrol a new one; their consent and photos already found stay.">
+                      <ConfirmButton className="secondary" confirm="Clear this runner's enrolled face? Do this only when the runner asks. Their selfie face stops working for face search and is deleted by the cleanup job, and they can enrol a new one; their consent and photos already found stay.">
                         Clear enrolled face<span className="visually-hidden"> for bib {r.bibNumber}</span>
                       </ConfirmButton>
                     </form>

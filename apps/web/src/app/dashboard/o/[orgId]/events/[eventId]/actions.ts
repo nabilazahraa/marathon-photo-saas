@@ -211,8 +211,11 @@ export async function clearFaceEnrollment(form: FormData) {
   await act(`${s.base}/roster${cursor ? `?cursor=${cursor}` : ""}`, async () => {
     requireIds(s);
     const registrationId = id(form, "registrationId");
-    await (await staffClient()).send("POST", `${s.api}/registrations/${registrationId}/face-enrollment/clear`);
-    return "face_cleared";
+    const result = await (await staffClient()).send<{ facesCleared: number; searchesStopped: number }>(
+      "POST",
+      `${s.api}/registrations/${registrationId}/face-enrollment/clear`,
+    );
+    return result.facesCleared > 0 || result.searchesStopped > 0 ? "face_cleared" : "face_none";
   });
 }
 

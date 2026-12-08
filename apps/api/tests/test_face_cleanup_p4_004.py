@@ -12,6 +12,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 from sqlalchemy.engine import make_url
+from test_face_gallery_p4_003 import photos, shown  # noqa: F401
 from test_face_indexing_p4_003 import admin, face_case  # noqa: F401
 from test_face_search_p4_003 import (  # noqa: F401
     POLICY,
@@ -24,6 +25,7 @@ from test_face_search_p4_003 import (  # noqa: F401
     world,
 )
 
+from marathon_api.face import service as face_service
 from marathon_api.worker.face_retention import sweep_face_retention
 
 STAFF = {"owner-a": "owner", "admin-a": "admin", "photographer-a": "photographer"}
@@ -36,7 +38,7 @@ def bearer(user="owner-a"):
 @pytest.fixture
 def staff(request):
     """Memberships in the world's organization for the seeded staff subjects."""
-    ready = request.getfixturevalue("world")
+    ready = request.getfixturevalue("shown")
     org = ready.cases[0].organization
     members, created = [], []
     for subject, role in STAFF.items():
@@ -246,7 +248,7 @@ def test_email_change_withdraws_face_consent_hides_matches_and_clears_the_face(s
     assert w.search(token).status_code == 401  # the old holder's session is revoked
     [(metadata,)] = audits(c, "registration.email_changed")
     assert metadata["face_consents_withdrawn"] == 2 and metadata["faces_cleared"] == 1
-    assert metadata["faces_revoked"] == 0  # the withdrawal trigger revoked it first
+    assert metadata["faces_revoked"] == 1 and metadata["face_searches_stopped"] == 0
     assert "corrected-runner" not in str(metadata)
     sweep_face_retention(w.db, w.provider, session_organization=uuid4(), scope_limit=100)
     assert enrolled not in w.provider.collections[c.collection]
@@ -273,22 +275,46 @@ def test_email_change_without_any_face_data_records_nothing_face_related(staff):
 # --- Database rules -------------------------------------------------------------------
 
 
-def test_clearances_are_only_recorded_for_faces_out_of_service_and_never_edited(staff):
+def test_only_the_definer_writes_clearances_and_only_for_faces_out_of_service(staff):
     w = staff
     c = w.cases[0]
     w.ready(c)
     reg = w.registrations[c]
     face = admin("SELECT id FROM marathon.face_enrollments WHERE registration_id=%s", (reg,))[0][0]
-    user = admin("SELECT id FROM marathon.app_users WHERE auth_subject='owner-a'")[0][0]
-    insert = """INSERT INTO marathon.face_enrollment_clearances
-        (organization_id,event_id,registration_id,face_enrollment_id,reason,cleared_by_user_id)
-        VALUES (%s,%s,%s,%s,'staff_request',%s)"""
+    owner = admin("SELECT id FROM marathon.app_users WHERE auth_subject='owner-a'")[0][0]
+    photographer = admin("SELECT id FROM marathon.app_users WHERE auth_subject='photographer-a'")[
+        0
+    ][0]
+    record = "SELECT marathon.record_face_enrollment_clearances(%s,%s,%s,%s)"
     with psycopg.connect(app_conninfo()) as conn:
-        conn.execute(
-            "SELECT set_config('marathon.organization_id',%s,false)", (str(c.organization),)
-        )
-        with pytest.raises(psycopg.errors.InvalidParameterValue):
-            conn.execute(insert, (c.organization, c.event, reg, face, user))
+        tenant = "SELECT set_config('marathon.organization_id',%s,false)"
+        conn.execute(tenant, (str(c.organization),))
+        # The API role cannot write clearance rows itself.
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(
+                """INSERT INTO marathon.face_enrollment_clearances
+                (organization_id,event_id,registration_id,face_enrollment_id,reason,
+                 cleared_by_user_id) VALUES (%s,%s,%s,%s,'staff_request',%s)""",
+                (c.organization, c.event, reg, face, owner),
+            )
+        conn.rollback()
+        conn.execute(tenant, (str(c.organization),))
+        # Only an active owner or admin may be the actor.
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(record, (c.event, reg, photographer, "staff_request"))
+        conn.rollback()
+        conn.execute(tenant, (str(c.organization),))
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute(record, (c.event, reg, owner, "anything"))
+        conn.rollback()
+        conn.execute(tenant, (str(c.organization),))
+        # A face still in service gets no clearance.
+        assert conn.execute(record, (c.event, reg, owner, "staff_request")).fetchone() == (0,)
+        conn.rollback()
+        # Another organization's context cannot record one here.
+        conn.execute(tenant, (str(uuid4()),))
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute(record, (c.event, reg, owner, "staff_request"))
         conn.rollback()
     w.client.post(clear_url(c, reg), headers=bearer())
     with psycopg.connect(app_conninfo()) as conn:
@@ -304,8 +330,110 @@ def test_clearances_are_only_recorded_for_faces_out_of_service_and_never_edited(
             conn.rollback()
         # Another organization sees none of them.
         conn.execute("SELECT set_config('marathon.organization_id',%s,false)", (str(uuid4()),))
-        assert conn.execute(
-            "SELECT count(*) FROM marathon.face_enrollment_clearances"
-        ).fetchone() == (0,)
+        count = conn.execute("SELECT count(*) FROM marathon.face_enrollment_clearances")
+        assert count.fetchone() == (0,)
     assert clearances(w, c) == [("staff_request",)]
     assert POLICY
+
+
+# --- Enrolling again (P4-003 code, changed here with Track B's agreement) -----------------
+
+
+def test_a_runners_own_withdrawal_still_refuses_a_new_face(staff):
+    w = staff
+    c = w.cases[0]
+    token = w.ready(c)
+    assert w.consent(token, "face_enrollment", "withdrawn").status_code == 201
+    assert w.consent(token, "face_enrollment").status_code == 201
+    refused = w.enroll(token)
+    assert refused.status_code == 409 and refused.json()["reason"] == "already_enrolled"
+
+
+def test_after_a_staff_clear_the_runner_enrols_again(staff):
+    w = staff
+    c = w.cases[0]
+    token = w.ready(c)
+    assert w.client.post(clear_url(c, w.registrations[c]), headers=bearer()).status_code == 200
+    response = w.enroll(token)
+    assert response.status_code == 201, response.text
+    assert enrollment(w, c)[0][0] == "active"
+    assert len(w.provider.enrolled) == 2
+    # One face again: a second try is refused.
+    refused = w.enroll(token)
+    assert refused.status_code == 409 and refused.json()["reason"] == "already_enrolled"
+
+
+def test_after_an_email_change_the_new_runner_consents_enrols_and_finds_the_photo(staff):
+    w = staff
+    c = w.cases[0]
+    old = w.ready(c)
+    found_by_face(w, c, old)
+    assert photos(w, old) == [str(c.photo)]
+    w.client.put(
+        email_url(c, w.registrations[c]),
+        json={"email": "corrected-runner@example.invalid"},
+        headers=bearer(),
+    )
+    new = w.session(c)
+    assert photos(w, new) == []
+    refused = w.enroll(new)
+    assert refused.status_code == 409 and refused.json()["reason"] == "consent_required"
+    assert w.consent(new, "face_enrollment").status_code == 201
+    assert w.consent(new, "face_search").status_code == 201
+    assert w.enroll(new).status_code == 201
+    assert enrollment(w, c)[0][0] == "active"
+    w.provider.answers = [(face_refs(c)[0], Decimal("96"))]
+    assert w.search(new).status_code == 201
+    assert photos(w, new) == [str(c.photo)]
+
+
+def test_a_clearance_of_another_registration_event_or_tenant_does_not_count(staff):
+    w = staff
+    c, other, foreign = w.cases
+    token = w.ready(c)
+    assert w.consent(token, "face_enrollment", "withdrawn").status_code == 201
+    assert w.consent(token, "face_enrollment").status_code == 201
+    # Another runner of the same event, the other event's runner and another tenant's.
+    neighbour = uuid4()
+    admin(
+        """INSERT INTO marathon.registrations
+        (id,organization_id,event_id,bib_number,email_normalized) VALUES (%s,%s,%s,'0043',%s)""",
+        (neighbour, c.organization, c.event, uuid4().hex + "@example.invalid"),
+    )
+    neighbour_token = w.session(c, neighbour)
+    assert w.consent(neighbour_token, "face_enrollment").status_code == 201
+    assert w.enroll(neighbour_token).status_code == 201
+    assert w.client.post(clear_url(c, neighbour), headers=bearer()).status_code == 200
+    w.ready(other)
+    assert (
+        w.client.post(clear_url(other, w.registrations[other]), headers=bearer()).status_code == 200
+    )
+    w.ready(foreign)
+    admin(
+        """INSERT INTO marathon.face_enrollment_clearances
+        (organization_id,event_id,registration_id,face_enrollment_id,reason,cleared_by_user_id)
+        SELECT organization_id,event_id,registration_id,id,'staff_request',
+          (SELECT id FROM marathon.app_users WHERE auth_subject='owner-a')
+        FROM marathon.face_enrollments WHERE registration_id=%s""",
+        (w.registrations[foreign],),
+    )
+    refused = w.enroll(token)
+    assert refused.status_code == 409 and refused.json()["reason"] == "already_enrolled"
+
+
+def test_a_consent_grant_waiting_on_an_email_change_is_refused(staff, monkeypatch):
+    """Security review M1: the old holder's grant must not pass to the corrected runner."""
+    w = staff
+    c = w.cases[0]
+    token = w.session(c)
+    real_lock = face_service.lock_runner
+
+    def email_change_wins(session, scope):
+        # Stands in for an email change that commits while the grant waits for the lock.
+        admin("UPDATE marathon.participant_sessions SET revoked_at=now() WHERE id=%s", (scope.id,))
+        real_lock(session, scope)
+
+    monkeypatch.setattr(face_service, "lock_runner", email_change_wins)
+    response = w.consent(token, "face_enrollment")
+    assert response.status_code == 401
+    assert latest_consents(w, c) == {}

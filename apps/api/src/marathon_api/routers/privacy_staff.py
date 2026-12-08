@@ -13,11 +13,10 @@ writes go through marathon.set_event_face_features (migration 0027).
 
 Enrolled faces (part 3): owners and admins clear a registration's enrolled face on the
 runner's request (consent and earlier matches stay), and a roster email correction clears it
-too, after withdrawing the registration's face consents (the v0.2 withdrawal trigger then
-hides its face matches), because the face may belong to the wrong person. Each cleared
-enrollment is recorded in marathon.face_enrollment_clearances (migration 0028); selfie
-enrollment may accept a new face only after such a record. The worker's retention sweep
-deletes the face from the provider.
+too and withdraws the registration's face consents, because the face may belong to the wrong
+person. Each cleared enrollment is recorded by marathon.record_face_enrollment_clearances
+(migration 0028); selfie enrollment accepts a new face only after such a record. The worker's
+retention sweep deletes the face from the provider.
 
 Registered in main.py by the P4-P6 shared contract; this task edits only this module.
 """
@@ -83,9 +82,12 @@ def change_registration_email(
     with mapped_db_errors(), staff_transaction(context.db, actor, org) as (session, member):
         session.scalar(select(Event).where(Event.id == event_id).with_for_update(read=True))
         authorize_event(session, member, event_id, "roster")
-        # The runner's consent lock before the registration lock: the order consent and
-        # enrollment writes use, so this cannot deadlock with them.
+        # Lock order: runner's consent lock, then the event's bib lock, then the registration,
+        # the order the participant consent, enrollment and search paths and the worker's
+        # match writer use. A future registration status edit must take the runner lock
+        # first too: the 0012 inactive-registration trigger takes it after the row lock.
         _lock_runner(session, org, event_id, registration_id)
+        _lock_bib_event(session, org, event_id)
         registration = session.scalar(
             select(Registration)
             .where(
@@ -153,10 +155,14 @@ def change_registration_email(
 
 
 _LOCK_RUNNER = text("SELECT marathon.lock_runner_consent(:o, :e, :r)")
+# Same key as 0012's lock_bib_event (as routers/matches.py takes it).
+_LOCK_BIB_EVENT = text("""SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+    'bib-event:'||CAST(:o AS text)||':'||CAST(:e AS text),0))""")
 
-# The latest face consent of each kind, withdrawn where it is a grant. The v0.2 trigger
-# then revokes the enrollment, rejects open searches and rejects the registration's face
-# matches in this transaction.
+# The latest face consent of each kind, withdrawn where it is a grant. The withdrawal
+# trigger (0012) would also revoke the enrollment and reject open searches; this runs after
+# those steps, so the audit counts what this request did. Earlier face matches are hidden
+# by the trigger's revision rules, not deleted.
 _WITHDRAW_FACE_CONSENTS = text("""
 INSERT INTO marathon.participant_consent_events
   (organization_id, event_id, registration_id, consent_kind, action, policy_version)
@@ -189,21 +195,18 @@ SET status = CASE WHEN provider_face_reference IS NULL THEN 'revoked'
 WHERE organization_id = :o AND event_id = :e AND registration_id = :r
   AND status IN ('pending', 'active')
 """)
-_RECORD_CLEARANCES = text("""
-INSERT INTO marathon.face_enrollment_clearances
-  (organization_id, event_id, registration_id, face_enrollment_id, reason, cleared_by_user_id)
-SELECT f.organization_id, f.event_id, f.registration_id, f.id, :reason, :actor
-FROM marathon.face_enrollments f
-WHERE f.organization_id = :o AND f.event_id = :e AND f.registration_id = :r
-  AND f.status IN ('revoked', 'deletion_pending', 'deleted')
-  AND NOT EXISTS (SELECT 1 FROM marathon.face_enrollment_clearances c
-    WHERE (c.organization_id, c.event_id, c.face_enrollment_id)
-        = (f.organization_id, f.event_id, f.id))
-""")
+# The only writer of clearances (0028 definer; checks the actor is an active owner/admin).
+_RECORD_CLEARANCES = text(
+    "SELECT marathon.record_face_enrollment_clearances(:e, :r, :actor, :reason)"
+)
 
 
 def _lock_runner(session: Session, org: UUID, event_id: UUID, registration_id: UUID) -> None:
     session.execute(_LOCK_RUNNER, {"o": org, "e": event_id, "r": registration_id})
+
+
+def _lock_bib_event(session: Session, org: UUID, event_id: UUID) -> None:
+    session.execute(_LOCK_BIB_EVENT, {"o": org, "e": event_id})
 
 
 def _count(session: Session, statement: Any, params: dict[str, object]) -> int:
@@ -225,13 +228,14 @@ def _clear_faces(
     keeps them and the matches already found (owner decision, 8 Dec 2026).
     """
     params: dict[str, object] = {"o": org, "e": event_id, "r": registration_id}
+    stopped = _count(session, _STOP_SEARCHES, params)
+    revoked = _count(session, _REVOKE_ENROLLMENTS, params)
     withdrawn = 0
     if reason == "email_change":
         withdrawn = _count(session, _WITHDRAW_FACE_CONSENTS, params)
-    stopped = _count(session, _STOP_SEARCHES, params)
-    revoked = _count(session, _REVOKE_ENROLLMENTS, params)
-    cleared = _count(
-        session, _RECORD_CLEARANCES, {**params, "reason": reason, "actor": actor_user_id}
+    cleared = int(
+        session.scalar(_RECORD_CLEARANCES, {**params, "reason": reason, "actor": actor_user_id})
+        or 0
     )
     return {
         "face_consents_withdrawn": withdrawn,
