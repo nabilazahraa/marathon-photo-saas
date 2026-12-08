@@ -16,7 +16,7 @@ export default function ContactPage() {
         <li>Too many attempts: wait a little and try again; sign-in pauses for a while after repeated wrong codes.</li>
       </ul>
       <h2 id="contact-form-title">Send us a message</h2>
-      <p className="flash notice" role="note" id="contact-form-status">
+      <p className="flash warning" role="note" id="contact-form-status">
         Online messages are not available yet, so this form cannot be sent. For now, contact the organizer of your
         event.
       </p>
