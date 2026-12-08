@@ -1,0 +1,34 @@
+id: P4-008
+phase: P4
+title: Face search on the hosted development stack (Rekognition access, threshold and deployment)
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-003]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "P4-003 (track B, Claude), 7 Dec 2026; records the asks in tasks/P4-003.yaml needs_from_track_d and needs_from_track_d_step_2"
+acceptance:
+  # Access and schedule
+  - "Worker role (face indexing and retention, P4-003 step 1) may call rekognition:CreateCollection, IndexFaces, DeleteFaces and DeleteCollection, limited to marathon-* collections in the stack's account and region; no other new Rekognition action"
+  - "API role (selfie enrollment and search, P4-003 step 2) may call rekognition:IndexFaces, SearchFaces and DeleteFaces, limited to marathon-* collections; it gets no CreateCollection or DeleteCollection"
+  - "Existing rekognition:DetectText for bib OCR is unchanged; no wildcard Rekognition action or resource is granted"
+  - "A schedule (for example hourly) invokes the worker recovery entrypoint with purge_face_data=true, so event face data is deleted at gallery close (event archived) or the 90-day deadline (owner retention_deletion decision, 7 Dec 2026)"
+  - "The Rekognition throttling alarm (P6-001) covers the new face calls on both roles"
+  - "IAM policy review shows the least-privilege grants above, with no access to originals, selfies or participant data beyond what the roles already hold"
+  # Threshold
+  - "The match threshold is measured with `python -m marathon_api.face.measure threshold --manifest <path outside the repository> --region <stack region> --max-fpr 0.001 --confirm-aws` against the hosted development account. The manifest is a synthetic or consenting test set approved by nabilazahraa, held outside the repository; no real participant faces unless nabilazahraa records a real_participant_data decision for it"
+  - "The run's temporary collection is deleted afterwards and the report (counts and rates only: pairs, false positives, false-positive rate, true-positive rate and the chosen threshold) is recorded in this task; no images, face ids or similarity values are committed"
+  - "The chosen threshold (the lowest meeting the false-positive target; owner may set a stricter --max-fpr) is set as MARATHON_FACE_MATCH_THRESHOLD in the hosted development API environment; until then search stays refused"
+  # Deployment
+  - "MARATHON_FACE_PROVIDER=rekognition is set in the hosted development API environment"
+  - "Deployed to the hosted development stack through the existing deploy path after P4-003 merges, one deployment at a time, each on its own recorded production_aws decision from nabilazahraa or Shaheer Tariq (the access change, and the threshold run's temporary collection, may need separate decisions); no production change"
+  - "After deployment, a smoke check on the hosted stack with a synthetic consenting participant: consent, selfie enrollment, search returns only that participant's published photos, withdrawal deletes the enrolled face, and the retention schedule runs; no real participant data"
+  - "Search latency is measured with `python -m marathon_api.face.measure latency --api <hosted api> --origin <hosted web> --runs 50` using that participant's session; p95 at most 5 seconds (NFR-PER-01), report recorded in this task"
+  - "Runbook (docs/runbooks/) covers the face access, the retention schedule, how to re-measure and change the threshold, and how to switch face search off (unset the provider or threshold)"
+out_of_scope:
+  - "Application code in apps/api (owned by P4-003); request it from track B if a change is needed"
+  - "Production bootstrap or deployment (needs nabilazahraa's own production decision)"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: codex (Shaheer Tariq's sessions)
+allowed_paths: [infra/, .github/, docs/runbooks/, tasks/P4-008.yaml]
