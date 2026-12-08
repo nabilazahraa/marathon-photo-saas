@@ -1,7 +1,7 @@
 id: P4-001
 phase: P4
 title: Participant email OTP login and session
-status: planned
+status: merged
 human_owner: nabilazahraa
 risk: protected
 depends_on: []
@@ -33,4 +33,9 @@ owner_decisions:
   - "nabilazahraa, 7 Dec 2026 (active conversation): ending participant sessions when an event is unpublished or its gallery closes is handled in P4-002, not in this task (the live-session lookup is shared with tracks B and C)"
   - "nabilazahraa, 7 Dec 2026 (active conversation): no 24-hour hard lock and no longer codes; keep 6-digit codes and, from the 10th failed code for a registration in a day, pause sign-in after the latest failed code for 30 minutes, doubling every 5 failures up to 4 hours (one counted guess per pause, about 27 a day at first and about 20 a day after)"
   - "nabilazahraa, 7 Dec 2026 (active conversation): after the delta review showed the long-run rate is about 20 wrong codes a day, not about 6, keep the 24-hour window and correct the text; someone holding a runner's bib and email can keep that runner waiting, as with the earlier 24-hour lock, accepted"
+delivery:
+  - "PR #80 merged by the owner on 7 Dec 2026 (merge da7793b, PR head 7244c60); reviews, QA and the exact-head approval are recorded in the PR description"
+  - "Follow-up chore PR #95 (merged 8 Dec 2026) connects the participant orders pages to this sign-in session"
+remaining_evidence:
+  - "Hosted sign-in check: a code emailed through the deployed P4-006 SES sender reaches a verified test address and signs in on the hosted development stack. Needs the hosted deployment, each on its own production_aws decision"
 assignee: claude (nabilazahraa's sessions)

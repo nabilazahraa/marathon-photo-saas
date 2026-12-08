@@ -26,6 +26,10 @@ def sql(statement, params=()):
 def public_client(client):
     yield client
     created = "SELECT id FROM marathon.events WHERE id <> ALL(%s)"
+    sql(
+        f"DELETE FROM marathon.event_gallery_settings WHERE event_id IN ({created})",
+        (SEEDED_EVENTS,),
+    )
     sql(f"DELETE FROM marathon.audit_events WHERE event_id IN ({created})", (SEEDED_EVENTS,))
     sql("DELETE FROM marathon.events WHERE id <> ALL(%s)", (SEEDED_EVENTS,))
 
@@ -131,6 +135,49 @@ def test_payloads_match_v0_4_contract(public_client):
     OAS30Validator(resolve(schemas["PublicEvent"])).validate(
         public_client.get(f"/v1/events/{published}").json()
     )
+
+
+def test_directory_shows_prepaid_galleries(public_client):
+    """P4-002 follow-up (migration 0029): prepaid shows as prepaid, as in the staff views."""
+    free = event(public_client, "Free Run", starts="2026-12-03T04:00:00Z")
+    prepaid = event(public_client, "Prepaid Run", starts="2026-12-02T04:00:00Z")
+    paid = event(public_client, "Paid Run", starts="2026-12-01T04:00:00Z")
+    other = event(
+        public_client, "Org B Prepaid", org=ORG_B, token="owner-b", starts="2026-11-30T04:00:00Z"
+    )
+    sql("UPDATE marathon.events SET gallery_mode='free' WHERE id=%s", (free,))
+    sql(
+        "INSERT INTO marathon.event_gallery_settings(organization_id, event_id, prepaid) "
+        "VALUES (%s,%s,true),(%s,%s,true),(%s,%s,false),(%s,%s,true)",
+        (ORG_A, free, ORG_A, prepaid, ORG_A, paid, ORG_B, other),
+    )
+
+    items = public_client.get("/v1/events").json()["items"]
+    modes = {item["id"]: item["galleryMode"] for item in items}
+    assert modes == {free: "free", prepaid: "prepaid", paid: "paid", other: "prepaid"}
+    for event_id, mode in modes.items():
+        assert public_client.get(f"/v1/events/{event_id}").json()["galleryMode"] == mode
+    contract = yaml.safe_load(
+        (
+            Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_27.yaml"
+        ).read_text()
+    )["components"]["schemas"]
+    public_event = dict(contract["PublicEvent"])
+    public_event["properties"] = {
+        key: {"type": "string"} if "$ref" in value else value
+        for key, value in public_event["properties"].items()
+    }
+    OAS30Validator(public_event).validate(public_client.get(f"/v1/events/{prepaid}").json())
+
+    # A suspended organization's prepaid event disappears, and the others are unaffected.
+    sql("UPDATE marathon.organizations SET status='suspended' WHERE id=%s", (ORG_B,))
+    assert public_client.get(f"/v1/events/{other}").status_code == 404
+    items = public_client.get("/v1/events").json()["items"]
+    assert {item["id"]: item["galleryMode"] for item in items} == {
+        free: "free",
+        prepaid: "prepaid",
+        paid: "paid",
+    }
 
 
 def test_without_public_principal_routes_are_unavailable(settings, seeded):

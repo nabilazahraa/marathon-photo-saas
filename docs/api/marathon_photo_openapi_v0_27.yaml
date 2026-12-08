@@ -60,10 +60,10 @@ info:
     webhook. P4-004 part 3 lets organizers clear a runner''s enrolled face on request, and a roster email
     correction clears the registration''s face data. P5-006 removes galleryMode from the event PATCH (the
     gallery-mode endpoint is its only writer) and shows the derived mode (free, prepaid or paid) in organizer
-    event views. P5-005 collects runners'' payments in the platform''s account (Easypaisa after the demo;
-    test mode until then): organizers turn selling on per event, see their balance, and platform admins
-    record manual payouts. P5-005 test checkout: on test and flagged development stacks a runner''s pretend
-    payment completes through the verified webhook path.'
+    event views. The P4-002 follow-up shows the derived gallery mode (free, prepaid or paid) in public
+    event views too. P5-005 collects runners'' payments in the platform''s account (Easypaisa after the
+    demo; test mode until then): organizers turn selling on per event, see their balance, and platform
+    admins record manual payouts.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -4728,45 +4728,6 @@ paths:
       x-required-roles:
         platformAdmin: true
       x-scope-source: Verified Cognito subject -> active platform admin, checked inside the database function.
-  /participant/orders/{orderId}/test-payment:
-    post:
-      x-runtime-status: test-only
-      tags:
-      - ParticipantGallery
-      summary: Finish a pretend payment on the test payment page
-      operationId: completeTestPayment
-      security:
-      - ParticipantSession: []
-      description: Only while the free test-mode adapter runs (never production; 404 otherwise). Finishes
-        the runner's own open payment attempt by sending a signed test-provider event through the normal
-        webhook verification, so entitlements come only from that verified path. No money moves.
-      parameters:
-      - $ref: '#/components/parameters/OrderId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TestPaymentOutcome'
-      responses:
-        '200':
-          description: The webhook's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TestPaymentResult'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/Unprocessable'
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
-      x-scope-source: Verified participant session cookie -> live server session bound to organization,
-        event and registration; no request field names a registration, event or price.
 components:
   securitySchemes:
     StaffJwt:
@@ -5906,8 +5867,11 @@ components:
         galleryMode:
           type: string
           enum:
-          - paid
           - free
+          - prepaid
+          - paid
+          description: 'Derived (P5-006, migration 0029): free when the event is free, prepaid when the
+            organizer prepaid the gallery, otherwise paid. The same value organizer event views show.'
         status:
           type: string
           enum:
@@ -8996,34 +8960,6 @@ components:
       - transferReference
       title: PayoutCreate
       description: A bank transfer the platform made to the organization. Never account numbers.
-    TestPaymentOutcome:
-      properties:
-        outcome:
-          type: string
-          enum:
-          - succeeded
-          - cancelled
-          - failed
-          title: Outcome
-      additionalProperties: false
-      type: object
-      required:
-      - outcome
-      title: TestPaymentOutcome
-      description: 'Test mode only: how the pretend payment on the test payment page ends.'
-    TestPaymentResult:
-      properties:
-        status:
-          type: string
-          title: Status
-        orderState:
-          type: string
-          title: Orderstate
-      type: object
-      required:
-      - status
-      - orderState
-      title: TestPaymentResult
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

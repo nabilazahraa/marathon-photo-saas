@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { FetchLike } from "../src/lib/api-client.ts";
 import type { ParticipantApi } from "../src/lib/participant-auth.ts";
-import { cleanPage, galleryCursor, loadGallery } from "../src/lib/participant-gallery.ts";
+import { cleanPage, galleryCursor, galleryLinks, loadGallery } from "../src/lib/participant-gallery.ts";
 
 const SESSION = "v1.local.eyJhIjoiYiJ9.c2VjcmV0c2VjcmV0.c2lnbmF0dXJl";
 const PHOTO = "15000000-0000-4000-8000-000000000001";
@@ -81,5 +81,24 @@ describe("participant gallery", () => {
     for (const value of [undefined, "", "a b", "../x", "a".repeat(201), 5, ["x"]]) {
       assert.equal(galleryCursor(value), undefined);
     }
+  });
+});
+
+describe("gallery links", () => {
+  const EVENT = "20000000-0000-4000-8000-000000000001";
+
+  it("always links the runner to their orders", () => {
+    assert.deepEqual(galleryLinks(EVENT, false), [{ href: "/participant/orders", label: "Your orders" }]);
+  });
+
+  it("adds the selfie page only when face search is available", () => {
+    assert.deepEqual(galleryLinks(EVENT, true).map((l) => l.href), ["/participant/orders", `/events/${EVENT}/me/face`]);
+    for (const value of [undefined, null, "true", 1, {}]) {
+      assert.equal(galleryLinks(EVENT, value).length, 1);
+    }
+  });
+
+  it("builds no links from a malformed event id", () => {
+    assert.deepEqual(galleryLinks("../admin", true), []);
   });
 });

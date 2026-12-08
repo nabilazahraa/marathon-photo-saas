@@ -90,3 +90,22 @@ export async function loadGallery(api: ParticipantApi, session: string | undefin
   if (!response.ok) throw new Error(`Gallery lookup failed with status ${response.status}`);
   return cleanPage(await response.json());
 }
+
+export interface GalleryLink {
+  href: string;
+  label: string;
+}
+
+/**
+ * Links from the runner's gallery to their other signed-in pages: their orders always, and
+ * selfie search only when the API reports face search available for this event (organizer
+ * attestation recorded and search on). Anything but a literal true hides the selfie link.
+ */
+export function galleryLinks(eventId: string, faceSearchAvailable: unknown): GalleryLink[] {
+  if (!UUID.test(eventId)) return [];
+  const links: GalleryLink[] = [{ href: "/participant/orders", label: "Your orders" }];
+  if (faceSearchAvailable === true) {
+    links.push({ href: `/events/${eventId}/me/face`, label: "Find more photos with a selfie" });
+  }
+  return links;
+}

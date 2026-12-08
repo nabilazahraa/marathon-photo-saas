@@ -29,7 +29,11 @@ BEGIN
  -- Defense in depth: the resolver's RLS policies must stay as narrow as the functions'
  -- own filters, so weakening either layer is detected.
  IF (SELECT count(*) FROM pg_policies WHERE schemaname = 'marathon'
-       AND 'marathon_public_directory_resolver' = ANY(roles)) <> 2
+       AND 'marathon_public_directory_resolver' = ANY(roles)) <> 3
+ -- 0029: prepaid flags of published events of active organizations (280 checks it fully).
+ OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'marathon'
+       AND tablename = 'event_gallery_settings' AND policyname = 'public_directory_gallery_settings'
+       AND cmd = 'SELECT' AND roles = ARRAY['marathon_public_directory_resolver']::name[])
  OR NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'marathon'
        AND tablename = 'events' AND policyname = 'public_directory_events'
        AND cmd = 'SELECT' AND roles = ARRAY['marathon_public_directory_resolver']::name[]

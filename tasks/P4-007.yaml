@@ -1,7 +1,7 @@
 id: P4-007
 phase: P4
 title: Upload fixes carried over from Phase 3
-status: planned
+status: merged
 human_owner: nabilazahraa
 risk: substantive
 depends_on: []
@@ -19,4 +19,8 @@ implementation_notes:
   - "Hosted configuration handed to track D (P4-006): the API role needs s3:PutObject and s3:GetObject on branding/* in the originals bucket, and the RuntimeBoundary permissions boundary (infra/lib/bootstrap-plan.ts, today originals/* only) needs the same allow; the boundary is a bootstrap change and needs its own production_aws decision. Acceptance item 1 is met on the hosted stack only once both are deployed"
   - "Upload concurrency: already met by P3-026, in this branch's base: the web engine keeps at most two upload API calls in flight per uploader (API_CONCURRENCY, matching the two-per-organization upload admission); two uploaders in one organization can still meet 503s, which the back-off retries absorb; covered by upload-engine tests 'never has more than two upload API calls in flight' and 'retries a busy 503'"
   - "MPO choice: accepted and processed as the primary image. The web uploader now also accepts the .mpo extension and the image/mpo type; the API does not restrict extensions and stores originals as .bin; the worker checks the bytes"
+delivery:
+  - "PR #81 merged by the owner on 7 Dec 2026; the PR description is the evidence record"
+remaining_evidence:
+  - "Acceptance item 1 on the hosted stack: branding upload works there once track D deploys the API role's branding/* S3 permissions and the RuntimeBoundary allow, each on its own production_aws decision"
 assignee: claude (nabilazahraa's sessions)

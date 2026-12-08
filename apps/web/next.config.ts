@@ -14,7 +14,11 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}; object-src 'none'` },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  // P4-003: camera=(self) on every page, not only the selfie page. Browsers fix the policy
+  // when a document first loads and keep it across in-app (soft) navigation, so a per-page
+  // rule would block the camera for anyone who clicks through from another page. Only this
+  // site's own pages may ask (nothing is framed: DENY above), and only the selfie form does.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
 ];
 
 const config: NextConfig = {
