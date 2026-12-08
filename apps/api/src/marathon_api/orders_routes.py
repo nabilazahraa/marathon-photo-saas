@@ -71,6 +71,8 @@ Reason = Literal[
     # P5-003 refunds
     "order_not_refundable",
     "nothing_to_refund",
+    # P5-005 selling: active prices are in another currency
+    "currency_mismatch",
 ]
 
 

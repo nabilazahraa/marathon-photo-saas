@@ -159,7 +159,7 @@ def test_directory_shows_prepaid_galleries(public_client):
         assert public_client.get(f"/v1/events/{event_id}").json()["galleryMode"] == mode
     contract = yaml.safe_load(
         (
-            Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_26.yaml"
+            Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_27.yaml"
         ).read_text()
     )["components"]["schemas"]
     public_event = dict(contract["PublicEvent"])
