@@ -9,6 +9,7 @@ import {
   failureFor,
   newOrderId,
   participantTokenFrom,
+  safePaymentUrl,
   readOrderFlash,
   type FetchLike,
   type OrderList,
@@ -80,6 +81,24 @@ describe("participant orders client", () => {
     assert.ok(error instanceof OrderApiError && error.status === 503);
     assert.equal(failureFor(new OrderApiError(401, null)), "unauthenticated");
     assert.equal(failureFor(new OrderApiError(404, null)), "not_found");
+  });
+
+  it("finishes a test payment with the session cookie and origin", async () => {
+    const { calls, client } = stub(() => json({ status: "processed" }));
+    const orderId = newOrderId();
+    assert.deepEqual(await client.testPayment(orderId, "succeeded"), { status: "processed" });
+    assert.equal(calls[0]?.url, `http://api.internal/v1/participant/orders/${orderId}/test-payment`);
+    assert.equal(calls[0]?.init.method, "POST");
+    assert.equal(headers(calls[0]!.init).Origin, "https://web.example.invalid");
+    assert.deepEqual(JSON.parse(String(calls[0]?.init.body)), { outcome: "succeeded" });
+  });
+
+  it("follows only https payment pages", () => {
+    const base = { orderId: newOrderId(), state: "awaiting_payment" as const };
+    assert.equal(safePaymentUrl({ ...base, paymentUrl: "https://pay.example.invalid/x" }), "https://pay.example.invalid/x");
+    for (const paymentUrl of [null, undefined, "", "http://pay.example.invalid", "javascript:alert(1)", "not a url"]) {
+      assert.equal(safePaymentUrl({ ...base, paymentUrl }), null);
+    }
   });
 
   it("only shows fixed flash messages", () => {

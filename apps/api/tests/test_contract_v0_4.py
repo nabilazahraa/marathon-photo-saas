@@ -41,7 +41,7 @@ from marathon_api.routers import (
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_26.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_27.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
@@ -101,7 +101,8 @@ def test_operation_availability_matches_actual_route_inventory():
     # P5-003 replaced the last placeholder (organizer orders) with the real sales route.
     placeholders: set[tuple[str, str]] = set()
     # P4-001: participant sign-in is real, so no participant operation is test-only now.
-    synthetic: set[tuple[str, str]] = set()
+    # P5-005: the test-mode checkout route exists only while the free test adapter runs.
+    synthetic: set[tuple[str, str]] = {("post", "/participant/orders/{orderId}/test-payment")}
     for path, item in SPEC["paths"].items():
         for method, operation in item.items():
             if method not in {"get", "post", "put", "patch", "delete"}:
