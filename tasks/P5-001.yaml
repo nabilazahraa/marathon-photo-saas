@@ -1,7 +1,7 @@
 id: P5-001
 phase: P5
 title: Orders and checkout
-status: implemented_pending_review
+status: done
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-001]
@@ -32,12 +32,5 @@ implementation:
   - apps/web/src/lib/orders.ts, src/server/participant-orders.ts, src/app/participant/orders/, dashboard .../events/[eventId]/gallery-mode/
   - apps/web/tests/orders.test.ts
   - docs/api/update_p5_001_contract.py (generates the next OpenAPI version at the last rebase)
-remaining:
-  - "At the last rebase before merge: generate the OpenAPI YAML with docs/api/update_p5_001_contract.py and keep the migration parent and EXPECTED_HEAD on main's head"
-  - "After P4-001 merges: participantToken() in apps/web/src/server/participant-orders.ts reads the participant session; until then /participant/orders shows the sign-in prompt"
-  - "Link the gallery-mode page from the event dashboard tabs (existing layout file)"
-  - "Follow-up task P5-006 (owner decision 7 Dec 2026, after P5-001 merges): the events PATCH still writes events.gallery_mode without the prepaid flag, and event views report paid for a prepaid event"
-  - "P5-002: payment initiation must require a checkout row and run under the same per-runner advisory lock (supersede safety depends on it), must recheck photo_purchasable, and an awaiting_payment order whose merchant account changed must be failed or cancelled so it cannot block the item for ever"
-  - "0021 also replaces validate_download_event (purchase and download follow one rule); strong face matches become deliverable once P4-003 stores them. Face-match eligibility has no test here until P4-003 can create face matches"
-  - "P4-003 (Track B): the 'strong face matches only' condition is enforced only by the worker; no database check sets a confidence floor for face evidence. P4-003 should add a floor in the database or test that weak face matches are never stored (P5-001 review, Low)"
-  - "Hosted CI; exact-head human approval"
+remaining: []
+completion: "Merged to main; marked done at the owner's request (nabilazahraa, 8 Dec 2026, Track C cleanup). PR #82. Since then: participantToken() reads the participant session (P4-001); the event menu links Gallery mode and Sales (roles.ts); P5-006 (#97) derives the gallery mode; P5-002 (#87) requires a checkout row under the per-runner lock and rechecks photo_purchasable; P4-003 (#88, #91) adds the face-evidence floor in the database and tests that the gallery and checkout agree. Open commerce follow-ups are tracked in P5-002, P5-003 and P5-005."

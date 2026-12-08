@@ -5,12 +5,18 @@ Covers: turning selling on creates one platform collection account per organizat
 payments then land there through the verified webhook; currency and role checks; the
 organizer balance (paid sales minus succeeded refunds minus payouts); payouts recorded only
 by platform admins, never above the balance, audited without the transfer reference;
-tenant isolation of balances and payouts.
+tenant isolation of balances and payouts; two admins racing for one balance; the admin
+functions restore the caller's tenant context.
 """
 
+import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from time import monotonic, sleep
 
+import psycopg
 import pytest
+from sqlalchemy import text
 from test_bib_ocr import no_live_aws as _no_live_aws  # noqa: F401
 from test_bib_ocr import ocr_case as _ocr_case  # noqa: F401
 from test_entitlements import bought, download, refund_event
@@ -253,3 +259,67 @@ def test_only_money_collected_by_the_platform_counts(payouts_case):
     collect(w)
     bought(w, [PACKAGE])
     assert balance(org_payouts(w))["salesMinor"] == "2500"
+
+
+def test_two_admins_cannot_both_pay_out_one_balance(payouts_case):
+    w = payouts_case
+    collect(w)
+    bought(w)
+    full = int(balance(org_payouts(w))["balanceMinor"])
+    key = f"p5-payout:{w['org']}"
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"], autocommit=True) as holder:
+        assert (
+            holder.execute("SELECT current_database()")
+            .fetchone()[0]
+            .startswith("marathon_photo_test_")
+        )
+        holder.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(pay_out, w, full, reference=f"TRX-{n}") for n in ("A", "B")]
+            # Both payouts reach the per-organization lock and wait there together.
+            deadline = monotonic() + 10
+            while (
+                holder.execute(
+                    "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid "
+                    "WHERE l.locktype='advisory' AND NOT l.granted "
+                    "AND a.datname=current_database()"
+                ).fetchone()[0]
+                < 2
+            ):
+                assert not any(f.done() for f in futures), "a payout bypassed the lock"
+                assert monotonic() < deadline, "payouts never waited on the lock"
+                sleep(0.01)
+            holder.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+            statuses = sorted(f.result().status_code for f in futures)
+    assert statuses == [201, 409]
+    assert sql(
+        "SELECT count(*), sum(amount_minor) FROM marathon.organizer_payouts "
+        "WHERE organization_id=%s",
+        (w["org"],),
+    ) == [(1, full)]
+    assert balance(org_payouts(w))["balanceMinor"] == "0"
+
+
+def test_admin_functions_restore_the_callers_tenant_context(payouts_case):
+    w = payouts_case
+    collect(w)
+    bought(w)
+    calls = (
+        "SELECT * FROM marathon.admin_get_organizer_balance(:actor, :org)",
+        "SELECT * FROM marathon.admin_list_organizer_payouts(:actor, :org)",
+        "SELECT * FROM marathon.admin_record_organizer_payout("
+        ":actor, :org, 'USD', 1, current_date, 'TRX-CTX')",
+    )
+    for prior in (str(w["foreign"]), None):
+        for statement in calls:
+            with w["context"].db.identity.connect() as conn, conn.begin():
+                if prior:
+                    conn.execute(
+                        text("SELECT set_config('marathon.organization_id', :o, true)"),
+                        {"o": prior},
+                    )
+                conn.execute(text(statement), {"actor": w["admin"], "org": w["org"]}).all()
+                after = conn.scalar(
+                    text("SELECT current_setting('marathon.organization_id', true)")
+                )
+                assert after == (prior or ""), statement

@@ -1,7 +1,7 @@
 id: P5-002
 phase: P5
 title: Payment provider adapter and verified webhook
-status: implemented_pending_review
+status: done
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-001]
@@ -42,11 +42,8 @@ implementation:
   - apps/api/tests/test_payment_webhooks.py; tests/test_orders.py adjusted for payment attempts at checkout
   - docs/api/update_p5_002_contract.py
 remaining:
-  - "Independent security review plus QA at the final head; hosted CI; exact-head human approval"
-  - "OpenAPI: v0.20 (P5-001, which merged without its version) and v0.21 (P5-002) are generated in this PR on top of P4-004's v0.19; regenerate both at the last rebase if another PR claims those numbers first"
   - "Real provider adapter, its signature scheme and hosted payment page: after the owner names the provider and records payment_provider"
   - "Before the real adapter (review finding, Medium): start the provider payment outside the database transaction. Insert the attempt as initiated with no reference and commit, call the provider, then set the reference and pending in a second transaction, so a failed insert or commit cannot leave a provider payment with no local attempt and no network call runs under the runner's lock. The in-memory test adapter is unaffected"
   - "Scheduling the reconciliation job on the hosted stack (operations, Track D); the test adapter's provider ledger is in memory, so reconciliation is only meaningful with a real provider or in tests"
-  - "A test-mode payment page for demos on the development stack needs a contract path; not built here"
-  - "Issuing webhook endpoints from the organizer UI is P5-005 (issue_webhook_endpoint exists for it)"
   - "P5-003 refund flow: before refunding a payment_captures_to_refund row, check whether its attempt succeeded and paid the order (possible if a provider reported a wrong amount and later the correct one); refuse or ask staff first"
+completion: "Merged to main; marked done at the owner's request (nabilazahraa, 8 Dec 2026, Track C cleanup). PR #87. The test-mode payment page is the P5-005 test checkout (PR #107); the collection account's endpoint is issued by P5-005. The remaining items wait for the payment provider (Easypaisa, after the demo is approved) or belong to other tracks."
