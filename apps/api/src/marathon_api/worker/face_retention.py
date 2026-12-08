@@ -14,8 +14,12 @@ whichever is first, and when the organizer's attestation is revoked with none ac
    or reports it absent.
 
 Faces individually marked for deletion on an event that is not due are deleted face by
-face; only the ids the provider confirms are marked deleted. Every step is idempotent
-and safe to retry. Logs carry fixed codes only: no collection, face id or object key.
+face; only the ids the provider confirms are marked deleted. Enrolled selfie faces whose
+deletion was requested (consent withdrawal, inactive registration; P4-003 step 2) are
+deleted the same way and confirmed through ``marathon.confirm_face_enrollment_deleted``;
+the worker reads and marks them only through definers (it holds no enrollment rights).
+Every step is idempotent and safe to retry. Logs carry fixed codes only: no collection,
+face id or object key.
 """
 
 import logging
@@ -76,6 +80,16 @@ def sweep_event(
             str(v)
             for v in session.scalars(text(_PENDING_FACES), {**params, "limit": MAX_DELETE_BATCH})
         )
+        enrolled = {
+            str(row[1]): UUID(str(row[0]))
+            for row in session.execute(
+                text(
+                    "SELECT enrollment_id, provider_face_reference "
+                    "FROM marathon.pending_face_enrollment_deletions(:event, :limit)"
+                ),
+                {**params, "limit": 1000},
+            )
+        }
     if requested:
         if busy:
             return FaceRetentionResult(pending=1)
@@ -92,10 +106,11 @@ def sweep_event(
         if deleted is None:
             return FaceRetentionResult()
         return FaceRetentionResult(collections_deleted=1, faces_deleted=int(deleted))
-    if not faces:
+    if not faces and not enrolled:
         return FaceRetentionResult()
+    requested_ids = tuple(sorted(set(faces) | set(enrolled)))[:MAX_DELETE_BATCH]
     try:
-        confirmed = provider.delete_faces(collection, faces)
+        confirmed = provider.delete_faces(collection, requested_ids)
     except Exception:
         _log.warning("face_delete_retry")
         return FaceRetentionResult(pending=1)
@@ -111,8 +126,21 @@ def sweep_event(
             RETURNING id"""),
             {**params, "confirmed": sorted(confirmed)},
         ).all()
+        confirmed_enrollments = [enrolled[f] for f in sorted(confirmed) if f in enrolled]
+        marked_enrollments = (
+            int(
+                session.scalar(
+                    text("SELECT marathon.confirm_face_enrollment_deleted(:event, :ids)"),
+                    {**params, "ids": confirmed_enrollments},
+                )
+                or 0
+            )
+            if confirmed_enrollments
+            else 0
+        )
     return FaceRetentionResult(
-        faces_deleted=len(marked), pending=1 if len(confirmed) < len(faces) else 0
+        faces_deleted=len(marked) + marked_enrollments,
+        pending=1 if len(confirmed) < len(set(faces) | set(enrolled)) else 0,
     )
 
 

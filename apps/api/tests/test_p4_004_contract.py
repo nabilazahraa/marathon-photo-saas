@@ -34,3 +34,24 @@ def test_email_change_schema_matches_the_live_api():
     # Every status the route can answer is documented, under the router's own tag.
     assert set(operation["responses"]) == {"200", "401", "403", "404", "409", "422", "503"}
     assert operation["tags"] == list(privacy_staff.router.tags)
+
+
+FACE_PATH = "/organizer/events/{eventId}/face-settings"
+
+
+def test_face_settings_match_the_live_api():
+    helpers = runpy.run_path(str(API / "update_p3_006_contract.py"))
+    app = FastAPI()
+    app.include_router(privacy_staff.router)
+    live = helpers["oas30"](app.openapi()["components"]["schemas"])
+    spec = newest_spec()
+    for name in ("FaceSettingsChange", "FaceSettingsView"):
+        assert spec["components"]["schemas"][name] == live[name]
+    operations = spec["paths"][FACE_PATH]
+    assert set(operations) == {"get", "put"}
+    assert set(operations["get"]["responses"]) == {"200", "401", "403", "404", "503"}
+    assert set(operations["put"]["responses"]) == {"200", "401", "403", "404", "409", "422", "503"}
+    for operation in operations.values():
+        assert operation["x-runtime-status"] == "implemented"
+        assert operation["security"] == [{"StaffJwt": []}]
+        assert operation["tags"] == list(privacy_staff.router.tags)

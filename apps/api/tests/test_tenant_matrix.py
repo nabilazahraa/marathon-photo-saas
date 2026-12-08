@@ -56,6 +56,8 @@ WRITABLE = [
     "photo_bib_evaluations",
     "upload_cleanup_jobs",
     "photo_deletions",
+    "event_ai_configs",
+    "event_face_attestations",
 ]
 
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
@@ -387,6 +389,21 @@ def attacks(victim: Tenant):
             et + "/orders/{order_id}/refunds",
             f"{e}/orders/{uuid4()}/refunds",
             {"json": {}},
+            404,
+        ),
+        # Face settings (P4-004 part 2): attestation and face flags.
+        ("GET", f"{et}/face-settings", f"{e}/face-settings", {}, 404),
+        (
+            "PUT",
+            f"{et}/face-settings",
+            f"{e}/face-settings",
+            {
+                "json": {
+                    "indexingEnabled": True,
+                    "searchEnabled": True,
+                    "attestationVersion": "2026-12-07.1",
+                }
+            },
             404,
         ),
         # Staff management (P2-008).

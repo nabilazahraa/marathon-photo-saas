@@ -53,9 +53,8 @@ info:
     provider callback (P5-002). P5-002 implements the verified payment webhook and opens the provider
     payment at checkout. Only a verified provider callback marks an order paid and grants entitlements;
     the provider is not chosen yet, so only the free test-mode adapter exists (test or an explicitly flagged
-    development stack, never production). P5-003 implements entitled downloads, organizer sales and refunds.
-    Downloads last until the gallery closes (event published); the all-event package covers photos matched
-    later. Refunds are confirmed only by the verified provider webhook.'
+    development stack, never production). P4-004 part 2 adds organizer face settings: turning face indexing
+    on records the organizer''s attestation, and turning it off revokes it for good.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -544,41 +543,42 @@ paths:
       x-runtime-status: implemented
   /participant/photos/{photoId}/download:
     post:
-      x-runtime-status: implemented
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
-      summary: Issue a short-lived signed link to a purchased original
+      summary: Authorize original HD download for purchased photo
       operationId: createAuthorizedDownload
+      description: 'Recheck active order entitlement, verified registration, approved photo match, photo
+        publication and download expiry before signing. Unavailable placeholder: do not implement its
+        success path until the named decisions/approvals and a reviewed contract revision exist. Provider,
+        merchant onboarding, refund rules and/or download-validity policy remain owner decisions. Browser
+        redirects never grant entitlements. No live payment or signed-original capability is described
+        by this stub. Future flow rechecks live session, active registration, approved published personal
+        match and current photo/event_all entitlement valid_from/valid_until/revoked_at, and records download_events
+        before issuing short-lived private original delivery. Free/manual grants and access periods remain
+        deferred.'
       security:
       - ParticipantSession: []
-      description: 'Rechecks the live session, an open gallery (event published; owner decision, 7 December
-        2026: downloads last until the gallery closes), that the photo is published and purchasable for
-        this registration, and a live photo or event_all entitlement (event_all also covers photos matched
-        after purchase). Records a download event (database guard repeats the checks) and an audit entry,
-        then returns a link valid for 120 seconds. The link, object key and URL are never logged, stored
-        or audited. 409 gallery_closed when the event is not published; 404 when the photo is not the
-        runner''s or not entitled; 503 while signed original delivery is not configured.'
       parameters:
       - $ref: '#/components/parameters/PhotoId'
       responses:
-        '200':
-          description: Signed link and its expiry.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DownloadLink'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '409':
-          $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/Unprocessable'
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
+      x-gated:
+        requires:
+        - payment
+        - retention_deletion
+        owner: nabilazahraa
+        phase: 5
+        reason: Provider, merchant onboarding, refund rules and/or download-validity policy remain owner
+          decisions. Browser redirects never grant entitlements. No live payment or signed-original capability
+          is described by this stub.
       x-scope-source: Verified S1 session -> active server-bound event and registration; never request
         identity fields.
   /organizer/organizations:
@@ -1530,36 +1530,42 @@ paths:
         or charges.'
   /organizer/events/{eventId}/orders:
     get:
-      x-runtime-status: implemented
+      x-runtime-status: placeholder
       tags:
       - Organizer
-      summary: Event photo sales, refunds and platform usage
+      summary: Paginate own organizer photo sales and payment statuses
       operationId: listOrganizerOrders
       security:
       - StaffJwt: []
-      description: Billing capability on the event. Totals per currency (gross, refunded, net over every
-        paid and refunded order), the most recent 500 orders with their lines and refunds (ordersTruncated
-        when more exist), and platform usage (accepted original photos) reported apart from sales.
       parameters:
       - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/Cursor'
       responses:
         '200':
-          description: Event sales.
+          description: Organizer-only event order page.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EventSales'
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  nextCursor:
+                    type: string
+                    nullable: true
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-        '422':
-          $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: &id001
+      x-required-roles:
         organization:
         - owner
         - admin
@@ -2127,29 +2133,33 @@ paths:
         assignment; selectors never grant permission.
   /participant/entitlements:
     get:
-      x-runtime-status: implemented
+      x-runtime-status: future-phase
       tags:
       - ParticipantGallery
-      summary: Read own live photo and package entitlements
+      summary: Read own photo/package entitlement scopes
       operationId: listMyEntitlements
       security:
       - ParticipantSession: []
-      description: Only the server-bound event and registration. Lists live (not revoked, within valid_from/valid_until)
-        entitlements and whether the gallery is open. A row never authorizes a download by itself; the
-        download endpoint checks again.
+      description: Only the server-bound event/registration. Exposes scope and existing valid/revoked
+        timestamps, not a newly chosen access period. A row or preview alone never authorizes download;
+        all guards must be checked again.
       responses:
         '200':
-          description: Live entitlements.
+          description: Read own photo/package entitlement scopes
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/EntitlementList'
+                $ref: '#/components/schemas/EntitlementPage'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
+      parameters:
+      - $ref: '#/components/parameters/Cursor'
       x-scope-source: Verified S1 session -> active server-bound event and registration; never request
         identity fields.
   /participant/consents:
@@ -4376,37 +4386,60 @@ paths:
         audit event; an unchanged mode writes nothing. Prepaid is stored as a paid event with the prepaid
         flag, so free grants stay impossible; switching to free clears the flag. Pending orders recheck
         the mode at checkout.
-  /organizer/events/{eventId}/orders/{orderId}/refunds:
-    post:
+  /organizer/events/{eventId}/face-settings:
+    get:
       x-runtime-status: implemented
       tags:
-      - Organizer
-      summary: Request a full or partial refund of a paid order
-      operationId: createOrderRefund
+      - Staff privacy
       security:
       - StaffJwt: []
-      description: Billing capability on the event. Refunds the listed order lines, or every line not
-        already in a live refund. Asks the provider through the payment adapter and records the refund
-        as pending; only the verified refund webhook marks it succeeded (order becomes partially_refunded
-        or refunded and the refunded lines' entitlements are revoked) or failed. 409 order_not_refundable
-        unless the order is paid or partially refunded; 409 nothing_to_refund when every listed line is
-        already refunded or not in this order; 409 payments_not_ready without an adapter.
       parameters:
       - $ref: '#/components/parameters/EventId'
-      - $ref: '#/components/parameters/OrderId'
+      summary: Read an event's face settings and attestation
+      operationId: getEventFaceSettings
+      responses:
+        '200':
+          description: The event's face settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaceSettingsView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: 'Organization owners and admins only (event management rights); photographers are refused
+        and other tenants get 404. Face data is never returned. deleteAfter is the event''s face-data
+        deadline: gallery close or 90 days after the event (or after the first attestation when it has
+        no start time); turning on caps it, so a later start-date edit can only bring it forward. indexingEnabled
+        and searchEnabled are true only under an active attestation.'
+    put:
+      x-runtime-status: implemented
+      tags:
+      - Staff privacy
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      summary: Turn an event's face indexing and selfie search on or off
+      operationId: changeEventFaceSettings
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RefundCreate'
+              $ref: '#/components/schemas/FaceSettingsChange'
       responses:
-        '201':
-          description: Refund requested.
+        '200':
+          description: The event's face settings after the change.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RefundView'
+                $ref: '#/components/schemas/FaceSettingsView'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -4419,9 +4452,17 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id001
-      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
-        assignment; selectors never grant permission.
+      description: Organization owners and admins only (event management rights); photographers are refused
+        and other tenants get 404. Face data is never returned. Search needs indexing (422 otherwise).
+        Turning indexing on when no attestation is active records one; attestationVersion must equal currentAttestationVersion
+        from the GET (422 otherwise). Turning indexing off revokes the attestation, which makes the event's
+        face data due for deletion; turning on again afterwards is refused (409). Turning on is also refused
+        for an archived event, an event past its face-data deadline, an event whose face data deletion
+        was requested, a synthetic test configuration or another collection name; canTurnOn reflects these.
+        Pausing search or turning off is allowed in every state. Only photos accepted while indexing is
+        on are scanned; photos uploaded earlier are not indexed. Audited as event.face_settings_changed
+        with the settings, whether an attestation was recorded or revoked, and its version only. A repeated
+        request changes nothing.
 components:
   securitySchemes:
     StaffJwt:
@@ -8099,294 +8140,86 @@ components:
       required:
       - status
       title: WebhookAck
-    EntitlementView:
+    FaceSettingsChange:
       properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        accessKind:
-          type: string
-          enum:
-          - photo
-          - event_all
-          title: Accesskind
-        photoId:
-          title: Photoid
-          nullable: true
-          type: string
-          format: uuid
-        grantReason:
-          type: string
-          enum:
-          - purchase
-          - free_event
-          - manual
-          title: Grantreason
-        validUntil:
-          title: Validuntil
-          nullable: true
-          type: string
-          format: date-time
-      type: object
-      required:
-      - id
-      - accessKind
-      - photoId
-      - grantReason
-      - validUntil
-      title: EntitlementView
-    EntitlementList:
-      properties:
-        galleryOpen:
+        indexingEnabled:
           type: boolean
-          title: Galleryopen
-        entitlements:
-          items:
-            $ref: '#/components/schemas/EntitlementView'
-          type: array
-          title: Entitlements
-      type: object
-      required:
-      - galleryOpen
-      - entitlements
-      title: EntitlementList
-      description: 'The runner''s live entitlements. Downloads work only while the gallery is open
-
-        (owner decision, 7 December 2026: downloads last until the gallery closes).'
-    DownloadLink:
-      properties:
-        url:
-          type: string
-          title: Url
-        expiresAt:
-          type: string
-          format: date-time
-          title: Expiresat
-      type: object
-      required:
-      - url
-      - expiresAt
-      title: DownloadLink
-      description: A short-lived signed link to the clean original. Never logged or stored.
-    RefundCreate:
-      properties:
-        orderItemIds:
-          title: Orderitemids
+          title: Indexingenabled
+        searchEnabled:
+          type: boolean
+          title: Searchenabled
+        attestationVersion:
+          title: Attestationversion
           nullable: true
-          items:
-            type: string
-            format: uuid
-          type: array
-          maxItems: 100
-          minItems: 1
+          type: string
+          pattern: ^[A-Za-z0-9._-]{1,64}$
       additionalProperties: false
       type: object
-      title: RefundCreate
-      description: Refund the listed order lines, or every not yet refunded line when omitted.
-    RefundView:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        orderId:
-          type: string
-          format: uuid
-          title: Orderid
-        status:
-          type: string
-          enum:
-          - requested
-          - pending
-          - succeeded
-          - failed
-          title: Status
-        amountMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Amountminor
-        currency:
-          type: string
-          title: Currency
-        orderItemIds:
-          items:
-            type: string
-            format: uuid
-          type: array
-          title: Orderitemids
-        createdAt:
-          type: string
-          format: date-time
-          title: Createdat
-      type: object
       required:
-      - id
-      - orderId
-      - status
-      - amountMinor
-      - currency
-      - orderItemIds
-      - createdAt
-      title: RefundView
-    SalesLineView:
+      - indexingEnabled
+      - searchEnabled
+      title: FaceSettingsChange
+      description: 'Turn an event''s face indexing and selfie search on or off (P4-004 part 2).
+
+
+        Turning indexing on records the organizer''s attestation, so the client sends the
+
+        wording version it showed; it must be the server''s current version.'
+    FaceSettingsView:
       properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        productKind:
-          type: string
-          enum:
-          - single_photo
-          - all_event_photos
-          title: Productkind
-        unitPriceMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Unitpriceminor
-        refunded:
+        indexingEnabled:
           type: boolean
-          title: Refunded
-      type: object
-      required:
-      - id
-      - productKind
-      - unitPriceMinor
-      - refunded
-      title: SalesLineView
-    SalesOrderView:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        orderReference:
-          type: string
-          title: Orderreference
-        bibNumber:
-          type: string
-          title: Bibnumber
-        status:
-          type: string
-          title: Status
-        currency:
-          type: string
-          title: Currency
-        totalMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Totalminor
-        refundedMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Refundedminor
-        itemCount:
-          type: integer
-          title: Itemcount
-        createdAt:
-          type: string
-          format: date-time
-          title: Createdat
-        paidAt:
-          title: Paidat
+          title: Indexingenabled
+        searchEnabled:
+          type: boolean
+          title: Searchenabled
+        attested:
+          type: boolean
+          title: Attested
+        attestedAt:
+          title: Attestedat
           nullable: true
           type: string
           format: date-time
-        refunds:
-          items:
-            $ref: '#/components/schemas/RefundView'
-          type: array
-          title: Refunds
-        lines:
-          items:
-            $ref: '#/components/schemas/SalesLineView'
-          type: array
-          title: Lines
-      type: object
-      required:
-      - id
-      - orderReference
-      - bibNumber
-      - status
-      - currency
-      - totalMinor
-      - refundedMinor
-      - itemCount
-      - createdAt
-      - paidAt
-      - refunds
-      - lines
-      title: SalesOrderView
-    SalesTotal:
-      properties:
-        currency:
+        attestationVersion:
+          title: Attestationversion
+          nullable: true
           type: string
-          title: Currency
-        paidOrders:
-          type: integer
-          title: Paidorders
-        grossMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Grossminor
-        refundedMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Refundedminor
-        netMinor:
-          type: string
-          pattern: ^[0-9]+$
-          title: Netminor
-      type: object
-      required:
-      - currency
-      - paidOrders
-      - grossMinor
-      - refundedMinor
-      - netMinor
-      title: SalesTotal
-    PlatformUsage:
-      properties:
-        acceptedPhotos:
-          type: integer
-          title: Acceptedphotos
-      type: object
-      required:
-      - acceptedPhotos
-      title: PlatformUsage
-      description: 'Photos the platform counts for this event (accepted originals). Reported apart from
-
-        the organizer''s sales; invoicing is P5-004.'
-    EventSales:
-      properties:
-        eventId:
-          type: string
-          format: uuid
-          title: Eventid
-        totals:
-          items:
-            $ref: '#/components/schemas/SalesTotal'
-          type: array
-          title: Totals
-        orders:
-          items:
-            $ref: '#/components/schemas/SalesOrderView'
-          type: array
-          title: Orders
-        ordersTruncated:
+        turnedOffBefore:
           type: boolean
-          title: Orderstruncated
-        platformUsage:
-          $ref: '#/components/schemas/PlatformUsage'
+          title: Turnedoffbefore
+        deleteAfter:
+          title: Deleteafter
+          nullable: true
+          type: string
+          format: date-time
+        deletionRequested:
+          type: boolean
+          title: Deletionrequested
+        deletionConfirmed:
+          type: boolean
+          title: Deletionconfirmed
+        canTurnOn:
+          type: boolean
+          title: Canturnon
+        currentAttestationVersion:
+          type: string
+          title: Currentattestationversion
       type: object
       required:
-      - eventId
-      - totals
-      - orders
-      - ordersTruncated
-      - platformUsage
-      title: EventSales
+      - indexingEnabled
+      - searchEnabled
+      - attested
+      - attestedAt
+      - attestationVersion
+      - turnedOffBefore
+      - deleteAfter
+      - deletionRequested
+      - deletionConfirmed
+      - canTurnOn
+      - currentAttestationVersion
+      title: FaceSettingsView
+      description: An event's face settings, attestation and face-data deadline. No face data.
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

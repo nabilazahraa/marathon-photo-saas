@@ -1,5 +1,5 @@
 -- P5-003: entitled downloads and refunds.
--- Forward only. Frozen v0.2 and migrations 0001-0022 are unchanged except one replaced
+-- Forward only. Frozen v0.2 and migrations 0001-0022 and 0026-0027 are unchanged except one replaced
 -- function body (below).
 --
 -- 1. refund_lines: which order lines a refund covers. A full refund covers every line; a

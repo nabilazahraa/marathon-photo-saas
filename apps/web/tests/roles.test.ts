@@ -50,7 +50,7 @@ describe("navigation", () => {
   it("owners see the full workspace", () => {
     assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Photos", "Match review", "Roster", "Event staff", "Pricing and usage"]);
+      ["Overview", "Photos", "Match review", "Roster", "Event staff", "Face search", "Pricing and usage"]);
   });
 
   it("billing members see pricing and usage only", () => {
