@@ -306,8 +306,13 @@ def install(read, config, manifest, sender, task=None):
         present = iam.get_role_policy(RoleName=current["RoleName"], PolicyName=POLICY)[
             "PolicyDocument"
         ]
+        allowed = {canonical(policy(manifest, sender)), canonical(new)}
+        if "amendmentR4" in manifest:
+            from phase4_reconcile_r4 import prior_operator_policy
+
+            allowed.add(canonical(prior_operator_policy(sender)))
         require(
-            canonical(present) in {canonical(policy(manifest, sender)), canonical(new)},
+            canonical(present) in allowed,
             "unexpected_existing_release_policy",
         )
     require(size + len(canonical(new)) <= 10240, "operator_aggregate_policy_size")
@@ -586,6 +591,39 @@ def candidate_applied(client, manifest, name):
     return digest == candidate
 
 
+DORMANT_STACKS = [
+    "SecurityFoundation",
+    "Application",
+    "HostedSecurity",
+    "Ses",
+    "HostedRuntime",
+    "HostedWebSessions",
+]
+
+
+def dormant_pending(client, manifest, state, sender):
+    applied = state.get("dormantApplied", [])
+    require(
+        isinstance(applied, list) and applied == DORMANT_STACKS[: len(applied)],
+        "dormant_applied_prefix",
+    )
+    for name in applied:
+        binding = manifest["stacks"][name]
+        current = client.describe_stacks(StackName=binding["id"])["Stacks"][0]
+        require(
+            current["StackStatus"] == "UPDATE_COMPLETE"
+            and current.get("RoleARN") == binding["roleArn"]
+            and candidate_applied(client, manifest, name),
+            "completed_dormant_stack_changed",
+        )
+        if name in {"SecurityFoundation", "Application"}:
+            template = json.loads((PHASE4 / (name + ".candidate.template.json")).read_bytes())
+            params = {p["ParameterKey"]: p["ParameterValue"] for p in current["Parameters"]}
+            expected = "****" if template["Parameters"]["SenderAddress"].get("NoEcho") else sender
+            require(params.get("SenderAddress") == expected, "completed_dormant_parameter_changed")
+    return DORMANT_STACKS[len(applied) :]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=PHASE4 / "operation.json")
@@ -629,6 +667,11 @@ def main():
     settings = sender_settings(read, config)
     sender = settings["MARATHON_EMAIL_SENDER_ADDRESS"]
     stage = args.stage
+    if stage == "dormant" and "amendmentR4" in manifest:
+        from phase4_reconcile_r4 import verify_permission
+
+        require(state.get("bootstrapPermissionApplied") is True, "bootstrap_permission_required")
+        verify_permission(read, config, manifest, sender)
     require(
         state.get("recoveryRestriction") != "rollback-only"
         or stage in {"rollback", "cleanup-permissions"},
@@ -730,14 +773,7 @@ def main():
             proxy = settings.get("MARATHON_PARTICIPANT_PROXY_SECRET") or secrets.token_urlsafe(48)
             require(len(proxy) == 64, "proxy_secret_format")
             values = {"SenderAddress": sender}
-            for name in [
-                "SecurityFoundation",
-                "Application",
-                "HostedSecurity",
-                "Ses",
-                "HostedRuntime",
-                "HostedWebSessions",
-            ]:
+            for name in dormant_pending(cf, manifest, state, sender):
                 params = dict(values) if name in {"SecurityFoundation", "Application"} else {}
                 if name == "Ses":
                     params.update(

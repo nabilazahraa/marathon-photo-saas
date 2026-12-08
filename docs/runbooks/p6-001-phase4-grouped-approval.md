@@ -14,6 +14,10 @@ PR110 then merged and prerequisites succeeded. The interrupted ECR publication a
 all remaining paths are covered by the [R3 all-stage amendment](p6-001-phase4-amendment-r3.md).
 R3 preserves completed prerequisites and all three journals; its new hash/approval
 is mandatory before continuation. CI monitoring is handed to ChatGPT/owner.
+PR111 then merged; publication and the first two dormant stack updates succeeded.
+The exact bootstrap read grant and continuation from HostedSecurity require the
+[R4 amendment](p6-001-phase4-amendment-r4.md), its new hash/head approval, and
+authenticated preservation of all four original journals and consumed budgets.
 
 ## Reused release and verification
 

@@ -187,7 +187,7 @@ def verify_iam_baseline(read, config, baseline):
         )
 
 
-def live_preflights(read, config, manifest, baseline=None):
+def live_preflights(read, config, manifest, baseline=None, applied=()):
     from phase4_deploy import (
         health,
         pipeline,
@@ -201,13 +201,18 @@ def live_preflights(read, config, manifest, baseline=None):
         baseline = json.loads((DIRECTORY / "phase4/reconciliation-baseline.json").read_bytes())
     verify_iam_baseline(read, config, baseline)
     cf = read.client("cloudformation", config=config)
-    for binding in manifest["stacks"].values():
+    for name, binding in manifest["stacks"].items():
         stack = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
         require(stack["StackStatus"] in {"CREATE_COMPLETE", "UPDATE_COMPLETE"}, "stack_not_stable")
         body = cf.get_template(StackName=binding["id"], TemplateStage="Original")["TemplateBody"]
         if isinstance(body, str):
             body = json.loads(body)
-        require(sha(canonical(body) + b"\n") == binding["baselineSha256"], "stack_baseline_changed")
+        expected = (
+            sha((DIRECTORY / "phase4" / (name + ".candidate.template.json")).read_bytes())
+            if name in applied
+            else binding["baselineSha256"]
+        )
+        require(sha(canonical(body) + b"\n") == expected, "stack_baseline_changed")
     services = read.client("ecs", config=config).describe_services(
         cluster="marathon-photo-dev", services=["marathon-photo-dev-api"]
     )
