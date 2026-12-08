@@ -34,6 +34,9 @@ export const NOTICES = {
   bib_corrected: "Bib corrected. Matches are being re-evaluated.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
   retry_unchanged: "That job was already pending; nothing changed.",
+  selling_on: "Selling is on. Runners' payments are collected in the platform's account and added to your balance.",
+  selling_off: "Selling is off. Runners can no longer start new purchases for this event.",
+  payout_recorded: "Payout recorded. The organizer's balance is reduced by this amount.",
 } as const;
 
 export const ERRORS = {
@@ -48,6 +51,9 @@ export const ERRORS = {
   failed: "Something went wrong. Try again.",
   stale: "That item changed since the page loaded, or is not ready. Refresh and try again.",
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
+  selling_refused:
+    "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency.",
+  payout_refused: "That payout is more than the organizer's balance in that currency. Refresh and check the balance.",
 } as const;
 
 export type NoticeCode = keyof typeof NOTICES;

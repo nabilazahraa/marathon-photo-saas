@@ -24,7 +24,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from marathon_api.hosted_runtime import aws_client, bootstrap_secret, database_url, login_secret
 
 COMPONENTS = ("app", "identity", "worker", "public")
-EXPECTED_HEAD = "0028"
+EXPECTED_HEAD = "0024"
 INITIALIZER = "marathon_initializer"
 SCHEMA_OWNER = "marathon_schema_owner"
 BASE_GROUPS = tuple(f"marathon_{name}_role" for name in COMPONENTS) + ("marathon_platform_auditor",)

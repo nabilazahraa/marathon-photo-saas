@@ -1,18 +1,37 @@
 id: P5-005
 phase: P5
-title: Organizer merchant account onboarding
-status: planned
+title: Platform collection and organizer payouts
+status: implemented_pending_review
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-002, P5-003]
 approvals_required: [payment_provider]
 process: docs/exec-plans/p4-p6-fast-track.md
+request: "Owner decision (nabilazahraa, 8 December 2026, active conversation), replacing the earlier organizer-merchant-onboarding scope: runners' payments land in the platform's account, not the organizer's. The payment gateway is Easypaisa, added after the demo of the product is approved; until then the demo runs on the test-mode adapter only. Every sale belongs to the organizer; platform photo fees stay a separate invoice (P5-004). Organizers see their balance; platform admins record manual payouts."
 acceptance:
-  - "Each organizer connects their own merchant account with the chosen provider; sales settle to that account and the platform takes no commission"
-  - "Checkout is unavailable for an event until its organizer's merchant account is verified"
-  - "Merchant credentials are stored in Secrets Manager, never in the database, logs or responses"
-  - "One organizer can never charge through or see another organizer's merchant account"
-  - "Verified status comes from the provider, never from client input; only the organization's owner-level role may connect or change an account, and it is audited"
-  - "Each merchant has its own webhook secret; access to each secret is scoped to it, and secret names stay out of logs"
+  - "Runners' payments are collected in the platform's account: each organization has one platform collection merchant account (provider_merchant_reference 'platform:<organization id>'), created by the API when an organizer first turns selling on"
+  - "Owners, admins and assigned billing members turn selling on or off per event; turning it on needs a configured payment provider and prices in the chosen currency; every change is audited"
+  - "An organization's balance per currency is its paid sales minus succeeded refunds minus recorded payouts; platform photo fees are not deducted (invoiced separately, P5-004)"
+  - "Owners, admins and billing members see the balance and payouts; other roles and other organizations see nothing"
+  - "Only platform admins record payouts, through a database function that checks the actor; a payout never exceeds the balance in its currency; payouts are append-only and audited without the transfer reference"
+  - "Payouts and balances are isolated per organization by RLS, and missing tenant context denies reads"
+decisions:
+  - "Owner decision (8 December 2026): money lands in the platform's account; payment gateway Easypaisa after the demo is approved; the organizer is owed all of each sale; platform fees invoiced apart (P5-004 unchanged); organizers see a balance and platform admins record manual bank-transfer payouts"
+  - "Implementation default: organizers turn selling on themselves (no platform approval step) because the money is collected by the platform; platform admins see every organization's balance before paying out"
+  - "Implementation default: payout amounts are entered in major units on the admin page and stored in minor units; transfer references are free text up to 120 characters and never account numbers"
+  - "The admin functions are owned by the existing marathon_platform_admin_resolver authority (as 0009 did), so no new database role is added to the hosted bootstrap"
+implementation:
+  - db/migrations/0024_platform_collection_payouts.sql and versions/0024_platform_collection_payouts.py (parent 0028); EXPECTED_HEAD 0024
+  - db/tests/240_platform_collection_payouts.sql
+  - apps/api/src/marathon_api/routers/merchant_accounts.py (organizer selling and payouts, admin payouts) and schemas_payouts.py; orders_routes.py adds the currency_mismatch reason
+  - "Web: the event sales page turns selling on or off; the organization Payouts page shows balance and payouts; /dashboard/admin/payouts records payouts"
+  - docs/api/update_p5_005_contract.py writes OpenAPI v0.26
+  - apps/api/tests/test_payouts.py; tenant matrix entries for the new routes
+remaining:
+  - "Independent security review plus QA at the final head; hosted CI; exact-head human approval"
+  - "Next PR: a test-mode demo payment page so a purchase can be completed end to end on the development stack (the test adapter returns no payment page today)"
+  - "Easypaisa adapter after the demo is approved, with the owner's payment_provider approval and live-payment authorization; move the provider calls out of the database transaction then (P5-002 F1, P5-003 finding 5)"
+  - "Before live payments: check whether collecting runners' payments for organizers needs payment-aggregator registration in Pakistan (State Bank of Pakistan rules)"
+  - "If another PR takes v0_26 or changes the migration head first, rerun the contract script, repoint tests/test_contract_v0_4.py and re-parent 0024"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)

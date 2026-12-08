@@ -1,9 +1,272 @@
-"""P5-005 organizer merchant accounts.
+"""P5-005 platform collection and organizer payouts.
 
-Empty until that task fills it. Registered in main.py by the P4-P6 shared contract
-(docs/exec-plans/p4-p6-shared-contract.md); the task edits this module, not main.py.
+Owner decision (nabilazahraa, 8 December 2026): runners' payments land in the platform's
+account (Easypaisa after the demo is approved; the test-mode adapter until then). Every
+sale belongs to the organizer and platform photo fees stay a separate invoice (P5-004).
+Platform admins pay organizers by bank transfer and record each payout; organizers see
+their balance.
+
+Schema v0.2 orders need an organization-owned merchant_accounts row, so each organization
+gets one platform collection account (reference 'platform:<organization id>'), created when
+an organizer first turns selling on. Registered in main.py by the P4-P6 shared contract;
+this module owns its own path prefixes.
 """
 
-from fastapi import APIRouter
+from typing import Any
+from uuid import UUID
 
-router = APIRouter(prefix="/v1/organizer")
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from marathon_api import admin
+from marathon_api.audit import record_audit
+from marathon_api.auth import authorize_event, membership
+from marathon_api.context import AppContext
+from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
+from marathon_api.errors import denied, mapped_db_errors
+from marathon_api.orders_routes import Refused, refusal, refused
+from marathon_api.payments import payment_adapter
+from marathon_api.schemas_payouts import (
+    BalanceView,
+    EventPaymentsUpdate,
+    EventPaymentsView,
+    OrganizerPayouts,
+    PayoutCreate,
+    PayoutView,
+)
+
+router = APIRouter()
+BALANCE_ROLES = {"owner", "admin", "billing"}
+
+
+def collection_reference(organization_id: UUID) -> str:
+    return f"platform:{organization_id}"
+
+
+def _event_payments(
+    session: Session, org: UUID, event_id: UUID, provider_ready: bool
+) -> EventPaymentsView:
+    row = (
+        session.execute(
+            text(
+                "SELECT status, currency FROM marathon.event_payment_settings "
+                "WHERE organization_id=:o AND event_id=:e"
+            ),
+            {"o": org, "e": event_id},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    return EventPaymentsView(
+        event_id=event_id,
+        enabled=row is not None and row["status"] == "verified",
+        currency=None if row is None else row["currency"],
+        provider_ready=provider_ready,
+    )
+
+
+def _collection_account(session: Session, org: UUID, provider: str) -> UUID:
+    """The organization's platform collection account for this provider, created once."""
+    reference = collection_reference(org)
+    found = session.scalar(
+        text(
+            "SELECT id FROM marathon.merchant_accounts WHERE organization_id=:o "
+            "AND provider=:p AND provider_merchant_reference=:r"
+        ),
+        {"o": org, "p": provider, "r": reference},
+    )
+    if found is not None:
+        return UUID(str(found))
+    created = session.scalar(
+        text(
+            """INSERT INTO marathon.merchant_accounts
+                 (organization_id, provider, provider_merchant_reference, status)
+               VALUES (:o, :p, :r, 'verified') RETURNING id"""
+        ),
+        {"o": org, "p": provider, "r": reference},
+    )
+    return UUID(str(created))
+
+
+@router.get("/v1/organizer/events/{event_id}/payments", response_model=EventPaymentsView)
+def get_event_payments(
+    event_id: UUID, request: Request, actor: StaffDep, context: ContextDep
+) -> EventPaymentsView:
+    org, _ = event_scope(context, actor, event_id, "billing")
+    ready = payment_adapter(request.app, context.config) is not None
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        authorize_event(session, membership(session, actor, org), event_id, "billing")
+        return _event_payments(session, org, event_id, ready)
+
+
+@router.put(
+    "/v1/organizer/events/{event_id}/payments",
+    response_model=EventPaymentsView,
+    responses={409: {"description": "Refused; the body carries a reason code"}},
+)
+def set_event_payments(
+    event_id: UUID,
+    body: EventPaymentsUpdate,
+    request: Request,
+    actor: StaffDep,
+    context: ContextDep,
+) -> EventPaymentsView | JSONResponse:
+    try:
+        return _set_event_payments(event_id, body, request, actor, context)
+    except Refused as exc:
+        return refusal(request, exc)
+
+
+def _set_event_payments(
+    event_id: UUID, body: EventPaymentsUpdate, request: Request, actor: Any, context: AppContext
+) -> EventPaymentsView:
+    org, _ = event_scope(context, actor, event_id, "billing")
+    adapter = payment_adapter(request.app, context.config)
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        # Re-authorize inside the write transaction.
+        authorize_event(session, membership(session, actor, org), event_id, "billing")
+        keys = {"o": org, "e": event_id}
+        if body.enabled:
+            if adapter is None:
+                raise refused("payments_not_ready")
+            # Active prices in another currency could never be bought.
+            other = session.scalar(
+                text(
+                    "SELECT 1 FROM marathon.photo_products WHERE organization_id=:o "
+                    "AND event_id=:e AND active AND currency <> :c LIMIT 1"
+                ),
+                {**keys, "c": body.currency},
+            )
+            if other is not None:
+                raise refused("currency_mismatch")
+            account = _collection_account(session, org, adapter.provider)
+            session.execute(
+                text(
+                    """INSERT INTO marathon.event_payment_settings
+                         (organization_id, event_id, merchant_account_id, currency, status)
+                       VALUES (:o, :e, :m, :c, 'verified')
+                       ON CONFLICT (organization_id, event_id) DO UPDATE
+                         SET merchant_account_id = EXCLUDED.merchant_account_id,
+                             currency = EXCLUDED.currency, status = 'verified'"""
+                ),
+                {**keys, "m": account, "c": body.currency},
+            )
+        else:
+            session.execute(
+                text(
+                    "UPDATE marathon.event_payment_settings SET status='disabled' "
+                    "WHERE organization_id=:o AND event_id=:e"
+                ),
+                keys,
+            )
+        record_audit(
+            session,
+            organization_id=org,
+            actor_user_id=actor.user_id,
+            action="event.payments_changed",
+            resource_type="event",
+            resource_id=event_id,
+            event_id=event_id,
+            metadata={"enabled": body.enabled, "currency": body.currency.lower()},
+        )
+        return _event_payments(session, org, event_id, adapter is not None)
+
+
+def _balances(rows: Any) -> list[BalanceView]:
+    return [
+        BalanceView(
+            currency=row["currency"],
+            sales_minor=row["sales_minor"],
+            refunded_minor=row["refunded_minor"],
+            paid_out_minor=row["paid_out_minor"],
+            balance_minor=row["balance_minor"],
+        )
+        for row in rows
+    ]
+
+
+@router.get(
+    "/v1/organizer/organizations/{organization_id}/payouts", response_model=OrganizerPayouts
+)
+def organizer_payouts(
+    organization_id: UUID, actor: StaffDep, context: ContextDep
+) -> OrganizerPayouts:
+    org = selected_org(actor, organization_id)
+    with mapped_db_errors(), context.db.tenant(org) as session:
+        if membership(session, actor, org).role not in BALANCE_ROLES:
+            raise denied()
+        balances = _balances(
+            session.execute(
+                text("SELECT * FROM marathon.organizer_balance(:o)"), {"o": org}
+            ).mappings()
+        )
+        payouts = session.execute(
+            text(
+                """SELECT id, currency, amount_minor, paid_on, transfer_reference, created_at
+                   FROM marathon.organizer_payouts WHERE organization_id=:o
+                   ORDER BY paid_on DESC, created_at DESC LIMIT 200"""
+            ),
+            {"o": org},
+        ).mappings()
+        return OrganizerPayouts(
+            organization_id=org,
+            balances=balances,
+            payouts=[PayoutView.model_validate(dict(row)) for row in payouts],
+        )
+
+
+# ---------------------------------------------------------------------------------------
+# Platform admin: balances and payouts. The database functions refuse non-admins (403).
+
+
+@router.get("/v1/admin/organizations/{organization_id}/payouts", response_model=OrganizerPayouts)
+def admin_organizer_payouts(
+    organization_id: UUID, actor: StaffDep, context: ContextDep
+) -> OrganizerPayouts:
+    keys = {"actor": actor.user_id, "org": organization_id}
+    with admin.admin_session(context.db) as session:
+        balances = _balances(
+            session.execute(
+                text("SELECT * FROM marathon.admin_get_organizer_balance(:actor, :org)"), keys
+            ).mappings()
+        )
+        payouts = session.execute(
+            text("SELECT * FROM marathon.admin_list_organizer_payouts(:actor, :org)"), keys
+        ).mappings()
+        return OrganizerPayouts(
+            organization_id=organization_id,
+            balances=balances,
+            payouts=[PayoutView.model_validate(dict(row)) for row in payouts],
+        )
+
+
+@router.post(
+    "/v1/admin/organizations/{organization_id}/payouts",
+    response_model=PayoutView,
+    status_code=201,
+)
+def admin_record_payout(
+    organization_id: UUID, body: PayoutCreate, actor: StaffDep, context: ContextDep
+) -> PayoutView:
+    with admin.admin_session(context.db) as session:
+        row = (
+            session.execute(
+                text(
+                    """SELECT * FROM marathon.admin_record_organizer_payout(
+                         :actor, :org, :currency, :amount, :paid_on, :reference)"""
+                ),
+                {
+                    "actor": actor.user_id,
+                    "org": organization_id,
+                    "currency": body.currency,
+                    "amount": body.amount_minor,
+                    "paid_on": body.paid_on,
+                    "reference": body.transfer_reference,
+                },
+            )
+            .mappings()
+            .one()
+        )
+        return PayoutView.model_validate(dict(row))
