@@ -69,25 +69,28 @@ def _event_payments(
 
 def _collection_account(session: Session, org: UUID, provider: str) -> UUID:
     """The organization's platform collection account for this provider, created once."""
-    reference = collection_reference(org)
+    keys = {"o": org, "p": provider, "r": collection_reference(org)}
+    # Two simultaneous enables in one organization: the second waits on the unique key,
+    # inserts nothing and reads the row the first one created.
+    session.execute(
+        text(
+            """INSERT INTO marathon.merchant_accounts
+                 (organization_id, provider, provider_merchant_reference, status)
+               VALUES (:o, :p, :r, 'verified')
+               ON CONFLICT (provider, provider_merchant_reference) DO NOTHING"""
+        ),
+        keys,
+    )
     found = session.scalar(
         text(
             "SELECT id FROM marathon.merchant_accounts WHERE organization_id=:o "
             "AND provider=:p AND provider_merchant_reference=:r"
         ),
-        {"o": org, "p": provider, "r": reference},
+        keys,
     )
-    if found is not None:
-        return UUID(str(found))
-    created = session.scalar(
-        text(
-            """INSERT INTO marathon.merchant_accounts
-                 (organization_id, provider, provider_merchant_reference, status)
-               VALUES (:o, :p, :r, 'verified') RETURNING id"""
-        ),
-        {"o": org, "p": provider, "r": reference},
-    )
-    return UUID(str(created))
+    if found is None:
+        raise denied(409)
+    return UUID(str(found))
 
 
 @router.get("/v1/organizer/events/{event_id}/payments", response_model=EventPaymentsView)
@@ -169,6 +172,7 @@ def _set_event_payments(
             resource_type="event",
             resource_id=event_id,
             event_id=event_id,
+            # Audit tokens are lowercase by rule (audit.TOKEN).
             metadata={"enabled": body.enabled, "currency": body.currency.lower()},
         )
         return _event_payments(session, org, event_id, adapter is not None)
@@ -182,6 +186,7 @@ def _balances(rows: Any) -> list[BalanceView]:
             refunded_minor=row["refunded_minor"],
             paid_out_minor=row["paid_out_minor"],
             balance_minor=row["balance_minor"],
+            pending_refund_minor=row["pending_refund_minor"],
         )
         for row in rows
     ]

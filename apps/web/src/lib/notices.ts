@@ -53,7 +53,8 @@ export const ERRORS = {
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
   selling_refused:
     "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency.",
-  payout_refused: "That payout is more than the organizer's balance in that currency. Refresh and check the balance.",
+  payout_refused:
+    "That payout was refused. It may be more than the amount available (balance minus pending refunds); refresh and check.",
 } as const;
 
 export type NoticeCode = keyof typeof NOTICES;

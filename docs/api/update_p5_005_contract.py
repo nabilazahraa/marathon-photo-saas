@@ -28,6 +28,10 @@ STAFF_SCOPE = (
     "Verified Cognito subject -> active server membership/organization -> required same-event "
     "assignment; selectors never grant permission."
 )
+ORG_SCOPE = (
+    "Verified Cognito subject -> active server membership in the organization with role "
+    "owner, admin or billing; selectors never grant permission."
+)
 ADMIN_SCOPE = (
     "Verified Cognito subject -> active platform admin, checked inside the database function."
 )
@@ -115,9 +119,7 @@ def build() -> tuple[int, dict[str, Any]]:
             "parameters": [_ref("parameters", "EventId")],
             "requestBody": {
                 "required": True,
-                "content": {
-                    "application/json": {"schema": _ref("schemas", "EventPaymentsUpdate")}
-                },
+                "content": {"application/json": {"schema": _ref("schemas", "EventPaymentsUpdate")}},
             },
             "responses": {
                 "200": _json("Selling state.", "EventPaymentsView"),
@@ -146,7 +148,7 @@ def build() -> tuple[int, dict[str, Any]]:
                 **_errors("401", "403", "422", "503"),
             },
             "x-required-roles": {"organization": ["owner", "admin", "billing"]},
-            "x-scope-source": STAFF_SCOPE,
+            "x-scope-source": ORG_SCOPE,
         }
     }
 
@@ -172,8 +174,8 @@ def build() -> tuple[int, dict[str, Any]]:
             "operationId": "recordPlatformOrganizerPayout",
             "security": [{"StaffJwt": []}],
             "description": (
-                "Platform admins only. Never above the organization's balance in that "
-                "currency (409); audited without the transfer reference."
+                "Platform admins only. Never above the balance minus requested or pending "
+                "refunds in that currency (409); audited without the transfer reference."
             ),
             "parameters": [_ref("parameters", "OrganizationId")],
             "requestBody": {

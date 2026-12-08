@@ -77,6 +77,17 @@ def pay_out(
     )
 
 
+def collect(w):
+    """Turn selling on: the event's payments now land in the platform collection account."""
+    assert payments(w, {"enabled": True, "currency": "USD"}).status_code == 200
+    w["merchant"], w["merchant_ref"] = sql(
+        "SELECT id, provider_merchant_reference FROM marathon.merchant_accounts "
+        "WHERE organization_id=%s AND provider_merchant_reference=%s",
+        (w["org"], f"platform:{w['org']}"),
+    )[0]
+    w["locator"] = issue_webhook_endpoint(w["context"], w["org"], w["merchant"], "test")
+
+
 def balance(response, currency="USD"):
     found = [b for b in response.json()["balances"] if b["currency"] == currency]
     return found[0] if found else None
@@ -147,6 +158,7 @@ def test_selling_needs_billing_authority_and_a_provider(payouts_case):
 def test_balance_counts_paid_sales_refunds_and_payouts(payouts_case):
     w = payouts_case
     assert org_payouts(w).json() == {"organizationId": str(w["org"]), "balances": [], "payouts": []}
+    collect(w)
     view, attempt, _ = bought(w, [single(w), PACKAGE])
     lines = {item["productKind"]: item["id"] for item in view["items"]}
     refund = call(
@@ -157,8 +169,10 @@ def test_balance_counts_paid_sales_refunds_and_payouts(payouts_case):
         body={"orderItemIds": [lines["single_photo"]]},
     )
     assert refund.status_code == 201
-    # A pending refund does not reduce the balance; a succeeded one does.
-    assert balance(org_payouts(w))["refundedMinor"] == "0"
+    # A pending refund does not reduce the balance, but it cannot be paid out.
+    pending = balance(org_payouts(w))
+    assert pending["refundedMinor"] == "0" and pending["pendingRefundMinor"] == "500"
+    assert pay_out(w, 2501).status_code == 409
     assert refund_event(w, attempt).json() == {"status": "processed"}
     expected = {
         "currency": "USD",
@@ -166,6 +180,7 @@ def test_balance_counts_paid_sales_refunds_and_payouts(payouts_case):
         "refundedMinor": "500",
         "paidOutMinor": "0",
         "balanceMinor": "2500",
+        "pendingRefundMinor": "0",
     }
     assert balance(org_payouts(w)) == expected
     assert balance(admin_payouts(w)) == expected
@@ -197,6 +212,7 @@ def test_balance_counts_paid_sales_refunds_and_payouts(payouts_case):
 
 def test_payout_input_and_admin_authority(payouts_case):
     w = payouts_case
+    collect(w)
     bought(w)
     assert pay_out(w, 0).status_code == 422
     assert pay_out(w, 100, reference="").status_code == 422
@@ -214,6 +230,7 @@ def test_payout_input_and_admin_authority(payouts_case):
 
 def test_balances_and_payouts_stay_in_their_organization(payouts_case):
     w = payouts_case
+    collect(w)
     bought(w)
     assert pay_out(w, 200).status_code == 201
     # The foreign organization has no sales, so nothing to pay out and nothing visible.
@@ -225,3 +242,14 @@ def test_balances_and_payouts_stay_in_their_organization(payouts_case):
         assert org_payouts(w, actor=actor).status_code == 403
     assert org_payouts(w, actor="billing").status_code == 200
     assert org_payouts(w, actor="admin").status_code == 200
+
+
+def test_only_money_collected_by_the_platform_counts(payouts_case):
+    w = payouts_case
+    # Paid into the organizer's own (pre-P5-005) merchant account: never owed by us.
+    bought(w)
+    assert org_payouts(w).json()["balances"] == []
+    assert pay_out(w, 1).status_code == 409
+    collect(w)
+    bought(w, [PACKAGE])
+    assert balance(org_payouts(w))["salesMinor"] == "2500"

@@ -35,6 +35,7 @@ export default async function PayoutsPage({
               <th scope="col">Refunded</th>
               <th scope="col">Paid out</th>
               <th scope="col">Balance owed to you</th>
+              <th scope="col">Refunds in progress</th>
             </tr>
           </thead>
           <tbody>
@@ -45,6 +46,7 @@ export default async function PayoutsPage({
                 <td>{formatMinor(row.refundedMinor, row.currency)}</td>
                 <td>{formatMinor(row.paidOutMinor, row.currency)}</td>
                 <td><strong>{formatSignedMinor(row.balanceMinor, row.currency)}</strong></td>
+                <td>{formatMinor(row.pendingRefundMinor, row.currency)}</td>
               </tr>
             ))}
           </tbody>

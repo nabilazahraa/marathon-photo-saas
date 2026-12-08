@@ -21,6 +21,8 @@ export interface Balance {
   paidOutMinor: string;
   /** May be negative when a refund succeeds after a payout. */
   balanceMinor: string;
+  /** Requested or pending refunds: promised back to runners, not available for payout. */
+  pendingRefundMinor: string;
 }
 
 export interface Payout {

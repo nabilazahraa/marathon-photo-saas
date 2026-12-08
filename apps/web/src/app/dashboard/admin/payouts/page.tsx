@@ -16,7 +16,11 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
   const params = await searchParams;
   const orgs = await load(client.get<Page<AdminOrganization>>("/v1/admin/organizations"));
   const organizationId = parseUuid(params.organizationId);
-  const selected = orgs.items.find((org) => org.id === organizationId) ?? null;
+  // The list shows the first page of organizations; any organization id in the URL still
+  // loads, so organizations beyond that page can be paid out.
+  const selected = organizationId
+    ? { id: organizationId, name: orgs.items.find((org) => org.id === organizationId)?.name ?? organizationId }
+    : null;
   const data = selected
     ? await load(client.get<OrganizerPayouts>(`/v1/admin/organizations/${selected.id}/payouts`))
     : null;
@@ -55,6 +59,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
                   <th scope="col">Refunded</th>
                   <th scope="col">Paid out</th>
                   <th scope="col">Owed to organizer</th>
+                  <th scope="col">Refunds in progress</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,6 +70,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
                     <td>{formatMinor(row.refundedMinor, row.currency)}</td>
                     <td>{formatMinor(row.paidOutMinor, row.currency)}</td>
                     <td><strong>{formatSignedMinor(row.balanceMinor, row.currency)}</strong></td>
+                    <td>{formatMinor(row.pendingRefundMinor, row.currency)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -72,16 +78,24 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
           )}
 
           <h2>Record a payout</h2>
+          {data.balances.length === 0 ? (
+            <p className="muted">Nothing to pay out yet.</p>
+          ) : (
           <form className="stack" action={recordPayout} style={{ maxWidth: 480 }}>
             <input type="hidden" name="organizationId" value={selected.id} />
             <label>
               Currency
-              <input name="currency" required maxLength={3} pattern="[A-Za-z]{3}" defaultValue={data.balances[0]?.currency ?? "PKR"} />
+              <select name="currency" required defaultValue={data.balances[0]?.currency}>
+                {data.balances.map((row) => <option key={row.currency} value={row.currency}>{row.currency}</option>)}
+              </select>
             </label>
             <label>
               Amount
               <input name="amount" required inputMode="decimal" pattern="[0-9,]+(\.[0-9]{1,2})?" placeholder="1500.00" />
-              <span className="hint">In the currency&apos;s main unit, for example 1500.00. Never more than the balance.</span>
+              <span className="hint">
+                In the currency&apos;s main unit with up to two decimals, for example 1500.00. Never more than the
+                balance minus refunds in progress.
+              </span>
             </label>
             <label>Paid on<input name="paidOn" type="date" required /></label>
             <label>
@@ -91,6 +105,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
             </label>
             <button type="submit">Record payout</button>
           </form>
+          )}
 
           <h2>Payouts</h2>
           {data.payouts.length === 0 ? (

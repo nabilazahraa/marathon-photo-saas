@@ -10,10 +10,10 @@ process: docs/exec-plans/p4-p6-fast-track.md
 request: "Owner decision (nabilazahraa, 8 December 2026, active conversation), replacing the earlier organizer-merchant-onboarding scope: runners' payments land in the platform's account, not the organizer's. The payment gateway is Easypaisa, added after the demo of the product is approved; until then the demo runs on the test-mode adapter only. Every sale belongs to the organizer; platform photo fees stay a separate invoice (P5-004). Organizers see their balance; platform admins record manual payouts."
 acceptance:
   - "Runners' payments are collected in the platform's account: each organization has one platform collection merchant account (provider_merchant_reference 'platform:<organization id>'), created by the API when an organizer first turns selling on"
-  - "Owners, admins and assigned billing members turn selling on or off per event; turning it on needs a configured payment provider and prices in the chosen currency; every change is audited"
-  - "An organization's balance per currency is its paid sales minus succeeded refunds minus recorded payouts; platform photo fees are not deducted (invoiced separately, P5-004)"
+  - "Owners, admins and assigned billing members turn selling on or off per event; turning it on needs a configured payment provider and no active prices in another currency; every change is audited"
+  - "An organization's balance per currency is its paid sales collected in the platform's account minus succeeded refunds minus recorded payouts; platform photo fees are not deducted (invoiced separately, P5-004)"
   - "Owners, admins and billing members see the balance and payouts; other roles and other organizations see nothing"
-  - "Only platform admins record payouts, through a database function that checks the actor; a payout never exceeds the balance in its currency; payouts are append-only and audited without the transfer reference"
+  - "Only platform admins record payouts, through a database function that checks the actor; a payout never exceeds the balance minus requested or pending refunds in its currency; payouts are append-only and audited without the transfer reference"
   - "Payouts and balances are isolated per organization by RLS, and missing tenant context denies reads"
 decisions:
   - "Owner decision (8 December 2026): money lands in the platform's account; payment gateway Easypaisa after the demo is approved; the organizer is owed all of each sale; platform fees invoiced apart (P5-004 unchanged); organizers see a balance and platform admins record manual bank-transfer payouts"
@@ -29,6 +29,8 @@ implementation:
   - apps/api/tests/test_payouts.py; tenant matrix entries for the new routes
 remaining:
   - "Independent security review plus QA at the final head; hosted CI; exact-head human approval"
+  - "Next PR (security review finding 1): turning selling on creates no webhook endpoint for the collection account yet, so a provider callback would get 404; issue the platform collection account's endpoint there, together with the test-mode demo payment page"
+  - "Test gaps from the review: no concurrency test of two payouts racing the advisory lock; no test that a definer call restores marathon.organization_id"
   - "Next PR: a test-mode demo payment page so a purchase can be completed end to end on the development stack (the test adapter returns no payment page today)"
   - "Easypaisa adapter after the demo is approved, with the owner's payment_provider approval and live-payment authorization; move the provider calls out of the database transaction then (P5-002 F1, P5-003 finding 5)"
   - "Before live payments: check whether collecting runners' payments for organizers needs payment-aggregator registration in Pakistan (State Bank of Pakistan rules)"

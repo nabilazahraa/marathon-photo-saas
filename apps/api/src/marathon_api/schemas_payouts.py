@@ -45,6 +45,8 @@ class BalanceView(ResponseModel):
     paid_out_minor: ExactMinor
     # May be negative only if a refund succeeds after a payout.
     balance_minor: SignedMinor
+    # Requested or pending refunds: promised back to runners, so not available for payout.
+    pending_refund_minor: ExactMinor
 
 
 class PayoutView(ResponseModel):

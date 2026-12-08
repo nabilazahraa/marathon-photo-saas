@@ -4654,8 +4654,8 @@ paths:
         - owner
         - admin
         - billing
-      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
-        assignment; selectors never grant permission.
+      x-scope-source: Verified Cognito subject -> active server membership in the organization with role
+        owner, admin or billing; selectors never grant permission.
   /admin/organizations/{organizationId}/payouts:
     get:
       x-runtime-status: implemented
@@ -4695,8 +4695,8 @@ paths:
       operationId: recordPlatformOrganizerPayout
       security:
       - StaffJwt: []
-      description: Platform admins only. Never above the organization's balance in that currency (409);
-        audited without the transfer reference.
+      description: Platform admins only. Never above the balance minus requested or pending refunds in
+        that currency (409); audited without the transfer reference.
       parameters:
       - $ref: '#/components/parameters/OrganizationId'
       requestBody:
@@ -8856,6 +8856,10 @@ components:
           type: string
           pattern: ^-?[0-9]+$
           title: Balanceminor
+        pendingRefundMinor:
+          type: string
+          pattern: ^[0-9]+$
+          title: Pendingrefundminor
       type: object
       required:
       - currency
@@ -8863,6 +8867,7 @@ components:
       - refundedMinor
       - paidOutMinor
       - balanceMinor
+      - pendingRefundMinor
       title: BalanceView
       description: 'What the platform owes the organization in one currency: paid sales minus succeeded
 
