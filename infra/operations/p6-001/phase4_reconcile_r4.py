@@ -88,6 +88,10 @@ def previous_manifest():
 
 
 def verify_revision(manifest):
+    if "amendmentR5" in manifest:
+        from phase4_reconcile_r5 import verify_revision as verify_r5
+
+        return verify_r5(manifest)
     old = previous_manifest()
     require(manifest.get("amendmentR4") == AMENDMENT, "r4_amendment_binding")
     require(
@@ -158,6 +162,14 @@ def authenticate_previous(raw, tools, password):
 
 
 def require_reconciled(manifest, path, state, record):
+    state_name, reference = NEW_STATE, REFERENCE
+    if "amendmentR5" in manifest:
+        from phase4_reconcile_r5 import NEW_STATE as r5_state
+        from phase4_reconcile_r5 import REFERENCE as r5_reference
+        from phase4_reconcile_r5 import require_history
+
+        require_history(manifest, state)
+        state_name, reference = r5_state, r5_reference
     require(manifest.get("amendmentR4") == AMENDMENT, "r4_amendment_binding")
     history = state.get("reconciliationR4", {})
     previous = history.get("previousJournal", {})
@@ -166,14 +178,14 @@ def require_reconciled(manifest, path, state, record):
         and history.get("previousJournalSha256") == OLD_JOURNAL
         and sha(canonical(previous) + b"\n") == OLD_JOURNAL
         and history.get("approvedHead") == record["approvedHead"]
-        and history.get("approvalReference") == record["reference"] == REFERENCE
+        and history.get("approvalReference") == record["reference"] == reference
         and history.get("readOnlyPreflightsPassed") is True,
         "approved_r4_reconciliation_required",
     )
     for name in ["reconciliation", "reconciliationR2", "reconciliationR3"]:
         require(state.get(name) == previous["state"].get(name), "prior_history_changed")
     require(state.get("publicationAttempts") == 2, "publication_budget_changed")
-    expected = ROOT / "infra/.tools" / NEW_STATE
+    expected = ROOT / "infra/.tools" / state_name
     if state.get("authorizedRecoveries"):
         plan = state["authorizedRecoveries"][-1]["plan"]
         expected = (
@@ -206,12 +218,21 @@ def installed_baseline(read, config, manifest, sender):
     meta = iam.get_policy(PolicyArn=arn)["Policy"]
     ids = sorted(v["VersionId"] for v in versions)
     old = baseline["managed"][arn]
-    require(
-        set(ids) > set(old["versions"])
-        and len(ids) == len(old["versions"]) + 1
-        and meta["DefaultVersionId"] not in old["versions"],
-        "applied_runtime_boundary_versions_changed",
-    )
+    if "amendmentR5" in manifest:
+        from phase4_reconcile_r5 import verify_runtime_transition
+
+        retained = iam.get_policy_version(PolicyArn=arn, VersionId="v3")["PolicyVersion"][
+            "Document"
+        ]
+        current = iam.get_policy_version(PolicyArn=arn, VersionId="v4")["PolicyVersion"]["Document"]
+        verify_runtime_transition(arn, meta, versions, retained, old["sha256"], current, docs[3])
+    else:
+        require(
+            set(ids) > set(old["versions"])
+            and len(ids) == len(old["versions"]) + 1
+            and meta["DefaultVersionId"] not in old["versions"],
+            "applied_runtime_boundary_versions_changed",
+        )
     baseline["managed"][arn] = {
         "versions": ids,
         "defaultVersion": meta["DefaultVersionId"],
@@ -239,9 +260,19 @@ def live_preflight(read, config, manifest, artifacts):
     )
 
 
-def reconcile(tools, password, digest, record, check):
+def reconcile(
+    tools,
+    password,
+    digest,
+    record,
+    check,
+    *,
+    state_name=NEW_STATE,
+    reference=REFERENCE,
+    amendment_history=None,
+):
     require(tools.resolve() == (ROOT / "infra/.tools").resolve(), "r4_journal_directory")
-    target = tools / NEW_STATE
+    target = tools / state_name
     require(not target.exists(), "r4_reconciliation_already_exists")
     paths = [
         tools / n
@@ -249,7 +280,7 @@ def reconcile(tools, password, digest, record, check):
     ]
     raws = [p.read_bytes() for p in paths]
     previous = authenticate_previous(raws[-1], tools, password)
-    require(record["reference"] == REFERENCE, "r4_approval_required")
+    require(record["reference"] == reference, "r4_approval_required")
     check()
     require([p.read_bytes() for p in paths] == raws, "journals_changed_during_preflight")
     state = copy.deepcopy(previous["state"])
@@ -263,6 +294,8 @@ def reconcile(tools, password, digest, record, check):
         "approvalReference": record["reference"],
         "readOnlyPreflightsPassed": True,
     }
+    if amendment_history is not None:
+        state["reconciliationR5"] = amendment_history
     r3.write_exclusive(target, state, password, digest)
     return state
 
@@ -317,6 +350,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--approval", type=Path)
     parser.add_argument("--old-approval", type=Path)
+    parser.add_argument("--superseded-approval", type=Path)
     parser.add_argument("--profile", default="marathon-dev")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--prepare-journal", action="store_true")
@@ -334,7 +368,13 @@ def main():
         return
     require(args.approval is not None, "r4_approval_required")
     manifest, digest, record = approval(path, args.approval)
-    require(record["reference"] == REFERENCE, "r4_approval_required")
+    state_name, reference = NEW_STATE, REFERENCE
+    if "amendmentR5" in manifest:
+        from phase4_reconcile_r5 import NEW_STATE as r5_state
+        from phase4_reconcile_r5 import REFERENCE as r5_reference
+
+        state_name, reference = r5_state, r5_reference
+    require(record["reference"] == reference, "r4_approval_required")
     read, config, _ = session(args.profile)
     password = json.loads(
         read.client("secretsmanager", config=config).get_secret_value(
@@ -348,20 +388,24 @@ def main():
             and json.loads(args.old_approval.read_bytes()) == OLD_APPROVAL,
             "r3_approval_binding",
         )
-        reconcile(
-            tools,
-            password,
-            digest,
-            record,
-            lambda: live_preflight(read, config, manifest, args.artifacts),
-        )
+
+        def check():
+            live_preflight(read, config, manifest, args.artifacts)
+
+        if "amendmentR5" in manifest:
+            from phase4_reconcile_r5 import reconcile as reconcile_r5
+
+            require(args.superseded_approval is not None, "superseded_approval_required")
+            reconcile_r5(tools, args.superseded_approval, password, digest, record, check)
+        else:
+            reconcile(tools, password, digest, record, check)
         print(
             json.dumps({"reconciled": True, "existingJournalsPreserved": True, "awsMutations": 0})
         )
     else:
         from phase4_deploy import journal, save, sender_settings
 
-        target = tools / NEW_STATE
+        target = tools / state_name
         key = r1.journal_key(password, digest)
         state = journal(target, digest, key)
         require_reconciled(manifest, target, state, record)

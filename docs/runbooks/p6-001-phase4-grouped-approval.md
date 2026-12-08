@@ -18,6 +18,10 @@ PR111 then merged; publication and the first two dormant stack updates succeeded
 The exact bootstrap read grant and continuation from HostedSecurity require the
 [R4 amendment](p6-001-phase4-amendment-r4.md), its new hash/head approval, and
 authenticated preservation of all four original journals and consumed budgets.
+PR112 merged, but its read-only recovery rejected CloudFormation's verified deletion
+of RuntimeBoundary v2. The [R5 exact-transition correction](p6-001-phase4-amendment-r5.md)
+requires a fresh head/hash decision, preserves the R4 approval, and creates only an
+exclusive R5 continuation after all live recovery guards pass.
 
 ## Reused release and verification
 
