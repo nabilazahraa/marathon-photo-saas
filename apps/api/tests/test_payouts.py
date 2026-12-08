@@ -276,20 +276,26 @@ def test_two_admins_cannot_both_pay_out_one_balance(payouts_case):
         holder.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))
         with ThreadPoolExecutor(max_workers=2) as pool:
             futures = [pool.submit(pay_out, w, full, reference=f"TRX-{n}") for n in ("A", "B")]
-            # Both payouts reach the per-organization lock and wait there together.
-            deadline = monotonic() + 10
-            while (
-                holder.execute(
-                    "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid "
-                    "WHERE l.locktype='advisory' AND NOT l.granted "
-                    "AND a.datname=current_database()"
-                ).fetchone()[0]
-                < 2
-            ):
-                assert not any(f.done() for f in futures), "a payout bypassed the lock"
-                assert monotonic() < deadline, "payouts never waited on the lock"
-                sleep(0.01)
-            holder.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+            try:
+                # Both payouts reach this organization's payout lock and wait there together.
+                deadline = monotonic() + 10
+                while (
+                    holder.execute(
+                        "SELECT count(*) FROM pg_locks l JOIN pg_stat_activity a ON a.pid=l.pid "
+                        "WHERE l.locktype='advisory' AND NOT l.granted AND l.objsubid=1 "
+                        "AND a.datname=current_database() "
+                        "AND ((l.classid::bigint << 32) | l.objid::bigint) "
+                        "= hashtextextended(%s, 0)",
+                        (key,),
+                    ).fetchone()[0]
+                    < 2
+                ):
+                    assert not any(f.done() for f in futures), "a payout bypassed the lock"
+                    assert monotonic() < deadline, "payouts never waited on the lock"
+                    sleep(0.01)
+            finally:
+                # Always release, so a failed assertion cannot leave a thread waiting forever.
+                holder.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
             statuses = sorted(f.result().status_code for f in futures)
     assert statuses == [201, 409]
     assert sql(
