@@ -187,7 +187,7 @@ def verify_iam_baseline(read, config, baseline):
         )
 
 
-def live_preflights(read, config, manifest, baseline=None, applied=()):
+def live_preflights(read, config, manifest, baseline=None, applied=(), rolled_back=()):
     from phase4_deploy import (
         health,
         pipeline,
@@ -203,7 +203,15 @@ def live_preflights(read, config, manifest, baseline=None, applied=()):
     cf = read.client("cloudformation", config=config)
     for name, binding in manifest["stacks"].items():
         stack = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
-        require(stack["StackStatus"] in {"CREATE_COMPLETE", "UPDATE_COMPLETE"}, "stack_not_stable")
+        require(
+            stack["StackStatus"]
+            in (
+                {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}
+                if name in rolled_back
+                else {"CREATE_COMPLETE", "UPDATE_COMPLETE"}
+            ),
+            "stack_not_stable",
+        )
         body = cf.get_template(StackName=binding["id"], TemplateStage="Original")["TemplateBody"]
         if isinstance(body, str):
             body = json.loads(body)

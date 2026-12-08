@@ -362,7 +362,8 @@ def recover_same_package(source, plan, grant, password, digest, record, manifest
             state.get("attempting")
             or ("otp" if state.get("otpChallengeRequested") and state.get("failure") else None)
         )
-        and plan["action"] in AMENDMENT["futureRecovery"],
+        and plan["action"]
+        in (AMENDMENT["futureRecovery"] + (["retry-dormant"] if "amendmentR6" in manifest else [])),
         "recovery_plan_binding",
     )
     plan_hash = sha(canonical(plan))
@@ -406,6 +407,17 @@ def recover_same_package(source, plan, grant, password, digest, record, manifest
             and 0 < state.get("publicationAttempts", 0) < 3,
             "publication_recovery_scope",
         )
+    elif plan["action"] == "retry-dormant":
+        from phase4_reconcile_r6 import APPLIED
+
+        require(
+            state.get("recoveryRestriction") is None
+            and state["completed"] == ["prerequisites", "publish-api"]
+            and plan["stage"] == "dormant"
+            and state.get("dormantApplied") == APPLIED
+            and state.get("logsPermissionApplied") is True,
+            "dormant_recovery_scope",
+        )
     else:
         require(
             plan["stage"]
@@ -432,7 +444,7 @@ def recover_same_package(source, plan, grant, password, digest, record, manifest
     state.setdefault("authorizedRecoveries", []).append(
         {"plan": plan, "grant": grant, "sourceJournal": json.loads(raw)}
     )
-    if plan["action"] == "retry-publish":
+    if plan["action"] in {"retry-publish", "retry-dormant"}:
         state.pop("attempting")
     else:
         state["recoveryRestriction"] = "rollback-only"
@@ -477,7 +489,13 @@ def main():
         def check(action):
             from phase4_deploy import health, pipeline
 
-            if action == "retry-publish":
+            if action == "retry-dormant":
+                from phase4_deploy import journal
+                from phase4_reconcile_r6 import live_preflight
+
+                current = journal(args.state, digest, r1.journal_key(password, digest))
+                live_preflight(read, config, manifest, current, permission_applied=True)
+            elif action == "retry-publish":
                 initial_preflight(read, config, manifest, args.artifacts)
             else:
                 pipeline(read, config, manifest)
