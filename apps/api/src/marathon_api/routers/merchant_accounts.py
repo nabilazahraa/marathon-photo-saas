@@ -347,18 +347,27 @@ def complete_test_payment(
     # connection), or a concurrent payment could revoke this endpoint before it is used.
     # The lock connection runs in AUTOCOMMIT, so an error inside cannot leave it in an
     # aborted transaction that would make the unlock fail and mask the real error. The wait
-    # is bounded (pool_size is small), and a busy account answers 503 instead of draining
-    # the pool.
-    with context.db.app.connect().execution_options(isolation_level="AUTOCOMMIT") as lock:
-        lock_key = {"k": f"p5-test-pay:{attempt['merchant_account_id']}"}
-        deadline = time.monotonic() + TEST_PAYMENT_LOCK_SECONDS
-        while not lock.scalar(
-            text("SELECT pg_catalog.pg_try_advisory_lock(pg_catalog.hashtextextended(:k, 0))"),
-            lock_key,
-        ):
-            if time.monotonic() >= deadline:
-                raise unavailable()
-            time.sleep(0.05)
+    # is bounded and a waiter returns its connection to the (small) pool between tries, so
+    # waiters cannot starve the holder's work connection; a busy account answers 503.
+    lock_key = {"k": f"p5-test-pay:{attempt['merchant_account_id']}"}
+    deadline = time.monotonic() + TEST_PAYMENT_LOCK_SECONDS
+    while True:
+        lock = context.db.app.connect().execution_options(isolation_level="AUTOCOMMIT")
+        try:
+            acquired = lock.scalar(
+                text("SELECT pg_catalog.pg_try_advisory_lock(pg_catalog.hashtextextended(:k, 0))"),
+                lock_key,
+            )
+        except BaseException:
+            lock.close()
+            raise
+        if acquired:
+            break
+        lock.close()
+        if time.monotonic() >= deadline:
+            raise unavailable()
+        time.sleep(0.05)
+    with lock:
         try:
             locator = issue_webhook_endpoint(
                 context, organization_id, attempt["merchant_account_id"], adapter.provider

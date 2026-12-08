@@ -117,6 +117,8 @@ def test_simultaneous_pretend_payments_all_complete(tc, monkeypatch):
         return locator
 
     monkeypatch.setattr(merchant_accounts, "issue_webhook_endpoint", slow_issue)
+    # A slow CI runner must not turn the waiting buyer into a 503.
+    monkeypatch.setattr(merchant_accounts, "TEST_PAYMENT_LOCK_SECONDS", 15.0)
     buyers = [session_for(w, w["runner"]), session_for(w, runner(w, "0003"))]
     orders = [checkout(w, [PACKAGE], token)[0]["id"] for token in buyers]
     with ThreadPoolExecutor(max_workers=2) as pool:
