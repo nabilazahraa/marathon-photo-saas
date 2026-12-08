@@ -23,4 +23,9 @@ describe("roster email correction (P4-004)", () => {
   it("uses a fixed notice that never echoes an address", () => {
     assert.ok(!/@/.test(NOTICES.email_changed));
   });
+
+  it("says the email correction also clears face data, and has a face-cleared notice", () => {
+    assert.match(NOTICES.email_changed, /enrolled face were cleared/);
+    assert.match(NOTICES.face_cleared, /consent and photos already found stay/);
+  });
 });

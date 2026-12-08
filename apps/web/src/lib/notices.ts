@@ -26,7 +26,9 @@ export const NOTICES = {
   photos_deleted_more_remain: "A batch of photos was deleted, but more remain. Run Delete all again to continue.",
   match_reviewed: "Match review saved.",
   email_changed:
-    "Email corrected. The runner's open sign-in codes were cancelled and they were signed out; new codes go to the corrected email.",
+    "Email corrected. The runner's open sign-in codes were cancelled and they were signed out; new codes go to the corrected email. Any face search consent and enrolled face were cleared.",
+  face_cleared:
+    "Enrolled face cleared. It is deleted from face search, and the runner can enrol a new selfie. Their consent and photos already found stay.",
   face_search_off: "Face search is off. This event's face data is being deleted.",
   bib_corrected: "Bib corrected. Matches are being re-evaluated.",
   retry_queued: "Retry queued. The cleanup job is pending again.",

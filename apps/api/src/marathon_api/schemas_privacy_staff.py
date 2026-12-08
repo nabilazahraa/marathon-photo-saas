@@ -45,3 +45,10 @@ class FaceSettingsView(ResponseModel):
     deletion_confirmed: bool
     can_turn_on: bool
     current_attestation_version: str
+
+
+class FaceEnrollmentClearedView(ResponseModel):
+    """What clearing a registration's enrolled face did (counts only, no face data)."""
+
+    faces_cleared: int
+    searches_stopped: int
