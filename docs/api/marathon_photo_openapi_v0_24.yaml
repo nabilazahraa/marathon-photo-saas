@@ -57,8 +57,8 @@ info:
     on records the organizer''s attestation, and turning it off revokes it for good. P5-003 implements
     entitled downloads, organizer sales and refunds. Downloads last until the gallery closes (event published);
     the all-event package covers photos matched later. Refunds are confirmed only by the verified provider
-    webhook. P5-006 removes galleryMode from the event PATCH (the gallery-mode endpoint is its only writer)
-    and shows the derived mode (free, prepaid or paid) in organizer event views.'
+    webhook. P4-004 part 3 lets organizers clear a runner''s enrolled face on request, and a roster email
+    correction clears the registration''s face data.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -810,6 +810,11 @@ paths:
                   type: string
                   nullable: true
                   maxLength: 200
+                galleryMode:
+                  type: string
+                  enum:
+                  - paid
+                  - free
                 brandPrimaryColor:
                   type: string
                   nullable: true
@@ -839,8 +844,7 @@ paths:
           $ref: '#/components/responses/FeatureUnavailable'
       description: Implemented in P2-009 (S9). Only fields present change; nullable fields accept null.
         Status changes use POST /organizer/events/{eventId}/status; publishedAt is server-owned. Unknown
-        fields are rejected; an empty body or null for a required field returns 422. Audited. galleryMode
-        is not accepted (P5-006; use PUT /organizer/events/{eventId}/gallery-mode).
+        fields are rejected; an empty body or null for a required field returns 422. Audited.
       x-required-roles:
         organization:
         - owner
@@ -4285,12 +4289,15 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Organization owners and admins with roster rights for the event only (FR-AUT-06); photographers
-        and other staff are refused and other tenants get 404. The email is trimmed, lower-cased and validated
-        like a roster import row. In one transaction the change voids the registration's open sign-in
-        codes and revokes its participant sessions; earlier codes keep the address they were sent to.
-        Audited as registration.email_changed with counts only, never the addresses. The same email is
-        a no-op without an audit entry. There is no participant email recovery flow.
+      description: 'Organization owners and admins with roster rights for the event only (FR-AUT-06);
+        photographers and other staff are refused and other tenants get 404. The email is trimmed, lower-cased
+        and validated like a roster import row. In one transaction the change voids the registration''s
+        open sign-in codes and revokes its participant sessions; earlier codes keep the address they were
+        sent to. It also withdraws the registration''s face consents, which hides its face matches and
+        stops open face searches, and clears its enrolled face: the face may belong to the wrong person.
+        The audit entry adds the face counts. Audited as registration.email_changed with counts only,
+        never the addresses. The same email is a no-op without an audit entry. There is no participant
+        email recovery flow.'
   /organizer/events/{eventId}/gallery-mode:
     get:
       tags:
@@ -4498,6 +4505,44 @@ paths:
       x-required-roles: *id001
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
+  /organizer/events/{eventId}/registrations/{registrationId}/face-enrollment/clear:
+    post:
+      x-runtime-status: implemented
+      tags:
+      - Staff privacy
+      security:
+      - StaffJwt: []
+      parameters:
+      - $ref: '#/components/parameters/EventId'
+      - name: registrationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      summary: Clear a registration's enrolled face on the runner's request
+      operationId: clearRegistrationFaceEnrollment
+      responses:
+        '200':
+          description: What was cleared (counts only).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaceEnrollmentClearedView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      description: Organization owners and admins only (event management rights); photographers are refused
+        and other tenants, other events' registrations and unknown ids get 404. Takes the registration's
+        enrolled face out of service (the worker then deletes it from the face provider), stops its open
+        face searches, and records the clearance so the runner may enrol a new selfie. The runner's face
+        consent and the photos already found by face stay. Audited as registration.face_enrollment_cleared
+        with counts only. Repeating it changes nothing and is not audited again. Face data is never returned.
 components:
   securitySchemes:
     StaffJwt:
@@ -5896,11 +5941,8 @@ components:
         galleryMode:
           type: string
           enum:
-          - free
-          - prepaid
           - paid
-          description: 'Derived (P5-006): free when the event is free, prepaid when the organizer prepaid
-            the gallery, otherwise paid. Changed only through PUT /organizer/events/{eventId}/gallery-mode.'
+          - free
         processingStatus:
           type: string
         timezoneName:
@@ -8546,6 +8588,20 @@ components:
       - ordersTruncated
       - platformUsage
       title: EventSales
+    FaceEnrollmentClearedView:
+      properties:
+        facesCleared:
+          type: integer
+          title: Facescleared
+        searchesStopped:
+          type: integer
+          title: Searchesstopped
+      type: object
+      required:
+      - facesCleared
+      - searchesStopped
+      title: FaceEnrollmentClearedView
+      description: What clearing a registration's enrolled face did (counts only, no face data).
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

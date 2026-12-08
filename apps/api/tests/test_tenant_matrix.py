@@ -26,6 +26,10 @@ CSV = b"bib,email,status\nM-1,matrix@example.invalid,active\n"
 
 # Tables any Phase 2 route can write. A refused request must leave all of them unchanged.
 WRITABLE = [
+    "face_enrollment_clearances",
+    "face_enrollments",
+    "face_search_requests",
+    "participant_consent_events",
     "photos",
     "organizations",
     "organization_memberships",
@@ -404,6 +408,15 @@ def attacks(victim: Tenant):
                     "attestationVersion": "2026-12-07.1",
                 }
             },
+            404,
+        ),
+        # Clearing an enrolled face (P4-004 part 3): a real registration of the victim's event.
+        (
+            "POST",
+            f"{et}/registrations/{{registration_id}}/face-enrollment/clear",
+            f"{e}/registrations/{REG_A if victim.event == EVENT_A else uuid4()}"
+            "/face-enrollment/clear",
+            {},
             404,
         ),
         # Staff management (P2-008).
