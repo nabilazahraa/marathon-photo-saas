@@ -8,19 +8,13 @@ const EDGE = 1280;
 const LIMIT = 900 * 1024;
 
 /** Shrinks a picture in the browser before upload; the server limit is 1 MB. */
-async function shrink(source: ImageBitmapSource, mirror = false): Promise<File> {
+async function shrink(source: ImageBitmapSource): Promise<File> {
   const bitmap = await createImageBitmap(source);
   const scale = Math.min(1, EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext("2d");
-  if (mirror) {
-    // Keep the still the same way round as the mirrored live preview.
-    context?.translate(canvas.width, 0);
-    context?.scale(-1, 1);
-  }
-  context?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   for (const quality of [0.9, 0.8, 0.7, 0.6]) {
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
@@ -84,24 +78,29 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
     stream.current = opened;
     setOpening(false);
     setCameraOn(true);
-    setCaptured(null);
-    setPreview(null);
     try {
       if (video.current) {
         video.current.srcObject = opened;
         await video.current.play();
       }
     } catch {
+      // Cancel or leaving the page during play() is not a camera failure.
+      if (stream.current !== opened) return;
       closeCamera();
       if (mounted.current) setProblem(cameraFailureText(null));
+      return;
     }
+    // The previous still is replaced only once the camera is really running.
+    setCaptured(null);
+    setPreview(null);
   }
 
   async function takePhoto() {
     const frame = video.current;
     if (!frame || !frame.videoWidth) return;
     try {
-      const file = await shrink(frame, true);
+      // Sent unmirrored, the way race photos see the face; only the screen shows it mirrored.
+      const file = await shrink(frame);
       closeCamera();
       setCaptured(file);
       setPreview(URL.createObjectURL(file));
@@ -149,7 +148,7 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
             aria-label="Camera preview"
             style={{ maxWidth: "100%", transform: "scaleX(-1)" }}
           />
-          {preview ? <img src={preview} alt="Your selfie" style={{ maxWidth: "100%" }} /> : null}
+          {preview ? <img src={preview} alt="Your selfie" style={{ maxWidth: "100%", transform: "scaleX(-1)" }} /> : null}
           {cameraOn ? (
             <p>
               <button type="button" onClick={takePhoto} disabled={busy}>Take photo</button>{" "}
