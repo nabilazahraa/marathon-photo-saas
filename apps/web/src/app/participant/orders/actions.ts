@@ -7,6 +7,7 @@ import {
   parseOrderId,
   parseUuidValue,
   safeDownloadUrl,
+  safePaymentUrl,
   type OrderFailure,
   type OrderNotice,
 } from "../../../lib/orders.ts";
@@ -72,13 +73,36 @@ export async function startCheckout(formData: FormData): Promise<void> {
   const orderId = parseUuidValue(formData.get("orderId"));
   if (!orderId) failed("invalid");
   const orders = await client();
+  let next: string = `${PAGE}/${orderId}/pay`;
   try {
-    await orders.checkout(orderId);
+    const result = await orders.checkout(orderId);
+    next = safePaymentUrl(result) ?? next;
   } catch (error) {
     unstable_rethrow(error);
     failed(failureFor(error));
   }
-  done("checkout");
+  // A real gateway's payment page, or the test payment page on test stacks.
+  redirect(next);
+}
+
+/** The test payment page's buttons (test and flagged development stacks only; the API
+ * answers 404 elsewhere). The order is paid only through the verified webhook path. */
+export async function payTestOrder(formData: FormData): Promise<void> {
+  const orderId = parseUuidValue(formData.get("orderId"));
+  const outcome = formData.get("outcome");
+  if (!orderId || (outcome !== "succeeded" && outcome !== "cancelled")) failed("invalid");
+  const orders = await client();
+  let notice: OrderNotice = "payment_not_completed";
+  try {
+    const result = await orders.testPayment(orderId, outcome);
+    // Say "paid" only when the order really is paid after the verified webhook ran.
+    if (result.orderState === "paid") notice = "paid";
+    else if (outcome === "cancelled") notice = "payment_cancelled";
+  } catch (error) {
+    unstable_rethrow(error);
+    failed(failureFor(error));
+  }
+  done(notice);
 }
 
 /** P5-003: fetch a fresh short-lived link to the clean original and send the browser there.

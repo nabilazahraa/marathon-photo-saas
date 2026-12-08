@@ -163,7 +163,10 @@ export function OrdersView(props: OrdersViewProps) {
                   </form>
                 ) : null}
                 {order.state === "awaiting_payment" ? (
-                  <p className="muted">Payment is being set up. Your photos unlock once payment is confirmed.</p>
+                  <p className="muted">
+                    Waiting for payment. Your photos unlock once payment is confirmed.{" "}
+                    <a href={`/participant/orders/${order.id}/pay`}>Go to payment</a>
+                  </p>
                 ) : null}
               </li>
             ))}

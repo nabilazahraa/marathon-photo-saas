@@ -1,5 +1,14 @@
 {
   "account": "089296488629",
+  "amendment": {
+    "originalApprovalReference": "P6-001-PHASE4-20261208",
+    "originalHead": "e8c1a2792cf2d1d212ec220fc57a6b9525b8382f",
+    "originalJournalSha256": "a697d121bf134421008114e8f24b10b3269501ba940bab8c4c2e65bc505e4240",
+    "originalManifestSha256": "4f34b0ca60445dcfa8cc819fb7fe789f56adfe86741a3c92e3fc2ccd6a0684c1",
+    "purpose": "Exact RuntimeBoundary literal-asterisk warning; authenticated pre-write recovery",
+    "revision": 1,
+    "stateFilename": "phase4-execution-state-r1.json"
+  },
   "applicationSourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
   "artifacts": {
     "api": {
@@ -60,6 +69,7 @@
     "non-blocking monitoring/budget improvements"
   ],
   "filesSha256": {
+    "infra/operations/p6-001/amend_phase4.py": "e1550c95daae6b68c5ffd64f83e6e23f268527a66828dd12c392c7c934ad2547",
     "infra/operations/p6-001/freeze_phase4.py": "e58d59e4accfb4a64ef7b50ba5bd55792f830b9f93bcd0c0f3843c5eee108bc5",
     "infra/operations/p6-001/phase4/Application.candidate.template.json": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
     "infra/operations/p6-001/phase4/HostedRuntime.candidate.template.json": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
@@ -72,19 +82,23 @@
     "infra/operations/p6-001/phase4/hosted-execution-read.policy.json": "c4a850cde8cab1697e1a972ab3f209cb0bb064e79b3f904a954f3c7f14fbfa02",
     "infra/operations/p6-001/phase4/operator.policy.template.json": "9d2e7ac32c3d93fdfe5d860ccb464238147ba97c0c2a2972d036204919b3888d",
     "infra/operations/p6-001/phase4/preparation.json": "0dd785b76fdadc32788c335edae701675881fbc91832a951fc5e2062e1f16a33",
+    "infra/operations/p6-001/phase4/reconciliation-baseline.json": "6bd070b67f6098aea1746183e067253db5139819d41654835a294cdb2d97d0d4",
     "infra/operations/p6-001/phase4/release.json": "adf30a790126e4a57f34e20a93aaec8feb22f2d3ac221ec3f1f273c1ed0a75dd",
     "infra/operations/p6-001/phase4_contract.py": "1ee15105b03923fccb4439774f6afd5c23ee7d6fd0e14aae415431b0ee037e2e",
-    "infra/operations/p6-001/phase4_deploy.py": "17ddb5e365c245957ebb004e458b92ee3f6a870c154434df19715e559e851d0e",
+    "infra/operations/p6-001/phase4_deploy.py": "6c4ae7943df250ea61b99ac7784ee7d9fb8849a22f53236d2a1813b91317433a",
     "infra/operations/p6-001/phase4_forwarding.py": "0a7bb368ca2c55e0aa1b72f26c88692d2644eceed1107b9604fbe7aca102fca2",
     "infra/operations/p6-001/phase4_launch.py": "e4db9597dc19e75d9e34754950e9aeec9c1aa3175b200fdfbcde15322122d115",
     "infra/operations/p6-001/phase4_migration.py": "01e9252f8cd73d06ec8f9ebbf671d9418d6a076e36a10162b57a1522e4e22133",
-    "infra/operations/p6-001/phase4_otp.py": "80e85573ac962fd8ea0a95e0fbe837603a4e983d2fc09219a7a508989ed420eb",
+    "infra/operations/p6-001/phase4_otp.py": "33a84e35e6cc0f31bbbf10bbb9a7ec0fb7f5cfd0125d45f80087bfd9c08a53ca",
+    "infra/operations/p6-001/phase4_policy_validation.py": "aca8307369e39e72add404ad37ae27007a5c6f8ff9aa44fec4a94d9f6ae70573",
     "infra/operations/p6-001/phase4_private_task.py": "9857ac51819b1c15439db414c1517ea304b316908938f52477875d753c7a2161",
     "infra/operations/p6-001/phase4_publish.py": "26c87cbc524d8e87771ee3b548e91f7dbd2d33112374ab92e14ac939d7856380",
+    "infra/operations/p6-001/phase4_reconcile.py": "d92d1a9d6225f17c19ebda83a26d807ce380c7f55027f75915f7e89fb04d848d",
     "infra/operations/p6-001/prepare_phase4.py": "6a2ad0da2d73039b577070aecd58c043cf68f8e844ccba3bc557511aaffb3017",
     "infra/operations/p6-001/rehearse_phase4.py": "f6f7cba85ca3c5c05634264b238733ad5f8248afc4fc7bd5b1ef2b0eee1a13e5",
     "infra/operations/p6-001/seal_phase4_artifacts.py": "5f05c4d8403ab72d872a42648e301824689162281fdc3744ca941534842fb38a",
     "infra/operations/p6-001/test_artifact_seal.py": "58caf4087facb6594ce56448ac1dd1a0a2c5d9029787c5148b1c4bbe66ecbc15",
+    "infra/operations/p6-001/test_phase4_amendment.py": "b689f40eefe310283046adbd4601ba5a7590f1d8c1e1ab75e63a046ac9812953",
     "infra/operations/p6-001/test_phase4_launchers.py": "4ba2046a0a7c33f954ca7ace04bb900641c05f048fca9d218fbe4642a29720fa",
     "infra/operations/p6-001/test_phase4_migration_database.py": "6214d766f863669493cef4f7f15ea9e99ff9b71d7cb5d1775f6f692f2e50a2bb"
   },

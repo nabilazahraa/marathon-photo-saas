@@ -4,15 +4,19 @@ import { Icon } from "./Icon.tsx";
 
 export function PublicHeader() {
   return (
-    <header className="public-header">
-      <div className="public-header-inner">
-        <Brand />
-        <nav aria-label="Main navigation">
-          <Link className="explore-link" href="/#events">Explore events</Link>
-          <Link className="button button-outline" href="/login">Staff workspace <Icon name="arrow" size={16} /></Link>
-        </nav>
-      </div>
-    </header>
+    <>
+      {/* Every page that uses this header gives its <main> id="main-content". */}
+      <a className="skip-link" href="#main-content">Skip to content</a>
+      <header className="public-header">
+        <div className="public-header-inner">
+          <Brand />
+          <nav aria-label="Main navigation">
+            <Link className="explore-link" href="/#events">Explore events</Link>
+            <Link className="button button-outline" href="/login">Staff workspace <Icon name="arrow" size={16} /></Link>
+          </nav>
+        </div>
+      </header>
+    </>
   );
 }
 
