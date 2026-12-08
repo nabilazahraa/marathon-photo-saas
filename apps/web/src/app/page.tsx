@@ -7,6 +7,7 @@ import { formatDateTime } from "../components/format.ts";
 import { Icon } from "../components/Icon.tsx";
 import { PublicHeader, PublicFooter } from "../components/PublicChrome.tsx";
 import { RaceArtwork } from "../components/RaceArtwork.tsx";
+import { galleryModeLabel } from "../lib/gallery-mode-label.ts";
 import { publicClient } from "../server/public-api.ts";
 
 export const dynamic = "force-dynamic";
@@ -78,7 +79,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
                     <span className="event-art-arrow"><Icon name="arrow" size={22} /></span>
                   </Link>
                   <div className="event-card-body">
-                    <div className="event-card-meta"><span className="badge"><span className="status-dot" /> Published</span><span>{event.galleryMode === "free" ? "Free gallery" : "Paid gallery"}</span></div>
+                    <div className="event-card-meta"><span className="badge"><span className="status-dot" /> Published</span><span>{galleryModeLabel(event.galleryMode)}</span></div>
                     <h3><Link href={`/events/${event.id}`}>{event.name}</Link></h3>
                     <p><Icon name="calendar" size={16} />{formatDateTime(event.startsAt, event.timezoneName)}</p>
                     {event.locationLabel ? <p><Icon name="pin" size={16} />{event.locationLabel}</p> : null}
