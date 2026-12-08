@@ -55,3 +55,25 @@ def test_face_settings_match_the_live_api():
         assert operation["x-runtime-status"] == "implemented"
         assert operation["security"] == [{"StaffJwt": []}]
         assert operation["tags"] == list(privacy_staff.router.tags)
+
+
+CLEAR_PATH = "/organizer/events/{eventId}/registrations/{registrationId}/face-enrollment/clear"
+
+
+def test_face_enrollment_clear_matches_the_live_api():
+    helpers = runpy.run_path(str(API / "update_p3_006_contract.py"))
+    app = FastAPI()
+    app.include_router(privacy_staff.router)
+    live = helpers["oas30"](app.openapi()["components"]["schemas"])
+    spec = newest_spec()
+    schema = spec["components"]["schemas"]["FaceEnrollmentClearedView"]
+    assert schema == live["FaceEnrollmentClearedView"]
+    operations = spec["paths"][CLEAR_PATH]
+    assert set(operations) == {"post"}
+    operation = operations["post"]
+    assert set(operation["responses"]) == {"200", "401", "403", "404", "503"}
+    assert operation["x-runtime-status"] == "implemented"
+    assert operation["security"] == [{"StaffJwt": []}]
+    assert operation["tags"] == list(privacy_staff.router.tags)
+    # The email correction documents its face cleanup.
+    assert "clears its enrolled face" in spec["paths"][PATH]["put"]["description"]

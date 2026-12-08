@@ -24,6 +24,7 @@ from sqlalchemy import RowMapping, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from marathon_api.errors import denied
 from marathon_api.face.settings import FaceSettings
 from marathon_api.models import ParticipantSession
 from marathon_api.worker.face_provider import (
@@ -156,6 +157,17 @@ def record_consent(
     if action == "granted" and policy_version != settings.consent_policy_version:
         raise FaceRefused("policy_version_mismatch")
     lock_runner(session, scope)
+    # The session was checked before the lock; a roster email change holding the lock may
+    # have revoked it since, and a grant must not pass to the corrected runner (P4-004
+    # part 3 security review M1).
+    still_live = session.scalar(
+        text("""SELECT 1 FROM marathon.participant_sessions
+            WHERE organization_id=:o AND event_id=:e AND registration_id=:r AND id=:s
+              AND revoked_at IS NULL AND expires_at > clock_timestamp()"""),
+        {**_params(scope), "s": scope.id},
+    )
+    if still_live is None:
+        raise denied(401)
     session.execute(
         text("""INSERT INTO marathon.participant_consent_events
             (organization_id, event_id, registration_id, consent_kind, action, policy_version)
@@ -179,20 +191,37 @@ class PendingEnrollment:
     collection: str
 
 
-_ENROLLMENTS = """SELECT id, status, created_at FROM marathon.face_enrollments
+# cleared: staff recorded a clearance for this enrollment (P4-004 part 3, migration 0028).
+_ENROLLMENTS = """SELECT id, status, created_at,
+      EXISTS (SELECT 1 FROM marathon.face_enrollment_clearances k
+        WHERE (k.organization_id, k.event_id, k.face_enrollment_id)
+            = (face_enrollments.organization_id, face_enrollments.event_id,
+               face_enrollments.id)) AS cleared
+    FROM marathon.face_enrollments
     WHERE organization_id=:o AND event_id=:e AND registration_id=:r
     ORDER BY created_at DESC, id FOR UPDATE"""
 _ENROLLMENTS_READ = _ENROLLMENTS.removesuffix(" FOR UPDATE")
 
 
 def enrollment_status(session: Session, scope: ParticipantSession) -> str:
+    """The latest non-failed enrollment's status, or "none" when the runner may enrol:
+    no enrollment yet, or the latest one is out of service and staff cleared it (P4-004
+    part 3; the same rule as _enrollment_refusals)."""
     row = session.execute(
-        text("""SELECT status FROM marathon.face_enrollments
+        text("""SELECT status,
+              EXISTS (SELECT 1 FROM marathon.face_enrollment_clearances k
+                WHERE (k.organization_id, k.event_id, k.face_enrollment_id)
+                    = (f.organization_id, f.event_id, f.id)) AS cleared
+            FROM marathon.face_enrollments f
             WHERE organization_id=:o AND event_id=:e AND registration_id=:r
               AND status <> 'failed' ORDER BY created_at DESC, id LIMIT 1"""),
         _params(scope),
     ).first()
-    return "none" if row is None else str(row[0])
+    if row is None:
+        return "none"
+    if row[1] and row[0] in ("revoked", "deletion_pending", "deleted"):
+        return "none"
+    return str(row[0])
 
 
 def precheck_enrollment(
@@ -225,8 +254,11 @@ def _enrollment_refusals(
             if mark_stale is not None:
                 # An attempt that never finished (process ended mid-call) counts as failed.
                 mark_stale(row["id"])
-        elif row["status"] != "failed":
-            # One enrolled face per registration; replacing it needs staff action.
+        elif row["status"] != "failed" and not (
+            row["cleared"] and row["status"] in ("revoked", "deletion_pending", "deleted")
+        ):
+            # One enrolled face per registration; only a staff clearance lets a runner
+            # replace it. A pending or active face is never treated as cleared.
             raise FaceRefused("already_enrolled")
         if age < 3600:
             recent += 1
