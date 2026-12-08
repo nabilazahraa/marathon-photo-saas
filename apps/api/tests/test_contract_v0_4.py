@@ -39,7 +39,7 @@ from marathon_api.routers import (
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_21.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_22.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
