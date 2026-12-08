@@ -76,7 +76,7 @@ export default async function FaceSearchPage({
         <form className="stack card" action={changeFaceSettings}>
           {ids}
           <input type="hidden" name="intent" value="on" />
-          <p className="badge">Draft wording, version {FACE_ATTESTATION_VERSION}</p>
+          <p className="badge">Wording version {FACE_ATTESTATION_VERSION}</p>
           <p>On behalf of the event organizer, I confirm that:</p>
           <ol>
             {FACE_ATTESTATION_POINTS.map((point) => (
