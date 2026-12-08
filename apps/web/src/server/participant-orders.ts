@@ -1,22 +1,24 @@
 import "server-only";
-import { readConfig } from "../lib/config.ts";
-import { createOrdersClient, type OrdersClient } from "../lib/orders.ts";
-import { apiBaseUrl } from "./staff.ts";
+import { cookies } from "next/headers";
+import { createOrdersClient, participantTokenFrom, type OrdersClient } from "../lib/orders.ts";
+import { participantCookiePolicy } from "../lib/participant-auth.ts";
+import { participantApi } from "./participant.ts";
 
 /**
- * The participant's API session token, held server-side. Returns null until P4-001
- * (email OTP login) defines how the web app stores the participant session; the purchase
- * pages then show the sign-in prompt and make no API call.
+ * The participant's API session token from P4-001's server-side HttpOnly cookie, or null
+ * when nobody is signed in. The API binds the session to its event and registration and
+ * rechecks it on every call; a malformed value is never placed in a Cookie header.
  */
 export async function participantToken(): Promise<string | null> {
-  return null;
+  return participantTokenFrom((await cookies()).get(participantCookiePolicy().sessionName)?.value);
 }
 
-/** Orders client for the signed-in participant, or null when nobody is signed in. */
+/** Orders client for the signed-in participant, or null when nobody is signed in or the
+ * deployment has no API or web origin configured. */
 export async function participantOrdersClient(): Promise<OrdersClient | null> {
   const token = await participantToken();
   if (!token) return null;
-  const origin = readConfig().webOrigin;
-  if (!origin) throw new Error("MARATHON_WEB_ORIGIN is not configured");
-  return createOrdersClient({ baseUrl: apiBaseUrl(), token, origin });
+  const api = await participantApi();
+  if (!api) return null;
+  return createOrdersClient({ baseUrl: api.baseUrl, token, origin: api.webOrigin });
 }
