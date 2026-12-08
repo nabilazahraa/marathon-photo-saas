@@ -27,6 +27,7 @@ from phase4_contract import (
     sha,
     verify_package,
 )
+from phase4_diagnostics import DiagnosticFailure, DiagnosticSession, operation
 from phase4_launch import launch
 from phase4_policy_validation import RUNTIME_ID, validate_result
 from phase4_publish import gen3, publish_api, publish_frontend
@@ -337,6 +338,24 @@ def install(read, config, manifest, sender, task=None):
     )
 
 
+def run_prerequisites(read, config, manifest, sender, state, path, key):
+    try:
+        with operation("prerequisites.pipeline"):
+            pipeline(read, config, manifest)
+        with operation("prerequisites.install"):
+            install(read, config, manifest, sender)
+        with operation("prerequisites.pipeline"):
+            pipeline(read, config, manifest)
+    except DiagnosticFailure as error:
+        state["failure"] = error.report()
+        # Preserve the original diagnostic even if this local write fails.
+        try:
+            save(path, state, key)
+        except Exception:
+            pass
+        raise
+
+
 def stack_update(client, manifest, name, updates, reference):
     binding = manifest["stacks"][name]
     current = client.describe_stacks(StackName=binding["id"])["Stacks"][0]
@@ -567,7 +586,12 @@ def main():
     require(
         args.state.resolve().is_relative_to((ROOT / "infra/.tools").resolve()), "private_state_path"
     )
-    read, config, _ = session(args.profile)
+    if args.stage == "prerequisites":
+        with operation("prerequisites.session"):
+            read, config, _ = session(args.profile)
+        read = DiagnosticSession(read)
+    else:
+        read, config, _ = session(args.profile)
     bootstrap = json.loads(
         read.client("secretsmanager", config=config).get_secret_value(
             SecretId=manifest["privateTasks"]["bootstrapSecretArn"]
@@ -577,7 +601,7 @@ def main():
         bootstrap["password"].encode(), b"P6_PHASE4_JOURNAL|" + digest.encode(), "sha256"
     )
     state = journal(args.state, digest, key)
-    from phase4_reconcile import require_reconciled
+    from phase4_reconcile_r2 import require_reconciled
 
     require_reconciled(manifest, args.state, state, record)
     settings = sender_settings(read, config)
@@ -591,8 +615,13 @@ def main():
     )
     if stage in STAGES:
         require(state["completed"] == STAGES[: STAGES.index(stage)], "stage_order")
-    begin_stage(state, stage)
-    save(args.state, state, key)
+    if stage == "prerequisites":
+        with operation("prerequisites.journal"):
+            begin_stage(state, stage)
+            save(args.state, state, key)
+    else:
+        begin_stage(state, stage)
+        save(args.state, state, key)
 
     def private(mode, **options):
         require(state.get("privateRuns", 0) < 6, "private_task_budget_exhausted")
@@ -602,9 +631,10 @@ def main():
             deploy, read, config, manifest, digest, record, mode, state["apiTaskArn"], **options
         )
 
-    pipeline(read, config, manifest)
+    if stage != "prerequisites":
+        pipeline(read, config, manifest)
     if stage == "prerequisites":
-        install(read, config, manifest, sender)
+        run_prerequisites(read, config, manifest, sender, state, args.state, key)
     elif stage == "acceptance":
         require(
             state.get("otpFlowPassed") is True and args.evidence is not None,
@@ -838,7 +868,8 @@ def main():
                     EmailIdentity=sender, EmailForwardingEnabled=prior["forwarding"]
                 )
             health()
-    pipeline(read, config, manifest)
+    if stage != "prerequisites":
+        pipeline(read, config, manifest)
     state["completed"].append(stage)
     state.pop("attempting", None)
     save(args.state, state, key)

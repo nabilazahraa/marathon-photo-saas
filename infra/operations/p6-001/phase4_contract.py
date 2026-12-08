@@ -170,11 +170,33 @@ def private_request(manifest_hash, record, mode, task_definition, **private):
     }
 
 
+class OperationFailure(Exception):
+    """Internal sanitized diagnostic; independent of optional launcher modules."""
+
+    def __init__(self, label, code):
+        self.label, self.code = label, code
+        super().__init__("prerequisites_operation_failed")
+
+    def report(self):
+        return {"operation": self.label, "errorCode": self.code}
+
+
 def safe_main(main):
     logging.disable(logging.CRITICAL)
     try:
         main()
     except BaseException as error:
+        if isinstance(error, OperationFailure):
+            print(
+                json.dumps(
+                    {
+                        "completed": False,
+                        "label": "prerequisites_operation_failed",
+                        **error.report(),
+                    }
+                )
+            )
+            raise SystemExit(1) from None
         label = (
             str(error)
             if isinstance(error, ValueError) and re.fullmatch(r"[a-z0-9_]+", str(error))

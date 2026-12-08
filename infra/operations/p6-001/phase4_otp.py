@@ -168,7 +168,7 @@ def main():
     )["password"]
     key = hmac.digest(password.encode(), b"P6_PHASE4_JOURNAL|" + digest.encode(), "sha256")
     state = journal(args.state, digest, key)
-    from phase4_reconcile import require_reconciled
+    from phase4_reconcile_r2 import require_reconciled
 
     require_reconciled(manifest, args.state, state, record)
     require(
