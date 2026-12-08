@@ -2,8 +2,9 @@
 
 Scope comes only from the server session (event and registration); no bib, registration
 or event supplied by the browser is read. A photo appears when it is published and has
-an approved current match to the session's registration (bib, face or manual), the same
-eligibility rule staff see in match review. Only watermarked derivatives are returned, as
+a current match to the session's registration that checkout accepts: approved by staff
+(bib, face or manual), or a strong face match, shown at once without staff review
+(P4-003 step 3). A staff rejection hides the photo. Only watermarked derivatives are returned, as
 short-lived signed links; originals and object keys never leave the server.
 
 Registered in main.py by the P4-P6 shared contract; this task edits only this module.
@@ -34,15 +35,28 @@ PAGE_SIZE = 24
 MAX_PAGE_SIZE = 48
 MAX_CURSOR_LENGTH = 200
 
-# Published photos with an approved current match to this registration, a completed
+# Published photos the registration may buy (the rule of marathon.photo_purchasable,
+# migration 0021): a staff-approved current match, or a candidate match backed by active
+# face evidence at its current revision (strong face matches need no staff review; owner
+# decision 7 Dec 2026, P4-003), and no rejected current match. Bib candidates still wait
+# for staff. Each photo is one row however many sources matched it. Also a completed
 # preview job and both derivatives at the current watermark version, so totalCount counts
 # exactly the photos that can be shown. Restrictive RLS hides deleted photos from the API
-# role.
+# role. Inlined rather than calling photo_purchasable per row; test_face_gallery_p4_003
+# checks the two agree.
 _ELIGIBLE = """FROM marathon.photos p
     WHERE p.organization_id=:org AND p.event_id=:event AND p.publication_status='published'
       AND EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches c
         WHERE (c.organization_id,c.event_id,c.photo_id)=(p.organization_id,p.event_id,p.id)
-          AND c.registration_id=:registration AND c.decision='approved')
+          AND c.registration_id=:registration
+          AND (c.decision='approved' OR (c.decision='candidate' AND EXISTS (
+            SELECT 1 FROM marathon.photo_match_evidence e
+            WHERE (e.organization_id,e.event_id,e.match_id)=(c.organization_id,c.event_id,c.id)
+              AND e.source_kind='face' AND e.is_active
+              AND e.evaluated_revision=c.evaluated_revision))))
+      AND NOT EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches r
+        WHERE (r.organization_id,r.event_id,r.photo_id)=(p.organization_id,p.event_id,p.id)
+          AND r.registration_id=:registration AND r.decision='rejected')
       AND EXISTS (SELECT 1 FROM marathon.photo_processing_jobs j
         WHERE (j.organization_id,j.event_id,j.photo_id)=(p.organization_id,p.event_id,p.id)
           AND j.job_kind='preview' AND j.status='completed')

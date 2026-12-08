@@ -27,6 +27,7 @@ export const NOTICES = {
   match_reviewed: "Match review saved.",
   email_changed:
     "Email corrected. The runner's open sign-in codes were cancelled and they were signed out; new codes go to the corrected email.",
+  face_search_off: "Face search is off. This event's face data is being deleted.",
   bib_corrected: "Bib corrected. Matches are being re-evaluated.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
   retry_unchanged: "That job was already pending; nothing changed.",

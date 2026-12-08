@@ -59,6 +59,7 @@ export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {
   }
   if (roleAllows(role, "roster")) items.push({ href: `${eventBase}/roster`, label: "Roster" });
   if (roleAllows(role, "staff")) items.push({ href: `${eventBase}/staff`, label: "Event staff" });
+  if (roleAllows(role, "manage")) items.push({ href: `${eventBase}/face-search`, label: "Face search" });
   if (roleAllows(role, "billing")) {
     items.push({ href: `${eventBase}/pricing`, label: "Pricing and usage" });
   }

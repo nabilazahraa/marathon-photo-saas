@@ -96,6 +96,8 @@ shared line each migration PR must touch. The CI check fails until it does.
 | 0023 | P5-003 |
 | 0024 | P5-005 |
 | 0025 | P5-004 |
+| 0026 | P4-003 step 2 (selfie search, #88). P4-004 part 2 also chose 0026 on 7 Dec 2026; owner rule: whichever merged first kept it, the second renumbers to 0027, re-parents on the head at its last rebase and re-runs its tests |
+| 0027 | P4-004 part 2 (face settings), renumbered from 0026 after #88 merged first |
 
 Migrations only add tables, columns, grants and policies. Schema v0.2 and the baseline
 tests stay byte for byte.
