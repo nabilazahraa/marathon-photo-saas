@@ -345,6 +345,7 @@ def test_a_runners_own_withdrawal_still_refuses_a_new_face(staff):
     token = w.ready(c)
     assert w.consent(token, "face_enrollment", "withdrawn").status_code == 201
     assert w.consent(token, "face_enrollment").status_code == 201
+    assert w.call("GET", "face-enrollments", token).json()["status"] == "deletion_pending"
     refused = w.enroll(token)
     assert refused.status_code == 409 and refused.json()["reason"] == "already_enrolled"
 
@@ -354,6 +355,8 @@ def test_after_a_staff_clear_the_runner_enrols_again(staff):
     c = w.cases[0]
     token = w.ready(c)
     assert w.client.post(clear_url(c, w.registrations[c]), headers=bearer()).status_code == 200
+    # The selfie page offers the upload form again (it shows it only for "none").
+    assert w.call("GET", "face-enrollments", token).json() == {"status": "none"}
     response = w.enroll(token)
     assert response.status_code == 201, response.text
     assert enrollment(w, c)[0][0] == "active"
@@ -376,6 +379,7 @@ def test_after_an_email_change_the_new_runner_consents_enrols_and_finds_the_phot
     )
     new = w.session(c)
     assert photos(w, new) == []
+    assert w.call("GET", "face-enrollments", new).json() == {"status": "none"}
     refused = w.enroll(new)
     assert refused.status_code == 409 and refused.json()["reason"] == "consent_required"
     assert w.consent(new, "face_enrollment").status_code == 201

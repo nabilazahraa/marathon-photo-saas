@@ -204,13 +204,24 @@ _ENROLLMENTS_READ = _ENROLLMENTS.removesuffix(" FOR UPDATE")
 
 
 def enrollment_status(session: Session, scope: ParticipantSession) -> str:
+    """The latest non-failed enrollment's status, or "none" when the runner may enrol:
+    no enrollment yet, or the latest one is out of service and staff cleared it (P4-004
+    part 3; the same rule as _enrollment_refusals)."""
     row = session.execute(
-        text("""SELECT status FROM marathon.face_enrollments
+        text("""SELECT status,
+              EXISTS (SELECT 1 FROM marathon.face_enrollment_clearances k
+                WHERE (k.organization_id, k.event_id, k.face_enrollment_id)
+                    = (f.organization_id, f.event_id, f.id)) AS cleared
+            FROM marathon.face_enrollments f
             WHERE organization_id=:o AND event_id=:e AND registration_id=:r
               AND status <> 'failed' ORDER BY created_at DESC, id LIMIT 1"""),
         _params(scope),
     ).first()
-    return "none" if row is None else str(row[0])
+    if row is None:
+        return "none"
+    if row[1] and row[0] in ("revoked", "deletion_pending", "deleted"):
+        return "none"
+    return str(row[0])
 
 
 def precheck_enrollment(
