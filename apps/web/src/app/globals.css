@@ -20,7 +20,7 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 -app
 a { color: var(--accent); text-underline-offset: 4px; }
 a, button, input, select { -webkit-tap-highlight-color: transparent; }
 a, button { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #648c41; outline-offset: 4px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #648c41; outline-offset: 4px; }
 svg { flex-shrink: 0; vertical-align: middle; }
 main { max-width: 1200px; margin: 0 auto; padding: 40px 32px 80px; }
 main.narrow { max-width: 480px; }
@@ -186,6 +186,11 @@ input[type="file"]::file-selector-button { background: #e9efdf; color: var(--tex
 input[type="checkbox"], input[type="radio"] { min-height: 0; width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
 label.check { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
 fieldset { border: 1px solid var(--border); border-radius: 9px; padding: 16px 18px; margin: 0; display: grid; gap: 14px; }
+.contact-form { margin-top: 14px; }
+.contact-form textarea { font: inherit; font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #d6ded0; background: var(--surface); color: var(--text); resize: vertical; }
+.contact-form p { margin: 0; }
+/* Sending is switched off: the fields look unavailable, not merely empty. */
+.contact-form input:disabled, .contact-form textarea:disabled { background: #eef1ea; border-color: #dde3d6; cursor: not-allowed; }
 legend { padding: 0 6px; font-size: 13px; font-weight: 600; }
 code { font-size: .92em; background: #eef1e7; padding: 1px 5px; border-radius: 4px; }
 small { font-size: 12px; }
@@ -298,7 +303,8 @@ details.inline-more[open] > summary { margin-bottom: 8px; }
 .auth-panel h2 { font-size: 28px; margin: 21px 0 10px; letter-spacing: -.9px; }
 .auth-panel > p { color: var(--muted); font-size: 13px; }
 .auth-notice { margin: 22px 0; padding: 17px; background: #f1f4eb; border: 1px solid var(--border); border-radius: 7px; }
-.auth-notice p { margin: 0; font-size: 12px; color: var(--muted); }
+/* Darker than --muted: 12px text on the notice tint needs 4.5:1 (NFR-UX-02). */
+.auth-notice p { margin: 0; font-size: 12px; color: #5f6b63; }
 .auth-notice strong { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 600; color: var(--text); }
 .auth-back { display: inline-flex; align-items: center; gap: 9px; font-size: 12px; text-decoration: none; margin-top: 15px; }
 .event-detail { padding-top: 35px; }

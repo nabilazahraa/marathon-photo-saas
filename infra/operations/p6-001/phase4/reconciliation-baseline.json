@@ -1,0 +1,81 @@
+{
+  "managed": {
+    "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionBoundary": {
+      "defaultVersion": "v3",
+      "sha256": "a54f8b8a4635efe6f203f842e02b9451505189f3176e9ac11b593d155b19ced0",
+      "versions": [
+        "v1",
+        "v2",
+        "v3"
+      ]
+    },
+    "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionPermissions1": {
+      "defaultVersion": "v1",
+      "sha256": "44a16c6fe8f90539210c7e84bf858f4acfe153979ab8773fd93c69fe763da732",
+      "versions": [
+        "v1"
+      ]
+    },
+    "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionPermissions2": {
+      "defaultVersion": "v3",
+      "sha256": "5b1a902b9726be0d62d7a27587fee15cdb543e51176aac8437223afcd148968c",
+      "versions": [
+        "v1",
+        "v2",
+        "v3"
+      ]
+    },
+    "arn:aws:iam::089296488629:policy/marathon-photo/dev/RuntimeBoundary": {
+      "defaultVersion": "v3",
+      "sha256": "51e93f86e4c88e294ff5f2e7c68c77b66f8d09280aab66eb8f0e841dddd14ea4",
+      "versions": [
+        "v2",
+        "v3"
+      ]
+    },
+    "arn:aws:iam::089296488629:policy/marathon-photo/dev/TaskExecutionBoundary": {
+      "defaultVersion": "v1",
+      "sha256": "3db481b33c83aa75a6b82a070c449b3c99f7df768fc1d89c7cdbb720387095fa",
+      "versions": [
+        "v1"
+      ]
+    }
+  },
+  "roles": {
+    "MarathonPhotoDev-DemoApi": {
+      "attached": [],
+      "boundaryArn": "arn:aws:iam::089296488629:policy/marathon-photo/dev/RuntimeBoundary",
+      "inline": {
+        "ApiLocatorReadD5DE374D": "703e2bd564fece8584f720e62bff5cb0eb342ab23b43f27f9726f32be0c89910",
+        "DemoApiRoleDefaultPolicy5BF8A044": "408bbe4559c82380ba3fe642644cd1e5989b784d836fb4d3b07c580c3ad33d41"
+      },
+      "trustSha256": "d040eccbf1fa488c3134c60aa88ceb6deab22225c6afdae0a87185940d75db69"
+    },
+    "MarathonPhotoDev-HostedExecution": {
+      "attached": [
+        "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionPermissions1",
+        "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionPermissions2"
+      ],
+      "boundaryArn": "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionBoundary",
+      "inline": {},
+      "trustSha256": "9807ebf5cf955270cb96973d9512cfefa44bf1d342556d22f16700959955df18"
+    },
+    "MarathonPhotoDev-TaskExecution": {
+      "attached": [],
+      "boundaryArn": "arn:aws:iam::089296488629:policy/marathon-photo/dev/TaskExecutionBoundary",
+      "inline": {
+        "TaskExecutionDefaultPolicy445A8B64": "a0ad28bb14042907fdd30c2dcc043bec2386a56af8ac24e2d65195552cfeaf83"
+      },
+      "trustSha256": "d040eccbf1fa488c3134c60aa88ceb6deab22225c6afdae0a87185940d75db69"
+    },
+    "MarathonPhotoDevDeploymentOperator": {
+      "attached": [],
+      "boundaryArn": null,
+      "inline": {
+        "MarathonPhotoRestrictedDeployment": "9abb64b08951cce7cfef364d76064b20db00b6310593c56f3f9adeb29094e123",
+        "P4-006-SesDeploymentOnly": "4e95b79795035ca9ae54a41b94b199793be1cf1204451e204e3c9a30a0dfceea"
+      },
+      "trustSha256": "c2556844d27e8005be975d0e9b5dea1425185044c8ed7424699d20c0c1163b5e"
+    }
+  }
+}

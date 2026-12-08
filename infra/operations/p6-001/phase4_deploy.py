@@ -28,6 +28,7 @@ from phase4_contract import (
     verify_package,
 )
 from phase4_launch import launch
+from phase4_policy_validation import RUNTIME_ID, validate_result
 from phase4_publish import gen3, publish_api, publish_frontend
 
 PHASE4 = DIRECTORY / "phase4"
@@ -121,7 +122,7 @@ def policy(manifest, sender, task=None):
     return resolve(value, refs, {})
 
 
-def resolved_policies(read, config, manifest, sender, task=None):
+def resolved_policy_entries(read, config, manifest, sender, task=None):
     exports = {}
     cf = read.client("cloudformation", config=config)
     for page in cf.get_paginator("list_exports").paginate():
@@ -145,10 +146,16 @@ def resolved_policies(read, config, manifest, sender, task=None):
             f"arn:aws:logs:{REGION}:{ACCOUNT}:log-group:MarathonPhotoDev-HostedRuntime-v1:*"
         ),
     }
-    docs = [
-        policy(manifest, sender, task),
-        json.loads((PHASE4 / "hosted-execution-read.policy.json").read_bytes()),
-        json.loads((PHASE4 / "hosted-execution-boundary.policy.json").read_bytes()),
+    entries = [
+        (("operator", POLICY), policy(manifest, sender, task)),
+        (
+            ("HostedExecution", "P6Phase4TaskDefinitionRead"),
+            json.loads((PHASE4 / "hosted-execution-read.policy.json").read_bytes()),
+        ),
+        (
+            ("HostedExecution", "HostedExecutionBoundary"),
+            json.loads((PHASE4 / "hosted-execution-boundary.policy.json").read_bytes()),
+        ),
     ]
     for stack, key in [
         ("SecurityFoundation", "RuntimeBoundary"),
@@ -157,27 +164,37 @@ def resolved_policies(read, config, manifest, sender, task=None):
         ("HostedRuntime", "TaskExecutionDefaultPolicy445A8B64"),
     ]:
         template = json.loads((PHASE4 / (stack + ".candidate.template.json")).read_bytes())
-        doc = resolve(template["Resources"][key]["Properties"]["PolicyDocument"], refs, exports)
+        resource = template["Resources"][key]
+        identity = (stack, key)
+        if (stack, key) == RUNTIME_ID[:2]:
+            require(
+                resource["Type"] == "AWS::IAM::ManagedPolicy"
+                and resource["Properties"]["ManagedPolicyName"] == "RuntimeBoundary"
+                and resource["Properties"]["Path"] == "/marathon-photo/dev/",
+                "runtime_policy_identity_changed",
+            )
+            identity = RUNTIME_ID
+        doc = resolve(resource["Properties"]["PolicyDocument"], refs, exports)
         require(
             len(canonical(doc))
             <= (6144 if template["Resources"][key]["Type"] == "AWS::IAM::ManagedPolicy" else 10240),
             "iam_document_size",
         )
-        docs.append(doc)
-    return docs
+        entries.append((identity, doc))
+    return entries
+
+
+def resolved_policies(read, config, manifest, sender, task=None):
+    return [doc for _, doc in resolved_policy_entries(read, config, manifest, sender, task)]
 
 
 def validate_policies(read, config, manifest, sender, task=None):
-    docs = resolved_policies(read, config, manifest, sender, task)
     analyzer = read.client("accessanalyzer", config=config)
-    for doc in docs:
+    for identity, doc in resolved_policy_entries(read, config, manifest, sender, task):
         result = analyzer.validate_policy(
             policyDocument=canonical(doc).decode(), policyType="IDENTITY_POLICY"
         )
-        require(
-            not result.get("findings") and not result.get("nextToken"),
-            "unresolved_policy_validation_finding",
-        )
+        validate_result(identity, doc, result)
 
 
 def verify_iam(read, config, manifest, sender):
@@ -560,6 +577,9 @@ def main():
         bootstrap["password"].encode(), b"P6_PHASE4_JOURNAL|" + digest.encode(), "sha256"
     )
     state = journal(args.state, digest, key)
+    from phase4_reconcile import require_reconciled
+
+    require_reconciled(manifest, args.state, state, record)
     settings = sender_settings(read, config)
     sender = settings["MARATHON_EMAIL_SENDER_ADDRESS"]
     stage = args.stage
