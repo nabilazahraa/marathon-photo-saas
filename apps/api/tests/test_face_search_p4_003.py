@@ -438,12 +438,33 @@ def test_stale_pending_enrollment_counts_as_failed(world):
         VALUES (%s,%s,%s,%s,'verified_selfie','pending',now()-interval '10 minutes')""",
         (c.organization, c.event, w.registrations[c], grant),
     )
+    # The page is offered the form again rather than "being enrolled" forever.
+    assert w.call("GET", "face-enrollments", token).json()["status"] == "none"
     assert w.enroll(token).status_code == 201
     statuses = admin(
         "SELECT status FROM marathon.face_enrollments WHERE registration_id=%s ORDER BY created_at",
         (w.registrations[c],),
     )
     assert statuses == [("failed",), ("active",)]
+
+
+def test_recent_pending_enrollment_is_reported_as_pending(world):
+    w = world
+    c = w.cases[0]
+    token = w.session(c)
+    w.consent(token, "face_enrollment")
+    grant = admin(
+        "SELECT id FROM marathon.participant_consent_events WHERE registration_id=%s",
+        (w.registrations[c],),
+    )[0][0]
+    admin(
+        """INSERT INTO marathon.face_enrollments
+        (organization_id,event_id,registration_id,consent_event_id,binding_method,status,created_at)
+        VALUES (%s,%s,%s,%s,'verified_selfie','pending',now()-interval '30 seconds')""",
+        (c.organization, c.event, w.registrations[c], grant),
+    )
+    assert w.call("GET", "face-enrollments", token).json()["status"] == "pending"
+    assert w.enroll(token).status_code == 409  # still in flight: no second enrollment
 
 
 # --- Tenant and event scope -------------------------------------------------------------
