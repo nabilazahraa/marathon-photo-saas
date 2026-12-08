@@ -1,0 +1,113 @@
+{
+  "status": "PREPARED_NOT_APPROVED_NOT_EXECUTABLE",
+  "account": "089296488629",
+  "region": "us-east-1",
+  "applicationSourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
+  "mainCi": "https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/47899012500",
+  "baselineCanonicalSha256": {
+    "Application": "f4dd33f660a9fe6347c83a9ea6c30695b6c88419f79c47f08e9737a5f0f4267b",
+    "SecurityFoundation": "6d4e322a464478094c744777b1a1d34a99cba30068d1aeed37c20b119a49ee7c",
+    "HostedSecurity": "937d1893a1b7ce0c077a272e2d60a0a39e31a48d1ffc9687a3d36754f367fcc0",
+    "HostedWebSessions": "83f9c1a956f9448ea8e20418fec1786e98839486dd18a7a7ceed69855c37ddc5",
+    "HostedRuntime": "b2254f3f168bd1554e9330b486df0ceec240fbd9d08d3f66e4ba03940aaae736"
+  },
+  "reviewedSesTemplateSha256": "06f873e452ad1d7308dae84eaf7e9d4569bbd8c909262c3042fb2ce88b052d6a",
+  "artifactSha256": {
+    "Application.candidate.template.json": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
+    "SecurityFoundation.candidate.template.json": "15f4bcc3330f2251287f4bfc668e4c1a37ab370632d10a204cfa70f5a6fe531b",
+    "HostedSecurity.candidate.template.json": "3d3aff4b0b75c032e9813691f8892643af9516ede25291eff1154a0c9784c71c",
+    "HostedWebSessions.candidate.template.json": "b431c6ad08cf0c137758e2a018d42e1ba397f881d90432756a3909ef7d1a2265",
+    "HostedRuntime.candidate.template.json": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
+    "Ses.candidate.template.json": "888f42bc03dc08e3144e1dffc284c79acc150b51fc3374cb302a3f1fedf266c9",
+    "feedback-operator.policy.json": "e141adc6f0be49f49ee6a6cbea6b7ec2e908db0969b23820fbe72dacd2aa6f6a"
+  },
+  "resourceChanges": {
+    "Application": {
+      "resourceCount": 4,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "DemoApiRoleDefaultPolicy5BF8A044"
+      ],
+      "templateBytes": 6850
+    },
+    "SecurityFoundation": {
+      "resourceCount": 13,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "RuntimeBoundary"
+      ],
+      "templateBytes": 37761
+    },
+    "HostedSecurity": {
+      "resourceCount": 2,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "TaskExecutionBoundary7AFE331D"
+      ],
+      "templateBytes": 3864
+    },
+    "HostedWebSessions": {
+      "resourceCount": 5,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "Gen3App"
+      ],
+      "templateBytes": 9669
+    },
+    "HostedRuntime": {
+      "resourceCount": 25,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "ApiService",
+        "ApiTask",
+        "TaskExecutionDefaultPolicy445A8B64"
+      ],
+      "templateBytes": 19393
+    },
+    "Ses": {
+      "resourceCount": 17,
+      "added": [],
+      "removed": [],
+      "changed": [
+        "RuntimeSettings"
+      ],
+      "templateBytes": 17739
+    }
+  },
+  "sendingPolicy": "Reviewed existing-email sending policy copied inline without action/resource/condition expansion; only API gets identity permission; shared boundary additions additionally require exact API PrincipalArn",
+  "newResources": 0,
+  "newSecrets": 0,
+  "cloudFormationExecutionRolePolicyChanges": 0,
+  "feedbackOperatorIdentityPolicyAdditions": 1,
+  "expectedPhysicalReplacement": "ApiTask only: a new immutable ECS task-definition revision with the existing service rolling in place; no service/app/network/data-store replacement",
+  "deferred": [
+    "CloudFormation drift metadata permissions and retry",
+    "non-blocking monitoring and budget improvements",
+    "processing pipeline deployment",
+    "DNS",
+    "SES production-access request"
+  ],
+  "remainingMandatoryBindings": [
+    "API ARM64 image digest and local build provenance",
+    "frontend source/artifact package hash",
+    "tested in-place 0017 to 0026 operator and exact backup/current-head/authority preflight",
+    "trusted forwarding-source measurement/spoof check before activation",
+    "complete staged operation/rollback manifest",
+    "independent security review and QA of substantive delta",
+    "exact-head human merge and grouped production_aws/outbound-test approval"
+  ],
+  "fixedCostChangeUsdPerMonth": 0,
+  "existingSesEstimateUsdPerMonth": 2.8,
+  "variableCosts": "Existing image registry, frontend build/hosting, temporary ECS migration task/rollout overlap, SES and API/KMS usage; execution budget must be bounded in the final package",
+  "feedbackOperator": {
+    "roleArn": "arn:aws:iam::089296488629:role/MarathonPhotoDevDeploymentOperator",
+    "inlinePolicyName": "P4LoginFeedbackHandling",
+    "currentRoleBoundary": "none at recorded snapshot; recheck before any approved installation",
+    "installation": "not authorized/not performed; preserve every existing operator policy"
+  }
+}

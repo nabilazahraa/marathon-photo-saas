@@ -1,0 +1,1 @@
+{"Statement":[{"Action":"ecs:DescribeTaskDefinition","Condition":{"StringEquals":{"aws:RequestedRegion":"us-east-1"}},"Effect":"Allow","Resource":"*","Sid":"Phase4TaskDefinitionRead"}],"Version":"2012-10-17"}

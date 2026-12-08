@@ -1,0 +1,1 @@
+{"Statement":[{"Action":["sqs:ReceiveMessage","sqs:DeleteMessage","sqs:ChangeMessageVisibility","sqs:GetQueueAttributes"],"Effect":"Allow","Resource":"arn:aws:sqs:us-east-1:089296488629:marathon-photo-dev-ses-feedback","Sid":"ExactPrivateLoginFeedbackHandling"}],"Version":"2012-10-17"}

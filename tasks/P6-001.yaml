@@ -1,7 +1,7 @@
 id: P6-001
 phase: P6
 title: Monitoring, alarms, budget and edge protection
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: []
@@ -15,3 +15,39 @@ acceptance:
   - "Alarms also cover queue age, Rekognition throttling, payment exceptions and estimated spend (NFR-OBS-01); billing alerts are active before any bulk run (NFR-CST-01)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
+implementation:
+  branch: task/P6-001-monitoring-drift
+  base: a3c07816681b5d9df0969f97ac886acc21809c96
+  assessment: docs/runbooks/p6-001-hosted-runtime-drift.md
+  integration_proposal: docs/runbooks/p6-001-phase4-grouped-approval.md
+  current_scope: "Frozen minimal hosted Phase 4 deployment/activation package; necessary provider DescribeTaskDefinition read only, broader metadata/monitoring deferred. Preparation only; no new AWS mutations."
+  verification: "Detection 84dad970 result DETECTION_FAILED/UNKNOWN: 12 IN_SYNC, 7 UNKNOWN, 6 without drift result; zero modified/deleted reported. Five metadata-read denials identified. All visible declared properties of seven UNKNOWN resources match direct reads; initializer bootstrap parameter masked/unverified. Existing Gen3 renderer again exactly matches all 25 template resources. Metadata-only read-repair appendix prepared with 8 finite read actions; not installed. No SES tests/QA repeated."
+  grouped_operation_draft: infra/operations/p6-001/phase4/operation.json
+  application_release: ba196f696d20f092024ed5a1fff34964c851cf1c
+  application_ci: https://github.com/nabilazahraa/marathon-photo-saas/actions/runs/47899012500
+  new_preparation: "Six unchanged hash-bound candidates plus reviewed staged publication/migration/forwarding/OTP launchers and finite temporary IAM. Native ARM64/Gen3 artifact run 47919628465 passed; downloaded bytes/digests retained and reused. PR94 records final-head delta reviews and hosted checks."
+  migration_rehearsal: "Disposable native PG17 passed 0017->0018->0021->0020->0019->0022->0026. Missing old-function authority case rolled back DDL/head; narrow bridge succeeded, temporary role removed, definer memberships zero, old function body/owner/OID and runtime attributes preserved. Local RDS ADMIN emulation only; live launcher/preflight still required."
+  preparation_checks: "Repository/migration/frozen-baseline check and offline artifact/boundary/scope/privacy assertions passed; git diff --check passed. Incorporated main f0e9b1a hosted run 47889119172 passed all five jobs; this is not hosted CI for the local P6 proposal."
+drift_decision:
+  gate: production_aws
+  reference: P6-001-RUNTIME-DRIFT-20261207
+  source: explicit project-owner decision in active conversation
+  scope: "Account 089296488629/us-east-1; exact MarathonPhotoDevHostedRuntime drift detection and read-only results; drift metadata updates only."
+  restrictions: "No resource configuration changes, stack updates, IAM changes, deployments or service restarts."
+  detection_id: 84dad970-f270-11f1-a7bc-12ffd452010d
+  requested_at_utc: '2026-12-07T19:00:50Z'
+  execution_date_karachi: '2026-12-08'
+  result: DETECTION_FAILED
+  stack_drift_status: UNKNOWN
+  coverage: "12 IN_SYNC, 7 UNKNOWN, 6 without resource-drift results; 0 modified/deleted reported."
+owner_constraints:
+  date: '2026-12-08'
+  source: active conversation continuing PR85 and beginning P6-001
+  aws_mutations: "Only approved Operation R drift metadata updates were authorized and performed. Current authorization is preparation only. No IAM/resource/database changes, deployment, sending activation or hosted tests; group minimum release operations for approval."
+  priority: "Operational hosted Phase 4 first; do not pursue formal drift cleanliness independently. Defer metadata permissions and non-blocking monitoring."
+  separate_ses_decision: "P4-006-SES-CREATE-20261207 amended revision 1 authorized only standalone SES setup/create. It succeeded with sending disabled; all 11 existing stack baselines and health preserved. Does not authorize any P6 mutation."
+remaining_evidence:
+  - Final exact-head human review/merge and one grouped production_aws decision on frozen operation.json; PR94 contains independent delta review/QA and hosted results
+  - Fresh private AWS login and exact live database head, authority, logging privacy, backup/PITR and masked bootstrap binding before approved execution
+  - Approved deployed forwarding-source measurement, one attended synthetic OTP challenge/up to three SES submissions, and cleanup; never executed during preparation
+  - Deferred non-blocking P6 monitoring/budget/edge acceptance; drift metadata correction is not a release prerequisite
