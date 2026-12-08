@@ -14,8 +14,7 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
       WHERE p.oid = f AND p.prosecdef AND p.provolatile = 's'
-        AND p.proconfig @> ARRAY['search_path=pg_catalog, marathon, pg_temp',
-                                 'marathon.organization_id=']
+        AND p.proconfig @> ARRAY['search_path=pg_catalog, marathon, pg_temp']
         AND r.rolname = 'marathon_public_directory_resolver') THEN
     RAISE EXCEPTION 'public_event_prepaid must be a pinned definer owned by the resolver';
   END IF;
@@ -76,6 +75,8 @@ UPDATE marathon.events SET status = 'published', published_at = now()
 UPDATE marathon.organizations SET status = 'suspended'
  WHERE id = '10000000-0000-4000-8000-000000000002';
 
+-- The public principal never has a tenant setting (the fixtures leave one).
+SELECT set_config('marathon.organization_id', '', true);
 SET LOCAL ROLE marathon_public_role;
 DO $test$
 DECLARE got uuid[]; padded uuid[];
@@ -108,15 +109,20 @@ BEGIN
       ARRAY[padded || '13000000-0000-4000-8000-0000000000a3'::uuid])) THEN
     RAISE EXCEPTION 'two-dimensional array read';
   END IF;
-  -- A caller's tenant setting does not widen what the function reads.
+  -- A caller with a tenant setting is refused (inside the definer the tenant policy would
+  -- also match for the resolver).
   PERFORM set_config('marathon.organization_id', '10000000-0000-4000-8000-000000000001', true);
-  SELECT coalesce(array_agg(event_id), '{}') INTO got FROM marathon.public_event_prepaid(ARRAY[
-    '13000000-0000-4000-8000-0000000000a1','13000000-0000-4000-8000-0000000000a2',
-    '13000000-0000-4000-8000-0000000000a3','13000000-0000-4000-8000-0000000000a5']::uuid[]);
-  IF got <> ARRAY['13000000-0000-4000-8000-0000000000a3']::uuid[] THEN
-    RAISE EXCEPTION 'tenant setting widened the function: %', got;
-  END IF;
+  BEGIN
+    PERFORM 1 FROM marathon.public_event_prepaid(
+      ARRAY['13000000-0000-4000-8000-0000000000a3']::uuid[]);
+    RAISE EXCEPTION 'caller tenant setting accepted';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
   PERFORM set_config('marathon.organization_id', '', true);
+  IF (SELECT count(*) FROM marathon.public_event_prepaid(
+      ARRAY['13000000-0000-4000-8000-0000000000a3']::uuid[])) <> 1 THEN
+    RAISE EXCEPTION 'an empty tenant setting is refused';
+  END IF;
 END; $test$;
 RESET ROLE;
 

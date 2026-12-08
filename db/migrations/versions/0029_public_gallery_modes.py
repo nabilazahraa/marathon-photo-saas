@@ -11,9 +11,9 @@ depends_on = None
 
 
 def upgrade():
-    statement = (
-        Path(__file__).resolve().parents[1] / "0029_public_gallery_modes.sql"
-    ).read_text(encoding="utf-8")
+    statement = (Path(__file__).resolve().parents[1] / "0029_public_gallery_modes.sql").read_text(
+        encoding="utf-8"
+    )
     op.get_bind().exec_driver_sql(statement, execution_options={"no_parameters": True})
 
 

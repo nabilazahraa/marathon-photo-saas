@@ -27,15 +27,20 @@ CREATE POLICY public_directory_gallery_settings ON marathon.event_gallery_settin
 
 -- At most 100 ids per call (a directory page holds at most 50 events); only a
 -- one-dimensional array is read, since a slice of a multi-dimensional array keeps every
--- element of its other dimensions. The tenant setting is cleared inside the function, so a
--- caller's marathon.organization_id cannot make the tenant policy match for the resolver;
--- only the resolver's own published-only policies apply.
+-- element of its other dimensions. A caller with a tenant setting is refused: inside the
+-- definer the tenant policy would otherwise also match for the resolver. The public
+-- principal never sets one. (A function-level SET of the custom setting would need a
+-- privilege the hosted non-superuser initializer does not have.)
 CREATE FUNCTION marathon.public_event_prepaid(p_event_ids uuid[])
 RETURNS TABLE (event_id uuid)
-LANGUAGE sql STABLE SECURITY DEFINER
+LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, marathon, pg_temp
-SET marathon.organization_id = ''
 AS $function$
+BEGIN
+  IF coalesce(current_setting('marathon.organization_id', true), '') <> '' THEN
+    RAISE EXCEPTION 'request denied' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
   SELECT s.event_id
   FROM marathon.event_gallery_settings AS s
   JOIN marathon.events AS e ON e.organization_id = s.organization_id AND e.id = s.event_id
@@ -43,6 +48,7 @@ AS $function$
   WHERE array_ndims(p_event_ids) = 1 AND s.event_id = ANY (p_event_ids[1:100])
     AND s.prepaid AND e.status = 'published' AND o.status = 'active'
     AND e.gallery_mode = 'paid';
+END;
 $function$;
 
 -- Ownership transfer requires CREATE temporarily, immediately revoked (as in 0005).
