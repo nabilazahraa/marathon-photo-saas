@@ -35,6 +35,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <div className="page-head">
         <h1>Platform admin</h1>
         <Link className="button button-outline" href="/dashboard/admin/jobs">Failed jobs</Link>
+        <Link className="button button-outline" href="/dashboard/admin/payouts">Organizer payouts</Link>
       </div>
       <Flash params={params} />
 

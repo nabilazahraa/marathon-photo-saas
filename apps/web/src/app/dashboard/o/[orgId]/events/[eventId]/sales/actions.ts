@@ -1,6 +1,6 @@
 "use server";
 
-import { FormError } from "../../../../../../../lib/forms.ts";
+import { FormError, currency, oneOf } from "../../../../../../../lib/forms.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import { act, staffClient } from "../../../../../../../server/staff.ts";
 
@@ -23,4 +23,23 @@ export async function requestRefund(form: FormData) {
     await (await staffClient()).send("POST", `/v1/organizer/events/${eventId}/orders/${orderId}/refunds`, { body });
     return "saved";
   });
+}
+
+/** P5-005: turn selling on or off. Payments are collected in the platform's account and
+ * every sale is added to the organizer's balance. */
+export async function setSelling(form: FormData) {
+  const orgId = parseUuid(form.get("organizationId"));
+  const eventId = parseUuid(form.get("eventId"));
+  const base = orgId && eventId ? `/dashboard/o/${orgId}/events/${eventId}/sales` : "/dashboard";
+  await act(
+    base,
+    async () => {
+      if (!orgId || !eventId) throw new FormError("event is invalid");
+      const enabled = oneOf(form, "enabled", ["true", "false"] as const) === "true";
+      const body = enabled ? { enabled, currency: currency(form, "currency") } : { enabled };
+      await (await staffClient()).send("PUT", `/v1/organizer/events/${eventId}/payments`, { body });
+      return enabled ? "selling_on" : "selling_off";
+    },
+    "selling_refused",
+  );
 }
