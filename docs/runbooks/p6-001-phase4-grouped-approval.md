@@ -7,6 +7,9 @@ manual prerequisites attempt stopped before writes. The narrowly scoped
 [R1 amendment and manual continuation](p6-001-phase4-amendment-r1.md) supersede the
 zero-findings gate and require a new exact-head/hash approval before continuation.
 Current assignment authorizes preparation/read-only evidence only.
+PR105 subsequently merged; its second prerequisites failure is addressed only by
+the [R2 diagnostics/recovery amendment](p6-001-phase4-amendment-r2.md), requiring
+another exact-head/hash owner decision before manual continuation.
 
 ## Reused release and verification
 

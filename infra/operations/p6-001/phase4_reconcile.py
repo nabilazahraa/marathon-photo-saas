@@ -72,6 +72,10 @@ def original_manifest():
 
 
 def verify_amendment(manifest):
+    if "amendmentR2" in manifest:
+        from phase4_reconcile_r2 import verify_revision
+
+        return verify_revision(manifest)
     old = original_manifest()
     require(manifest.get("amendment") == AMENDMENT, "amendment_binding")
     require(

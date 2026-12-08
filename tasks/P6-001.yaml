@@ -16,7 +16,9 @@ acceptance:
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
 implementation:
-  branch: task/P6-001-policy-warning-amendment
+  branch: task/P6-001-prerequisites-diagnostics
+  r2_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r2.md
+  r2_scope: "Sanitized operation/error-code reporting and authenticated recovery of the observed R1 prerequisites failure; underlying exception unknown, no speculative IAM changes. Original release/artifacts/reviews reused. Preparation only; amended owner approval and CI required."
   amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r1.md
   original_grouped_approval: "P6-001-PHASE4-20261208; PR94 merged at 71e139e85b5d0860dbae5e053093cf260f1a56ae; manual prerequisites stopped before IAM writes on existing literal-asterisk warning."
   amendment_scope: "Exact RuntimeBoundary warning acceptance and authenticated journal recovery only. New independent Codex reviews, hosted CI, exact-head human merge and amended production_aws decision required; no execution authorized for this assignment."
