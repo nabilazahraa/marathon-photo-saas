@@ -204,6 +204,21 @@ export async function changeRegistrationEmail(form: FormData) {
   });
 }
 
+/** Clears a runner's enrolled face on their request; consent and found photos stay. */
+export async function clearFaceEnrollment(form: FormData) {
+  const s = scope(form);
+  const cursor = parseUuid(form.get("cursor"));
+  await act(`${s.base}/roster${cursor ? `?cursor=${cursor}` : ""}`, async () => {
+    requireIds(s);
+    const registrationId = id(form, "registrationId");
+    const result = await (await staffClient()).send<{ facesCleared: number; searchesStopped: number }>(
+      "POST",
+      `${s.api}/registrations/${registrationId}/face-enrollment/clear`,
+    );
+    return result.facesCleared > 0 || result.searchesStopped > 0 ? "face_cleared" : "face_none";
+  });
+}
+
 export async function assignStaff(form: FormData) {
   const s = scope(form);
   await act(`${s.base}/staff`, async () => {

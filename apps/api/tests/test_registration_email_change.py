@@ -92,7 +92,14 @@ def test_owner_corrects_email_voids_codes_and_revokes_sessions(roster_case):
         (ORG_A,),
     )
     assert resource == REG_A
-    assert metadata == {"sessions_revoked": 1, "codes_voided": 1}
+    assert metadata == {
+        "sessions_revoked": 1,
+        "codes_voided": 1,
+        "face_consents_withdrawn": 0,
+        "face_searches_stopped": 0,
+        "faces_revoked": 0,
+        "faces_cleared": 0,
+    }
     assert "example.invalid" not in str(metadata)
 
 

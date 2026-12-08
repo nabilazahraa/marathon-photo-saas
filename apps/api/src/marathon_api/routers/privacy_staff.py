@@ -9,8 +9,14 @@ revokes its live sessions in the same transaction, and is audited without the em
 Face settings (part 2): owners and admins turn an event's face indexing and selfie search
 on or off. Turning indexing on records their attestation; turning it off revokes it, which
 makes the event's face data due for deletion (migration 0019), and cannot be undone. All
-writes go through marathon.set_event_face_features (migration 0027). Clearing an enrolled
-face follows once selfie enrollment (P4-003 step 2) exists.
+writes go through marathon.set_event_face_features (migration 0027).
+
+Enrolled faces (part 3): owners and admins clear a registration's enrolled face on the
+runner's request (consent and earlier matches stay), and a roster email correction clears it
+too and withdraws the registration's face consents, because the face may belong to the wrong
+person. Each cleared enrollment is recorded by marathon.record_face_enrollment_clearances
+(migration 0028); selfie enrollment accepts a new face only after such a record. The worker's
+retention sweep deletes the face from the provider.
 
 Registered in main.py by the P4-P6 shared contract; this task edits only this module.
 """
@@ -32,6 +38,7 @@ from marathon_api.models import Event, ParticipantChallenge, ParticipantSession,
 from marathon_api.onboarding import staff_transaction
 from marathon_api.schemas import RegistrationView
 from marathon_api.schemas_privacy_staff import (
+    FaceEnrollmentClearedView,
     FaceSettingsChange,
     FaceSettingsView,
     RegistrationEmailChange,
@@ -75,6 +82,12 @@ def change_registration_email(
     with mapped_db_errors(), staff_transaction(context.db, actor, org) as (session, member):
         session.scalar(select(Event).where(Event.id == event_id).with_for_update(read=True))
         authorize_event(session, member, event_id, "roster")
+        # Lock order: runner's consent lock, then the event's bib lock, then the registration,
+        # the order the participant consent, enrollment and search paths and the worker's
+        # match writer use. A future registration status edit must take the runner lock
+        # first too: the 0012 inactive-registration trigger takes it after the row lock.
+        _lock_runner(session, org, event_id, registration_id)
+        _lock_bib_event(session, org, event_id)
         registration = session.scalar(
             select(Registration)
             .where(
@@ -125,6 +138,8 @@ def change_registration_email(
                 .values(consumed_at=now)
             ),
         ).rowcount
+        # The enrolled face, face consents and face matches may be the wrong person's.
+        faces = _clear_faces(session, org, event_id, registration_id, actor.user_id, "email_change")
         record_audit(
             session,
             organization_id=org,
@@ -133,10 +148,151 @@ def change_registration_email(
             resource_type="registration",
             resource_id=registration_id,
             event_id=event_id,
-            metadata={"sessions_revoked": revoked, "codes_voided": voided},
+            metadata={"sessions_revoked": revoked, "codes_voided": voided, **faces},
         )
         session.flush()
         return _view(registration)
+
+
+_LOCK_RUNNER = text("SELECT marathon.lock_runner_consent(:o, :e, :r)")
+# Same key as 0012's lock_bib_event (as routers/matches.py takes it).
+_LOCK_BIB_EVENT = text("""SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+    'bib-event:'||CAST(:o AS text)||':'||CAST(:e AS text),0))""")
+
+# The latest face consent of each kind, withdrawn where it is a grant. The withdrawal
+# trigger (0012) would also revoke the enrollment and reject open searches; this runs after
+# those steps, so the audit counts what this request did. Earlier face matches are hidden
+# by the trigger's revision rules, not deleted.
+_WITHDRAW_FACE_CONSENTS = text("""
+INSERT INTO marathon.participant_consent_events
+  (organization_id, event_id, registration_id, consent_kind, action, policy_version)
+SELECT c.organization_id, c.event_id, c.registration_id, c.consent_kind, 'withdrawn',
+       c.policy_version
+FROM (SELECT DISTINCT ON (consent_kind) organization_id, event_id, registration_id,
+        consent_kind, action, policy_version
+      FROM marathon.participant_consent_events
+      WHERE organization_id = :o AND event_id = :e AND registration_id = :r
+        AND consent_kind IN ('face_enrollment', 'face_search')
+      ORDER BY consent_kind, consent_version DESC) c
+WHERE c.action = 'granted'
+""")
+_STOP_SEARCHES = text("""
+UPDATE marathon.face_search_requests
+SET status = 'rejected', processed_at = GREATEST(clock_timestamp(), requested_at)
+WHERE organization_id = :o AND event_id = :e AND registration_id = :r
+  AND status IN ('authorized', 'processing')
+""")
+# Same transitions as the v0.2 withdrawal trigger: a face held by the provider goes to
+# deletion_pending, which the worker's retention sweep deletes; one never indexed is revoked.
+_REVOKE_ENROLLMENTS = text("""
+UPDATE marathon.face_enrollments
+SET status = CASE WHEN provider_face_reference IS NULL THEN 'revoked'
+                  ELSE 'deletion_pending' END,
+    revoked_at = COALESCE(revoked_at, clock_timestamp()),
+    provider_deletion_requested_at = CASE WHEN provider_face_reference IS NULL
+      THEN provider_deletion_requested_at
+      ELSE COALESCE(provider_deletion_requested_at, clock_timestamp()) END
+WHERE organization_id = :o AND event_id = :e AND registration_id = :r
+  AND status IN ('pending', 'active')
+""")
+# The only writer of clearances (0028 definer; checks the actor is an active owner/admin).
+_RECORD_CLEARANCES = text(
+    "SELECT marathon.record_face_enrollment_clearances(:e, :r, :actor, :reason)"
+)
+
+
+def _lock_runner(session: Session, org: UUID, event_id: UUID, registration_id: UUID) -> None:
+    session.execute(_LOCK_RUNNER, {"o": org, "e": event_id, "r": registration_id})
+
+
+def _lock_bib_event(session: Session, org: UUID, event_id: UUID) -> None:
+    session.execute(_LOCK_BIB_EVENT, {"o": org, "e": event_id})
+
+
+def _count(session: Session, statement: Any, params: dict[str, object]) -> int:
+    return int(cast(CursorResult[Any], session.execute(statement, params)).rowcount)
+
+
+def _clear_faces(
+    session: Session,
+    org: UUID,
+    event_id: UUID,
+    registration_id: UUID,
+    actor_user_id: UUID,
+    reason: str,
+) -> dict[str, MetadataValue]:
+    """Take the registration's enrolled face out of service and record the clearance.
+
+    The caller holds the runner's consent lock, so an enrollment or search in flight
+    finishes first. An email change also withdraws the face consents; a staff request
+    keeps them and the matches already found (owner decision, 8 Dec 2026).
+    """
+    params: dict[str, object] = {"o": org, "e": event_id, "r": registration_id}
+    stopped = _count(session, _STOP_SEARCHES, params)
+    revoked = _count(session, _REVOKE_ENROLLMENTS, params)
+    withdrawn = 0
+    if reason == "email_change":
+        withdrawn = _count(session, _WITHDRAW_FACE_CONSENTS, params)
+    cleared = int(
+        session.scalar(_RECORD_CLEARANCES, {**params, "reason": reason, "actor": actor_user_id})
+        or 0
+    )
+    return {
+        "face_consents_withdrawn": withdrawn,
+        "face_searches_stopped": stopped,
+        "faces_revoked": revoked,
+        "faces_cleared": cleared,
+    }
+
+
+@router.post(
+    "/organizer/events/{event_id}/registrations/{registration_id}/face-enrollment/clear",
+    response_model=FaceEnrollmentClearedView,
+)
+def clear_face_enrollment(
+    event_id: UUID, registration_id: UUID, actor: StaffDep, context: ContextDep
+) -> FaceEnrollmentClearedView:
+    """Clear a registration's enrolled face on the runner's request, so they can enrol again.
+
+    Owners and admins of the event (event management rights). The runner's face consent
+    and the photos already found by face stay. Repeating it changes nothing and is not
+    audited again.
+    """
+    org, _ = event_scope(context, actor, event_id, "manage")
+    with mapped_db_errors(), staff_transaction(context.db, actor, org) as (session, member):
+        authorize_event(session, member, event_id, "manage")
+        _lock_runner(session, org, event_id, registration_id)
+        found = session.scalar(
+            select(Registration.id)
+            .where(
+                Registration.organization_id == org,
+                Registration.event_id == event_id,
+                Registration.id == registration_id,
+            )
+            .with_for_update(key_share=True)
+        )
+        if found is None:
+            raise denied(404)
+        faces = _clear_faces(
+            session, org, event_id, registration_id, actor.user_id, "staff_request"
+        )
+        if faces["faces_cleared"] or faces["faces_revoked"] or faces["face_searches_stopped"]:
+            record_audit(
+                session,
+                organization_id=org,
+                actor_user_id=actor.user_id,
+                action="registration.face_enrollment_cleared",
+                resource_type="registration",
+                resource_id=registration_id,
+                event_id=event_id,
+                metadata=faces,
+            )
+        return FaceEnrollmentClearedView.model_validate(
+            {
+                "facesCleared": faces["faces_cleared"],
+                "searchesStopped": faces["face_searches_stopped"],
+            }
+        )
 
 
 # The attestation wording the organizer confirms (shown by the dashboard). A new wording
