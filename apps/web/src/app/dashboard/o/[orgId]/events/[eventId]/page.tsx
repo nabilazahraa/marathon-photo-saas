@@ -36,6 +36,12 @@ const STATUS_NOTE: Record<string, string> = {
   archived: "This event is archived and no longer listed publicly.",
 };
 
+const GALLERY_LABEL: Record<string, string> = {
+  free: "Free",
+  prepaid: "Prepaid by the organizer",
+  paid: "Paid",
+};
+
 const distance = (metres: number | null) => (metres === null ? "Distance not set" : `${metres.toLocaleString("en-GB")} m`);
 
 export default async function EventOverview({
@@ -49,6 +55,7 @@ export default async function EventOverview({
   const { client, org, event } = await requireEvent(orgId, eventId);
   const races = await load(client.get<Page<Race>>(`/v1/organizer/events/${event.id}/races`));
   const canManage = roleAllows(org.role, "manage");
+  const canBill = roleAllows(org.role, "billing");
   const base = `/dashboard/o/${org.id}/events/${event.id}`;
   const transitions = canManage ? (NEXT_STATUS[event.status] ?? []) : [];
   const ids = (
@@ -65,7 +72,13 @@ export default async function EventOverview({
           <div><dt>Starts</dt><dd>{formatDateTime(event.startsAt, event.timezoneName)}</dd></div>
           <div><dt>Timezone</dt><dd>{event.timezoneName}</dd></div>
           <div><dt>Location</dt><dd>{event.locationLabel ?? "Not set"}</dd></div>
-          <div><dt>Gallery</dt><dd>{event.galleryMode === "free" ? "Free" : "Paid"}</dd></div>
+          <div>
+            <dt>Gallery</dt>
+            <dd>
+              {GALLERY_LABEL[event.galleryMode] ?? "Paid"}
+              {canBill ? <>{" · "}<Link href={`${base}/gallery-mode`}>Change gallery mode</Link></> : null}
+            </dd>
+          </div>
           <div><dt>Web address name</dt><dd>{event.slug}</dd></div>
           {event.brandPrimaryColor ? (
             <div><dt>Brand colour</dt><dd><span className="swatch" style={{ background: event.brandPrimaryColor }} aria-hidden />{event.brandPrimaryColor}</dd></div>
@@ -123,13 +136,10 @@ export default async function EventOverview({
                   <span className="hint">In the event’s timezone. Required before publishing.</span>
                 </label>
                 <label>Location<input name="locationLabel" maxLength={200} defaultValue={event.locationLabel ?? ""} placeholder="Optional" /></label>
-                <label>
-                  Gallery
-                  <select name="galleryMode" defaultValue={event.galleryMode}>
-                    <option value="paid">Paid — runners buy their photos</option>
-                    <option value="free">Free — runners get their photos at no cost</option>
-                  </select>
-                </label>
+                <p className="hint">
+                  The gallery mode (free, prepaid or paid) is set on the{" "}
+                  <Link href={`${base}/gallery-mode`}>gallery mode page</Link>.
+                </p>
                 <label>
                   Brand colour
                   <input name="brandPrimaryColor" maxLength={7} pattern="#[0-9A-Fa-f]{6}" defaultValue={event.brandPrimaryColor ?? ""} placeholder="#214E3D" />

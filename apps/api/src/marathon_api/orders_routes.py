@@ -32,6 +32,7 @@ from marathon_api.auth import authorize_event, membership
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope
 from marathon_api.errors import denied, mapped_db_errors
+from marathon_api.gallery_modes import derive
 from marathon_api.http import problem
 from marathon_api.models import ParticipantSession
 from marathon_api.participant import live_session
@@ -130,10 +131,8 @@ def _params(scope: ParticipantSession) -> dict[str, UUID]:
 # Event settings
 
 
-def gallery_mode(gallery: str, prepaid: bool) -> GalleryMode:
-    if gallery == "free":
-        return "free"
-    return "prepaid" if prepaid else "paid"
+# The one derivation rule, shared with staff and public event views (P5-006).
+gallery_mode = derive
 
 
 def event_mode(session: Session, scope: ParticipantSession) -> tuple[GalleryMode, bool]:
