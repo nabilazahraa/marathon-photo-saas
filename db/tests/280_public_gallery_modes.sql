@@ -14,7 +14,8 @@ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_roles r ON r.oid = p.proowner
       WHERE p.oid = f AND p.prosecdef AND p.provolatile = 's'
-        AND p.proconfig @> ARRAY['search_path=pg_catalog, marathon, pg_temp']
+        AND p.proconfig @> ARRAY['search_path=pg_catalog, marathon, pg_temp',
+                                 'marathon.organization_id=']
         AND r.rolname = 'marathon_public_directory_resolver') THEN
     RAISE EXCEPTION 'public_event_prepaid must be a pinned definer owned by the resolver';
   END IF;
@@ -45,8 +46,7 @@ BEGIN
       AND tablename = 'event_gallery_settings' AND policyname = 'public_directory_gallery_settings'
       AND cmd = 'SELECT' AND permissive = 'PERMISSIVE'
       AND roles = ARRAY['marathon_public_directory_resolver']::name[]
-      AND qual LIKE '(prepaid AND (EXISTS%' AND qual LIKE '%''published''%'
-      AND qual LIKE '%''active''%' AND with_check IS NULL) THEN
+      AND with_check IS NULL) THEN
     RAISE EXCEPTION 'resolver gallery settings policy wrong';
   END IF;
 END; $test$;
@@ -102,6 +102,34 @@ BEGIN
   IF (SELECT count(*) FROM marathon.public_event_prepaid(
       '13000000-0000-4000-8000-0000000000a3'::uuid || padded)) <> 1 THEN
     RAISE EXCEPTION 'first id not considered';
+  END IF;
+  -- A two-dimensional array is refused, so the cap cannot be bypassed.
+  IF EXISTS (SELECT 1 FROM marathon.public_event_prepaid(
+      ARRAY[padded || '13000000-0000-4000-8000-0000000000a3'::uuid])) THEN
+    RAISE EXCEPTION 'two-dimensional array read';
+  END IF;
+  -- A caller's tenant setting does not widen what the function reads.
+  PERFORM set_config('marathon.organization_id', '10000000-0000-4000-8000-000000000001', true);
+  SELECT coalesce(array_agg(event_id), '{}') INTO got FROM marathon.public_event_prepaid(ARRAY[
+    '13000000-0000-4000-8000-0000000000a1','13000000-0000-4000-8000-0000000000a2',
+    '13000000-0000-4000-8000-0000000000a3','13000000-0000-4000-8000-0000000000a5']::uuid[]);
+  IF got <> ARRAY['13000000-0000-4000-8000-0000000000a3']::uuid[] THEN
+    RAISE EXCEPTION 'tenant setting widened the function: %', got;
+  END IF;
+  PERFORM set_config('marathon.organization_id', '', true);
+END; $test$;
+RESET ROLE;
+
+-- The resolver's policy on its own (not through the function's filters): only prepaid rows
+-- of published paid events of active organizations.
+SET LOCAL ROLE marathon_public_directory_resolver;
+DO $test$
+DECLARE got uuid[];
+BEGIN
+  SELECT coalesce(array_agg(event_id ORDER BY event_id), '{}') INTO got
+  FROM marathon.event_gallery_settings;
+  IF got <> ARRAY['13000000-0000-4000-8000-0000000000a3']::uuid[] THEN
+    RAISE EXCEPTION 'resolver policy reads more than prepaid published paid events: %', got;
   END IF;
 END; $test$;
 RESET ROLE;

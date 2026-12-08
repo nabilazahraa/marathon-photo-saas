@@ -157,6 +157,17 @@ def test_directory_shows_prepaid_galleries(public_client):
     assert modes == {free: "free", prepaid: "prepaid", paid: "paid", other: "prepaid"}
     for event_id, mode in modes.items():
         assert public_client.get(f"/v1/events/{event_id}").json()["galleryMode"] == mode
+    contract = yaml.safe_load(
+        (
+            Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_26.yaml"
+        ).read_text()
+    )["components"]["schemas"]
+    public_event = dict(contract["PublicEvent"])
+    public_event["properties"] = {
+        key: {"type": "string"} if "$ref" in value else value
+        for key, value in public_event["properties"].items()
+    }
+    OAS30Validator(public_event).validate(public_client.get(f"/v1/events/{prepaid}").json())
 
     # A suspended organization's prepaid event disappears, and the others are unaffected.
     sql("UPDATE marathon.organizations SET status='suspended' WHERE id=%s", (ORG_B,))
