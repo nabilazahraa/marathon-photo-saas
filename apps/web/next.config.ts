@@ -31,6 +31,12 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      // P4-003: the selfie page may use this site's own camera for a live selfie; every
+      // other page keeps camera=(). A later rule with the same key overrides the earlier one.
+      {
+        source: "/events/:eventId/me/face",
+        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }],
+      },
       { source: "/dashboard/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/auth/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/login", headers: [{ key: "Cache-Control", value: "no-store" }] },
