@@ -90,6 +90,10 @@ def previous_manifest():
 
 
 def verify_revision(manifest):
+    if "amendmentR4" in manifest:
+        from phase4_reconcile_r4 import verify_revision as verify_r4
+
+        return verify_r4(manifest)
     old = previous_manifest()
     require(manifest.get("amendmentR3") == AMENDMENT, "r3_amendment_binding")
     require(
@@ -128,13 +132,14 @@ def freeze():
     print(json.dumps({"manifestSha256": sha(raw), "awsCalls": 0}))
 
 
-def installed_prerequisites(read, config, manifest):
+def installed_prerequisites(read, config, manifest, baseline=None, operator_policy=None):
     from phase4_deploy import PHASE4, policy, sender_settings
 
-    baseline = json.loads((PHASE4 / "reconciliation-baseline.json").read_bytes())
+    if baseline is None:
+        baseline = json.loads((PHASE4 / "reconciliation-baseline.json").read_bytes())
     sender = sender_settings(read, config)["MARATHON_EMAIL_SENDER_ADDRESS"]
     baseline["roles"]["MarathonPhotoDevDeploymentOperator"]["inline"]["P6Phase4Release"] = sha(
-        canonical(policy(manifest, sender))
+        canonical(policy(manifest, sender) if operator_policy is None else operator_policy)
     )
     baseline["roles"]["MarathonPhotoDev-HostedExecution"]["inline"][
         "P6Phase4TaskDefinitionRead"
@@ -257,6 +262,10 @@ def authenticate_previous(raw, first, second, password):
 
 
 def require_reconciled(manifest, path, state, record):
+    if "amendmentR4" in manifest:
+        from phase4_reconcile_r4 import require_reconciled as require_r4
+
+        return require_r4(manifest, path, state, record)
     if "amendmentR3" not in manifest:
         return r2.require_reconciled(manifest, path, state, record)
     history = state.get("reconciliationR3", {})

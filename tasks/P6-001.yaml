@@ -16,7 +16,9 @@ acceptance:
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
 implementation:
-  branch: task/P6-001-release-recovery
+  branch: task/P6-001-bootstrap-recovery
+  r4_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r4.md
+  r4_scope: "Exact bootstrap-version GetParameters grant and authenticated four-journal dormant recovery; preserve prerequisites, publication, first two stack updates and budgets. Preparation only, no AWS mutation or live retry. Prior release/artifacts/evidence reused."
   r3_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r3.md
   r3_scope: "All-stage sanitized diagnostics, credential refresh/receipt/rollback fixes, pinned recovery of interrupted ECR publication preserving successful prerequisites and all three journals; future plan-bound recovery requires separate owner approval. No IAM expansion, application rebuild or AWS mutation during preparation."
   r2_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r2.md

@@ -31,6 +31,34 @@
     "revision": 3,
     "stateFilename": "phase4-execution-state-r3.json"
   },
+  "amendmentR4": {
+    "completedStages": [
+      "prerequisites",
+      "publish-api"
+    ],
+    "permission": {
+      "Action": "ssm:GetParameters",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "us-east-1"
+        }
+      },
+      "Effect": "Allow",
+      "Resource": "arn:aws:ssm:us-east-1:089296488629:parameter/cdk-bootstrap/hnb659fds/version",
+      "Sid": "ExactBootstrapVersionRead"
+    },
+    "previousApprovalReference": "P6-001-PHASE4-20261208-R3",
+    "previousHead": "ed1010d4aa72cf3292acf42f401297f0729c9b2c",
+    "previousJournalSha256": "bb35a484e24a30d9a9a520f5d58abf4fb50fe90d3012bf2fb3a7567efcc15afb",
+    "previousManifestSha256": "d51f5c569adf8f4a1957a7b184e90e29f8b0e8b2bf72e717168f5d22d300849b",
+    "resumeStack": "HostedSecurity",
+    "revision": 4,
+    "stateFilename": "phase4-execution-state-r4.json",
+    "verifiedAppliedStacks": [
+      "SecurityFoundation",
+      "Application"
+    ]
+  },
   "applicationSourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
   "artifacts": {
     "api": {
@@ -91,7 +119,7 @@
     "non-blocking monitoring/budget improvements"
   ],
   "filesSha256": {
-    "infra/operations/p6-001/amend_phase4.py": "b4eae30aa2d181fcdf01ccfd36767e9ac4b404e01ff00298a860a83557cce382",
+    "infra/operations/p6-001/amend_phase4.py": "5d0affec3855838f4913f8d631290b6b2c87b1068085ee614922d91d722114d4",
     "infra/operations/p6-001/freeze_phase4.py": "e58d59e4accfb4a64ef7b50ba5bd55792f830b9f93bcd0c0f3843c5eee108bc5",
     "infra/operations/p6-001/phase4/Application.candidate.template.json": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
     "infra/operations/p6-001/phase4/HostedRuntime.candidate.template.json": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
@@ -102,13 +130,13 @@
     "infra/operations/p6-001/phase4/feedback-operator.policy.json": "e141adc6f0be49f49ee6a6cbea6b7ec2e908db0969b23820fbe72dacd2aa6f6a",
     "infra/operations/p6-001/phase4/hosted-execution-boundary.policy.json": "d751515147201b4080207d3958d6e3372cec07ab42f7d1846c7f0fa62cdf0d07",
     "infra/operations/p6-001/phase4/hosted-execution-read.policy.json": "c4a850cde8cab1697e1a972ab3f209cb0bb064e79b3f904a954f3c7f14fbfa02",
-    "infra/operations/p6-001/phase4/operator.policy.template.json": "9d2e7ac32c3d93fdfe5d860ccb464238147ba97c0c2a2972d036204919b3888d",
+    "infra/operations/p6-001/phase4/operator.policy.template.json": "46aee333e5e5a231db41b195a6b8788559ffb6585dfdda8de4e356db6621e77c",
     "infra/operations/p6-001/phase4/preparation.json": "0dd785b76fdadc32788c335edae701675881fbc91832a951fc5e2062e1f16a33",
     "infra/operations/p6-001/phase4/reconciliation-baseline.json": "6bd070b67f6098aea1746183e067253db5139819d41654835a294cdb2d97d0d4",
     "infra/operations/p6-001/phase4/release.json": "adf30a790126e4a57f34e20a93aaec8feb22f2d3ac221ec3f1f273c1ed0a75dd",
     "infra/operations/p6-001/phase4_contract.py": "73d1a6cdf5911150851c33e59b3ae6d100b660ec284a1e1d6ce67d3b2b7a56bb",
     "infra/operations/p6-001/phase4_credentials.py": "d4e6d48583c3a473125e977771b798cdeb60630a843f2b6b9d79f72cf24d54d9",
-    "infra/operations/p6-001/phase4_deploy.py": "afcd84732439a4aed7e744605af363d422153d219429c87da8579d6536374585",
+    "infra/operations/p6-001/phase4_deploy.py": "3fad67e8cf0d30e1649a584e03563c27ed9bf44cb5af4f5ed20b92fca3173a23",
     "infra/operations/p6-001/phase4_diagnostics.py": "5210cc2a31eb841c941de4416d360af3cbdeb47b6490c17add5ee887bd63f1df",
     "infra/operations/p6-001/phase4_forwarding.py": "0a7bb368ca2c55e0aa1b72f26c88692d2644eceed1107b9604fbe7aca102fca2",
     "infra/operations/p6-001/phase4_launch.py": "b965c24612266aadf6320276bda4c0669b711a4bc2fac6f0307dcfc9336df177",
@@ -117,14 +145,16 @@
     "infra/operations/p6-001/phase4_policy_validation.py": "aca8307369e39e72add404ad37ae27007a5c6f8ff9aa44fec4a94d9f6ae70573",
     "infra/operations/p6-001/phase4_private_task.py": "6dc8b71ba44d8f84993bae47227d4a523f34fa3ead3d47206fd180a13038df94",
     "infra/operations/p6-001/phase4_publish.py": "97eea5003ca96aff080721e60abd035cc406862c185a82128ee7428841c3f655",
-    "infra/operations/p6-001/phase4_reconcile.py": "35a85bc224310065661d5bd37262618a17038f707f624caf4a6c64269be3187c",
+    "infra/operations/p6-001/phase4_reconcile.py": "cc66663e215ca4b66cf7484ca3cff69b3ccc22f086ba655322267b954625d5fd",
     "infra/operations/p6-001/phase4_reconcile_r2.py": "1762c58a97a40bc9a3bc64c463542a6c8a67f1bdd01ce37de19a009c7fa625ff",
-    "infra/operations/p6-001/phase4_reconcile_r3.py": "cc9d2135531d8585b2f9b3e2a9b8db891dbeac5e10a8f2e14bd6c39f2dfc4e88",
+    "infra/operations/p6-001/phase4_reconcile_r3.py": "4b8d1397360ce75bb64f40279c9219a3235ad3802d8b8c6c804938e61e7fbb33",
+    "infra/operations/p6-001/phase4_reconcile_r4.py": "54a6a35189bea6dfba7686b5d7df44d4d383693db4a0239ff155cca823a5a7f5",
     "infra/operations/p6-001/prepare_phase4.py": "6a2ad0da2d73039b577070aecd58c043cf68f8e844ccba3bc557511aaffb3017",
     "infra/operations/p6-001/rehearse_phase4.py": "f6f7cba85ca3c5c05634264b238733ad5f8248afc4fc7bd5b1ef2b0eee1a13e5",
     "infra/operations/p6-001/seal_phase4_artifacts.py": "5f05c4d8403ab72d872a42648e301824689162281fdc3744ca941534842fb38a",
     "infra/operations/p6-001/test_artifact_seal.py": "58caf4087facb6594ce56448ac1dd1a0a2c5d9029787c5148b1c4bbe66ecbc15",
     "infra/operations/p6-001/test_phase4_amendment.py": "658bd97c04a500da599f11bcfe4c1483510dae3db810b8ccc12d624329555421",
+    "infra/operations/p6-001/test_phase4_bootstrap_r4.py": "a64411161ecd2e193f508068cba4f5f81784618faf9e0ef70cbaee13fa966b4d",
     "infra/operations/p6-001/test_phase4_launchers.py": "bcfeb3f76a3ffeaef176cc97a140d3c2509303baf3516b7dd19b9d1bfe330b87",
     "infra/operations/p6-001/test_phase4_migration_database.py": "6214d766f863669493cef4f7f15ea9e99ff9b71d7cb5d1775f6f692f2e50a2bb",
     "infra/operations/p6-001/test_phase4_prerequisites_r2.py": "87a69a883b6cc1fc3b8ec545436a343e6f1dcd34613931d60b83ee7b50144dd9",
