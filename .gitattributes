@@ -22,3 +22,4 @@ db/migrations/0014_admin_failed_jobs.sql text eol=lf
 # Preserve exact bytes of the reviewable P6 operation proposals on every platform.
 infra/operations/p6-001/*.json -text whitespace=cr-at-eol
 infra/operations/p6-001/phase4/*.json -text whitespace=cr-at-eol
+infra/operations/p6-001/*.py text eol=lf

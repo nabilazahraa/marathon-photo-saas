@@ -84,7 +84,7 @@ def upgrade(source: Path, dsn: str) -> None:
             engine.dispose()
 
 
-def rehearse(pg_bin: Path) -> dict[str, object]:
+def rehearse(pg_bin: Path, operator_qa=None) -> dict[str, object]:
     run = ROOT / "infra/.tools" / ("phase4-rehearsal-" + secrets.token_hex(6))
     run.mkdir(parents=True)
     data = run / "cluster"
@@ -173,6 +173,10 @@ def rehearse(pg_bin: Path) -> dict[str, object]:
                     == [("0017",)],
                     "baseline_head",
                 )
+                if operator_qa is not None:
+                    # Focused tests of the new attended operator reuse only the
+                    # disposable baseline fixture, not the completed rehearsal.
+                    return operator_qa(bootstrap, supervisor, source, dsn, db)
                 phase = "temporary_authority_setup"
                 password = secrets.token_urlsafe(48)
                 bootstrap.execute(

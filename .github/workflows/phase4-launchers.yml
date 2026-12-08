@@ -1,0 +1,41 @@
+name: phase4-launchers
+on:
+  pull_request:
+    paths:
+      - 'infra/operations/p6-001/**'
+      - '.github/workflows/phase4-launchers.yml'
+      - '.gitattributes'
+permissions:
+  contents: read
+jobs:
+  focused-launcher-delta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+      MARATHON_PHASE4_PG_BIN: /usr/lib/postgresql/17/bin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - name: Prepare disposable PostgreSQL 17 binaries
+        run: |
+          if [ ! -x "$MARATHON_PHASE4_PG_BIN/initdb" ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-17
+          fi
+      - name: Verify only the new launchers and frozen package
+        run: |
+          uv run --project apps/api ruff check infra/operations/p6-001
+          uv run --project apps/api ruff format --check infra/operations/p6-001
+          uv run --project apps/api python infra/operations/p6-001/phase4_deploy.py
+          uv run --project apps/api python -m unittest discover -s infra/operations/p6-001 -p test_phase4_launchers.py -v
+          uv run --project apps/api python -m unittest discover -s infra/operations/p6-001 -p test_phase4_migration_database.py -v

@@ -1,5 +1,11 @@
 # Hosted Phase 4 release preparation
 
+**Historical preparation proposal, superseded by
+[the frozen grouped approval package](p6-001-phase4-grouped-approval.md).**
+The build/publication/launcher status, message budget, necessary provider read and
+execution sequence below describe the earlier checkpoint, not current readiness.
+Use the grouped package and PR #94's final exact-head evidence for execution.
+
 Owner direction, 8 December 2026: prioritize operational Phase 4 on the existing
 development environment. This supersedes the earlier drift-repair-first sequence.
 Account `089296488629`, region `us-east-1`. **Preparation only: no deployment,

@@ -1,0 +1,347 @@
+{
+  "account": "089296488629",
+  "applicationSourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
+  "artifacts": {
+    "api": {
+      "architecture": "linux/arm64",
+      "archiveSha256": "83f0c6f71aad310947c5666198492e6b2134387f14b8e8f54dbf13518bb9e9cf",
+      "imageConfigDigest": "sha256:495c9d50fe515d988df7eea1761e5050ecd0fa0f0aef1f2fbd37946b47b51a01",
+      "imageManifestDigest": "sha256:fffaa244ae134b9ff13d35869ac0bdc5266ffabf9051b1e0479e7e69ad2438ea",
+      "layerCount": 16,
+      "publication": "Future approved registry upload must preserve these manifest bytes and digest",
+      "publishedToAws": false,
+      "schema": "marathon-photo/phase4-api-artifact/v1",
+      "sourceArchiveSha256": "0181b2917d01c5ace7e5e61ceaa36040194675d4d7fecc24fbad4a2910f4ad4a",
+      "sourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c"
+    },
+    "frontend": {
+      "filesSha256": {
+        "frontend-build.tar": "aeb26303c9a9d470e7d867dad150c525b60459b996f5f215d50866d09789b514",
+        "frontend-source.tar": "c10cc46774bf3cabb463c709b5510110f1d3c3a47d16f4e7a6d040f7c489a69f"
+      },
+      "privateRuntimeSettingsIncluded": false,
+      "publishedToAws": false,
+      "sourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c"
+    },
+    "frontendZipSha256": "c6eceadce5572ea6190835fd519f060087fc0f8356ed5b50b76d9e3324ff19a3",
+    "githubArtifacts": {
+      "api": {
+        "artifactId": 16104663582,
+        "zipSha256": "6129aad2c51e8d7e501209d82c16372947811b01dd20dbb3bd14fd1839f84869"
+      },
+      "frontend": {
+        "artifactId": 16104766735,
+        "zipSha256": "04c93d0183f4367e012e7e2888fb69fd33886182ce0732294c05b1169bf1b957"
+      }
+    }
+  },
+  "carriedEvidence": {
+    "artifactRun": 47919628465,
+    "checksRun": 47919628434,
+    "completedNativeRehearsal": "0017 through 0026; prior API and worker guards passed",
+    "independentQa": "PASS at 4b1cc9f",
+    "independentSecurity": "PASS at 4b1cc9f",
+    "preparationHead": "4b1cc9fca8999818eb55752ea90ee61546d97820"
+  },
+  "cost": {
+    "additionalFixedUsdPerMonth": 0,
+    "basis": "Reuse prebuilt artifacts, existing stores/services/roles. At most six 0.25-vCPU/0.5-GiB ARM64 private runs, 15 minutes each, brief API overlap, existing ECR incremental storage, prebuilt Gen3 upload/optimization and one OTP challenge/up to three provider submissions. Stop before exceeding these operation counts/deadlines; no new budget/monitoring resource.",
+    "existingSesFixedUsdPerMonth": 2.8,
+    "incrementalReleaseSpendCeilingUsd": 1
+  },
+  "excluded": [
+    "DNS/domain work",
+    "SES production-access submission",
+    "new persistent infrastructure",
+    "worker/cleanup/queue mapping changes",
+    "biometric/provider/payment use",
+    "bulk or real participant datasets",
+    "formal drift cleanup",
+    "non-blocking monitoring/budget improvements"
+  ],
+  "filesSha256": {
+    "infra/operations/p6-001/freeze_phase4.py": "e58d59e4accfb4a64ef7b50ba5bd55792f830b9f93bcd0c0f3843c5eee108bc5",
+    "infra/operations/p6-001/phase4/Application.candidate.template.json": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
+    "infra/operations/p6-001/phase4/HostedRuntime.candidate.template.json": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
+    "infra/operations/p6-001/phase4/HostedSecurity.candidate.template.json": "3d3aff4b0b75c032e9813691f8892643af9516ede25291eff1154a0c9784c71c",
+    "infra/operations/p6-001/phase4/HostedWebSessions.candidate.template.json": "b431c6ad08cf0c137758e2a018d42e1ba397f881d90432756a3909ef7d1a2265",
+    "infra/operations/p6-001/phase4/SecurityFoundation.candidate.template.json": "15f4bcc3330f2251287f4bfc668e4c1a37ab370632d10a204cfa70f5a6fe531b",
+    "infra/operations/p6-001/phase4/Ses.candidate.template.json": "888f42bc03dc08e3144e1dffc284c79acc150b51fc3374cb302a3f1fedf266c9",
+    "infra/operations/p6-001/phase4/feedback-operator.policy.json": "e141adc6f0be49f49ee6a6cbea6b7ec2e908db0969b23820fbe72dacd2aa6f6a",
+    "infra/operations/p6-001/phase4/hosted-execution-boundary.policy.json": "d751515147201b4080207d3958d6e3372cec07ab42f7d1846c7f0fa62cdf0d07",
+    "infra/operations/p6-001/phase4/hosted-execution-read.policy.json": "c4a850cde8cab1697e1a972ab3f209cb0bb064e79b3f904a954f3c7f14fbfa02",
+    "infra/operations/p6-001/phase4/operator.policy.template.json": "9d2e7ac32c3d93fdfe5d860ccb464238147ba97c0c2a2972d036204919b3888d",
+    "infra/operations/p6-001/phase4/preparation.json": "0dd785b76fdadc32788c335edae701675881fbc91832a951fc5e2062e1f16a33",
+    "infra/operations/p6-001/phase4/release.json": "adf30a790126e4a57f34e20a93aaec8feb22f2d3ac221ec3f1f273c1ed0a75dd",
+    "infra/operations/p6-001/phase4_contract.py": "1ee15105b03923fccb4439774f6afd5c23ee7d6fd0e14aae415431b0ee037e2e",
+    "infra/operations/p6-001/phase4_deploy.py": "17ddb5e365c245957ebb004e458b92ee3f6a870c154434df19715e559e851d0e",
+    "infra/operations/p6-001/phase4_forwarding.py": "0a7bb368ca2c55e0aa1b72f26c88692d2644eceed1107b9604fbe7aca102fca2",
+    "infra/operations/p6-001/phase4_launch.py": "e4db9597dc19e75d9e34754950e9aeec9c1aa3175b200fdfbcde15322122d115",
+    "infra/operations/p6-001/phase4_migration.py": "01e9252f8cd73d06ec8f9ebbf671d9418d6a076e36a10162b57a1522e4e22133",
+    "infra/operations/p6-001/phase4_otp.py": "80e85573ac962fd8ea0a95e0fbe837603a4e983d2fc09219a7a508989ed420eb",
+    "infra/operations/p6-001/phase4_private_task.py": "9857ac51819b1c15439db414c1517ea304b316908938f52477875d753c7a2161",
+    "infra/operations/p6-001/phase4_publish.py": "26c87cbc524d8e87771ee3b548e91f7dbd2d33112374ab92e14ac939d7856380",
+    "infra/operations/p6-001/prepare_phase4.py": "6a2ad0da2d73039b577070aecd58c043cf68f8e844ccba3bc557511aaffb3017",
+    "infra/operations/p6-001/rehearse_phase4.py": "f6f7cba85ca3c5c05634264b238733ad5f8248afc4fc7bd5b1ef2b0eee1a13e5",
+    "infra/operations/p6-001/seal_phase4_artifacts.py": "5f05c4d8403ab72d872a42648e301824689162281fdc3744ca941534842fb38a",
+    "infra/operations/p6-001/test_artifact_seal.py": "58caf4087facb6594ce56448ac1dd1a0a2c5d9029787c5148b1c4bbe66ecbc15",
+    "infra/operations/p6-001/test_phase4_launchers.py": "4ba2046a0a7c33f954ca7ace04bb900641c05f048fca9d218fbe4642a29720fa",
+    "infra/operations/p6-001/test_phase4_migration_database.py": "6214d766f863669493cef4f7f15ea9e99ff9b71d7cb5d1775f6f692f2e50a2bb"
+  },
+  "iamVerification": {
+    "MarathonPhotoDev-DemoApi": {
+      "boundaryArn": "arn:aws:iam::089296488629:policy/marathon-photo/dev/RuntimeBoundary",
+      "policies": {
+        "ApiLocatorReadD5DE374D": "703e2bd564fece8584f720e62bff5cb0eb342ab23b43f27f9726f32be0c89910",
+        "DemoApiRoleDefaultPolicy5BF8A044": "408bbe4559c82380ba3fe642644cd1e5989b784d836fb4d3b07c580c3ad33d41"
+      },
+      "updatedPolicyName": "DemoApiRoleDefaultPolicy5BF8A044"
+    },
+    "MarathonPhotoDev-TaskExecution": {
+      "boundaryArn": "arn:aws:iam::089296488629:policy/marathon-photo/dev/TaskExecutionBoundary",
+      "policies": {
+        "TaskExecutionDefaultPolicy445A8B64": "a0ad28bb14042907fdd30c2dcc043bec2386a56af8ac24e2d65195552cfeaf83"
+      },
+      "updatedPolicyName": "TaskExecutionDefaultPolicy445A8B64"
+    }
+  },
+  "operationId": "P6-001-HOSTED-PHASE4-20261208",
+  "persistentResourceAdditions": 0,
+  "pipeline": {
+    "mappings": [
+      {
+        "EventSourceArn": "arn:aws:sqs:us-east-1:089296488629:marathon-photo-dev-processing",
+        "FunctionArn": "arn:aws:lambda:us-east-1:089296488629:function:marathon-photo-dev-worker",
+        "State": "Enabled",
+        "UUID": "0bae44cd-fb05-4249-9d65-d98bdd46e09b"
+      }
+    ],
+    "marathon-photo-dev-upload-cleanup": {
+      "codeSha256": "wrtfbVlbvqhHOT4YR6BQPWbfogTZ+kqVd1yxkr/w5Yw=",
+      "configurationSha256": "6f4b981c7a2d25cba9cbcd83df5e8a74c22dffde5b7ce1a08caef1d9596926af"
+    },
+    "marathon-photo-dev-worker": {
+      "codeSha256": "wrtfbVlbvqhHOT4YR6BQPWbfogTZ+kqVd1yxkr/w5Yw=",
+      "configurationSha256": "a81b259fd86eaa50baf0b0af4c27c166a9e1099c1b4132f46392f2d12d6197ba"
+    }
+  },
+  "prerequisites": {
+    "change": "Only ecs:DescribeTaskDefinition read added to existing CFN role and boundary; required by task-definition provider update. All other metadata fixes remain deferred.",
+    "existingOperatorPolicies": {
+      "MarathonPhotoRestrictedDeployment": "9abb64b08951cce7cfef364d76064b20db00b6310593c56f3f9adeb29094e123",
+      "P4-006-SesDeploymentOnly": "4e95b79795035ca9ae54a41b94b199793be1cf1204451e204e3c9a30a0dfceea"
+    },
+    "hostedBoundaryArn": "arn:aws:iam::089296488629:policy/marathon-photo/dev/HostedExecutionBoundary",
+    "hostedBoundaryBeforeSha256": "a54f8b8a4635efe6f203f842e02b9451505189f3176e9ac11b593d155b19ced0",
+    "hostedReadInlinePolicyName": "P6Phase4TaskDefinitionRead",
+    "operatorInlinePolicyName": "P6Phase4Release",
+    "operatorRoleArn": "arn:aws:iam::089296488629:role/MarathonPhotoDevDeploymentOperator",
+    "operatorTrustSha256": "c2556844d27e8005be975d0e9b5dea1425185044c8ed7424699d20c0c1163b5e",
+    "taskGrant": "Install RunTask/PassRole only after resolving exact new ApiTask physical ARN from the reviewed stack and verifying its sealed image; no family wildcard."
+  },
+  "privateTasks": {
+    "additionalOperatorTaskDefinitionRegistrations": 0,
+    "bootstrapSecretArn": "arn:aws:secretsmanager:us-east-1:089296488629:secret:marathon-photo/dev/bootstrap-KmiLeD",
+    "clusterArn": "arn:aws:ecs:us-east-1:089296488629:cluster/marathon-photo-dev",
+    "existingInitializerDefinitionChanged": false,
+    "locatorSecretArn": "arn:aws:secretsmanager:us-east-1:089296488629:secret:marathon-photo/dev/locator-OVQRGZ",
+    "maximumRuns": 6,
+    "maximumSecondsPerRun": 900,
+    "networkConfiguration": {
+      "awsvpcConfiguration": {
+        "assignPublicIp": "DISABLED",
+        "securityGroups": [
+          "sg-0d63edd776e333aa7",
+          "sg-0b8f7a91c7df2b48f"
+        ],
+        "subnets": [
+          "subnet-034ff821b07720017",
+          "subnet-0d0d1a6adf9478a20"
+        ]
+      }
+    },
+    "owningStackApiRevisionRegistrations": 1,
+    "processingQueueUrl": "https://sqs.us-east-1.amazonaws.com/089296488629/marathon-photo-dev-processing",
+    "releaseInventorySha256": "2c659075b633964aef00526a9cfd618d1502a20d9c27b939870443a04ff3d06b",
+    "reviewedCoreSha256": "d412e1adf1c81e10133e24ef6f9504d502c4708718f52c79a05a73f94b8b3c47"
+  },
+  "region": "us-east-1",
+  "remainingAcceptance": "P4-006 dedicated-domain authentication and production-access acceptance remain outstanding; P6 monitoring acceptance stays deferred.",
+  "requiredOwnerDecision": {
+    "binding": "Exact final PR head and SHA256 of this operation.json, after independent delta security review/QA, hosted CI and human merge. Includes staged IAM setup/validation, uploads, stack updates, private database operator, bounded public probes, activation, described synthetic fixture/test messages/cleanup and rollback. Current conversation authorizes none of these mutations.",
+    "gate": "production_aws"
+  },
+  "resourceChanges": {
+    "Application": {
+      "added": [],
+      "changed": [
+        "DemoApiRoleDefaultPolicy5BF8A044"
+      ],
+      "removed": [],
+      "resourceCount": 4,
+      "templateBytes": 6850
+    },
+    "HostedRuntime": {
+      "added": [],
+      "changed": [
+        "ApiService",
+        "ApiTask",
+        "TaskExecutionDefaultPolicy445A8B64"
+      ],
+      "removed": [],
+      "resourceCount": 25,
+      "templateBytes": 19393
+    },
+    "HostedSecurity": {
+      "added": [],
+      "changed": [
+        "TaskExecutionBoundary7AFE331D"
+      ],
+      "removed": [],
+      "resourceCount": 2,
+      "templateBytes": 3864
+    },
+    "HostedWebSessions": {
+      "added": [],
+      "changed": [
+        "Gen3App"
+      ],
+      "removed": [],
+      "resourceCount": 5,
+      "templateBytes": 9669
+    },
+    "SecurityFoundation": {
+      "added": [],
+      "changed": [
+        "RuntimeBoundary"
+      ],
+      "removed": [],
+      "resourceCount": 13,
+      "templateBytes": 37761
+    },
+    "Ses": {
+      "added": [],
+      "changed": [
+        "RuntimeSettings"
+      ],
+      "removed": [],
+      "resourceCount": 17,
+      "templateBytes": 17739
+    }
+  },
+  "rollback": {
+    "apiImage": "089296488629.dkr.ecr.us-east-1.amazonaws.com/marathon-photo-dev-api@sha256:c9902be1c8980004aace9f14953def37d96d491ad75de71bc4453ad6c187d929",
+    "apiTaskArn": "arn:aws:ecs:us-east-1:089296488629:task-definition/marathon-photo-dev-api:3",
+    "frontendDeploymentId": "hd60e8v4w3",
+    "procedure": [
+      "Disable sending first",
+      "Phase4ActivateApi=false uses retained task revision 3",
+      "Update only production alias routing to pinned previous frontend deployment",
+      "Restore recorded prior email identity defaults/forwarding",
+      "Verify API/web and unchanged pipeline",
+      "No SQL downgrade, restore, init, replay or automatic retry"
+    ]
+  },
+  "sesAlarmNames": [
+    "marathon-photo-dev-ses-BounceRate",
+    "marathon-photo-dev-ses-ComplaintRate",
+    "marathon-photo-dev-ses-FeedbackAwaitingReview",
+    "marathon-photo-dev-ses-FeedbackDeliveryFailures"
+  ],
+  "stacks": {
+    "Application": {
+      "baselineSha256": "f4dd33f660a9fe6347c83a9ea6c30695b6c88419f79c47f08e9737a5f0f4267b",
+      "changedLogicalIds": [
+        "DemoApiRoleDefaultPolicy5BF8A044"
+      ],
+      "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevApplication/46a31bf0-eed7-11f1-b976-12ffd3ec13f5",
+      "roleArn": "arn:aws:iam::089296488629:role/cdk-hnb659fds-cfn-exec-role-089296488629-us-east-1"
+    },
+    "HostedRuntime": {
+      "baselineSha256": "b2254f3f168bd1554e9330b486df0ceec240fbd9d08d3f66e4ba03940aaae736",
+      "changedLogicalIds": [
+        "ApiService",
+        "ApiTask",
+        "TaskExecutionDefaultPolicy445A8B64"
+      ],
+      "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevHostedRuntime/f0aaa490-ef60-11f1-b619-12ffc0906c65",
+      "roleArn": "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-HostedExecution"
+    },
+    "HostedSecurity": {
+      "baselineSha256": "937d1893a1b7ce0c077a272e2d60a0a39e31a48d1ffc9687a3d36754f367fcc0",
+      "changedLogicalIds": [
+        "TaskExecutionBoundary7AFE331D"
+      ],
+      "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevHostedSecurity/0c750310-ef60-11f1-9f5e-12ffc19f0339",
+      "roleArn": null
+    },
+    "HostedWebSessions": {
+      "baselineSha256": "83f9c1a956f9448ea8e20418fec1786e98839486dd18a7a7ceed69855c37ddc5",
+      "changedLogicalIds": [
+        "Gen3App"
+      ],
+      "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevHostedWebSessions/2d865510-f0f8-11f1-9a77-0ed690619ab5",
+      "roleArn": "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Gen3Execution"
+    },
+    "SecurityFoundation": {
+      "baselineSha256": "6d4e322a464478094c744777b1a1d34a99cba30068d1aeed37c20b119a49ee7c",
+      "changedLogicalIds": [
+        "RuntimeBoundary"
+      ],
+      "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevSecurityFoundation/994c1860-e735-11f1-a5d6-0affe74ca1b1",
+      "roleArn": null
+    },
+    "Ses": {
+      "baselineSha256": "15cd4f8b1cbf58cdbea5784a7dadae76ed46638e7c7be4e2efde6f27323ebcc6",
+      "changedLogicalIds": [
+        "RuntimeSettings",
+        "LoginConfiguration"
+      ],
+      "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevSes/e14dad30-f26c-11f1-bc0c-0affd86585ef",
+      "roleArn": "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-SesExecution"
+    }
+  },
+  "stages": [
+    {
+      "id": "prerequisites",
+      "scope": "Resolve private sender; validate seven exact IAM policies in Access Analyzer with zero unresolved findings before IAM writes. Install scoped operator inline policy without task-run grant; add only required CFN task-definition read to existing identity/boundary. Preserve old policies/trust/denies. Prune at most one oldest nondefault boundary version only if five exist."
+    },
+    {
+      "id": "publish-api",
+      "scope": "Upload sealed original OCI blobs and manifest only to existing immutable repository/tag; reuse identical digest, reject tag conflict; verify exact digest and bytes."
+    },
+    {
+      "id": "dormant",
+      "scope": "Six owning-stack UPDATE change sets; only frozen logical IDs, no addition/removal/replacement except retained ApiTask revision. Sending=false and Phase4ActivateApi=false preserve old service. Share private NoEcho proxy using existing encrypted secret. Authorize exact new task revision in the same operator policy after revalidation."
+    },
+    {
+      "id": "migrate",
+      "scope": "Require empty processing queue/quiescent owner window, available automated encrypted backup under 24 hours and PITR under 15 minutes. Existing private API task with initializer role override runs pinned in-place 0017->0026 core extension; TLS, RLS/catalogue, authority/NOLOGIN/cleanup checks. No initializer replay or pipeline toggle."
+    },
+    {
+      "id": "api",
+      "scope": "Phase4ActivateApi=true; existing service rolls to sealed API. Health and pipeline fingerprints must pass."
+    },
+    {
+      "id": "frontend",
+      "scope": "Deploy exact sealed prebuilt ZIP through existing app/production, never rebuild/create backend. Confirm completion, serving alias and health."
+    },
+    {
+      "id": "forwarding",
+      "scope": "One private probe first at hops=1, up to five bounded candidates only after a clean unsuccessful source measurement. Change the bounded existing web parameter and redeploy same ZIP when necessary. Each attempt makes two web server-action requests plus one direct API spoof control against absent event UUIDs and nonce .invalid addresses; no registration or email. Verify known client egress HMAC bucket, spoof rejection and synthetic-counter cleanup. Never retry timeout/authority/cleanup failure."
+    },
+    {
+      "id": "activate",
+      "scope": "After successful forwarding, health, IAM and suppression/monitoring preconditions, set verified email identity default to existing login configuration, disable identity feedback forwarding to email, and set configuration-set SendingEnabled=true through owning SES stack. Sandbox remains; no domain/DNS/access request."
+    },
+    {
+      "id": "acceptance",
+      "scope": "Attended hosted OTP smoke using one new synthetic registration in an owner-designated existing published synthetic event, registered through existing authorized staff roster flow. Runtime-only verified recipient. One code request (existing sender SDK allows up to three SES submission attempts); no resend. Wrong code refused, correct code authenticates only this event, gallery read, replay refused, logout/reuse refused. Then replace synthetic registration email with .invalid and revoke its live session/challenge via existing roster-email-change path. No photos, biometrics or payment calls. Record fixed booleans only."
+    },
+    {
+      "id": "cleanup-permissions",
+      "scope": "After hosted acceptance, delete only temporary P6Phase4Release operator inline policy. Keep minimum CFN read and application/execution settings/sending policies needed by deployed runtime."
+    }
+  ],
+  "status": "READY_FOR_REVIEW_NOT_APPROVED"
+}
