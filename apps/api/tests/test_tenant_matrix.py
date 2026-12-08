@@ -443,6 +443,25 @@ def attacks(victim: Tenant):
             {"json": {"eventRole": "viewer"}},
             404,
         ),
+        # Selling and payouts (P5-005).
+        ("GET", f"{et}/payments", f"{e}/payments", {}, 404),
+        ("PUT", f"{et}/payments", f"{e}/payments", {"json": {"enabled": False}}, 404),
+        ("GET", f"{ot}/payouts", f"{o}/payouts", {}, 403),
+        ("GET", f"{at}/payouts", f"{a}/payouts", {}, 403),
+        (
+            "POST",
+            f"{at}/payouts",
+            f"{a}/payouts",
+            {
+                "json": {
+                    "currency": "USD",
+                    "amountMinor": 1,
+                    "paidOn": "2026-12-08",
+                    "transferReference": "matrix",
+                }
+            },
+            403,
+        ),
         # Platform admin (P2-007): a tenant owner is not a platform admin.
         ("GET", "/v1/admin/failed-jobs", "/v1/admin/failed-jobs", {}, 403),
         (

@@ -1,7 +1,8 @@
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { formatMinor } from "../../../../../../../components/format.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
-import { requestRefund } from "./actions.ts";
+import type { EventPayments } from "../../../../../../../lib/payouts.ts";
+import { requestRefund, setSelling } from "./actions.ts";
 
 interface Refund { id: string; status: string; amountMinor: string; currency: string; orderItemIds: string[] }
 interface SalesOrder {
@@ -44,9 +45,41 @@ export default async function SalesPage({
   const { orgId, eventId } = await params;
   const { client, org, event } = await requireEvent(orgId, eventId, "billing");
   const sales = await load(client.get<Sales>(`/v1/organizer/events/${event.id}/orders`));
+  const selling = await load(client.get<EventPayments>(`/v1/organizer/events/${event.id}/payments`));
   return (
     <>
       <Flash params={await searchParams} />
+      <section className="card" aria-labelledby="selling-title">
+        <h2 id="selling-title" style={{ marginTop: 0 }}>Selling</h2>
+        <p>
+          {selling.enabled
+            ? `Selling is on (${selling.currency}). Runners pay Marathon Photo, and every sale is added to your balance; we pay you out by bank transfer.`
+            : "Selling is off. Turn it on to let runners buy photos. Payments are collected by Marathon Photo and paid out to you."}
+        </p>
+        {!selling.providerReady ? (
+          <p className="muted">Payments are not set up on this server yet, so selling cannot be turned on.</p>
+        ) : null}
+        <form className="field-row" action={setSelling}>
+          <input type="hidden" name="organizationId" value={org.id} />
+          <input type="hidden" name="eventId" value={event.id} />
+          {selling.enabled ? (
+            <>
+              <input type="hidden" name="enabled" value="false" />
+              <button type="submit" className="secondary">Turn selling off</button>
+            </>
+          ) : (
+            <>
+              <input type="hidden" name="enabled" value="true" />
+              <label className="narrow-field">
+                Currency
+                <input name="currency" required maxLength={3} pattern="[A-Za-z]{3}" defaultValue={selling.currency ?? "PKR"} />
+              </label>
+              <button type="submit" disabled={!selling.providerReady}>Turn selling on</button>
+            </>
+          )}
+        </form>
+        <p className="hint"><a href={`/dashboard/o/${org.id}/payouts`}>See your balance and payouts</a></p>
+      </section>
       <h2 style={{ marginTop: 0 }}>Sales</h2>
       {sales.totals.length === 0 ? (
         <p className="muted">No paid orders yet.</p>

@@ -11,9 +11,11 @@ import { SelfieForm } from "./SelfieForm.tsx";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Find your photos by selfie · Marathon Photo", robots: { index: false } };
 
-const CONSENT_TEXT: Record<ConsentKind, { title: string; body: string }> = {
+const CONSENT_TEXT: Record<ConsentKind, { title: string; body: string; agree: string; withdraw: string }> = {
   face_enrollment: {
     title: "Enrol my selfie",
+    agree: "I agree to enrol my selfie",
+    withdraw: "Withdraw selfie consent",
     body:
       "We use your selfie to create a face template for this event only. The picture itself is " +
       "not kept. The template is deleted when you withdraw, when the gallery closes or 90 days " +
@@ -21,6 +23,8 @@ const CONSENT_TEXT: Record<ConsentKind, { title: string; body: string }> = {
   },
   face_search: {
     title: "Search event photos with my face",
+    agree: "I agree to face search",
+    withdraw: "Withdraw face search consent",
     body:
       "We compare your enrolled face with this event's photos. Strong matches appear in your " +
       "gallery straight away; weak matches are dropped. Every search is recorded. You can " +
@@ -83,7 +87,7 @@ export default async function FaceSearchPage({
                 <input type="hidden" name="policyVersion" value={view.currentPolicyVersion} />
                 <input type="hidden" name="action" value={granted ? "withdrawn" : "granted"} />
                 <button type="submit" className={granted ? "button-secondary" : undefined}>
-                  {granted ? "Withdraw consent" : "I agree"}
+                  {granted ? CONSENT_TEXT[kind].withdraw : CONSENT_TEXT[kind].agree}
                 </button>
               </form>
             </section>
