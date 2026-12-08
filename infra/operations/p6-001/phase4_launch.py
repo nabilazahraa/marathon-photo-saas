@@ -265,6 +265,13 @@ def launch(
                 ):
                     raise ValueError("forwarded_source_unproven")
                 diagnostic = result.get("diagnostic")
+                if (
+                    result.get("phase4PrivateCompleted") is False
+                    and result.get("reason") == "server_action_probe_failed"
+                ):
+                    from phase4_contract import OperationFailure
+
+                    raise OperationFailure("private.forwarding", "ServerActionProbeFailed")
                 if result.get("phase4PrivateCompleted") is False and isinstance(diagnostic, dict):
                     from phase4_contract import OperationFailure
 

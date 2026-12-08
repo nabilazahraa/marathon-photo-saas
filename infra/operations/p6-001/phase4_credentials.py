@@ -40,7 +40,17 @@ def refreshing(refresh, initial):
     return boto3.Session(botocore_session=core)
 
 
-def session(profile):
+def is_operator(identity):
+    return (
+        re.fullmatch(
+            rf"arn:aws:sts::{ACCOUNT}:assumed-role/MarathonPhotoDevDeploymentOperator/[A-Za-z0-9+=,.@_-]+",
+            identity["Arn"],
+        )
+        is not None
+    )
+
+
+def session(profile, operator_only=False):
     import boto3
     from botocore.config import Config
 
@@ -79,6 +89,8 @@ def session(profile):
             )
             identity = checked.client("sts", config=config).get_caller_identity()
             require(identity["Account"] == ACCOUNT, "account_binding")
+            if operator_only:
+                require(is_operator(identity), "operator_identity_binding")
             return metadata(value), identity
 
     initial, identity = export()
@@ -87,11 +99,9 @@ def session(profile):
 
 def operator_session(profile):
     result, config, identity = session(profile)
-    if re.fullmatch(
-        rf"arn:aws:sts::{ACCOUNT}:assumed-role/MarathonPhotoDevDeploymentOperator/[A-Za-z0-9+=,.@_-]+",
-        identity["Arn"],
-    ):
-        return result, config
+    if is_operator(identity):
+        bound, config, _ = session(profile, operator_only=True)
+        return bound, config
 
     def assume():
         with operation("credentials.assume"):

@@ -69,7 +69,8 @@ SES, OTP, acceptance and rollback. Confirmed blockers fixed together:
   Long dormant/forwarding stages no longer depend on one static one-hour token.
 - Provider change-set names/IDs, task ARNs and frontend deployment IDs are saved
   before subsequent polling; failure retains known created-resource receipts.
-- Rollback now reads back restored frontend routing and prior SES identity settings.
+- Rollback now reads back restored frontend routing, retained ECS task definition,
+  prior SES identity settings and disabled sending.
 - Exact IAM policy-set verification rejects truncated/incomplete lists.
 
 Local SDK/installed Gen3 service models, CLI ID format, pinned Next action IDs,
@@ -96,7 +97,7 @@ is submitted there; ChatGPT/owner monitors it, not this implementing session.
 ## Approval and initial R3 recovery
 
 Manifest SHA-256:
-`5af6be8871c3ccddeb838e66e7c3ee32c9afa2434fbcf1a1f05ac40881c89994`.
+`d51f5c569adf8f4a1957a7b184e90e29f8b0e8b2bf72e717168f5d22d300849b`.
 
 Require green final-head CI, exact-head human approval/merge, and production_aws
 **P6-001-PHASE4-20261208-R3**, account 089296488629/us-east-1, naming the new head
@@ -124,7 +125,7 @@ Set-Location E:\marathon\marathon_photo_fix\.storage\p6-001-monitoring-drift
 $ErrorActionPreference = 'Stop'
 $Python = 'E:\marathon\marathon_photo_fix\apps\api\.venv\Scripts\python.exe'
 $ApprovedHead = '<final owner-approved R3 PR head>'
-$ManifestSha256 = '5af6be8871c3ccddeb838e66e7c3ee32c9afa2434fbcf1a1f05ac40881c89994'
+$ManifestSha256 = 'd51f5c569adf8f4a1957a7b184e90e29f8b0e8b2bf72e717168f5d22d300849b'
 $Approval = 'infra/.tools/phase4-approval-r3.json'
 $State = 'infra/.tools/phase4-execution-state-r3.json'
 & {
@@ -182,7 +183,7 @@ Only after actual successful OTP and cleanup:
 
 Approved rollback remains `Invoke-Phase4Stage rollback`, then
 `Invoke-Phase4Stage cleanup-permissions`. It restores retained API/frontend,
-disables sending/restores identity settings and reads back routing/identity. No
+disables sending/restores identity settings and reads back routing, API task and SES. No
 SQL downgrade. Failed cleanup/authority must be reconciled before further rollout.
 
 ## Later failures: recovery without a diagnostic-code amendment
@@ -215,6 +216,7 @@ if ($LASTEXITCODE) { throw 'Specific recovery denied; preserve journals' }
 ```
 
 Set $State to the returned stateFilename under infra/.tools only after success;
-invoke publish-api for retry-publish or rollback then cleanup-permissions for
-rollback-only. Do not create/edit an approval until the owner grants it. Ambiguous
+invoke publish-api for retry-publish or the remaining rollback/cleanup-permissions
+stages for rollback-only. Never rerun a completed stage. Do not create/edit an approval
+until the owner grants it. Ambiguous
 database side effects or cleanup are never treated as permission to rerun a task.

@@ -107,11 +107,11 @@
     "infra/operations/p6-001/phase4/reconciliation-baseline.json": "6bd070b67f6098aea1746183e067253db5139819d41654835a294cdb2d97d0d4",
     "infra/operations/p6-001/phase4/release.json": "adf30a790126e4a57f34e20a93aaec8feb22f2d3ac221ec3f1f273c1ed0a75dd",
     "infra/operations/p6-001/phase4_contract.py": "73d1a6cdf5911150851c33e59b3ae6d100b660ec284a1e1d6ce67d3b2b7a56bb",
-    "infra/operations/p6-001/phase4_credentials.py": "491e65ce6331ed1528e93cf4833827d3ccf237633829336d9ef1a4ac60c73900",
-    "infra/operations/p6-001/phase4_deploy.py": "a0cffc4b70adf792dd3e09021b49d7a0e7588731c8c27feb83308053e167e013",
-    "infra/operations/p6-001/phase4_diagnostics.py": "cb026e2e142b2c2dcb7fd794172e7dd33871a35f4f37c72fa0324dffe7801f40",
+    "infra/operations/p6-001/phase4_credentials.py": "d4e6d48583c3a473125e977771b798cdeb60630a843f2b6b9d79f72cf24d54d9",
+    "infra/operations/p6-001/phase4_deploy.py": "afcd84732439a4aed7e744605af363d422153d219429c87da8579d6536374585",
+    "infra/operations/p6-001/phase4_diagnostics.py": "5210cc2a31eb841c941de4416d360af3cbdeb47b6490c17add5ee887bd63f1df",
     "infra/operations/p6-001/phase4_forwarding.py": "0a7bb368ca2c55e0aa1b72f26c88692d2644eceed1107b9604fbe7aca102fca2",
-    "infra/operations/p6-001/phase4_launch.py": "5f003d158e74ebc450d865f9972a27fdf9d49d0cb8446aad9bc356e3eac8ea88",
+    "infra/operations/p6-001/phase4_launch.py": "b965c24612266aadf6320276bda4c0669b711a4bc2fac6f0307dcfc9336df177",
     "infra/operations/p6-001/phase4_migration.py": "f3a447b6ec0dc3175310198eb1379efd2ac90c454f207431d91e47b578ae4ade",
     "infra/operations/p6-001/phase4_otp.py": "b4d91f6fae20683d4fe5b5295c55ffd9a975403bd420296c8246ed771cfe09c0",
     "infra/operations/p6-001/phase4_policy_validation.py": "aca8307369e39e72add404ad37ae27007a5c6f8ff9aa44fec4a94d9f6ae70573",
@@ -128,7 +128,7 @@
     "infra/operations/p6-001/test_phase4_launchers.py": "bcfeb3f76a3ffeaef176cc97a140d3c2509303baf3516b7dd19b9d1bfe330b87",
     "infra/operations/p6-001/test_phase4_migration_database.py": "6214d766f863669493cef4f7f15ea9e99ff9b71d7cb5d1775f6f692f2e50a2bb",
     "infra/operations/p6-001/test_phase4_prerequisites_r2.py": "87a69a883b6cc1fc3b8ec545436a343e6f1dcd34613931d60b83ee7b50144dd9",
-    "infra/operations/p6-001/test_phase4_release_r3.py": "d36b97bc1bafbd3c77cff358e97d82de961c17dab1870b05449807ca00377647"
+    "infra/operations/p6-001/test_phase4_release_r3.py": "2e928e526d4c6bdf20234bf695cb261adad33e2bd4bc8462ccdc386e830920d1"
   },
   "iamVerification": {
     "MarathonPhotoDev-DemoApi": {

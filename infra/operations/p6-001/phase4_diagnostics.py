@@ -309,7 +309,7 @@ def operation(label):
         raise ValueError("unreviewed_diagnostic_operation")
     try:
         yield
-    except DiagnosticFailure:
+    except OperationFailure:
         raise
     except ValueError as error:
         if re.fullmatch(r"[a-z0-9_]+", str(error)):

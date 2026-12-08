@@ -916,6 +916,23 @@ def main():
                 },
             )
             wait_routing(deploy, manifest["rollback"]["frontendDeploymentId"])
+            restored_service = deploy.client("ecs", config=config).describe_services(
+                cluster="marathon-photo-dev", services=["marathon-photo-dev-api"]
+            )
+            require(
+                not restored_service.get("failures")
+                and len(restored_service["services"]) == 1
+                and restored_service["services"][0]["taskDefinition"]
+                == manifest["rollback"]["apiTaskArn"],
+                "rollback_api_readback",
+            )
+            require(
+                read.client("sesv2", config=config).get_configuration_set(
+                    ConfigurationSetName="marathon-photo-dev-login"
+                )["SendingOptions"]["SendingEnabled"]
+                is False,
+                "rollback_sending_readback",
+            )
             if "identityPrior" in state:
                 ses = deploy.client("sesv2", config=config)
                 prior = state["identityPrior"]

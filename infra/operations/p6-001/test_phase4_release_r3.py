@@ -88,6 +88,62 @@ class DiagnosticsTests(unittest.TestCase):
             "api_artifact_binding",
         )
 
+    def test_nested_operation_preserves_sanitized_cli_failure(self):
+        @diag.diagnosed("artifact.publish")
+        def publish_cli():
+            with diag.operation("amplify.publish"):
+                diag.check_cli(
+                    types.SimpleNamespace(
+                        returncode=1,
+                        stderr=b"An error occurred (AccessDeniedException): private-synthetic",
+                    ),
+                    "amplify.publish",
+                )
+
+        with self.assertRaises(c.OperationFailure) as caught:
+            publish_cli()
+        self.assertEqual(
+            caught.exception.report(),
+            {"operation": "amplify.publish", "errorCode": "AccessDeniedException"},
+        )
+
+    def test_direct_operator_refresh_rejects_another_same_account_role(self):
+        operator = {
+            "Account": c.ACCOUNT,
+            "Arn": (
+                f"arn:aws:sts::{c.ACCOUNT}:assumed-role/MarathonPhotoDevDeploymentOperator/session"
+            ),
+        }
+        other = {**operator, "Arn": f"arn:aws:sts::{c.ACCOUNT}:assumed-role/OtherRole/session"}
+        value = {
+            "AccessKeyId": "synthetic",
+            "SecretAccessKey": "synthetic",
+            "SessionToken": "synthetic",
+            "Expiration": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
+        }
+        checked = Mock()
+        checked.client.return_value.get_caller_identity.side_effect = [operator, operator, other]
+        callbacks = []
+
+        def capture(refresh, initial):
+            callbacks.append(refresh)
+            return Mock()
+
+        with (
+            patch("boto3.Session", return_value=checked),
+            patch.object(
+                credentials.subprocess,
+                "run",
+                return_value=types.SimpleNamespace(returncode=0, stdout=json.dumps(value)),
+            ),
+            patch.object(credentials, "refreshing", side_effect=capture),
+            patch.dict(credentials.os.environ, {}, clear=True),
+        ):
+            credentials.operator_session("synthetic")
+            self.assertEqual(len(callbacks), 2)
+            with self.assertRaisesRegex(ValueError, "^operator_identity_binding$"):
+                callbacks[-1]()
+
     def test_upload_has_bounded_dedicated_timeout_no_retry_and_credentials_passthrough(self):
         real = Mock()
         session = diag.DiagnosticSession(real)
