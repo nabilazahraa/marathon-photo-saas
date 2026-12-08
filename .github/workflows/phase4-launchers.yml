@@ -29,6 +29,13 @@ jobs:
       - name: Prepare disposable PostgreSQL 17 binaries
         run: |
           if [ ! -x "$MARATHON_PHASE4_PG_BIN/initdb" ]; then
+            # Official PGDG repository: Ubuntu 24.04's default archive has PG16.
+            sudo install -d /usr/share/postgresql-common/pgdg
+            sudo curl --fail --silent --show-error \
+              -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+              https://www.postgresql.org/media/keys/ACCC4CF8.asc
+            test "$(gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | awk -F: '$1=="fpr" {print $10; exit}')" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+            echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
             sudo apt-get update
             sudo apt-get install -y postgresql-17
           fi
