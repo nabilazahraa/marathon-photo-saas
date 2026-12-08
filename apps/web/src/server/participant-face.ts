@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { createFaceClient, type FaceClient } from "../lib/face.ts";
-import { participantCookiePolicy } from "../lib/participant-auth.ts";
+import { participantCookiePolicy, type ParticipantApi } from "../lib/participant-auth.ts";
 import { currentParticipant, participantApi } from "./participant.ts";
 
 /**
@@ -15,4 +15,23 @@ export async function participantFaceClient(eventId: string): Promise<FaceClient
   const token = (await cookies()).get(participantCookiePolicy().sessionName)?.value;
   if (!api || !token) return null;
   return createFaceClient({ baseUrl: api.baseUrl, token, origin: api.webOrigin });
+}
+
+/** Short limit: the selfie link is optional and must not hold up the gallery. */
+const AVAILABILITY_TIMEOUT_MS = 2_500;
+
+/**
+ * Whether selfie search is available to the runner whose session the gallery page has
+ * already checked. Reuses that page's API settings and session cookie (no second /me
+ * call). Any failure (session ended, face routes unavailable, slow or failed API) reads
+ * as unavailable, so the gallery still renders and leaves the selfie link out.
+ */
+export async function faceSearchAvailable(api: ParticipantApi, token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const face = createFaceClient({ baseUrl: api.baseUrl, token, origin: api.webOrigin, timeoutMs: AVAILABILITY_TIMEOUT_MS });
+    return (await face.consents()).faceSearchAvailable === true;
+  } catch {
+    return false;
+  }
 }

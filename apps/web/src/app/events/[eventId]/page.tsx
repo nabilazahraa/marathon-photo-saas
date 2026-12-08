@@ -6,6 +6,7 @@ import type { PublicEvent } from "../../../lib/types.ts";
 import { formatDateTime } from "../../../components/format.ts";
 import { Icon } from "../../../components/Icon.tsx";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
+import { galleryModeLabel } from "../../../lib/gallery-mode-label.ts";
 import { publicClient } from "../../../server/public-api.ts";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function PublicEventPage({ params }: { params: Promise<{ ev
         <section className="event-detail-hero" aria-labelledby="event-title">
           <div className="mini-track" aria-hidden="true"><span /><span /><span /><span /></div>
           <div>
-            <p className="eyebrow"><span className="status-dot" /> {event.galleryMode === "free" ? "FREE GALLERY" : "PAID GALLERY"}</p>
+            <p className="eyebrow"><span className="status-dot" /> {galleryModeLabel(event.galleryMode).toUpperCase()}</p>
             <h1 id="event-title">{event.name}</h1>
             <p>Organized by {event.organizerName}</p>
           </div>
