@@ -12,6 +12,7 @@ an organizer first turns selling on. Registered in main.py by the P4-P6 shared c
 this module owns its own path prefixes.
 """
 
+import time
 from typing import Any
 from uuid import UUID
 
@@ -25,7 +26,7 @@ from marathon_api.audit import record_audit
 from marathon_api.auth import authorize_event, membership
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
-from marathon_api.errors import denied, mapped_db_errors
+from marathon_api.errors import denied, mapped_db_errors, unavailable
 from marathon_api.orders_routes import Refused, participant_scope, refusal, refused
 from marathon_api.payment_webhook_routes import issue_webhook_endpoint, process_webhook
 from marathon_api.payments import FreeTestModeAdapter, payment_adapter
@@ -284,6 +285,9 @@ def admin_record_payout(
 # Test-mode checkout (development stack and tests only)
 
 
+TEST_PAYMENT_LOCK_SECONDS = 3.0
+
+
 @router.post("/v1/participant/orders/{order_id}/test-payment", response_model=TestPaymentResult)
 def complete_test_payment(
     order_id: UUID, body: TestPaymentOutcome, request: Request, context: ContextDep
@@ -341,12 +345,20 @@ def complete_test_payment(
     # collection account is shared by every runner of the organization, so issuing and
     # processing are serialized per account (a session advisory lock on its own
     # connection), or a concurrent payment could revoke this endpoint before it is used.
-    with context.db.app.connect() as lock:
+    # The lock connection runs in AUTOCOMMIT, so an error inside cannot leave it in an
+    # aborted transaction that would make the unlock fail and mask the real error. The wait
+    # is bounded (pool_size is small), and a busy account answers 503 instead of draining
+    # the pool.
+    with context.db.app.connect().execution_options(isolation_level="AUTOCOMMIT") as lock:
         lock_key = {"k": f"p5-test-pay:{attempt['merchant_account_id']}"}
-        lock.execute(
-            text("SELECT pg_catalog.pg_advisory_lock(pg_catalog.hashtextextended(:k, 0))"),
+        deadline = time.monotonic() + TEST_PAYMENT_LOCK_SECONDS
+        while not lock.scalar(
+            text("SELECT pg_catalog.pg_try_advisory_lock(pg_catalog.hashtextextended(:k, 0))"),
             lock_key,
-        )
+        ):
+            if time.monotonic() >= deadline:
+                raise unavailable()
+            time.sleep(0.05)
         try:
             locator = issue_webhook_endpoint(
                 context, organization_id, attempt["merchant_account_id"], adapter.provider
@@ -360,11 +372,16 @@ def complete_test_payment(
                 payload,
             )
         finally:
-            lock.execute(
-                text("SELECT pg_catalog.pg_advisory_unlock(pg_catalog.hashtextextended(:k, 0))"),
-                lock_key,
-            )
-            lock.commit()
+            try:
+                lock.execute(
+                    text(
+                        "SELECT pg_catalog.pg_advisory_unlock(pg_catalog.hashtextextended(:k, 0))"
+                    ),
+                    lock_key,
+                )
+            except Exception:
+                # Closing the connection releases a session lock; keep the original error.
+                lock.invalidate()
     with mapped_db_errors(), context.db.tenant(organization_id) as session:
         state = session.scalar(
             text("SELECT status FROM marathon.orders WHERE organization_id=:o AND id=:order"),

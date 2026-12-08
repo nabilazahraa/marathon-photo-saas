@@ -4,10 +4,14 @@ webhook path. Real PostgreSQL, restricted LOGINs and the free test-mode adapter.
 Covers: Pay finishes the runner's own open attempt (order paid, photos downloadable,
 balance owed to the organizer); Cancel and Fail grant nothing; another runner's order, a
 paid order, a missing Origin and a stack without the test adapter all get nothing.
+Concurrent buyers of one organization are serialized; a busy account answers 503.
 """
 
+import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 
+import psycopg
 import pytest
 from test_bib_ocr import no_live_aws as _no_live_aws  # noqa: F401
 from test_bib_ocr import ocr_case as _ocr_case  # noqa: F401
@@ -22,6 +26,8 @@ from test_payouts import payouts_case as _payouts_case  # noqa: F401
 from test_previews import preview_case as _preview_case  # noqa: F401
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
+
+from marathon_api.routers import merchant_accounts
 
 
 @pytest.fixture
@@ -98,9 +104,19 @@ def test_pretend_payment_is_scoped_and_test_only(tc):
     assert status(view["id"]) != "paid"
 
 
-def test_simultaneous_pretend_payments_all_complete(tc):
+def test_simultaneous_pretend_payments_all_complete(tc, monkeypatch):
     w = tc
     collect(w)
+    # Widen the window between issuing a buyer's endpoint and using it, so that without the
+    # per-account lock the other buyer's issue would revoke it and one payment would fail.
+    real_issue = merchant_accounts.issue_webhook_endpoint
+
+    def slow_issue(*args, **kwargs):
+        locator = real_issue(*args, **kwargs)
+        time.sleep(0.3)
+        return locator
+
+    monkeypatch.setattr(merchant_accounts, "issue_webhook_endpoint", slow_issue)
     buyers = [session_for(w, w["runner"]), session_for(w, runner(w, "0003"))]
     orders = [checkout(w, [PACKAGE], token)[0]["id"] for token in buyers]
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -111,3 +127,21 @@ def test_simultaneous_pretend_payments_all_complete(tc):
     assert [r.json()["orderState"] for r in results] == ["paid", "paid"]
     assert [status(order_id) for order_id in orders] == ["paid", "paid"]
     assert balance(org_payouts(w))["salesMinor"] == "5000"
+
+
+def test_busy_account_answers_503_without_waiting_forever(tc, monkeypatch):
+    w = tc
+    collect(w)
+    view, token = checkout(w)
+    monkeypatch.setattr(merchant_accounts, "TEST_PAYMENT_LOCK_SECONDS", 0.3)
+    key = f"p5-test-pay:{w['merchant']}"
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"], autocommit=True) as holder:
+        holder.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))
+        started = time.monotonic()
+        busy = pay(w, view["id"], token)
+        assert busy.status_code == 503
+        assert time.monotonic() - started < 5
+        assert status(view["id"]) != "paid"
+        holder.execute("SELECT pg_advisory_unlock(hashtextextended(%s, 0))", (key,))
+    # Once the account is free the same payment completes.
+    assert pay(w, view["id"], token).json()["orderState"] == "paid"
