@@ -160,7 +160,19 @@ describe("participant session token", () => {
 
   it("accepts exactly what the sign-in code's isOpaque accepts", async () => {
     const { isOpaque } = await import("../src/lib/participant-auth.ts");
-    for (const value of ["v1.local.abcDEF0123456789_-.sig", "short", "a".repeat(2048), "a".repeat(2049), "abc;def=ghijklmnopqrstu", ""]) {
+    const samples = [
+      "v1.local.abcDEF0123456789_-.sig",
+      "short",
+      "a".repeat(15),
+      "a".repeat(16),
+      "a".repeat(2048),
+      "a".repeat(2049),
+      "abc;def=ghijklmnopqrstu",
+      "abcdefghijklmnop\r\nX: y",
+      "a b".repeat(10),
+      "",
+    ];
+    for (const value of samples) {
       assert.equal(participantTokenFrom(value) !== null, isOpaque(value), value.slice(0, 20));
     }
   });
