@@ -8,13 +8,19 @@ const EDGE = 1280;
 const LIMIT = 900 * 1024;
 
 /** Shrinks a picture in the browser before upload; the server limit is 1 MB. */
-async function shrink(source: ImageBitmapSource): Promise<File> {
+async function shrink(source: ImageBitmapSource, mirror = false): Promise<File> {
   const bitmap = await createImageBitmap(source);
   const scale = Math.min(1, EDGE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext("2d");
+  if (mirror) {
+    // Keep the still the same way round as the mirrored live preview.
+    context?.translate(canvas.width, 0);
+    context?.scale(-1, 1);
+  }
+  context?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   for (const quality of [0.9, 0.8, 0.7, 0.6]) {
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
@@ -27,6 +33,8 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
   const input = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
+  const mounted = useRef(true);
+  const [opening, setOpening] = useState(false);
   const [canUseCamera, setCanUseCamera] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
   const [captured, setCaptured] = useState<File | null>(null);
@@ -35,8 +43,13 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
   const [problem, setProblem] = useState<string | null>(null);
 
   useEffect(() => {
+    mounted.current = true;
     setCanUseCamera(cameraAvailable(navigator, window.isSecureContext));
-    return () => stopStream(stream.current);
+    return () => {
+      mounted.current = false;
+      stopStream(stream.current);
+      stream.current = null;
+    };
   }, []);
 
   useEffect(() => () => {
@@ -50,18 +63,37 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
   }
 
   async function openCamera() {
+    if (opening || stream.current) return;
+    setOpening(true);
     setProblem(null);
+    let opened: MediaStream;
     try {
-      const opened = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
-      stream.current = opened;
-      setCameraOn(true);
+      opened = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+    } catch (error) {
+      if (mounted.current) {
+        setOpening(false);
+        setProblem(cameraFailureText(error));
+      }
+      return;
+    }
+    // The page was left, or a stream already exists, while permission was pending.
+    if (!mounted.current || stream.current) {
+      stopStream(opened);
+      return;
+    }
+    stream.current = opened;
+    setOpening(false);
+    setCameraOn(true);
+    setCaptured(null);
+    setPreview(null);
+    try {
       if (video.current) {
         video.current.srcObject = opened;
         await video.current.play();
       }
-    } catch (error) {
+    } catch {
       closeCamera();
-      setProblem(cameraFailureText(error));
+      if (mounted.current) setProblem(cameraFailureText(null));
     }
   }
 
@@ -69,19 +101,17 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
     const frame = video.current;
     if (!frame || !frame.videoWidth) return;
     try {
-      const file = await shrink(frame);
+      const file = await shrink(frame, true);
       closeCamera();
       setCaptured(file);
       setPreview(URL.createObjectURL(file));
-      if (input.current) input.current.value = "";
     } catch {
       setProblem("That picture could not be prepared. Try again or choose a photo instead.");
     }
   }
 
+  // The previous still stays until the camera is running again.
   function retake() {
-    setCaptured(null);
-    setPreview(null);
     void openCamera();
   }
 
@@ -122,22 +152,23 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
           {preview ? <img src={preview} alt="Your selfie" style={{ maxWidth: "100%" }} /> : null}
           {cameraOn ? (
             <p>
-              <button type="button" onClick={takePhoto}>Take photo</button>{" "}
+              <button type="button" onClick={takePhoto} disabled={busy}>Take photo</button>{" "}
               <button type="button" onClick={closeCamera}>Cancel</button>
             </p>
           ) : captured ? (
-            <p><button type="button" onClick={retake}>Retake</button></p>
+            <p><button type="button" onClick={retake} disabled={busy || opening}>Retake</button></p>
           ) : (
-            <p><button type="button" onClick={openCamera}>Take a selfie with your camera</button></p>
+            <p><button type="button" onClick={openCamera} disabled={busy || opening}>
+              {opening ? "Starting camera…" : "Take a selfie with your camera"}
+            </button></p>
           )}
         </div>
       ) : null}
-      {!cameraOn && !captured ? (
-        <>
-          <label htmlFor="selfie">{canUseCamera ? "Or choose a photo" : "Choose a photo"}</label>
-          <input ref={input} id="selfie" name="selfie" type="file" accept="image/jpeg,image/png" capture="user" />
-        </>
-      ) : null}
+      {/* Kept mounted (only hidden) so a photo chosen before the camera opened is not lost. */}
+      <div hidden={cameraOn || Boolean(captured)}>
+        <label htmlFor="selfie">{canUseCamera ? "Or choose a photo" : "Choose a photo"}</label>
+        <input ref={input} id="selfie" name="selfie" type="file" accept="image/jpeg,image/png" capture="user" />
+      </div>
       {problem ? <p className="flash error" role="alert">{problem}</p> : null}
       <button type="submit" disabled={busy || cameraOn}>{busy ? "Uploading…" : "Enrol my selfie"}</button>
     </form>

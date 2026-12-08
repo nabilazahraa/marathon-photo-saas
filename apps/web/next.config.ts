@@ -14,7 +14,11 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}; object-src 'none'` },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  // P4-003: camera=(self) on every page, not only the selfie page. Browsers fix the policy
+  // when a document first loads and keep it across in-app (soft) navigation, so a per-page
+  // rule would block the camera for anyone who clicks through from another page. Only this
+  // site's own pages may ask (nothing is framed: DENY above), and only the selfie form does.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
 ];
 
 const config: NextConfig = {
@@ -31,12 +35,6 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
-      // P4-003: the selfie page may use this site's own camera for a live selfie; every
-      // other page keeps camera=(). A later rule with the same key overrides the earlier one.
-      {
-        source: "/events/:eventId/me/face",
-        headers: [{ key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" }],
-      },
       { source: "/dashboard/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/auth/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/login", headers: [{ key: "Cache-Control", value: "no-store" }] },
