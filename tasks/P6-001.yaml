@@ -16,7 +16,9 @@ acceptance:
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
 implementation:
-  branch: task/P6-001-prerequisites-diagnostics
+  branch: task/P6-001-release-recovery
+  r3_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r3.md
+  r3_scope: "All-stage sanitized diagnostics, credential refresh/receipt/rollback fixes, pinned recovery of interrupted ECR publication preserving successful prerequisites and all three journals; future plan-bound recovery requires separate owner approval. No IAM expansion, application rebuild or AWS mutation during preparation."
   r2_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r2.md
   r2_scope: "Sanitized operation/error-code reporting and authenticated recovery of the observed R1 prerequisites failure; underlying exception unknown, no speculative IAM changes. Original release/artifacts/reviews reused. Preparation only; amended owner approval and CI required."
   amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r1.md

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
@@ -12,9 +13,11 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from phase4_contract import ACCOUNT, IMAGE, REGION, REPOSITORY, canonical, require, sha
+from phase4_diagnostics import check_cli, diagnosed, operation, receipt
 from seal_phase4_artifacts import file_sha256, seal_api
 
 
+@diagnosed("artifact.publish")
 def publish_api(client, artifact_directory, expected):
     """Upload original blob and manifest bytes; no login token or tag overwrite."""
     sealed = seal_api(
@@ -66,9 +69,7 @@ def publish_api(client, artifact_directory, expected):
             all(f["failureCode"] == "MissingLayerDigest" for f in available.get("failures", [])),
             "registry_layer_check_failed",
         )
-        present = {
-            d["layerDigest"] for d in available["layers"] if d["layerAvailability"] == "AVAILABLE"
-        }
+        present = verified_available(available, descriptors)
         for descriptor in descriptors:
             if descriptor["digest"] in present:
                 continue
@@ -77,8 +78,9 @@ def publish_api(client, artifact_directory, expected):
             require(5 * 1024**2 <= size <= 20 * 1024**2, "registry_part_size")
             stream = handle.extractfile("blobs/sha256/" + descriptor["digest"][7:])
             offset = 0
+            digest = hashlib.sha256()
             while part := stream.read(size):
-                client.upload_layer_part(
+                acknowledged = client.upload_layer_part(
                     registryId=ACCOUNT,
                     repositoryName=REPOSITORY,
                     uploadId=upload["uploadId"],
@@ -86,8 +88,17 @@ def publish_api(client, artifact_directory, expected):
                     partLastByte=offset + len(part) - 1,
                     layerPartBlob=part,
                 )
+                require(
+                    acknowledged.get("uploadId") == upload["uploadId"]
+                    and acknowledged.get("lastByteReceived") == offset + len(part) - 1,
+                    "registry_upload_acknowledgement",
+                )
+                digest.update(part)
                 offset += len(part)
             require(offset == descriptor["size"], "registry_blob_size")
+            require(
+                "sha256:" + digest.hexdigest() == descriptor["digest"], "registry_local_blob_digest"
+            )
             complete = client.complete_layer_upload(
                 registryId=ACCOUNT,
                 repositoryName=REPOSITORY,
@@ -116,6 +127,41 @@ def publish_api(client, artifact_directory, expected):
             "registry_readback",
         )
     return {"apiPublished": True, "manifestBytesPreserved": True}
+
+
+def verified_available(available, descriptors):
+    expected = {d["digest"]: d["size"] for d in descriptors}
+    require(len(expected) == len(descriptors), "registry_duplicate_descriptors")
+    rows = available.get("layers")
+    failures = available.get("failures")
+    require(isinstance(rows, list) and isinstance(failures, list), "registry_incomplete_inventory")
+    seen, present = set(), set()
+    for row in rows:
+        digest = row["layerDigest"]
+        require(
+            digest in expected
+            and digest not in seen
+            and row["layerAvailability"] in {"AVAILABLE", "UNAVAILABLE"},
+            "registry_unexpected_inventory",
+        )
+        seen.add(digest)
+        if row["layerAvailability"] == "AVAILABLE":
+            require(
+                type(row.get("layerSize")) is int and row["layerSize"] == expected[digest],
+                "registry_available_blob_size",
+            )
+            present.add(digest)
+    for row in failures:
+        digest = row["layerDigest"]
+        require(
+            digest in expected
+            and digest not in seen
+            and row["failureCode"] == "MissingLayerDigest",
+            "registry_unexpected_inventory",
+        )
+        seen.add(digest)
+    require(seen == set(expected), "registry_incomplete_inventory")
+    return present
 
 
 def frontend_zip(archive: Path, expected_hash):
@@ -152,6 +198,11 @@ def frontend_zip(archive: Path, expected_hash):
 
 
 def gen3(session, action, payload):
+    with operation("amplify." + action):
+        return _gen3(session, action, payload)
+
+
+def _gen3(session, action, payload):
     """Use the installed CLI service model; this locked Python SDK predates Gen3."""
     require(
         action
@@ -193,10 +244,11 @@ def gen3(session, action, payload):
         env=environment,
         timeout=60,
     )
-    require(process.returncode == 0, "gen3_operation_failed")
+    check_cli(process, "amplify." + action)
     return json.loads(process.stdout)
 
 
+@diagnosed("amplify.publish")
 def publish_frontend(session, archive, expected_hash, expected_zip_hash):
     body = frontend_zip(archive, expected_hash)
     require(sha(body) == expected_zip_hash, "frontend_zip_binding")
@@ -256,11 +308,13 @@ def publish_frontend(session, archive, expected_hash, expected_zip_hash):
         timeout=180,
         cwd=zip_path.parent,
     )
+    check_cli(p, "amplify.publish")
     require(
-        p.returncode == 0 and file_sha256(zip_path) == expected_zip_hash,
+        file_sha256(zip_path) == expected_zip_hash,
         "gen3_prebuilt_publication_failed",
     )
     text = re.sub(r"\x1b\[[0-9;]*m", "", p.stdout.decode(errors="replace"))
     found = re.search(r"DeploymentID\s+(?:d-)?([a-z0-9]{10})\s+created", text)
     require(found, "gen3_deployment_id_readback")
+    receipt({"frontendDeploymentId": found.group(1)})
     return {"frontendDeploymentCreated": True, "deploymentId": found.group(1)}

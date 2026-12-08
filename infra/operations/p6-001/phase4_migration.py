@@ -18,6 +18,30 @@ DIRECTORY = "marathon_public_directory_resolver"
 NEW_ROLES = ("marathon_participant_rate_limiter", "marathon_face_retention", "marathon_face_search")
 FUNCTION = "marathon.contribute_photo_match(uuid,uuid,uuid,text,uuid,uuid,uuid,numeric)"
 ORDER = ["0017", "0018", "0021", "0020", "0019", "0022", "0026"]
+LAST_SQLSTATE = None
+
+
+def capture_sql_error(context):
+    global LAST_SQLSTATE
+    if LAST_SQLSTATE is None:
+        code = getattr(context.original_exception, "sqlstate", None)
+        LAST_SQLSTATE = (
+            code
+            if code
+            in {
+                "42501",
+                "23505",
+                "40001",
+                "40P01",
+                "55P03",
+                "08006",
+                "08001",
+                "57P01",
+                "42703",
+                "42P01",
+            }
+            else "DatabaseError"
+        )
 
 
 def require(value, label):
@@ -132,6 +156,9 @@ def migrate(core, connection, root, dsn, inventory_hash, *, local_test=False, fa
     """Preflight new authorities, then reuse the reviewed setup/Alembic/cleanup engine."""
     from psycopg import sql
 
+    global LAST_SQLSTATE
+    LAST_SQLSTATE = None
+
     core = configure(core, root, inventory_hash)
     require(
         connection.execute(
@@ -188,9 +215,11 @@ def migrate(core, connection, root, dsn, inventory_hash, *, local_test=False, fa
         conn.commit()
 
     event.listen(Engine, "engine_connect", directory_connection)
+    event.listen(Engine, "handle_error", capture_sql_error)
     try:
         return core.migrate_existing(
             connection, root, dsn, local_test=local_test, failure_hook=hook
         )
     finally:
         event.remove(Engine, "engine_connect", directory_connection)
+        event.remove(Engine, "handle_error", capture_sql_error)
