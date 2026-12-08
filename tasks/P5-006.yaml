@@ -30,4 +30,5 @@ implementation:
 remaining:
   - "Independent review at the final head; hosted CI; exact-head human approval"
   - "Track A: routers/public.py should call gallery_modes.derived_modes for PublicEventView (PublicEvent stays paid or free until then), and the public event pages can then label prepaid galleries"
+  - "Accepted cost (review finding 2): event_scope now derives the mode for every event-scoped route, one indexed lookup on event_gallery_settings for paid events (none for free); revisit only if it shows up in the P6-004 throughput run"
   - "If another PR takes v0_24 first, rerun docs/api/update_p5_006_contract.py and repoint tests/test_contract_v0_4.py"

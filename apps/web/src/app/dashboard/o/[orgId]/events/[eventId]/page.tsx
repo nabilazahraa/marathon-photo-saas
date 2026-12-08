@@ -138,7 +138,7 @@ export default async function EventOverview({
                 <label>Location<input name="locationLabel" maxLength={200} defaultValue={event.locationLabel ?? ""} placeholder="Optional" /></label>
                 <p className="hint">
                   The gallery mode (free, prepaid or paid) is set on the{" "}
-                  {canBill ? <Link href={`${base}/gallery-mode`}>gallery mode page</Link> : "gallery mode page, by owners, admins and billing staff"}.
+                  <Link href={`${base}/gallery-mode`}>gallery mode page</Link>.
                 </p>
                 <label>
                   Brand colour

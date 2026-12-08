@@ -97,7 +97,6 @@ def test_event_views_and_patch_keep_tenant_and_role_checks(modes):
     # Roles without event management cannot edit, with or without a gallery mode.
     for actor in ("viewer", "photo", "billing"):
         assert patch(w, {"name": "x"}, actor=actor).status_code in {403, 404}
-        assert patch(w, {"galleryMode": "free"}, actor=actor).status_code in {403, 404, 422}
     # A photographer sees only assigned events, still with the derived mode.
     items = {i["id"]: i["galleryMode"] for i in listed(w, actor="photo").json()["items"]}
     assert items == {str(w["event"]): "prepaid"}

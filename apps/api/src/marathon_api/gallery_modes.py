@@ -46,12 +46,14 @@ def derived_modes(
 
 
 def event_views(session: Session, events: Sequence[Event]) -> list[EventView]:
-    """EventView for each event (all of one organization) with its derived gallery mode."""
-    if not events:
-        return []
-    modes = derived_modes(
-        session, events[0].organization_id, ((event.id, event.gallery_mode) for event in events)
-    )
+    """EventView for each event with its derived gallery mode (one query per organization;
+    callers today pass one organization's events)."""
+    by_org: dict[UUID, list[Event]] = {}
+    for event in events:
+        by_org.setdefault(event.organization_id, []).append(event)
+    modes: dict[UUID, GalleryMode] = {}
+    for org, group in by_org.items():
+        modes.update(derived_modes(session, org, ((e.id, e.gallery_mode) for e in group)))
     return [
         EventView.model_validate(event).model_copy(update={"gallery_mode": modes[event.id]})
         for event in events
