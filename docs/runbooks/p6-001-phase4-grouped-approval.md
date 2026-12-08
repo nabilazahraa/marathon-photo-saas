@@ -2,8 +2,11 @@
 
 Account `089296488629`, region `us-east-1`. Frozen proposal:
 `infra/operations/p6-001/phase4/operation.json`. Its SHA-256 and the full final
-PR #94 head identify the approval. **Ready for review is not execution approval.**
-Current authorization is preparation only; no AWS mutation or email is authorized.
+PR #94 head identify the original approval. PR94 was approved and merged, but its
+manual prerequisites attempt stopped before writes. The narrowly scoped
+[R1 amendment and manual continuation](p6-001-phase4-amendment-r1.md) supersede the
+zero-findings gate and require a new exact-head/hash approval before continuation.
+Current assignment authorizes preparation/read-only evidence only.
 
 ## Reused release and verification
 
@@ -63,8 +66,10 @@ files, CLI secrets, client/public variables, outputs or real-address evidence.
 TaskExecution reads only the exact settings secret/KMS context; DemoApi gets
 constrained sending, not settings access. Other runtime permissions stay intact.
 
-Resolve and Access Analyzer validate all seven exact identity policies with zero
-findings before IAM writes. Check trust/policy hashes, preserved denies, boundaries
+Resolve and Access Analyzer validate all seven exact identity policies before IAM
+writes. R1 permits only the reviewed literal-asterisk RuntimeBoundary warning with
+exact statement/path/span binding; every unexpected or incomplete result stops.
+Check trust/policy hashes, preserved denies, boundaries
 and aggregate sizes. Authorize RunTask/PassRole only after verifying the exact new
 API task ARN/image; no family wildcard. IAM restricts cluster/ECS Exec; launcher
 preflight fixes private subnets/security groups/public-IP-disabled configuration.

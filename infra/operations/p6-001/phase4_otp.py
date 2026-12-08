@@ -156,7 +156,7 @@ def main():
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args()
     require(args.execute, "explicit_execution_required")
-    manifest, digest, _ = approval(args.manifest, args.approval)
+    manifest, digest, record = approval(args.manifest, args.approval)
     require(
         args.state.resolve().is_relative_to((ROOT / "infra/.tools").resolve()), "private_state_path"
     )
@@ -168,6 +168,9 @@ def main():
     )["password"]
     key = hmac.digest(password.encode(), b"P6_PHASE4_JOURNAL|" + digest.encode(), "sha256")
     state = journal(args.state, digest, key)
+    from phase4_reconcile import require_reconciled
+
+    require_reconciled(manifest, args.state, state, record)
     require(
         state["completed"][-1:] == ["activate"] and not state.get("otpChallengeRequested"),
         "one_challenge_budget_or_stage",
