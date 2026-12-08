@@ -24,6 +24,11 @@ const ERRORS: Record<string, string> = {
   refused: "That code did not work. Check it and try again, or ask for a new code.",
 };
 const NOTICES: Record<string, string> = { signed_out: "You have signed out." };
+const ERROR_ID = "sign-in-error";
+/** Marks a field invalid and points it at the error message when that error is about it. */
+function fieldError(active: boolean) {
+  return active ? { "aria-invalid": true, "aria-describedby": ERROR_ID } : {};
+}
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -50,7 +55,8 @@ export default async function ParticipantSignInPage({
   const hasChallenge =
     unpackChallenge((await cookies()).get(participantCookiePolicy().challengeName)?.value, eventId) !== null;
   const codeStep = first(query.step) === "code" && hasChallenge;
-  const error = ERRORS[first(query.error) ?? ""];
+  const errorKey = first(query.error) ?? "";
+  const error = ERRORS[errorKey];
   const notice = NOTICES[first(query.notice) ?? ""];
 
   return (
@@ -67,7 +73,7 @@ export default async function ParticipantSignInPage({
             <span className="empty-icon" style={{ margin: 0 }}><Icon name="lock" size={26} /></span>
             <h2>{codeStep ? "Enter your code" : "Find your photos"}</h2>
             {notice ? <p className="flash notice" role="status">{notice}</p> : null}
-            {error ? <p className="flash error" role="alert">{error}</p> : null}
+            {error ? <p className="flash error" role="alert" id={ERROR_ID}>{error}</p> : null}
             {codeStep ? (
               <>
                 <p>
@@ -85,6 +91,7 @@ export default async function ParticipantSignInPage({
                       maxLength={9}
                       required
                       autoFocus
+                      {...fieldError(errorKey === "refused")}
                     />
                   </label>
                   <button type="submit" className="button-primary" style={{ marginTop: 14 }}>
@@ -103,11 +110,11 @@ export default async function ParticipantSignInPage({
               <form action={requestCode.bind(null, eventId)} style={{ marginTop: 14 }}>
                 <label>
                   Bib number
-                  <input name="bibNumber" autoComplete="off" maxLength={64} required />
+                  <input name="bibNumber" autoComplete="off" maxLength={64} required {...fieldError(errorKey === "invalid")} />
                 </label>
                 <label style={{ marginTop: 10 }}>
                   Registered email
-                  <input name="email" type="email" autoComplete="email" maxLength={320} required />
+                  <input name="email" type="email" autoComplete="email" maxLength={320} required {...fieldError(errorKey === "invalid")} />
                 </label>
                 <button type="submit" className="button-primary" style={{ marginTop: 14 }}>
                   Email me a code <Icon name="arrow" size={17} />
