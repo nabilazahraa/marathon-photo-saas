@@ -150,6 +150,7 @@ def launch(
     task_definition,
     *,
     hops=None,
+    receipt=None,
 ):
     ecs = session.client("ecs", config=config)
     task = ecs.describe_task_definition(taskDefinition=task_definition)["taskDefinition"]
@@ -246,6 +247,8 @@ def launch(
         "private_task_start_failed",
     )
     arn = result["tasks"][0]["taskArn"]
+    if receipt:
+        receipt({"privateTaskArn": arn, "privateTaskMode": mode})
     deadline = time.monotonic() + 900
     try:
         while time.monotonic() < deadline:
@@ -261,6 +264,48 @@ def launch(
                     == {"phase4PrivateCompleted": False, "reason": "forwarded_source_unproven"}
                 ):
                     raise ValueError("forwarded_source_unproven")
+                diagnostic = result.get("diagnostic")
+                if result.get("phase4PrivateCompleted") is False and isinstance(diagnostic, dict):
+                    from phase4_contract import OperationFailure
+
+                    require(
+                        set(diagnostic) == {"operation", "errorCode"}
+                        and diagnostic["operation"]
+                        in {
+                            "private.transport",
+                            "private.database",
+                            "private.migrate",
+                            "private.forwarding",
+                        }
+                        and diagnostic["errorCode"]
+                        in {
+                            "GuardRejected",
+                            "PrivateTransportError",
+                            "DatabaseError",
+                            "42501",
+                            "23505",
+                            "40001",
+                            "40P01",
+                            "55P03",
+                            "08006",
+                            "08001",
+                            "57P01",
+                            "42703",
+                            "42P01",
+                            "ReadTimeoutError",
+                            "ConnectTimeoutError",
+                            "EndpointConnectionError",
+                            "ParamValidationError",
+                            "AccessDenied",
+                            "AccessDeniedException",
+                            "ExpiredToken",
+                            "ExpiredTokenException",
+                            "ResourceNotFoundException",
+                            "ThrottlingException",
+                        },
+                        "private_diagnostic_shape",
+                    )
+                    raise OperationFailure(diagnostic["operation"], diagnostic["errorCode"])
                 require(
                     current["containers"][0].get("exitCode") == 0
                     and result.get("phase4PrivateCompleted") is True

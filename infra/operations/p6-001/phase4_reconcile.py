@@ -187,7 +187,7 @@ def verify_iam_baseline(read, config, baseline):
         )
 
 
-def live_preflights(read, config, manifest):
+def live_preflights(read, config, manifest, baseline=None):
     from phase4_deploy import (
         health,
         pipeline,
@@ -197,7 +197,8 @@ def live_preflights(read, config, manifest):
     )
     from phase4_publish import gen3
 
-    baseline = json.loads((DIRECTORY / "phase4/reconciliation-baseline.json").read_bytes())
+    if baseline is None:
+        baseline = json.loads((DIRECTORY / "phase4/reconciliation-baseline.json").read_bytes())
     verify_iam_baseline(read, config, baseline)
     cf = read.client("cloudformation", config=config)
     for binding in manifest["stacks"].values():

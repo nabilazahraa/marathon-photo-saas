@@ -10,6 +10,10 @@ Current assignment authorizes preparation/read-only evidence only.
 PR105 subsequently merged; its second prerequisites failure is addressed only by
 the [R2 diagnostics/recovery amendment](p6-001-phase4-amendment-r2.md), requiring
 another exact-head/hash owner decision before manual continuation.
+PR110 then merged and prerequisites succeeded. The interrupted ECR publication and
+all remaining paths are covered by the [R3 all-stage amendment](p6-001-phase4-amendment-r3.md).
+R3 preserves completed prerequisites and all three journals; its new hash/approval
+is mandatory before continuation. CI monitoring is handed to ChatGPT/owner.
 
 ## Reused release and verification
 

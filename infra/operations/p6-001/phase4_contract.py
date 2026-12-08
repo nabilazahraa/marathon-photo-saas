@@ -6,7 +6,6 @@ import base64
 import hashlib
 import json
 import logging
-import os
 import re
 import secrets
 import subprocess
@@ -93,54 +92,15 @@ def approval(manifest_path, approval_path):
 
 
 def session(profile):
-    import boto3
-    from botocore.config import Config
+    from phase4_credentials import session as create
 
-    logging.disable(logging.CRITICAL)
-    require(not any(n.startswith("AWS_ENDPOINT_URL") for n in os.environ), "endpoint_override")
-    p = subprocess.run(
-        ["aws", "configure", "export-credentials", "--profile", profile, "--format", "process"],
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    require(p.returncode == 0, "private_authentication_required")
-    c = json.loads(p.stdout)
-    result = boto3.Session(
-        aws_access_key_id=c["AccessKeyId"],
-        aws_secret_access_key=c["SecretAccessKey"],
-        aws_session_token=c["SessionToken"],
-        region_name=REGION,
-    )
-    config = Config(
-        ignore_configured_endpoint_urls=True,
-        connect_timeout=5,
-        read_timeout=30,
-        retries={"max_attempts": 0},
-    )
-    identity = result.client("sts", config=config).get_caller_identity()
-    require(identity["Account"] == ACCOUNT, "account_binding")
-    return result, config, identity
+    return create(profile)
 
 
 def operator_session(profile):
-    import boto3
+    from phase4_credentials import operator_session as create
 
-    result, config, identity = session(profile)
-    if not re.fullmatch(
-        rf"arn:aws:sts::{ACCOUNT}:assumed-role/MarathonPhotoDevDeploymentOperator/[A-Za-z0-9+=,.@_-]+",
-        identity["Arn"],
-    ):
-        c = result.client("sts", config=config).assume_role(
-            RoleArn=OPERATOR, RoleSessionName="P6Phase4Approved", DurationSeconds=3600
-        )["Credentials"]
-        result = boto3.Session(
-            aws_access_key_id=c["AccessKeyId"],
-            aws_secret_access_key=c["SecretAccessKey"],
-            aws_session_token=c["SessionToken"],
-            region_name=REGION,
-        )
-    return result, config
+    return create(profile)
 
 
 def seal(value, password):
@@ -186,21 +146,17 @@ def safe_main(main):
     try:
         main()
     except BaseException as error:
-        if isinstance(error, OperationFailure):
-            print(
-                json.dumps(
-                    {
-                        "completed": False,
-                        "label": "prerequisites_operation_failed",
-                        **error.report(),
-                    }
-                )
+        if isinstance(error, SystemExit) and error.code in {0, None}:
+            raise
+        from phase4_diagnostics import failure_report
+
+        print(
+            json.dumps(
+                {
+                    "completed": False,
+                    "label": "deployment_operation_failed",
+                    **failure_report(error),
+                }
             )
-            raise SystemExit(1) from None
-        label = (
-            str(error)
-            if isinstance(error, ValueError) and re.fullmatch(r"[a-z0-9_]+", str(error))
-            else "operation_stopped_inspect_without_retry"
         )
-        print(json.dumps({"completed": False, "label": label}))
         raise SystemExit(1) from None

@@ -38,7 +38,7 @@ class DiagnosticsTests(unittest.TestCase):
             value,
             {
                 "completed": False,
-                "label": "prerequisites_operation_failed",
+                "label": "deployment_operation_failed",
                 "operation": "iam.create_policy_version",
                 "errorCode": "AccessDenied",
             },
