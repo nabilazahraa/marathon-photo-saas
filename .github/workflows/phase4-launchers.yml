@@ -50,5 +50,6 @@ jobs:
           uv run --project apps/api python -m unittest discover -s infra/operations/p6-001 -p test_phase4_prerequisites_r2.py -v
           uv run --project apps/api python -m unittest discover -s infra/operations/p6-001 -p test_phase4_release_r3.py -v
           uv run --project apps/api python -m unittest discover -s infra/operations/p6-001 -p test_phase4_bootstrap_r4.py -v
+          uv run --project apps/api python -m unittest discover -s infra/operations/p6-001 -p test_phase4_versions_r5.py -v
           uv run --project apps/api python infra/operations/p6-001/phase4_reconcile.py
           uv run --project apps/api python -m unittest discover -s infra/operations/p6-001 -p test_phase4_migration_database.py -v
