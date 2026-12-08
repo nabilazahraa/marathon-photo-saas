@@ -3,6 +3,11 @@
 No authentication. Uses only the public LOGIN principal and migration 0005's functions,
 which return published events of active organizations with the organizer's name and
 slug. No tenant context is set and no private column is reachable.
+
+Gallery mode (P4-002 follow-up): v0.2 stores prepaid as a paid event plus a prepaid flag
+(P5-001). Migration 0029's marathon.public_event_prepaid returns which of the listed
+published events are prepaid, and P5-006's gallery_modes.derive gives the same free,
+prepaid or paid value the staff views show.
 """
 
 import base64
@@ -13,10 +18,11 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Query
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from marathon_api.deps import ContextDep
 from marathon_api.errors import denied, unavailable
+from marathon_api.gallery_modes import derive
 from marathon_api.schemas import PublicEventPage, PublicEventView
 
 router = APIRouter(prefix="/v1")
@@ -29,7 +35,19 @@ def _engine(context: ContextDep) -> Engine:
     return context.db.public
 
 
-def _view(row: Any) -> PublicEventView:
+def _prepaid(conn: Connection, rows: list[Any]) -> set[UUID]:
+    """Which of these published events are prepaid (one query; none for free events)."""
+    paid = [row.id for row in rows if row.gallery_mode != "free"]
+    if not paid:
+        return set()
+    return set(
+        conn.scalars(
+            text("SELECT event_id FROM marathon.public_event_prepaid(:ids)"), {"ids": paid}
+        )
+    )
+
+
+def _view(row: Any, prepaid: set[UUID]) -> PublicEventView:
     return PublicEventView(
         id=row.id,
         slug=row.slug,
@@ -37,7 +55,7 @@ def _view(row: Any) -> PublicEventView:
         starts_at=row.starts_at,
         timezone_name=row.timezone_name,
         location_label=row.location_label,
-        gallery_mode=row.gallery_mode,
+        gallery_mode=derive(row.gallery_mode, row.id in prepaid),
         published_at=row.published_at,
         brand_primary_color=row.brand_primary_color,
         organizer_name=row.organization_name,
@@ -90,11 +108,12 @@ def list_public_events(
                 },
             )
         )
-    page = rows[:limit]
+        page = rows[:limit]
+        prepaid = _prepaid(conn, page)
     next_cursor = (
         encode_cursor(page[-1].starts_at, page[-1].id) if len(rows) > limit and page else None
     )
-    return PublicEventPage(items=[_view(row) for row in page], next_cursor=next_cursor)
+    return PublicEventPage(items=[_view(row, prepaid) for row in page], next_cursor=next_cursor)
 
 
 @router.get("/events/{event_id}", response_model=PublicEventView)
@@ -103,6 +122,7 @@ def get_public_event(event_id: UUID, context: ContextDep) -> PublicEventView:
         row = conn.execute(
             text("SELECT * FROM marathon.public_get_event(:id)"), {"id": event_id}
         ).first()
-    if row is None:
-        raise denied(404)
-    return _view(row)
+        if row is None:
+            raise denied(404)
+        prepaid = _prepaid(conn, [row])
+    return _view(row, prepaid)

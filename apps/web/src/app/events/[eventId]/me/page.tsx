@@ -6,8 +6,9 @@ import { Icon } from "../../../../components/Icon.tsx";
 import { PublicFooter, PublicHeader } from "../../../../components/PublicChrome.tsx";
 import { parseUuid } from "../../../../lib/ids.ts";
 import { participantCookiePolicy } from "../../../../lib/participant-auth.ts";
-import { galleryCursor, loadGallery } from "../../../../lib/participant-gallery.ts";
+import { galleryCursor, galleryLinks, loadGallery } from "../../../../lib/participant-gallery.ts";
 import { currentParticipant, participantApi } from "../../../../server/participant.ts";
+import { faceSearchAvailable } from "../../../../server/participant-face.ts";
 import { signOut } from "../sign-in/actions.ts";
 import styles from "./gallery.module.css";
 
@@ -31,10 +32,11 @@ export default async function ParticipantGalleryPage({
   const query = await searchParams;
   const cursor = galleryCursor(Array.isArray(query.cursor) ? query.cursor[0] : query.cursor);
   const session = (await cookies()).get(participantCookiePolicy().sessionName)?.value;
-  const page = await loadGallery(api, session, cursor);
+  const [page, faceSearch] = await Promise.all([loadGallery(api, session, cursor), faceSearchAvailable(api, session)]);
   // The session ended between the two calls (sign-out, event unpublished, expiry).
   if (!page) redirect(`/events/${eventId}/sign-in`);
   const base = `/events/${eventId}/me`;
+  const links = galleryLinks(eventId, faceSearch);
   const countText = `${page.totalCount} ${page.totalCount === 1 ? "photo" : "photos"}`;
 
   return (
@@ -46,6 +48,13 @@ export default async function ParticipantGalleryPage({
           <h1 id="gallery-title">Your photos, bib {participant.bibNumber}</h1>
           <p className={styles.count} role="status">Gallery live · {countText}</p>
         </div>
+        {links.length > 0 ? (
+          <nav className={styles.links} aria-label="Your pages">
+            {links.map((link) => (
+              <Link key={link.href} className="button-secondary" href={link.href}>{link.label}</Link>
+            ))}
+          </nav>
+        ) : null}
         {page.items.length > 0 ? (
           <>
             <ul className={styles.grid} aria-labelledby="gallery-title">
