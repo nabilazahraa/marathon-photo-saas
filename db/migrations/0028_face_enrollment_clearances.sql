@@ -1,5 +1,5 @@
 -- 0028 P4-004 part 3: the record of staff clearing a registration's enrolled face. Forward
--- only, additive; frozen v0.2 and migrations 0001-0027 and 0023 are unchanged.
+-- only, additive; frozen v0.2 and migrations 0001-0027 are unchanged.
 --
 -- One enrolled face per registration, replaced only by staff (owner decision, nabilazahraa,
 -- 7 Dec 2026, P4-003 step 2). A runner's own withdrawal revokes the face but does not let

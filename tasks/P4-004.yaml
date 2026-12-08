@@ -33,7 +33,7 @@ implementation_paths:
   - db/tests/270_face_enrollment_clearances.sql
   - apps/api/tests/test_face_cleanup_p4_004.py
   - docs/api/update_p4_004_clear_contract.py
-  - docs/api/marathon_photo_openapi_v0_23.yaml
+  - docs/api/marathon_photo_openapi_v0_24.yaml
   - apps/api/src/marathon_api/face/service.py
   - apps/api/src/marathon_api/initialize_hosted.py
   - apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts
