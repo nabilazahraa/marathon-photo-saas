@@ -205,10 +205,10 @@ _ENROLLMENTS_READ = _ENROLLMENTS.removesuffix(" FOR UPDATE")
 
 def enrollment_status(session: Session, scope: ParticipantSession) -> str:
     """The latest non-failed enrollment's status, or "none" when the runner may enrol:
-    no enrollment yet, or the latest one is out of service and staff cleared it (P4-004
-    part 3; the same rule as _enrollment_refusals)."""
+    no enrollment yet, the latest one is out of service and staff cleared it (P4-004
+    part 3), or it is a stale pending attempt; the same rules as _enrollment_refusals."""
     row = session.execute(
-        text("""SELECT status,
+        text("""SELECT status, created_at,
               EXISTS (SELECT 1 FROM marathon.face_enrollment_clearances k
                 WHERE (k.organization_id, k.event_id, k.face_enrollment_id)
                     = (f.organization_id, f.event_id, f.id)) AS cleared
@@ -219,9 +219,16 @@ def enrollment_status(session: Session, scope: ParticipantSession) -> str:
     ).first()
     if row is None:
         return "none"
-    if row[1] and row[0] in ("revoked", "deletion_pending", "deleted"):
+    status, created_at, cleared = str(row[0]), row[1], row[2]
+    if cleared and status in ("revoked", "deletion_pending", "deleted"):
         return "none"
-    return str(row[0])
+    if status == "pending" and (db_now(session) - created_at).total_seconds() > (
+        STALE_PENDING_SECONDS
+    ):
+        # An attempt that never finished (process ended mid-call): begin_enrollment counts
+        # it as failed and accepts a new one, so the page offers the form again.
+        return "none"
+    return status
 
 
 def precheck_enrollment(
