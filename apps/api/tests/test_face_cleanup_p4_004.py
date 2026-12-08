@@ -408,7 +408,8 @@ def test_a_clearance_of_another_registration_event_or_tenant_does_not_count(staf
     assert (
         w.client.post(clear_url(other, w.registrations[other]), headers=bearer()).status_code == 200
     )
-    w.ready(foreign)
+    foreign_token = w.ready(foreign)
+    assert w.consent(foreign_token, "face_enrollment", "withdrawn").status_code == 201
     admin(
         """INSERT INTO marathon.face_enrollment_clearances
         (organization_id,event_id,registration_id,face_enrollment_id,reason,cleared_by_user_id)
