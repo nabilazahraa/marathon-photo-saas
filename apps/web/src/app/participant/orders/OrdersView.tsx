@@ -3,6 +3,7 @@ import {
   canCheckout,
   priceFor,
   stateLabel,
+  type EntitlementList,
   type Order,
   type OrderList,
 } from "../../../lib/orders.ts";
@@ -17,6 +18,43 @@ export interface OrdersViewProps {
   error?: string | null;
   buyPackage: FormAction;
   startCheckout: FormAction;
+  /** P5-003: what the runner owns; downloads work while the gallery is open. */
+  entitlements?: EntitlementList | null;
+  downloadPhoto?: FormAction;
+}
+
+function Downloads({ entitlements, downloadPhoto }: OrdersViewProps) {
+  if (!entitlements || entitlements.entitlements.length === 0 || !downloadPhoto) return null;
+  const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
+  const photos = entitlements.entitlements.filter((entry) => entry.accessKind === "photo" && entry.photoId);
+  return (
+    <section aria-labelledby="downloads-title">
+      <h2 id="downloads-title">Your downloads</h2>
+      {!entitlements.galleryOpen ? (
+        <p className="muted">This gallery is closed, so downloads are no longer available.</p>
+      ) : (
+        <>
+          {all ? (
+            <p>You own all your photos from this event, including any added later. Download them from your gallery.</p>
+          ) : null}
+          {photos.length > 0 ? (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              {photos.map((entry, index) => (
+                <li key={entry.id} className="card" style={{ ...wrap, justifyContent: "space-between" }}>
+                  <span>Photo {index + 1}</span>
+                  <form action={downloadPhoto}>
+                    <input type="hidden" name="photoId" value={entry.photoId ?? ""} />
+                    <button type="submit" aria-label={`Download photo ${index + 1}`}>Download</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="section-note">Each download link works for two minutes. Downloads stay available until the gallery closes.</p>
+        </>
+      )}
+    </section>
+  );
 }
 
 const wrap = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" } as const;
@@ -100,6 +138,7 @@ export function OrdersView(props: OrdersViewProps) {
       {notice ? <p className="flash notice" role="status">{notice}</p> : null}
       {error ? <p className="flash error" role="alert">{error}</p> : null}
       <Offer {...props} />
+      <Downloads {...props} />
       <section aria-labelledby="orders-title">
         <h2 id="orders-title">Orders</h2>
         {list.orders.length === 0 ? (

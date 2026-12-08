@@ -256,6 +256,8 @@ def _effect(
     audit action."""
     if event.payment_attempt_id is not None and event.payment_attempt_id != attempt["id"]:
         return "rejected", "payment.webhook_rejected"
+    if event.kind in ("refund.succeeded", "refund.failed"):
+        return _refund_effect(session, attempt, event)
     if event.amount_minor != attempt["amount_minor"] or event.currency != attempt["currency"]:
         if event.kind == "payment.succeeded":
             # Money was captured but cannot pay this order: hold it for refund.
@@ -341,6 +343,75 @@ def _effect(
             )
         return "processed", f"payment.{result}"
     return "processed", "payment.event_repeated"
+
+
+def _refund_effect(
+    session: Session, attempt: Any, event: VerifiedEvent
+) -> tuple[WebhookStatus, str]:
+    """P5-003: a refund changes state only when the provider confirms it here. A full
+    refund ends the order as refunded (the frozen trigger revokes its purchases); a partial
+    refund revokes the entitlements of its own refund lines only."""
+    keys = {"o": attempt["organization_id"], "e": attempt["event_id"], "a": attempt["id"]}
+    refund = (
+        session.execute(
+            text(
+                """SELECT id, status, amount_minor, provider_refund_reference, order_id
+                   FROM marathon.refunds
+                   WHERE organization_id=:o AND event_id=:e AND payment_attempt_id=:a
+                     AND (provider_refund_reference=:ref OR id=:rid)
+                   FOR UPDATE"""
+            ),
+            {**keys, "ref": event.provider_refund_reference, "rid": event.refund_id},
+        )
+        .mappings()
+        .first()
+    )
+    if (
+        refund is None
+        or refund["provider_refund_reference"] != event.provider_refund_reference
+        or (event.refund_id is not None and event.refund_id != refund["id"])
+        or event.amount_minor != refund["amount_minor"]
+        or event.currency != attempt["currency"]
+    ):
+        return "rejected", "refund.webhook_rejected"
+    if refund["status"] in ("succeeded", "failed"):
+        return "processed", "refund.event_repeated"
+    refund_keys = {**keys, "r": refund["id"], "order": refund["order_id"]}
+    if event.kind == "refund.failed":
+        session.execute(
+            text("UPDATE marathon.refunds SET status='failed' WHERE organization_id=:o AND id=:r"),
+            refund_keys,
+        )
+        return "processed", "refund.failed"
+    session.execute(
+        text("UPDATE marathon.refunds SET status='succeeded' WHERE organization_id=:o AND id=:r"),
+        refund_keys,
+    )
+    session.execute(
+        text(
+            """UPDATE marathon.download_entitlements e SET revoked_at = clock_timestamp()
+               FROM marathon.refund_lines l
+               WHERE l.organization_id=:o AND l.refund_id=:r
+                 AND e.organization_id=l.organization_id AND e.event_id=l.event_id
+                 AND e.source_order_item_id=l.order_item_id AND e.grant_reason='purchase'
+                 AND e.revoked_at IS NULL"""
+        ),
+        refund_keys,
+    )
+    session.execute(
+        text(
+            """UPDATE marathon.orders o SET status = CASE
+                 WHEN t.refunded = o.total_minor THEN 'refunded' ELSE 'partially_refunded' END
+               FROM (SELECT coalesce(sum(amount_minor), 0) AS refunded FROM marathon.refunds
+                     WHERE organization_id=:o AND event_id=:e AND order_id=:order
+                       AND status='succeeded') t
+               WHERE o.organization_id=:o AND o.event_id=:e AND o.id=:order
+                 AND o.status <> CASE WHEN t.refunded = o.total_minor THEN 'refunded'
+                                      ELSE 'partially_refunded' END"""
+        ),
+        refund_keys,
+    )
+    return "processed", "refund.succeeded"
 
 
 def _flag_refund(

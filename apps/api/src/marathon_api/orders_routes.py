@@ -67,6 +67,9 @@ Reason = Literal[
     "order_id_reused",
     "gallery_mode_changed",
     "item_unavailable",
+    # P5-003 refunds
+    "order_not_refundable",
+    "nothing_to_refund",
 ]
 
 

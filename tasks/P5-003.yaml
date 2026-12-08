@@ -1,7 +1,7 @@
 id: P5-003
 phase: P5
 title: Entitled downloads and refunds
-status: planned
+status: implemented_pending_review
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-002]
@@ -18,3 +18,26 @@ acceptance:
   - "Sales and order counts are visible only to authorized organizer staff; photographers see no financial data (FR-PAY-07)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)
+decisions:
+  - "Download period (SRS D-08, owner decision, nabilazahraa, 7 Dec 2026, active conversation): downloads last until the gallery closes. The gallery is open while the event is published (same rule as P4-002's participant sessions); 0023 adds the published-event check to the database download guard. A manual grant's own valid_until still applies"
+  - "Package rule (owner decision, same date): the all-event package covers every purchasable photo of the runner in the event, including photos matched or published after purchase"
+  - "Storage and AWS for signed originals (owner decision, same date): left to Track A. Downloads use the storage's presign_get(key, *, expires_in) -> str when it exists and answer 503 until then; tests install a signer in environment=test only. Links live 120 seconds and are never logged, stored or audited"
+  - "Refunds are requested from the organizer dashboard (billing capability) and recorded as pending with the provider's refund reference; only the verified refund webhook (P5-002 path) moves them to succeeded or failed. On success the order becomes partially_refunded or refunded, and the entitlements of the refund's own lines are revoked (a full refund also triggers the frozen revoke trigger). refund_lines records which lines a refund covers; a line cannot be in two live refunds"
+  - "Organizer sales (GET /organizer/events/{eventId}/orders) replace the Phase 2 placeholder in routers/organizer.py (the contract's one allowed edit there). Platform usage (accepted original photos) is reported in its own block, apart from sales"
+implementation:
+  - db/migrations/0023_downloads_refunds.sql and versions/0023_downloads_refunds.py (parent 0027, the head on main after P4-003 step 2 and P4-004 face settings merged), EXPECTED_HEAD 0023
+  - db/tests/230_downloads_refunds.sql
+  - apps/api/src/marathon_api/entitlements_routes.py, schemas_entitlements.py, routers/entitlements.py; placeholder removed from routers/organizer.py
+  - apps/api/src/marathon_api/payments.py (request_refund, refund events) and payment_webhook_routes.py (refund confirmation)
+  - apps/api/src/marathon_api/orders_routes.py (refund reason codes)
+  - apps/web participant purchase page (downloads) and dashboard event sales page with full and partial refunds
+  - apps/api/tests/test_entitlements.py; tests/test_tenant_matrix.py (refund route)
+  - docs/api/update_p5_003_contract.py
+remaining:
+  - "Independent security review plus QA at the final head; hosted CI; exact-head human approval. Rebased on main after P5-002 (#87) merged and again after P4-003 step 2 and P4-004 face settings (0023 parent 0027; OpenAPI v0.23); if another PR takes v0_23 first, rerun docs/api/update_p5_003_contract.py for the next number and repoint tests/test_contract_v0_4.py"
+  - "Track A: presign_get on the S3 storage through an assumed, event-scoped download role (aws_clients 'download' purpose, download_role_arn setting). Track D: that role (read originals only) and a production_aws decision before deployment. Until then downloads answer 503 on the hosted stack"
+  - "Clean HD viewing inside the participant gallery (FR-GAL-04) is a Track A page; it can use POST /participant/photos/{photoId}/download"
+  - "The purchase page works once participantToken() is wired to P4-001's per-event session; the dashboard needs links to the sales and gallery-mode pages from the event tabs"
+  - "Before refunding a payment_captures_to_refund row (P5-002), check whether its attempt succeeded and paid the order; that flow is not built here"
+  - "Refund provider call runs inside the transaction like P5-002 checkout; move it out with the real adapter (P5-002 review F1; P5-003 review finding 5)"
+  - "Optional hardening: a deferred check that a refund's amount equals the sum of its lines; pin the download host in safeDownloadUrl once Track A fixes the storage host (P5-003 review findings 3 and 8)"

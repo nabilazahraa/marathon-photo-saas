@@ -1,9 +1,11 @@
 """P5-003 entitlements, downloads, organizer orders and refunds.
 
-Empty until that task fills it. Registered in main.py by the P4-P6 shared contract
-(docs/exec-plans/p4-p6-shared-contract.md); the task edits this module, not main.py.
+Registered in main.py by the P4-P6 shared contract; the implementation lives in
+marathon_api.entitlements_routes. The Phase 2 placeholder for
+/organizer/events/{eventId}/orders was removed from routers/organizer.py, the one edit to
+that module the contract allows.
 """
 
-from fastapi import APIRouter
+from marathon_api.entitlements_routes import router
 
-router = APIRouter(prefix="/v1")
+__all__ = ["router"]
