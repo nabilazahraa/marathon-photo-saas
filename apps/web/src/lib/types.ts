@@ -22,7 +22,8 @@ export interface OrganizerEvent {
   startsAt: string | null;
   timezoneName: string;
   locationLabel: string | null;
-  galleryMode: string;
+  /** Derived by the API (P5-006); changed only on the gallery-mode page. */
+  galleryMode: "free" | "prepaid" | "paid";
   status: string;
   publishedAt: string | null;
   brandPrimaryColor: string | null;

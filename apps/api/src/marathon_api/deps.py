@@ -9,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from marathon_api.auth import Staff, authorize_event, membership, resolve_staff
 from marathon_api.context import AppContext, get_context
 from marathon_api.errors import denied
+from marathon_api.gallery_modes import event_view
 from marathon_api.models import Event
 from marathon_api.schemas import EventView
 
@@ -45,5 +46,5 @@ def event_scope(
             member = membership(session, actor, organization_id)
             if session.get(Event, event_id) is not None:
                 event = authorize_event(session, member, event_id, capability)
-                return organization_id, EventView.model_validate(event)
+                return organization_id, event_view(session, event)
     raise denied(404)
