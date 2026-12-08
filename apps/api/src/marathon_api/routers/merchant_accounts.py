@@ -337,16 +337,37 @@ def complete_test_payment(
         payment_attempt_id=attempt["id"],
     )
     # The test provider's callback URL: a fresh endpoint for this account (earlier test
-    # endpoints are revoked), then the same verification a real callback gets.
-    locator = issue_webhook_endpoint(
-        context, organization_id, attempt["merchant_account_id"], adapter.provider
-    )
-    status = process_webhook(
-        context,
-        adapter,
-        adapter.provider,
-        locator,
-        {key.lower(): value for key, value in headers.items()},
-        payload,
-    )
-    return TestPaymentResult(status=status)
+    # endpoints are revoked), then the same verification a real callback gets. The
+    # collection account is shared by every runner of the organization, so issuing and
+    # processing are serialized per account (a session advisory lock on its own
+    # connection), or a concurrent payment could revoke this endpoint before it is used.
+    with context.db.app.connect() as lock:
+        lock_key = {"k": f"p5-test-pay:{attempt['merchant_account_id']}"}
+        lock.execute(
+            text("SELECT pg_catalog.pg_advisory_lock(pg_catalog.hashtextextended(:k, 0))"),
+            lock_key,
+        )
+        try:
+            locator = issue_webhook_endpoint(
+                context, organization_id, attempt["merchant_account_id"], adapter.provider
+            )
+            status = process_webhook(
+                context,
+                adapter,
+                adapter.provider,
+                locator,
+                {key.lower(): value for key, value in headers.items()},
+                payload,
+            )
+        finally:
+            lock.execute(
+                text("SELECT pg_catalog.pg_advisory_unlock(pg_catalog.hashtextextended(:k, 0))"),
+                lock_key,
+            )
+            lock.commit()
+    with mapped_db_errors(), context.db.tenant(organization_id) as session:
+        state = session.scalar(
+            text("SELECT status FROM marathon.orders WHERE organization_id=:o AND id=:order"),
+            {"o": organization_id, "order": order_id},
+        )
+    return TestPaymentResult(status=status, order_state=str(state))

@@ -82,3 +82,5 @@ class TestPaymentOutcome(RequestModel):
 class TestPaymentResult(ResponseModel):
     # The webhook's own answer: processed, duplicate or rejected.
     status: str
+    # The order's state afterwards, so the page says "paid" only when it is.
+    order_state: str

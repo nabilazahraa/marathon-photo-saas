@@ -6,6 +6,8 @@ balance owed to the organizer); Cancel and Fail grant nothing; another runner's 
 paid order, a missing Origin and a stack without the test adapter all get nothing.
 """
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from test_bib_ocr import no_live_aws as _no_live_aws  # noqa: F401
 from test_bib_ocr import ocr_case as _ocr_case  # noqa: F401
@@ -55,7 +57,8 @@ def test_pretend_payment_completes_the_purchase(tc):
     view, token = checkout(w)
     assert download(w, token).status_code == 404
     paid = pay(w, view["id"], token)
-    assert paid.status_code == 200 and paid.json() == {"status": "processed"}
+    assert paid.status_code == 200
+    assert paid.json() == {"status": "processed", "orderState": "paid"}
     assert status(view["id"]) == "paid"
     assert download(w, token).status_code == 200
     # The money is owed to the organizer, collected in the platform's account.
@@ -70,8 +73,11 @@ def test_cancel_or_fail_grants_nothing(tc):
     for outcome, bib in (("cancelled", "0001"), ("failed", "0003")):
         token = session_for(w, w["runner"] if bib == "0001" else runner(w, bib))
         view, token = checkout(w, [PACKAGE], token)
-        assert pay(w, view["id"], token, outcome).json() == {"status": "processed"}
+        ended = pay(w, view["id"], token, outcome).json()
+        assert ended["status"] == "processed" and ended["orderState"] != "paid"
         assert status(view["id"]) != "paid"
+        # Nothing left to pay once the attempt ended.
+        assert pay(w, view["id"], token).status_code == 404
     assert download(w, session_for(w, w["runner"])).status_code == 404
     assert org_payouts(w).json()["balances"] == []
 
@@ -90,3 +96,18 @@ def test_pretend_payment_is_scoped_and_test_only(tc):
     w["client"].app.state.payment_adapter = None
     assert pay(w, view["id"], token).status_code == 404
     assert status(view["id"]) != "paid"
+
+
+def test_simultaneous_pretend_payments_all_complete(tc):
+    w = tc
+    collect(w)
+    buyers = [session_for(w, w["runner"]), session_for(w, runner(w, "0003"))]
+    orders = [checkout(w, [PACKAGE], token)[0]["id"] for token in buyers]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(
+            pool.map(lambda pair: pay(w, pair[0], pair[1]), zip(orders, buyers, strict=True))
+        )
+    assert [r.status_code for r in results] == [200, 200]
+    assert [r.json()["orderState"] for r in results] == ["paid", "paid"]
+    assert [status(order_id) for order_id in orders] == ["paid", "paid"]
+    assert balance(org_payouts(w))["salesMinor"] == "5000"

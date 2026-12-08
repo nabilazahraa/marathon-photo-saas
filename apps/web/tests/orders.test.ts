@@ -84,9 +84,9 @@ describe("participant orders client", () => {
   });
 
   it("finishes a test payment with the session cookie and origin", async () => {
-    const { calls, client } = stub(() => json({ status: "processed" }));
+    const { calls, client } = stub(() => json({ status: "processed", orderState: "paid" }));
     const orderId = newOrderId();
-    assert.deepEqual(await client.testPayment(orderId, "succeeded"), { status: "processed" });
+    assert.deepEqual(await client.testPayment(orderId, "succeeded"), { status: "processed", orderState: "paid" });
     assert.equal(calls[0]?.url, `http://api.internal/v1/participant/orders/${orderId}/test-payment`);
     assert.equal(calls[0]?.init.method, "POST");
     assert.equal(headers(calls[0]!.init).Origin, "https://web.example.invalid");

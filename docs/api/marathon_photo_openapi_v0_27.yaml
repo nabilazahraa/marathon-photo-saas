@@ -9016,9 +9016,13 @@ components:
         status:
           type: string
           title: Status
+        orderState:
+          type: string
+          title: Orderstate
       type: object
       required:
       - status
+      - orderState
       title: TestPaymentResult
 security: []
 x-source-of-truth:

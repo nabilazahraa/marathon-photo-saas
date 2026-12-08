@@ -92,13 +92,17 @@ export async function payTestOrder(formData: FormData): Promise<void> {
   const outcome = formData.get("outcome");
   if (!orderId || (outcome !== "succeeded" && outcome !== "cancelled")) failed("invalid");
   const orders = await client();
+  let notice: OrderNotice = "payment_not_completed";
   try {
-    await orders.testPayment(orderId, outcome);
+    const result = await orders.testPayment(orderId, outcome);
+    // Say "paid" only when the order really is paid after the verified webhook ran.
+    if (result.orderState === "paid") notice = "paid";
+    else if (outcome === "cancelled") notice = "payment_cancelled";
   } catch (error) {
     unstable_rethrow(error);
     failed(failureFor(error));
   }
-  done(outcome === "succeeded" ? "paid" : "payment_cancelled");
+  done(notice);
 }
 
 /** P5-003: fetch a fresh short-lived link to the clean original and send the browser there.
