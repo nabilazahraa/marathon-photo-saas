@@ -52,7 +52,6 @@ export async function updateEvent(form: FormData) {
       timezoneName,
       startsAt: localDateTime(form, "startsAt", timezoneName),
       locationLabel: optionalText(form, "locationLabel"),
-      galleryMode: oneOf(form, "galleryMode", ["paid", "free"] as const),
       brandPrimaryColor: color,
     };
     await (await staffClient()).send("PATCH", s.api, { body });

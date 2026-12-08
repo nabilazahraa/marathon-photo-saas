@@ -50,11 +50,11 @@ describe("navigation", () => {
   it("owners see the full workspace", () => {
     assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Photos", "Match review", "Roster", "Event staff", "Face search", "Pricing and usage"]);
+      ["Overview", "Photos", "Match review", "Roster", "Event staff", "Face search", "Pricing and usage", "Gallery mode", "Sales"]);
   });
 
-  it("billing members see pricing and usage only", () => {
-    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Pricing and usage"]);
+  it("billing members see commerce pages only", () => {
+    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Pricing and usage", "Gallery mode", "Sales"]);
   });
 
   it("admins cannot invite owners or admins", () => {

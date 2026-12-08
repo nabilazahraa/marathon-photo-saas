@@ -6,6 +6,7 @@ from sqlalchemy import select, text
 
 from marathon_api.auth import membership
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
+from marathon_api.gallery_modes import event_views
 from marathon_api.models import Assignment, Event
 from marathon_api.routers import (
     matches,
@@ -62,7 +63,7 @@ def events(
             query = query.where(Event.id > cursor)
         rows = list(session.scalars(query.order_by(Event.id).limit(101)))
         return EventList(
-            items=[EventView.model_validate(row) for row in rows[:100]],
+            items=event_views(session, rows[:100]),
             next_cursor=str(rows[99].id) if len(rows) > 100 else None,
         )
 

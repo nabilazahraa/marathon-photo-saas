@@ -315,7 +315,8 @@ class EventView(ResponseModel):
     starts_at: datetime | None
     timezone_name: str
     location_label: str | None
-    gallery_mode: str
+    # P5-006: derived from events.gallery_mode and the P5-001 prepaid flag.
+    gallery_mode: Literal["free", "prepaid", "paid"]
     status: str
     # Added in Phase 2 (v0.4); OrganizerEvent allows additional properties.
     published_at: datetime | None = None
@@ -549,7 +550,7 @@ class EventUpdate(RequestModel):
     starts_at: datetime | None = None
     timezone_name: str | None = None
     location_label: str | None = Field(default=None, max_length=200)
-    gallery_mode: Literal["paid", "free"] | None = None
+    # P5-006: gallery mode changes only through PUT .../gallery-mode (P5-001).
     brand_primary_color: str | None = Field(default=None, pattern=COLOR)
 
     _tz = field_validator("timezone_name")(_check_timezone)

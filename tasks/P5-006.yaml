@@ -1,7 +1,7 @@
 id: P5-006
 phase: P5
 title: Event form uses the derived gallery mode
-status: planned
+status: implemented_pending_review
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P5-001]
@@ -17,3 +17,17 @@ acceptance:
   - "Tests cover the PATCH rejecting galleryMode, the derived mode in event views, and tenant and role denial"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)
+decisions:
+  - "Owner decision (nabilazahraa, 8 December 2026, active conversation): widen the Amendment 1 exception by one line each in routers/organizer.py (event list) and deps.py (event_scope), which build EventView, so every staff event view shows the derived mode through the Track C helper"
+  - "EventCreate keeps paid or free (a new event is never prepaid); prepaid is set only through PUT /organizer/events/{eventId}/gallery-mode"
+implementation:
+  - apps/api/src/marathon_api/gallery_modes.py (derive, derived_modes, event_view, event_views); orders_routes.py reuses derive
+  - schemas.py EventView.gallery_mode is free, prepaid or paid; EventUpdate has no gallery_mode (extra fields are refused with 422)
+  - routers/events.py, routers/organizer.py and deps.py build EventView through gallery_modes
+  - "Web: the event form no longer sets the gallery mode and links to the gallery-mode page; event tabs for billing roles link to Gallery mode and Sales; OrganizerEvent.galleryMode is typed free | prepaid | paid"
+  - "docs/api/update_p5_006_contract.py writes OpenAPI v0.24: galleryMode removed from the updateOrganizerEvent body; OrganizerEvent.galleryMode derived"
+  - apps/api/tests/test_gallery_mode_views.py
+remaining:
+  - "Independent review at the final head; hosted CI; exact-head human approval"
+  - "Track A: routers/public.py should call gallery_modes.derived_modes for PublicEventView (PublicEvent stays paid or free until then), and the public event pages can then label prepaid galleries"
+  - "If another PR takes v0_24 first, rerun docs/api/update_p5_006_contract.py and repoint tests/test_contract_v0_4.py"

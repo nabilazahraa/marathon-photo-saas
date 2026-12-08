@@ -18,6 +18,7 @@ from marathon_api.auth import Staff, authorize_event, membership
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
 from marathon_api.errors import denied, unavailable
+from marathon_api.gallery_modes import event_view
 from marathon_api.models import Event, EventCheckpoint, EventRace
 from marathon_api.onboarding import staff_transaction
 from marathon_api.schemas import (
@@ -47,7 +48,7 @@ from marathon_api.storage import (
 
 router = APIRouter(prefix="/v1/organizer")
 TRANSITIONS = {("draft", "published"), ("published", "draft"), ("published", "archived")}
-NOT_NULL_EVENT_FIELDS = {"name", "slug", "timezone_name", "gallery_mode"}
+NOT_NULL_EVENT_FIELDS = {"name", "slug", "timezone_name"}
 BrandingKind = Literal["logo", "cover"]
 RequestBody = EventUpdate | RaceUpdate | CheckpointUpdate
 
@@ -108,8 +109,7 @@ def create_event(body: EventCreate, actor: StaffDep, context: ContextDep) -> Eve
             )
         )
         _audit(session, org, actor, "event.created", "event", body.id, body.id)
-        event = session.get(Event, body.id)
-        return EventView.model_validate(event)
+        return event_view(session, session.get_one(Event, body.id))
 
 
 @router.patch("/events/{event_id}", response_model=EventView)
@@ -135,7 +135,7 @@ def update_event(
             event_id,
             {key: True for key in changes},
         )
-        return EventView.model_validate(event)
+        return event_view(session, event)
 
 
 @router.post("/events/{event_id}/status", response_model=EventView)
@@ -166,7 +166,7 @@ def set_event_status(
             event_id,
             {"from": previous, "to": body.status},
         )
-        return EventView.model_validate(event)
+        return event_view(session, event)
 
 
 def _branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectStorage:
@@ -201,7 +201,7 @@ def _save_branding(
             event_id,
             {"kind": kind},
         )
-        return EventView.model_validate(event)
+        return event_view(session, event)
 
 
 @router.put("/events/{event_id}/branding/{kind}", response_model=EventView)
