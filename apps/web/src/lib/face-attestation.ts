@@ -1,7 +1,7 @@
 /**
  * The organizer's face search attestation (P4-004 part 2). The API records who confirmed
  * which version; a new wording needs a new version on both sides (the API's
- * ATTESTATION_VERSION). Draft wording until the owner approves it.
+ * ATTESTATION_VERSION). Version 2026-12-07.1 approved by the project owner on 8 December 2026.
  */
 export const FACE_ATTESTATION_VERSION = "2026-12-07.1";
 
