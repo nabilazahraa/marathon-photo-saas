@@ -29,11 +29,13 @@ implementation:
   - apps/api/tests/test_payouts.py; tenant matrix entries for the new routes
 remaining:
   - "Independent security review plus QA at the final head; hosted CI; exact-head human approval"
-  - "Next PR (security review finding 1): turning selling on creates no webhook endpoint for the collection account yet, so a provider callback would get 404; issue the platform collection account's endpoint there, together with the test-mode demo payment page"
+  - "Security review finding 1 (webhook endpoint): in test mode the test checkout issues the collection account's endpoint for each pretend payment (task/P5-005-test-checkout). The real gateway's endpoint is issued and configured with the Easypaisa integration"
   - "Test gaps from the review: no concurrency test of two payouts racing the advisory lock; no test that a definer call restores marathon.organization_id"
-  - "Next PR: a test-mode demo payment page so a purchase can be completed end to end on the development stack (the test adapter returns no payment page today)"
+  - "Test checkout (task/P5-005-test-checkout, after #101 merged): checkout opens a test payment page; Pay or Cancel finishes the runner's own attempt through the verified webhook path; the route exists only while the free test adapter runs (OpenAPI v0.28, test-only)"
+  - "Real pilot (P4-005): MARATHON_PAYMENT_TEST_MODE must be off on the stack used with real runners, or every pilot event must be free or prepaid; otherwise the test checkout would give real runners photos for free (test checkout review finding 4)"
+  - "Test checkout: a Pay racing a Cancel can leave a harmless payment_captures_to_refund row (order_not_payable) for a pretend payment (review finding 5, info)"
   - "Easypaisa adapter after the demo is approved, with the owner's payment_provider approval and live-payment authorization; move the provider calls out of the database transaction then (P5-002 F1, P5-003 finding 5)"
   - "Before live payments: check whether collecting runners' payments for organizers needs payment-aggregator registration in Pakistan (State Bank of Pakistan rules)"
-  - "If another PR takes v0_27 or changes the migration head first, rerun the contract script, repoint tests/test_contract_v0_4.py and test_public.py, and re-parent 0024"
+  - "If another PR takes v0_28 or changes the migration head first, rerun the contract script, repoint tests/test_contract_v0_4.py and test_public.py, and re-parent 0024"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: claude (nabilazahraa's sessions)

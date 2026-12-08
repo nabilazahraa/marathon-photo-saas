@@ -12,6 +12,7 @@ an organizer first turns selling on. Registered in main.py by the P4-P6 shared c
 this module owns its own path prefixes.
 """
 
+import time
 from typing import Any
 from uuid import UUID
 
@@ -25,9 +26,10 @@ from marathon_api.audit import record_audit
 from marathon_api.auth import authorize_event, membership
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
-from marathon_api.errors import denied, mapped_db_errors
-from marathon_api.orders_routes import Refused, refusal, refused
-from marathon_api.payments import payment_adapter
+from marathon_api.errors import denied, mapped_db_errors, unavailable
+from marathon_api.orders_routes import Refused, participant_scope, refusal, refused
+from marathon_api.payment_webhook_routes import issue_webhook_endpoint, process_webhook
+from marathon_api.payments import FreeTestModeAdapter, payment_adapter
 from marathon_api.schemas_payouts import (
     BalanceView,
     EventPaymentsUpdate,
@@ -35,6 +37,8 @@ from marathon_api.schemas_payouts import (
     OrganizerPayouts,
     PayoutCreate,
     PayoutView,
+    TestPaymentOutcome,
+    TestPaymentResult,
 )
 
 router = APIRouter()
@@ -275,3 +279,121 @@ def admin_record_payout(
             .one()
         )
         return PayoutView.model_validate(dict(row))
+
+
+# ---------------------------------------------------------------------------------------
+# Test-mode checkout (development stack and tests only)
+
+
+TEST_PAYMENT_LOCK_SECONDS = 3.0
+
+
+@router.post("/v1/participant/orders/{order_id}/test-payment", response_model=TestPaymentResult)
+def complete_test_payment(
+    order_id: UUID, body: TestPaymentOutcome, request: Request, context: ContextDep
+) -> TestPaymentResult:
+    """The test payment page's Pay or Cancel button. Exists only while the free test-mode
+    adapter runs (environment=test, or development with MARATHON_PAYMENT_TEST_MODE; never
+    production). The runner's own open payment attempt is finished by a signed provider
+    event sent through the normal webhook verification (locator, signature, amount,
+    attempt), so entitlements come only from that verified path. No money moves."""
+    adapter = payment_adapter(request.app, context.config)
+    if not isinstance(adapter, FreeTestModeAdapter):
+        raise denied(404)
+    with participant_scope(request, context, mutation=True) as (session, scope):
+        attempt = (
+            session.execute(
+                text(
+                    """SELECT p.id, p.merchant_account_id, p.provider_payment_reference,
+                              p.amount_minor, p.currency, m.provider_merchant_reference
+                       FROM marathon.payment_attempts p
+                       JOIN marathon.orders o
+                         ON o.organization_id = p.organization_id AND o.event_id = p.event_id
+                        AND o.id = p.order_id
+                       JOIN marathon.merchant_accounts m
+                         ON m.organization_id = p.organization_id AND m.id = p.merchant_account_id
+                       WHERE p.organization_id=:o AND p.event_id=:e AND p.order_id=:order
+                         AND o.registration_id=:r AND p.provider=:p
+                         AND p.status IN ('initiated', 'pending')
+                       ORDER BY p.created_at DESC LIMIT 1"""
+                ),
+                {
+                    "o": scope.organization_id,
+                    "e": scope.event_id,
+                    "r": scope.registration_id,
+                    "order": order_id,
+                    "p": adapter.provider,
+                },
+            )
+            .mappings()
+            .one_or_none()
+        )
+        organization_id = scope.organization_id
+    if attempt is None or attempt["provider_payment_reference"] is None:
+        raise denied(404)
+    payload, headers = adapter.event(
+        merchant_account_id=attempt["merchant_account_id"],
+        provider_merchant_reference=attempt["provider_merchant_reference"],
+        provider_payment_reference=attempt["provider_payment_reference"],
+        kind=f"payment.{body.outcome}",
+        amount_minor=attempt["amount_minor"],
+        currency=attempt["currency"],
+        payment_attempt_id=attempt["id"],
+    )
+    # The test provider's callback URL: a fresh endpoint for this account (earlier test
+    # endpoints are revoked), then the same verification a real callback gets. The
+    # collection account is shared by every runner of the organization, so issuing and
+    # processing are serialized per account (a session advisory lock on its own
+    # connection), or a concurrent payment could revoke this endpoint before it is used.
+    # The lock connection runs in AUTOCOMMIT, so an error inside cannot leave it in an
+    # aborted transaction that would make the unlock fail and mask the real error. The wait
+    # is bounded and a waiter returns its connection to the (small) pool between tries, so
+    # waiters cannot starve the holder's work connection; a busy account answers 503.
+    lock_key = {"k": f"p5-test-pay:{attempt['merchant_account_id']}"}
+    deadline = time.monotonic() + TEST_PAYMENT_LOCK_SECONDS
+    while True:
+        lock = context.db.app.connect().execution_options(isolation_level="AUTOCOMMIT")
+        try:
+            acquired = lock.scalar(
+                text("SELECT pg_catalog.pg_try_advisory_lock(pg_catalog.hashtextextended(:k, 0))"),
+                lock_key,
+            )
+        except BaseException:
+            lock.close()
+            raise
+        if acquired:
+            break
+        lock.close()
+        if time.monotonic() >= deadline:
+            raise unavailable()
+        time.sleep(0.05)
+    with lock:
+        try:
+            locator = issue_webhook_endpoint(
+                context, organization_id, attempt["merchant_account_id"], adapter.provider
+            )
+            status = process_webhook(
+                context,
+                adapter,
+                adapter.provider,
+                locator,
+                {key.lower(): value for key, value in headers.items()},
+                payload,
+            )
+        finally:
+            try:
+                lock.execute(
+                    text(
+                        "SELECT pg_catalog.pg_advisory_unlock(pg_catalog.hashtextextended(:k, 0))"
+                    ),
+                    lock_key,
+                )
+            except Exception:
+                # Closing the connection releases a session lock; keep the original error.
+                lock.invalidate()
+    with mapped_db_errors(), context.db.tenant(organization_id) as session:
+        state = session.scalar(
+            text("SELECT status FROM marathon.orders WHERE organization_id=:o AND id=:order"),
+            {"o": organization_id, "order": order_id},
+        )
+    return TestPaymentResult(status=status, order_state=str(state))

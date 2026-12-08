@@ -71,3 +71,16 @@ class PayoutCreate(RequestModel):
     amount_minor: int = Field(gt=0, le=9_223_372_036_854_775_807)
     paid_on: date
     transfer_reference: str = Field(min_length=1, max_length=120)
+
+
+class TestPaymentOutcome(RequestModel):
+    """Test mode only: how the pretend payment on the test payment page ends."""
+
+    outcome: Literal["succeeded", "cancelled", "failed"]
+
+
+class TestPaymentResult(ResponseModel):
+    # The webhook's own answer: processed, duplicate or rejected.
+    status: str
+    # The order's state afterwards, so the page says "paid" only when it is.
+    order_state: str
