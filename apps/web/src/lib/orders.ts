@@ -72,6 +72,21 @@ export function safeDownloadUrl(link: DownloadLink): string | null {
   }
 }
 
+/** A provider payment page, followed only over https (a real gateway after the demo).
+ * With the free test adapter there is none and checkout goes to the test payment page. */
+export function safePaymentUrl(result: CheckoutResult): string | null {
+  if (!result.paymentUrl) return null;
+  try {
+    const url = new URL(result.paymentUrl);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+export type TestPaymentOutcome = "succeeded" | "cancelled";
+export interface TestPaymentResult { status: string; orderState: OrderState }
+
 export const REASONS = [
   "already_owned",
   "in_open_order",
@@ -191,6 +206,8 @@ export interface OrdersClient {
   checkout(orderId: string): Promise<CheckoutResult>;
   entitlements(): Promise<EntitlementList>;
   download(photoId: string): Promise<DownloadLink>;
+  /** Test stacks only: finish the pretend payment on the test payment page. */
+  testPayment(orderId: string, outcome: TestPaymentOutcome): Promise<TestPaymentResult>;
 }
 
 export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
@@ -243,6 +260,8 @@ export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
       if (!id) throw new OrderApiError(404, null);
       return call<DownloadLink>("POST", `photos/${id}/download`);
     },
+    testPayment: async (orderId, outcome) =>
+      call<TestPaymentResult>("POST", `${orderPath(orderId)}/test-payment`, { outcome }),
   };
 }
 
@@ -269,6 +288,9 @@ const NOTICES = {
     "Order created. It also covers single photos you already own; you will not get them twice.",
   granted: "You now have access to all your photos.",
   checkout: "Checkout started. Your photos unlock once payment is confirmed.",
+  paid: "Payment received. Your photos are ready to download below.",
+  payment_cancelled: "Payment cancelled. Nothing was charged. Create a new order to try again.",
+  payment_not_completed: "The payment did not complete, so nothing was unlocked. Check your orders below.",
 } as const;
 export type OrderNotice = keyof typeof NOTICES;
 const FAILURES = ["unauthenticated", "not_found", "invalid", "failed"] as const;
