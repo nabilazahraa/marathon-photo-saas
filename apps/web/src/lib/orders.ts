@@ -51,6 +51,26 @@ export interface OrderCreated {
   supersededOrderIds: string[];
 }
 export interface CheckoutResult { orderId: string; state: OrderState; paymentUrl?: string | null }
+// P5-003: what the runner owns and short-lived download links.
+export interface Entitlement {
+  id: string;
+  accessKind: "photo" | "event_all";
+  photoId: string | null;
+  grantReason: "purchase" | "free_event" | "manual";
+  validUntil: string | null;
+}
+export interface EntitlementList { galleryOpen: boolean; entitlements: Entitlement[] }
+export interface DownloadLink { url: string; expiresAt: string }
+
+/** Only an https link from the API is followed; anything else is treated as a failure. */
+export function safeDownloadUrl(link: DownloadLink): string | null {
+  try {
+    const url = new URL(link.url);
+    return url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 export const REASONS = [
   "already_owned",
@@ -161,6 +181,8 @@ export interface OrdersClient {
   get(orderId: string): Promise<Order>;
   create(orderId: string, items: Array<{ productKind: ProductKind; photoId?: string }>): Promise<OrderCreated>;
   checkout(orderId: string): Promise<CheckoutResult>;
+  entitlements(): Promise<EntitlementList>;
+  download(photoId: string): Promise<DownloadLink>;
 }
 
 export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
@@ -207,6 +229,12 @@ export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
       return call<OrderCreated>("POST", "orders", { orderId: id, items });
     },
     checkout: async (orderId) => call<CheckoutResult>("POST", `${orderPath(orderId)}/checkout`),
+    entitlements: async () => call<EntitlementList>("GET", "entitlements"),
+    download: async (photoId) => {
+      const id = parseUuidValue(photoId);
+      if (!id) throw new OrderApiError(404, null);
+      return call<DownloadLink>("POST", `photos/${id}/download`);
+    },
   };
 }
 

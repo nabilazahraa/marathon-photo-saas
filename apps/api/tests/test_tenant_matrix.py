@@ -383,6 +383,14 @@ def attacks(victim: Tenant):
             {"json": {"email": "matrix@example.invalid"}},
             404,
         ),
+        # Refunds (P5-003); sales (GET orders) are covered above.
+        (
+            "POST",
+            et + "/orders/{order_id}/refunds",
+            f"{e}/orders/{uuid4()}/refunds",
+            {"json": {}},
+            404,
+        ),
         # Face settings (P4-004 part 2): attestation and face flags.
         ("GET", f"{et}/face-settings", f"{e}/face-settings", {}, 404),
         (

@@ -1,7 +1,15 @@
 "use server";
 
 import { redirect, unstable_rethrow } from "next/navigation";
-import { failureFor, newOrderId, parseOrderId, parseUuidValue, type OrderFailure, type OrderNotice } from "../../../lib/orders.ts";
+import {
+  failureFor,
+  newOrderId,
+  parseOrderId,
+  parseUuidValue,
+  safeDownloadUrl,
+  type OrderFailure,
+  type OrderNotice,
+} from "../../../lib/orders.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 
 const PAGE = "/participant/orders";
@@ -71,4 +79,21 @@ export async function startCheckout(formData: FormData): Promise<void> {
     failed(failureFor(error));
   }
   done("checkout");
+}
+
+/** P5-003: fetch a fresh short-lived link to the clean original and send the browser there.
+ * The link is never stored or shown; each click asks the API again. */
+export async function downloadPhoto(formData: FormData): Promise<void> {
+  const photoId = parseUuidValue(formData.get("photoId"));
+  if (!photoId) failed("invalid");
+  const orders = await client();
+  let url: string | null = null;
+  try {
+    url = safeDownloadUrl(await orders.download(photoId));
+  } catch (error) {
+    unstable_rethrow(error);
+    failed(failureFor(error));
+  }
+  if (!url) failed("failed");
+  redirect(url);
 }

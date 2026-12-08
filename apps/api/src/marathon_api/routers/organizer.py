@@ -6,7 +6,6 @@ from sqlalchemy import select, text
 
 from marathon_api.auth import membership
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
-from marathon_api.errors import unavailable
 from marathon_api.models import Assignment, Event
 from marathon_api.routers import (
     matches,
@@ -71,13 +70,6 @@ def events(
 @router.get("/events/{event_id}", response_model=EventView)
 def event(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventView:
     return event_scope(context, actor, event_id, "metadata")[1]
-
-
-# Permission checks remain real even where later-phase capabilities are unavailable.
-@router.get("/events/{event_id}/orders")
-def orders(event_id: UUID, actor: StaffDep, context: ContextDep) -> None:
-    event_scope(context, actor, event_id, "billing")
-    raise unavailable()
 
 
 router.include_router(uploads.router)
