@@ -514,3 +514,44 @@ def test_hosted_download_signs_through_the_event_scoped_download_role(ent_case, 
     assert sql(
         "SELECT count(*) FROM marathon.download_events WHERE organization_id=%s", (w["org"],)
     ) == [(1,)]
+
+
+def test_a_failed_download_role_session_answers_503_and_records_nothing(ent_case, monkeypatch):
+    """STS refusing the download role (or any storage setup failure) is a generic 503 with no
+    download event or audit row. Offline; no AWS call."""
+    from marathon_api import aws_clients
+    from marathon_api.storage import StorageError
+
+    w = ent_case
+    _, _, token = bought(w)
+    w["client"].app.state.download_signer = None
+    config = w["context"].config
+    for name, value in {
+        "object_storage_backend": "s3",
+        "originals_bucket": "synthetic-originals",
+        "previews_bucket": "synthetic-previews",
+        "download_role_arn": (
+            "arn:aws:iam::000000000000:role/marathon-photo/dev/MarathonPhotoDev-Download"
+        ),
+    }.items():
+        monkeypatch.setattr(config, name, value)
+
+    def refused(*args, **kwargs):
+        raise StorageError()
+
+    aws_clients._assumed_download_client.cache_clear()
+    monkeypatch.setattr(aws_clients, "_assumed_s3_client", refused)
+    try:
+        failed = download(w, token)
+    finally:
+        aws_clients._assumed_download_client.cache_clear()
+    assert failed.status_code == 503
+    assert "synthetic" not in failed.text and "originals/" not in failed.text
+    assert sql(
+        "SELECT count(*) FROM marathon.download_events WHERE organization_id=%s", (w["org"],)
+    ) == [(0,)]
+    assert sql(
+        "SELECT count(*) FROM marathon.audit_events WHERE organization_id=%s "
+        "AND action='photo.download_issued'",
+        (w["org"],),
+    ) == [(0,)]
