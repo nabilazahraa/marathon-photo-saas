@@ -274,12 +274,24 @@ def ses_preflight(read, config, manifest, *, sending=False):
     )
 
 
+def principal_order(document):
+    """IAM returns a trust policy's principal list in any order; compare it sorted."""
+    document = json.loads(json.dumps(document))
+    for statement in (
+        document.get("Statement") if isinstance(document.get("Statement"), list) else []
+    ):
+        principal = statement.get("Principal") if isinstance(statement, dict) else None
+        if isinstance(principal, dict) and isinstance(principal.get("AWS"), list):
+            principal["AWS"] = sorted(principal["AWS"])
+    return document
+
+
 def install(read, config, manifest, sender, task=None):
     iam = read.client("iam", config=config)
     current = iam.get_role(RoleName="MarathonPhotoDevDeploymentOperator")["Role"]
     require(
         "PermissionsBoundary" not in current
-        and sha(canonical(current["AssumeRolePolicyDocument"]))
+        and sha(canonical(principal_order(current["AssumeRolePolicyDocument"])))
         == manifest["prerequisites"]["operatorTrustSha256"],
         "operator_role_baseline",
     )
