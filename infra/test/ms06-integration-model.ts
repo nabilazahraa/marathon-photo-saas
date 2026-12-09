@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { acceptP3021, foundationWithoutP3021, P3021_SCHEDULE, P3021_WORKER_POLICY, withoutP3021 } from './p3-021-accepted';
+import { acceptP4008, foundationWithoutP4008, P4008_SCHEDULE, P4008_WORKER_POLICY, withoutP4008 } from './p4-008-accepted';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -33,7 +34,8 @@ export function loadAssembly(directory?: string): { templates: Doc; manifest: Do
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(AWS_|CDK_)/i.test(k)));
     Object.assign(env, { AWS_CONFIG_FILE:join(directory,'absent-config'), AWS_SHARED_CREDENTIALS_FILE:join(directory,'absent-credentials'), AWS_EC2_METADATA_DISABLED:'true',
       CDK_DISABLE_CLI_TELEMETRY:'1', CDK_CLI_TELEMETRY:'false', CDK_OUTDIR:directory,
-      CDK_CONTEXT_JSON:JSON.stringify({'@aws-cdk/core:checkSecretUsage':true,'aws:cdk:enable-path-metadata':true}) });
+      // The accepted MS05 assembly predates the P6-001 live Processing configuration (bin/dev.ts).
+      CDK_CONTEXT_JSON:JSON.stringify({'@aws-cdk/core:checkSecretUsage':true,'aws:cdk:enable-path-metadata':true,'p6001LiveRelease':'false'}) });
     const p=spawnSync(process.execPath,[resolve(__dirname,'../bin/dev.js')],{cwd:resolve(root,'infra'),env,encoding:'utf8'});
     if(p.stderr) process.stderr.write(p.stderr);
     assert.equal(p.status,0,p.stderr); assert.equal(p.error,undefined);
@@ -113,7 +115,7 @@ export function reconcile(templates: Doc): Doc {
       delete expected.Properties.ScalingConfig;
       allowances.push('Remove incompatible SQS maximum concurrency from disabled zero-concurrency worker');
     }
-    const p3021=acceptP3021(id,expected);allowances.push(...p3021);
+    const p3021=acceptP3021(id,expected);allowances.push(...p3021);const p4008=acceptP4008(id,expected);allowances.push(...p4008);
     assert.deepEqual(expand(stripPath(r),ex),expected,'complete semantic mismatch '+id);
     const prior=accepted.mapping.find((x:Doc)=>x.baseline_logical_id===id);assert.ok(prior);
     // Exact accepted complete-template hashes below bind the complete MS05 resource objects.
@@ -126,7 +128,7 @@ export function reconcile(templates: Doc): Doc {
         assert.deepEqual(d.after,{absent:true});
         justification='Remove incompatible maximum concurrency while preserving disabled runtime';
       }
-      else if(p3021.length&&(d.path==='/Properties/PolicyDocument/Statement'||d.path.startsWith('/Properties/Targets/0/Input/')))justification=p3021[0]!;
+      else if(p3021.length&&(d.path==='/Properties/PolicyDocument/Statement'||d.path.startsWith('/Properties/Targets/0/Input/')))justification=[...p3021,...p4008].join('; ');
       else if(id==='ProcessingDeadLetterPolicy1EE9E753'&&d.path.includes('/aws:SourceArn/'))justification='Exact allow/deny C1 deterministic default-bus source ARN';
       else{assert.ok(imports(r).length>0,'unclassified raw delta '+id+d.path);justification='Versioned import/reference representation; complete expanded resource equals the independently transformed frozen baseline, with no security-property normalization';}
       return {...d,approved_justification:justification};}),accepted_MS05_template_comparison:'Exact full-template hash checked separately'});
@@ -242,13 +244,14 @@ export function verify(directory?:string):Doc {
   assert.equal(Object.hasOwn(historicalMapping,'ScalingConfig'),false);
   historicalMapping.ScalingConfig={MaximumConcurrency:2};
   // Remove exactly the accepted P3-021 additions for the same frozen comparison.
+  for(const id of [P4008_WORKER_POLICY,P4008_SCHEDULE])withoutP4008(id,historicalT.Processing.Resources[id]);
   for(const id of [P3021_WORKER_POLICY,P3021_SCHEDULE])withoutP3021(id,historicalT.Processing.Resources[id]);
   const historicalHashes=Object.fromEntries(Object.entries(historicalT).map(([n,t])=>[prefix+n,digest({...t,Rules:{...t.Rules,MS04TransitionalDeploymentProhibited:historicalGuard}})]));
   assert.deepEqual(historicalHashes,prior.template_canonical_sha256);
   for(const t of Object.values(T) as Doc[]){assert.equal(Object.hasOwn(t.Rules,'MS04TransitionalDeploymentProhibited'),false);assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,read(join(root,'infra/test/fixtures/ms04-baseline.json')).Rules.DevelopmentDeploymentOnly);}
   for(const id of ['Worker11F36D0F','UploadCleanup938E33F2'])assert.equal(T.Processing.Resources[id].Properties.ReservedConcurrentExecutions,0);
   assert.equal(T.Processing.Resources.WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661.Properties.Enabled,false);assert.equal(T.Processing.Resources.UploadCleanupSchedule66CEE25C.Properties.State,'DISABLED');
-  const plan=bootstrapPlan();assert.equal(digest(foundationWithoutP3021(plan.foundation)),'45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae');assert.equal(digest(plan.bootstrap),'ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6');
+  const plan=bootstrapPlan();assert.equal(digest(foundationWithoutP3021(foundationWithoutP4008(plan.foundation))),'45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae');assert.equal(digest(plan.bootstrap),'ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6');
   const auth=authorizationMatrix(T,plan.foundation,plan.bootstrap);
   return {resource:r,contracts:c,template_sha256:hashes,authorization:auth.matrix,quotas:auth.quotas,C1:auth.C1,version_scenarios:versionScenarios(T),stateful_scenarios:statefulScenarios(T)};
 }

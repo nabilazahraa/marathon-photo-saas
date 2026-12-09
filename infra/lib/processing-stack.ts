@@ -1,12 +1,19 @@
 import { ArnFormat, CfnOutput, CfnParameter, CfnResource, Duration, RemovalPolicy, StackProps, Token, aws_ec2 as ec2, aws_iam as iam, aws_lambda as lambda, aws_lambda_event_sources as sources, aws_events as events, aws_events_targets as targets, aws_logs as logs, aws_rds as rds, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { DevelopmentStack, importValue, publishValues } from './stack-contracts';
+import { DevelopmentStack, faceCollectionsArn, importValue, publishValues } from './stack-contracts';
+import { CDK_ASSETS_BUCKET, WORKER_MAX_CONCURRENCY } from './p6-001-release';
 
 export interface ProcessingStackProps extends StackProps {
   readonly workerAsset?: string;
   readonly enableWorker?: boolean;
   /** Review evidence reference, never a credential. It does not authorize activation. */
   readonly bootstrapEvidence?: string;
+  /**
+   * P6-001 live configuration (p6-001-release.ts): worker and cleanup code from the
+   * WorkerPackageKey parameter, and the activation set in Phase 3 and kept by the release
+   * (no concurrency caps, queue link on with at most 8 at once, cleanup schedule on).
+   */
+  readonly liveRelease?: boolean;
 }
 export class ProcessingStack extends DevelopmentStack {
   constructor(scope: Construct, id = 'MarathonPhotoDevProcessing', props: ProcessingStackProps = {}) {
@@ -17,6 +24,14 @@ export class ProcessingStack extends DevelopmentStack {
     }
     if (props.enableWorker) throw new Error('MS-05 does not permit worker activation');
     if (props.workerAsset !== undefined && !props.workerAsset.trim()) throw new Error('Invalid reviewed worker asset path');
+    if (props.liveRelease && props.workerAsset !== undefined) throw new Error('The live configuration takes its code from WorkerPackageKey');
+    const live = props.liveRelease === true;
+    const packageKey = live ? new CfnParameter(this, 'WorkerPackageKey', {
+      type: 'String', allowedPattern: '^[a-f0-9]{64}\\.zip$',
+      description: "SHA-256-named worker package in the CDK assets bucket (main's worker).",
+    }) : undefined;
+    const packageBucket = live ? s3.Bucket.fromBucketName(this, 'WorkerPackageBucket', CDK_ASSETS_BUCKET) : undefined;
+    const packageCode = () => lambda.Code.fromBucket(packageBucket!, packageKey!.valueAsString);
     // Supplied from the separately reviewed security foundation, never created by this stack.
     const runtimeBoundary = iam.ManagedPolicy.fromManagedPolicyArn(this, 'RuntimeBoundary',
       this.formatArn({ service: 'iam', region: '', resource: 'policy',
@@ -87,6 +102,13 @@ export class ProcessingStack extends DevelopmentStack {
       actions: ['rekognition:DetectText'], resources: ['*'],
       conditions: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } },
     }));
+    // P4-008: face indexing and retention (P4-003) only on per-event marathon-* collections.
+    // The live policy lists it last (added after the networking deny in the release).
+    const faceStatement = () => new iam.PolicyStatement({
+      actions: ['rekognition:CreateCollection', 'rekognition:IndexFaces', 'rekognition:DeleteFaces', 'rekognition:DeleteCollection'],
+      resources: [faceCollectionsArn()],
+    });
+    if (!live) workerRole.addToPolicy(faceStatement());
     const logGroup = new logs.LogGroup(this, 'WorkerLogs', {
       logGroupName: 'MarathonPhotoDev-WorkerLogs-v1',
       retention: logs.RetentionDays.ONE_WEEK, removalPolicy: RemovalPolicy.DESTROY,
@@ -96,13 +118,13 @@ export class ProcessingStack extends DevelopmentStack {
       functionName: 'marathon-photo-dev-worker',
       runtime: lambda.Runtime.PYTHON_3_13, architecture: lambda.Architecture.ARM_64,
       handler: 'index.handler',
-      code: props.workerAsset ? lambda.Code.fromAsset(props.workerAsset) : lambda.Code.fromInline(
+      code: live ? packageCode() : props.workerAsset ? lambda.Code.fromAsset(props.workerAsset) : lambda.Code.fromInline(
         // Failing closed prevents a placeholder acknowledging/deleting a real job.
         "def handler(event, context):\n    raise RuntimeError('WORKER_NOT_INSTALLED')\n",
       ),
       role: workerRole, logGroup,
       timeout: Duration.seconds(120), memorySize: 1024,
-      reservedConcurrentExecutions: 0,
+      ...(live ? {} : { reservedConcurrentExecutions: 0 }),
       vpc, vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS }, securityGroups: [workerSg],
       environment: {
         MARATHON_ENVIRONMENT: 'development', MARATHON_DB_HOST: db.dbInstanceEndpointAddress,
@@ -119,11 +141,12 @@ export class ProcessingStack extends DevelopmentStack {
       },
     });
     worker.addEventSource(new sources.SqsEventSource(queue, {
-      enabled: false, batchSize: 1,
+      enabled: live, batchSize: 1,
+      ...(live ? { maxConcurrency: WORKER_MAX_CONCURRENCY } : {}),
       reportBatchItemFailures: true,
     }));
     // P3-010 source-only scheduling candidate. Scope is explicit; no tenant enumeration.
-    // Both the rule and its separate function remain disabled, even when enableWorker is true.
+    // Historical definition: rule and function disabled. liveRelease: both on (P6-001).
     const cleanupOrganization = new CfnParameter(this, 'CleanupOrganizationId', {
       type: 'String', default: '00000000-0000-0000-0000-000000000000',
       allowedPattern: '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
@@ -137,12 +160,12 @@ export class ProcessingStack extends DevelopmentStack {
     const cleanup = new lambda.Function(this, 'UploadCleanup', {
       functionName: 'marathon-photo-dev-upload-cleanup',
       runtime: lambda.Runtime.PYTHON_3_13, architecture: lambda.Architecture.ARM_64,
-      handler: props.workerAsset ? 'marathon_api.worker.reconcile.cleanup_handler' : 'index.handler',
-      code: props.workerAsset ? lambda.Code.fromAsset(props.workerAsset) : lambda.Code.fromInline(
+      handler: live || props.workerAsset ? 'marathon_api.worker.reconcile.cleanup_handler' : 'index.handler',
+      code: live ? packageCode() : props.workerAsset ? lambda.Code.fromAsset(props.workerAsset) : lambda.Code.fromInline(
         "def handler(event, context):\n    raise RuntimeError('CLEANUP_NOT_INSTALLED')\n",
       ),
       role: workerRole, logGroup, timeout: Duration.seconds(180), memorySize: 1024,
-      reservedConcurrentExecutions: 0,
+      ...(live ? {} : { reservedConcurrentExecutions: 0 }),
       vpc, vpcSubnets: { subnetType: ec2.SubnetType.PRIVATE_WITH_EGRESS }, securityGroups: [workerSg],
       environment: {
         MARATHON_ENVIRONMENT: 'development',
@@ -157,7 +180,7 @@ export class ProcessingStack extends DevelopmentStack {
       },
     });
     const cleanupSchedule = new events.Rule(this, 'UploadCleanupSchedule', {
-      ruleName: 'marathon-photo-dev-upload-cleanup', enabled: false,
+      ruleName: 'marathon-photo-dev-upload-cleanup', enabled: live,
       schedule: events.Schedule.rate(Duration.minutes(5)),
     });
     cleanupSchedule.addTarget(new targets.LambdaFunction(cleanup, {
@@ -165,6 +188,7 @@ export class ProcessingStack extends DevelopmentStack {
         organization_id: cleanupOrganization.valueAsString, event_id: cleanupEvent.valueAsString,
         cleanup_uploads: true, cleanup_limit: 25, limit: 100,
         purge_deleted_photos: true, purge_limit: 25, // P3-021, same invocation
+        purge_face_data: true, // P4-008: event face data due at gallery close or 90 days, all events
       }), retryAttempts: 2, maxEventAge: Duration.hours(1), deadLetterQueue: dlq,
     }));
     // Both retained DLQ statements are producer-owned in Messaging using exact C1.
@@ -178,6 +202,7 @@ export class ProcessingStack extends DevelopmentStack {
       }), this.formatArn({ service: 'lambda', resource: 'function',
         resourceName: 'marathon-photo-dev-upload-cleanup', arnFormat: ArnFormat.COLON_RESOURCE_NAME })] } },
     }));
+    if (live) workerRole.addToPolicy(faceStatement());
 
     publishValues(this, 'Processing', { WorkerFunctionName: worker.functionName, CleanupFunctionName: cleanup.functionName });
     new CfnOutput(this, 'WorkerRoleArn', { value: workerRole.roleArn });

@@ -1,5 +1,5 @@
 import {
-  ArnFormat, Aws, CfnOutput, CfnParameter, CfnRule, Fn,
+  ArnFormat, Aws, CfnCondition, CfnDeletionPolicy, CfnOutput, CfnParameter, CfnRule, Fn,
   RemovalPolicy, Stack, StackProps, Tags,
   aws_ec2 as ec2, aws_ecs as ecs, aws_ecr as ecr,
   aws_elasticloadbalancingv2 as elb, aws_iam as iam, aws_logs as logs,
@@ -9,17 +9,27 @@ import {
 import { Construct } from 'constructs';
 import { importValue, RestrictedDevelopmentSynthesizer } from './stack-contracts';
 import { gen3Origin, LOCAL_DASHBOARD_ORIGIN, type HostingStage } from './runtime-origin';
+import { PARTICIPANT_WEB_ORIGIN, PREVIOUS_API_TASK_ARN, SES_SETTINGS_KEY_ARN, SES_SETTINGS_KEYS, SES_SETTINGS_SECRET_ARN } from './p6-001-release';
 
 export interface HostedRuntimeProps extends StackProps {
   readonly frontendStage?: HostingStage;
   readonly additionalDashboardOrigin?: string;
   /** First release creates generated IDs before the operator pins child-resource IAM. */
   readonly gatewayPhase?: 'repository' | 'foundation' | 'complete';
+  /**
+   * P6-001 live configuration (p6-001-release.ts): Phase 4 activation switch and sealed image
+   * digest, participant web origin, SES settings secret, payment test mode.
+   */
+  readonly liveRelease?: boolean;
 }
 
 /** Restricted synthetic-data Stage1 release; Stage2 remains deployment-prohibited. */
 export class HostedRuntimeStack extends Stack {
   constructor(scope: Construct, id = 'MarathonPhotoDevHostedRuntime', props: HostedRuntimeProps = {}) {
+    if (props.liveRelease && (props.frontendStage !== 'stage1' || (props.gatewayPhase ?? 'complete') !== 'complete'
+      || props.additionalDashboardOrigin !== PARTICIPANT_WEB_ORIGIN)) {
+      throw new Error('The P6-001 live configuration is stage1, complete, with the participant web origin');
+    }
     super(scope, id, { ...props, env: { ...props.env, region: 'us-east-1' },
       synthesizer: new RestrictedDevelopmentSynthesizer() });
     Tags.of(this).add('project', 'marathon-photo');
@@ -103,6 +113,48 @@ export class HostedRuntimeStack extends Stack {
       this.formatArn({ service: 'rds', resource: 'db', resourceName: 'marathonphotodev-database-v1', arnFormat: ArnFormat.COLON_RESOURCE_NAME }),
     ] }));
     const cluster = new ecs.CfnCluster(this, 'Cluster', { clusterName: 'marathon-photo-dev' });
+    // P4-008: face search stays off until both are set by a recorded deployment decision.
+    // The threshold has no default (measured false-positive rate; P4-003); empty omits it.
+    const live = props.liveRelease === true;
+    const faceProvider = new CfnParameter(this, 'FaceProvider', {
+      type: 'String', default: 'disabled', allowedValues: ['disabled', 'rekognition'],
+      ...(live ? { description: 'P4-008 face provider for the API. Searches also need a threshold.' } : {}),
+    });
+    const faceThreshold = new CfnParameter(this, 'FaceMatchThreshold', {
+      type: 'String', default: '', allowedPattern: '^$|^(100(\\.0{1,2})?|[5-9][0-9](\\.[0-9]{1,2})?)$',
+      description: live ? 'Recorded similarity threshold (50-100). Empty refuses searches.'
+        : 'Measured similarity threshold, 50-100 with up to two decimals; empty refuses face search.',
+    });
+    // P6-001 live: the service keeps the previous revision until the migrated database is
+    // confirmed (Phase4ActivateApi=true); the API image is the sealed release digest.
+    const participantOrigin = live ? new CfnParameter(this, 'ParticipantWebOrigin', {
+      type: 'String', allowedValues: [PARTICIPANT_WEB_ORIGIN], description: 'Exact existing approved Gen3 origin; no additional origin',
+    }) : undefined;
+    const paymentTestMode = live ? new CfnParameter(this, 'PaymentTestMode', {
+      type: 'String', default: 'false', allowedValues: ['false', 'true'],
+      description: 'P5-002 free test-mode payment adapter; development stack only.',
+    }) : undefined;
+    const activate = live ? new CfnParameter(this, 'Phase4ActivateApi', {
+      type: 'String', default: 'false', allowedValues: ['false', 'true'],
+    }) : undefined;
+    const releaseDigest = live ? new CfnParameter(this, 'Phase4ApiImageDigest', {
+      type: 'String', allowedPattern: '^sha256:[a-f0-9]{64}$',
+    }) : undefined;
+    const previousTask = live ? new CfnParameter(this, 'Phase4PreviousApiTaskArn', {
+      type: 'String', allowedValues: [PREVIOUS_API_TASK_ARN],
+    }) : undefined;
+    const databaseReady = live ? new CfnCondition(this, 'Phase4DatabaseReady', {
+      expression: Fn.conditionEquals(activate!.valueAsString, 'true'),
+    }) : undefined;
+    if (live) {
+      execution.addToPolicy(new iam.PolicyStatement({ actions: ['secretsmanager:GetSecretValue'], resources: [SES_SETTINGS_SECRET_ARN] }));
+      execution.addToPolicy(new iam.PolicyStatement({ actions: ['kms:Decrypt'], resources: [SES_SETTINGS_KEY_ARN],
+        conditions: { StringEquals: { 'kms:EncryptionContext:SecretARN': SES_SETTINGS_SECRET_ARN,
+          'kms:ViaService': 'secretsmanager.us-east-1.amazonaws.com' } } }));
+    }
+    const hasFaceThreshold = new CfnCondition(this, 'HasFaceMatchThreshold', {
+      expression: Fn.conditionNot(Fn.conditionEquals(faceThreshold.valueAsString, '')),
+    });
     const environment = [
       ['MARATHON_ENVIRONMENT', 'development'], ['MARATHON_AWS_REGION', 'us-east-1'],
       ['AWS_DEFAULT_REGION', 'us-east-1'], ['MARATHON_DB_HOST', importValue('Database', 'EndpointAddress')],
@@ -111,11 +163,17 @@ export class HostedRuntimeStack extends Stack {
       ['MARATHON_ORIGINALS_BUCKET', importValue('Storage', 'OriginalsBucketName')],
       ['MARATHON_PREVIEWS_BUCKET', importValue('Storage', 'PreviewsBucketName')],
       ['MARATHON_WORKER_QUEUE_URL', importValue('Messaging', 'ProcessingQueueUrl')],
-      ['MARATHON_UPLOAD_ROLE_ARN', roleArn('Upload')], ['MARATHON_ALLOWED_ORIGIN', dashboard.valueAsString],
+      ['MARATHON_UPLOAD_ROLE_ARN', roleArn('Upload')],
+      ['MARATHON_ALLOWED_ORIGIN', live ? participantOrigin!.valueAsString : dashboard.valueAsString],
       ['MARATHON_COGNITO_ISSUER', issuer.valueAsString], ['MARATHON_COGNITO_CLIENT_ID', clientId.valueAsString],
       ['MARATHON_LOCATOR_SECRET_ARN', locator.secretArn], ['MARATHON_BIOMETRICS_ENABLED', 'false'],
       ...['app', 'identity', 'public'].map(component => ['MARATHON_' + component.toUpperCase() + '_SECRET_ARN', secretArns[component]!]),
+      ['MARATHON_FACE_PROVIDER', faceProvider.valueAsString],
     ].map(([name, value]) => ({ name: name!, value: value! }));
+    // Raw intrinsic: CDK does not rename keys inside Fn::If, so use CloudFormation's Name/Value.
+    const apiEnvironment = [...environment, Fn.conditionIf(hasFaceThreshold.logicalId,
+      { Name: 'MARATHON_FACE_MATCH_THRESHOLD', Value: faceThreshold.valueAsString }, Aws.NO_VALUE),
+      ...(live ? [{ name: 'MARATHON_PAYMENT_TEST_MODE', value: paymentTestMode!.valueAsString }] : [])];
     const container = {
       name: 'api', image, essential: true, readonlyRootFilesystem: true, user: '10001',
       linuxParameters: { capabilities: { drop: ['ALL'] }, initProcessEnabled: true },
@@ -127,8 +185,14 @@ export class HostedRuntimeStack extends Stack {
       family: 'marathon-photo-dev-api', cpu: '512', memory: '1024', networkMode: 'awsvpc',
       requiresCompatibilities: ['FARGATE'], runtimePlatform: { cpuArchitecture: 'ARM64', operatingSystemFamily: 'LINUX' },
       executionRoleArn: execution.roleArn, taskRoleArn: roleArn('DemoApi'),
-      containerDefinitions: [{ ...container, environment, portMappings: [{ containerPort: 8000, protocol: 'tcp' }] }],
+      containerDefinitions: [{ ...container, environment: apiEnvironment, portMappings: [{ containerPort: 8000, protocol: 'tcp' }],
+        ...(live ? {
+          image: repository.repositoryUriForDigest(releaseDigest!.valueAsString),
+          secrets: SES_SETTINGS_KEYS.map(key => ({ name: key, valueFrom: `${SES_SETTINGS_SECRET_ARN}:${key}::` })),
+        } : {}) }],
     });
+    // Each release registers a new revision; the previous one stays for rollback.
+    if (live) task.cfnOptions.updateReplacePolicy = CfnDeletionPolicy.RETAIN;
     const initEnvironment = environment.filter(item => [
       'MARATHON_DB_HOST', 'MARATHON_DB_SSLROOTCERT', 'AWS_DEFAULT_REGION',
       'MARATHON_APP_SECRET_ARN', 'MARATHON_IDENTITY_SECRET_ARN', 'MARATHON_PUBLIC_SECRET_ARN',
@@ -210,7 +274,8 @@ export class HostedRuntimeStack extends Stack {
     }
     const service = new ecs.CfnService(this, 'ApiService', {
       serviceName: 'marathon-photo-dev-api', cluster: cluster.ref, launchType: 'FARGATE',
-      desiredCount: desired.valueAsNumber, taskDefinition: task.ref, enableExecuteCommand: false,
+      desiredCount: desired.valueAsNumber, enableExecuteCommand: false,
+      taskDefinition: live ? Fn.conditionIf(databaseReady!.logicalId, task.ref, previousTask!.valueAsString).toString() : task.ref,
       deploymentConfiguration: { deploymentCircuitBreaker: { enable: true, rollback: true }, minimumHealthyPercent: 100, maximumPercent: 200 },
       networkConfiguration: { awsvpcConfiguration: {
         assignPublicIp: 'DISABLED', subnets: [importValue('Network', 'WorkerSubnet1Id'), importValue('Network', 'WorkerSubnet2Id')],

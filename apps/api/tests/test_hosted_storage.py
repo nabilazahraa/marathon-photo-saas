@@ -11,9 +11,13 @@ from botocore import UNSIGNED
 from botocore.config import Config
 from botocore.stub import Stubber
 
-from marathon_api.aws_clients import storage_client, upload_session_policy
+from marathon_api.aws_clients import (
+    download_session_policy,
+    storage_client,
+    upload_session_policy,
+)
 from marathon_api.settings import Settings
-from marathon_api.storage import S3Storage, StorageError, StorageNotFound
+from marathon_api.storage import InvalidStorageInput, S3Storage, StorageError, StorageNotFound
 
 ORG = UUID("10000000-0000-4000-8000-000000000001")
 EVENT = UUID("20000000-0000-4000-8000-000000000001")
@@ -103,3 +107,93 @@ def test_upload_without_role_fails_closed(monkeypatch):
     monkeypatch.setattr(boto3, "client", Mock(side_effect=AssertionError("no AWS")))
     with pytest.raises(StorageError):
         storage_client(settings(), ORG, EVENT, purpose="upload")
+
+
+# P5-003 entitled downloads through the download role (P5-007).
+DOWNLOAD_ROLE = "arn:aws:iam::000000000000:role/marathon-photo/dev/MarathonPhotoDev-Download"
+
+
+def offline_signing_client():
+    return boto3.client(
+        "s3",
+        region_name="us-east-1",
+        aws_access_key_id="AKIASYNTHETICEXAMPLE",
+        aws_secret_access_key="synthetic-secret",
+        config=Config(signature_version="s3v4"),
+    )
+
+
+def test_download_session_policy_reads_only_this_events_originals():
+    policy = json.loads(download_session_policy("synthetic-originals", ORG, EVENT))
+    (statement,) = policy["Statement"]
+    assert statement == {
+        "Effect": "Allow",
+        "Action": "s3:GetObject",
+        "Resource": f"arn:aws:s3:::synthetic-originals/originals/{ORG}/{EVENT}/*",
+    }
+
+
+def test_presign_get_signs_one_original_of_this_event_for_a_few_minutes():
+    store = S3Storage(
+        "synthetic-originals", "synthetic-previews", ORG, EVENT, client=offline_signing_client()
+    )
+    url = store.presign_get(KEY, expires_in=120)
+    assert url.startswith("https://synthetic-originals.s3.amazonaws.com/" + KEY + "?")
+    assert "X-Amz-Expires=120" in url and "response-content-disposition=attachment" in url
+    other_event = f"originals/{ORG}/{ORG}/" + "a" * 32 + ".bin"
+    preview = f"previews/{ORG}/{EVENT}/" + "a" * 32 + ".jpg"
+    for key in (other_event, preview, KEY + "/../x"):
+        with pytest.raises(InvalidStorageInput):
+            store.presign_get(key, expires_in=120)
+    for expires in (0, 301, 120.0, True):
+        with pytest.raises(InvalidStorageInput):
+            store.presign_get(KEY, expires_in=expires)
+
+
+def test_download_client_assumes_the_download_role_narrowed_to_the_event(monkeypatch):
+    from marathon_api import aws_clients
+
+    aws_clients._assumed_download_client.cache_clear()
+    sts, download = Mock(), Mock()
+    sts.assume_role.return_value = {
+        "Credentials": {
+            "AccessKeyId": "synthetic",
+            "SecretAccessKey": "synthetic",
+            "SessionToken": "synthetic",
+            "Expiration": datetime.now(UTC) + timedelta(hours=1),
+        }
+    }
+    monkeypatch.setattr(boto3, "client", Mock(return_value=sts))
+    session_factory = Mock()
+    session_factory.return_value.client.return_value = download
+    monkeypatch.setattr(boto3, "Session", session_factory)
+    config = settings(download_role_arn=DOWNLOAD_ROLE)
+    try:
+        assert storage_client(config, ORG, EVENT, purpose="download") is download
+        assert storage_client(config, ORG, EVENT, purpose="download") is download
+        assert sts.assume_role.call_count == 1
+        call = sts.assume_role.call_args.kwargs
+        assert call["RoleArn"] == DOWNLOAD_ROLE
+        assert call["RoleSessionName"] == "marathon-download"
+        assert call["Policy"] == download_session_policy("synthetic-originals", ORG, EVENT)
+    finally:
+        aws_clients._assumed_download_client.cache_clear()
+
+
+def test_download_without_the_role_fails_closed(monkeypatch):
+    monkeypatch.setattr(boto3, "client", Mock(side_effect=AssertionError("no AWS")))
+    with pytest.raises(StorageError):
+        storage_client(settings(), ORG, EVENT, purpose="download")
+
+
+@pytest.mark.parametrize(
+    "arn",
+    [
+        "arn:aws:iam::000000000000:role/marathon-photo/dev/MarathonPhotoDev-Upload",
+        "arn:aws:iam::000000000000:role/MarathonPhotoDev-Download",
+        "arn:aws:iam::000000000000:role/marathon-photo/dev/MarathonPhotoDev-DownloadX",
+    ],
+)
+def test_only_the_fixed_download_role_is_accepted(arn):
+    with pytest.raises(ValueError):
+        settings(download_role_arn=arn)

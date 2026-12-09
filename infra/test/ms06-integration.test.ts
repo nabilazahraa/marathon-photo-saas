@@ -44,8 +44,12 @@ test('MS06 retained C1 actual final policy and cleanup rule reproduce960 decisio
 test('MS06 final v1 authorization matrix executes preserved1029 scopes accepted987 tag vectors and new both-layer cases',()=>{
   const a=result.authorization;assert.equal(a.historical1029_reexecuted,1029);assert.equal(a.accepted987_tagging_reexecuted,987);// P3-021: +4 cases (Worker variant DeleteObject from a foreign account or wrong region, both denied);
   // Worker DeleteObject on previews/* and thumbnails/* now allowed in both layers; other roles still denied.
-  assert.equal(a.case_count,4471);
-  assert.equal(a.cases_with_explicit_both_layer_expectations,3442);assert.equal(a.actual_final_layer_case_count,4373);
+  // P4-008: +16 both-layer cases (Worker face collection lifecycle allowed on marathon-* collections in us-east-1,
+  // denied on other collections and regions; Worker SearchFaces and non-integrated DemoApi face calls denied).
+  assert.equal(a.case_count,4487);
+  assert.equal(a.cases_with_explicit_both_layer_expectations,3458);assert.equal(a.actual_final_layer_case_count,4389);
+  assert.equal(a.cases.filter((c:any)=>c.group==='p4008-worker-face-collection'&&c.actual_effective==='ALLOW').length,4);
+  assert.ok(a.cases.filter((c:any)=>c.group.startsWith('p4008-')&&c.group!=='p4008-worker-face-collection').every((c:any)=>c.actual_effective==='DENY'));
   for(const path of ['previews','thumbnails'])for(const role of ['Worker','DemoApi','Upload']){
     const c=a.cases.find((x:any)=>x.group==='runtime-storage-identity-boundary'&&x.role===role&&x.action==='s3:DeleteObject'&&x.resource.endsWith('-previews-000000000000-us-east-1-v1/'+path+'/SYNTHETIC_FIXTURE'));
     assert.equal(c.actual_effective,role==='Worker'?'ALLOW':'DENY',role+' '+path);}assert.equal(a.controlled_tagging_ablation_case_count,98);assert.deepEqual(a.discrepancies,[]);assert.equal(a.case_count,a.positive+a.negative);

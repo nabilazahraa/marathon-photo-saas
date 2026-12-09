@@ -243,7 +243,12 @@ class LauncherTests(unittest.TestCase):
         grant = next(s for s in final["Statement"] if s["Sid"] == "PrivateTaskRun")
         self.assertEqual(grant["Resource"], arn)
         self.assertNotIn("ecs:subnet", json.dumps(grant))
-        self.assertEqual(grant["Condition"]["Bool"], {"ecs:enable-execute-command": "false"})
+        # R9: ECS Exec is a String condition key, in the existing StringEquals map.
+        self.assertNotIn("Bool", grant["Condition"])
+        self.assertEqual(
+            grant["Condition"]["StringEquals"],
+            {"aws:RequestedRegion": "us-east-1", "ecs:enable-execute-command": "false"},
+        )
 
     def test_immutable_transport_reaches_tls_connect_for_both_modes(self):
         """Protocol integration only; no mocked SQL results or database claim."""
@@ -368,8 +373,22 @@ class PublicationTests(unittest.TestCase):
             {"images": [], "failures": [{"failureCode": "ImageNotFound"}]},
             {"images": [{"imageManifest": manifest.decode()}]},
         ]
-        client.batch_check_layer_availability.return_value = {"layers": [], "failures": []}
+        definition = json.loads(manifest)
+        descriptors = (
+            [definition["config"], *definition["layers"]] if "config" in definition else []
+        )
+        client.batch_check_layer_availability.return_value = {
+            "layers": [
+                {"layerDigest": d["digest"], "layerAvailability": "UNAVAILABLE"}
+                for d in descriptors
+            ],
+            "failures": [],
+        }
         client.initiate_layer_upload.return_value = {"partSize": 5 * 1024**2, "uploadId": "test"}
+        client.upload_layer_part.side_effect = lambda **p: {
+            "uploadId": p["uploadId"],
+            "lastByteReceived": p["partLastByte"],
+        }
         client.complete_layer_upload.side_effect = lambda **p: {"layerDigest": p["layerDigests"][0]}
         client.put_image.return_value = {
             "image": {"imageId": {"imageDigest": "sha256:" + contract.sha(manifest)}}

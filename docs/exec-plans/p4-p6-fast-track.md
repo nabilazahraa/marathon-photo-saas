@@ -104,9 +104,13 @@ one tool only.
 | A Participant | Claude | P4-001, P4-002, P4-004, P4-007, P4-005 | apps/api participant code, apps/web participant pages, upload fixes |
 | B Face | Claude | P4-003 | apps/api worker and face code |
 | C Commerce | Claude | P5-001, P5-002, P5-003, P5-005 | apps/api commerce code, apps/web checkout pages |
-| D Operations | Codex | P4-006, P6-001, P6-002, P6-004, P6-006 | infra/, .github/, runbooks |
+| D Operations | Codex | P4-006, P6-001, P6-002, P6-004, P6-006, P5-007 | infra/, .github/, runbooks |
 | E Invoices and tests | Codex | P5-004, P6-005 | apps/api invoice code, apps/web admin invoice pages, e2e tests |
 | F Acceptance | Claude | P6-003 | acceptance evidence only |
+
+P5-007 (added 9 Dec 2026, requested by P5-003): the download role for entitled original downloads on the hosted
+development stack (infra only; the API side is Track C, PR #128). Listed under Track D because it changes infra/;
+nabilazahraa names the tool that does it, given the 9 Dec 2026 task transfers (see tasks/P5-007.yaml).
 
 Workflow:
 1. Every task waits on the shared-contract PR. Claude writes the shared contract (API paths, one block of migration numbers per

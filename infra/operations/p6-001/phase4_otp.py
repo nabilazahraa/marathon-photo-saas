@@ -17,6 +17,7 @@ from uuid import UUID, uuid4
 
 from phase4_contract import ROOT, WEB, approval, require, safe_main, session
 from phase4_deploy import PHASE4, health, journal, pipeline, save
+from phase4_diagnostics import bind_failure_sink, diagnosed, set_stage
 from phase4_forwarding import NoRedirect
 
 REQUEST = "6010137d76f464a158b9cdc4360e96b3272e7cef24"
@@ -48,6 +49,7 @@ def multipart(event, fields, boundary):
     ).encode()
 
 
+@diagnosed("http.otp")
 def response(jar, path, *, event=None, action=None, fields=None):
     opener = urllib.request.build_opener(
         urllib.request.ProxyHandler({}), NoRedirect(), urllib.request.HTTPCookieProcessor(jar)
@@ -155,6 +157,7 @@ def main():
     )
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args()
+    set_stage("otp")
     require(args.execute, "explicit_execution_required")
     manifest, digest, record = approval(args.manifest, args.approval)
     require(
@@ -168,13 +171,20 @@ def main():
     )["password"]
     key = hmac.digest(password.encode(), b"P6_PHASE4_JOURNAL|" + digest.encode(), "sha256")
     state = journal(args.state, digest, key)
-    from phase4_reconcile import require_reconciled
+    from phase4_reconcile_r3 import require_reconciled
 
     require_reconciled(manifest, args.state, state, record)
     require(
         state["completed"][-1:] == ["activate"] and not state.get("otpChallengeRequested"),
         "one_challenge_budget_or_stage",
     )
+    require(state.get("recoveryRestriction") != "rollback-only", "recovery_rollback_only")
+
+    def diagnostic_sink(report):
+        state["failure"] = report
+        save(args.state, state, key)
+
+    bind_failure_sink(diagnostic_sink)
     ses = read.client("sesv2", config=config)
     require(
         ses.get_configuration_set(ConfigurationSetName="marathon-photo-dev-login")[

@@ -164,8 +164,11 @@ class PolicyValidationTests(unittest.TestCase):
         iam = read.client.return_value
         role = {"RoleName": "MarathonPhotoDevDeploymentOperator", "AssumeRolePolicyDocument": {}}
         iam.get_role.return_value = {"Role": role}
-        iam.list_role_policies.return_value = {"PolicyNames": []}
-        iam.list_attached_role_policies.return_value = {"AttachedPolicies": []}
+        iam.list_role_policies.return_value = {"PolicyNames": [], "IsTruncated": False}
+        iam.list_attached_role_policies.return_value = {
+            "AttachedPolicies": [],
+            "IsTruncated": False,
+        }
         manifest = {
             "prerequisites": {
                 "operatorTrustSha256": contract.sha(contract.canonical({})),
