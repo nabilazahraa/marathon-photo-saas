@@ -305,7 +305,9 @@ class VerifyTrustTests(unittest.TestCase):
         self.session = diag.DiagnosticSession(sdk)
 
     def verify(self):
-        r11.verify_trust(self.session, None, self.state, self.path, self.key, sleep=self.sleep)
+        r11.verify_trust(
+            self.session, None, self.state, self.path, self.key, NABILA, sleep=self.sleep
+        )
 
     def test_either_order_and_probe_mark_verified_without_any_write(self):
         for order in IAM_ORDERS:
@@ -348,12 +350,24 @@ class VerifyTrustTests(unittest.TestCase):
         self.assertEqual(self.sts.assume_role.call_count, r11.PROBE_ATTEMPTS)
         self.assertNotIn("r11TrustVerified", self.state)
 
+    def test_probe_requires_the_newly_trusted_caller(self):
+        for caller in [SHAHEER, "arn:aws:sts::089296488629:assumed-role/synthetic/x", None]:
+            with self.assertRaises(ValueError):
+                r11.verify_trust(
+                    self.session, None, self.state, self.path, self.key, caller, sleep=self.sleep
+                )
+        self.iam.get_role.assert_not_called()
+        self.sts.assume_role.assert_not_called()
+        self.assertNotIn("r11TrustVerified", self.state)
+
     def test_unfinished_stage_or_missing_r10_attempt_blocks(self):
         for field, value in [("attempting", "migrate"), ("r10TrustAttempted", None)]:
             state = r10_state()
             state[field] = value
             with self.assertRaises(ValueError):
-                r11.verify_trust(self.session, None, state, self.path, self.key, sleep=self.sleep)
+                r11.verify_trust(
+                    self.session, None, state, self.path, self.key, NABILA, sleep=self.sleep
+                )
         self.iam.get_role.assert_not_called()
 
 

@@ -327,7 +327,7 @@
     "infra/operations/p6-001/phase4_publish.py": "97eea5003ca96aff080721e60abd035cc406862c185a82128ee7428841c3f655",
     "infra/operations/p6-001/phase4_reconcile.py": "26001d64fac0dbea416f5acf17be9d869843f72febb05a7e98bdbeb8986e592d",
     "infra/operations/p6-001/phase4_reconcile_r10.py": "a931f5bb7ad53d2e31663f8dac77bcf03309fa295c898285ad0bd47423f24747",
-    "infra/operations/p6-001/phase4_reconcile_r11.py": "fef5bbf49e337b7a7ec1b5704da4310079ee7a9e3194dfac2dac8b49a6031bc2",
+    "infra/operations/p6-001/phase4_reconcile_r11.py": "d237066179b09c06b0b0404165f5d286247223c7104f08d1eff281eebafe9d7a",
     "infra/operations/p6-001/phase4_reconcile_r2.py": "1762c58a97a40bc9a3bc64c463542a6c8a67f1bdd01ce37de19a009c7fa625ff",
     "infra/operations/p6-001/phase4_reconcile_r3.py": "c16658a2f63a93f650aadd0f366d5068b507a2e7a90c3b657f7b9bda02f0d477",
     "infra/operations/p6-001/phase4_reconcile_r4.py": "5e79094e41a8b1ef391b544c5530b0837e41e3403477902ea9eb3bf5e5f937c9",
@@ -351,7 +351,7 @@
     "infra/operations/p6-001/test_phase4_prerequisites_r2.py": "87a69a883b6cc1fc3b8ec545436a343e6f1dcd34613931d60b83ee7b50144dd9",
     "infra/operations/p6-001/test_phase4_private_task_r9.py": "7b641695fe129dd67cc0cf23b9270026b98fe48e56da3113177fadbaaed1e3dd",
     "infra/operations/p6-001/test_phase4_release_r3.py": "2e928e526d4c6bdf20234bf695cb261adad33e2bd4bc8462ccdc386e830920d1",
-    "infra/operations/p6-001/test_phase4_trust_readback_r11.py": "aef710575987f28b80c04898da6e31867e7f568c53a990a6b9e390176e257c5d",
+    "infra/operations/p6-001/test_phase4_trust_readback_r11.py": "10d82a7d04353d68fb513d83ff4a6778520e66a433202be628f6e129c8becb08",
     "infra/operations/p6-001/test_phase4_versions_r5.py": "3efc4179f7d700d791cde6c3a55719bdddeb3e825b74c7fcb35e35a3410a4359"
   },
   "iamVerification": {

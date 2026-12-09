@@ -310,7 +310,7 @@ def reconcile(tools, password, digest, record, check):
     return state
 
 
-def verify_trust(read, config, state, path, key, sleep=None):
+def verify_trust(read, config, state, path, key, caller, sleep=None):
     """No trust write: same-meaning readback, then an STS probe, then the durable flag."""
     import time
 
@@ -323,6 +323,8 @@ def verify_trust(read, config, state, path, key, sleep=None):
         and not state.get("r11TrustVerified"),
         "r11_trust_state",
     )
+    # The probe must prove the newly trusted principal, not merely the active profile.
+    require(caller == r10.NABILA, "r11_probe_identity")
     require(same_meaning(r10.trust(read, config)), "operator_trust_readback")
     probe(read, config, sleep=sleep or time.sleep)
     state["r11TrustVerified"] = True
@@ -368,7 +370,7 @@ def main():
     require(args.approval is not None, "r11_approval_required")
     manifest, digest, record = approval(file, args.approval)
     require(record["reference"] == REFERENCE, "r11_approval_required")
-    read, config, _ = session(args.profile)
+    read, config, identity = session(args.profile)
     password = json.loads(
         read.client("secretsmanager", config=config).get_secret_value(
             SecretId=manifest["privateTasks"]["bootstrapSecretArn"]
@@ -399,7 +401,7 @@ def main():
         save(path, state, key)
 
     bind_failure_sink(failure)
-    verify_trust(read, config, state, path, key)
+    verify_trust(read, config, state, path, key, identity["Arn"])
     print(json.dumps({"operatorTrustVerified": True, "trustWrites": 0}))
 
 

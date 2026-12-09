@@ -48,7 +48,9 @@ exactly, so rollback would pass or fail depending on the order IAM returned.
   It then exclusively creates `phase4-execution-state-r11.json`. R10's attempt flag
   and failure are kept as evidence, and nothing is cleared.
 - **`--verify-trust`:**
-  1. Reads the trust once and requires the same meaning.
+  1. Requires the launcher's verified caller to be `nabila-admin`, so the probe proves
+     the newly trusted principal. It then reads the trust once and requires the same
+     meaning.
   2. Proves STS honours it: up to 30 AssumeRole attempts, 10 s apart (5 min). The
      credentials are discarded.
   3. Sets `r11TrustVerified`.
