@@ -80,9 +80,10 @@ generic `WORKER_NOT_INSTALLED` error if explicitly invoked, has reserved concurr
 and a disabled event source mapping. The fixture under `test/fixtures/worker` is synthetic
 test code, not the P3-005 application.
 
-After P3-003/P3-004/P3-005/P3-009 are integrated and independently reviewed, the
-following local synth illustrates the handoff (use the real reviewed asset and
-evidence reference, never the fixture):
+Warning: a synth with `workerAsset` or `p6001LiveRelease=false` gives the disabled or
+asset-built historical Processing (and the historical Application from `bin/dev.ts`);
+deploying either would undo the P6-001 release. `enableWorker=true` is rejected
+(MS-05). The historical handoff example below is kept for reference only:
 
 ```bash
 npm run build

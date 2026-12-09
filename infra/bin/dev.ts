@@ -19,13 +19,15 @@ const network = new NetworkStack(app);
 const database = new DatabaseStack(app); database.addStackDependency(network);
 const storage = new StorageStack(app);
 const messaging = new MessagingStack(app);
-const application = new ApplicationStack(app);
 // P6-001: without a reviewed worker asset path the default synthesizes the live release
 // template (code from WorkerPackageKey, the Phase 3 activation kept by the release).
 // Context p6001LiveRelease=false synthesizes the historical disabled MS05 definition (tests only).
 const liveContext = app.node.tryGetContext('p6001LiveRelease') as unknown;
 if (liveContext !== undefined && liveContext !== 'false' && liveContext !== false) throw new Error('p6001LiveRelease accepts only false');
 const live = typeof asset !== 'string' && liveContext === undefined;
+// Application matches the hosted app's live definition, so neither entry point can undo it.
+const application = new ApplicationStack(app, 'MarathonPhotoDevApplication',
+  live ? { runtimeIntegration: true, frontendStage: 'stage1', liveRelease: true } : {});
 const processing = new ProcessingStack(app, 'MarathonPhotoDevProcessing', {
   ...(typeof asset === 'string' ? { workerAsset: asset } : {}), ...(live ? { liveRelease: true } : {}), enableWorker: false,
   ...(typeof evidence === 'string' ? { bootstrapEvidence: evidence } : {}),

@@ -146,7 +146,7 @@ export class ProcessingStack extends DevelopmentStack {
       reportBatchItemFailures: true,
     }));
     // P3-010 source-only scheduling candidate. Scope is explicit; no tenant enumeration.
-    // Both the rule and its separate function remain disabled, even when enableWorker is true.
+    // Historical definition: rule and function disabled. liveRelease: both on (P6-001).
     const cleanupOrganization = new CfnParameter(this, 'CleanupOrganizationId', {
       type: 'String', default: '00000000-0000-0000-0000-000000000000',
       allowedPattern: '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',

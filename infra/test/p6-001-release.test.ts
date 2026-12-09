@@ -36,8 +36,9 @@ const expected = (stack: string) => JSON.parse(readFileSync(join(release, `${sta
 const hosted = synth('hosted');
 const dev = synth('dev');
 
-for (const [stack, assembly] of [['Application', hosted], ['HostedRuntime', hosted], ['Processing', dev]] as const) {
-  test(`P6-001 default synth of ${stack} equals the deployed release template`, () => {
+for (const [stack, assembly, app] of [['Application', hosted, 'hosted'], ['HostedRuntime', hosted, 'hosted'],
+  ['Application', dev, 'dev'], ['Processing', dev, 'dev']] as const) {
+  test(`P6-001 default ${app} synth of ${stack} equals the deployed release template`, () => {
     assert.deepEqual(withoutMetadata(assembly.read(stack)), withoutMetadata(expected(stack)));
   });
 }
