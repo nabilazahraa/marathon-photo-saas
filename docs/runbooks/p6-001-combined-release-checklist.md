@@ -89,11 +89,12 @@ then deploy the `frontend-deploy.zip` it wrote next to the artifacts with IPv6 o
 9 December), or through the Amplify console, then check the alias:
 
 ```bash
+cd ../../.tools/release-artifacts      # from infra/operations/p6-001
 shasum -a 256 frontend-deploy.zip   # must equal frontendZipSha256 in the record
 networksetup -setv6off Wi-Fi
 AWS_PROFILE=marathon-dev aws amplifygen3 deploy --app marathon-photo-dev-web \
   --env production --prebuilt "$PWD/frontend-deploy.zip" --no-wait --region us-east-1
-networksetup -setv6automatic Wi-Fi
+networksetup -setv6automatic Wi-Fi   # always run this, even if the deploy failed
 ```
 
 `changeset` creates and describes the change set and changes nothing. Review its output
