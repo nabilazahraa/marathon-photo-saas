@@ -36,38 +36,38 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(r10.AMENDMENT["trustSha256"], c.sha(c.canonical(r10.TRUST)))
 
     def test_manifest_changes_only_trust_binding_and_exact_patches(self):
-        manifest = json.loads((c.DIRECTORY / "phase4/operation.json").read_bytes())
-        r10.verify_revision(manifest)
-        r10.r9.r7.verify_revision(manifest)
+        # R11 later added its own dispatch and trust binding; R10's rules are checked against
+        # R10's merged head, and the live manifest verifies through the R7 dispatch.
+        import phase4_reconcile_r11 as r11
+
+        merged = r11.previous_manifest()
+        self.assertEqual(merged["amendmentR10"], r10.AMENDMENT)
         old = r10.previous_manifest()
         self.assertEqual(
             {
                 k
-                for k in manifest["prerequisites"]
-                if manifest["prerequisites"][k] != old["prerequisites"][k]
+                for k in merged["prerequisites"]
+                if merged["prerequisites"][k] != old["prerequisites"][k]
             },
             {"operatorTrustSha256"},
         )
-        self.assertEqual((c.DIRECTORY / "phase4_reconcile_r7.py").read_bytes(), r10.r7_dispatch())
+        self.assertEqual(r11.blob(r10.PREFIX + "phase4_reconcile_r7.py"), r10.r7_dispatch())
+        self.assertEqual(r11.blob(r10.PREFIX + "phase4_diagnostics.py"), r10.diagnostics())
         self.assertEqual((c.DIRECTORY / "phase4_diagnostics.py").read_bytes(), r10.diagnostics())
         self.assertIn("update_assume_role_policy", diag.METHODS["iam"])
-        for patched in ["r7_dispatch", "diagnostics"]:
-            with (
-                patch.object(r10, patched, return_value=b"synthetic"),
-                self.assertRaises(ValueError),
-            ):
-                r10.verify_revision(manifest)
+        manifest = json.loads((c.DIRECTORY / "phase4/operation.json").read_bytes())
+        r10.r9.r7.verify_revision(manifest)
         for mutate in [
             lambda m: m["prerequisites"].update({"operatorTrustSha256": r10.OLD_TRUST_SHA}),
             lambda m: m["prerequisites"].update({"hostedBoundaryArn": "synthetic"}),
-            lambda m: m["filesSha256"].update({r10.PREFIX + "phase4_deploy.py": "0" * 64}),
+            lambda m: m["filesSha256"].update({r10.PREFIX + "phase4_launch.py": "0" * 64}),
             lambda m: m["amendmentR10"].update({"addedPrincipal": "synthetic"}),
             lambda m: m.update({"cost": None}),
         ]:
             bad = copy.deepcopy(manifest)
             mutate(bad)
             with self.assertRaises(ValueError):
-                r10.verify_revision(bad)
+                r10.r9.r7.verify_revision(bad)
 
 
 def r9_state():
@@ -393,7 +393,7 @@ class LivePreflightTests(unittest.TestCase):
 
 
 class LauncherTests(unittest.TestCase):
-    def test_stage_launchers_reach_r10_and_offline_entrypoint_verifies(self):
+    def test_stage_launchers_reach_r10_and_r10_entrypoint_refuses_later_manifest(self):
         import phase4_reconcile_r3 as r3
 
         manifest = {"amendmentR4": {}, "amendmentR7": {}, "amendmentR10": r10.AMENDMENT}
@@ -406,8 +406,9 @@ class LauncherTests(unittest.TestCase):
             text=True,
             cwd=c.ROOT,
         )
-        self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertTrue(json.loads(result.stdout)["amendmentVerified"])
+        # R11 supersedes R10: the R10 entrypoint must not run against the R11 manifest.
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertFalse(json.loads(result.stdout)["completed"])
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
             json.dump(r10.OLD_APPROVAL, handle)
         self.addCleanup(Path(handle.name).unlink)

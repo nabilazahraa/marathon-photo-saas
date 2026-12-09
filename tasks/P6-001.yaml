@@ -21,7 +21,11 @@ reassignment:
   decision: "Shaheer Tariq transferred his remaining tasks (Codex allowance exhausted). Owner authorized moving P6-001 from Codex (Track D) to Claude, keeping all review and approval rules: same-tool fresh-subagent security review/QA, hosted CI, exact-head human approval by nabilazahraa or Shaheer Tariq, separate production_aws decision. Earlier Codex records and approvals stand."
   aws_identity_for_preparation: "Owner instructed read-only live checks with the existing local 'shaheer' profile (IAM user shaheer-admin, static keys) on 9 Dec 2026. Execution still needs fresh temporary credentials (>600 s) through the launcher; static keys cannot drive it."
 implementation:
-  branch: task/P6-001-r10-operator-trust
+  branch: task/P6-001-r11-trust-readback
+  r11_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r11.md
+  r11_scope: "Owner decision (nabilazahraa, 9 Dec 2026): compare the operator trust's principal list sorted (everything else exact) in the R11 readback and, by one exact patch, in phase4_deploy.install()'s operator baseline (fixes rollback); manifest trust hash unchanged; recover the R10 readback failure into a new R11 journal; no trust write, no new AWS method, no permission, artifact, stack or budget change."
+  r10_execution: "9 Dec 2026 under P6-001-PHASE4-20261209-R10 (nabilazahraa, PR #118 comment): --prepare-journal succeeded; --apply-trust wrote the approved trust once (live: nabila-admin + shaheer-admin); STS probe denied before propagation (authorization details: implicit deny, no trust match); approved readback-only rerun refused at operator_trust_readback because IAM returns the principals in either order. No private task; service still rev 3; SES disabled."
+  r10_branch: task/P6-001-r10-operator-trust
   r10_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r10.md
   r10_scope: "Owner decision (nabilazahraa, 9 Dec 2026): add nabila-admin to MarathonPhotoDevDeploymentOperator trust, keep shaheer-admin; bind new trust hash; recover the R9 migrate attempt denied at sts.assume_role before any private task (CloudTrail fd305c6c-...) into a new R10 journal. No permission, artifact, stack or budget change."
   r9_execution: "9 Dec 2026 under P6-001-PHASE4-20261209-R9 (nabilazahraa, PR #117 comment): --prepare-journal and --complete-dormant succeeded; dormant complete with exact final grant readback; service still rev 3. migrate then stopped at sts.assume_role AccessDenied, no private task."
