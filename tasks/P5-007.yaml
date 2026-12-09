@@ -1,0 +1,33 @@
+id: P5-007
+phase: P5
+title: Download role for entitled original downloads on the hosted development stack
+status: planned
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-003]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "P5-003 (track C, Claude), 9 Dec 2026; records the ask in tasks/P5-003.yaml remaining (Track D download role)"
+why: "P5-003 entitled downloads answer 503 on the hosted stack: in S3 mode nothing can sign a GET for an original. The API task role reads derivatives and branding only, never originals (P4-007), and that stays true. Signed links must come from a separate role the API assumes per download, as uploads use UploadRole."
+acceptance:
+  # Infrastructure (this task)
+  - "infra/lib/application-stack.ts adds a DownloadRole next to UploadRole, built the same way: assumedBy the API role (demoApiRole) only, the same path and permissionsBoundary (runtimeBoundary), maxSessionDuration 1 hour"
+  - "If runtimeBoundary would block it, the boundary change allows s3:GetObject on originals/* for DownloadRole only; UploadRole keeps its explicit deny on original GetObject"
+  - "DownloadRole may call only s3:GetObject on the originals bucket under originals/*; no ListBucket, PutObject, DeleteObject, previews, branding or selfie access, and no wildcard bucket or action"
+  - "The API role gains only sts:AssumeRole on DownloadRole; its explicit deny of s3:GetObject and GetObjectVersion on originals/* stays, so it still cannot read originals directly"
+  - "A CfnOutput DownloadRoleArn, like UploadRoleArn"
+  - "The API container gets MARATHON_DOWNLOAD_ROLE_ARN set to the DownloadRole ARN"
+  - "If the originals bucket uses a KMS key, DownloadRole gets kms:Decrypt on that key only, limited by kms:ViaService to S3"
+  - "CDK assertion tests cover the role, its single action and resource, the trust policy and the environment variable; synthesis stays credential-free"
+  - "IAM policy review shows the least-privilege grants above"
+  # Deployment
+  - "Deployed to the hosted development stack through the existing deploy path, one deployment at a time, on its own recorded production_aws decision from nabilazahraa or Shaheer Tariq; no production change"
+  - "After deployment, a smoke check with a synthetic participant on a paid event: buy in test mode (P5-005 test checkout), download returns a working link that expires in 120 seconds, and the link cannot read another event's original; no real participant data"
+  - "Runbook (docs/runbooks/) notes the role, what it can read and how to switch downloads off (unset MARATHON_DOWNLOAD_ROLE_ARN; downloads then answer 503)"
+api_side: "Built by track C (Claude) on task/P5-003-download-role, not in this task: settings.download_role_arn (MARATHON_DOWNLOAD_ROLE_ARN), an aws_clients 'download' purpose that assumes DownloadRole with a session policy narrowing it to s3:GetObject on originals/{organization}/{event}/* (as upload_session_policy does for uploads), S3Storage.presign_get, and an event-scoped signer in entitlements_routes. Links last 120 seconds and are never logged. The API side can merge first; without the role ARN downloads keep answering 503."
+out_of_scope:
+  - "Application code in apps/api (track C); request changes from track C"
+  - "Production bootstrap or deployment (needs nabilazahraa's own production decision)"
+release_gates: [independent_review, hosted_ci, human_merge_approval]
+assignee: "track D (operations); nabilazahraa assigns the tool (Codex or Claude) given the 9 Dec 2026 task transfers"
+allowed_paths: [infra/, docs/runbooks/, tasks/P5-007.yaml]
