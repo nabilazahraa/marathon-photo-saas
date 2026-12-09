@@ -10,6 +10,12 @@ on:
       - 'infra/operations/p6-001/release_*.py'
       - 'infra/operations/p6-001/test_release_*.py'
       - 'infra/operations/p6-001/release/**'
+      - 'infra/operations/p6-001/phase4_migration.py'
+      - 'infra/operations/p6-001/phase4_publish.py'
+      - 'infra/operations/p6-001/rehearse_phase4.py'
+      - 'infra/operations/p6-001/seal_phase4_artifacts.py'
+      - 'infra/operations/p6-001/phase4/**'
+      - 'scripts/stage3/**'
 permissions:
   contents: read
 concurrency:
@@ -46,9 +52,12 @@ jobs:
           MARATHON_PHASE4_PG_BIN: /usr/lib/postgresql/17/bin
           LC_ALL: C.UTF-8
         run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          test "$(gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | awk -F: '$1=="fpr" {print $10; exit}')" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-common
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
           sudo apt-get install -y -qq postgresql-17
           mkdir -p ../../.tools
           uv run --project ../../../apps/api python -m unittest test_release_migration_database -v
@@ -76,6 +85,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           mkdir ../artifacts
           git -c core.autocrlf=false archive --format=tar --output=../artifacts/application-source.tar "$SOURCE_SHA"
+          echo '0f4009f6a82225578086566de40a687e1086cada9b76a432958a682e90105679  ../artifacts/application-source.tar' | sha256sum --check
       - name: Build and verify native ARM64 API with no AWS credentials
         working-directory: source
         run: |
@@ -145,12 +155,12 @@ jobs:
             -c "import index; import PIL.Image; import psycopg; import pydantic_core; from cryptography.hazmat.bindings import _rust; from marathon_api.worker.lambda_handler import _records; import marathon_api.worker.face_indexing, marathon_api.worker.face_retention; assert _records({'Records': []}) == []"
           python tooling/infra/operations/p6-001/release_artifacts.py worker \
             --archive artifacts/worker/worker.zip --output artifacts/worker-manifest.json
+          mkdir upload
+          cp artifacts/worker/worker.zip artifacts/worker-manifest.json upload/
       - uses: actions/upload-artifact@v4
         with:
           name: release-worker-${{ github.run_id }}
-          path: |
-            artifacts/worker/worker.zip
-            artifacts/worker-manifest.json
+          path: upload/
           retention-days: 7
           compression-level: 0
   frontend:
@@ -178,6 +188,8 @@ jobs:
           python-version: '3.13.9'
       - name: Build Gen3 deployment output without private runtime settings
         working-directory: source/apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
         run: |
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           npm ci --ignore-scripts

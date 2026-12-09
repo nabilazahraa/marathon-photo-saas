@@ -19,6 +19,8 @@ from pathlib import Path
 import seal_phase4_artifacts as oci
 
 RELEASE = "28a392117776ff6a83c3d9caaa7ff0c12abb0658"
+# git archive --format=tar of RELEASE (core.autocrlf=false); deterministic for a commit.
+SOURCE_ARCHIVE_SHA256 = "0f4009f6a82225578086566de40a687e1086cada9b76a432958a682e90105679"
 
 
 def require(value: object, label: str) -> None:
@@ -33,7 +35,7 @@ def file_sha256(path: Path) -> str:
 def seal_api(archive: Path, source_archive: Path) -> dict[str, object]:
     """The Phase 4 OCI checks, bound to the release commit and its source archive."""
     oci.SOURCE_SHA = RELEASE
-    oci.SOURCE_ARCHIVE_SHA256 = file_sha256(source_archive)
+    oci.SOURCE_ARCHIVE_SHA256 = SOURCE_ARCHIVE_SHA256
     result = oci.seal_api(archive, source_archive)
     result["schema"] = "marathon-photo/release-api-artifact/v1"
     return result

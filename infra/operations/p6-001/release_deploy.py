@@ -28,6 +28,7 @@ import base64
 import hashlib
 import json
 import lzma
+import os
 import re
 import secrets
 import time
@@ -67,6 +68,26 @@ STEPS = {
     "HostedRuntime:dormant": ("HostedRuntime", {"ApiTask": True, "ApiService": False}),
     "HostedRuntime:activate": ("HostedRuntime", {"ApiService": False}),
     "Processing": ("Processing", dict.fromkeys(templates.DELTAS["Processing"], False)),
+}
+
+
+# Changes each step must contain (a change set missing one is not the release change).
+REQUIRED = {
+    "SecurityFoundation": {"RuntimeBoundary"},
+    "Application": {"DemoApiRoleDefaultPolicy5BF8A044"},
+    "HostedRuntime:dormant": {"ApiTask"},
+    "HostedRuntime:activate": {"ApiService"},
+    "Processing": set(templates.DELTAS["Processing"]),
+}
+LIVE_PROCESSING = {
+    "reservedConcurrency": {
+        "marathon-photo-dev-worker": None,
+        "marathon-photo-dev-upload-cleanup": None,
+    },
+    "mappingState": "Enabled",
+    "mappingBatchSize": 1,
+    "mappingMaximumConcurrency": templates.WORKER_MAX_CONCURRENCY,
+    "cleanupRule": "ENABLED",
 }
 
 
@@ -183,21 +204,16 @@ def preflight(session: Any, config: Any) -> dict[str, Any]:
         require(current.get("RoleARN") == binding["roleArn"], "stack_execution_role_changed")
         require(digest in {binding["baseSha256"], binding["releaseSha256"]}, "stack_template_drift")
         result["stacks"][name] = "base" if digest == binding["baseSha256"] else "release"
-    state = processing_state(session, config)
     require(
-        state
-        == {
-            "reservedConcurrency": {
-                "marathon-photo-dev-worker": None,
-                "marathon-photo-dev-upload-cleanup": None,
-            },
-            "mappingState": "Enabled",
-            "mappingBatchSize": 1,
-            "mappingMaximumConcurrency": templates.WORKER_MAX_CONCURRENCY,
-            "cleanupRule": "ENABLED",
-        },
+        processing_state(session, config) == LIVE_PROCESSING,
         "processing_activation_state_changed",
     )
+    # A CloudFormation update adds one managed-policy version; IAM keeps at most five.
+    iam = session.client("iam", config=config)
+    boundary = f"arn:aws:iam::{ACCOUNT}:policy/marathon-photo/dev/RuntimeBoundary"
+    versions = iam.list_policy_versions(PolicyArn=boundary)["Versions"]
+    require(len(versions) <= 4, "runtime_boundary_version_limit")
+    result["runtimeBoundaryVersions"] = len(versions)
     result["processingActivationMatchesRelease"] = True
     ecs = session.client("ecs", config=config)
     service = ecs.describe_services(cluster=m["api"]["cluster"], services=[m["api"]["service"]])[
@@ -218,8 +234,57 @@ def preflight(session: Any, config: Any) -> dict[str, Any]:
     return result
 
 
+def classify(changes: dict[str, tuple[str, str]], step: str) -> dict[str, list[str]]:
+    """Every change must be an expected Modify with the expected replacement, and every
+    required change must be present."""
+    _, expected = STEPS[step]
+    unexpected = sorted(
+        k
+        for k, (action, replacement) in changes.items()
+        if k not in expected
+        or action != "Modify"
+        or (replacement != "False" and not expected[k])
+        or (expected[k] and replacement != "True")
+    )
+    missing = sorted(REQUIRED[step] - set(changes))
+    return {"unexpected": unexpected, "missing": missing}
+
+
+def change_set_changes(cf: Any, stack_id: str, change_id: str) -> tuple[dict[str, Any], dict]:
+    pages, token = [], None
+    while True:
+        kwargs = {"StackName": stack_id, "ChangeSetName": change_id}
+        if token:
+            kwargs["NextToken"] = token
+        page = cf.describe_change_set(**kwargs)
+        pages.append(page)
+        token = page.get("NextToken")
+        if not token:
+            break
+    changes = {}
+    for page in pages:
+        for item in page.get("Changes", []):
+            rc = item["ResourceChange"]
+            changes[rc["LogicalResourceId"]] = (rc["Action"], rc.get("Replacement", "False"))
+    return pages[0], changes
+
+
+def credential_seconds() -> float:
+    """Seconds left on the exported credentials (aws configure export-credentials)."""
+    from datetime import datetime
+
+    value = os.environ.get("AWS_CREDENTIAL_EXPIRATION")
+    require(value, "export_credentials_with_expiration_required")
+    expires = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    return expires.timestamp() - time.time()
+
+
+def require_fresh_credentials(minimum: int = 600) -> None:
+    require(credential_seconds() >= minimum, "refresh_credentials_before_this_step")
+
+
 def changeset(session: Any, config: Any, step: str, record: dict[str, str]) -> dict[str, Any]:
-    name, expected = STEPS[step]
+    name, _ = STEPS[step]
     binding = manifest()["stacks"][name]
     cf = session.client("cloudformation", config=config)
     current = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
@@ -233,7 +298,7 @@ def changeset(session: Any, config: Any, step: str, record: dict[str, str]) -> d
     )
     require(digest in allowed, "stack_template_drift")
     if step == "Processing":
-        require(processing_state(session, config)["mappingState"] == "Enabled", "processing_state")
+        require(processing_state(session, config) == LIVE_PROCESSING, "processing_state")
     body = templates.output_path(name).read_bytes()
     require(sha(body) == binding["releaseSha256"], "release_template_binding")
     template = json.loads(body)
@@ -262,32 +327,38 @@ def changeset(session: Any, config: Any, step: str, record: dict[str, str]) -> d
     created = cf.create_change_set(**request)
     deadline = time.monotonic() + 180
     while True:
-        change = cf.describe_change_set(StackName=binding["id"], ChangeSetName=created["Id"])
+        change, changes = change_set_changes(cf, binding["id"], created["Id"])
         if change["Status"] not in {"CREATE_PENDING", "CREATE_IN_PROGRESS"}:
             break
         require(time.monotonic() < deadline, "change_set_deadline")
         time.sleep(3)
     require(change["Status"] == "CREATE_COMPLETE", "change_set_failed_inspect_in_console")
-    changes = {}
-    for item in change["Changes"]:
-        rc = item["ResourceChange"]
-        changes[rc["LogicalResourceId"]] = (rc["Action"], rc.get("Replacement", "False"))
+    verdict = classify(changes, step)
     summary = {k: {"action": a, "replacement": r} for k, (a, r) in sorted(changes.items())}
-    unexpected = [
-        k
-        for k, (action, replacement) in changes.items()
-        if k not in expected
-        or action != "Modify"
-        or (replacement != "False" and not expected[k])
-        or (expected[k] and replacement != "True")
-    ]
+    clean = not verdict["unexpected"] and not verdict["missing"]
     return {
         "step": step,
         "changeSetName": change_name,
         "changes": summary,
-        "unexpected": unexpected,
-        "nextIfReviewed": None if unexpected else f"execute {step} {change_name}",
+        **verdict,
+        "nextIfReviewed": f"execute {step} {change_name}" if clean else None,
     }
+
+
+def wait_for_stack(cf: Any, binding: dict[str, Any], step: str) -> dict[str, Any]:
+    """Wait while credentials last; CloudFormation continues if they run out."""
+    while True:
+        status = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]["StackStatus"]
+        if not status.endswith("_IN_PROGRESS"):
+            break
+        if credential_seconds() < 60:
+            raise ValueError("still_in_progress_refresh_credentials_then_run_wait")
+        time.sleep(10)
+    require(status == "UPDATE_COMPLETE", "stack_update_failed_inspect_without_retry")
+    require(
+        live_template(cf, binding["id"]) == binding["releaseSha256"], "release_template_readback"
+    )
+    return {"step": step, "status": status}
 
 
 def execute(session: Any, config: Any, step: str, change_name: str) -> dict[str, Any]:
@@ -298,26 +369,34 @@ def execute(session: Any, config: Any, step: str, change_name: str) -> dict[str,
         ),
         "change_set_name_binding",
     )
+    require_fresh_credentials()
     binding = manifest()["stacks"][name]
     cf = session.client("cloudformation", config=config)
-    change = cf.describe_change_set(StackName=binding["id"], ChangeSetName=change_name)
+    change, changes = change_set_changes(cf, binding["id"], change_name)
     require(
         change["Status"] == "CREATE_COMPLETE" and change["ExecutionStatus"] == "AVAILABLE",
         "change_set_not_executable",
     )
-    cf.execute_change_set(StackName=binding["id"], ChangeSetName=change_name)
-    deadline = time.monotonic() + 1800
-    while True:
-        status = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]["StackStatus"]
-        if not status.endswith("_IN_PROGRESS"):
-            break
-        require(time.monotonic() < deadline, "stack_update_deadline_inspect_in_console")
-        time.sleep(10)
-    require(status == "UPDATE_COMPLETE", "stack_update_failed_inspect_without_retry")
+    # Recheck everything changeset reported: the exact release template, its parameter
+    # set and only the expected changes.
+    verdict = classify(changes, step)
+    require(not verdict["unexpected"] and not verdict["missing"], "change_set_not_as_expected")
+    body = cf.get_template(StackName=binding["id"], ChangeSetName=change_name)["TemplateBody"]
+    document = json.loads(body) if isinstance(body, str) else body
+    require(sha(templates.canonical(document)) == binding["releaseSha256"], "change_set_template")
+    release = json.loads(templates.output_path(name).read_bytes())
     require(
-        live_template(cf, binding["id"]) == binding["releaseSha256"], "release_template_readback"
+        {p["ParameterKey"] for p in change.get("Parameters", [])} == set(release["Parameters"]),
+        "change_set_parameters",
     )
-    return {"step": step, "status": status}
+    cf.execute_change_set(StackName=binding["id"], ChangeSetName=change_name)
+    return wait_for_stack(cf, binding, step)
+
+
+def wait(session: Any, config: Any, step: str) -> dict[str, Any]:
+    name, _ = STEPS[step]
+    cf = session.client("cloudformation", config=config)
+    return wait_for_stack(cf, manifest()["stacks"][name], step)
 
 
 # --- private migration task (adapted from phase4_launch) ---------------------------------
@@ -344,10 +423,22 @@ class WithoutDocstrings(ast.NodeTransformer):
         )
 
 
+OPERATOR_SOURCES = ("release_migration", "release_private_task")
+
+
+def operator_source_hashes() -> dict[str, str]:
+    return {name: sha((HERE / (name + ".py")).read_bytes()) for name in OPERATOR_SOURCES}
+
+
 def command(digest: str) -> list[str]:
+    # Ship only the reviewed operator files, pinned in the committed manifest.
+    require(
+        operator_source_hashes() == manifest()["privateTasks"]["operatorSourcesSha256"],
+        "operator_source_binding",
+    )
     sources = {
         name: ast.unparse(WithoutDocstrings().visit(ast.parse((HERE / (name + ".py")).read_text())))
-        for name in ("release_migration", "release_private_task")
+        for name in OPERATOR_SOURCES
     }
     packed = base64.b85encode(lzma.compress(templates.canonical(sources), preset=9)).decode()
     loader = (
@@ -404,6 +495,8 @@ def latest_backup(rds: Any) -> str:
 
 
 def migrate(session: Any, config: Any, record: dict[str, str]) -> dict[str, Any]:
+    # A fresh 15-minute login leaves time for the bounded run; check before starting.
+    require_fresh_credentials(780)
     m = manifest()
     digest = manifest_hash()
     private = m["privateTasks"]
@@ -495,25 +588,39 @@ def migrate(session: Any, config: Any, record: dict[str, str]) -> dict[str, Any]
     require(not started.get("failures") and len(started.get("tasks", [])) == 1, "task_start")
     arn = started["tasks"][0]["taskArn"]
     print(json.dumps({"privateTaskStarted": arn.rsplit("/", 1)[1]}))
-    deadline = time.monotonic() + private["maximumSecondsPerRun"]
-    try:
-        while time.monotonic() < deadline:
-            current = ecs.describe_tasks(cluster=private["clusterArn"], tasks=[arn])["tasks"][0]
-            if current["lastStatus"] == "STOPPED":
-                result = task_result(session.client("logs", config=config), arn)
-                require(
-                    current["containers"][0].get("exitCode") == 0
-                    and result.get("releasePrivateCompleted") is True
-                    and all(v is True for v in result.values()),
-                    "private_task_failed_inspect_without_retry:" + json.dumps(result),
-                )
-                return {"migrated": True, "evidence": result}
-            time.sleep(5)
-        raise ValueError("private_task_deadline")
-    finally:
-        current = ecs.describe_tasks(cluster=private["clusterArn"], tasks=[arn])["tasks"][0]
-        if current["lastStatus"] != "STOPPED":
-            ecs.stop_task(cluster=private["clusterArn"], task=arn, reason="P6-001 release deadline")
+    return migration_result(session, config, arn.rsplit("/", 1)[1], started_at=time.time())
+
+
+def migration_result(
+    session: Any, config: Any, task_id: str, *, started_at: float | None = None
+) -> dict[str, Any]:
+    """Wait for the private task and read its one result line. Stops the task only when
+    its own bounded run time has passed; never because local credentials ran out."""
+    private = manifest()["privateTasks"]
+    require(re.fullmatch(r"[0-9a-f]{32}", task_id), "task_id")
+    ecs = session.client("ecs", config=config)
+    cluster = private["clusterArn"]
+    arn = cluster.replace(":cluster/", ":task/") + "/" + task_id
+    while True:
+        current = ecs.describe_tasks(cluster=cluster, tasks=[arn])["tasks"][0]
+        require(str(current.get("startedBy", "")).startswith("P6Release"), "not_a_release_task")
+        if current["lastStatus"] == "STOPPED":
+            result = task_result(session.client("logs", config=config), arn)
+            require(
+                current["containers"][0].get("exitCode") == 0
+                and result.get("releasePrivateCompleted") is True
+                and all(v is True for v in result.values()),
+                "private_task_failed_inspect_without_retry:" + json.dumps(result),
+            )
+            return {"migrated": True, "evidence": result}
+        begun = current.get("createdAt")
+        age = time.time() - (begun.timestamp() if begun else (started_at or time.time()))
+        if age > private["maximumSecondsPerRun"] + 60:
+            ecs.stop_task(cluster=cluster, task=arn, reason="P6-001 release deadline")
+            raise ValueError("private_task_deadline_stopped_inspect_without_retry")
+        if credential_seconds() < 60:
+            raise ValueError("task_still_running_refresh_credentials_then_run_migrate_result")
+        time.sleep(5)
 
 
 def task_result(logs: Any, arn: str) -> dict[str, Any]:
@@ -654,7 +761,10 @@ def publish_worker(
             ExpectedBucketOwner=ACCOUNT,
             ChecksumMode="ENABLED",
         )
-        require(head["ContentLength"] == len(body), "existing_worker_package_size")
+        require(
+            head["ContentLength"] == len(body) and head.get("ChecksumSHA256") == checksum,
+            "existing_worker_package_differs",
+        )
         return {"workerPublished": True, "existingIdenticalPackageReused": True}
     except ClientError as error:
         require(error.response["Error"]["Code"] in {"404", "NoSuchKey", "NotFound"}, "worker_head")
@@ -692,9 +802,13 @@ def main() -> None:
     run = sub.add_parser("execute")
     run.add_argument("step", choices=sorted(STEPS))
     run.add_argument("name")
+    sub.add_parser("wait").add_argument("step", choices=sorted(STEPS))
     sub.add_parser("migrate")
+    sub.add_parser("migrate-result").add_argument("task_id")
     args = parser.parse_args()
     record = load_record(args.record)
+    if args.action not in {"preflight", "changeset", "wait", "migrate-result"}:
+        require_fresh_credentials(300 if args.action.startswith("publish") else 600)
     session, config = aws()
     if args.action == "preflight":
         result = preflight(session, config)
@@ -708,6 +822,10 @@ def main() -> None:
         result = changeset(session, config, args.step, record)
     elif args.action == "execute":
         result = execute(session, config, args.step, args.name)
+    elif args.action == "wait":
+        result = wait(session, config, args.step)
+    elif args.action == "migrate-result":
+        result = migration_result(session, config, args.task_id)
     else:
         result = migrate(session, config, record)
     print(json.dumps(result, indent=1, sort_keys=True, default=str))
@@ -722,7 +840,13 @@ def safe_main() -> None:
     except BaseException as error:
         response = getattr(error, "response", None)
         code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
-        label = str(error) if isinstance(error, ValueError) else type(error).__name__
+        text = str(error)
+        label = (
+            text
+            if isinstance(error, ValueError)
+            and re.fullmatch(r"[a-z0-9_]+(:\{.*\})?", text, re.DOTALL)
+            else type(error).__name__
+        )
         print(json.dumps({"completed": False, "label": label, "awsErrorCode": code}))
         raise SystemExit(1) from None
 

@@ -19,6 +19,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+if not __debug__:
+    raise SystemExit("release_templates checks use assert; do not run with python -O")
+
 HERE = Path(__file__).resolve().parent
 RELEASE = "28a392117776ff6a83c3d9caaa7ff0c12abb0658"
 BASES = {
@@ -87,7 +90,9 @@ SANDBOX_PARAMETER = {
     "NoEcho": True,
     "Default": "",
     # A plain address; no wildcard, so it can name only one exact SES identity.
-    "AllowedPattern": "^$|^[^@\\s<>\"',;*?]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+    "MaxLength": 254,
+    # No IAM policy variable characters ($ { }) and no wildcards (* ?).
+    "AllowedPattern": "^$|^[^@\\s<>\"',;*?${}]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
     "Description": (
         "Development SES sandbox only: one verified recipient identity the API may send "
         "login codes to. Empty means none. Supplied at deployment; never committed."
@@ -115,6 +120,16 @@ SANDBOX_IDENTITY = {
 }
 FACE_THRESHOLD_PATTERN = "^$|^(100(\\.0{1,2})?|[5-9][0-9](\\.[0-9]{1,2})?)$"
 CURRENT_API_TASK = "arn:aws:ecs:us-east-1:089296488629:task-definition/marathon-photo-dev-api:4"
+# Parameters and conditions each release template adds (nothing else may be added).
+ADDED = {
+    "Application": ({"SandboxRecipientAddress"}, {"HasSandboxRecipient"}),
+    "SecurityFoundation": ({"SandboxRecipientAddress"}, {"HasSandboxRecipient"}),
+    "HostedRuntime": (
+        {"FaceProvider", "FaceMatchThreshold", "PaymentTestMode"},
+        {"HasFaceMatchThreshold"},
+    ),
+    "Processing": ({"WorkerPackageKey"}, set()),
+}
 # Parameters whose definition the release changes (all others must stay identical).
 CHANGED_PARAMETERS = {"HostedRuntime": {"Phase4PreviousApiTaskArn"}}
 # Live operational state found on 9 December 2026 (set outside CloudFormation in Phase 3).
@@ -261,7 +276,9 @@ def verify(bases: dict[str, Any], outputs: dict[str, Any]) -> None:
         for field in set(base) | set(output):
             if field not in {"Resources", "Parameters", "Conditions"}:
                 assert base.get(field) == output.get(field), (name, field)
-        for section in ("Parameters", "Conditions"):
+        for index, section in enumerate(("Parameters", "Conditions")):
+            added = set(output.get(section, {})) - set(base.get(section, {}))
+            assert added == ADDED[name][index], (name, section, sorted(added))
             old, new = base.get(section, {}), output.get(section, {})
             allowed = CHANGED_PARAMETERS.get(name, set()) if section == "Parameters" else set()
             assert all(new[key] == value for key, value in old.items() if key not in allowed), (

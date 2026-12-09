@@ -36,8 +36,13 @@ because no download signer exists there yet.
    digests, the frontend, test-mode payments on, face provider `rekognition` with threshold
    99, and the sandbox recipient. Note its reference (`P6-001-...`).
 2. Build artifacts: run the `release-artifacts` workflow (Actions, `workflow_dispatch` on
-   main). Download its three artifacts into one folder under `infra/.tools/`, for example
-   `infra/.tools/release-artifacts/`.
+   main), then download its three artifacts flat into one folder:
+
+   ```bash
+   RUN=<run id>; D=infra/.tools/release-artifacts; mkdir -p $D
+   for a in api worker frontend; do gh run download $RUN -n release-$a-$RUN -D $D; done
+   ls $D   # api.oci.tar application-source.tar worker.zip frontend-build.tar and manifests
+   ```
 3. Write the private record `infra/.tools/release-record.json` (never committed):
 
    ```json
@@ -49,12 +54,13 @@ because no download signer exists there yet.
 
    Digests come from `api-manifest.json`, `worker-manifest.json` and
    `frontend-manifest.json` in the artifacts.
-4. Make sure no uploads run during the window. The processing queue must be empty for the
-   migration.
+4. Make sure no uploads run from step 5 until step 8 is done: the migration needs an empty
+   processing queue, and between steps 7 and 8 the new API runs with the old worker code.
 
 ## Steps
 
-Before each step (credentials last 15 minutes):
+Before each step (credentials last 15 minutes; the tool refuses to start a step that could
+outlast them):
 
 ```bash
 cd infra/operations/p6-001
@@ -81,8 +87,14 @@ If step 9 hangs (the Gen3 CLI can stall over IPv6), stop it and deploy the
 `frontend-deploy.zip` it wrote next to the artifacts through the Amplify console, then check
 the alias.
 
-`changeset` creates and describes the change set and changes nothing. Review its output,
-then run `execute` with the printed name.
+`changeset` creates and describes the change set and changes nothing. Review its output
+(`unexpected` and `missing` must be empty), then run `execute` with the printed name.
+`execute` checks the change set again (template, parameters, changes) before running it.
+
+If credentials run out while CloudFormation or the migration is still working, the tool
+stops waiting without stopping the work. Refresh credentials, then run `rel wait <STEP>` or
+`rel migrate-result <task id>` (the id is printed when the task starts). Never rerun
+`execute` or `migrate` for that step.
 
 ## Smoke tests
 
@@ -98,23 +110,43 @@ Use synthetic fixtures only (`.invalid` addresses, generated photos and faces).
    Download answers 503 (known gap).
 7. Organizer sales and the platform admin payouts page load.
 8. API p95 latency and error count in CloudWatch over the test window look normal.
+9. Processing: dead-letter queue empty; no worker or cleanup Lambda errors; the next cleanup
+   run (every 5 minutes, now with `purge_face_data`) succeeds; the uploaded photos show
+   indexed faces.
 
 ## Rollback
 
 Each stack has its own path; there is no single "undo".
 
-- **HostedRuntime:** change set with `Phase4ActivateApi=false` (UsePreviousValue for the
-  rest): the service returns to revision 4. Old code runs on the migrated database; the new
+- **HostedRuntime:** a console change set on the release template with
+  `Phase4ActivateApi=false` (UsePreviousValue for the rest): only `ApiService` changes and
+  the service returns to revision 4. Old code runs on the migrated database; the new
   migrations only add objects.
 - **Database:** forward only. Do not downgrade. If the operator reports cleanup pending,
-  stop and inspect; never rerun it blindly. Restore from the automated snapshot named in
+  stop and inspect; never rerun it blindly. The left-over `marathon_initializer` is NOLOGIN
+  with no password but still holds the schema owner and both definer roles
+  (`marathon_public_directory_resolver`, `marathon_platform_admin_resolver`). Removing it
+  (revoke those three memberships, `REASSIGN OWNED`/`DROP OWNED` to the schema owner, revoke
+  CONNECT, `DROP ROLE`) needs its own reviewed operation and owner decision. Restore from the automated snapshot named in
   the run only on a separate owner decision.
-- **Application / SecurityFoundation:** apply the Phase 4 candidate template again. For
-  RuntimeBoundary you can also make the previous version the default again (`v5`).
-- **Processing:** apply `release/Processing.live.template.json` with the previous package
-  key (`c3bb70b1...zip`). To pause processing, disable the queue link and the cleanup rule
-  first, then set both concurrencies to 0.
+- **Application / SecurityFoundation:** apply the Phase 4 candidate template again. This
+  also removes the sandbox recipient, so OTP to that recipient stops working. For
+  RuntimeBoundary you can instead make the previous default version (as listed by
+  preflight) the default again.
+- **Processing:** do not apply `release/Processing.live.template.json`: it would switch
+  processing off. To go back to the old code, disable the cleanup rule (the old cleanup code
+  may not accept `purge_face_data`), then run a change set on the release template with
+  `WorkerPackageKey=c3bb70b1c0fb02974f30f853d47e13fd6fac45c5947874bfb380d9e765fd2431.zip`.
+  To pause processing, disable the queue link and the cleanup rule first, then set both
+  concurrencies to 0.
 - **Web:** point the Gen3 `production` alias back to the previous deployment.
+
+## Follow-up: main's CDK is behind these templates
+
+After this release, main's CDK no longer matches the deployed Processing, Application,
+SecurityFoundation and HostedRuntime stacks: it still has worker concurrency 0, the queue
+link off and no cap, no sandbox recipient and no `PaymentTestMode`. Do not deploy these
+stacks from CDK until a follow-up brings the CDK in line; use the release templates.
 
 ## After the window
 

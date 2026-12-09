@@ -46,6 +46,10 @@
     ]
    }
   },
+  "operatorSourcesSha256": {
+   "release_migration": "33366d9a13b29d0c9efe847c1da35939df8fb27e4cf46bed75e7930d97526dc6",
+   "release_private_task": "24d36fa7f0125e2243064bc340b3ff180bf38b6e819a4c9a611b2f1676e7882d"
+  },
   "processingQueueUrl": "https://sqs.us-east-1.amazonaws.com/089296488629/marathon-photo-dev-processing",
   "releaseInventorySha256": "57f011670aca357c636641f11f7d6709949bde2a0f141053678fe4c0673b831c",
   "reviewedCoreSha256": "d412e1adf1c81e10133e24ef6f9504d502c4708718f52c79a05a73f94b8b3c47"
@@ -56,7 +60,7 @@
   "Application": {
    "baseSha256": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
    "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevApplication/46a31bf0-eed7-11f1-b976-12ffd3ec13f5",
-   "releaseSha256": "c2fc0fc13b83835a70f2e5d6174850a02183a1f3c815a6d2bdedb9190fca7792",
+   "releaseSha256": "32cc98c032f1f8e603fce040d0727886317bca18abae86c253f4b6c71c674788",
    "roleArn": "arn:aws:iam::089296488629:role/cdk-hnb659fds-cfn-exec-role-089296488629-us-east-1"
   },
   "HostedRuntime": {
@@ -74,7 +78,7 @@
   "SecurityFoundation": {
    "baseSha256": "15f4bcc3330f2251287f4bfc668e4c1a37ab370632d10a204cfa70f5a6fe531b",
    "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevSecurityFoundation/994c1860-e735-11f1-a5d6-0affe74ca1b1",
-   "releaseSha256": "624ca58d0e1d563aa63e57b36dc4e68418f30204d39a3433e69ad5d6d180a567",
+   "releaseSha256": "61ff46675445bba399a0077c6925b507232fc67c7fead663c30f444f94dcff22",
    "roleArn": null
   }
  }

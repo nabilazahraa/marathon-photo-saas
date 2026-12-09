@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from sqlalchemy import event
@@ -127,6 +128,8 @@ def configure(core, root, expected_inventory):
     core.function_authority_available = lambda connection, local_test=False: True
     # The core calls this once in setup with its bridge GRANT, and restores afterwards.
     core.as_function_owner = lambda connection, statements: None
+    # With no bridge, the core still reports authority_restored=true: it means "no
+    # function-owner bridge remains", which holds trivially here.
     core.restore_function_authority = lambda connection, before: None
     # The core refuses to start if this role already exists: name the new definer.
     core.DELETION_AUTHORITY = NEW_ROLES[0]
@@ -174,12 +177,14 @@ def configure(core, root, expected_inventory):
             "new_table_rls_ownership",
         )
         # Catalog only: bootstrap has no USAGE on the schema, so no ::regprocedure cast.
+        # True means SECURITY DEFINER and no EXECUTE for PUBLIC.
         functions = {
             "marathon." + name + "(" + arguments.replace(" ", "") + ")": (owner, definer)
             for name, arguments, owner, definer in connection.execute(
                 "SELECT p.proname,oidvectortypes(p.proargtypes),pg_get_userbyid(p.proowner),p"
-                ".prosecdef FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE "
-                "n.nspname='marathon'"
+                ".prosecdef AND NOT EXISTS(SELECT 1 FROM aclexplode(COALESCE(p.proacl,acldef"
+                "ault('f',p.proowner))) a WHERE a.grantee=0) FROM pg_proc p JOIN pg_namespace"
+                " n ON n.oid=p.pronamespace WHERE n.nspname='marathon'"
             ).fetchall()
         }
         require(
@@ -253,6 +258,8 @@ def migrate(core, connection, root, dsn, inventory_hash, *, local_test=False, fa
             "temporary_engine_binding",
         )
         for name in DEFINERS:
+            # Fixed lower-case role names only; no quoting needed or allowed.
+            require(re.fullmatch(r"marathon_[a-z_]+", name), "definer_name")
             conn.exec_driver_sql(
                 f"GRANT {name} TO marathon_initializer WITH ADMIN FALSE, INHERIT TRUE, SET TRUE"
             )

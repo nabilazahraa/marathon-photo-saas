@@ -113,6 +113,13 @@ class ReleaseMigrationOperatorTests(unittest.TestCase):
                             "CREATE FUNCTION marathon.public_event_prepaid(uuid[]) RETURNS"
                             " SETOF uuid LANGUAGE sql AS 'SELECT NULL::uuid WHERE false'"
                         )
+                if mode == "preexisting_role":
+                    supervisor.execute("CREATE ROLE marathon_face_settings NOLOGIN")
+                if mode == "definer_membership":
+                    supervisor.execute(
+                        "GRANT marathon_platform_admin_resolver TO marathon_app_role"
+                        " WITH INHERIT FALSE, SET FALSE"
+                    )
                 if mode == "source_tamper":
                     path = root / "db/migrations/0027_event_face_settings.sql"
                     path.write_bytes(path.read_bytes() + b"\n-- tamper\n")
@@ -142,6 +149,8 @@ class ReleaseMigrationOperatorTests(unittest.TestCase):
                     self.assertNotEqual(mode, "success")
                     expected = {
                         "no_authority": "definer_authority_required",
+                        "preexisting_role": "preexisting_release_roles",
+                        "definer_membership": "unexpected_definer_membership",
                         # Inside the core: reported with its general stop label.
                         "source_tamper": "migration_stopped_inspect_without_retry",
                         "after_setup": "migration_stopped_inspect_without_retry",
@@ -163,10 +172,12 @@ class ReleaseMigrationOperatorTests(unittest.TestCase):
                         )
                         return {"case": mode, "passed": True}
                     self.assertEqual(head(connection), [("0026",)])
+                    absent = ["marathon_initializer"]
+                    if mode != "preexisting_role":
+                        absent += list(migration.NEW_ROLES)
                     self.assertIsNone(
                         connection.execute(
-                            "SELECT 1 FROM pg_roles WHERE rolname=ANY(%s)",
-                            (["marathon_initializer", *migration.NEW_ROLES],),
+                            "SELECT 1 FROM pg_roles WHERE rolname=ANY(%s)", (absent,)
                         ).fetchone()
                     )
                     self.assertEqual(
@@ -223,6 +234,12 @@ class ReleaseMigrationOperatorTests(unittest.TestCase):
 
     def test_cleanup_failure_disables_login(self):
         self.run_case("cleanup_failure")
+
+    def test_preexisting_new_role_before_mutation(self):
+        self.run_case("preexisting_role")
+
+    def test_unexpected_definer_membership_before_mutation(self):
+        self.run_case("definer_membership")
 
     def test_source_tamper_before_mutation(self):
         self.run_case("source_tamper")
