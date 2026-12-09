@@ -1,0 +1,85 @@
+{
+ "account": "089296488629",
+ "api": {
+  "cluster": "arn:aws:ecs:us-east-1:089296488629:cluster/marathon-photo-dev",
+  "currentTaskDefinition": "arn:aws:ecs:us-east-1:089296488629:task-definition/marathon-photo-dev-api:4",
+  "family": "marathon-photo-dev-api",
+  "repository": "marathon-photo-dev-api",
+  "service": "marathon-photo-dev-api"
+ },
+ "migration": {
+  "from": "0026",
+  "order": [
+   "0026",
+   "0027",
+   "0023",
+   "0028",
+   "0029",
+   "0024"
+  ],
+  "to": "0024"
+ },
+ "operation": "P6-001 combined release of main to the hosted development stack",
+ "order": [
+  "SecurityFoundation",
+  "Application",
+  "HostedRuntime:dormant",
+  "migrate",
+  "HostedRuntime:activate",
+  "Processing",
+  "frontend"
+ ],
+ "privateTasks": {
+  "bootstrapSecretArn": "arn:aws:secretsmanager:us-east-1:089296488629:secret:marathon-photo/dev/bootstrap-KmiLeD",
+  "clusterArn": "arn:aws:ecs:us-east-1:089296488629:cluster/marathon-photo-dev",
+  "maximumSecondsPerRun": 900,
+  "networkConfiguration": {
+   "awsvpcConfiguration": {
+    "assignPublicIp": "DISABLED",
+    "securityGroups": [
+     "sg-0d63edd776e333aa7",
+     "sg-0b8f7a91c7df2b48f"
+    ],
+    "subnets": [
+     "subnet-034ff821b07720017",
+     "subnet-0d0d1a6adf9478a20"
+    ]
+   }
+  },
+  "operatorSourcesSha256": {
+   "release_migration": "33366d9a13b29d0c9efe847c1da35939df8fb27e4cf46bed75e7930d97526dc6",
+   "release_private_task": "24d36fa7f0125e2243064bc340b3ff180bf38b6e819a4c9a611b2f1676e7882d"
+  },
+  "processingQueueUrl": "https://sqs.us-east-1.amazonaws.com/089296488629/marathon-photo-dev-processing",
+  "releaseInventorySha256": "57f011670aca357c636641f11f7d6709949bde2a0f141053678fe4c0673b831c",
+  "reviewedCoreSha256": "d412e1adf1c81e10133e24ef6f9504d502c4708718f52c79a05a73f94b8b3c47"
+ },
+ "region": "us-east-1",
+ "release": "28a392117776ff6a83c3d9caaa7ff0c12abb0658",
+ "stacks": {
+  "Application": {
+   "baseSha256": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
+   "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevApplication/46a31bf0-eed7-11f1-b976-12ffd3ec13f5",
+   "releaseSha256": "32cc98c032f1f8e603fce040d0727886317bca18abae86c253f4b6c71c674788",
+   "roleArn": "arn:aws:iam::089296488629:role/cdk-hnb659fds-cfn-exec-role-089296488629-us-east-1"
+  },
+  "HostedRuntime": {
+   "baseSha256": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
+   "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevHostedRuntime/f0aaa490-ef60-11f1-b619-12ffc0906c65",
+   "releaseSha256": "447e547303d9c5d78e7c560850ffb663144b830cd44ed2429a25ca2ea6329d76",
+   "roleArn": "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-HostedExecution"
+  },
+  "Processing": {
+   "baseSha256": "62aca37942e33772dc86e69759fc4306ada4998bc5ddd75c2acc2512daadcaf8",
+   "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevProcessing/83d631d0-eeda-11f1-8ea4-0afffecd4111",
+   "releaseSha256": "2a49b1454c418bec3f0ddcd04a84d8d301ce1a25a11293e8a978981d336307c9",
+   "roleArn": "arn:aws:iam::089296488629:role/cdk-hnb659fds-cfn-exec-role-089296488629-us-east-1"
+  },
+  "SecurityFoundation": {
+   "baseSha256": "15f4bcc3330f2251287f4bfc668e4c1a37ab370632d10a204cfa70f5a6fe531b",
+   "id": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevSecurityFoundation/994c1860-e735-11f1-a5d6-0affe74ca1b1",
+   "releaseSha256": "61ff46675445bba399a0077c6925b507232fc67c7fead663c30f444f94dcff22",
+   "roleArn": null
+  }
+ }
+}
