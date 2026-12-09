@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     branding_storage_dir: str = ""
     object_storage_backend: Literal["local", "s3"] = "local"
     upload_role_arn: str = Field(default="", repr=False)
+    # P5-003/P5-007: role the API assumes to sign entitled original downloads. Unset: the
+    # hosted stack answers 503 for downloads (the API's own role cannot read originals).
+    download_role_arn: str = Field(default="", repr=False)
     originals_bucket: str = Field(default="", repr=False)
     previews_bucket: str = Field(default="", repr=False)
     aws_region: str = "us-east-1"
@@ -105,6 +108,17 @@ class Settings(BaseSettings):
             r"arn:aws:iam::[0-9]{12}:role/marathon-photo/dev/MarathonPhotoDev-Upload", value
         ):
             raise ValueError("A fixed development upload role is required")
+        return value
+
+    @field_validator("download_role_arn")
+    @classmethod
+    def download_role(cls, value: str) -> str:
+        import re
+
+        if value and not re.fullmatch(
+            r"arn:aws:iam::[0-9]{12}:role/marathon-photo/dev/MarathonPhotoDev-Download", value
+        ):
+            raise ValueError("A fixed development download role is required")
         return value
 
     @field_validator("participant_proxy_secret", mode="before")
