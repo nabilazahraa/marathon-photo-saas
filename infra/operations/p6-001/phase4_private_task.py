@@ -9,6 +9,7 @@ import json
 import logging
 import re
 import signal
+import sys
 import time
 import types
 from contextlib import redirect_stderr, redirect_stdout
@@ -21,6 +22,7 @@ HOST = INSTANCE + ".cuzqu6ogwmuq.us-east-1.rds.amazonaws.com"
 BOOTSTRAP = f"arn:aws:secretsmanager:{REGION}:{ACCOUNT}:secret:marathon-photo/dev/bootstrap-KmiLeD"
 IMAGE = "sha256:fffaa244ae134b9ff13d35869ac0bdc5266ffabf9051b1e0479e7e69ad2438ea"
 CONFIG = "sha256:495c9d50fe515d988df7eea1761e5050ecd0fa0f0aef1f2fbd37946b47b51a01"
+STEP = "private.transport"
 
 
 def require(value, label):
@@ -177,6 +179,8 @@ def run(manifest):
         return {"source_hashes": {}}
 
     def operate(connection, root, dsn):
+        global STEP
+        STEP = "private.database"
         db = aws_client("rds").describe_db_instances(DBInstanceIdentifier=INSTANCE)["DBInstances"][
             0
         ]
@@ -194,6 +198,7 @@ def run(manifest):
             import phase4_migration
 
             core = load("reviewed_phase3_core", Path("/app/operators/migrate_0017.py"))
+            STEP = "private.migrate"
             return phase4_migration.migrate(core, connection, root, dsn, state["inventory"])
         import phase4_forwarding
 
@@ -202,6 +207,7 @@ def run(manifest):
             == [("0026",)],
             "forwarding_database_head",
         )
+        STEP = "private.forwarding"
         return phase4_forwarding.probe(connection, bytes.fromhex(state["rateKey"]))
 
     def load_core(path):
@@ -267,9 +273,63 @@ def main(manifest):
             and str(error) in {"forwarded_source_unproven", "server_action_probe_failed"}
             else None
         )
+        code = getattr(error, "sqlstate", None) or getattr(
+            sys.modules.get("phase4_migration"), "LAST_SQLSTATE", None
+        )
+        if code not in {
+            "42501",
+            "23505",
+            "40001",
+            "40P01",
+            "55P03",
+            "08006",
+            "08001",
+            "57P01",
+            "42703",
+            "42P01",
+            "DatabaseError",
+        }:
+            name = type(error).__name__
+            code = (
+                name
+                if name
+                in {
+                    "ReadTimeoutError",
+                    "ConnectTimeoutError",
+                    "EndpointConnectionError",
+                    "ParamValidationError",
+                }
+                else "GuardRejected"
+                if isinstance(error, ValueError)
+                else "PrivateTransportError"
+            )
+        response = getattr(error, "response", {})
+        aws_code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+        if aws_code in {
+            "AccessDenied",
+            "AccessDeniedException",
+            "ExpiredToken",
+            "ExpiredTokenException",
+            "ResourceNotFoundException",
+            "ThrottlingException",
+        }:
+            code = aws_code
         print(
             json.dumps(
-                {"phase4PrivateCompleted": False, **safe, **({"reason": label} if label else {})},
+                {
+                    "phase4PrivateCompleted": False,
+                    **safe,
+                    **(
+                        {"reason": label}
+                        if label
+                        else {
+                            "diagnostic": {
+                                "operation": STEP,
+                                "errorCode": code,
+                            }
+                        }
+                    ),
+                },
                 sort_keys=True,
             )
         )

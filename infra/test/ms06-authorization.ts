@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Doc } from './ms06-integration-model';
+import { p4008BoundaryCharacters } from './p4-008-accepted';
 
 const root=resolve(__dirname,'../../..');
 const json=(p:string):any=>JSON.parse(readFileSync(resolve(root,p),'utf8').replace(/^\uFEFF/,''));
@@ -223,12 +224,22 @@ export function authorizationMatrix(T:Doc,foundation:Doc,bootstrap:Doc):Doc {
   for(const a of ['s3:GetBucketLocation','s3:ListBucket','s3:ListBucketMultipartUploads'])check('file-publisher-bucket','FilePublishingRole',a,'arn:aws:s3:::cdk-hnb659fds-assets-000000000000-us-east-1',{},true,[true,true]);
   for(const role of ['DeploymentActionRole','FilePublishingRole'])check('asset-wrong-account',role,'s3:GetObject','arn:aws:s3:::cdk-hnb659fds-assets-111111111111-us-east-1/SYNTHETIC_ASSET',{},false,[false,false]);
   for(const a of ['rekognition:DetectText','rekognition:SearchFaces'])check('runtime-biometric-scope','Worker',a,'*',region,a==='rekognition:DetectText',[a==='rekognition:DetectText',a==='rekognition:DetectText']);
+  // P4-008: Worker face collection lifecycle only on marathon-* collections in us-east-1 (both layers);
+  // other collections, other regions and SearchFaces stay denied; DemoApi gains nothing outside runtime integration.
+  const faceCollection=arn('rekognition','collection/marathon-00000000000000000000000000000001-00000000000000000000000000000002');
+  for(const a of ['rekognition:CreateCollection','rekognition:IndexFaces','rekognition:DeleteFaces','rekognition:DeleteCollection']){
+    check('p4008-worker-face-collection','Worker',a,faceCollection,region,true,[true,true]);
+    check('p4008-worker-other-collection','Worker',a,arn('rekognition','collection/other-collection'),region,false,[false,false]);
+    check('p4008-worker-wrong-region','Worker',a,arn('rekognition','collection/marathon-x','us-west-2'),{'aws:RequestedRegion':'us-west-2'},false,[false,false]);
+  }
+  check('p4008-worker-no-search','Worker','rekognition:SearchFaces',faceCollection,region,false,[false,true]);
+  for(const a of ['rekognition:IndexFaces','rekognition:SearchFaces','rekognition:DeleteFaces'])check('p4008-demoapi-not-integrated','DemoApi',a,faceCollection,region,false,[false,true]);
   for(const a of ['logs:CreateLogStream','logs:PutLogEvents'])check('runtime-log-stream','Worker',a,logs+':log-stream:synthetic',region,true,[true,true]);
   const quotas:Doc={documented_source:'https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html',documented_managed_characters:6144,documented_inline_role_characters:10240,documented_managed_attachments_default:20,documented_managed_attachments_maximum:25,account_specific_quotas:'NOT_QUERIED_OFFLINE',policies:{},attachments:{},runtime_inline:{}};
   const prior=json('docs/exec-plans/p3-002-ms03-proposal-v2/policy-sizes.json');
   // P3-021: RuntimeBoundary grows by exactly its VariantDeletes statement and one separator.
   const p3021=(n:string,p:Doc):number=>{if(n!=='RuntimeBoundary')return 0;const s=p.Statement.find((x:Doc)=>x.Sid==='VariantDeletes');assert.ok(s);return JSON.stringify(s).replace(/\s/g,'').length+1;};
-  for(const [n,p] of Object.entries(policies)){const size=JSON.stringify(p).replace(/\s/g,'').length;assert.equal(size,prior.policies[n].resolved_characters+p3021(n,p as Doc),n);assert.ok(size<=6144);quotas.policies[n]={resolved_characters:size,remaining:6144-size,resolved_document_sha256:hash(p)};}
+  for(const [n,p] of Object.entries(policies)){const size=JSON.stringify(p).replace(/\s/g,'').length;assert.equal(size,prior.policies[n].resolved_characters+p3021(n,p as Doc)+(n==='RuntimeBoundary'?p4008BoundaryCharacters(p as Doc):0),n);assert.ok(size<=6144);quotas.policies[n]={resolved_characters:size,remaining:6144-size,resolved_document_sha256:hash(p)};}
   for(const [n,r] of Object.entries(bootstrap.Resources) as [string,Doc][])if(r.Type==='AWS::IAM::Role'){const size=r.Properties.ManagedPolicyArns.length;assert.equal(size,prior.existing_attachment_counts[n]);quotas.attachments[n]={identity_managed_policies:size,default_headroom:20-size,boundaries:1,boundary_is_not_an_identity_attachment:true,trust_characters:JSON.stringify(resolveValue(r.Properties.AssumeRolePolicyDocument)).replace(/\s/g,'').length};}
   for(const role of ['Worker','DemoApi','Upload']){const size=JSON.stringify({Version:'2012-10-17',Statement:roles[role].identity}).replace(/\s/g,'').length;assert.ok(size<=10240);quotas.runtime_inline[role]={aggregate_characters:size,remaining:10240-size,identity_managed_attachments:0,boundaries:1};}
   const trust:Doc[]=[];

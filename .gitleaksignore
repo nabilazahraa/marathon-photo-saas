@@ -14,3 +14,15 @@ fec8378016276343dc52c70a8d7738c2b48a295a:apps/web/.env.example:generic-api-key:2
 e614f29081098137341dd4d1495bc918a4d65771:infra/operations/p6-001/phase4/operation.json:generic-api-key:95
 # P6-001 R1: same unchanged ApiLocatorRead IAM policy SHA-256 in recovery baseline.
 879a5a7ba92fea8a2fd19ddef1a8de99481eed2b:infra/operations/p6-001/phase4/reconciliation-baseline.json:generic-api-key:49
+# P6-001 R3: deployment-launcher SHA-256 values and an added-module filename set.
+44476b55a54197d5f4b3d09382654159e4d30f57:infra/operations/p6-001/phase4/operation.json:generic-api-key:110
+ad7c55b3edb6563032abc89fb28871110aef04da:infra/operations/p6-001/phase4/operation.json:generic-api-key:110
+ad7c55b3edb6563032abc89fb28871110aef04da:infra/operations/p6-001/phase4_reconcile_r3.py:generic-api-key:66
+032cbe0165206735f36ec212783c8428aa136317:infra/operations/p6-001/phase4/recovery-r6-baseline.json:generic-api-key:1
+# P6-001 R12: SHA-256 of the patched phase4_credentials.py file in the manifest, not a secret.
+66561b75c9574d8611b41a2b63dddefed5da8b79:infra/operations/p6-001/phase4/operation.json:generic-api-key:347
+2b943204b0a8296f5326ace29a6fc77e95f7b0cf:infra/operations/p6-001/phase4/operation.json:generic-api-key:347
+# P6-001 combined release: CDK worker asset object key (<sha256>.zip content hash), not a credential.
+e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Processing.live.template.json:generic-api-key:72
+e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Processing.live.template.json:generic-api-key:259
+98717799a9804c9bfb02978b445f98572f536c47:docs/runbooks/p6-001-combined-release-checklist.md:generic-api-key:139

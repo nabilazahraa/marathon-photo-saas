@@ -34,6 +34,10 @@ export function publishValues(stack: Stack, producer: Producer, values: Record<s
 export const cleanupRuleArn = (): string => Fn.sub(
   'arn:${AWS::Partition}:events:us-east-1:${AWS::AccountId}:rule/marathon-photo-dev-upload-cleanup',
 );
+/** P4-008: per-event face collections are named marathon-<org>-<event> (P4-003 collection_id). */
+export const faceCollectionsArn = (): string => Fn.sub(
+  'arn:${AWS::Partition}:rekognition:us-east-1:${AWS::AccountId}:collection/marathon-*',
+);
 
 export class RestrictedDevelopmentSynthesizer extends DefaultStackSynthesizer {
   constructor() { super({ qualifier: 'hnb659fds', useLookupRoleForStackOperations: false }); }

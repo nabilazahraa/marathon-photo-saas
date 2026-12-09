@@ -1,7 +1,7 @@
 id: P4-008
 phase: P4
 title: Face search on the hosted development stack (Rekognition access, threshold and deployment)
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-003]
@@ -30,5 +30,19 @@ out_of_scope:
   - "Application code in apps/api (owned by P4-003); request it from track B if a change is needed"
   - "Production bootstrap or deployment (needs nabilazahraa's own production decision)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
-assignee: codex (Shaheer Tariq's sessions)
+assignee: claude (nabilazahraa's sessions)
+reassignment:
+  date: '2026-12-09'
+  source: explicit project-owner decision (nabilazahraa) in active conversation
+  decision: "Shaheer Tariq transferred his remaining tasks (Codex allowance exhausted). Owner moved P4-008 from Codex (Track D) to Claude, keeping all review and approval rules: same-tool fresh-subagent security review and QA, hosted CI, exact-head human approval by nabilazahraa or Shaheer Tariq, separate production_aws decision per deployment."
 allowed_paths: [infra/, .github/, docs/runbooks/, tasks/P4-008.yaml]
+implementation:
+  branch: task/P4-008-hosted-face-search
+  scope: "Code only, no AWS change. Worker role (Processing): rekognition CreateCollection, IndexFaces, DeleteFaces, DeleteCollection on collection/marathon-* in us-east-1. API role (Application, runtimeIntegration): IndexFaces, SearchFaces, DeleteFaces on the same collections. RuntimeBoundary (bootstrap-plan runtime ceiling): statement FaceCollections with those five actions on the same collections. Existing cleanup schedule input adds purge_face_data=true (same invocation as P3-021 purge). HostedRuntime: parameters FaceProvider (disabled|rekognition, default disabled) and FaceMatchThreshold (default empty, omitted from the API environment when empty), so face search stays refused until a deployment decision sets both."
+  deployment_notes: "The live Application, SecurityFoundation and HostedRuntime stacks run the P6-001 Phase 4 candidate templates (infra/operations/p6-001/phase4), not a fresh synth; deploying this needs new candidates derived from those templates plus this delta, reviewed change sets, and production_aws decisions. The cleanup schedule and its function stay disabled (P3-010) until a separate decision enables them. Deployment order: the Processing change must be deployed with or after a worker asset containing P4-003, because RecoveryScope forbids unknown fields and an older asset would reject purge_face_data and stop the upload cleanup and P3-021 purge. Operations (for the runbook): collection tenant isolation is an application guarantee (collection names carry organization and event; marathon-* spans all tenants and the threshold tool's temporary collections); the face sweep shares the cleanup invocation, so a Rekognition outage also stalls photo purge until it recovers; the schedule is defined at a 5-minute rate and stays disabled (enabled: false) until that decision."
+  threshold_run: "9 Dec 2026 under production_aws P4-008-threshold-20261209 (nabilazahraa): one run of marathon_api.face.measure threshold in marathon-dev us-east-1 as nabila-admin with the owner's AI-generated synthetic set (10 people, 120 photos, 1,200 pairs: 100 same-person, 1,100 different-person). Temporary collection created and deleted (no marathon-* collection remains). Result: no threshold met max-fpr 0.001; false-match rate 0.91 at 50, 0.49 at 90, 0.069 at 99.5; false-negative rate 0.0 throughout. The set's identities are not distinct to Rekognition (its README: variations of generated portraits), so it validates the plumbing only, not accuracy."
+  threshold_decision: "Owner decision (nabilazahraa, 9 Dec 2026, in conversation): provisional MARATHON_FACE_MATCH_THRESHOLD 99, from AWS guidance (99 where highly accurate matches matter; 80 only where incorrect matches are tolerable; default 80), because face matches are shown to participants without staff review. Departs from the measured-threshold acceptance item until a measurement with a distinct-identity synthetic or consenting set; set only at deployment under its own production_aws decision. Sources: https://docs.aws.amazon.com/rekognition/latest/APIReference/API_FaceSearchSettings.html, https://aws.amazon.com/rekognition/the-facts-on-facial-recognition-with-artificial-intelligence/, https://docs.aws.amazon.com/rekognition/latest/dg/thresholds-collections.html"
+  not_in_this_change:
+    - "A valid threshold measurement: needs a distinct-identity synthetic or consenting test set and a new production_aws decision; provisional 99 meanwhile"
+    - "Rekognition throttling alarm: belongs to the deferred P6-001 monitoring work"
+    - "Deployment, smoke check, latency measurement and runbook update"

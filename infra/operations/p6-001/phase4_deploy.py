@@ -27,6 +27,15 @@ from phase4_contract import (
     sha,
     verify_package,
 )
+from phase4_diagnostics import (
+    DiagnosticFailure,
+    bind_failure_sink,
+    bind_receipt_sink,
+    diagnosed,
+    operation,
+    receipt,
+    set_stage,
+)
 from phase4_launch import launch
 from phase4_policy_validation import RUNTIME_ID, validate_result
 from phase4_publish import gen3, publish_api, publish_frontend
@@ -197,6 +206,16 @@ def validate_policies(read, config, manifest, sender, task=None):
         validate_result(identity, doc, result)
 
 
+def complete_iam(result, field):
+    require(
+        result.get("IsTruncated") is False
+        and not result.get("Marker")
+        and isinstance(result.get(field), list),
+        "incomplete_iam_policy_listing",
+    )
+    return result[field]
+
+
 def verify_iam(read, config, manifest, sender):
     docs = resolved_policies(read, config, manifest, sender)
     iam = read.client("iam", config=config)
@@ -211,10 +230,12 @@ def verify_iam(read, config, manifest, sender):
         role = iam.get_role(RoleName=role_name)["Role"]
         require(
             role["PermissionsBoundary"]["PermissionsBoundaryArn"] == binding["boundaryArn"]
-            and not iam.list_attached_role_policies(RoleName=role_name)["AttachedPolicies"],
+            and not complete_iam(
+                iam.list_attached_role_policies(RoleName=role_name), "AttachedPolicies"
+            ),
             "runtime_role_restriction_changed",
         )
-        names = iam.list_role_policies(RoleName=role_name)["PolicyNames"]
+        names = complete_iam(iam.list_role_policies(RoleName=role_name), "PolicyNames")
         require(set(names) == set(binding["policies"]), "unexpected_runtime_identity_policy")
         for name, baseline in binding["policies"].items():
             actual = iam.get_role_policy(RoleName=role_name, PolicyName=name)["PolicyDocument"]
@@ -253,16 +274,28 @@ def ses_preflight(read, config, manifest, *, sending=False):
     )
 
 
+def principal_order(document):
+    """IAM returns a trust policy's principal list in any order; compare it sorted."""
+    document = json.loads(json.dumps(document))
+    for statement in (
+        document.get("Statement") if isinstance(document.get("Statement"), list) else []
+    ):
+        principal = statement.get("Principal") if isinstance(statement, dict) else None
+        if isinstance(principal, dict) and isinstance(principal.get("AWS"), list):
+            principal["AWS"] = sorted(principal["AWS"])
+    return document
+
+
 def install(read, config, manifest, sender, task=None):
     iam = read.client("iam", config=config)
     current = iam.get_role(RoleName="MarathonPhotoDevDeploymentOperator")["Role"]
     require(
         "PermissionsBoundary" not in current
-        and sha(canonical(current["AssumeRolePolicyDocument"]))
+        and sha(canonical(principal_order(current["AssumeRolePolicyDocument"])))
         == manifest["prerequisites"]["operatorTrustSha256"],
         "operator_role_baseline",
     )
-    names = iam.list_role_policies(RoleName=current["RoleName"])["PolicyNames"]
+    names = complete_iam(iam.list_role_policies(RoleName=current["RoleName"]), "PolicyNames")
     require(
         set(names)
         in [
@@ -271,7 +304,9 @@ def install(read, config, manifest, sender, task=None):
         ],
         "unexpected_operator_policy",
     )
-    attached = iam.list_attached_role_policies(RoleName=current["RoleName"])["AttachedPolicies"]
+    attached = complete_iam(
+        iam.list_attached_role_policies(RoleName=current["RoleName"]), "AttachedPolicies"
+    )
     require(not attached, "unexpected_operator_attachment")
     size = 0
     for name, expected in manifest["prerequisites"]["existingOperatorPolicies"].items():
@@ -283,16 +318,21 @@ def install(read, config, manifest, sender, task=None):
         present = iam.get_role_policy(RoleName=current["RoleName"], PolicyName=POLICY)[
             "PolicyDocument"
         ]
+        allowed = {canonical(policy(manifest, sender)), canonical(new)}
+        if "amendmentR4" in manifest:
+            from phase4_reconcile_r4 import prior_operator_policy
+
+            allowed.add(canonical(prior_operator_policy(sender)))
         require(
-            canonical(present) in {canonical(policy(manifest, sender)), canonical(new)},
+            canonical(present) in allowed,
             "unexpected_existing_release_policy",
         )
     require(size + len(canonical(new)) <= 10240, "operator_aggregate_policy_size")
     validate_policies(read, config, manifest, sender, task)
     if task is None:
-        hosted_names = iam.list_role_policies(RoleName="MarathonPhotoDev-HostedExecution")[
-            "PolicyNames"
-        ]
+        hosted_names = complete_iam(
+            iam.list_role_policies(RoleName="MarathonPhotoDev-HostedExecution"), "PolicyNames"
+        )
         if "P6Phase4TaskDefinitionRead" in hosted_names:
             existing_read = iam.get_role_policy(
                 RoleName="MarathonPhotoDev-HostedExecution",
@@ -317,7 +357,7 @@ def install(read, config, manifest, sender, task=None):
             "hosted_boundary_baseline",
         )
         if canonical(document) != canonical(target):
-            versions = iam.list_policy_versions(PolicyArn=boundary)["Versions"]
+            versions = complete_iam(iam.list_policy_versions(PolicyArn=boundary), "Versions")
             if len(versions) == 5:
                 old = min(
                     (v for v in versions if not v["IsDefaultVersion"]),
@@ -337,6 +377,25 @@ def install(read, config, manifest, sender, task=None):
     )
 
 
+def run_prerequisites(read, config, manifest, sender, state, path, key):
+    try:
+        with operation("prerequisites.pipeline"):
+            pipeline(read, config, manifest)
+        with operation("prerequisites.install"):
+            install(read, config, manifest, sender)
+        with operation("prerequisites.pipeline"):
+            pipeline(read, config, manifest)
+    except DiagnosticFailure as error:
+        state["failure"] = error.report()
+        # Preserve the original diagnostic even if this local write fails.
+        try:
+            save(path, state, key)
+        except Exception:
+            pass
+        raise
+
+
+@diagnosed("cloudformation.update")
 def stack_update(client, manifest, name, updates, reference):
     binding = manifest["stacks"][name]
     current = client.describe_stacks(StackName=binding["id"])["Stacks"][0]
@@ -378,7 +437,9 @@ def stack_update(client, manifest, name, updates, reference):
     }
     if binding["roleArn"]:
         request["RoleARN"] = binding["roleArn"]
+    receipt({"changeSetStack": name, "pendingChangeSetName": change_name})
     result = client.create_change_set(**request)
+    receipt({"changeSetId": result["Id"]})
     try:
         deadline = time.monotonic() + 120
         while time.monotonic() < deadline:
@@ -420,6 +481,7 @@ def stack_update(client, manifest, name, updates, reference):
         client.execute_change_set(
             StackName=binding["id"],
             ChangeSetName=result["Id"],
+            RetainExceptOnCreate=False,
             ClientRequestToken=reference + "-" + secrets.token_hex(4),
         )
         deadline = time.monotonic() + 900
@@ -490,6 +552,7 @@ def pipeline(read, config, manifest):
     require(actual == manifest["pipeline"]["mappings"], "processing_mapping_changed")
 
 
+@diagnosed("http.health")
 def health():
     for url in [API + "/health/live", API + "/health/ready", WEB + "/"]:
         with urllib.request.urlopen(url, timeout=15) as response:
@@ -541,6 +604,39 @@ def candidate_applied(client, manifest, name):
     return digest == candidate
 
 
+DORMANT_STACKS = [
+    "SecurityFoundation",
+    "Application",
+    "HostedSecurity",
+    "Ses",
+    "HostedRuntime",
+    "HostedWebSessions",
+]
+
+
+def dormant_pending(client, manifest, state, sender):
+    applied = state.get("dormantApplied", [])
+    require(
+        isinstance(applied, list) and applied == DORMANT_STACKS[: len(applied)],
+        "dormant_applied_prefix",
+    )
+    for name in applied:
+        binding = manifest["stacks"][name]
+        current = client.describe_stacks(StackName=binding["id"])["Stacks"][0]
+        require(
+            current["StackStatus"] == "UPDATE_COMPLETE"
+            and current.get("RoleARN") == binding["roleArn"]
+            and candidate_applied(client, manifest, name),
+            "completed_dormant_stack_changed",
+        )
+        if name in {"SecurityFoundation", "Application"}:
+            template = json.loads((PHASE4 / (name + ".candidate.template.json")).read_bytes())
+            params = {p["ParameterKey"]: p["ParameterValue"] for p in current["Parameters"]}
+            expected = "****" if template["Parameters"]["SenderAddress"].get("NoEcho") else sender
+            require(params.get("SenderAddress") == expected, "completed_dormant_parameter_changed")
+    return DORMANT_STACKS[len(applied) :]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=PHASE4 / "operation.json")
@@ -556,6 +652,7 @@ def main():
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--evidence", type=Path)
     args = parser.parse_args()
+    set_stage(args.stage or "offline")
     if not args.execute:
         _, digest = verify_package(args.manifest)
         print(json.dumps({"packageVerified": True, "manifestSha256": digest, "awsCalls": 0}))
@@ -567,7 +664,8 @@ def main():
     require(
         args.state.resolve().is_relative_to((ROOT / "infra/.tools").resolve()), "private_state_path"
     )
-    read, config, _ = session(args.profile)
+    base = session(args.profile)
+    read, config, _ = base
     bootstrap = json.loads(
         read.client("secretsmanager", config=config).get_secret_value(
             SecretId=manifest["privateTasks"]["bootstrapSecretArn"]
@@ -577,12 +675,24 @@ def main():
         bootstrap["password"].encode(), b"P6_PHASE4_JOURNAL|" + digest.encode(), "sha256"
     )
     state = journal(args.state, digest, key)
-    from phase4_reconcile import require_reconciled
+    from phase4_reconcile_r3 import require_reconciled
 
     require_reconciled(manifest, args.state, state, record)
     settings = sender_settings(read, config)
     sender = settings["MARATHON_EMAIL_SENDER_ADDRESS"]
     stage = args.stage
+    if stage == "dormant" and "amendmentR6" in manifest:
+        require(state.get("logsPermissionApplied") is True, "logs_permission_required")
+    if stage == "dormant" and "amendmentR4" in manifest:
+        from phase4_reconcile_r4 import verify_permission
+
+        require(state.get("bootstrapPermissionApplied") is True, "bootstrap_permission_required")
+        verify_permission(read, config, manifest, sender)
+    require(
+        state.get("recoveryRestriction") != "rollback-only"
+        or stage in {"rollback", "cleanup-permissions"},
+        "recovery_rollback_only",
+    )
     require(
         stage not in state["completed"]
         or stage == "cleanup-permissions"
@@ -591,20 +701,52 @@ def main():
     )
     if stage in STAGES:
         require(state["completed"] == STAGES[: STAGES.index(stage)], "stage_order")
-    begin_stage(state, stage)
-    save(args.state, state, key)
+    if stage == "prerequisites":
+        with operation("prerequisites.journal"):
+            begin_stage(state, stage)
+            save(args.state, state, key)
+    else:
+        begin_stage(state, stage)
+        save(args.state, state, key)
+
+    def diagnostic_sink(report):
+        state["failure"] = report
+        save(args.state, state, key)
+
+    bind_failure_sink(diagnostic_sink)
+
+    def provider_receipt(values):
+        state.update(values)
+        save(args.state, state, key)
+
+    bind_receipt_sink(provider_receipt)
 
     def private(mode, **options):
         require(state.get("privateRuns", 0) < 6, "private_task_budget_exhausted")
         state["privateRuns"] = state.get("privateRuns", 0) + 1
         save(args.state, state, key)
+
+        def receipt(values):
+            state.update(values)
+            save(args.state, state, key)
+
         return launch(
-            deploy, read, config, manifest, digest, record, mode, state["apiTaskArn"], **options
+            deploy,
+            read,
+            config,
+            manifest,
+            digest,
+            record,
+            mode,
+            state["apiTaskArn"],
+            receipt=receipt,
+            **options,
         )
 
-    pipeline(read, config, manifest)
+    if stage != "prerequisites":
+        pipeline(read, config, manifest)
     if stage == "prerequisites":
-        install(read, config, manifest, sender)
+        run_prerequisites(read, config, manifest, sender, state, args.state, key)
     elif stage == "acceptance":
         require(
             state.get("otpFlowPassed") is True and args.evidence is not None,
@@ -632,9 +774,12 @@ def main():
             # The same grouped decision covers reinstalling the exact temporary
             # permission document if it was removed after successful acceptance.
             install(read, config, manifest, sender, state.get("apiTaskArn"))
-        deploy, config = operator_session(args.profile)
+        deploy, config = operator_session(args.profile, base)
         cf = deploy.client("cloudformation", config=config)
         if stage == "publish-api":
+            require(state.get("publicationAttempts", 0) < 3, "publication_attempt_budget")
+            state["publicationAttempts"] = state.get("publicationAttempts", 0) + 1
+            save(args.state, state, key)
             publish_api(
                 deploy.client("ecr", config=config),
                 args.artifacts / "api",
@@ -644,14 +789,7 @@ def main():
             proxy = settings.get("MARATHON_PARTICIPANT_PROXY_SECRET") or secrets.token_urlsafe(48)
             require(len(proxy) == 64, "proxy_secret_format")
             values = {"SenderAddress": sender}
-            for name in [
-                "SecurityFoundation",
-                "Application",
-                "HostedSecurity",
-                "Ses",
-                "HostedRuntime",
-                "HostedWebSessions",
-            ]:
+            for name in dormant_pending(cf, manifest, state, sender):
                 params = dict(values) if name in {"SecurityFoundation", "Application"} else {}
                 if name == "Ses":
                     params.update(
@@ -727,6 +865,7 @@ def main():
                 manifest["artifacts"]["frontendZipSha256"],
             )
             state["frontendDeploymentId"] = result["deploymentId"]
+            save(args.state, state, key)
             wait_frontend(deploy, state["frontendDeploymentId"])
             health()
         elif stage == "forwarding":
@@ -748,6 +887,7 @@ def main():
                         manifest["artifacts"]["frontendZipSha256"],
                     )
                     state["frontendDeploymentId"] = result["deploymentId"]
+                    save(args.state, state, key)
                     wait_frontend(deploy, result["deploymentId"])
                 try:
                     private("forwarding", hops=hops)
@@ -827,6 +967,24 @@ def main():
                     "GradualRolloutConfig": {"PresetConfig": {"Preset": "ALL_AT_ONCE"}},
                 },
             )
+            wait_routing(deploy, manifest["rollback"]["frontendDeploymentId"])
+            restored_service = deploy.client("ecs", config=config).describe_services(
+                cluster="marathon-photo-dev", services=["marathon-photo-dev-api"]
+            )
+            require(
+                not restored_service.get("failures")
+                and len(restored_service["services"]) == 1
+                and restored_service["services"][0]["taskDefinition"]
+                == manifest["rollback"]["apiTaskArn"],
+                "rollback_api_readback",
+            )
+            require(
+                read.client("sesv2", config=config).get_configuration_set(
+                    ConfigurationSetName="marathon-photo-dev-login"
+                )["SendingOptions"]["SendingEnabled"]
+                is False,
+                "rollback_sending_readback",
+            )
             if "identityPrior" in state:
                 ses = deploy.client("sesv2", config=config)
                 prior = state["identityPrior"]
@@ -837,12 +995,41 @@ def main():
                 ses.put_email_identity_feedback_attributes(
                     EmailIdentity=sender, EmailForwardingEnabled=prior["forwarding"]
                 )
+                actual = read.client("sesv2", config=config).get_email_identity(
+                    EmailIdentity=sender
+                )
+                require(
+                    actual.get("ConfigurationSetName") == prior["configuration"]
+                    and actual.get("FeedbackForwardingStatus", True) == prior["forwarding"],
+                    "rollback_identity_readback",
+                )
             health()
-    pipeline(read, config, manifest)
+    if stage != "prerequisites":
+        pipeline(read, config, manifest)
     state["completed"].append(stage)
     state.pop("attempting", None)
+    state.pop("failure", None)
     save(args.state, state, key)
     print(json.dumps({"stageCompleted": stage, "manifestSha256": digest}))
+
+
+def wait_routing(deploy, identifier):
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        result = gen3(
+            deploy,
+            "list-aliases",
+            {"AppName": "marathon-photo-dev-web", "EnvironmentName": "production"},
+        )
+        require(not result.get("NextToken"), "incomplete_frontend_routing")
+        if any(
+            a.get("Type") == "ENVIRONMENT"
+            and a.get("RoutingConfig") == [{"DeploymentId": identifier, "Weight": 100}]
+            for a in result["Aliases"]
+        ):
+            return
+        time.sleep(3)
+    raise ValueError("rollback_frontend_readback")
 
 
 def wait_frontend(deploy, identifier):

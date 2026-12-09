@@ -219,6 +219,9 @@ export function securityPolicies(options: { hostedRuntime?: boolean } = {}): Rec
     allow('RuntimeENIs', ['ec2:CreateNetworkInterface', 'ec2:DescribeNetworkInterfaces',
       'ec2:DescribeSubnets', 'ec2:DeleteNetworkInterface', 'ec2:AssignPrivateIpAddresses',
       'ec2:UnassignPrivateIpAddresses', 'rekognition:DetectText'], '*', region),
+    // P4-008: ceiling for worker and API face calls; per-event marathon-* collections only.
+    allow('FaceCollections', ['rekognition:CreateCollection', 'rekognition:IndexFaces', 'rekognition:SearchFaces',
+      'rekognition:DeleteFaces', 'rekognition:DeleteCollection'], sub('arn:${AWS::Partition}:rekognition:us-east-1:${AWS::AccountId}:collection/marathon-*')),
     allow('OnlyUploadAssumption', ['sts:AssumeRole'], [runtimeRoles[2]]),
     deny('NoIdentityAdministration', ['iam:*', 'organizations:*', 'account:*'], '*'),
   ]);
