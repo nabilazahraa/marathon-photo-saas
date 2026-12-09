@@ -26,3 +26,5 @@ ad7c55b3edb6563032abc89fb28871110aef04da:infra/operations/p6-001/phase4_reconcil
 e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Processing.live.template.json:generic-api-key:72
 e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Processing.live.template.json:generic-api-key:259
 98717799a9804c9bfb02978b445f98572f536c47:docs/runbooks/p6-001-combined-release-checklist.md:generic-api-key:139
+# P6-001 combined release record: image digests and worker package content hash, not credentials.
+48b10ea071d6311310b06486e9fa028f730fcc5d:tasks/P6-001.yaml:generic-api-key:30
