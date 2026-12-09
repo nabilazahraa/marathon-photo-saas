@@ -41,7 +41,7 @@ from marathon_api.entitlements_routes import DOWNLOAD_LINK_SECONDS, install_down
 
 
 class FakeSigner:
-    """Stands in for the storage presign_get Track A will add; records keys it signed."""
+    """Stands in for S3Storage.presign_get; records keys it signed."""
 
     def __init__(self):
         self.keys = []
@@ -458,3 +458,59 @@ def test_signed_links_and_keys_never_reach_logs(ent_case, caplog):
         record.getMessage() for record in caplog.records if not record.name.startswith("httpx")
     )
     assert server_logs and link not in server_logs and key not in server_logs
+
+
+def test_hosted_download_signs_through_the_event_scoped_download_role(ent_case, monkeypatch):
+    """No injected signer: the S3 storage signs with a download-role session narrowed to the
+    runner's own event. Offline client; no AWS call."""
+    import boto3
+    from botocore.config import Config
+
+    from marathon_api import aws_clients
+
+    w = ent_case
+    _, _, token = bought(w)
+    w["client"].app.state.download_signer = None
+    config = w["context"].config
+    for name, value in {
+        "object_storage_backend": "s3",
+        "originals_bucket": "synthetic-originals",
+        "previews_bucket": "synthetic-previews",
+        "download_role_arn": (
+            "arn:aws:iam::000000000000:role/marathon-photo/dev/MarathonPhotoDev-Download"
+        ),
+    }.items():
+        monkeypatch.setattr(config, name, value)
+    sessions = []
+
+    def offline_session(role, region, policy, session_name):
+        sessions.append((role, policy, session_name))
+        return boto3.client(
+            "s3",
+            region_name=region,
+            aws_access_key_id="AKIASYNTHETICEXAMPLE",
+            aws_secret_access_key="synthetic-secret",
+            config=Config(signature_version="s3v4"),
+        )
+
+    aws_clients._assumed_download_client.cache_clear()
+    monkeypatch.setattr(aws_clients, "_assumed_s3_client", offline_session)
+    try:
+        link = download(w, token)
+    finally:
+        aws_clients._assumed_download_client.cache_clear()
+    assert link.status_code == 200
+    key = sql("SELECT original_object_key FROM marathon.photos WHERE id=%s", (w["photo"],))[0][0]
+    url = link.json()["url"]
+    assert url.startswith(f"https://synthetic-originals.s3.amazonaws.com/{key}?")
+    assert f"X-Amz-Expires={DOWNLOAD_LINK_SECONDS}" in url
+    assert [(s[0].rsplit("/", 1)[1], s[2]) for s in sessions] == [
+        ("MarathonPhotoDev-Download", "marathon-download")
+    ]
+    assert f"originals/{w['org']}/{w['event']}/*" in sessions[0][1]
+    # Without the role the hosted stack answers 503 and records nothing more.
+    monkeypatch.setattr(config, "download_role_arn", "")
+    assert download(w, token).status_code == 503
+    assert sql(
+        "SELECT count(*) FROM marathon.download_events WHERE organization_id=%s", (w["org"],)
+    ) == [(1,)]
