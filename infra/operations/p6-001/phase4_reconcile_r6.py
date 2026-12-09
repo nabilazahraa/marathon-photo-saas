@@ -347,6 +347,10 @@ def apply_permission(read, config, manifest, state, path, key):
     arn = manifest["prerequisites"]["hostedBoundaryArn"]
     target = json.loads((DIRECTORY / "phase4/hosted-execution-boundary.policy.json").read_bytes())
     identity = json.loads((DIRECTORY / "phase4/hosted-execution-read.policy.json").read_bytes())
+    if "amendmentR7" in manifest:
+        from phase4_reconcile_r7 import write_preflight
+
+        write_preflight(read, config, manifest, state)
     # Each mutation has a durable attempted flag; ambiguous results permit readback only.
     if not state.get("logsPermissionStarted"):
         live_preflight(read, config, manifest, state)
@@ -366,6 +370,8 @@ def apply_permission(read, config, manifest, state, path, key):
         "PolicyVersion"
     ]["Document"]
     require(actual == target, "logs_boundary_readback")
+    if "amendmentR7" in manifest:
+        write_preflight(read, config, manifest, state)
     if not state.get("logsIdentityAttempted"):
         state["logsIdentityAttempted"] = True
         save(path, state, key)

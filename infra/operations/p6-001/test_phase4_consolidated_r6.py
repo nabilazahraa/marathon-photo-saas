@@ -124,7 +124,12 @@ class ScopeTests(unittest.TestCase):
             relative = r6.r4.PREFIX + "phase4/" + name
             before = json.loads(r6.old_blob(relative))
             after = json.loads((c.DIRECTORY / "phase4" / name).read_bytes())
-            self.assertEqual(after["Statement"], before["Statement"] + r6.LOGS)
+            expected = {**before, "Statement": before["Statement"] + r6.LOGS}
+            if name == "hosted-execution-boundary.policy.json":
+                from phase4_reconcile_r7 import compact
+
+                expected = compact(expected)
+            self.assertEqual(after, expected)
             self.assertEqual(r6.LOGS[-1]["Action"], "ecs:DeregisterTaskDefinition")
             self.assertEqual(r6.LOGS[-1]["Resource"], "*")
             self.assertTrue(
@@ -139,17 +144,49 @@ class ScopeTests(unittest.TestCase):
         m = copy.deepcopy(old)
         m["amendmentR6"] = r6.AMENDMENT
         m["filesSha256"].update({r6.r4.PREFIX + n: "0" * 64 for n in r6.ADDED})
-        with patch.object(r6, "previous_manifest", return_value=old):
-            r6.verify_revision(m)
-            for key in ["artifacts", "rollback", "privateTasks"]:
-                bad = copy.deepcopy(m)
-                bad[key] = {}
-                with self.assertRaises(ValueError):
-                    r6.verify_revision(bad)
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            historical = Path(directory)
+            (historical / "phase4").mkdir()
+            for name in [
+                "hosted-execution-read.policy.json",
+                "hosted-execution-boundary.policy.json",
+            ]:
+                import subprocess
+
+                raw = subprocess.run(
+                    [
+                        "git",
+                        "show",
+                        "92abc5aaa56d0ce47ac4d70bb9cb565b7598eee8:"
+                        + r6.r4.PREFIX
+                        + "phase4/"
+                        + name,
+                    ],
+                    cwd=c.ROOT,
+                    capture_output=True,
+                    check=True,
+                ).stdout
+                (historical / "phase4" / name).write_bytes(raw)
+            with (
+                patch.object(r6, "DIRECTORY", historical),
+                patch.object(r6, "previous_manifest", return_value=old),
+            ):
+                self.check_historical_manifest(m)
+
+    def check_historical_manifest(self, m):
+        r6.verify_revision(m)
+        for key in ["artifacts", "rollback", "privateTasks"]:
             bad = copy.deepcopy(m)
-            bad["filesSha256"][r6.r4.PREFIX + "phase4/operator.policy.template.json"] = "1" * 64
+            bad[key] = {}
             with self.assertRaises(ValueError):
                 r6.verify_revision(bad)
+        bad = copy.deepcopy(m)
+        bad["filesSha256"][r6.r4.PREFIX + "phase4/operator.policy.template.json"] = "1" * 64
+        with self.assertRaises(ValueError):
+            r6.verify_revision(bad)
 
     def test_private_task_matches_frozen_candidate_and_retention_is_explicit(self):
         template = json.loads(
