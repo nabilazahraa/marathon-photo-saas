@@ -1,6 +1,6 @@
 import { ArnFormat, CfnOutput, CfnParameter, CfnResource, Duration, RemovalPolicy, StackProps, Token, aws_ec2 as ec2, aws_iam as iam, aws_lambda as lambda, aws_lambda_event_sources as sources, aws_events as events, aws_events_targets as targets, aws_logs as logs, aws_rds as rds, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { DevelopmentStack, importValue, publishValues } from './stack-contracts';
+import { DevelopmentStack, faceCollectionsArn, importValue, publishValues } from './stack-contracts';
 
 export interface ProcessingStackProps extends StackProps {
   readonly workerAsset?: string;
@@ -87,6 +87,11 @@ export class ProcessingStack extends DevelopmentStack {
       actions: ['rekognition:DetectText'], resources: ['*'],
       conditions: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } },
     }));
+    // P4-008: face indexing and retention (P4-003) only on per-event marathon-* collections.
+    workerRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['rekognition:CreateCollection', 'rekognition:IndexFaces', 'rekognition:DeleteFaces', 'rekognition:DeleteCollection'],
+      resources: [faceCollectionsArn()],
+    }));
     const logGroup = new logs.LogGroup(this, 'WorkerLogs', {
       logGroupName: 'MarathonPhotoDev-WorkerLogs-v1',
       retention: logs.RetentionDays.ONE_WEEK, removalPolicy: RemovalPolicy.DESTROY,
@@ -165,6 +170,7 @@ export class ProcessingStack extends DevelopmentStack {
         organization_id: cleanupOrganization.valueAsString, event_id: cleanupEvent.valueAsString,
         cleanup_uploads: true, cleanup_limit: 25, limit: 100,
         purge_deleted_photos: true, purge_limit: 25, // P3-021, same invocation
+        purge_face_data: true, // P4-008: event face data due at gallery close or 90 days, all events
       }), retryAttempts: 2, maxEventAge: Duration.hours(1), deadLetterQueue: dlq,
     }));
     // Both retained DLQ statements are producer-owned in Messaging using exact C1.

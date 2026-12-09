@@ -1,5 +1,5 @@
 import {
-  ArnFormat, Aws, CfnOutput, CfnParameter, CfnRule, Fn,
+  ArnFormat, Aws, CfnCondition, CfnOutput, CfnParameter, CfnRule, Fn,
   RemovalPolicy, Stack, StackProps, Tags,
   aws_ec2 as ec2, aws_ecs as ecs, aws_ecr as ecr,
   aws_elasticloadbalancingv2 as elb, aws_iam as iam, aws_logs as logs,
@@ -103,6 +103,18 @@ export class HostedRuntimeStack extends Stack {
       this.formatArn({ service: 'rds', resource: 'db', resourceName: 'marathonphotodev-database-v1', arnFormat: ArnFormat.COLON_RESOURCE_NAME }),
     ] }));
     const cluster = new ecs.CfnCluster(this, 'Cluster', { clusterName: 'marathon-photo-dev' });
+    // P4-008: face search stays off until both are set by a recorded deployment decision.
+    // The threshold has no default (measured false-positive rate; P4-003); empty omits it.
+    const faceProvider = new CfnParameter(this, 'FaceProvider', {
+      type: 'String', default: 'disabled', allowedValues: ['disabled', 'rekognition'],
+    });
+    const faceThreshold = new CfnParameter(this, 'FaceMatchThreshold', {
+      type: 'String', default: '', allowedPattern: '^$|^(100(\\.0{1,2})?|[5-9][0-9](\\.[0-9]{1,2})?)$',
+      description: 'Measured similarity threshold, 50-100 with up to two decimals; empty refuses face search.',
+    });
+    const hasFaceThreshold = new CfnCondition(this, 'HasFaceMatchThreshold', {
+      expression: Fn.conditionNot(Fn.conditionEquals(faceThreshold.valueAsString, '')),
+    });
     const environment = [
       ['MARATHON_ENVIRONMENT', 'development'], ['MARATHON_AWS_REGION', 'us-east-1'],
       ['AWS_DEFAULT_REGION', 'us-east-1'], ['MARATHON_DB_HOST', importValue('Database', 'EndpointAddress')],
@@ -115,7 +127,11 @@ export class HostedRuntimeStack extends Stack {
       ['MARATHON_COGNITO_ISSUER', issuer.valueAsString], ['MARATHON_COGNITO_CLIENT_ID', clientId.valueAsString],
       ['MARATHON_LOCATOR_SECRET_ARN', locator.secretArn], ['MARATHON_BIOMETRICS_ENABLED', 'false'],
       ...['app', 'identity', 'public'].map(component => ['MARATHON_' + component.toUpperCase() + '_SECRET_ARN', secretArns[component]!]),
+      ['MARATHON_FACE_PROVIDER', faceProvider.valueAsString],
     ].map(([name, value]) => ({ name: name!, value: value! }));
+    // Raw intrinsic: CDK does not rename keys inside Fn::If, so use CloudFormation's Name/Value.
+    const apiEnvironment = [...environment, Fn.conditionIf(hasFaceThreshold.logicalId,
+      { Name: 'MARATHON_FACE_MATCH_THRESHOLD', Value: faceThreshold.valueAsString }, Aws.NO_VALUE)];
     const container = {
       name: 'api', image, essential: true, readonlyRootFilesystem: true, user: '10001',
       linuxParameters: { capabilities: { drop: ['ALL'] }, initProcessEnabled: true },
@@ -127,7 +143,7 @@ export class HostedRuntimeStack extends Stack {
       family: 'marathon-photo-dev-api', cpu: '512', memory: '1024', networkMode: 'awsvpc',
       requiresCompatibilities: ['FARGATE'], runtimePlatform: { cpuArchitecture: 'ARM64', operatingSystemFamily: 'LINUX' },
       executionRoleArn: execution.roleArn, taskRoleArn: roleArn('DemoApi'),
-      containerDefinitions: [{ ...container, environment, portMappings: [{ containerPort: 8000, protocol: 'tcp' }] }],
+      containerDefinitions: [{ ...container, environment: apiEnvironment, portMappings: [{ containerPort: 8000, protocol: 'tcp' }] }],
     });
     const initEnvironment = environment.filter(item => [
       'MARATHON_DB_HOST', 'MARATHON_DB_SSLROOTCERT', 'AWS_DEFAULT_REGION',
