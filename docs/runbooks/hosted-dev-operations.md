@@ -23,8 +23,10 @@ T="--cli-connect-timeout 5 --cli-read-timeout 20"
 ```bash
 eval "$(aws configure export-credentials --format env)"   # never echo these
 B=https://amplifygen3.us-east-1.api.aws/apps/marathon-photo-dev-web/environments/production
-curl -4 -s --aws-sigv4 "aws:amz:us-east-1:amplifygen3" \
-  --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+# Credentials go to curl on stdin (-K -), not on the command line, so they stay out of `ps`.
+printf 'user = "%s:%s"\nheader = "x-amz-security-token: %s"\n' \
+  "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_SESSION_TOKEN" |
+  curl -4 -s -K - --aws-sigv4 "aws:amz:us-east-1:amplifygen3" \
   "$B/aliases"                       # or "$B/deployments/<id>"
 ```
 
@@ -62,12 +64,18 @@ S=MarathonPhotoDevSes
 ROLE=$(aws cloudformation describe-stacks $T --stack-name $S --query 'Stacks[0].RoleARN' --output text)
 aws cloudformation create-change-set $T --stack-name $S --change-set-name <name> \
   --change-set-type UPDATE --use-previous-template --role-arn "$ROLE" --capabilities CAPABILITY_NAMED_IAM \
-  --parameters ParameterKey=SendingEnabled,ParameterValue=false <each other parameter as UsePreviousValue=true>
+  --parameters ParameterKey=SendingEnabled,ParameterValue=false \
+    ParameterKey=ConfigurationSetName,UsePreviousValue=true ...   # every other parameter, see below
 aws cloudformation describe-change-set $T --stack-name $S --change-set-name <name> \
   --query 'Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]'
 aws cloudformation execute-change-set $T --stack-name $S --change-set-name <name>
-aws cloudformation wait stack-update-complete --stack-name $S
+aws cloudformation wait stack-update-complete $T --stack-name $S
 ```
+
+List every template parameter: the one you change with `ParameterValue`, all others with
+`UsePreviousValue=true`. A missing parameter fails the change set or falls back to its default.
+Get the list with
+`aws cloudformation describe-stacks $T --stack-name $S --query 'Stacks[0].Parameters[].ParameterKey'`.
 
 Execute only if the listed changes are exactly what the decision covers. Afterwards read the
 component back and run the health check.
