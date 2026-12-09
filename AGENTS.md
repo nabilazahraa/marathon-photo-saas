@@ -48,7 +48,7 @@ Parallel tracks (each in its own git worktree, branch task/<ID>-<slug> from main
 - A Participant, Claude: P4-001, P4-002, P4-004, P4-007, P4-005. Owns participant API code, participant web pages and the upload fixes.
 - B Face, Claude: P4-003. Owns worker and face code.
 - C Commerce, Claude: P5-001, P5-002, P5-003, P5-005. Owns commerce API code and checkout pages.
-- D Operations, Codex: P4-006, P6-001, P6-002, P6-004, P6-006. Owns infra/, .github/ and runbooks.
+- D Operations, Codex: P4-006, P6-001, P6-002, P6-004, P6-006, P5-007 (download role, added 9 Dec 2026; nabilazahraa names the tool). Owns infra/, .github/ and runbooks.
 - E Invoices and tests, Codex: P5-004, P6-005. Owns invoice code, admin invoice pages and e2e tests.
 - F Acceptance, Claude: P6-003. Runs after every other task except the pilot.
 
