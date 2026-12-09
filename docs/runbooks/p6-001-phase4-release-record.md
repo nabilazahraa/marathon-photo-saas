@@ -16,7 +16,7 @@ remain in git history and in the PRs below. For routine operation of the stack, 
 | frontend | Done: Amplify deployment `3qp7yg46il` (prebuilt artifact) SUCCEEDED and the `production` alias routes 100% to it; launcher read-back timed out, verified by hand |
 | forwarding | **Outstanding.** `ParticipantForwardedHops` stays 1; the forwarded-source proof is required before the P4-005 pilot |
 | activate | Done by hand: sender on configuration set `marathon-photo-dev-login`, feedback forwarding off, Ses stack `SendingEnabled=true`. SES account is still in the **sandbox** |
-| otp | **Not run.** See "Sandbox OTP blocker" |
+| otp | **Passed** in the SES sandbox after a temporary recipient exception (see "Sandbox OTP"): wrong code refused, login to the gallery, other event refused, session cookie `Secure` and `HttpOnly`, logout revoked. SES: 3 sends, 3 deliveries, no bounce or reject |
 | acceptance cleanup | **Open.** Synthetic registration `p6-OTP-01` stays in event "OCR test 2"; the product has no way to delete or withdraw a registration |
 | cleanup-permissions | Done: temporary inline policy `P6Phase4Release` deleted from `MarathonPhotoDevDeploymentOperator` |
 
@@ -53,9 +53,9 @@ journal and a new decision. The failures, in short:
   `amplifygen3.us-east-1.api.aws` times out. This stopped the launcher at frontend and led to
   manual completion.
 
-## Sandbox OTP blocker
+## Sandbox OTP
 
-No code email was sent: SES recorded zero sends, and the API logged "participant sign-in code
+The first attempts sent no code email: SES recorded zero sends, and the API logged "participant sign-in code
 delivery failed". In the sandbox:
 
 1. the recipient must be a verified SES identity, and
@@ -64,16 +64,27 @@ delivery failed". In the sandbox:
    identity and the login configuration set (`DenyOtherSendingResources`). IAM simulation with
    the real sender context allows the sender and the configuration set and denies the recipient.
 
-The owner's test address has since been created and verified as an SES identity. Neither policy
-was changed. Either SES production access (needed for the pilot anyway), or a reviewed and
-temporary recipient exception in both policies, unblocks the OTP test.
+Owner decision (9 Dec 2026): SES stays in the sandbox until the product goes to production, so
+login must work there. The owner's test address was verified as an SES identity, and the owner
+applied a narrow exception herself (the agent's IAM write was blocked by its safety check): that
+one recipient identity added to `OnlyLoginSender` and to `DenyOtherSendingResources` in the API
+role's inline policy and in `RuntimeBoundary` (now v5, rollback v4). IAM simulation afterwards:
+sender, configuration set and the test recipient allowed; any other recipient denied; the test
+recipient with a different sender denied. The OTP test then passed.
+
+This is **console drift** on two CDK-managed policies (`infra/lib/ses-stack.ts`, the security
+foundation boundary). The next deploy of those stacks removes it unless the code gains a
+sandbox test-recipient list. Every sandbox recipient (pilot organizers' test addresses included)
+needs to be a verified identity and on that list.
 
 ## Outstanding before the P4-005 pilot
 
 1. Forwarded-source proof (the launcher's private forwarding task, `phase4_forwarding.py`).
-2. One synthetic OTP login end to end.
+2. Durable sandbox test-recipient exception in CDK (protected IAM change: security review, QA,
+   own `production_aws` decision), replacing the console drift.
 3. A way to remove synthetic registrations, then remove `p6-OTP-01`.
-4. SES production access decision.
+4. SES production access when the product goes to production. Real pilot participants are not
+   verified identities, so a sandbox pilot reaches only listed test recipients.
 5. Decide whether `shaheer-admin` stays in the operator role trust.
 6. P6-001's own monitoring, budget and edge acceptance (not part of this release).
 
