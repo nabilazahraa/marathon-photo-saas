@@ -76,16 +76,19 @@ role's inline policy and in `RuntimeBoundary` (now v5, rollback v4). IAM simulat
 sender, configuration set and the test recipient allowed; any other recipient denied; the test
 recipient with a different sender denied. The OTP test then passed.
 
-This is **console drift** on two CDK-managed policies (`infra/lib/ses-stack.ts`, the security
-foundation boundary). The next deploy of those stacks removes it unless the code gains a
-sandbox test-recipient list. Every sandbox recipient (pilot organizers' test addresses included)
+This is **console drift** on two policies that the Application and SecurityFoundation stacks
+manage; their templates copy the sending statements from `infra/lib/ses-stack.ts`. The owner
+chose to keep it as drift rather than change the code (9 Dec 2026); a redeploy of those stacks
+removes it. Every sandbox recipient (pilot organizers' test addresses included)
 needs to be a verified identity and on that list.
 
 ## Outstanding before the P4-005 pilot
 
 1. Forwarded-source proof (the launcher's private forwarding task, `phase4_forwarding.py`).
-2. Durable sandbox test-recipient exception in CDK (protected IAM change: security review, QA,
-   own `production_aws` decision), replacing the console drift.
+2. Keep the console exception as known drift (owner decision, 9 Dec 2026: no code change). Any
+   redeploy of the Ses, Application or SecurityFoundation stacks removes it, and sandbox login
+   emails stop until it is reapplied (`infra/.tools/sandbox-otp-backup/`, private). SES
+   production access makes it unnecessary.
 3. A way to remove synthetic registrations, then remove `p6-OTP-01`.
 4. SES production access when the product goes to production. Real pilot participants are not
    verified identities, so a sandbox pilot reaches only listed test recipients.
