@@ -141,12 +141,13 @@ Each stack has its own path; there is no single "undo".
   concurrencies to 0.
 - **Web:** point the Gen3 `production` alias back to the previous deployment.
 
-## Follow-up: main's CDK is behind these templates
+## CDK and these templates
 
-After this release, main's CDK no longer matches the deployed Processing, Application,
-SecurityFoundation and HostedRuntime stacks: it still has worker concurrency 0, the queue
-link off and no cap, no sandbox recipient and no `PaymentTestMode`. Do not deploy these
-stacks from CDK until a follow-up brings the CDK in line; use the release templates.
+Main's CDK now synthesizes the Application, HostedRuntime and Processing release templates
+by default (CDK metadata aside; `infra/test/p6-001-release.test.ts`, see `infra/README.md`).
+SecurityFoundation is not a CDK stack; its release template is the source. A CDK synth is
+not a deployment approval: every deployment still needs its own `production_aws` decision,
+and the NoEcho sender and sandbox recipient are supplied at deployment.
 
 ## After the window
 

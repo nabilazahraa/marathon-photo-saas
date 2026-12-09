@@ -63,10 +63,22 @@ contain dependency, IAM and compatibility evidence. Independent finding
 disposition and all release/deployment gates remain outstanding. Keep synth
 inputs and worker assets trusted and reviewed.
 
-The default Lambda is a **disabled infrastructure shell**. It raises the generic
-`WORKER_NOT_INSTALLED` error if explicitly invoked; it cannot acknowledge jobs.
-Reserved concurrency is zero and the event source mapping is disabled. The fixture
-under `test/fixtures/worker` is synthetic test code, not the P3-005 application.
+**P6-001 live configuration (default since the combined release, 9 December 2026).**
+A default synth of `bin/dev.ts` (Processing) and `bin/hosted.ts` (Application and
+HostedRuntime, stage1, complete) produces the templates deployed by the P6-001 combined
+release, `infra/operations/p6-001/release/*.release.template.json`, except CDK resource
+metadata; `test/p6-001-release.test.ts` holds them to it. That includes the worker
+activation (no concurrency caps, queue link on with at most 8 at once, cleanup schedule
+on), worker code from the `WorkerPackageKey` parameter, the NoEcho `SenderAddress` and
+`SandboxRecipientAddress` parameters, the Phase 4 activation switch and `PaymentTestMode`.
+Any change to these stacks must update both the CDK and, through a reviewed release, the
+templates. SecurityFoundation is not a CDK stack: its template is the source.
+
+The historical definitions below remain for their contract tests: context
+`p6001LiveRelease=false` gives the **disabled infrastructure shell**, which raises the
+generic `WORKER_NOT_INSTALLED` error if explicitly invoked, has reserved concurrency zero
+and a disabled event source mapping. The fixture under `test/fixtures/worker` is synthetic
+test code, not the P3-005 application.
 
 After P3-003/P3-004/P3-005/P3-009 are integrated and independently reviewed, the
 following local synth illustrates the handoff (use the real reviewed asset and

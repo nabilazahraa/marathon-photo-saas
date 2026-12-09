@@ -34,7 +34,8 @@ export function loadAssembly(directory?: string): { templates: Doc; manifest: Do
     const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(AWS_|CDK_)/i.test(k)));
     Object.assign(env, { AWS_CONFIG_FILE:join(directory,'absent-config'), AWS_SHARED_CREDENTIALS_FILE:join(directory,'absent-credentials'), AWS_EC2_METADATA_DISABLED:'true',
       CDK_DISABLE_CLI_TELEMETRY:'1', CDK_CLI_TELEMETRY:'false', CDK_OUTDIR:directory,
-      CDK_CONTEXT_JSON:JSON.stringify({'@aws-cdk/core:checkSecretUsage':true,'aws:cdk:enable-path-metadata':true}) });
+      // The accepted MS05 assembly predates the P6-001 live Processing configuration (bin/dev.ts).
+      CDK_CONTEXT_JSON:JSON.stringify({'@aws-cdk/core:checkSecretUsage':true,'aws:cdk:enable-path-metadata':true,'p6001LiveRelease':'false'}) });
     const p=spawnSync(process.execPath,[resolve(__dirname,'../bin/dev.js')],{cwd:resolve(root,'infra'),env,encoding:'utf8'});
     if(p.stderr) process.stderr.write(p.stderr);
     assert.equal(p.status,0,p.stderr); assert.equal(p.error,undefined);
