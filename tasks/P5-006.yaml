@@ -1,7 +1,7 @@
 id: P5-006
 phase: P5
 title: Event form uses the derived gallery mode
-status: implemented_pending_review
+status: done
 human_owner: nabilazahraa
 risk: substantive
 depends_on: [P5-001]
@@ -28,7 +28,5 @@ implementation:
   - "docs/api/update_p5_006_contract.py writes OpenAPI v0.25 (P4-004 face cleanup took v0.24): galleryMode removed from the updateOrganizerEvent body; OrganizerEvent.galleryMode derived"
   - apps/api/tests/test_gallery_mode_views.py
 remaining:
-  - "Independent review at the final head; hosted CI; exact-head human approval"
-  - "Track A: routers/public.py should call gallery_modes.derived_modes for PublicEventView (PublicEvent stays paid or free until then), and the public event pages can then label prepaid galleries"
   - "Accepted cost (review finding 2): event_scope now derives the mode for every event-scoped route, one indexed lookup on event_gallery_settings for paid events (none for free); revisit only if it shows up in the P6-004 throughput run"
-  - "If another PR takes v0_25 first, rerun docs/api/update_p5_006_contract.py and repoint tests/test_contract_v0_4.py"
+completion: "Merged to main; marked done at the owner's request (nabilazahraa, 8 Dec 2026, Track C cleanup). PR #97. Public event views now use the derived mode (P4-002 follow-up, migration 0029)."

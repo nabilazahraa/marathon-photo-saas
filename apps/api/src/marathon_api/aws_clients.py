@@ -1,4 +1,4 @@
-"""Separate upload sessions and derivative signing. No AWS calls at import time."""
+"""Separate upload and download sessions and derivative signing. No AWS calls at import time."""
 
 import json
 from functools import lru_cache
@@ -39,6 +39,23 @@ def upload_session_policy(bucket: str, organization: UUID, event: UUID) -> str:
     )
 
 
+def download_session_policy(bucket: str, organization: UUID, event: UUID) -> str:
+    """P5-003: a download session may only read this event's originals, nothing else."""
+    return json.dumps(
+        {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Effect": "Allow",
+                    "Action": "s3:GetObject",
+                    "Resource": f"arn:aws:s3:::{bucket}/originals/{organization}/{event}/*",
+                }
+            ],
+        },
+        separators=(",", ":"),
+    )
+
+
 def _upload_client(settings: Settings, organization: UUID, event: UUID) -> Any:
     if not settings.upload_role_arn:
         raise StorageError()
@@ -55,6 +72,33 @@ def _upload_client(settings: Settings, organization: UUID, event: UUID) -> Any:
 def _assumed_upload_client(
     role: str, bucket: str, region: str, organization: UUID, event: UUID
 ) -> Any:
+    return _assumed_s3_client(
+        role, region, upload_session_policy(bucket, organization, event), "marathon-upload"
+    )
+
+
+def _download_client(settings: Settings, organization: UUID, event: UUID) -> Any:
+    if not settings.download_role_arn:
+        raise StorageError()
+    return _assumed_download_client(
+        settings.download_role_arn,
+        settings.originals_bucket,
+        settings.aws_region,
+        organization,
+        event,
+    )
+
+
+@lru_cache(maxsize=128)
+def _assumed_download_client(
+    role: str, bucket: str, region: str, organization: UUID, event: UUID
+) -> Any:
+    return _assumed_s3_client(
+        role, region, download_session_policy(bucket, organization, event), "marathon-download"
+    )
+
+
+def _assumed_s3_client(role: str, region: str, policy: str, session_name: str) -> Any:
     import boto3  # type: ignore[import-untyped]
     import botocore.session  # type: ignore[import-untyped]
     from botocore.config import Config  # type: ignore[import-untyped]
@@ -70,13 +114,12 @@ def _assumed_upload_client(
     sts = boto3.client(
         "sts", region_name=region, config=config.merge(Config(signature_version="v4"))
     )
-    policy = upload_session_policy(bucket, organization, event)
 
     def refresh() -> dict[str, str]:
         try:
             credentials = sts.assume_role(
                 RoleArn=role,
-                RoleSessionName="marathon-upload",
+                RoleSessionName=session_name,
                 DurationSeconds=3600,
                 Policy=policy,
             )["Credentials"]
@@ -104,6 +147,8 @@ def storage_client(settings: Settings, organization: UUID, event: UUID, *, purpo
             raise StorageError()
         if purpose == "upload":
             return _upload_client(settings, organization, event)
+        if purpose == "download":
+            return _download_client(settings, organization, event)
         if purpose not in {"preview", "branding"}:
             raise StorageError()
         import boto3

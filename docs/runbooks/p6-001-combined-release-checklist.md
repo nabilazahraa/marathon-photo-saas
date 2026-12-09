@@ -83,9 +83,19 @@ Stop at the first failure. Do not retry; read the label and check the console.
 | 8 | `rel changeset Processing`, then `execute` | the five listed resources only, no replacement; `dynamicReferencesSetAside` lists only the cleanup schedule's Lambda permission (it references the two modified ARNs, so CloudFormation shows it as Conditional); `rel preflight` still shows the same processing state |
 | 9 | `rel publish-frontend --artifacts ../../.tools/release-artifacts` | deployment created; alias shows one deployment at weight 100 |
 
-If step 9 hangs (the Gen3 CLI can stall over IPv6), stop it and deploy the
-`frontend-deploy.zip` it wrote next to the artifacts through the Amplify console, then check
-the alias.
+If step 9 fails or hangs (the Gen3 CLI can stall over IPv6; the tool then reports
+`operation_failed` with `amplify.*` and `ProcessTimeout`), do not rerun it. Check its hash,
+then deploy the `frontend-deploy.zip` it wrote next to the artifacts with IPv6 off (used on
+9 December), or through the Amplify console, then check the alias:
+
+```bash
+cd ../../.tools/release-artifacts      # from infra/operations/p6-001
+shasum -a 256 frontend-deploy.zip   # must equal frontendZipSha256 in the record
+networksetup -setv6off Wi-Fi
+AWS_PROFILE=marathon-dev aws amplifygen3 deploy --app marathon-photo-dev-web \
+  --env production --prebuilt "$PWD/frontend-deploy.zip" --no-wait --region us-east-1
+networksetup -setv6automatic Wi-Fi   # always run this, even if the deploy failed
+```
 
 `changeset` creates and describes the change set and changes nothing. Review its output
 (`unexpected` and `missing` must be empty), then run `execute` with the printed name.

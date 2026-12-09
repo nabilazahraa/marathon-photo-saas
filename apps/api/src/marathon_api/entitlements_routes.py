@@ -5,9 +5,10 @@ Downloads last until the gallery closes (owner decision, 7 December 2026): a lin
 issued only while the event is published, and the database download guard (0023) checks
 the same. The all-event package covers the runner's photos matched or published later.
 
-Signed links come from the object storage's presign_get(key, *, expires_in) when the
-storage supplies it (Track A adds it with the download role; until then downloads answer
-503). Tests may install a signer in environment=test only. Links and object keys are never
+Signed links come from S3Storage.presign_get through a storage scoped to the runner's own
+organization and event, whose client is a session of the download role (P5-007) narrowed to
+that event's originals. Without S3 storage or the download role, downloads answer 503.
+Tests may install a signer in environment=test only. Links and object keys are never
 logged, stored or put in audit metadata.
 
 Organizer routes need the billing capability (owners, admins, assigned billing members);
@@ -46,6 +47,7 @@ from marathon_api.schemas_entitlements import (
     SalesTotal,
 )
 from marathon_api.settings import Settings
+from marathon_api.storage import S3Storage, create_storage
 
 router = APIRouter(prefix="/v1")
 
@@ -58,15 +60,22 @@ class DownloadSigner(Protocol):
     def presign_get(self, key: str, *, expires_in: int) -> str: ...
 
 
-def download_signer(app: FastAPI, context: AppContext) -> DownloadSigner | None:
+def download_signer(
+    app: FastAPI, context: AppContext, organization_id: UUID, event_id: UUID
+) -> DownloadSigner | None:
     installed: DownloadSigner | None = getattr(app.state, "download_signer", None)
     if installed is not None:
         return installed
-    storage = context.storage
-    if storage is not None and callable(getattr(storage, "presign_get", None)):
-        signer: DownloadSigner = storage  # type: ignore[assignment]
-        return signer
-    return None
+    settings = context.config
+    if settings.object_storage_backend != "s3" or not settings.download_role_arn:
+        return None
+    try:
+        storage = create_storage(settings, organization_id, event_id, purpose="download")
+    except Exception:
+        raise unavailable() from None
+    if not isinstance(storage, S3Storage):
+        return None
+    return storage
 
 
 def install_download_signer(app: FastAPI, settings: Settings, signer: DownloadSigner) -> None:
@@ -154,7 +163,7 @@ def _download(photo_id: UUID, request: Request, context: AppContext) -> Download
         )
         if entitlement is None:
             raise denied(404)
-        signer = download_signer(request.app, context)
+        signer = download_signer(request.app, context, scope.organization_id, scope.event_id)
         if signer is None:
             raise unavailable()
         issued = datetime.now(UTC)
