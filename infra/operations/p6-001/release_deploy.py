@@ -923,6 +923,23 @@ def safe_main() -> None:
     except SystemExit:
         raise
     except BaseException as error:
+        from phase4_contract import OperationFailure
+
+        if isinstance(error, OperationFailure):
+            # Sanitized by construction (reviewed operation labels and error-code allowlist);
+            # checked again so nothing else can reach the output.
+            report = error.report()
+            shown: dict[str, Any] = {"completed": False, "label": "operation_failed"}
+            for key, pattern in (
+                ("operation", r"[a-z0-9_.-]{1,80}"),
+                ("errorCode", r"[A-Za-z0-9]{1,80}"),
+                ("guard", r"[a-z0-9_]{1,100}"),
+            ):
+                value = report.get(key)
+                if isinstance(value, str) and re.fullmatch(pattern, value):
+                    shown[key] = value
+            print(json.dumps(shown))
+            raise SystemExit(1) from None
         response = getattr(error, "response", None)
         code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
         text = str(error)
