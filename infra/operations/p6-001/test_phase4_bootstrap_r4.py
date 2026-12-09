@@ -18,7 +18,21 @@ class PermissionTests(unittest.TestCase):
         manifest = copy.deepcopy(old)
         manifest["amendmentR4"] = r4.AMENDMENT
         manifest["filesSha256"].update({r4.PREFIX + n: "d" * 64 for n in r4.ADDED})
-        with patch.object(r4, "previous_manifest", return_value=old):
+        # R4's exact template rule is checked against the pre-R9 template bytes from Git.
+        import tempfile
+        from pathlib import Path
+
+        from phase4_reconcile_r9 import PREFIX, TEMPLATE, blob
+
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        historical = Path(scratch.name)
+        (historical / "phase4").mkdir()
+        (historical / TEMPLATE).write_bytes(blob(PREFIX + TEMPLATE))
+        with (
+            patch.object(r4, "previous_manifest", return_value=old),
+            patch.object(r4, "DIRECTORY", historical),
+        ):
             r4.verify_revision(manifest)
             for key in ["applicationSourceSha", "artifacts", "privateTasks", "rollback"]:
                 changed = copy.deepcopy(manifest)
@@ -37,7 +51,10 @@ class PermissionTests(unittest.TestCase):
         after = json.loads((deploy.PHASE4 / "operator.policy.template.json").read_bytes())
         expected = copy.deepcopy(before)
         expected["Statement"].insert(1, r4.SSM_STATEMENT)
-        self.assertEqual(after, expected)
+        # R9 later moved only the ECS Exec key from Bool to StringEquals.
+        from phase4_reconcile_r9 import correct
+
+        self.assertEqual(after, correct(expected))
         self.assertEqual(r4.SSM_STATEMENT["Action"], "ssm:GetParameters")
         self.assertEqual(
             r4.SSM_STATEMENT["Resource"],

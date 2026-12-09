@@ -243,7 +243,12 @@ class LauncherTests(unittest.TestCase):
         grant = next(s for s in final["Statement"] if s["Sid"] == "PrivateTaskRun")
         self.assertEqual(grant["Resource"], arn)
         self.assertNotIn("ecs:subnet", json.dumps(grant))
-        self.assertEqual(grant["Condition"]["Bool"], {"ecs:enable-execute-command": "false"})
+        # R9: ECS Exec is a String condition key, in the existing StringEquals map.
+        self.assertNotIn("Bool", grant["Condition"])
+        self.assertEqual(
+            grant["Condition"]["StringEquals"],
+            {"aws:RequestedRegion": "us-east-1", "ecs:enable-execute-command": "false"},
+        )
 
     def test_immutable_transport_reaches_tls_connect_for_both_modes(self):
         """Protocol integration only; no mocked SQL results or database claim."""
