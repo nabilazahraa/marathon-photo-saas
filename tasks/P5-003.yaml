@@ -1,7 +1,7 @@
 id: P5-003
 phase: P5
 title: Entitled downloads and refunds
-status: implemented_pending_review
+status: done
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-002]
@@ -34,10 +34,9 @@ implementation:
   - apps/api/tests/test_entitlements.py; tests/test_tenant_matrix.py (refund route)
   - docs/api/update_p5_003_contract.py
 remaining:
-  - "Independent security review plus QA at the final head; hosted CI; exact-head human approval. Rebased on main after P5-002 (#87) merged and again after P4-003 step 2 and P4-004 face settings (0023 parent 0027; OpenAPI v0.23); if another PR takes v0_23 first, rerun docs/api/update_p5_003_contract.py for the next number and repoint tests/test_contract_v0_4.py"
   - "Track A: presign_get on the S3 storage through an assumed, event-scoped download role (aws_clients 'download' purpose, download_role_arn setting). Track D: that role (read originals only) and a production_aws decision before deployment. Until then downloads answer 503 on the hosted stack"
   - "Clean HD viewing inside the participant gallery (FR-GAL-04) is a Track A page; it can use POST /participant/photos/{photoId}/download"
-  - "The purchase page works once participantToken() is wired to P4-001's per-event session; the dashboard needs links to the sales and gallery-mode pages from the event tabs"
   - "Before refunding a payment_captures_to_refund row (P5-002), check whether its attempt succeeded and paid the order; that flow is not built here"
   - "Refund provider call runs inside the transaction like P5-002 checkout; move it out with the real adapter (P5-002 review F1; P5-003 review finding 5)"
   - "Optional hardening: a deferred check that a refund's amount equals the sum of its lines; pin the download host in safeDownloadUrl once Track A fixes the storage host (P5-003 review findings 3 and 8)"
+completion: "Merged to main; marked done at the owner's request (nabilazahraa, 8 Dec 2026, Track C cleanup). PR #89. participantToken() is wired and the event menu links Sales and Gallery mode. The remaining items are other tracks' work, provider-dependent, or optional hardening."
