@@ -35,6 +35,10 @@ deployment is `hd60e8v4w3`; the rollback API task definition is `rollback.apiTas
   Nothing else.
 - 9 Dec 2026: the owner briefly approved SES production access, then withdrew it before any
   request was submitted. The account stays in the sandbox.
+- 9 Dec 2026 (nabilazahraa, in conversation), separate from the manual-completion decision: SES
+  stays in the sandbox until the product goes to production; make participant login work in the
+  sandbox. This covered verifying one test recipient and the one-recipient IAM exception, which
+  the owner applied herself.
 
 ## Why it took twelve amendments
 
