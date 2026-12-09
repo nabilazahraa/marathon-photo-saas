@@ -326,6 +326,79 @@ class DeployLogicTests(unittest.TestCase):
         partial = {"Worker11F36D0F": ("Modify", "False")}
         self.assertEqual(len(deploy.classify(partial, "Processing")["missing"]), 4)
 
+    def test_dynamic_reference_set_aside_only_in_exact_shape(self):
+        perm = "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F"
+
+        def ref(cause, evaluation="Dynamic", source="ResourceAttribute"):
+            return {
+                "Target": {"Attribute": "Properties", "RequiresRecreation": "Always"},
+                "Evaluation": evaluation,
+                "ChangeSource": source,
+                "CausingEntity": cause,
+            }
+
+        live_details = [ref("UploadCleanup938E33F2.Arn"), ref("UploadCleanupSchedule66CEE25C.Arn")]
+        base = {k: ("Modify", "False") for k in deploy.templates.DELTAS["Processing"]}
+        changes = {**base, perm: ("Modify", "Conditional")}
+        self.assertEqual(deploy.classify(changes, "Processing")["unexpected"], [perm])
+        kept, aside = deploy.set_aside_dynamic_references(
+            changes, {perm: live_details}, "Processing"
+        )
+        self.assertEqual(aside, [perm])
+        self.assertEqual(deploy.classify(kept, "Processing"), {"unexpected": [], "missing": []})
+
+        rejected = [
+            ("no details", changes, {perm: []}, "Processing"),
+            (
+                "direct change",
+                changes,
+                {perm: [ref("UploadCleanup938E33F2.Arn", "Static", "DirectModification")]},
+                "Processing",
+            ),
+            (
+                "static evaluation",
+                changes,
+                {perm: [ref("UploadCleanup938E33F2.Arn", "Static")]},
+                "Processing",
+            ),
+            ("unknown cause", changes, {perm: [ref("Worker11F36D0F.Arn")]}, "Processing"),
+            (
+                "cause replaced",
+                {**changes, "UploadCleanup938E33F2": ("Modify", "True")},
+                {perm: live_details},
+                "Processing",
+            ),
+            (
+                "cause conditional",
+                {**changes, "UploadCleanupSchedule66CEE25C": ("Modify", "Conditional")},
+                {perm: live_details},
+                "Processing",
+            ),
+            (
+                "cause absent",
+                {k: v for k, v in changes.items() if k != "UploadCleanup938E33F2"},
+                {perm: live_details},
+                "Processing",
+            ),
+            (
+                "replacement true",
+                {**changes, perm: ("Modify", "True")},
+                {perm: live_details},
+                "Processing",
+            ),
+            (
+                "removed",
+                {**changes, perm: ("Remove", "Conditional")},
+                {perm: live_details},
+                "Processing",
+            ),
+            ("other step", changes, {perm: live_details}, "HostedRuntime:dormant"),
+        ]
+        for label, case, details, step in rejected:
+            kept, aside = deploy.set_aside_dynamic_references(case, details, step)
+            self.assertEqual(aside, [], label)
+            self.assertIn(perm, kept, label)
+
     def fake_for(self, step, **overrides):
         name, _ = deploy.STEPS[step]
         release = json.loads(templates.output_path(name).read_bytes())

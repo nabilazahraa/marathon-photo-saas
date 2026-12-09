@@ -79,6 +79,20 @@ REQUIRED = {
     "HostedRuntime:activate": {"ApiService"},
     "Processing": set(templates.DELTAS["Processing"]),
 }
+# Resources CloudFormation lists only because they reference an attribute of a resource
+# that the same change set modifies in place ("Dynamic" evaluation; CloudFormation cannot
+# know beforehand that the attribute stays the same). Each maps to the exact attributes it
+# may depend on. Such an entry is set aside, not classified, only when every one of its
+# details is such a reference and every referenced resource is itself modified with no
+# replacement, so the attribute cannot change.
+DYNAMIC_REFERENCES = {
+    "Processing": {
+        "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F": {
+            "UploadCleanup938E33F2.Arn",
+            "UploadCleanupSchedule66CEE25C.Arn",
+        },
+    },
+}
 LIVE_PROCESSING = {
     "reservedConcurrency": {
         "marathon-photo-dev-worker": None,
@@ -251,7 +265,44 @@ def classify(changes: dict[str, tuple[str, str]], step: str) -> dict[str, list[s
     return {"unexpected": unexpected, "missing": missing}
 
 
-def change_set_changes(cf: Any, stack_id: str, change_id: str) -> tuple[dict[str, Any], dict]:
+def set_aside_dynamic_references(
+    changes: dict[str, tuple[str, str]], details: dict[str, list], step: str
+) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """Remove the DYNAMIC_REFERENCES entries that are only references to an unchanged
+    attribute; everything else stays for classify."""
+    kept, aside = dict(changes), []
+    for key, causes in DYNAMIC_REFERENCES.get(step, {}).items():
+        if key not in changes:
+            continue
+        action, replacement = changes[key]
+        entries = details.get(key) or []
+        only_references = bool(entries) and all(
+            d.get("Evaluation") == "Dynamic"
+            and d.get("ChangeSource") == "ResourceAttribute"
+            and d.get("CausingEntity") in causes
+            and (d.get("Target") or {}).get("Attribute") == "Properties"
+            for d in entries
+        )
+        stable = all(
+            changes.get(cause.split(".", 1)[0], ("", ""))[1] == "False"
+            and changes[cause.split(".", 1)[0]][0] == "Modify"
+            for cause in {d.get("CausingEntity") for d in entries}
+            if isinstance(cause, str)
+        )
+        if (
+            action == "Modify"
+            and replacement in {"Conditional", "False"}
+            and only_references
+            and stable
+        ):
+            del kept[key]
+            aside.append(key)
+    return kept, sorted(aside)
+
+
+def change_set_changes(
+    cf: Any, stack_id: str, change_id: str
+) -> tuple[dict[str, Any], dict, dict[str, list]]:
     pages, token = [], None
     while True:
         kwargs = {"StackName": stack_id, "ChangeSetName": change_id}
@@ -262,12 +313,13 @@ def change_set_changes(cf: Any, stack_id: str, change_id: str) -> tuple[dict[str
         token = page.get("NextToken")
         if not token:
             break
-    changes = {}
+    changes, details = {}, {}
     for page in pages:
         for item in page.get("Changes", []):
             rc = item["ResourceChange"]
             changes[rc["LogicalResourceId"]] = (rc["Action"], rc.get("Replacement", "False"))
-    return pages[0], changes
+            details[rc["LogicalResourceId"]] = rc.get("Details") or []
+    return pages[0], changes, details
 
 
 def credential_seconds() -> float:
@@ -328,14 +380,15 @@ def changeset(session: Any, config: Any, step: str, record: dict[str, str]) -> d
     created = cf.create_change_set(**request)
     deadline = time.monotonic() + 180
     while True:
-        change, changes = change_set_changes(cf, binding["id"], created["Id"])
+        change, changes, details = change_set_changes(cf, binding["id"], created["Id"])
         if change["Status"] not in {"CREATE_PENDING", "CREATE_IN_PROGRESS"}:
             break
         require(time.monotonic() < deadline, "change_set_deadline")
         time.sleep(3)
     require(change["Status"] == "CREATE_COMPLETE", "change_set_failed_inspect_in_console")
-    verdict = classify(changes, step)
     summary = {k: {"action": a, "replacement": r} for k, (a, r) in sorted(changes.items())}
+    changes, aside = set_aside_dynamic_references(changes, details, step)
+    verdict = classify(changes, step)
     clean = not verdict["unexpected"] and not verdict["missing"]
     shown = {
         p["ParameterKey"]: p.get("ParameterValue")
@@ -347,6 +400,7 @@ def changeset(session: Any, config: Any, step: str, record: dict[str, str]) -> d
         "changeSetName": change_name,
         "parameters": shown,
         "changes": summary,
+        "dynamicReferencesSetAside": aside,
         **verdict,
         "nextIfReviewed": f"execute {step} {change_name}" if clean else None,
     }
@@ -386,13 +440,14 @@ def execute(
     require_fresh_credentials()
     binding = manifest()["stacks"][name]
     cf = session.client("cloudformation", config=config)
-    change, changes = change_set_changes(cf, binding["id"], change_name)
+    change, changes, details = change_set_changes(cf, binding["id"], change_name)
     require(
         change["Status"] == "CREATE_COMPLETE" and change["ExecutionStatus"] == "AVAILABLE",
         "change_set_not_executable",
     )
     # Recheck everything changeset reported: the exact release template, its parameter
     # set and only the expected changes.
+    changes, _ = set_aside_dynamic_references(changes, details, step)
     verdict = classify(changes, step)
     require(not verdict["unexpected"] and not verdict["missing"], "change_set_not_as_expected")
     body = cf.get_template(StackName=binding["id"], ChangeSetName=change_name)["TemplateBody"]

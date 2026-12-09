@@ -80,7 +80,7 @@ Stop at the first failure. Do not retry; read the label and check the console.
 | 5 | `rel changeset HostedRuntime:dormant`, then `execute` | `ApiTask` replaced, `ApiService` Modify; the service stays on revision 4 |
 | 6 | `rel migrate` | `migrated: true`, all evidence true |
 | 7 | `rel changeset HostedRuntime:activate`, then `execute` | only `ApiService`; then the health check in hosted-dev-operations.md passes and the service runs the new revision 1/1 |
-| 8 | `rel changeset Processing`, then `execute` | the five listed resources only, no replacement; `rel preflight` still shows the same processing state |
+| 8 | `rel changeset Processing`, then `execute` | the five listed resources only, no replacement; `dynamicReferencesSetAside` lists only the cleanup schedule's Lambda permission (it references the two modified ARNs, so CloudFormation shows it as Conditional); `rel preflight` still shows the same processing state |
 | 9 | `rel publish-frontend --artifacts ../../.tools/release-artifacts` | deployment created; alias shows one deployment at weight 100 |
 
 If step 9 hangs (the Gen3 CLI can stall over IPv6), stop it and deploy the
