@@ -125,7 +125,7 @@ class DiagnosticsTests(unittest.TestCase):
         checked.client.return_value.get_caller_identity.side_effect = [operator, operator, other]
         callbacks = []
 
-        def capture(refresh, initial):
+        def capture(refresh, initial, mandatory=None):
             callbacks.append(refresh)
             return Mock()
 

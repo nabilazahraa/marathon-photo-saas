@@ -10,6 +10,8 @@ from datetime import UTC, datetime
 from phase4_contract import ACCOUNT, OPERATOR, REGION, require
 from phase4_diagnostics import DiagnosticSession, operation
 
+BASE_MANDATORY_REFRESH = 120
+
 
 def metadata(value):
     expires = value["Expiration"]
@@ -27,14 +29,17 @@ def metadata(value):
     }
 
 
-def refreshing(refresh, initial):
+def refreshing(refresh, initial, mandatory=None):
     import boto3
     import botocore.session
     from botocore.credentials import RefreshableCredentials
 
     core = botocore.session.get_session()
     core._credentials = RefreshableCredentials.create_from_metadata(
-        metadata=initial, refresh_using=refresh, method="phase4-private"
+        metadata=initial,
+        refresh_using=refresh,
+        method="phase4-private",
+        mandatory_timeout=mandatory,
     )
     core.set_config_variable("region", REGION)
     return boto3.Session(botocore_session=core)
@@ -94,11 +99,16 @@ def session(profile, operator_only=False):
             return metadata(value), identity
 
     initial, identity = export()
-    return DiagnosticSession(refreshing(lambda: export()[0], initial)), config, identity
+    # Every adopted credential still passes metadata()'s >600 s check. Between 600 s and this
+    # mandatory floor a failed refresh keeps the current, still-valid credentials (botocore's
+    # advisory refresh) instead of aborting a running stage; aws login renews well before it.
+    refreshed = refreshing(lambda: export()[0], initial, BASE_MANDATORY_REFRESH)
+    return DiagnosticSession(refreshed), config, identity
 
 
-def operator_session(profile):
-    result, config, identity = session(profile)
+def operator_session(profile, base=None):
+    # Reuse the stage's checked base session instead of a second export mid-stage.
+    result, config, identity = base or session(profile)
     if is_operator(identity):
         bound, config, _ = session(profile, operator_only=True)
         return bound, config

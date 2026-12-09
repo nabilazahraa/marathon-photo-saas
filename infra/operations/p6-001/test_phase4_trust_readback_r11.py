@@ -89,29 +89,28 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual(isinstance(caught.exception, RuntimeError), ok, order)
 
     def test_manifest_changes_only_files_amendment_and_exact_patches(self):
-        manifest = json.loads((c.DIRECTORY / "phase4/operation.json").read_bytes())
-        r11.verify_revision(manifest)
-        r11.r10.r9.r7.verify_revision(manifest)
+        # R12 later added its own patches; R11's rules are checked against R11's merged head,
+        # and the live manifest verifies through the R7 dispatch.
+        import phase4_reconcile_r12 as r12
+
+        merged = r12.previous_manifest()
         old = r11.previous_manifest()
+        self.assertEqual(merged["amendmentR11"], r11.AMENDMENT)
         self.assertEqual(
-            {k for k in manifest if manifest[k] != old.get(k)}, {"filesSha256", "amendmentR11"}
+            {k for k in merged if merged[k] != old.get(k)}, {"filesSha256", "amendmentR11"}
         )
         self.assertEqual(
             {
                 k
-                for k in manifest["filesSha256"]
-                if manifest["filesSha256"][k] != old["filesSha256"].get(k)
+                for k in merged["filesSha256"]
+                if merged["filesSha256"][k] != old["filesSha256"].get(k)
             },
             {r11.PREFIX + n for n in r11.ADDED | r11.CHANGED},
         )
-        self.assertEqual((c.DIRECTORY / "phase4_reconcile_r7.py").read_bytes(), r11.r7_dispatch())
-        self.assertEqual((c.DIRECTORY / "phase4_deploy.py").read_bytes(), r11.deploy_patch())
-        for patched in ["r7_dispatch", "deploy_patch"]:
-            with (
-                patch.object(r11, patched, return_value=b"synthetic"),
-                self.assertRaises(ValueError),
-            ):
-                r11.verify_revision(manifest)
+        self.assertEqual(r12.blob(r11.PREFIX + "phase4_reconcile_r7.py"), r11.r7_dispatch())
+        self.assertEqual(r12.blob(r11.PREFIX + "phase4_deploy.py"), r11.deploy_patch())
+        manifest = json.loads((c.DIRECTORY / "phase4/operation.json").read_bytes())
+        r11.r10.r9.r7.verify_revision(manifest)
         for mutate in [
             lambda m: m["prerequisites"].update({"operatorTrustSha256": r11.r10.OLD_TRUST_SHA}),
             lambda m: m["prerequisites"].update({"hostedBoundaryArn": "synthetic"}),
@@ -124,7 +123,7 @@ class PolicyTests(unittest.TestCase):
             bad = copy.deepcopy(manifest)
             mutate(bad)
             with self.assertRaises(ValueError):
-                r11.verify_revision(bad)
+                r11.r10.r9.r7.verify_revision(bad)
 
     def test_module_never_writes_the_trust_policy(self):
         source = (c.DIRECTORY / "phase4_reconcile_r11.py").read_text()
@@ -395,7 +394,7 @@ class LivePreflightTests(unittest.TestCase):
 
 
 class LauncherTests(unittest.TestCase):
-    def test_stage_launchers_reach_r11_and_offline_entrypoint_verifies(self):
+    def test_stage_launchers_reach_r11_and_r11_entrypoint_refuses_later_manifest(self):
         import phase4_reconcile_r3 as r3
 
         manifest = {
@@ -413,10 +412,9 @@ class LauncherTests(unittest.TestCase):
             text=True,
             cwd=c.ROOT,
         )
-        self.assertEqual(result.returncode, 0, result.stdout)
-        report = json.loads(result.stdout)
-        self.assertTrue(report["amendmentVerified"])
-        self.assertEqual(report["awsCalls"], 0)
+        # R12 supersedes R11: the R11 entrypoint must not run against the R12 manifest.
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertFalse(json.loads(result.stdout)["completed"])
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
             json.dump(r11.OLD_APPROVAL, handle)
         self.addCleanup(Path(handle.name).unlink)

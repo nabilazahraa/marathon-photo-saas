@@ -664,7 +664,8 @@ def main():
     require(
         args.state.resolve().is_relative_to((ROOT / "infra/.tools").resolve()), "private_state_path"
     )
-    read, config, _ = session(args.profile)
+    base = session(args.profile)
+    read, config, _ = base
     bootstrap = json.loads(
         read.client("secretsmanager", config=config).get_secret_value(
             SecretId=manifest["privateTasks"]["bootstrapSecretArn"]
@@ -773,7 +774,7 @@ def main():
             # The same grouped decision covers reinstalling the exact temporary
             # permission document if it was removed after successful acceptance.
             install(read, config, manifest, sender, state.get("apiTaskArn"))
-        deploy, config = operator_session(args.profile)
+        deploy, config = operator_session(args.profile, base)
         cf = deploy.client("cloudformation", config=config)
         if stage == "publish-api":
             require(state.get("publicationAttempts", 0) < 3, "publication_attempt_budget")
