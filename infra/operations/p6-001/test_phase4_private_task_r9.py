@@ -97,6 +97,9 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 r9.correct(bad)
 
+    def test_r7_change_is_exactly_the_two_dispatch_insertions(self):
+        self.assertEqual((c.DIRECTORY / "phase4_reconcile_r7.py").read_bytes(), r9.r7_dispatch())
+
     def test_frozen_revision_is_bound_and_scope_changes_deny(self):
         manifest = json.loads((c.DIRECTORY / "phase4/operation.json").read_bytes())
         r9.verify_revision(manifest)
@@ -198,13 +201,31 @@ class RecoveryTests(unittest.TestCase):
             bad[field] = value
             with self.assertRaises(ValueError):
                 r9.require_reconciled(manifest, self.tools / r9.NEW_STATE, bad, self.record)
+        for record in [
+            {**self.record, "approvedHead": "b" * 40},
+            {**self.record, "reference": r9.OLD_APPROVAL["reference"]},
+        ]:
+            with self.assertRaises(ValueError):
+                r9.require_reconciled(manifest, self.tools / r9.NEW_STATE, state, record)
+        for field, value in [
+            ("previousApproval", {**r9.OLD_APPROVAL, "approvedBy": "synthetic"}),
+            ("previousApprovalSha256", "0" * 64),
+            ("previousJournalSha256", "0" * 64),
+            ("failedGrantNotApplied", False),
+        ]:
+            bad = copy.deepcopy(state)
+            bad["reconciliationR9"][field] = value
+            with self.assertRaises(ValueError):
+                r9.require_reconciled(manifest, self.tools / r9.NEW_STATE, bad, self.record)
         with self.assertRaises(ValueError):
-            r9.require_reconciled(
-                manifest,
-                self.tools / r9.NEW_STATE,
-                state,
-                {**self.record, "approvedHead": "b" * 40},
-            )
+            r9.require_reconciled(manifest, self.tools / "other.json", state, self.record)
+        # The embedded R8 checkpoint is rechecked under the R8 approval, not R9's.
+        self.r7_check.reset_mock()
+        r9.require_reconciled(manifest, self.tools / r9.NEW_STATE, state, self.record)
+        args = self.r7_check.call_args.args
+        self.assertNotIn("amendmentR9", args[0])
+        self.assertEqual(args[1], self.root / "infra/.tools" / r9.OLD_STATE)
+        self.assertEqual(args[3], r9.OLD_APPROVAL)
         with self.assertRaises(ValueError):
             self.recover()
 
@@ -232,6 +253,16 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.recover()
         self.assertFalse((self.tools / r9.NEW_STATE).exists())
+
+    def test_hashed_bytes_are_the_authenticated_bytes(self):
+        wrapper = json.loads(self.source.read_bytes())
+        wrapper["state"]["publicationAttempts"] = 0
+        forged = c.canonical(wrapper) + b"\n"
+        with self.assertRaises(ValueError):
+            r9.authenticate(forged, self.password)
+        with self.assertRaises(ValueError):
+            r9.authenticate(self.source.read_bytes(), "wrong-password")
+        self.assertEqual(r9.authenticate(self.source.read_bytes(), self.password), r8_state())
 
     def test_guard_failure_or_concurrent_change_writes_nothing(self):
         with self.assertRaises(ValueError):

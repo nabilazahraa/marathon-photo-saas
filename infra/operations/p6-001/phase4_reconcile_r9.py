@@ -128,6 +128,32 @@ def previous_manifest():
     return manifest
 
 
+def r7_dispatch():
+    """R8's R7 module plus exactly the two R9 dispatch insertions."""
+    source = blob(PREFIX + "phase4_reconcile_r7.py")
+    for anchor, name in [
+        (b"def verify_revision(manifest):\n", b"verify_revision"),
+        (b"def require_reconciled(manifest, path, state, record):\n", b"require_reconciled"),
+    ]:
+        require(source.count(anchor) == 1, "r7_dispatch_anchor")
+        alias = b"verify_r9" if name == b"verify_revision" else b"require_r9"
+        call = b"(manifest)" if name == b"verify_revision" else b"(manifest, path, state, record)"
+        source = source.replace(
+            anchor,
+            anchor
+            + b'    if "amendmentR9" in manifest:\n'
+            + b"        from phase4_reconcile_r9 import "
+            + name
+            + b" as "
+            + alias
+            + b"\n\n        return "
+            + alias
+            + call
+            + b"\n",
+        )
+    return source
+
+
 def verify_revision(manifest):
     old = previous_manifest()
     require(manifest.get("amendmentR9") == AMENDMENT, "r9_amendment_binding")
@@ -143,6 +169,10 @@ def verify_revision(manifest):
     for name, digest in old["filesSha256"].items():
         if name not in {PREFIX + n for n in CHANGED}:
             require(manifest["filesSha256"][name] == digest, "unaffected_package_changed")
+    require(
+        (DIRECTORY / "phase4_reconcile_r7.py").read_bytes() == r7_dispatch(),
+        "only_exact_r7_dispatch_allowed",
+    )
     expected = canonical(correct(json.loads(blob(PREFIX + TEMPLATE)))) + b"\n"
     require(
         (DIRECTORY / TEMPLATE).read_bytes() == expected
@@ -302,9 +332,24 @@ def live_preflight(read, config, manifest, state, sender, *, granted=False):
     pipeline(read, config, manifest)
 
 
-def reconcile(tools, password, digest, record, check):
-    from phase4_deploy import journal
+def authenticate(raw, password):
+    """Authenticate the exact bytes already hashed; never re-read the file."""
+    import hmac
 
+    wrapper = json.loads(raw)
+    key = r7.r6.r4.r1.journal_key(password, OLD_HASH)
+    require(
+        set(wrapper) == {"state", "mac"}
+        and hmac.compare_digest(
+            hmac.digest(key, canonical(wrapper["state"]), "sha256").hex(), wrapper["mac"]
+        )
+        and wrapper["state"]["manifest"] == OLD_HASH,
+        "execution_journal_binding",
+    )
+    return wrapper["state"]
+
+
+def reconcile(tools, password, digest, record, check):
     require(tools.resolve() == (ROOT / "infra/.tools").resolve(), "r9_journal_directory")
     target = tools / NEW_STATE
     require(not target.exists(), "r9_reconciliation_already_exists")
@@ -321,7 +366,7 @@ def reconcile(tools, password, digest, record, check):
         and json.loads(approval_raw) == OLD_APPROVAL,
         "r8_failure_binding",
     )
-    state = journal(source, OLD_HASH, r7.r6.r4.r1.journal_key(password, OLD_HASH))
+    state = authenticate(raws[source], password)
     # The R8 checkpoint is checked against the R8 manifest from Git, not the R9 one.
     r7.require_reconciled(previous_manifest(), source, state, OLD_APPROVAL)
     require(

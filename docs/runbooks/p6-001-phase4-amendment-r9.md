@@ -72,7 +72,9 @@ cannot be rerun, because `attempting` is still set.
 - Aggregate inline size with the new grant: 8,821 of 10,240.
 - Production-code dry run: `reconcile` plus `live_preflight` ran through the real
   `DiagnosticSession` and launcher helpers. It authenticated the R8 journal with the
-  bootstrap secret held in memory and passed `require_reconciled`. The granted-readback
+  bootstrap secret held in memory. It also passed `require_reconciled` both inside
+  `reconcile` (R8 manifest from Git) and through the later-stage R9 binding (real R9
+  manifest, captured state, real R8/R7 chain). The granted-readback
   check correctly failed before the grant. Only the final local write was intercepted,
   and every journal and approval was unchanged. The credential exporter was not used:
   preparation used a static-key profile, which the exporter correctly refuses.
@@ -101,6 +103,12 @@ test "$(shasum -a 256 infra/.tools/phase4-execution-state-r8.json | cut -d' ' -f
 "$PY" infra/operations/p6-001/phase4_reconcile_r9.py --prepare-journal --profile "$PROFILE" --approval "$APPROVAL"
 "$PY" infra/operations/p6-001/phase4_reconcile_r9.py --complete-dormant --profile "$PROFILE" --approval "$APPROVAL"
 ```
+
+The attempt flag is saved before `install()`, and `install()` repeats its read checks
+before writing. Any failure after the flag, even a transient read error before the
+write, leaves the R9 journal readback-only for good. Finishing then needs a new exact
+recovery decision (a new revision or the existing plan-bound recovery). Stop; do not edit
+the journal.
 
 Stop at the first non-zero exit, keep every file, and look at the sanitized label.
 Never retry blindly. Do not invoke prerequisites, publish-api or dormant.

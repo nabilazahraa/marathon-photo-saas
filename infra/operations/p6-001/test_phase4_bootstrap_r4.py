@@ -24,7 +24,9 @@ class PermissionTests(unittest.TestCase):
 
         from phase4_reconcile_r9 import PREFIX, TEMPLATE, blob
 
-        historical = Path(tempfile.mkdtemp())
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        historical = Path(scratch.name)
         (historical / "phase4").mkdir()
         (historical / TEMPLATE).write_bytes(blob(PREFIX + TEMPLATE))
         with (
