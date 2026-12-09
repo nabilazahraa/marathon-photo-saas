@@ -16,7 +16,9 @@ acceptance:
 release_gates: [independent_review, hosted_ci, human_merge_approval]
 assignee: codex (Shaheer Tariq's sessions)
 implementation:
-  branch: task/P6-001-consolidated-recovery
+  branch: task/P6-001-policy-recovery
+  r7_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r7.md
+  r7_scope: "Semantics-preserving boundary compaction; exact failed R6 IAM write recovery, deterministic IAM size/version checks. Read policy, app/artifacts, progress/budgets unchanged. Preparation only."
   r6_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r6.md
   r6_scope: "Provider IAM intersections, task sizing guard and read-session rollback fix; authenticated recovery preserves five journals and four updated stacks; resume HostedRuntime. No AWS mutations or rebuild."
   r5_amendment_runbook: docs/runbooks/p6-001-phase4-amendment-r5.md

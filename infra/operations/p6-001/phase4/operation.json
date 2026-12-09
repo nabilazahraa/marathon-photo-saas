@@ -164,6 +164,16 @@
       "Ses"
     ]
   },
+  "amendmentR7": {
+    "cloudTrailEventId": "5f697dbb-49b7-4c9d-8c7b-548eb6d6d67d",
+    "failedErrorCode": "LimitExceeded",
+    "failedOperation": "iam.create_policy_version",
+    "previousHead": "92abc5aaa56d0ce47ac4d70bb9cb565b7598eee8",
+    "previousJournalSha256": "2423ae275a9a89b5576e2ea652188d2db9f69fae23c2695b0bad1bb69bdfdf89",
+    "previousManifestSha256": "7d6fc85ac84d6f02dde44bf0ebb74d2809350244184873ce65ec1ef716e3c225",
+    "revision": 7,
+    "stateFilename": "phase4-execution-state-r7.json"
+  },
   "applicationSourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
   "artifacts": {
     "api": {
@@ -224,7 +234,7 @@
     "non-blocking monitoring/budget improvements"
   ],
   "filesSha256": {
-    "infra/operations/p6-001/amend_phase4.py": "1b3f26052f99b1ba3b864aae494740e896f5fa349c2bbf608e925dfffef6d134",
+    "infra/operations/p6-001/amend_phase4.py": "47a2882412524b10aa1dcf68bed8d8c5c7671f8f17abe26a5c880e6bd0d1d986",
     "infra/operations/p6-001/freeze_phase4.py": "e58d59e4accfb4a64ef7b50ba5bd55792f830b9f93bcd0c0f3843c5eee108bc5",
     "infra/operations/p6-001/phase4/Application.candidate.template.json": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
     "infra/operations/p6-001/phase4/HostedRuntime.candidate.template.json": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
@@ -233,7 +243,7 @@
     "infra/operations/p6-001/phase4/SecurityFoundation.candidate.template.json": "15f4bcc3330f2251287f4bfc668e4c1a37ab370632d10a204cfa70f5a6fe531b",
     "infra/operations/p6-001/phase4/Ses.candidate.template.json": "888f42bc03dc08e3144e1dffc284c79acc150b51fc3374cb302a3f1fedf266c9",
     "infra/operations/p6-001/phase4/feedback-operator.policy.json": "e141adc6f0be49f49ee6a6cbea6b7ec2e908db0969b23820fbe72dacd2aa6f6a",
-    "infra/operations/p6-001/phase4/hosted-execution-boundary.policy.json": "4594f83960f55d37e4ce3e98db4b52ff62a3d6f5894b5302d11ce46d9db700df",
+    "infra/operations/p6-001/phase4/hosted-execution-boundary.policy.json": "45da2ed143f905f6f747f963a5164994a7d6f5cab04034108607b6d7801293df",
     "infra/operations/p6-001/phase4/hosted-execution-read.policy.json": "35449147eea5faf7aec8003b4accf9a7e0d15c55f75140fb7808655489e50dc3",
     "infra/operations/p6-001/phase4/operator.policy.template.json": "46aee333e5e5a231db41b195a6b8788559ffb6585dfdda8de4e356db6621e77c",
     "infra/operations/p6-001/phase4/preparation.json": "0dd785b76fdadc32788c335edae701675881fbc91832a951fc5e2062e1f16a33",
@@ -254,16 +264,18 @@
     "infra/operations/p6-001/phase4_reconcile.py": "26001d64fac0dbea416f5acf17be9d869843f72febb05a7e98bdbeb8986e592d",
     "infra/operations/p6-001/phase4_reconcile_r2.py": "1762c58a97a40bc9a3bc64c463542a6c8a67f1bdd01ce37de19a009c7fa625ff",
     "infra/operations/p6-001/phase4_reconcile_r3.py": "c16658a2f63a93f650aadd0f366d5068b507a2e7a90c3b657f7b9bda02f0d477",
-    "infra/operations/p6-001/phase4_reconcile_r4.py": "65c52ea80484ac28e0a07fefe563a22bfa054181f97dd52846f6f9fc632a2c59",
+    "infra/operations/p6-001/phase4_reconcile_r4.py": "5e79094e41a8b1ef391b544c5530b0837e41e3403477902ea9eb3bf5e5f937c9",
     "infra/operations/p6-001/phase4_reconcile_r5.py": "6119c0ec9979f5194bc58333d07f8ce1a6b2fe4f96ba5bae5d9770ac5b23dfd7",
-    "infra/operations/p6-001/phase4_reconcile_r6.py": "d0fb8bae5520728f3c0dd63d8e3b1d3f5a92579e7d76d9a23a03cfe6cb298f99",
+    "infra/operations/p6-001/phase4_reconcile_r6.py": "dae7ddb3e9a05e056f7e15ff04299a1fe103e38b31718e4b1bf2db9ee1459da6",
+    "infra/operations/p6-001/phase4_reconcile_r7.py": "55ec876aa10951823bceb43298e8f43bc6919f579613b79e12309145bdc637d5",
     "infra/operations/p6-001/prepare_phase4.py": "6a2ad0da2d73039b577070aecd58c043cf68f8e844ccba3bc557511aaffb3017",
     "infra/operations/p6-001/rehearse_phase4.py": "f6f7cba85ca3c5c05634264b238733ad5f8248afc4fc7bd5b1ef2b0eee1a13e5",
     "infra/operations/p6-001/seal_phase4_artifacts.py": "5f05c4d8403ab72d872a42648e301824689162281fdc3744ca941534842fb38a",
     "infra/operations/p6-001/test_artifact_seal.py": "58caf4087facb6594ce56448ac1dd1a0a2c5d9029787c5148b1c4bbe66ecbc15",
     "infra/operations/p6-001/test_phase4_amendment.py": "658bd97c04a500da599f11bcfe4c1483510dae3db810b8ccc12d624329555421",
     "infra/operations/p6-001/test_phase4_bootstrap_r4.py": "a64411161ecd2e193f508068cba4f5f81784618faf9e0ef70cbaee13fa966b4d",
-    "infra/operations/p6-001/test_phase4_consolidated_r6.py": "c0c127209b72f8e18a6a315ea7fc5b485932a97bbfe36094424afe3186e5487c",
+    "infra/operations/p6-001/test_phase4_compact_r7.py": "bf34136ea388b33c5a0356082a60864c12605067e32f38fdb9e9893d4bbf5d82",
+    "infra/operations/p6-001/test_phase4_consolidated_r6.py": "243e4733d6be712b6e74db18d5940594e8ede1686a3f9b68f0dd72dd23fcb63f",
     "infra/operations/p6-001/test_phase4_launchers.py": "bcfeb3f76a3ffeaef176cc97a140d3c2509303baf3516b7dd19b9d1bfe330b87",
     "infra/operations/p6-001/test_phase4_migration_database.py": "6214d766f863669493cef4f7f15ea9e99ff9b71d7cb5d1775f6f692f2e50a2bb",
     "infra/operations/p6-001/test_phase4_prerequisites_r2.py": "87a69a883b6cc1fc3b8ec545436a343e6f1dcd34613931d60b83ee7b50144dd9",
