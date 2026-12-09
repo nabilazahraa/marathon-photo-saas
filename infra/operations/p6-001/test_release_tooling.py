@@ -252,6 +252,8 @@ class FakeCloudFormation:
             status,
         )
         self.executed = False
+        self.values = {}
+        self.stack_values = {}
 
     def describe_change_set(self, StackName, ChangeSetName, NextToken=None):
         items = [
@@ -262,7 +264,10 @@ class FakeCloudFormation:
         page = {
             "Status": self.status,
             "ExecutionStatus": "AVAILABLE",
-            "Parameters": [{"ParameterKey": k} for k in self.parameters],
+            "Parameters": [
+                {"ParameterKey": k, "ParameterValue": self.values.get(k, "prev")}
+                for k in self.parameters
+            ],
         }
         if NextToken is None and half:
             return {**page, "Changes": items[:half], "NextToken": "t"}
@@ -275,7 +280,15 @@ class FakeCloudFormation:
         self.executed = True
 
     def describe_stacks(self, StackName):
-        return {"Stacks": [{"StackStatus": "UPDATE_COMPLETE"}]}
+        params = [{"ParameterKey": k, "ParameterValue": "prev"} for k in self.parameters]
+        params = [
+            {
+                "ParameterKey": p["ParameterKey"],
+                "ParameterValue": self.stack_values.get(p["ParameterKey"], "prev"),
+            }
+            for p in params
+        ]
+        return {"Stacks": [{"StackStatus": "UPDATE_COMPLETE", "Parameters": params}]}
 
 
 class FakeSession:
@@ -327,6 +340,19 @@ class DeployLogicTests(unittest.TestCase):
         values.update(overrides)
         return FakeCloudFormation(**values)
 
+    RECORD = {
+        "sandboxRecipientAddress": "",
+        "imageDigest": "sha256:" + "1" * 64,
+        "faceMatchThreshold": "99",
+        "workerPackageKey": "4" * 64 + ".zip",
+    }
+
+    def dormant_values(self, cf):
+        cf.values = dict(deploy.step_parameters("HostedRuntime:dormant", self.RECORD))
+        # After execution the stack reads back the dormant activation value.
+        cf.stack_values = {"Phase4ActivateApi": "false"}
+        return cf
+
     def run_execute(self, cf, step="HostedRuntime:dormant", name=None):
         name = name or "p6-release-" + step.lower().replace(":", "-") + "-0123abcd"
         with (
@@ -337,12 +363,24 @@ class DeployLogicTests(unittest.TestCase):
                 return_value=deploy.manifest()["stacks"][deploy.STEPS[step][0]]["releaseSha256"],
             ),
         ):
-            return deploy.execute(FakeSession(cloudformation=cf), None, step, name)
+            return deploy.execute(FakeSession(cloudformation=cf), None, step, name, self.RECORD)
 
     def test_execute_runs_only_the_exact_release_change_set(self):
-        cf = self.fake_for("HostedRuntime:dormant")
+        cf = self.dormant_values(self.fake_for("HostedRuntime:dormant"))
         self.assertEqual(self.run_execute(cf)["status"], "UPDATE_COMPLETE")
         self.assertTrue(cf.executed)
+
+    def test_execute_refuses_wrong_parameter_values(self):
+        for key, value in [
+            ("Phase4ActivateApi", "true"),
+            ("PaymentTestMode", "false"),
+            ("Phase4ApiImageDigest", "sha256:" + "9" * 64),
+        ]:
+            cf = self.dormant_values(self.fake_for("HostedRuntime:dormant"))
+            cf.values[key] = value
+            with self.assertRaisesRegex(ValueError, "change_set_parameter_value"):
+                self.run_execute(cf)
+            self.assertFalse(cf.executed)
 
     def test_execute_refuses_anything_else(self):
         step = "HostedRuntime:dormant"
@@ -356,6 +394,7 @@ class DeployLogicTests(unittest.TestCase):
             (self.fake_for(step, status="FAILED"), "change_set_not_executable"),
         ]
         for cf, label in cases:
+            self.dormant_values(cf)
             with self.assertRaisesRegex(ValueError, label):
                 self.run_execute(cf)
             self.assertFalse(cf.executed)
@@ -371,6 +410,7 @@ class DeployLogicTests(unittest.TestCase):
                     None,
                     step,
                     "p6-release-hostedruntime-dormant-0123abcd",
+                    self.RECORD,
                 )
 
     def test_credentials_must_be_exported_with_expiry(self):

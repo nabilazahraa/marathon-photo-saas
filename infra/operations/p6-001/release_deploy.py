@@ -212,7 +212,8 @@ def preflight(session: Any, config: Any) -> dict[str, Any]:
     iam = session.client("iam", config=config)
     boundary = f"arn:aws:iam::{ACCOUNT}:policy/marathon-photo/dev/RuntimeBoundary"
     versions = iam.list_policy_versions(PolicyArn=boundary)["Versions"]
-    require(len(versions) <= 4, "runtime_boundary_version_limit")
+    if result["stacks"]["SecurityFoundation"] == "base":
+        require(len(versions) <= 4, "runtime_boundary_version_limit")
     result["runtimeBoundaryVersions"] = len(versions)
     result["processingActivationMatchesRelease"] = True
     ecs = session.client("ecs", config=config)
@@ -336,9 +337,15 @@ def changeset(session: Any, config: Any, step: str, record: dict[str, str]) -> d
     verdict = classify(changes, step)
     summary = {k: {"action": a, "replacement": r} for k, (a, r) in sorted(changes.items())}
     clean = not verdict["unexpected"] and not verdict["missing"]
+    shown = {
+        p["ParameterKey"]: p.get("ParameterValue")
+        for p in change.get("Parameters", [])
+        if not template["Parameters"][p["ParameterKey"]].get("NoEcho")
+    }
     return {
         "step": step,
         "changeSetName": change_name,
+        "parameters": shown,
         "changes": summary,
         **verdict,
         "nextIfReviewed": f"execute {step} {change_name}" if clean else None,
@@ -358,10 +365,17 @@ def wait_for_stack(cf: Any, binding: dict[str, Any], step: str) -> dict[str, Any
     require(
         live_template(cf, binding["id"]) == binding["releaseSha256"], "release_template_readback"
     )
+    if step.startswith("HostedRuntime:"):
+        stack = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
+        values = {p["ParameterKey"]: p.get("ParameterValue") for p in stack["Parameters"]}
+        expected = "true" if step == "HostedRuntime:activate" else "false"
+        require(values.get("Phase4ActivateApi") == expected, "activation_parameter_readback")
     return {"step": step, "status": status}
 
 
-def execute(session: Any, config: Any, step: str, change_name: str) -> dict[str, Any]:
+def execute(
+    session: Any, config: Any, step: str, change_name: str, record: dict[str, str]
+) -> dict[str, Any]:
     name, _ = STEPS[step]
     require(
         re.fullmatch(
@@ -389,6 +403,17 @@ def execute(session: Any, config: Any, step: str, change_name: str) -> dict[str,
         {p["ParameterKey"] for p in change.get("Parameters", [])} == set(release["Parameters"]),
         "change_set_parameters",
     )
+    # Values too: the step's own values, every other one unchanged. NoEcho values read
+    # back as '****' and cannot be compared.
+    updates = step_parameters(step, record)
+    stack = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
+    previous = {p["ParameterKey"]: p.get("ParameterValue") for p in stack["Parameters"]}
+    for parameter in change["Parameters"]:
+        key, value = parameter["ParameterKey"], parameter.get("ParameterValue")
+        if release["Parameters"][key].get("NoEcho"):
+            continue
+        expected = updates.get(key, previous.get(key, release["Parameters"][key].get("Default")))
+        require(value == str(expected), "change_set_parameter_value")
     cf.execute_change_set(StackName=binding["id"], ChangeSetName=change_name)
     return wait_for_stack(cf, binding, step)
 
@@ -602,7 +627,12 @@ def migration_result(
     cluster = private["clusterArn"]
     arn = cluster.replace(":cluster/", ":task/") + "/" + task_id
     while True:
-        current = ecs.describe_tasks(cluster=cluster, tasks=[arn])["tasks"][0]
+        found = ecs.describe_tasks(cluster=cluster, tasks=[arn])
+        require(
+            len(found.get("tasks", [])) == 1 and not found.get("failures"),
+            "task_not_found_inspect_logs",
+        )
+        current = found["tasks"][0]
         require(str(current.get("startedBy", "")).startswith("P6Release"), "not_a_release_task")
         if current["lastStatus"] == "STOPPED":
             result = task_result(session.client("logs", config=config), arn)
@@ -821,7 +851,7 @@ def main() -> None:
     elif args.action == "changeset":
         result = changeset(session, config, args.step, record)
     elif args.action == "execute":
-        result = execute(session, config, args.step, args.name)
+        result = execute(session, config, args.step, args.name, record)
     elif args.action == "wait":
         result = wait(session, config, args.step)
     elif args.action == "migrate-result":

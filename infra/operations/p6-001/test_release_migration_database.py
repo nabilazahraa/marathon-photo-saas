@@ -127,6 +127,20 @@ class ReleaseMigrationOperatorTests(unittest.TestCase):
                 def hook(phase):
                     if mode == "after_setup" and phase == "after_setup":
                         raise ValueError("injected_setup_failure")
+                    if mode == "public_execute" and phase == "before_cleanup":
+                        # After the migration commits: a new definer function opened to
+                        # PUBLIC must fail the final catalog check.
+                        with fixture.psycopg.connect(
+                            host=connection.info.host,
+                            port=connection.info.port,
+                            user="phase4_qa_supervisor",
+                            dbname=database,
+                            autocommit=True,
+                        ) as owner:
+                            owner.execute(
+                                "GRANT EXECUTE ON FUNCTION marathon.public_event_prepaid(uuid[])"
+                                " TO PUBLIC"
+                            )
                     if mode == "cleanup_failure" and phase == "during_cleanup":
                         raise ValueError("injected_cleanup_failure")
 
@@ -156,8 +170,15 @@ class ReleaseMigrationOperatorTests(unittest.TestCase):
                         "after_setup": "migration_stopped_inspect_without_retry",
                         "ddl_rollback": "migration_stopped_inspect_without_retry",
                         "cleanup_failure": "migration_cleanup_pending_inspect_without_retry",
+                        "public_execute": "migration_stopped_inspect_without_retry",
                     }[mode]
                     self.assertEqual(label, expected)
+                    if mode == "public_execute":
+                        self.assertEqual(head(connection), [("0024",)])
+                        self.assertTrue(evidence["migration_committed"])
+                        self.assertTrue(evidence["cleanup_completed"])
+                        self.assertFalse(evidence["catalog_verified"])
+                        return {"case": mode, "passed": True}
                     if mode == "cleanup_failure":
                         self.assertEqual(head(connection), [("0024",)])
                         self.assertTrue(evidence["migration_committed"])
@@ -240,6 +261,9 @@ class ReleaseMigrationOperatorTests(unittest.TestCase):
 
     def test_unexpected_definer_membership_before_mutation(self):
         self.run_case("definer_membership")
+
+    def test_public_execute_on_new_definer_fails_catalog_check(self):
+        self.run_case("public_execute")
 
     def test_source_tamper_before_mutation(self):
         self.run_case("source_tamper")
