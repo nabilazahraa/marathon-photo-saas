@@ -83,6 +83,7 @@ AMENDMENT = {
 }
 CHANGED = {
     "amend_phase4.py",
+    "phase4_contract.py",
     "phase4_credentials.py",
     "phase4_deploy.py",
     "phase4_reconcile_r7.py",
@@ -124,6 +125,19 @@ def replace_exact(source, pairs):
     return source
 
 
+SESSION_BLOCK = b"""
+    def renew():
+        value, renewed = export()
+        # One stage keeps one caller: a mid-stage login as anyone else is never adopted.
+        require(renewed["Arn"] == identity["Arn"], "credential_identity_changed")
+        return value
+
+    # Every adopted credential still passes metadata()'s >600 s check. Between 600 s and this
+    # mandatory floor a failed refresh keeps the current, still-valid credentials (botocore's
+    # advisory refresh) instead of aborting a running stage; aws login renews well before it.
+    floor = None if operator_only else BASE_MANDATORY_REFRESH
+    return DiagnosticSession(refreshing(renew, initial, floor)), config, identity
+"""
 CREDENTIAL_PAIRS = [
     (
         b"from phase4_diagnostics import DiagnosticSession, operation\n\n\n",
@@ -145,20 +159,23 @@ CREDENTIAL_PAIRS = [
     (
         b"    return DiagnosticSession(refreshing(lambda: export()[0], initial)),"
         b" config, identity\n",
-        b"    # Every adopted credential still passes metadata()'s >600 s check. Between 600 s and"
-        b" this\n"
-        b"    # mandatory floor a failed refresh keeps the current, still-valid credentials"
-        b" (botocore's\n"
-        b"    # advisory refresh) instead of aborting a running stage; aws login renews well"
-        b" before it.\n"
-        b"    refreshed = refreshing(lambda: export()[0], initial, BASE_MANDATORY_REFRESH)\n"
-        b"    return DiagnosticSession(refreshed), config, identity\n",
+        SESSION_BLOCK,
     ),
     (
         b"def operator_session(profile):\n    result, config, identity = session(profile)\n",
         b"def operator_session(profile, base=None):\n"
         b"    # Reuse the stage's checked base session instead of a second export mid-stage.\n"
         b"    result, config, identity = base or session(profile)\n",
+    ),
+]
+CONTRACT_PAIRS = [
+    (
+        b"def operator_session(profile):\n"
+        b"    from phase4_credentials import operator_session as create\n\n"
+        b"    return create(profile)\n",
+        b"def operator_session(profile, base=None):\n"
+        b"    from phase4_credentials import operator_session as create\n\n"
+        b"    return create(profile, base)\n",
     ),
 ]
 DEPLOY_PAIRS = [
@@ -176,6 +193,11 @@ DEPLOY_PAIRS = [
 def credentials_patch():
     """R11's credentials module plus only the refresh floor and base-session reuse."""
     return replace_exact(blob(PREFIX + "phase4_credentials.py"), CREDENTIAL_PAIRS)
+
+
+def contract_patch():
+    """R11's contract module plus only the base session passed through to the operator."""
+    return replace_exact(blob(PREFIX + "phase4_contract.py"), CONTRACT_PAIRS)
 
 
 def deploy_patch():
@@ -220,7 +242,8 @@ def verify_revision(manifest):
     require(
         (DIRECTORY / "phase4_reconcile_r7.py").read_bytes() == r7_dispatch()
         and (DIRECTORY / "phase4_credentials.py").read_bytes() == credentials_patch()
-        and (DIRECTORY / "phase4_deploy.py").read_bytes() == deploy_patch(),
+        and (DIRECTORY / "phase4_deploy.py").read_bytes() == deploy_patch()
+        and (DIRECTORY / "phase4_contract.py").read_bytes() == contract_patch(),
         "only_exact_r12_patches",
     )
     return old
@@ -367,9 +390,18 @@ def live_preflight(read, config, manifest, sender):
             [f.get("reason") for f in described.get("failures", [])] == ["MISSING"],
             "private_task_outcome_changed",
         )
-    log = read.client("logs", config=config).get_log_events(
-        logGroupName=LOG_GROUP, logStreamName=STREAM, startFromHead=True
-    )["events"]
+    logs, log, token = read.client("logs", config=config), [], None
+    while True:
+        page = logs.get_log_events(
+            logGroupName=LOG_GROUP,
+            logStreamName=STREAM,
+            startFromHead=True,
+            **({"nextToken": token} if token else {}),
+        )
+        log.extend(page["events"])
+        if not page.get("nextForwardToken") or page["nextForwardToken"] == token:
+            break
+        token = page["nextForwardToken"]
     records = []
     for item in log:
         try:

@@ -61,7 +61,8 @@ class PolicyTests(unittest.TestCase):
             (c.DIRECTORY / "phase4_credentials.py").read_bytes(), r12.credentials_patch()
         )
         self.assertEqual((c.DIRECTORY / "phase4_deploy.py").read_bytes(), r12.deploy_patch())
-        for patched in ["r7_dispatch", "credentials_patch", "deploy_patch"]:
+        self.assertEqual((c.DIRECTORY / "phase4_contract.py").read_bytes(), r12.contract_patch())
+        for patched in ["r7_dispatch", "credentials_patch", "deploy_patch", "contract_patch"]:
             with (
                 patch.object(r12, patched, return_value=b"synthetic"),
                 self.assertRaises(ValueError),
@@ -144,6 +145,49 @@ class CredentialTests(unittest.TestCase):
             RoleArn=c.OPERATOR, RoleSessionName="P6Phase4Approved", DurationSeconds=3600
         )
         self.assertIsNotNone(bound)
+
+    def test_refresh_keeps_one_caller_and_floor_is_base_session_only(self):
+        out = Mock(returncode=0, stdout=json.dumps(raw_creds(900)))
+        checked = Mock()
+        other = "arn:aws:iam::089296488629:user/synthetic"
+        checked.client.return_value.get_caller_identity.side_effect = [
+            {"Account": c.ACCOUNT, "Arn": NABILA},
+            {"Account": c.ACCOUNT, "Arn": NABILA},
+            {"Account": c.ACCOUNT, "Arn": other},
+        ]
+        with (
+            patch.object(cred.subprocess, "run", return_value=out),
+            patch("boto3.Session", return_value=checked),
+            patch.object(cred, "refreshing", return_value=Mock()) as refreshing,
+        ):
+            cred.session("marathon-dev")
+            renew = refreshing.call_args.args[0]
+            self.assertEqual(renew()["access_key"], "synthetic-key")
+            with self.assertRaisesRegex(ValueError, "credential_identity_changed"):
+                renew()
+        operator = f"arn:aws:sts::{c.ACCOUNT}:assumed-role/MarathonPhotoDevDeploymentOperator/s"
+        checked.client.return_value.get_caller_identity.side_effect = None
+        checked.client.return_value.get_caller_identity.return_value = {
+            "Account": c.ACCOUNT,
+            "Arn": operator,
+        }
+        with (
+            patch.object(cred.subprocess, "run", return_value=out),
+            patch("boto3.Session", return_value=checked),
+            patch.object(cred, "refreshing", return_value=Mock()) as refreshing,
+        ):
+            cred.session("marathon-dev", operator_only=True)
+        self.assertIsNone(refreshing.call_args.args[2])
+
+    def test_deploy_imported_operator_session_passes_the_base_session_through(self):
+        """The wrapper phase4_deploy actually calls (phase4_contract) must accept the base."""
+        self.assertIs(d.operator_session, c.operator_session)
+        base = (Mock(), Mock(), {"Arn": NABILA})
+        with patch.object(cred, "operator_session", return_value=("bound", "cfg")) as create:
+            self.assertEqual(d.operator_session("marathon-dev", base), ("bound", "cfg"))
+            create.assert_called_once_with("marathon-dev", base)
+            self.assertEqual(d.operator_session("marathon-dev"), ("bound", "cfg"))
+            create.assert_called_with("marathon-dev", None)
 
     def test_deploy_exports_once_per_stage(self):
         source = (c.DIRECTORY / "phase4_deploy.py").read_text()
@@ -319,6 +363,7 @@ class LivePreflightTests(unittest.TestCase):
         }
         self.described = {"tasks": [self.task], "failures": []}
         self.records = [r12.COMPLETION]
+        self.pages = None
         self.service = self.manifest["rollback"]["apiTaskArn"]
         self.grant = r12.r11.r10.r9.grant(self.manifest, SENDER)
         self.trust = r12.r11.r10.TRUST
@@ -336,9 +381,20 @@ class LivePreflightTests(unittest.TestCase):
             "services": [{"taskDefinition": self.service}],
             "failures": [],
         }
-        logs.get_log_events.side_effect = lambda **kw: {
-            "events": [{"message": "not json"}] + [{"message": json.dumps(r)} for r in self.records]
-        }
+
+        def log_page(**kw):
+            if self.pages is not None:
+                return self.pages[kw.get("nextToken")]
+            if kw.get("nextToken"):
+                # CloudWatch's end of stream: no events, the same forward token again.
+                return {"events": [], "nextForwardToken": kw["nextToken"]}
+            return {
+                "events": [{"message": "not json"}]
+                + [{"message": json.dumps(r)} for r in self.records],
+                "nextForwardToken": "f/end",
+            }
+
+        logs.get_log_events.side_effect = log_page
         iam.get_role_policy.side_effect = lambda **kw: {"PolicyDocument": self.grant}
         clients = {"cloudtrail": trail, "ecs": ecs, "logs": logs, "iam": iam}
         read = Mock()
@@ -354,6 +410,19 @@ class LivePreflightTests(unittest.TestCase):
         # ECS forgets stopped tasks after about an hour; MISSING is accepted, nothing else.
         self.described = {"tasks": [], "failures": [{"reason": "MISSING"}]}
         self.run_preflight()
+
+    def test_log_readback_reads_every_page(self):
+        record = {"message": json.dumps(r12.COMPLETION)}
+        self.pages = {
+            None: {"events": [{"message": "start"}], "nextForwardToken": "f/1"},
+            "f/1": {"events": [record], "nextForwardToken": "f/2"},
+            "f/2": {"events": [], "nextForwardToken": "f/2"},
+        }
+        self.run_preflight()
+        self.pages["f/2"] = {"events": [record], "nextForwardToken": "f/3"}
+        self.pages["f/3"] = {"events": [], "nextForwardToken": "f/3"}
+        with self.assertRaisesRegex(ValueError, "private_task_completion_changed"):
+            self.run_preflight()
 
     def test_any_changed_evidence_or_stack_denies(self):
         def changed_event(**kw):

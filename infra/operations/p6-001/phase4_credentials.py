@@ -99,11 +99,18 @@ def session(profile, operator_only=False):
             return metadata(value), identity
 
     initial, identity = export()
+
+    def renew():
+        value, renewed = export()
+        # One stage keeps one caller: a mid-stage login as anyone else is never adopted.
+        require(renewed["Arn"] == identity["Arn"], "credential_identity_changed")
+        return value
+
     # Every adopted credential still passes metadata()'s >600 s check. Between 600 s and this
     # mandatory floor a failed refresh keeps the current, still-valid credentials (botocore's
     # advisory refresh) instead of aborting a running stage; aws login renews well before it.
-    refreshed = refreshing(lambda: export()[0], initial, BASE_MANDATORY_REFRESH)
-    return DiagnosticSession(refreshed), config, identity
+    floor = None if operator_only else BASE_MANDATORY_REFRESH
+    return DiagnosticSession(refreshing(renew, initial, floor)), config, identity
 
 
 def operator_session(profile, base=None):

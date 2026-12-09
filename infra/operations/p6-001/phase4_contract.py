@@ -97,10 +97,10 @@ def session(profile):
     return create(profile)
 
 
-def operator_session(profile):
+def operator_session(profile, base=None):
     from phase4_credentials import operator_session as create
 
-    return create(profile)
+    return create(profile, base)
 
 
 def seal(value, password):

@@ -41,9 +41,14 @@ still disabled. Keep uploads paused until the api stage completes.
   - Every credential the launcher adopts still passes the unchanged >600 s check. The
     CLI's renewal at about 300 s leaves 180 s of margin. Below 120 s, a failed refresh
     still aborts.
-- **`phase4_deploy.py`** (exact patch): one checked base session per stage, at the
-  start, before the stage is marked as attempted. `operator_session()` reuses it
-  instead of exporting again mid-stage.
+  - A refresh must return the same caller ARN as the stage's first export. A mid-stage
+    login as anyone else is never adopted.
+  - The floor applies only to the base session. A directly configured operator profile
+    keeps the default 600 s.
+- **`phase4_deploy.py` and `phase4_contract.py`** (exact patches): one checked base
+  session per stage, at the start, before the stage is marked as attempted.
+  `operator_session()` reuses it instead of exporting again mid-stage. The contract
+  wrapper, which is what `phase4_deploy` imports, passes it through.
 - **`phase4_reconcile_r7.py`:** only the two R12 dispatch insertions.
 - **Tests:** `test_phase4_release_r3.py`'s `refreshing()` stub accepts the new
   optional argument, and R11's manifest checks move to R11's merged head.
@@ -58,8 +63,10 @@ still disabled. Keep uploads paused until the api stage completes.
 - **Read-only live preflight:**
   - exactly one RunTask since 04:30Z: this event, the operator session, this task, rev 4
   - the task, if ECS still lists it: STOPPED with exit 0. If ECS has dropped it after
-    about an hour: `MISSING`
-  - the log stream holds exactly the bound completion record
+    about an hour: `MISSING`. Exit 0 then rests on the direct observation recorded
+    above and bound in `amendmentR12.observedExitCode`. The completion record is the
+    task's last step.
+  - the log stream holds exactly the bound completion record. Every page is read.
   - the service is still on rev 3, the R9 grant is unchanged, and the trust means the
     same
   - the launcher's own post-stage `pipeline()` check passes
