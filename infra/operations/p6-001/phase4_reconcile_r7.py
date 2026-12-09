@@ -91,6 +91,10 @@ def previous_manifest():
 
 
 def verify_revision(manifest):
+    if "amendmentR8" in manifest:
+        from phase4_reconcile_r8 import verify_revision as verify_r8
+
+        return verify_r8(manifest)
     old = previous_manifest()
     require(manifest.get("amendmentR7") == AMENDMENT, "r7_amendment_binding")
     require(
@@ -222,6 +226,13 @@ def write_preflight(read, config, manifest, state):
 
 
 def require_reconciled(manifest, path, state, record):
+    state_name, reference = NEW_STATE, REFERENCE
+    if "amendmentR8" in manifest:
+        from phase4_reconcile_r8 import NEW_STATE as state_name
+        from phase4_reconcile_r8 import REFERENCE as reference
+        from phase4_reconcile_r8 import require_history
+
+        require_history(manifest, state)
     require(manifest.get("amendmentR7") == AMENDMENT, "r7_amendment_binding")
     h = state.get("reconciliationR7", {})
     previous = h.get("previousJournal", {})
@@ -230,7 +241,7 @@ def require_reconciled(manifest, path, state, record):
         and sha(canonical(previous) + b"\n") == OLD_JOURNAL
         and h.get("previousApproval") == OLD_APPROVAL
         and h.get("approvedHead") == record["approvedHead"]
-        and h.get("approvalReference") == record["reference"] == REFERENCE
+        and h.get("approvalReference") == record["reference"] == reference
         and h.get("failedWriteVerified") is True,
         "approved_r7_reconciliation_required",
     )
@@ -247,7 +258,7 @@ def require_reconciled(manifest, path, state, record):
         state.get("publicationAttempts") == previous["state"]["publicationAttempts"] == 2,
         "publication_budget_changed",
     )
-    expected = ROOT / "infra/.tools" / NEW_STATE
+    expected = ROOT / "infra/.tools" / state_name
     if state.get("authorizedRecoveries"):
         expected = (
             ROOT
@@ -261,11 +272,21 @@ def require_reconciled(manifest, path, state, record):
     require(path.resolve() == expected.resolve(), "r7_state_path")
 
 
-def reconcile(tools, password, digest, record, check):
+def reconcile(
+    tools,
+    password,
+    digest,
+    record,
+    check,
+    *,
+    state_name=NEW_STATE,
+    reference=REFERENCE,
+    amendment_history=None,
+):
     from phase4_deploy import journal
 
     require(tools.resolve() == (ROOT / "infra/.tools").resolve(), "r7_journal_directory")
-    target = tools / NEW_STATE
+    target = tools / state_name
     require(not target.exists(), "r7_reconciliation_already_exists")
     paths = sorted(tools.glob("phase4-execution-state*.json")) + sorted(
         tools.glob("phase4-approval-r*.json")
@@ -295,7 +316,7 @@ def reconcile(tools, password, digest, record, check):
         == {"errorCode": "LimitExceeded", "operation": "iam.create_policy_version"},
         "only_reviewed_r6_failure_recoverable",
     )
-    require(record["reference"] == REFERENCE, "r7_approval_required")
+    require(record["reference"] == reference, "r7_approval_required")
     check(state)
     require(
         all(p.read_bytes() == raw for p, raw in raws.items()), "journals_changed_during_preflight"
@@ -311,6 +332,8 @@ def reconcile(tools, password, digest, record, check):
         "failedWriteVerified": True,
         "preservedFilesSha256": {p.name: sha(raw) for p, raw in raws.items()},
     }
+    if amendment_history is not None:
+        state["reconciliationR8"] = amendment_history
     # Only the proven failed, side-effect-free write is reauthorized in a NEW journal.
     state["logsPermissionStarted"] = False
     state["logsBoundaryAttempted"] = False
@@ -339,7 +362,11 @@ def main():
         return
     require(args.approval is not None, "r7_approval_required")
     manifest, digest, record = approval(file, args.approval)
-    require(record["reference"] == REFERENCE, "r7_approval_required")
+    state_name, reference = NEW_STATE, REFERENCE
+    if "amendmentR8" in manifest:
+        from phase4_reconcile_r8 import NEW_STATE as state_name
+        from phase4_reconcile_r8 import REFERENCE as reference
+    require(record["reference"] == reference, "r7_approval_required")
     read, config, _ = session(args.profile)
     password = json.loads(
         read.client("secretsmanager", config=config).get_secret_value(
@@ -354,12 +381,17 @@ def main():
             r6.live_preflight(read, config, manifest, state)
             write_preflight(read, config, manifest, {"logsBoundaryAttempted": False})
 
-        reconcile(tools, password, digest, record, check)
+        if "amendmentR8" in manifest:
+            from phase4_reconcile_r8 import reconcile as reconcile_r8
+
+            reconcile_r8(tools, password, digest, record, check)
+        else:
+            reconcile(tools, password, digest, record, check)
         print(
             json.dumps({"reconciled": True, "awsMutations": 0, "existingJournalsPreserved": True})
         )
     else:
-        path = tools / NEW_STATE
+        path = tools / state_name
         key = r6.r4.r1.journal_key(password, digest)
         state = journal(path, digest, key)
         require_reconciled(manifest, path, state, record)
