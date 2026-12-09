@@ -1,6 +1,6 @@
 import { ArnFormat, CfnOutput, CfnRule, Fn, Duration, StackProps, aws_iam as iam, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
-import { DevelopmentStack, importValue } from './stack-contracts';
+import { DevelopmentStack, faceCollectionsArn, importValue } from './stack-contracts';
 
 /** Existing access scaffold only; no API compute and no Network imports. */
 export interface ApplicationStackProps extends StackProps {
@@ -47,6 +47,11 @@ export class ApplicationStack extends DevelopmentStack {
       demoApiRole.addToPolicy(new iam.PolicyStatement({
       effect: iam.Effect.DENY, actions: ['s3:GetObject', 's3:GetObjectVersion'],
       resources: [originals.arnForObjects('originals/*')],
+      }));
+      // P4-008: selfie enrollment, search and withdrawal (P4-003 step 2); never collection lifecycle.
+      demoApiRole.addToPolicy(new iam.PolicyStatement({
+      actions: ['rekognition:IndexFaces', 'rekognition:SearchFaces', 'rekognition:DeleteFaces'],
+      resources: [faceCollectionsArn()],
       }));
     }
     const uploadRole = new iam.Role(this, 'UploadRole', {

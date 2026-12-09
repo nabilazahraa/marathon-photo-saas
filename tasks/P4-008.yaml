@@ -1,7 +1,7 @@
 id: P4-008
 phase: P4
 title: Face search on the hosted development stack (Rekognition access, threshold and deployment)
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-003]
@@ -30,5 +30,17 @@ out_of_scope:
   - "Application code in apps/api (owned by P4-003); request it from track B if a change is needed"
   - "Production bootstrap or deployment (needs nabilazahraa's own production decision)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
-assignee: codex (Shaheer Tariq's sessions)
+assignee: claude (nabilazahraa's sessions)
+reassignment:
+  date: '2026-12-09'
+  source: explicit project-owner decision (nabilazahraa) in active conversation
+  decision: "Shaheer Tariq transferred his remaining tasks (Codex allowance exhausted). Owner moved P4-008 from Codex (Track D) to Claude, keeping all review and approval rules: same-tool fresh-subagent security review and QA, hosted CI, exact-head human approval by nabilazahraa or Shaheer Tariq, separate production_aws decision per deployment."
 allowed_paths: [infra/, .github/, docs/runbooks/, tasks/P4-008.yaml]
+implementation:
+  branch: task/P4-008-hosted-face-search
+  scope: "Code only, no AWS change. Worker role (Processing): rekognition CreateCollection, IndexFaces, DeleteFaces, DeleteCollection on collection/marathon-* in us-east-1. API role (Application, runtimeIntegration): IndexFaces, SearchFaces, DeleteFaces on the same collections. RuntimeBoundary (bootstrap-plan runtime ceiling): statement FaceCollections with those five actions on the same collections. Existing cleanup schedule input adds purge_face_data=true (same invocation as P3-021 purge). HostedRuntime: parameters FaceProvider (disabled|rekognition, default disabled) and FaceMatchThreshold (default empty, omitted from the API environment when empty), so face search stays refused until a deployment decision sets both."
+  deployment_notes: "The live Application, SecurityFoundation and HostedRuntime stacks run the P6-001 Phase 4 candidate templates (infra/operations/p6-001/phase4), not a fresh synth; deploying this needs new candidates derived from those templates plus this delta, reviewed change sets, and production_aws decisions. The cleanup schedule and its function stay disabled (P3-010) until a separate decision enables them."
+  not_in_this_change:
+    - "Threshold measurement: needs an owner-approved synthetic or consenting face test set held outside the repository"
+    - "Rekognition throttling alarm: belongs to the deferred P6-001 monitoring work"
+    - "Deployment, smoke check, latency measurement and runbook update"
