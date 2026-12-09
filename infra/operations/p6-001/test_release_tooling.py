@@ -326,6 +326,38 @@ class DeployLogicTests(unittest.TestCase):
         partial = {"Worker11F36D0F": ("Modify", "False")}
         self.assertEqual(len(deploy.classify(partial, "Processing")["missing"]), 4)
 
+    def test_safe_main_shows_operation_failure_detail_only(self):
+        import contextlib
+        import io
+
+        from phase4_contract import OperationFailure
+        from phase4_diagnostics import DiagnosticFailure
+
+        def run(error):
+            out = io.StringIO()
+            with (
+                mock.patch.object(deploy, "main", side_effect=error),
+                contextlib.redirect_stdout(out),
+                self.assertRaises(SystemExit),
+            ):
+                deploy.safe_main()
+            return json.loads(out.getvalue())
+
+        self.assertEqual(
+            run(OperationFailure("amplify.get-app", "ProcessTimeout")),
+            {
+                "completed": False,
+                "label": "operation_failed",
+                "operation": "amplify.get-app",
+                "errorCode": "ProcessTimeout",
+            },
+        )
+        odd = run(OperationFailure("amplify publish secret=x", "Bad Code!"))
+        self.assertEqual(odd, {"completed": False, "label": "operation_failed"})
+        wrapped = run(DiagnosticFailure("amplify.get-app", RuntimeError("raw text secret")))
+        self.assertEqual(wrapped["operation"], "amplify.get-app")
+        self.assertNotIn("secret", json.dumps(wrapped))
+
     def test_dynamic_reference_set_aside_only_in_exact_shape(self):
         perm = "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F"
 
