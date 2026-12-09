@@ -398,8 +398,29 @@ def apply_trust(read, config, state, path, key):
             RoleName=ROLE, PolicyDocument=canonical(TRUST).decode()
         )
     require(canonical(trust(read, config)) == canonical(TRUST), "operator_trust_readback")
+    # Trust changes propagate eventually: prove STS honours it before any stage relies on it.
+    probe(read, config)
     state["r10TrustApplied"] = True
     save(path, state, key)
+
+
+def probe(read, config, attempts=6, wait=10, sleep=None):
+    """Side-effect-free AssumeRole into the exact operator; credentials are discarded."""
+    import time
+
+    from phase4_contract import OPERATOR
+
+    sts = read.client("sts", config=config)
+    for attempt in range(attempts):
+        try:
+            sts.assume_role(
+                RoleArn=OPERATOR, RoleSessionName="P6Phase4R10Probe", DurationSeconds=900
+            )
+            return
+        except Exception:
+            if attempt == attempts - 1:
+                raise
+            (sleep or time.sleep)(wait)
 
 
 def main():

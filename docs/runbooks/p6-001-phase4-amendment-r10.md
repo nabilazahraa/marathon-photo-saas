@@ -41,9 +41,19 @@ recovery actions covers migrate.
   1. Requires the live trust to be exactly the old document.
   2. Saves `r10TrustAttempted`.
   3. Calls `update_assume_role_policy` once.
-  4. Reads the result back exactly, then sets `r10TrustApplied`.
+  4. Reads the result back exactly.
+  5. Proves STS honours the new trust, because IAM changes take a little while to spread:
+     it assumes the operator role up to six times, 10 s apart, and discards the
+     credentials.
+  6. Sets `r10TrustApplied`.
 
-  If an attempt was already recorded, the run is readback-only.
+  If an attempt was already recorded, the run is readback-only. It still runs the probe,
+  so rerunning after a slow propagation is safe and writes nothing.
+
+  Two outcomes fail closed and need a new owner decision rather than a retry:
+  - The trust write itself is denied. The journal stays readback-only.
+  - CloudTrail shows any `RunTask` in the account since 04:30Z. `--prepare-journal`
+    refuses permanently.
 - **Later stages:** every later stage binds to R10 through the R7 dispatch. It requires
   `r10TrustApplied`, then rechecks R9, R8 and R7 on the embedded checkpoint. Neither the
   R9 approval nor the R9 entrypoint can drive R10.
@@ -58,7 +68,9 @@ recovery actions covers migrate.
 
 ## After R10 approval, merge, green post-merge CI and the R10 production_aws decision
 The decision `P6-001-PHASE4-20261209-R10` must name 089296488629/us-east-1, the approved
-head and the R10 manifest SHA-256. Run `aws login --profile marathon-dev` first.
+head and the R10 manifest SHA-256. Merge with a merge commit, not a squash, so the
+approved head is on main. The unmodified R9 journal and approval must still be in
+`infra/.tools`. Run `aws login --profile marathon-dev` first.
 
 ```bash
 set -euo pipefail

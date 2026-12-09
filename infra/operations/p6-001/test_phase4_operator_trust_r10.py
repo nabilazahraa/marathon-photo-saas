@@ -51,6 +51,12 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual((c.DIRECTORY / "phase4_reconcile_r7.py").read_bytes(), r10.r7_dispatch())
         self.assertEqual((c.DIRECTORY / "phase4_diagnostics.py").read_bytes(), r10.diagnostics())
         self.assertIn("update_assume_role_policy", diag.METHODS["iam"])
+        for patched in ["r7_dispatch", "diagnostics"]:
+            with (
+                patch.object(r10, patched, return_value=b"synthetic"),
+                self.assertRaises(ValueError),
+            ):
+                r10.verify_revision(manifest)
         for mutate in [
             lambda m: m["prerequisites"].update({"operatorTrustSha256": r10.OLD_TRUST_SHA}),
             lambda m: m["prerequisites"].update({"hostedBoundaryArn": "synthetic"}),
@@ -134,11 +140,19 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(d.journal(self.tools / r10.NEW_STATE, "e" * 64, key), state)
         manifest = {"amendmentR10": r10.AMENDMENT}
         path = self.tools / r10.NEW_STATE
+        self.r9_check.reset_mock()
         r10.require_history(manifest, path, state, self.record)
+        self.r9_check.assert_called_once()
         args = self.r9_check.call_args.args
         self.assertNotIn("amendmentR10", args[0])
         self.assertEqual(args[1], self.root / "infra/.tools" / r10.OLD_STATE)
         self.assertEqual(args[3], r10.OLD_APPROVAL)
+        self.r9_check.side_effect = ValueError("embedded_r9_rejected")
+        with self.assertRaises(ValueError):
+            r10.require_history(manifest, path, state, self.record)
+        self.r9_check.side_effect = None
+        with self.assertRaises(ValueError):
+            r10.require_history(manifest, self.tools / "other.json", state, self.record)
         # Later stages need the applied, read-back trust.
         with self.assertRaises(ValueError):
             r10.require_reconciled(manifest, path, state, self.record)
@@ -221,8 +235,12 @@ class TrustTests(unittest.TestCase):
             self.live = json.loads(PolicyDocument)
 
         self.iam.update_assume_role_policy.side_effect = update
+        self.sts = Mock()
         self.addCleanup(patch.stopall)
-        patch.object(sdk, "client", return_value=self.iam).start()
+        patch.object(
+            sdk, "client", side_effect=lambda s, **kw: self.sts if s == "sts" else self.iam
+        ).start()
+        patch("time.sleep").start()
         diag.set_stage("recovery")
         self.addCleanup(diag.set_stage, "offline")
         self.session = diag.DiagnosticSession(sdk)
@@ -233,6 +251,9 @@ class TrustTests(unittest.TestCase):
     def test_flag_is_durable_before_single_write_then_exact_readback(self):
         self.apply()
         self.iam.update_assume_role_policy.assert_called_once()
+        self.sts.assume_role.assert_called_once_with(
+            RoleArn=c.OPERATOR, RoleSessionName="P6Phase4R10Probe", DurationSeconds=900
+        )
         self.assertEqual(self.live, r10.TRUST)
         saved = d.journal(self.path, "f" * 64, self.key)
         self.assertTrue(saved["r10TrustApplied"])
@@ -248,6 +269,27 @@ class TrustTests(unittest.TestCase):
         self.live = r10.TRUST
         self.apply()
         self.iam.update_assume_role_policy.assert_not_called()
+        self.assertTrue(self.state["r10TrustApplied"])
+
+    def test_propagation_probe_retries_then_blocks_applied_until_sts_honours_trust(self):
+        self.sts.assume_role.side_effect = [ValueError("denied")] * 2 + [{}]
+        self.apply()
+        self.assertEqual(self.sts.assume_role.call_count, 3)
+        self.assertTrue(self.state["r10TrustApplied"])
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.path = Path(scratch.name) / r10.NEW_STATE
+        self.state = {k: v for k, v in self.state.items() if not k.startswith("r10Trust")}
+        self.live = r10.OLD_TRUST
+        self.sts.assume_role.side_effect = ValueError("denied")
+        with self.assertRaises(ValueError):
+            self.apply()
+        self.assertTrue(self.state["r10TrustAttempted"])
+        self.assertNotIn("r10TrustApplied", self.state)
+        # A later run is readback-only and probes again; no second trust write.
+        self.sts.assume_role.side_effect = None
+        self.apply()
+        self.assertEqual(self.iam.update_assume_role_policy.call_count, 2)
         self.assertTrue(self.state["r10TrustApplied"])
 
     def test_unexpected_baseline_or_unfinished_stage_writes_nothing(self):
@@ -327,6 +369,12 @@ class LivePreflightTests(unittest.TestCase):
         self.respond(self.event, [])
         self.run_preflight()
         self.stub.assert_no_pending_responses()
+
+    def test_changed_r9_final_grant_denies(self):
+        self.iam.get_role_policy.return_value = {"PolicyDocument": {"synthetic": True}}
+        self.respond(self.event, [])
+        with self.assertRaises(ValueError):
+            self.run_preflight()
 
     def test_changed_event_any_run_task_or_moved_service_denies(self):
         self.respond({**self.event, "userIdentity": {"arn": r10.SHAHEER}}, None)
