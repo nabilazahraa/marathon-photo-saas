@@ -1,0 +1,196 @@
+name: release-artifacts
+# P6-001 combined release: build the API image, worker package and frontend from the exact
+# release commit with no AWS credentials. Publication is a separate attended step
+# (infra/operations/p6-001/release_deploy.py) under the owner's production_aws decision.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/release-artifacts.yml'
+      - 'infra/operations/p6-001/release_*.py'
+      - 'infra/operations/p6-001/test_release_*.py'
+      - 'infra/operations/p6-001/release/**'
+permissions:
+  contents: read
+concurrency:
+  group: release-artifacts-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  SOURCE_SHA: 28a392117776ff6a83c3d9caaa7ff0c12abb0658
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - name: Release tooling lint and unit checks
+        working-directory: infra/operations/p6-001
+        run: |
+          uv run --project ../../../apps/api ruff check release_*.py test_release_*.py
+          uv run --project ../../../apps/api ruff format --check release_*.py test_release_*.py
+          uv run --project ../../../apps/api python release_templates.py --check
+          uv run --project ../../../apps/api python -m unittest test_release_tooling -v
+      - name: Release migration operator on disposable PostgreSQL 17
+        working-directory: infra/operations/p6-001
+        env:
+          MARATHON_PHASE4_PG_BIN: /usr/lib/postgresql/17/bin
+          LC_ALL: C.UTF-8
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-17
+          mkdir -p ../../.tools
+          uv run --project ../../../apps/api python -m unittest test_release_migration_database -v
+  api:
+    if: github.event_name == 'workflow_dispatch'
+    needs: checks
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - name: Archive the release source
+        working-directory: source
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          mkdir ../artifacts
+          git -c core.autocrlf=false archive --format=tar --output=../artifacts/application-source.tar "$SOURCE_SHA"
+      - name: Build and verify native ARM64 API with no AWS credentials
+        working-directory: source
+        run: |
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/arm64 --target hosted -f apps/api/Dockerfile \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --provenance=false --output type=oci,dest=../artifacts/api.oci.tar .
+          docker buildx build --platform linux/arm64 --target hosted -f apps/api/Dockerfile \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --provenance=false --load --tag marathon-photo-api:release .
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --entrypoint /app/.venv/bin/python marathon-photo-api:release \
+            -c "import platform; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import EXPECTED_HEAD,verify_release,verify_bootstrap_sources; assert platform.machine()=='aarch64'; assert EXPECTED_HEAD=='0024'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release')); assert Path('/app/operators/migrate_0017.py').is_file() and Path('/app/operators/private_migration_task.py').is_file()"
+          docker image inspect --format '{{.Id}}' marathon-photo-api:release > ../artifacts/tested-image-config.txt
+      - name: Verify and seal exact OCI bytes for later approved publication
+        run: |
+          python tooling/infra/operations/p6-001/release_artifacts.py api \
+            --archive artifacts/api.oci.tar --source-archive artifacts/application-source.tar \
+            --output artifacts/api-manifest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('artifacts/api-manifest.json').read_bytes())
+          assert Path('artifacts/tested-image-config.txt').read_text().strip() == manifest['imageConfigDigest']
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-api-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 7
+          compression-level: 0
+  worker:
+    if: github.event_name == 'workflow_dispatch'
+    needs: checks
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+          architecture: arm64
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - name: Build the locked worker package twice and compare
+        working-directory: source
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          uv sync --locked --project apps/api
+          python scripts/package_worker.py --output ../artifacts/worker
+          python scripts/package_worker.py --output ../worker-repro
+          cmp ../artifacts/worker/worker.zip ../worker-repro/worker.zip
+      - name: Verify worker in the Lambda ARM64 runtime without credentials or network
+        run: |
+          docker run --rm --platform linux/arm64 --network none --read-only --cap-drop ALL \
+            -v "$PWD/artifacts/worker/asset:/var/task:ro" --entrypoint /var/lang/bin/python \
+            public.ecr.aws/lambda/python:3.13-arm64 \
+            -c "import index; import PIL.Image; import psycopg; import pydantic_core; from cryptography.hazmat.bindings import _rust; from marathon_api.worker.lambda_handler import _records; import marathon_api.worker.face_indexing, marathon_api.worker.face_retention; assert _records({'Records': []}) == []"
+          python tooling/infra/operations/p6-001/release_artifacts.py worker \
+            --archive artifacts/worker/worker.zip --output artifacts/worker-manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-worker-${{ github.run_id }}
+          path: |
+            artifacts/worker/worker.zip
+            artifacts/worker-manifest.json
+          retention-days: 7
+          compression-level: 0
+  frontend:
+    if: github.event_name == 'workflow_dispatch'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tooling
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20'
+          cache: npm
+          cache-dependency-path: source/apps/web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - name: Build Gen3 deployment output without private runtime settings
+        working-directory: source/apps/web
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          npm ci --ignore-scripts
+          npm run build:gen3
+          mkdir -p ../../../artifacts
+          tar -cf ../../../artifacts/frontend-build.tar .amplify
+      - name: Seal the frontend archive and its deployment ZIP hash
+        run: |
+          python tooling/infra/operations/p6-001/release_artifacts.py frontend \
+            --archive artifacts/frontend-build.tar --output artifacts/frontend-manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-frontend-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 7
+          compression-level: 0
