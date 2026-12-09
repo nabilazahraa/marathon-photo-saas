@@ -98,11 +98,14 @@ class PolicyTests(unittest.TestCase):
                 r9.correct(bad)
 
     def test_r7_change_is_exactly_the_two_dispatch_insertions(self):
-        self.assertEqual((c.DIRECTORY / "phase4_reconcile_r7.py").read_bytes(), r9.r7_dispatch())
+        # R10 later added its own dispatch; R9's rule is checked against R9's merged head.
+        import phase4_reconcile_r10 as r10
+
+        self.assertEqual(r10.blob(r9.PREFIX + "phase4_reconcile_r7.py"), r9.r7_dispatch())
 
     def test_frozen_revision_is_bound_and_scope_changes_deny(self):
+        # Later revisions verify through the R7 dispatch, which reaches R10 and then R9's file.
         manifest = json.loads((c.DIRECTORY / "phase4/operation.json").read_bytes())
-        r9.verify_revision(manifest)
         r9.r7.verify_revision(manifest)
         for mutate in [
             lambda m: m["filesSha256"].update(
@@ -115,7 +118,7 @@ class PolicyTests(unittest.TestCase):
             bad = copy.deepcopy(manifest)
             mutate(bad)
             with self.assertRaises(ValueError):
-                r9.verify_revision(bad)
+                r9.r7.verify_revision(bad)
 
 
 def r8_state():
@@ -457,7 +460,7 @@ class LauncherTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             d.begin_stage(r8_state(), "dormant")
 
-    def test_offline_entrypoint_and_old_r8_approval_cannot_drive_r9(self):
+    def test_r9_entrypoint_refuses_later_manifest_and_old_r8_approval_cannot_drive(self):
         import subprocess
         import sys
 
@@ -467,10 +470,9 @@ class LauncherTests(unittest.TestCase):
             text=True,
             cwd=c.ROOT,
         )
-        self.assertEqual(result.returncode, 0, result.stdout)
-        report = json.loads(result.stdout)
-        self.assertTrue(report["amendmentVerified"])
-        self.assertEqual(report["awsCalls"], 0)
+        # R10 supersedes R9: the R9 entrypoint must not run against the R10 manifest.
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertFalse(json.loads(result.stdout)["completed"])
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
             json.dump(r9.OLD_APPROVAL, handle)
         with self.assertRaises(ValueError):

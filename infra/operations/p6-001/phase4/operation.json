@@ -9,6 +9,27 @@
     "revision": 1,
     "stateFilename": "phase4-execution-state-r1.json"
   },
+  "amendmentR10": {
+    "addedPrincipal": "arn:aws:iam::089296488629:user/nabila-admin",
+    "cloudTrailEvent": {
+      "eventId": "fd305c6c-1277-4d19-ba8b-3b94d9079cb3",
+      "eventTime": "2026-12-09T04:57:18Z",
+      "requestID": "2fb927fd-ac9a-454c-bee5-fcd65236f589"
+    },
+    "failedErrorCode": "AccessDenied",
+    "failedOperation": "sts.assume_role",
+    "failedStage": "migrate",
+    "operatorRole": "MarathonPhotoDevDeploymentOperator",
+    "previousApprovalSha256": "a1f1d8361101a54b8687a12af576f0f0f475c61aa92c94fcb77a456375691349",
+    "previousHead": "330bef37263608a36c0037b8f9623b4ce8928517",
+    "previousJournalSha256": "bc275fd3c95fd2e7eb6559610c020b2554597c08c728b2d638ddd175e92cd7b3",
+    "previousManifestSha256": "f1ba12c5a48cb6ce3f5a406810af40bb2c32d303618cfdd8c05181aa35fa7efe",
+    "previousTrustSha256": "c2556844d27e8005be975d0e9b5dea1425185044c8ed7424699d20c0c1163b5e",
+    "retainedPrincipal": "arn:aws:iam::089296488629:user/shaheer-admin",
+    "revision": 10,
+    "stateFilename": "phase4-execution-state-r10.json",
+    "trustSha256": "08e8abfa9b417d4c973c540be4f324b1f8afcce4264b3eeb4afacdce81c9064c"
+  },
   "amendmentR2": {
     "previousApprovalReference": "P6-001-PHASE4-20261208-R1",
     "previousHead": "b83f22cd52a95929108ae53c82128366b6a1893f",
@@ -264,7 +285,7 @@
     "non-blocking monitoring/budget improvements"
   ],
   "filesSha256": {
-    "infra/operations/p6-001/amend_phase4.py": "583e3213830e76e2a9bbb03a2c27132d43450fc746ec89c5fcba4e539cff70a6",
+    "infra/operations/p6-001/amend_phase4.py": "4c15392126bbf28359fe93f3b828eeca598aa02342a2537d64533ab2b233996a",
     "infra/operations/p6-001/freeze_phase4.py": "e58d59e4accfb4a64ef7b50ba5bd55792f830b9f93bcd0c0f3843c5eee108bc5",
     "infra/operations/p6-001/phase4/Application.candidate.template.json": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
     "infra/operations/p6-001/phase4/HostedRuntime.candidate.template.json": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
@@ -283,7 +304,7 @@
     "infra/operations/p6-001/phase4_contract.py": "73d1a6cdf5911150851c33e59b3ae6d100b660ec284a1e1d6ce67d3b2b7a56bb",
     "infra/operations/p6-001/phase4_credentials.py": "d4e6d48583c3a473125e977771b798cdeb60630a843f2b6b9d79f72cf24d54d9",
     "infra/operations/p6-001/phase4_deploy.py": "199a57c97a01222d4146626d2a7732cba28df284a122233984bb6769dc31ba31",
-    "infra/operations/p6-001/phase4_diagnostics.py": "d705604453f5546b43a39a27cb624436dfd3b42313d6c199325969abf49325b2",
+    "infra/operations/p6-001/phase4_diagnostics.py": "05b065637c8eff51307cbf8dc2c36011a1cf94f6421664418ca41170d29e0b9e",
     "infra/operations/p6-001/phase4_forwarding.py": "0a7bb368ca2c55e0aa1b72f26c88692d2644eceed1107b9604fbe7aca102fca2",
     "infra/operations/p6-001/phase4_launch.py": "a6bf9f1fdb8d156578d36f58a7ac0db74a9df5405983bec574b241003ff8fae5",
     "infra/operations/p6-001/phase4_migration.py": "f3a447b6ec0dc3175310198eb1379efd2ac90c454f207431d91e47b578ae4ade",
@@ -292,12 +313,13 @@
     "infra/operations/p6-001/phase4_private_task.py": "6dc8b71ba44d8f84993bae47227d4a523f34fa3ead3d47206fd180a13038df94",
     "infra/operations/p6-001/phase4_publish.py": "97eea5003ca96aff080721e60abd035cc406862c185a82128ee7428841c3f655",
     "infra/operations/p6-001/phase4_reconcile.py": "26001d64fac0dbea416f5acf17be9d869843f72febb05a7e98bdbeb8986e592d",
+    "infra/operations/p6-001/phase4_reconcile_r10.py": "6b1b89f2ba1b24e56b2c0c944bf5c91ef59c63f70e198ba720ac7eebe2f31504",
     "infra/operations/p6-001/phase4_reconcile_r2.py": "1762c58a97a40bc9a3bc64c463542a6c8a67f1bdd01ce37de19a009c7fa625ff",
     "infra/operations/p6-001/phase4_reconcile_r3.py": "c16658a2f63a93f650aadd0f366d5068b507a2e7a90c3b657f7b9bda02f0d477",
     "infra/operations/p6-001/phase4_reconcile_r4.py": "5e79094e41a8b1ef391b544c5530b0837e41e3403477902ea9eb3bf5e5f937c9",
     "infra/operations/p6-001/phase4_reconcile_r5.py": "6119c0ec9979f5194bc58333d07f8ce1a6b2fe4f96ba5bae5d9770ac5b23dfd7",
     "infra/operations/p6-001/phase4_reconcile_r6.py": "dae7ddb3e9a05e056f7e15ff04299a1fe103e38b31718e4b1bf2db9ee1459da6",
-    "infra/operations/p6-001/phase4_reconcile_r7.py": "b948fe8c4ef1bccc1e6f83a4b9e47d951ed330712399bd84f8c78c9a7326a508",
+    "infra/operations/p6-001/phase4_reconcile_r7.py": "2a00db707300de44ed4ce6066c966d4af894d4304334ff48c32930a88656f3fa",
     "infra/operations/p6-001/phase4_reconcile_r8.py": "b3cbdc5e13aa0233ae6b21e2c0f97b6a1d0bcb49e796754d344fe06d99c36fbe",
     "infra/operations/p6-001/phase4_reconcile_r9.py": "e1e36e8c65f2575297ce52cd09718d3024d2e82896682f376c8fdbbbc7549901",
     "infra/operations/p6-001/prepare_phase4.py": "6a2ad0da2d73039b577070aecd58c043cf68f8e844ccba3bc557511aaffb3017",
@@ -311,8 +333,9 @@
     "infra/operations/p6-001/test_phase4_consolidated_r6.py": "243e4733d6be712b6e74db18d5940594e8ede1686a3f9b68f0dd72dd23fcb63f",
     "infra/operations/p6-001/test_phase4_launchers.py": "9a119ed26772831580deb2d9c9df0fdc009712bd9ec69416d178f803cabf2a36",
     "infra/operations/p6-001/test_phase4_migration_database.py": "6214d766f863669493cef4f7f15ea9e99ff9b71d7cb5d1775f6f692f2e50a2bb",
+    "infra/operations/p6-001/test_phase4_operator_trust_r10.py": "2703f8edb68a5f95da653c8efb0cbaf05226df7b24cd40212b8a40ea7e22c926",
     "infra/operations/p6-001/test_phase4_prerequisites_r2.py": "87a69a883b6cc1fc3b8ec545436a343e6f1dcd34613931d60b83ee7b50144dd9",
-    "infra/operations/p6-001/test_phase4_private_task_r9.py": "3febad3357817b99ecd3e80df4fcbda8b97501419261852686fe600ad29fc0ae",
+    "infra/operations/p6-001/test_phase4_private_task_r9.py": "7b641695fe129dd67cc0cf23b9270026b98fe48e56da3113177fadbaaed1e3dd",
     "infra/operations/p6-001/test_phase4_release_r3.py": "2e928e526d4c6bdf20234bf695cb261adad33e2bd4bc8462ccdc386e830920d1",
     "infra/operations/p6-001/test_phase4_versions_r5.py": "3efc4179f7d700d791cde6c3a55719bdddeb3e825b74c7fcb35e35a3410a4359"
   },
@@ -364,7 +387,7 @@
     "hostedReadInlinePolicyName": "P6Phase4TaskDefinitionRead",
     "operatorInlinePolicyName": "P6Phase4Release",
     "operatorRoleArn": "arn:aws:iam::089296488629:role/MarathonPhotoDevDeploymentOperator",
-    "operatorTrustSha256": "c2556844d27e8005be975d0e9b5dea1425185044c8ed7424699d20c0c1163b5e",
+    "operatorTrustSha256": "08e8abfa9b417d4c973c540be4f324b1f8afcce4264b3eeb4afacdce81c9064c",
     "taskGrant": "Install RunTask/PassRole only after resolving exact new ApiTask physical ARN from the reviewed stack and verifying its sealed image; no family wildcard."
   },
   "privateTasks": {

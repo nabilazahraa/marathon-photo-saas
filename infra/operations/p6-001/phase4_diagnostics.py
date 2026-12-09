@@ -42,6 +42,7 @@ METHODS = {
         "delete_policy_version",
         "create_policy_version",
         "put_role_policy",
+        "update_assume_role_policy",
     },
     "lambda": {"get_function_configuration", "list_event_source_mappings"},
     "cloudformation": {"list_exports"},
