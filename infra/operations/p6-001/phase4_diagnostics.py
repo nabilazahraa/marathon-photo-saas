@@ -30,6 +30,7 @@ SINK = None
 RECEIPT_SINK = None
 
 METHODS = {
+    "cloudtrail": {"lookup_events"},
     "iam": {
         "get_role",
         "list_role_policies",

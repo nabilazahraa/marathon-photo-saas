@@ -174,6 +174,18 @@
     "revision": 7,
     "stateFilename": "phase4-execution-state-r7.json"
   },
+  "amendmentR8": {
+    "diagnosticMethod": {
+      "cloudtrail": [
+        "lookup_events"
+      ]
+    },
+    "previousApprovalSha256": "dd8dbf95725aaac869cb87907da451c29e93f6d02150730f30461767a6dfec6d",
+    "previousHead": "2e331fd7b9fac7c0e0802a27ae3d281dac286159",
+    "previousManifestSha256": "2bf490297f2e6caaf94af391c16105d165c578028e890265bbd4b8d5eee76588",
+    "revision": 8,
+    "stateFilename": "phase4-execution-state-r8.json"
+  },
   "applicationSourceSha": "ba196f696d20f092024ed5a1fff34964c851cf1c",
   "artifacts": {
     "api": {
@@ -234,7 +246,7 @@
     "non-blocking monitoring/budget improvements"
   ],
   "filesSha256": {
-    "infra/operations/p6-001/amend_phase4.py": "47a2882412524b10aa1dcf68bed8d8c5c7671f8f17abe26a5c880e6bd0d1d986",
+    "infra/operations/p6-001/amend_phase4.py": "6060d352183d19a7d1e4fd0c41a3453ba59131278fb1e903f5f1292f3e2501c3",
     "infra/operations/p6-001/freeze_phase4.py": "e58d59e4accfb4a64ef7b50ba5bd55792f830b9f93bcd0c0f3843c5eee108bc5",
     "infra/operations/p6-001/phase4/Application.candidate.template.json": "6f7fd76497d718474a7655e9696fcae3e17ef26a5a5503aa233ede3141ea3669",
     "infra/operations/p6-001/phase4/HostedRuntime.candidate.template.json": "e79fc142eacc5398e5bb2cd68d4d42d2fbadf7a6a5e5a3c8ff15a317823872c4",
@@ -253,7 +265,7 @@
     "infra/operations/p6-001/phase4_contract.py": "73d1a6cdf5911150851c33e59b3ae6d100b660ec284a1e1d6ce67d3b2b7a56bb",
     "infra/operations/p6-001/phase4_credentials.py": "d4e6d48583c3a473125e977771b798cdeb60630a843f2b6b9d79f72cf24d54d9",
     "infra/operations/p6-001/phase4_deploy.py": "199a57c97a01222d4146626d2a7732cba28df284a122233984bb6769dc31ba31",
-    "infra/operations/p6-001/phase4_diagnostics.py": "5210cc2a31eb841c941de4416d360af3cbdeb47b6490c17add5ee887bd63f1df",
+    "infra/operations/p6-001/phase4_diagnostics.py": "d705604453f5546b43a39a27cb624436dfd3b42313d6c199325969abf49325b2",
     "infra/operations/p6-001/phase4_forwarding.py": "0a7bb368ca2c55e0aa1b72f26c88692d2644eceed1107b9604fbe7aca102fca2",
     "infra/operations/p6-001/phase4_launch.py": "a6bf9f1fdb8d156578d36f58a7ac0db74a9df5405983bec574b241003ff8fae5",
     "infra/operations/p6-001/phase4_migration.py": "f3a447b6ec0dc3175310198eb1379efd2ac90c454f207431d91e47b578ae4ade",
@@ -267,13 +279,15 @@
     "infra/operations/p6-001/phase4_reconcile_r4.py": "5e79094e41a8b1ef391b544c5530b0837e41e3403477902ea9eb3bf5e5f937c9",
     "infra/operations/p6-001/phase4_reconcile_r5.py": "6119c0ec9979f5194bc58333d07f8ce1a6b2fe4f96ba5bae5d9770ac5b23dfd7",
     "infra/operations/p6-001/phase4_reconcile_r6.py": "dae7ddb3e9a05e056f7e15ff04299a1fe103e38b31718e4b1bf2db9ee1459da6",
-    "infra/operations/p6-001/phase4_reconcile_r7.py": "55ec876aa10951823bceb43298e8f43bc6919f579613b79e12309145bdc637d5",
+    "infra/operations/p6-001/phase4_reconcile_r7.py": "60fe5966ba0ddc2c0c448d3d7225095c53bd888240b52b4979a14baebce21d49",
+    "infra/operations/p6-001/phase4_reconcile_r8.py": "b3cbdc5e13aa0233ae6b21e2c0f97b6a1d0bcb49e796754d344fe06d99c36fbe",
     "infra/operations/p6-001/prepare_phase4.py": "6a2ad0da2d73039b577070aecd58c043cf68f8e844ccba3bc557511aaffb3017",
     "infra/operations/p6-001/rehearse_phase4.py": "f6f7cba85ca3c5c05634264b238733ad5f8248afc4fc7bd5b1ef2b0eee1a13e5",
     "infra/operations/p6-001/seal_phase4_artifacts.py": "5f05c4d8403ab72d872a42648e301824689162281fdc3744ca941534842fb38a",
     "infra/operations/p6-001/test_artifact_seal.py": "58caf4087facb6594ce56448ac1dd1a0a2c5d9029787c5148b1c4bbe66ecbc15",
     "infra/operations/p6-001/test_phase4_amendment.py": "658bd97c04a500da599f11bcfe4c1483510dae3db810b8ccc12d624329555421",
     "infra/operations/p6-001/test_phase4_bootstrap_r4.py": "a64411161ecd2e193f508068cba4f5f81784618faf9e0ef70cbaee13fa966b4d",
+    "infra/operations/p6-001/test_phase4_cloudtrail_r8.py": "462b54019fb5ac0d80f28af73e866e9e0c737c699c6607d6f6cd154500553ef0",
     "infra/operations/p6-001/test_phase4_compact_r7.py": "bf34136ea388b33c5a0356082a60864c12605067e32f38fdb9e9893d4bbf5d82",
     "infra/operations/p6-001/test_phase4_consolidated_r6.py": "243e4733d6be712b6e74db18d5940594e8ede1686a3f9b68f0dd72dd23fcb63f",
     "infra/operations/p6-001/test_phase4_launchers.py": "bcfeb3f76a3ffeaef176cc97a140d3c2509303baf3516b7dd19b9d1bfe330b87",
