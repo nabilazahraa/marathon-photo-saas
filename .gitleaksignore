@@ -19,3 +19,6 @@ e614f29081098137341dd4d1495bc918a4d65771:infra/operations/p6-001/phase4/operatio
 ad7c55b3edb6563032abc89fb28871110aef04da:infra/operations/p6-001/phase4/operation.json:generic-api-key:110
 ad7c55b3edb6563032abc89fb28871110aef04da:infra/operations/p6-001/phase4_reconcile_r3.py:generic-api-key:66
 032cbe0165206735f36ec212783c8428aa136317:infra/operations/p6-001/phase4/recovery-r6-baseline.json:generic-api-key:1
+# P6-001 R12: SHA-256 of the patched phase4_credentials.py file in the manifest, not a secret.
+66561b75c9574d8611b41a2b63dddefed5da8b79:infra/operations/p6-001/phase4/operation.json:generic-api-key:347
+2b943204b0a8296f5326ace29a6fc77e95f7b0cf:infra/operations/p6-001/phase4/operation.json:generic-api-key:347
