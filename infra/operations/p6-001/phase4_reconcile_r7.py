@@ -91,6 +91,10 @@ def previous_manifest():
 
 
 def verify_revision(manifest):
+    if "amendmentR9" in manifest:
+        from phase4_reconcile_r9 import verify_revision as verify_r9
+
+        return verify_r9(manifest)
     if "amendmentR8" in manifest:
         from phase4_reconcile_r8 import verify_revision as verify_r8
 
@@ -226,6 +230,10 @@ def write_preflight(read, config, manifest, state):
 
 
 def require_reconciled(manifest, path, state, record):
+    if "amendmentR9" in manifest:
+        from phase4_reconcile_r9 import require_reconciled as require_r9
+
+        return require_r9(manifest, path, state, record)
     state_name, reference = NEW_STATE, REFERENCE
     if "amendmentR8" in manifest:
         from phase4_reconcile_r8 import NEW_STATE as state_name
