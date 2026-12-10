@@ -58,22 +58,23 @@ the service runs before this release). No migration, no Processing change, no we
 
    ```bash
    RUN=<run id>; MERGE=<P5-007 merge commit>
-   gh api repos/nabilazahraa/marathon-photo-saas/actions/runs/$RUN \
-     --jq '[.path,.event,.head_branch,.conclusion,.head_sha]|@tsv'
-   # Must print: .github/workflows/p5-007-release.yml  workflow_dispatch  main  success  <sha>
-   HEAD_SHA=<the sha it printed>
-   git fetch origin main && \
-     git merge-base --is-ancestor "$HEAD_SHA" origin/main && \
+   HEAD_SHA=$(gh api repos/nabilazahraa/marathon-photo-saas/actions/runs/$RUN --jq '
+     select(.path == ".github/workflows/p5-007-release.yml" and .event == "workflow_dispatch"
+       and .head_branch == "main" and .conclusion == "success") | .head_sha')
+   echo "run commit: ${HEAD_SHA:-NONE}"
+   test -n "$HEAD_SHA" && git fetch origin main && \
+     git rev-list --first-parent refs/remotes/origin/main | grep -qx "$HEAD_SHA" && \
      git merge-base --is-ancestor "$MERGE" "$HEAD_SHA" && \
      git diff --quiet "$MERGE" "$HEAD_SHA" -- .github/workflows/p5-007-release.yml \
        infra/operations/p5-007 infra/operations/p6-001 && echo provenance-ok
    ```
 
-   Stop unless every field matches and it prints `provenance-ok`. The run must come from the
-   workflow file itself (not another file with the same `name:`). Its commit must be on
-   `origin/main`, at or after `MERGE`, and leave the workflow and the tooling unchanged. The
-   workflow builds the image from the pinned source commit, so these files decide what is
-   built. Then download the artifact:
+   Stop unless it prints `provenance-ok`; `run commit: NONE` means the run is not a
+   successful manual run of the workflow file itself on main. The commit must be on main's
+   own history (first parent of the remote-tracking branch, written in full so that a tag
+   named `origin/main` cannot stand in for it). It must also be at or after `MERGE`, and
+   leave the workflow and the tooling unchanged. The workflow builds the image from the
+   pinned source commit, so these files decide what is built. Then download the artifact:
 
    ```bash
    D=infra/.tools/p5-007-artifacts; mkdir -p $D
@@ -84,7 +85,7 @@ the service runs before this release). No migration, no Processing change, no we
 3. The owner (or Shaheer Tariq, for the hosted development stack) records one
    `production_aws` decision for this release. It names this checklist, the three stacks
    and their template hashes (`infra/operations/p5-007/release/release.json`), the
-   workflow run ID and its `headSha` from step 2, the image digest and config digest from
+   workflow run ID and its commit (`HEAD_SHA`) from step 2, the image digest and config digest from
    `api-manifest.json`, and the reference (`P5-007-...`). It also acknowledges three things:
    - The role can read all originals, and the API image applies the per-event limit.
    - The operator identity creates the role with tags, so it needs `iam:TagRole` as well as
@@ -167,15 +168,16 @@ Every rollback needs its own `production_aws` decision, like the deployment.
   execution role. SecurityFoundation has none: leave out `--role-arn`, because its
   `RoleARN` reads back as `None`.
 
-  Export credentials as in Steps, and set `T` as in hosted-dev-operations.md.
+  Start from the repository root. Set `AWS_PROFILE`, `AWS_REGION` and `T` and export
+  credentials as at the top of hosted-dev-operations.md.
 
   ```bash
   cd infra/operations/p6-001/release
   PY=$(command -v python3 || command -v python)
   NAME=Application; CS=p5-007-rollback-application   # then SecurityFoundation, ...-securityfoundation
-  STACK=$($PY -c "import json;print(json.load(open('release.json'))['stacks']['$NAME']['id'])")
-  ROLE=$($PY -c "import json;r=json.load(open('release.json'))['stacks']['$NAME']['roleArn'];print('--role-arn '+r if r else '')")
-  PARAMS=$($PY -c "import json;print(' '.join('ParameterKey=%s,UsePreviousValue=true'%k for k in json.load(open('$NAME.release.template.json')).get('Parameters',{})))")
+  STACK=$("$PY" -c "import json;print(json.load(open('release.json'))['stacks']['$NAME']['id'])")
+  ROLE=$("$PY" -c "import json;r=json.load(open('release.json'))['stacks']['$NAME']['roleArn'];print('--role-arn '+r if r else '')")
+  PARAMS=$("$PY" -c "import json;print(' '.join('ParameterKey=%s,UsePreviousValue=true'%k for k in json.load(open('$NAME.release.template.json')).get('Parameters',{})))")
   aws cloudformation create-change-set $T --stack-name "$STACK" --change-set-name $CS \
     --change-set-type UPDATE --template-body file://$NAME.release.template.json $ROLE \
     --capabilities CAPABILITY_NAMED_IAM ${PARAMS:+--parameters $PARAMS}
