@@ -6,11 +6,13 @@ import {
   OrderApiError,
   createOrdersClient,
   describeOrderError,
+  downloadablePhotos,
   failureFor,
   newOrderId,
   participantTokenFrom,
   safePaymentUrl,
   readOrderFlash,
+  type EntitlementList,
   type FetchLike,
   type OrderList,
 } from "../src/lib/orders.ts";
@@ -109,14 +111,15 @@ describe("participant orders client", () => {
   });
 });
 
-function render(list: OrderList): string {
+function render(list: OrderList, extra: Record<string, unknown> = {}): string {
   const result = spawnSync(process.execPath, ["--import", "./tests/setup.mjs", "--input-type=module", "-e", `
     import { createElement } from "react";
     import { renderToStaticMarkup } from "react-dom/server";
     import { OrdersView } from "./src/app/participant/orders/OrdersView.tsx";
     const list = JSON.parse(process.argv[1]);
-    process.stdout.write(renderToStaticMarkup(createElement(OrdersView, { list, newOrderId: "50000000-0000-4000-8000-000000000001", buyPackage: "/buy", startCheckout: "/checkout", error: "Synthetic error" })));
-  `, JSON.stringify(list)], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
+    const extra = JSON.parse(process.argv[2]);
+    process.stdout.write(renderToStaticMarkup(createElement(OrdersView, { list, newOrderId: "50000000-0000-4000-8000-000000000001", buyPackage: "/buy", startCheckout: "/checkout", error: "Synthetic error", ...extra })));
+  `, JSON.stringify(list), JSON.stringify(extra)], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
@@ -162,6 +165,103 @@ describe("purchase page view", () => {
     const owned = render({ ...base, ownsAllEventPhotos: true, orders: [] });
     assert.match(owned, /You own all your photos/);
     assert.doesNotMatch(owned, /<button/);
+  });
+});
+
+const THUMB = (n: number) => `https://synthetic-previews.s3.amazonaws.com/thumbnails/${n}.jpg?X-Amz-Signature=t`;
+const GPHOTO = (n: number) => `40000000-0000-4000-8000-00000000000${n}`;
+const gallery = [1, 2, 3].map((n) => ({ photoId: GPHOTO(n), thumbnailUrl: THUMB(n) }));
+const entitled = (galleryOpen: boolean, ...kinds: Array<"event_all" | string>): EntitlementList => ({
+  galleryOpen,
+  entitlements: kinds.map((kind, i) => ({
+    id: `60000000-0000-4000-8000-00000000000${i}`,
+    accessKind: kind === "event_all" ? "event_all" : "photo",
+    photoId: kind === "event_all" ? null : kind,
+    grantReason: "purchase",
+    validUntil: null,
+  })),
+});
+
+describe("downloadable photos (P5-008)", () => {
+  it("offers every gallery photo for all my photos, with thumbnails, once each", () => {
+    const result = downloadablePhotos(entitled(true, "event_all", GPHOTO(2)), [...gallery, gallery[0]!]);
+    assert.deepEqual(result, gallery);
+  });
+
+  it("keeps single purchases listed alongside all my photos, even without the gallery", () => {
+    const outside = "40000000-0000-4000-8000-000000000009";
+    assert.deepEqual(downloadablePhotos(entitled(true, "event_all", outside), gallery), [
+      ...gallery,
+      { photoId: outside, thumbnailUrl: null },
+    ]);
+    assert.deepEqual(downloadablePhotos(entitled(true, "event_all", outside), []), [{ photoId: outside, thumbnailUrl: null }]);
+  });
+
+  it("offers only single purchases otherwise, with a thumbnail when the gallery has one", () => {
+    const outside = "40000000-0000-4000-8000-000000000009";
+    assert.deepEqual(downloadablePhotos(entitled(true, GPHOTO(2), outside, GPHOTO(2)), gallery), [
+      { photoId: GPHOTO(2), thumbnailUrl: THUMB(2) },
+      { photoId: outside, thumbnailUrl: null },
+    ]);
+  });
+
+  it("offers nothing when the gallery is closed, nothing is owned or entitlements are unknown", () => {
+    assert.deepEqual(downloadablePhotos(entitled(false, "event_all"), gallery), []);
+    assert.deepEqual(downloadablePhotos(entitled(true), gallery), []);
+    assert.deepEqual(downloadablePhotos(null, gallery), []);
+  });
+});
+
+describe("downloads section (P5-008)", () => {
+  const owned = { ...base, ownsAllEventPhotos: true, orders: [] };
+
+  it("shows a thumbnail and a Download button for each owned photo", () => {
+    const html = render(owned, { entitlements: entitled(true, "event_all"), downloads: gallery, downloadPhoto: "/download" });
+    assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 3);
+    assert.equal((html.match(/<form action="\/download">/g) ?? []).length, 3);
+    for (const n of [1, 2, 3]) assert.match(html, new RegExp(`name="photoId" value="${GPHOTO(n)}"`));
+    assert.match(html, /reload the page if one\s+stops showing/);
+    assert.doesNotMatch(html, /couldn&#x27;t load|couldn't load/);
+    assert.match(html, /aria-label="Download photo 2 of 3"/);
+    assert.match(html, /alt="Your photo 1 of 3"/);
+    assert.match(html, /referrerPolicy="no-referrer"|referrerpolicy="no-referrer"/i);
+    assert.match(html, /link works for two minutes/);
+    assert.doesNotMatch(html, /Download them from your gallery/);
+  });
+
+  it("explains an empty or closed download list without buttons", () => {
+    const empty = render(owned, { entitlements: entitled(true, "event_all"), downloads: [], downloadPhoto: "/download" });
+    assert.match(empty, /appear here as soon as they are in your gallery/);
+    assert.doesNotMatch(empty, /<button/);
+    const failed = render(owned, {
+      entitlements: entitled(true, "event_all"),
+      downloads: [],
+      downloadsIncomplete: true,
+      downloadPhoto: "/download",
+    });
+    assert.match(failed, /role="alert">We couldn(&#x27;|')t load all your photos just now\. Reload the page/);
+    assert.doesNotMatch(failed, /appear here as soon as/);
+    const partial = render(owned, {
+      entitlements: entitled(true, "event_all"),
+      downloads: gallery.slice(0, 1),
+      downloadsIncomplete: true,
+      downloadPhoto: "/download",
+    });
+    assert.equal((partial.match(/>Download<\/button>/g) ?? []).length, 1);
+    assert.match(partial, /Reload the page to try again/);
+    const closed = render(owned, { entitlements: entitled(false, "event_all"), downloads: gallery, downloadPhoto: "/download" });
+    assert.match(closed, /gallery is closed/);
+    assert.doesNotMatch(closed, /<button/);
+  });
+
+  it("labels a single purchase without a thumbnail by number", () => {
+    const html = render(base, {
+      entitlements: entitled(true, GPHOTO(1)),
+      downloads: [{ photoId: GPHOTO(1), thumbnailUrl: null }],
+      downloadPhoto: "/download",
+    });
+    assert.match(html, /<span>Photo 1<\/span>/);
+    assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 1);
   });
 });
 

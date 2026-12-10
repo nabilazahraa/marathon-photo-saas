@@ -67,11 +67,19 @@ export function cleanPage(body: unknown): GalleryPage {
 }
 
 /** One page of the runner's photos, or null when the session is gone (401). */
-export async function loadGallery(api: ParticipantApi, session: string | undefined, cursor?: string): Promise<GalleryPage | null> {
+export async function loadGallery(
+  api: ParticipantApi,
+  session: string | undefined,
+  cursor?: string,
+  limit?: number,
+): Promise<GalleryPage | null> {
   if (!isOpaque(session)) return null;
   const url = new URL(`${api.baseUrl.replace(/\/+$/, "")}/v1/participant/photos`);
   const safeCursor = galleryCursor(cursor);
   if (safeCursor) url.searchParams.set("cursor", safeCursor);
+  if (limit !== undefined && Number.isInteger(limit) && limit >= 1 && limit <= GALLERY_MAX_PAGE_SIZE) {
+    url.searchParams.set("limit", String(limit));
+  }
   let response: Response;
   try {
     response = await (api.fetchImpl ?? fetch)(url.toString(), {
@@ -86,9 +94,46 @@ export async function loadGallery(api: ParticipantApi, session: string | undefin
   }
   if (response.status === 401) return null;
   // A stale or tampered cursor: start again from the first page.
-  if (response.status === 422 && safeCursor) return loadGallery(api, session);
+  if (response.status === 422 && safeCursor) return loadGallery(api, session, undefined, limit);
   if (!response.ok) throw new Error(`Gallery lookup failed with status ${response.status}`);
   return cleanPage(await response.json());
+}
+
+/** The API's largest gallery page (participant_gallery.MAX_PAGE_SIZE). */
+export const GALLERY_MAX_PAGE_SIZE = 48;
+
+export interface AllGalleryPhotos {
+  photos: GalleryPhoto[];
+  /** False when a page failed or the page cap was reached, so the list may be short. */
+  complete: boolean;
+}
+
+/**
+ * P5-008: every photo in the runner's gallery, following cursors up to maxPages pages of the
+ * largest size, for the download list. Null when the session is gone before the first page;
+ * a later failure keeps the pages already loaded and reports the list as incomplete.
+ */
+export async function loadAllGalleryPhotos(
+  api: ParticipantApi,
+  session: string | undefined,
+  maxPages = 20,
+): Promise<AllGalleryPhotos | null> {
+  const photos: GalleryPhoto[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page += 1) {
+    let result: GalleryPage | null;
+    try {
+      result = await loadGallery(api, session, cursor, GALLERY_MAX_PAGE_SIZE);
+    } catch (error) {
+      if (page === 0) throw error;
+      return { photos, complete: false };
+    }
+    if (!result) return page === 0 ? null : { photos, complete: false };
+    photos.push(...result.items);
+    if (!result.nextCursor) return { photos, complete: true };
+    cursor = result.nextCursor;
+  }
+  return { photos, complete: false };
 }
 
 export interface GalleryLink {

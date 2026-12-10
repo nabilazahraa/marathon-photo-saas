@@ -1,7 +1,7 @@
 id: P5-007
 phase: P5
 title: Download role for entitled original downloads on the hosted development stack
-status: in_progress
+status: deployed_smoke_pending
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-003]
@@ -67,9 +67,17 @@ review:
   delta_fixes: "Runbook step 2 checks the run's workflow path, that its commit is an ancestor of origin/main, and that MERGE is an ancestor of it; the decision notes iam:TagRole and the likely boundary version deletion; the rollback block uses explicit change set names, python3 or python, and points to T and credentials. A test now refuses an image reference that only contains the digest. Duplicate TS assertion removed. No template, manifest or tooling logic change"
   delta_review_2: "AI delta review (security and QA) by a fresh Claude subagent of 98fe4c2..639df24: approve with fixes, nothing blocking. Should-fix: git resolves origin/main to a tag named origin/main before the remote-tracking branch, so a pushed tag could make an off-main commit pass. Nits: --is-ancestor accepts commits from merged branches (prefer first-parent); derive the run commit instead of copying it; headSha wording; rollback block should start from the repository root, set the region, and quote $PY"
   delta_fixes_2: "Runbook only: the run commit is derived by one gh api query that requires the workflow path, workflow_dispatch, main and success (empty otherwise); it must be on the first-parent history of refs/remotes/origin/main; wording aligned; the rollback block starts from the repository root with AWS_PROFILE, AWS_REGION and T from hosted-dev-operations.md and quotes $PY"
+  final_review: "AI delta review (security and QA) by a fresh Claude subagent of 639df24..2b0e80e: approve, nothing blocking or should-fix. Optional nits left as they are: grep -Fqx, derive MERGE from the PR, the rollback loop's second cd, AWS_PROFILE alone for rollback CLI calls, check the origin remote"
+merge: "PR #130 at exact head 2b0e80eefd1ce68a0dfbac580c865ef7522753a3 after hosted CI passed; merged by Shaheer Tariq as 9c81f76b0f7c9937bb3b1125e462e0e712a92844, 11 Dec 2026"
+deployment:
+  decision: "production_aws P5-007-DOWNLOAD-ROLE-20261211, Shaheer Tariq, active conversation, 11 Dec 2026 (nabilazahraa on break); hosted development stack only"
+  image: "p5-007-release run 48646089675 (workflow_dispatch, main, 9c81f76; provenance check passed, local reseal equal to the CI manifest); image sha256:4b27b04efad4be9e19bcbf0040efb68e26c9afd85812943cc098bf211f009309, config sha256:a0a327e57cb0e00b7aab8b0dde564b82cb2fc61fcd671c0ee0c2e9411b18641c; published as p5-007-download-58f81d7"
+  preflight: "all stacks base; API revision 5, 1/1, rollout completed; RuntimeBoundary 2 versions, 5,583 characters, 5,672 after the release (limit 6,144); download role absent"
+  steps:
+    - "SecurityFoundation change set p5-007-securityfoundation-dd2cf4e0 (RuntimeBoundary Modify, DownloadRole Add): UPDATE_COMPLETE; template, role path and boundary read back"
+    - "Application change set p5-007-application-db489bb8 (DemoApiRoleDefaultPolicy5BF8A044 Modify): UPDATE_COMPLETE; template read back"
+    - "HostedRuntime change set p5-007-hostedruntime-80ae674f (ApiTask replaced, ApiService Modify): UPDATE_COMPLETE; API revision 6, 1/1, recorded image digest and MARATHON_DOWNLOAD_ROLE_ARN read back; revision 5 retained"
+  checks: "health/live, health/ready and the web home page 200; API logs over the release and a test purchase: 2xx only, no 5xx, no AccessDenied. A test-mode purchase of all my photos completed (order paid, entitlement shown)"
+  not_yet_checked: "An actual download, link expiry and cross-event refusal: the web offered no Download button for all my photos (fixed in P5-008), so these wait for the P5-008 website release"
 remaining:
-  - "Re-review of the third follow-up commit (runbook only) by a fresh Claude subagent, naming the PR's final head"
-  - "Hosted CI on the PR; exact-head approval by nabilazahraa or Shaheer Tariq; merge"
-  - "p5-007-release workflow_dispatch on main to build and seal the API image"
-  - "production_aws decision for this release (reference P5-007-...), then the attended steps in docs/runbooks/p5-007-download-role.md, one stack at a time"
-  - "Smoke check (runbook) with synthetic data, recorded here"
+  - "Smoke check of an actual download (works, expires after 120 seconds, another event's photo refused) after the P5-008 website release, recorded here"
