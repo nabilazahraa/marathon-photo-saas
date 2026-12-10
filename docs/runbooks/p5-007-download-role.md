@@ -2,8 +2,8 @@
 
 Entitled participants download their original photos through short-lived signed links. On
 the hosted development stack (account 089296488629, us-east-1) the API's own role cannot
-read originals, so it assumes a separate download role per download. Until this release is
-deployed, downloads answer 503. Tooling: `infra/operations/p5-007/download_deploy.py`. Read
+read originals, so it assumes a separate download role, with a session policy for one event.
+Until this release is deployed, downloads answer 503. Tooling: `infra/operations/p5-007/download_deploy.py`. Read
 [hosted-dev-operations.md](hosted-dev-operations.md) first for access and CLI stalls.
 
 ## What it is
@@ -15,10 +15,15 @@ deployed, downloads answer 503. Tooling: `infra/operations/p5-007/download_deplo
 | DemoApi `sts:AssumeRole` | Application | The API role may assume the upload and download roles. Its explicit deny on reading originals stays |
 | `MARATHON_DOWNLOAD_ROLE_ARN` | HostedRuntime, API task | Turns download signing on in the API (#128) |
 
-Each download is narrower still. The API assumes the role with a session policy that allows
-only `s3:GetObject` on `originals/{organization}/{event}/*` for the runner's own event, then
-signs one link that lasts 120 seconds (the code refuses more than 300). Links and object keys
-are never logged or stored. The originals bucket uses S3-managed encryption, so no KMS grant
+Each download is narrower still. The API assumes the role once per event (the session is
+cached and refreshed hourly) with a session policy that allows only `s3:GetObject` on
+`originals/{organization}/{event}/*`, then signs a separate link for each download that lasts
+120 seconds (the code refuses more than 300). Links and object keys are never logged or
+stored.
+
+The role itself can read every organization's originals. The per-event limit is applied by
+the API code when it assumes the role, so the API image is what keeps downloads to one event.
+That is why step 2 below checks where the image came from. The originals bucket uses S3-managed encryption, so no KMS grant
 is needed.
 
 **Why the role is in SecurityFoundation.** The CDK execution role that deploys the
@@ -47,18 +52,37 @@ the service runs before this release). No migration, no Processing change, no we
 1. Merge the P5-007 PR. A CDK synth is not deployment approval.
 2. Build the image: run the `p5-007-release` workflow (Actions, `workflow_dispatch` on
    main). It builds the API from the pinned source commit `58f81d7` (main with #128) and
-   seals it. Download its artifact:
+   seals it. The seal checks the source archive, but not that the image layers were built
+   from it, so first check that the run is the reviewed workflow on main. `MERGE` is the
+   commit that merged the P5-007 PR:
 
    ```bash
-   RUN=<run id>; D=infra/.tools/p5-007-artifacts; mkdir -p $D
+   RUN=<run id>; MERGE=<P5-007 merge commit>
+   gh run view $RUN --json workflowName,event,headBranch,conclusion,headSha \
+     --jq '[.workflowName,.event,.headBranch,.conclusion,.headSha]|@tsv'
+   # Must print: p5-007-release  workflow_dispatch  main  success  <headSha>
+   git fetch origin main && git merge-base --is-ancestor $MERGE <headSha> && \
+     git diff --quiet $MERGE <headSha> -- .github/workflows/p5-007-release.yml \
+       infra/operations/p5-007 infra/operations/p6-001 && echo provenance-ok
+   ```
+
+   Stop unless it prints `provenance-ok`: `headSha` must be `MERGE` or a later main commit
+   that leaves the workflow and the tooling unchanged. The workflow builds the image from
+   the pinned source commit, so these files decide what is built. Then download the
+   artifact:
+
+   ```bash
+   D=infra/.tools/p5-007-artifacts; mkdir -p $D
    gh run download $RUN -n p5-007-api-$RUN -D $D
    ls $D   # api.oci.tar application-source.tar api-manifest.json tested-image-config.txt
    ```
 
 3. The owner (or Shaheer Tariq, for the hosted development stack) records one
    `production_aws` decision for this release. It names this checklist, the three stacks
-   and their template hashes (`infra/operations/p5-007/release/release.json`), the image
-   digest and config digest from `api-manifest.json`, and the reference (`P5-007-...`).
+   and their template hashes (`infra/operations/p5-007/release/release.json`), the
+   workflow run ID and its `headSha` from step 2, the image digest and config digest from
+   `api-manifest.json`, and the reference (`P5-007-...`). It also acknowledges that the role
+   can read all originals, and that the API image applies the per-event limit.
 4. Write the private record `infra/.tools/p5-007-record.json` (never committed):
 
    ```json
@@ -66,8 +90,9 @@ the service runs before this release). No migration, no Processing change, no we
     "imageConfigDigest": "sha256:...", "sourceArchiveSha256": "..."}
    ```
 
-   The values come from `api-manifest.json`. `sourceArchiveSha256` must equal the
-   manifest's pinned value.
+   The values come from `api-manifest.json`: `imageDigest` is its `imageManifestDigest`,
+   and `imageConfigDigest` and `sourceArchiveSha256` have the same names there.
+   `sourceArchiveSha256` must equal the value pinned in `release.json`.
 
 ## Steps
 
@@ -87,7 +112,7 @@ Stop at the first failure. Do not retry. Read the label, then check the console.
 | 1 | `dl publish-api --artifacts ../../.tools/p5-007-artifacts` | `apiPublished` |
 | 2 | `dl changeset SecurityFoundation`, then `dl execute SecurityFoundation <name>` | `unexpected` and `missing` empty; read back `UPDATE_COMPLETE` and the role exists |
 | 3 | `dl changeset Application`, then `execute` | only `DemoApiRoleDefaultPolicy5BF8A044` |
-| 4 | `dl changeset HostedRuntime`, then `execute` | `ApiTask` replaced and `ApiService` Modify; the service runs the new revision 1/1, and the new revision has `MARATHON_DOWNLOAD_ROLE_ARN`; then run the health check in hosted-dev-operations.md |
+| 4 | `dl changeset HostedRuntime`, then `execute` | `ApiTask` replaced and `ApiService` Modify; the service runs the new revision 1/1, and the new revision runs the recorded image digest with `MARATHON_DOWNLOAD_ROLE_ARN`; then run the health check in hosted-dev-operations.md |
 
 `changeset` creates and describes the change set and changes nothing. `execute` checks the
 change set again (template, parameters, changes, reference) before running it. Each step
@@ -113,28 +138,55 @@ participant data.
 
 ## Switching downloads off
 
-- **Quickest:** HostedRuntime `Phase4ActivateApi=false` (every other parameter
-  `UsePreviousValue`). The service returns to revision 5, which has no download role
-  variable, and downloads answer 503 again. Use the change set procedure in
-  hosted-dev-operations.md and check that only `ApiService` changes.
+- **Quickest:** HostedRuntime `Phase4ActivateApi=false`. The service returns to revision 5,
+  which has no download role variable, and downloads answer 503 again. This keeps the current
+  template, so use the procedure in hosted-dev-operations.md ("Changing a stack parameter")
+  with `--use-previous-template`, the stack's own `RoleARN`, `Phase4ActivateApi` set to
+  `false` and every other parameter `UsePreviousValue`. Only `ApiService` may change.
 - **Remove the variable:** a reviewed HostedRuntime change that drops
   `MARATHON_DOWNLOAD_ROLE_ARN` (CDK and release template together); downloads answer 503.
 
 ## Rollback
 
-Roll back in reverse order. Each stack has its own path.
-
-- **HostedRuntime:** as above (`Phase4ActivateApi=false`). Revision 5 runs the P6-001
-  release code, which needs nothing from this release.
-- **Application:** a change set on `infra/operations/p6-001/release/Application.release.template.json`
-  with every parameter `UsePreviousValue`. Only `DemoApiRoleDefaultPolicy5BF8A044` changes.
-- **SecurityFoundation:** a change set on the P6-001 SecurityFoundation release template,
-  every parameter `UsePreviousValue`. This deletes the download role and restores the
-  previous boundary statement. For the boundary alone, you can instead make the previous
-  RuntimeBoundary version (as listed by preflight) the default again. Roll back
-  HostedRuntime first, or the API keeps trying to assume a role that no longer exists.
-
+Roll back in reverse order: HostedRuntime, then Application, then SecurityFoundation.
+Deleting the role while the API still uses it only makes downloads fail, but stay in order.
 Every rollback needs its own `production_aws` decision, like the deployment.
+
+- **HostedRuntime:** switch off as above (`Phase4ActivateApi=false`). Revision 5 runs the
+  P6-001 release code, which needs nothing from this release.
+- **Application and SecurityFoundation:** a change set on the P6-001 release template (not
+  `--use-previous-template`) with every parameter `UsePreviousValue`. Application keeps its
+  execution role. SecurityFoundation has none: leave out `--role-arn`, because its
+  `RoleARN` reads back as `None`.
+
+  ```bash
+  cd infra/operations/p6-001/release
+  NAME=Application   # then SecurityFoundation
+  STACK=$(python -c "import json;print(json.load(open('release.json'))['stacks']['$NAME']['id'])")
+  ROLE=$(python -c "import json;r=json.load(open('release.json'))['stacks']['$NAME']['roleArn'];print('--role-arn '+r if r else '')")
+  PARAMS=$(python -c "import json;print(' '.join('ParameterKey=%s,UsePreviousValue=true'%k for k in json.load(open('$NAME.release.template.json')).get('Parameters',{})))")
+  aws cloudformation create-change-set $T --stack-name "$STACK" --change-set-name p5-007-rollback-${NAME,,} \
+    --change-set-type UPDATE --template-body file://$NAME.release.template.json $ROLE \
+    --capabilities CAPABILITY_NAMED_IAM ${PARAMS:+--parameters $PARAMS}
+  aws cloudformation describe-change-set $T --stack-name "$STACK" --change-set-name p5-007-rollback-${NAME,,} \
+    --query 'Changes[].ResourceChange.[Action,LogicalResourceId,Replacement]'
+  ```
+
+  The change set must show exactly the following, and nothing else:
+  - **Application:** `DemoApiRoleDefaultPolicy5BF8A044` Modify.
+  - **SecurityFoundation:** `RuntimeBoundary` Modify and `DownloadRole` Remove.
+
+  Then `execute-change-set` and `wait stack-update-complete`.
+- **Boundary versions:** before a SecurityFoundation rollback, check that `RuntimeBoundary`
+  has at most 4 versions (`aws iam list-policy-versions $T --policy-arn <RuntimeBoundary>`).
+  The update adds one, and IAM keeps at most five. If it already has five, deleting the
+  oldest non-default version must be part of that rollback decision.
+- **Boundary only (emergency):** you can instead make the previous RuntimeBoundary version
+  the default again (`aws iam set-default-policy-version`). The API can then no longer
+  assume the role, and downloads fail. This change is made outside CloudFormation, so
+  SecurityFoundation drifts from its template, and `dl preflight` stops at
+  `runtime_boundary_release`. Follow it with a full SecurityFoundation rollback, or set the
+  release version back as the default, before any other SecurityFoundation change.
 
 ## After the window
 

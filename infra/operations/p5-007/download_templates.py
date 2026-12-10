@@ -95,8 +95,8 @@ DOWNLOAD_ROLE = {
         "RoleName": ROLE_NAME,
         "Path": ROLE_PATH,
         "Description": (
-            "P5-007: the API assumes this per download to sign short-lived links to entitled "
-            "originals; reads originals only."
+            "P5-007: the API assumes this with a per-event session policy to sign short-lived "
+            "links to entitled originals; reads originals only."
         ),
         "MaxSessionDuration": 3600,
         "PermissionsBoundary": {"Ref": "RuntimeBoundary"},
@@ -125,6 +125,11 @@ DOWNLOAD_ROLE = {
                     ],
                 },
             }
+        ],
+        "Tags": [
+            {"Key": "env", "Value": "dev"},
+            {"Key": "project", "Value": "marathon-photo"},
+            {"Key": "task", "Value": "P5-007"},
         ],
     },
 }

@@ -303,7 +303,7 @@ def changeset(session: Any, config: Any, step: str, record: dict[str, str]) -> d
     }
 
 
-def wait_for_stack(session: Any, config: Any, step: str) -> dict[str, Any]:
+def wait_for_stack(session: Any, config: Any, step: str, record: dict[str, str]) -> dict[str, Any]:
     """Wait while credentials last; CloudFormation continues if they run out."""
     binding = manifest()["stacks"][step]
     cf = session.client("cloudformation", config=config)
@@ -334,8 +334,10 @@ def wait_for_stack(session: Any, config: Any, step: str) -> dict[str, Any]:
         task = ecs.describe_task_definition(taskDefinition=service["taskDefinition"])[
             "taskDefinition"
         ]
-        names = {e["name"] for e in task["containerDefinitions"][0].get("environment", [])}
+        container = task["containerDefinitions"][0]
+        names = {e["name"] for e in container.get("environment", [])}
         require("MARATHON_DOWNLOAD_ROLE_ARN" in names, "download_environment_readback")
+        require(container["image"].endswith("@" + record["imageDigest"]), "api_image_readback")
         result["apiService"] = {
             "taskDefinition": service["taskDefinition"].rsplit("/", 1)[-1],
             "desired": service["desiredCount"],
@@ -383,7 +385,7 @@ def execute(
         expected = updates.get(key, previous.get(key, release["Parameters"][key].get("Default")))
         require(value == str(expected), "change_set_parameter_value")
     cf.execute_change_set(StackName=binding["id"], ChangeSetName=change_name)
-    return wait_for_stack(session, config, step)
+    return wait_for_stack(session, config, step, record)
 
 
 def publish_api(
@@ -496,7 +498,7 @@ def main() -> None:
     elif args.action == "execute":
         result = execute(session, config, args.step, args.name, record)
     else:
-        result = wait_for_stack(session, config, args.step)
+        result = wait_for_stack(session, config, args.step, record)
     print(json.dumps(result, indent=1, sort_keys=True, default=str))
 
 

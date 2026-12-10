@@ -219,6 +219,10 @@ class FakeCloudFormation:
         self.changes: list[dict[str, Any]] = []
         self.status = "UPDATE_COMPLETE"
         self.executed: list[str] = []
+        self.roles: dict[str, str | None] = {}
+        # What executing a change set does: apply its template and end in this status.
+        self.apply = True
+        self.after_status = "UPDATE_COMPLETE"
 
     def parameters(self, name: str) -> list[dict[str, Any]]:
         values = []
@@ -233,8 +237,9 @@ class FakeCloudFormation:
         name = self.by_id[StackName]
         binding = deploy.manifest()["stacks"][name]
         stack = {"StackStatus": self.status, "Parameters": self.parameters(name)}
-        if binding["roleArn"]:
-            stack["RoleARN"] = binding["roleArn"]
+        role = self.roles.get(name, binding["roleArn"])
+        if role:
+            stack["RoleARN"] = role
         return {"Stacks": [stack]}
 
     def get_template(self, StackName: str, **kwargs: Any) -> dict[str, Any]:
@@ -268,6 +273,10 @@ class FakeCloudFormation:
 
     def execute_change_set(self, **kwargs: Any) -> None:
         self.executed.append(kwargs["ChangeSetName"])
+        request = self.created[-1]
+        if self.apply:
+            self.templates[self.by_id[request["StackName"]]] = json.loads(request["TemplateBody"])
+        self.status = self.after_status
 
 
 def changes(entries: dict[str, tuple[str, str]]) -> list[dict[str, Any]]:
@@ -277,17 +286,75 @@ def changes(entries: dict[str, tuple[str, str]]) -> list[dict[str, Any]]:
     ]
 
 
+API = deploy.manifest()["api"]
+NEW_API_TASK = API["currentTaskDefinition"].rsplit(":", 1)[0] + ":6"
+IMAGE = "000000000000.dkr.ecr.us-east-1.amazonaws.com/synthetic@" + DIGEST
+
+
+def iam_client(role: bool, boundary_arn: str = deploy.RUNTIME_BOUNDARY) -> Any:
+    error = Exception("absent")
+    error.response = {"Error": {"Code": "NoSuchEntity"}}  # type: ignore[attr-defined]
+    found = {
+        "Role": {
+            "Path": templates.ROLE_PATH,
+            "PermissionsBoundary": {"PermissionsBoundaryArn": boundary_arn},
+        }
+    }
+    return mock.Mock(
+        get_role=mock.Mock(return_value=found) if role else mock.Mock(side_effect=error)
+    )
+
+
+def ecs_client(
+    task_definition: str = NEW_API_TASK,
+    environment: tuple[str, ...] = ("MARATHON_UPLOAD_ROLE_ARN", "MARATHON_DOWNLOAD_ROLE_ARN"),
+    image: str = IMAGE,
+    running: int = 1,
+) -> Any:
+    service = {
+        "taskDefinition": task_definition,
+        "desiredCount": 1,
+        "runningCount": running,
+        "deployments": [{"rolloutState": "COMPLETED"}],
+    }
+    container = {"image": image, "environment": [{"name": n} for n in environment]}
+    return mock.Mock(
+        describe_services=mock.Mock(return_value={"services": [service]}),
+        describe_task_definition=mock.Mock(
+            return_value={"taskDefinition": {"containerDefinitions": [container]}}
+        ),
+    )
+
+
 class FakeSession:
-    def __init__(self, cf: FakeCloudFormation, published: bool = True) -> None:
+    def __init__(
+        self,
+        cf: FakeCloudFormation,
+        published: bool = True,
+        iam: Any = None,
+        ecs: Any = None,
+        mutability: str = "IMMUTABLE",
+    ) -> None:
         self.cf = cf
         self.published = published
+        self.iam = iam if iam is not None else iam_client(role=True)
+        self.ecs = ecs if ecs is not None else ecs_client()
+        self.mutability = mutability
 
     def client(self, name: str, config: Any = None) -> Any:
         if name == "cloudformation":
             return self.cf
         if name == "ecr":
             images = [{"imageId": {"imageDigest": DIGEST}}] if self.published else []
-            return mock.Mock(batch_get_image=mock.Mock(return_value={"images": images}))
+            repository = {"imageTagMutability": self.mutability}
+            return mock.Mock(
+                batch_get_image=mock.Mock(return_value={"images": images}),
+                describe_repositories=mock.Mock(return_value={"repositories": [repository]}),
+            )
+        if name == "iam":
+            return self.iam
+        if name == "ecs":
+            return self.ecs
         raise AssertionError(name)
 
 
@@ -436,45 +503,28 @@ class Steps(unittest.TestCase):
 
 
 class Preflight(unittest.TestCase):
-    def session(self, document: dict[str, Any], versions: int, role: bool) -> Any:
-        cf = FakeCloudFormation(
-            {"SecurityFoundation": "base", "Application": "base", "HostedRuntime": "base"}
-        )
+    def session(
+        self,
+        document: dict[str, Any],
+        versions: int,
+        role: bool,
+        boundary_arn: str = deploy.RUNTIME_BOUNDARY,
+        task_definition: str = API["currentTaskDefinition"],
+        running: int = 1,
+        cf: FakeCloudFormation | None = None,
+    ) -> Any:
+        if cf is None:
+            cf = FakeCloudFormation(
+                {"SecurityFoundation": "base", "Application": "base", "HostedRuntime": "base"}
+            )
         listed = [
             {"VersionId": f"v{i}", "IsDefaultVersion": i == versions}
             for i in range(1, versions + 1)
         ]
-        error = Exception("absent")
-        error.response = {"Error": {"Code": "NoSuchEntity"}}  # type: ignore[attr-defined]
-        iam = mock.Mock(
-            list_policy_versions=mock.Mock(return_value={"Versions": listed}),
-            get_policy_version=mock.Mock(return_value={"PolicyVersion": {"Document": document}}),
-            get_role=mock.Mock(
-                return_value={
-                    "Role": {
-                        "Path": templates.ROLE_PATH,
-                        "PermissionsBoundary": {"PermissionsBoundaryArn": deploy.RUNTIME_BOUNDARY},
-                    }
-                }
-            )
-            if role
-            else mock.Mock(side_effect=error),
-        )
-        api = deploy.manifest()["api"]
-        ecs = mock.Mock(
-            describe_services=mock.Mock(
-                return_value={
-                    "services": [
-                        {
-                            "taskDefinition": api["currentTaskDefinition"],
-                            "desiredCount": 1,
-                            "runningCount": 1,
-                            "deployments": [{"rolloutState": "COMPLETED"}],
-                        }
-                    ]
-                }
-            )
-        )
+        iam = iam_client(role, boundary_arn)
+        iam.list_policy_versions = mock.Mock(return_value={"Versions": listed})
+        iam.get_policy_version = mock.Mock(return_value={"PolicyVersion": {"Document": document}})
+        ecs = ecs_client(task_definition=task_definition, running=running)
         clients = {"cloudformation": cf, "iam": iam, "ecs": ecs}
         return mock.Mock(client=lambda name, config=None: clients[name])
 
@@ -499,6 +549,143 @@ class Preflight(unittest.TestCase):
             deploy.preflight(self.session(self.live_boundary(), 5, role=False), None)
         with self.assertRaisesRegex(ValueError, "download_role_already_exists"):
             deploy.preflight(self.session(self.live_boundary(), 2, role=True), None)
+
+    def test_preflight_refuses_api_role_and_stack_role_state(self) -> None:
+        document = self.live_boundary()
+        with self.assertRaisesRegex(ValueError, "api_revision"):
+            deploy.preflight(
+                self.session(document, 2, role=False, task_definition=templates.PREVIOUS_API_TASK),
+                None,
+            )
+        with self.assertRaisesRegex(ValueError, "api_not_steady"):
+            deploy.preflight(self.session(document, 2, role=False, running=0), None)
+        with self.assertRaisesRegex(ValueError, "download_role_boundary"):
+            deploy.preflight(
+                self.session(document, 2, role=True, boundary_arn="arn:aws:iam::x:policy/Other"),
+                None,
+            )
+        cf = FakeCloudFormation(
+            {"SecurityFoundation": "base", "Application": "base", "HostedRuntime": "base"}
+        )
+        cf.roles["Application"] = "arn:aws:iam::000000000000:role/other"
+        with self.assertRaisesRegex(ValueError, "stack_execution_role_changed"):
+            deploy.preflight(self.session(document, 2, role=False, cf=cf), None)
+
+
+ALL_BASE = {"SecurityFoundation": "base", "Application": "base", "HostedRuntime": "base"}
+BEFORE_RUNTIME = {**ALL_BASE, "SecurityFoundation": "release", "Application": "release"}
+
+
+class Execute(unittest.TestCase):
+    """changeset -> execute -> wait, and every recheck execute and wait make."""
+
+    def prepared(self, step: str, states: dict[str, str], **session: Any) -> Any:
+        cf = FakeCloudFormation(states)
+        cf.changes = changes(deploy.STEPS[step])
+        fake = FakeSession(cf, **session)
+        name = deploy.changeset(fake, None, step, RECORD)["changeSetName"]
+        return cf, fake, name
+
+    def execute(self, fake: Any, step: str, name: str) -> dict[str, Any]:
+        with mock.patch.object(deploy, "require_fresh_credentials") as fresh:
+            result = deploy.execute(fake, None, step, name, RECORD)
+        fresh.assert_called_once_with()
+        return result
+
+    def test_all_three_steps_in_order(self) -> None:
+        cf = FakeCloudFormation(ALL_BASE)
+        fake = FakeSession(cf)
+        results = {}
+        for step in deploy.ORDER:
+            cf.changes = changes(deploy.STEPS[step])
+            name = deploy.changeset(fake, None, step, RECORD)["changeSetName"]
+            results[step] = self.execute(fake, step, name)
+        self.assertEqual(len(cf.executed), 3)
+        self.assertEqual(set(deploy.stack_states(cf).values()), {"release"})
+        self.assertEqual({r["status"] for r in results.values()}, {"UPDATE_COMPLETE"})
+        self.assertEqual(
+            results["HostedRuntime"]["apiService"]["taskDefinition"], NEW_API_TASK.split("/")[-1]
+        )
+
+    def test_execute_refuses_a_changed_change_set(self) -> None:
+        base = templates.canonical(templates.load_bases()["SecurityFoundation"]).decode()
+        for mutate, label in (
+            (lambda r: r.update(TemplateBody=base), "change_set_template"),
+            (lambda r: r.update(Description="P5-007-OTHER-REFERENCE"), "change_set_reference"),
+            (
+                lambda r: r["Parameters"].append({"ParameterKey": "X", "ParameterValue": "x"}),
+                "change_set_parameters",
+            ),
+        ):
+            cf, fake, name = self.prepared("SecurityFoundation", ALL_BASE)
+            mutate(cf.created[-1])
+            with self.assertRaisesRegex(ValueError, label):
+                self.execute(fake, "SecurityFoundation", name)
+            self.assertEqual(cf.executed, [])
+
+    def test_wait_reads_back_template_and_status(self) -> None:
+        cf, fake, name = self.prepared("SecurityFoundation", ALL_BASE)
+        cf.apply = False
+        with self.assertRaisesRegex(ValueError, "release_template_readback"):
+            self.execute(fake, "SecurityFoundation", name)
+        cf, fake, name = self.prepared("SecurityFoundation", ALL_BASE)
+        cf.after_status = "UPDATE_ROLLBACK_COMPLETE"
+        with self.assertRaisesRegex(ValueError, "stack_update_failed_inspect_without_retry"):
+            self.execute(fake, "SecurityFoundation", name)
+        cf, fake, name = self.prepared("SecurityFoundation", ALL_BASE, iam=iam_client(role=False))
+        with self.assertRaisesRegex(ValueError, "download_role_readback"):
+            self.execute(fake, "SecurityFoundation", name)
+
+    def test_wait_reads_back_the_new_api_revision(self) -> None:
+        for ecs, label in (
+            (ecs_client(task_definition=API["currentTaskDefinition"]), "api_revision_readback"),
+            (
+                ecs_client(environment=("MARATHON_UPLOAD_ROLE_ARN",)),
+                "download_environment_readback",
+            ),
+            (ecs_client(image=IMAGE.replace(DIGEST, CONFIG)), "api_image_readback"),
+        ):
+            cf, fake, name = self.prepared("HostedRuntime", BEFORE_RUNTIME, ecs=ecs)
+            with self.assertRaisesRegex(ValueError, label):
+                self.execute(fake, "HostedRuntime", name)
+            self.assertEqual(len(cf.executed), 1)
+
+
+class Publish(unittest.TestCase):
+    SEALED = {
+        "imageManifestDigest": DIGEST,
+        "imageConfigDigest": CONFIG,
+        "sourceArchiveSha256": RECORD["sourceArchiveSha256"],
+    }
+
+    def publish(self, fake: Any, sealed: dict[str, str]) -> dict[str, Any]:
+        with mock.patch.object(download_artifacts, "seal_api", return_value=dict(sealed)):
+            return deploy.publish_api(fake, None, Path("artifacts"), RECORD)
+
+    def test_publish_needs_matching_seal_and_immutable_tags(self) -> None:
+        cf = FakeCloudFormation(ALL_BASE)
+        self.assertEqual(
+            self.publish(FakeSession(cf), self.SEALED),
+            {"apiPublished": True, "existingIdenticalImageReused": True},
+        )
+        with self.assertRaisesRegex(ValueError, "repository_binding"):
+            self.publish(FakeSession(cf, mutability="MUTABLE"), self.SEALED)
+        with self.assertRaisesRegex(ValueError, "api_artifact_binding"):
+            self.publish(FakeSession(cf), {**self.SEALED, "imageConfigDigest": DIGEST})
+
+    def test_seal_binds_this_release_source(self) -> None:
+        seen = {}
+
+        def fake_seal(archive: Path, source_archive: Path) -> dict[str, Any]:
+            seen["commit"] = download_artifacts.oci.SOURCE_SHA
+            seen["archive"] = download_artifacts.oci.SOURCE_ARCHIVE_SHA256
+            return {"schema": "phase4"}
+
+        with mock.patch.object(download_artifacts.oci, "seal_api", side_effect=fake_seal):
+            sealed = download_artifacts.seal_api(Path("a"), Path("b"))
+        pins = deploy.manifest()["source"]
+        self.assertEqual(seen, {"commit": pins["commit"], "archive": pins["sourceArchiveSha256"]})
+        self.assertEqual(sealed["schema"], "marathon-photo/p5-007-api-artifact/v1")
 
 
 class Output(unittest.TestCase):

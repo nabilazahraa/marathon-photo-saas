@@ -13,7 +13,7 @@ export const PARTICIPANT_WEB_ORIGIN = 'https://marathon-photo-dev-web.amplify.ap
 /**
  * Holding and rollback revision while Phase4ActivateApi=false. P5-007 moves it from revision 4
  * (before the P6-001 release) to revision 5, the P6-001 release revision the service runs
- * before the P5-007 deployment (infra/operations/p5-007/release_templates.py).
+ * before the P5-007 deployment (infra/operations/p5-007/download_templates.py).
  */
 export const PREVIOUS_API_TASK_ARN = `arn:aws:ecs:us-east-1:${LIVE_ACCOUNT}:task-definition/marathon-photo-dev-api:5`;
 /**
