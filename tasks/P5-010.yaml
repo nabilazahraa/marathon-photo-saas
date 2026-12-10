@@ -1,0 +1,36 @@
+id: P5-010
+phase: P5
+title: Downloads save as named JPEG files, and an API-image release path on the P5-007 infrastructure
+status: in_progress
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-003, P5-007, P5-008]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Shaheer Tariq, active conversation, 11 Dec 2026: in the P5-008 smoke check the downloaded photos saved as .bin files instead of jpg or png"
+why: "Originals are stored under server-made keys ending in .bin with no content type (multipart uploads are untyped), and the signed link said only 'attachment', so browsers saved every download as <random>.bin. Accepted originals are always JPEG (worker acceptance records image/jpeg). Shipping an API change also needs a release path: the P5-007 tool is bound to the P5-007 build and steps."
+assignee: "claude (nabilazahraa's sessions); started in the active conversation at Shaheer Tariq's request, 11 Dec 2026 (entitlements and downloads are Claude's track C; the release tooling follows P5-007 and P5-008, also done by Claude at his request). Review and QA by fresh Claude subagents (fast-track rule)."
+allowed_paths: [apps/api/src/marathon_api/storage.py, apps/api/src/marathon_api/entitlements_routes.py, apps/api/tests/test_hosted_storage.py, apps/api/tests/test_entitlements.py, infra/operations/p5-010/, .github/workflows/p5-010-release.yml, docs/runbooks/p5-010-api-release.md, tasks/P5-010.yaml, tasks/P5-008.yaml, tasks/P5-007.yaml]
+acceptance:
+  - "A download link names the photo's stored type (photos.mime_type: image/jpeg, image/png or image/webp) as response-content-type and an attachment file name marathon-photo-<first 12 hex of the photo ID>.<jpg|png|webp>; the photographer's source filename is never used"
+  - "S3Storage.presign_get refuses any other type and any name outside [a-z0-9-] (1-64 characters, no leading or trailing hyphen); the earlier checks (originals of this event only, at most 300 seconds) are unchanged"
+  - "The API still checks session, gallery, purchasability and entitlement on every click; links, keys and names are never logged or stored"
+  - "Release path: a manual p5-010-release run on main builds the API image from that commit with no credentials and seals it; the operator's verify rebuilds git archive of the commit locally and reseals the bytes; the attended tool requires every stack on its P5-007 release template, publishes under an immutable tag, and updates HostedRuntime with the live template and only Phase4ApiImageDigest changed (ApiTask replaced, ApiService modified), reading back the new image on a new revision; rollback to the previous image with the same checks"
+  - "Deployed on its own recorded production_aws decision; smoke check with test data: the download saves as marathon-photo-<id>.jpg and opens; link expiry and refusal of a photo not owned still hold"
+out_of_scope:
+  - "Rewriting stored object metadata or keys of existing originals"
+  - "Purchase confirmation email (tasks/P5-009.yaml)"
+implementation:
+  branch: task/P5-010-download-filename
+  base: ac772e49d12a61913c54efc14bd17a7dfb93b2fc
+  changes:
+    - "apps/api/src/marathon_api/storage.py: presign_get takes content_type and download_name, validates both, and signs ResponseContentType and ResponseContentDisposition attachment; filename=..."
+    - "apps/api/src/marathon_api/entitlements_routes.py: the download reads the photo's mime_type with its key and names the file from the photo ID (download_name)"
+    - "apps/api/tests: test_hosted_storage.py checks the signed query (type, file name, png) and refusals of other types and unsafe names; test_entitlements.py checks the route passes image/jpeg and the photo-ID name"
+    - "infra/operations/p5-010/api_artifacts.py (seal and verify), api_release.py (preflight, publish-api, changeset, execute, wait, --rollback), test_api_release.py (19 tests); .github/workflows/p5-010-release.yml; docs/runbooks/p5-010-api-release.md"
+  api_source_note: "The deployed P5-007 image was built from 58f81d70; main has no other apps/api or db/migrations change since then, so the new image differs only by this fix"
+  local_verification: "11 Dec 2026, Windows, local only: apps/api ruff format --check, ruff check, mypy --strict src; pytest test_hosted_storage.py (12 passed; the PostgreSQL-backed entitlement tests run in hosted CI); P5-010 tooling ruff and unittest (19 passed); api_release.py preflight run read-only against the hosted stack: all stacks on the P5-007 templates, API revision 6 steady on sha256:4b27b04e... (the P5-007 image). Not hosted CI."
+remaining:
+  - "Security review and QA by fresh Claude subagents at the PR head; fixes and delta review"
+  - "Hosted CI; exact-head approval by nabilazahraa or Shaheer Tariq; merge"
+  - "p5-010-release workflow_dispatch on main; provenance check; verify; preflight; production_aws decision; publish-api, changeset, execute; health and smoke check recorded here"

@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime, timedelta
 from unittest.mock import Mock
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 import boto3
@@ -137,17 +138,34 @@ def test_presign_get_signs_one_original_of_this_event_for_a_few_minutes():
     store = S3Storage(
         "synthetic-originals", "synthetic-previews", ORG, EVENT, client=offline_signing_client()
     )
-    url = store.presign_get(KEY, expires_in=120)
+    file = {"content_type": "image/jpeg", "download_name": "marathon-photo-0123456789ab"}
+    url = store.presign_get(KEY, expires_in=120, **file)
     assert url.startswith("https://synthetic-originals.s3.amazonaws.com/" + KEY + "?")
-    assert "X-Amz-Expires=120" in url and "response-content-disposition=attachment" in url
+    query = parse_qs(urlsplit(url).query)
+    assert query["X-Amz-Expires"] == ["120"]
+    # P5-010: browsers save a typed, named photo instead of "<random>.bin".
+    assert query["response-content-type"] == ["image/jpeg"]
+    assert query["response-content-disposition"] == [
+        'attachment; filename="marathon-photo-0123456789ab.jpg"'
+    ]
+    png = store.presign_get(KEY, expires_in=120, content_type="image/png", download_name="p")
+    assert parse_qs(urlsplit(png).query)["response-content-disposition"] == [
+        'attachment; filename="p.png"'
+    ]
     other_event = f"originals/{ORG}/{ORG}/" + "a" * 32 + ".bin"
     preview = f"previews/{ORG}/{EVENT}/" + "a" * 32 + ".jpg"
     for key in (other_event, preview, KEY + "/../x"):
         with pytest.raises(InvalidStorageInput):
-            store.presign_get(key, expires_in=120)
+            store.presign_get(key, expires_in=120, **file)
     for expires in (0, 301, 120.0, True):
         with pytest.raises(InvalidStorageInput):
-            store.presign_get(KEY, expires_in=expires)
+            store.presign_get(KEY, expires_in=expires, **file)
+    for content_type in ("image/heic", "application/octet-stream", "", None):
+        with pytest.raises(InvalidStorageInput):
+            store.presign_get(KEY, expires_in=120, content_type=content_type, download_name="p")
+    for name in ('a"; x=', "a.jpg", "../a", "A", "-a", "a-", "", "a" * 65, "photo\nx", None):
+        with pytest.raises(InvalidStorageInput):
+            store.presign_get(KEY, expires_in=120, content_type="image/jpeg", download_name=name)
 
 
 def test_download_client_assumes_the_download_role_narrowed_to_the_event(monkeypatch):

@@ -1,0 +1,490 @@
+"""P5-010 release tooling tests. No AWS calls: every client is a local fake."""
+
+from __future__ import annotations
+
+import copy
+import io
+import json
+import shutil
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+import api_artifacts
+import api_release as release
+
+ROOT = Path(__file__).resolve().parents[3]
+BASE = release.base_manifest()
+TEMPLATES = ROOT / "infra/operations/p5-007/release"
+REFERENCE = "P5-010-DOWNLOAD-FILENAME-20261211"
+SOURCE = "c" * 40
+ARCHIVE_SHA = "d" * 64
+OLD = "sha256:" + "1" * 64
+NEW = "sha256:" + "2" * 64
+CONFIG = "sha256:" + "3" * 64
+
+
+def record(**changes: str) -> dict[str, str]:
+    value = {
+        "reference": REFERENCE,
+        "sourceSha": SOURCE,
+        "sourceArchiveSha256": ARCHIVE_SHA,
+        "imageDigest": NEW,
+        "imageConfigDigest": CONFIG,
+        "previousImageDigest": OLD,
+    }
+    value.update(changes)
+    return value
+
+
+class Record(unittest.TestCase):
+    def setUp(self) -> None:
+        tools = ROOT / "infra/.tools"
+        tools.mkdir(exist_ok=True)
+        self.directory = Path(tempfile.mkdtemp(dir=tools))
+        self.addCleanup(shutil.rmtree, self.directory)
+
+    def write(self, **changes: Any) -> Path:
+        value: dict[str, Any] = record()
+        value.update(changes)
+        path = self.directory / "record.json"
+        path.write_text(json.dumps(value))
+        return path
+
+    def test_valid_record(self) -> None:
+        self.assertEqual(release.load_record(self.write()), record())
+
+    def test_invalid_records(self) -> None:
+        for changes, label in (
+            ({"reference": "P5-007-DOWNLOAD-FILENAME"}, "approval_reference"),
+            ({"sourceSha": "c" * 39}, "record_source_sha"),
+            ({"sourceArchiveSha256": "D" * 64}, "record_source_archive"),
+            ({"imageDigest": "sha256:abc"}, "record_digest"),
+            ({"previousImageDigest": NEW}, "record_same_image"),
+            ({"imageDigest": 5}, "record_values_must_be_strings"),
+            ({"extra": "x"}, "record_fields"),
+        ):
+            with self.assertRaisesRegex(ValueError, label):
+                release.load_record(self.write(**changes))
+
+    def test_record_outside_private_tools_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as other:
+            path = Path(other) / "record.json"
+            path.write_text(json.dumps(record()))
+            with self.assertRaisesRegex(ValueError, "private_record_path"):
+                release.load_record(path)
+
+
+class Artifacts(unittest.TestCase):
+    def sealed(self, **changes: Any) -> dict[str, Any]:
+        value = {
+            "schema": api_artifacts.SCHEMA,
+            "sourceSha": SOURCE,
+            "sourceArchiveSha256": ARCHIVE_SHA,
+            "imageManifestDigest": NEW,
+            "imageConfigDigest": CONFIG,
+        }
+        value.update(changes)
+        return value
+
+    def test_seal_binds_the_given_commit_and_its_archive(self) -> None:
+        seen: dict[str, str] = {}
+
+        def fake_seal(archive: Path, source_archive: Path) -> dict[str, Any]:
+            seen.update(
+                sha=api_artifacts.oci.SOURCE_SHA, archive=api_artifacts.oci.SOURCE_ARCHIVE_SHA256
+            )
+            return {"sourceSha": api_artifacts.oci.SOURCE_SHA}
+
+        with (
+            mock.patch.object(api_artifacts.oci, "seal_api", fake_seal),
+            mock.patch.object(api_artifacts.oci, "file_sha256", return_value=ARCHIVE_SHA),
+        ):
+            result = api_artifacts.seal(Path("a"), Path("s"), SOURCE)
+        self.assertEqual(seen, {"sha": SOURCE, "archive": ARCHIVE_SHA})
+        self.assertEqual(result["schema"], api_artifacts.SCHEMA)
+        with self.assertRaisesRegex(ValueError, "source_sha"):
+            api_artifacts.seal(Path("a"), Path("s"), "C" * 40)
+
+    def verify(self, manifest: dict[str, Any], local: str = ARCHIVE_SHA, resealed: Any = None):
+        directory = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, directory)
+        (directory / api_artifacts.MANIFEST).write_text(json.dumps(manifest))
+        with (
+            mock.patch.object(api_artifacts, "local_source_archive_sha256", return_value=local),
+            mock.patch.object(api_artifacts, "seal", return_value=resealed or self.sealed()),
+        ):
+            return api_artifacts.verify(directory, SOURCE)
+
+    def test_verify_binds_manifest_commit_local_archive_and_bytes(self) -> None:
+        self.assertEqual(self.verify(self.sealed()), self.sealed())
+        for kwargs, label in (
+            ({"manifest": self.sealed(schema="other")}, "api_manifest_schema"),
+            ({"manifest": self.sealed(sourceSha="e" * 40)}, "api_source_sha"),
+            ({"manifest": self.sealed(), "local": "f" * 64}, "api_source_archive_binding"),
+            (
+                {"manifest": self.sealed(), "resealed": self.sealed(imageManifestDigest=OLD)},
+                "api_manifest_binding",
+            ),
+        ):
+            with self.assertRaisesRegex(ValueError, label):
+                self.verify(**kwargs)
+
+
+def template(name: str) -> dict[str, Any]:
+    result: dict[str, Any] = json.loads((TEMPLATES / f"{name}.release.template.json").read_bytes())
+    return result
+
+
+class FakeCloudFormation:
+    def __init__(self, image: str = OLD) -> None:
+        self.templates = {name: template(name) for name in BASE["stacks"]}
+        self.ids = {binding["id"]: name for name, binding in BASE["stacks"].items()}
+        self.definitions = self.templates["HostedRuntime"]["Parameters"]
+        self.values = {
+            key: ("****" if spec.get("NoEcho") else f"value-{key}")
+            for key, spec in self.definitions.items()
+        }
+        self.values.update(Phase4ApiImageDigest=image, Phase4ActivateApi="true")
+        self.status = "UPDATE_COMPLETE"
+        self.requests: list[dict[str, Any]] = []
+        self.change_entries = copy.deepcopy(release.EXPECTED_CHANGES)
+        self.change_template: dict[str, Any] | None = None
+        self.change_parameter_override: dict[str, str] = {}
+        self.executed: list[str] = []
+        self.on_execute: Any = None
+
+    def describe_stacks(self, StackName: str) -> dict[str, Any]:
+        name = self.ids[StackName]
+        stack: dict[str, Any] = {"StackStatus": self.status}
+        if name == "HostedRuntime":
+            stack["Parameters"] = [
+                {"ParameterKey": k, "ParameterValue": v} for k, v in self.values.items()
+            ]
+        return {"Stacks": [stack]}
+
+    def get_template(self, StackName: str, **kwargs: Any) -> dict[str, Any]:
+        if "ChangeSetName" in kwargs:
+            body = self.change_template or self.templates["HostedRuntime"]
+        else:
+            body = self.templates[self.ids[StackName]]
+        return {"TemplateBody": json.dumps(body)}
+
+    def create_change_set(self, **request: Any) -> dict[str, Any]:
+        self.requests.append(request)
+        return {"Id": request["ChangeSetName"]}
+
+    def describe_change_set(self, **kwargs: Any) -> dict[str, Any]:
+        request = self.requests[-1]
+        parameters = []
+        for item in request["Parameters"]:
+            key = item["ParameterKey"]
+            value = self.values[key] if item.get("UsePreviousValue") else item["ParameterValue"]
+            value = self.change_parameter_override.get(key, value)
+            parameters.append({"ParameterKey": key, "ParameterValue": value})
+        return {
+            "Status": "CREATE_COMPLETE",
+            "ExecutionStatus": "AVAILABLE",
+            "Description": request["Description"],
+            "Parameters": parameters,
+            "Changes": [
+                {
+                    "ResourceChange": {
+                        "LogicalResourceId": k,
+                        "Action": a,
+                        "Replacement": r,
+                    }
+                }
+                for k, (a, r) in self.change_entries.items()
+            ],
+        }
+
+    def execute_change_set(self, StackName: str, ChangeSetName: str) -> None:
+        self.executed.append(ChangeSetName)
+        request = self.requests[-1]
+        for item in request["Parameters"]:
+            if not item.get("UsePreviousValue"):
+                self.values[item["ParameterKey"]] = item["ParameterValue"]
+        if self.on_execute:
+            self.on_execute(self.values["Phase4ApiImageDigest"])
+
+
+class FakeEcs:
+    def __init__(self, image: str) -> None:
+        self.image = image
+        self.revision = 6
+        self.running = 1
+        self.deployments = [{"rolloutState": "COMPLETED"}]
+        self.environment = ["MARATHON_DOWNLOAD_ROLE_ARN", "MARATHON_UPLOAD_ROLE_ARN"]
+
+    def move_to(self, image: str) -> None:
+        self.image, self.revision = image, self.revision + 1
+
+    def describe_services(self, cluster: str, services: list[str]) -> dict[str, Any]:
+        assert cluster == BASE["api"]["cluster"] and services == [BASE["api"]["service"]]
+        family = BASE["api"]["currentTaskDefinition"].rsplit(":", 1)[0]
+        return {
+            "services": [
+                {
+                    "taskDefinition": f"{family}:{self.revision}",
+                    "desiredCount": 1,
+                    "runningCount": self.running,
+                    "deployments": self.deployments,
+                }
+            ]
+        }
+
+    def describe_task_definition(self, taskDefinition: str) -> dict[str, Any]:
+        return {
+            "taskDefinition": {
+                "containerDefinitions": [
+                    {
+                        "image": "089296488629.dkr.ecr.us-east-1.amazonaws.com/x@" + self.image,
+                        "environment": [{"name": n, "value": "v"} for n in self.environment],
+                    }
+                ]
+            }
+        }
+
+
+class FakeEcr:
+    def __init__(self) -> None:
+        self.tags: dict[str, str] = {}
+        self.digests = {OLD}
+
+    def batch_get_image(self, imageIds: list[dict[str, str]], **kwargs: Any) -> dict[str, Any]:
+        (wanted,) = imageIds
+        if "imageTag" in wanted:
+            digest = self.tags.get(wanted["imageTag"])
+        else:
+            digest = wanted["imageDigest"] if wanted["imageDigest"] in self.digests else None
+        return {"images": [{"imageId": {"imageDigest": digest}}] if digest else []}
+
+    def describe_repositories(self, **kwargs: Any) -> dict[str, Any]:
+        return {"repositories": [{"imageTagMutability": "IMMUTABLE"}]}
+
+
+class FakeSession:
+    def __init__(self, image: str = OLD) -> None:
+        self.cf = FakeCloudFormation(image)
+        self.ecs = FakeEcs(image)
+        self.ecr = FakeEcr()
+        self.cf.on_execute = self.ecs.move_to
+
+    def client(self, name: str, config: Any = None) -> Any:
+        return {"cloudformation": self.cf, "ecs": self.ecs, "ecr": self.ecr}[name]
+
+
+def fresh() -> Any:
+    return mock.patch.object(release, "require_fresh_credentials", lambda *a: None)
+
+
+class Steps(unittest.TestCase):
+    def published(self) -> FakeSession:
+        session = FakeSession()
+        session.ecr.tags[release.tag(record())] = NEW
+        session.ecr.digests.add(NEW)
+        return session
+
+    def test_preflight_reports_the_current_image(self) -> None:
+        result = release.preflight(FakeSession(), None)
+        self.assertEqual(result["currentImageDigest"], OLD)
+        self.assertEqual(result["apiService"]["taskDefinition"], "marathon-photo-dev-api:6")
+
+    def test_preflight_refuses_moved_infrastructure_or_an_unsteady_api(self) -> None:
+        for mutate, label in (
+            (lambda s: s.cf.templates["Application"].update(X=1), "base_template_application"),
+            (lambda s: s.cf.values.update(Phase4ActivateApi="false"), "api_not_active"),
+            (lambda s: setattr(s.cf, "status", "UPDATE_ROLLBACK_COMPLETE"), "stack_not_stable"),
+            (lambda s: setattr(s.ecs, "image", NEW), "api_image_not_as_expected"),
+            (lambda s: setattr(s.ecs, "running", 0), "api_not_steady"),
+            (lambda s: s.ecs.deployments.append({}), "api_rolling_out"),
+            (lambda s: s.ecs.environment.remove("MARATHON_DOWNLOAD_ROLE_ARN"), "download_env"),
+        ):
+            session = FakeSession()
+            mutate(session)
+            with self.assertRaisesRegex(ValueError, label):
+                release.preflight(session, None)
+
+    def test_change_set_keeps_the_template_and_sets_only_the_image(self) -> None:
+        session = self.published()
+        result = release.changeset(session, None, record(), rollback=False)
+        (request,) = session.cf.requests
+        self.assertTrue(request["UsePreviousTemplate"])
+        self.assertNotIn("TemplateBody", request)
+        self.assertEqual(request["RoleARN"], BASE["stacks"]["HostedRuntime"]["roleArn"])
+        self.assertEqual(request["Description"], REFERENCE)
+        explicit = [p for p in request["Parameters"] if not p.get("UsePreviousValue")]
+        self.assertEqual(
+            explicit, [{"ParameterKey": "Phase4ApiImageDigest", "ParameterValue": NEW}]
+        )
+        self.assertEqual(
+            {p["ParameterKey"] for p in request["Parameters"]}, set(session.cf.definitions)
+        )
+        self.assertEqual(result["unexpected"], [])
+        self.assertEqual(result["missing"], [])
+        self.assertRegex(result["nextIfReviewed"], r"^execute p5-010-api-[0-9a-f]{8}$")
+
+    def test_change_set_needs_the_published_image_and_the_previous_image_live(self) -> None:
+        with self.assertRaisesRegex(ValueError, "publish_api_first"):
+            release.changeset(FakeSession(), None, record(), rollback=False)
+        session = self.published()
+        session.ecr.tags[release.tag(record())] = OLD
+        with self.assertRaisesRegex(ValueError, "tag_conflict"):
+            release.changeset(session, None, record(), rollback=False)
+        session = self.published()
+        with self.assertRaisesRegex(ValueError, "api_not_on_source"):
+            release.changeset(session, None, record(previousImageDigest=CONFIG), rollback=False)
+
+    def test_unexpected_change_is_reported_and_blocks_execution(self) -> None:
+        session = self.published()
+        session.cf.change_entries["DemoApiRole"] = ("Modify", "False")
+        result = release.changeset(session, None, record(), rollback=False)
+        self.assertEqual(result["unexpected"], ["DemoApiRole"])
+        self.assertIsNone(result["nextIfReviewed"])
+        with fresh(), self.assertRaisesRegex(ValueError, "change_set_not_as_expected"):
+            release.execute(session, None, result["changeSetName"], record(), rollback=False)
+
+    def test_release_then_rollback(self) -> None:
+        session = self.published()
+        name = release.changeset(session, None, record(), rollback=False)["changeSetName"]
+        with fresh():
+            done = release.execute(session, None, name, record(), rollback=False)
+        self.assertEqual(done["imageDigest"], NEW)
+        self.assertEqual(done["apiService"]["taskDefinition"], "marathon-photo-dev-api:7")
+        self.assertEqual(session.cf.values["Phase4ApiImageDigest"], NEW)
+        # Running the release again is refused: the API is no longer on the previous image.
+        with self.assertRaisesRegex(ValueError, "api_not_on_source"):
+            release.changeset(session, None, record(), rollback=False)
+        back = release.changeset(session, None, record(), rollback=True)
+        self.assertRegex(back["changeSetName"], r"^p5-010-rollback-[0-9a-f]{8}$")
+        explicit = [p for p in session.cf.requests[-1]["Parameters"] if "ParameterValue" in p]
+        self.assertEqual(
+            explicit, [{"ParameterKey": "Phase4ApiImageDigest", "ParameterValue": OLD}]
+        )
+        with fresh():
+            undone = release.execute(session, None, back["changeSetName"], record(), rollback=True)
+        self.assertEqual(undone["imageDigest"], OLD)
+        self.assertEqual(session.ecs.image, OLD)
+
+    def test_rollback_needs_the_previous_image_in_the_registry(self) -> None:
+        session = self.published()
+        session.cf.values["Phase4ApiImageDigest"] = NEW
+        session.ecs.image = NEW
+        session.ecr.digests.discard(OLD)
+        with self.assertRaisesRegex(ValueError, "rollback_image"):
+            release.changeset(session, None, record(), rollback=True)
+
+    def test_execute_rechecks_name_template_and_values(self) -> None:
+        cases = (
+            (lambda s, n: ("p5-010-rollback-" + n[-8:], {}), "change_set_name_binding"),
+            (lambda s, n: (n, {"template": {"Resources": {}}}), "change_set_template"),
+            (lambda s, n: (n, {"value": {"Phase4ApiImageDigest": OLD}}), "change_set_image"),
+            (lambda s, n: (n, {"value": {"Phase4ActivateApi": "false"}}), "change_set_parameter"),
+        )
+        for prepare, label in cases:
+            session = self.published()
+            name = release.changeset(session, None, record(), rollback=False)["changeSetName"]
+            used, change = prepare(session, name)
+            if "template" in change:
+                session.cf.change_template = change["template"]
+            session.cf.change_parameter_override = change.get("value", {})
+            with fresh(), self.assertRaisesRegex(ValueError, label):
+                release.execute(session, None, used, record(), rollback=False)
+            self.assertEqual(session.cf.executed, [], label)
+
+    def test_execute_refuses_stale_credentials(self) -> None:
+        session = self.published()
+        name = release.changeset(session, None, record(), rollback=False)["changeSetName"]
+        with mock.patch.object(release, "require_fresh_credentials", side_effect=ValueError("x")):
+            with self.assertRaises(ValueError):
+                release.execute(session, None, name, record(), rollback=False)
+        self.assertEqual(session.cf.executed, [])
+
+    def test_wait_reads_back_status_template_image_and_service(self) -> None:
+        session = self.published()
+        session.cf.values["Phase4ApiImageDigest"] = NEW
+        session.ecs.move_to(NEW)
+        self.assertEqual(release.wait_for_stack(session, None, record(), False)["imageDigest"], NEW)
+        for mutate, label in (
+            (lambda s: setattr(s.cf, "status", "UPDATE_ROLLBACK_COMPLETE"), "stack_update_failed"),
+            (lambda s: s.cf.templates["HostedRuntime"].update(X=1), "template_readback"),
+            (lambda s: s.cf.values.update(Phase4ApiImageDigest=OLD), "image_readback"),
+            (lambda s: setattr(s.ecs, "image", OLD), "api_image_not_as_expected"),
+        ):
+            changed = self.published()
+            changed.cf.values["Phase4ApiImageDigest"] = NEW
+            changed.ecs.move_to(NEW)
+            mutate(changed)
+            with self.assertRaisesRegex(ValueError, label):
+                release.wait_for_stack(changed, None, record(), False)
+
+
+class Publish(unittest.TestCase):
+    def sealed(self, **changes: str) -> dict[str, str]:
+        value = {
+            "imageManifestDigest": NEW,
+            "imageConfigDigest": CONFIG,
+            "sourceArchiveSha256": ARCHIVE_SHA,
+        }
+        value.update(changes)
+        return value
+
+    def test_publish_needs_a_matching_seal_and_reuses_an_identical_tag(self) -> None:
+        for changes in (
+            {"imageManifestDigest": OLD},
+            {"imageConfigDigest": OLD},
+            {"sourceArchiveSha256": "e" * 64},
+        ):
+            with (
+                mock.patch.object(api_artifacts, "verify", return_value=self.sealed(**changes)),
+                self.assertRaisesRegex(ValueError, "api_artifact_binding"),
+            ):
+                release.publish_api(FakeSession(), None, Path("x"), record())
+        session = FakeSession()
+        session.ecr.tags[release.tag(record())] = NEW
+        with mock.patch.object(api_artifacts, "verify", return_value=self.sealed()) as verify:
+            result = release.publish_api(session, None, Path("x"), record())
+        verify.assert_called_once_with(Path("x"), SOURCE)
+        self.assertEqual(result, {"apiPublished": True, "existingIdenticalImageReused": True})
+        session.ecr.tags[release.tag(record())] = OLD
+        with (
+            mock.patch.object(api_artifacts, "verify", return_value=self.sealed()),
+            self.assertRaisesRegex(ValueError, "tag_conflict"),
+        ):
+            release.publish_api(session, None, Path("x"), record())
+
+    def test_tag_names_the_release_and_commit(self) -> None:
+        self.assertEqual(release.tag(record()), "p5-010-api-ccccccc")
+
+
+class Output(unittest.TestCase):
+    def test_failures_print_only_labels(self) -> None:
+        for error, expected in (
+            (ValueError("api_not_on_source"), "api_not_on_source"),
+            (ValueError("secret value sha256:abc"), "ValueError"),
+            (RuntimeError("anything"), "RuntimeError"),
+        ):
+            out = io.StringIO()
+            with (
+                mock.patch.object(release, "main", side_effect=error),
+                redirect_stdout(out),
+                self.assertRaises(SystemExit),
+            ):
+                release.safe_main()
+            printed = json.loads(out.getvalue())
+            self.assertEqual(printed, {"completed": False, "label": expected, "awsErrorCode": None})
+
+    def test_preflight_needs_no_record_and_other_steps_do(self) -> None:
+        with (
+            mock.patch("sys.argv", ["api_release.py", "changeset"]),
+            self.assertRaisesRegex(ValueError, "record_required"),
+        ):
+            release.main()
+
+
+if __name__ == "__main__":
+    unittest.main()
