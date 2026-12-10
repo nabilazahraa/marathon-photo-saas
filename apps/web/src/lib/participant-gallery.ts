@@ -91,6 +91,27 @@ export async function loadGallery(api: ParticipantApi, session: string | undefin
   return cleanPage(await response.json());
 }
 
+/**
+ * P5-008: every photo in the runner's gallery, following cursors up to maxPages pages, for
+ * the download list. Null when the session is gone before the first page.
+ */
+export async function loadAllGalleryPhotos(
+  api: ParticipantApi,
+  session: string | undefined,
+  maxPages = 20,
+): Promise<GalleryPhoto[] | null> {
+  const photos: GalleryPhoto[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < maxPages; page += 1) {
+    const result = await loadGallery(api, session, cursor);
+    if (!result) return page === 0 ? null : photos;
+    photos.push(...result.items);
+    if (!result.nextCursor) break;
+    cursor = result.nextCursor;
+  }
+  return photos;
+}
+
 export interface GalleryLink {
   href: string;
   label: string;

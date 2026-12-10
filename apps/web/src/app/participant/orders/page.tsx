@@ -1,7 +1,20 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { SearchParams } from "../../../components/Flash.tsx";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
-import { describeOrderError, newOrderId, OrderApiError, readOrderFlash, type OrderList } from "../../../lib/orders.ts";
+import {
+  describeOrderError,
+  downloadablePhotos,
+  newOrderId,
+  OrderApiError,
+  readOrderFlash,
+  type DownloadablePhoto,
+  type EntitlementList,
+  type OrderList,
+} from "../../../lib/orders.ts";
+import { participantCookiePolicy } from "../../../lib/participant-auth.ts";
+import { loadAllGalleryPhotos, type GalleryPhoto } from "../../../lib/participant-gallery.ts";
+import { participantApi } from "../../../server/participant.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 import { buyPackage, downloadPhoto, startCheckout } from "./actions.ts";
 import { OrdersView } from "./OrdersView.tsx";
@@ -9,14 +22,30 @@ import { OrdersView } from "./OrdersView.tsx";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your photo orders · Marathon Photo", robots: { index: false } };
 
+/** The runner's gallery photos (for thumbnails and "all my photos"); empty if unavailable. */
+async function galleryPhotos(): Promise<GalleryPhoto[]> {
+  const api = await participantApi();
+  if (!api) return [];
+  const session = (await cookies()).get(participantCookiePolicy().sessionName)?.value;
+  return (await loadAllGalleryPhotos(api, session).catch(() => null)) ?? [];
+}
+
+/** P5-008: what gets a Download button; the gallery is read only when something is owned. */
+async function downloadsFor(entitlements: EntitlementList | null): Promise<DownloadablePhoto[]> {
+  if (!entitlements?.galleryOpen || entitlements.entitlements.length === 0) return [];
+  return downloadablePhotos(entitlements, await galleryPhotos());
+}
+
 export default async function ParticipantOrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const orders = await participantOrdersClient();
   const flash = readOrderFlash(await searchParams);
   let list: OrderList | null = null;
+  let entitlements: EntitlementList | null = null;
   let signInError = flash.error;
   if (orders) {
     try {
       list = await orders.list();
+      entitlements = await orders.entitlements().catch(() => null);
     } catch (error) {
       // An expired, revoked or suspended session (the API answers 401; a closed gallery
       // suspends sessions) shows the sign-in prompt; any other failure is an error page.
@@ -35,7 +64,8 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           error={flash.error}
           buyPackage={buyPackage}
           startCheckout={startCheckout}
-          entitlements={await orders.entitlements().catch(() => null)}
+          entitlements={entitlements}
+          downloads={await downloadsFor(entitlements)}
           downloadPhoto={downloadPhoto}
         />
       ) : (

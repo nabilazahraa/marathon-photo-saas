@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { FetchLike } from "../src/lib/api-client.ts";
 import type { ParticipantApi } from "../src/lib/participant-auth.ts";
-import { cleanPage, galleryCursor, galleryLinks, loadGallery } from "../src/lib/participant-gallery.ts";
+import { cleanPage, galleryCursor, galleryLinks, loadAllGalleryPhotos, loadGallery } from "../src/lib/participant-gallery.ts";
 
 const SESSION = "v1.local.eyJhIjoiYiJ9.c2VjcmV0c2VjcmV0.c2lnbmF0dXJl";
 const PHOTO = "15000000-0000-4000-8000-000000000001";
@@ -81,6 +81,38 @@ describe("participant gallery", () => {
     for (const value of [undefined, "", "a b", "../x", "a".repeat(201), 5, ["x"]]) {
       assert.equal(galleryCursor(value), undefined);
     }
+  });
+});
+
+describe("all gallery photos (P5-008 downloads)", () => {
+  const photo = (n: number) => ({ ...item, photoId: `15000000-0000-4000-8000-${String(n).padStart(12, "0")}` });
+  const page = (items: unknown[], nextCursor: string | null) =>
+    new Response(JSON.stringify({ items, nextCursor, totalCount: 3 }), { status: 200 });
+
+  it("follows cursors until the last page", async () => {
+    const { calls, config } = api((url) =>
+      url.includes("cursor=") ? page([photo(3)], null) : page([photo(1), photo(2)], "next1"),
+    );
+    const photos = await loadAllGalleryPhotos(config, SESSION);
+    assert.deepEqual(photos?.map((p) => p.photoId.slice(-1)), ["1", "2", "3"]);
+    assert.equal(calls.length, 2);
+  });
+
+  it("stops at the page cap and returns null only when signed out from the start", async () => {
+    const endless = api(() => page([photo(1)], "again"));
+    assert.equal((await loadAllGalleryPhotos(endless.config, SESSION, 3))?.length, 3);
+    assert.equal(endless.calls.length, 3);
+    const gone = api(() => new Response("", { status: 401 }));
+    assert.equal(await loadAllGalleryPhotos(gone.config, SESSION), null);
+    let first = true;
+    const later = api(() => {
+      if (first) {
+        first = false;
+        return page([photo(1)], "next1");
+      }
+      return new Response("", { status: 401 });
+    });
+    assert.equal((await loadAllGalleryPhotos(later.config, SESSION))?.length, 1);
   });
 });
 

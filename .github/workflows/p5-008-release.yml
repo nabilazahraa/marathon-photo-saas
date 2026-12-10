@@ -1,0 +1,81 @@
+name: p5-008-release
+# P5-008 download buttons: check the website release tooling on every change, and on a manual
+# run on main build the web app from the run's own commit with no AWS credentials or private
+# settings, then seal it. Publication is a separate attended step
+# (infra/operations/p5-008/frontend_release.py) under a recorded production_aws decision.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/p5-008-release.yml'
+      - 'infra/operations/p5-008/**'
+      - 'infra/operations/p6-001/phase4_publish.py'
+      - 'infra/operations/p6-001/phase4_contract.py'
+      - 'infra/operations/p6-001/phase4_diagnostics.py'
+      - 'infra/operations/p6-001/release_deploy.py'
+permissions:
+  contents: read
+concurrency:
+  group: p5-008-release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - name: Release tooling lint and unit checks
+        working-directory: infra/operations/p5-008
+        run: |
+          mkdir -p ../../.tools
+          uv run --project ../../../apps/api ruff check .
+          uv run --project ../../../apps/api ruff format --check .
+          uv run --project ../../../apps/api python -m unittest test_frontend_release -v
+  frontend:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - name: Build Gen3 deployment output without private runtime settings
+        working-directory: apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          npm ci --ignore-scripts
+          npm run build:gen3
+          mkdir -p ../../artifacts
+          tar -cf ../../artifacts/frontend-build.tar .amplify
+      - name: Seal the frontend archive and its deployment ZIP hash
+        run: |
+          python infra/operations/p5-008/frontend_release.py seal \
+            --archive artifacts/frontend-build.tar --source-sha "$GITHUB_SHA" \
+            --output artifacts/frontend-manifest.json
+          cat artifacts/frontend-manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: p5-008-frontend-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 7
+          compression-level: 0

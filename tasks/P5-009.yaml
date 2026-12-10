@@ -1,0 +1,15 @@
+id: P5-009
+phase: P5
+title: Purchase confirmation email to the participant (proposed, needs owner decisions)
+status: proposed
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-003, P4-006]
+approvals_required: [product_scope, production_aws]
+requested_by: "Shaheer Tariq, active conversation, 11 December 2026: paid in the P5-007 smoke check and received no email"
+why: "Nothing sends an email after payment; the only email the system sends is the login code (P4-001 via P4-006 SES). Runners get no receipt and no reminder of where to download."
+decisions_needed:
+  - "Whether to send one, and what it contains (order reference, amount, link to Your orders; never a download link, object key or photo)"
+  - "When it sends: after the provider-verified payment webhook creates the entitlement, once per order"
+  - "SES: the account is in the sandbox, so only verified recipients receive mail until production access; outbound messages need explicit authorization (AGENTS.md)"
+  - "Relation to P5-004 invoices (Codex track E)"

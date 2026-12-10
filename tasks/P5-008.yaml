@@ -1,0 +1,36 @@
+id: P5-008
+phase: P5
+title: Download buttons for owned photos on the participant orders page, and its website release
+status: in_progress
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-003, P5-007]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Shaheer Tariq, active conversation, 11 December 2026: after paying in the P5-007 smoke check there was no Download button; a customer who pays should see one in their orders"
+why: "P5-003 built signed downloads and P5-007 deployed the role, but the web only offered a button for photos bought one at a time, and the gallery has no way to pick single photos. A runner who bought all their photos was told to download from the gallery, which has no download button, so a paying runner could not download anything."
+assignee: "claude (nabilazahraa's sessions); started in the active conversation at Shaheer Tariq's request, 11 Dec 2026 (participant and commerce web pages are Claude's tracks A and C). Review and QA by a fresh Claude subagent (fast-track rule)."
+allowed_paths: [apps/web/src/app/participant/orders/, apps/web/src/lib/orders.ts, apps/web/src/lib/participant-gallery.ts, apps/web/tests/orders.test.ts, apps/web/tests/participant-gallery.test.ts, infra/operations/p5-008/, .github/workflows/p5-008-release.yml, docs/runbooks/p5-008-download-buttons.md, tasks/P5-008.yaml, tasks/P5-007.yaml, tasks/P5-009.yaml]
+acceptance:
+  - "Your downloads on /participant/orders lists every photo the runner owns with its watermarked thumbnail and a Download button: every gallery photo for all my photos, the bought photos for single purchases; nothing while the gallery is closed"
+  - "Each Download click asks the API for a new two-minute link (POST /v1/participant/photos/{id}/download); the API still checks session, purchasability and entitlement on every click; links are never stored or shown"
+  - "The page no longer points runners to a gallery download button that does not exist"
+  - "Web tests cover which photos are offered and the rendered buttons; typecheck, web tests and production build pass"
+  - "Website release path: a manual p5-008-release run on main builds the web app from its own commit with no credentials and seals it; the attended publish rechecks the bytes against the seal and the private record and deploys only that ZIP to the existing Amplify app with the P6-001 publisher"
+  - "Deployed on its own recorded production_aws decision; smoke check with test data: the owner sees buttons, a download works, the link expires after two minutes, another event's photo is refused"
+out_of_scope:
+  - "Buying single photos from the gallery (no picker exists yet) and download buttons on the gallery page itself"
+  - "A purchase confirmation email: none exists; see tasks/P5-009.yaml"
+implementation:
+  branch: task/P5-008-download-buttons
+  base: 9c81f76b0f7c9937bb3b1125e462e0e712a92844
+  changes:
+    - "apps/web/src/lib/orders.ts: downloadablePhotos() decides which photos get a button"
+    - "apps/web/src/lib/participant-gallery.ts: loadAllGalleryPhotos() follows gallery cursors (at most 20 pages) for the list and thumbnails"
+    - "apps/web/src/app/participant/orders/page.tsx and OrdersView.tsx: load entitlements, then the gallery only when something is owned; render a thumbnail and Download button per owned photo"
+    - "infra/operations/p5-008/frontend_release.py and test_frontend_release.py; .github/workflows/p5-008-release.yml; docs/runbooks/p5-008-download-buttons.md"
+  local_verification: "11 Dec 2026, Windows, local only: web typecheck, npm test (424 + new tests), npm run build, npm run build:gen3 then seal and verify of the local build; release tool unittest, ruff check and format --check. Not hosted CI."
+remaining:
+  - "Security review and QA by a fresh Claude subagent at the PR's final head (protected slice: entitlements and downloads, deploy tooling)"
+  - "Hosted CI; exact-head approval by nabilazahraa or Shaheer Tariq; merge"
+  - "p5-008-release workflow_dispatch on main; provenance check; production_aws decision; publish; smoke check recorded here"

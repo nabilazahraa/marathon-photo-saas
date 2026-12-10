@@ -62,6 +62,27 @@ export interface Entitlement {
 export interface EntitlementList { galleryOpen: boolean; entitlements: Entitlement[] }
 export interface DownloadLink { url: string; expiresAt: string }
 
+/** A photo the runner may download, with its watermarked thumbnail when the gallery has it. */
+export interface DownloadablePhoto { photoId: string; thumbnailUrl: string | null }
+
+/**
+ * P5-008: the photos that get a Download button. "All my photos" covers every photo in the
+ * runner's gallery; single purchases cover their own photos. Nothing while the gallery is
+ * closed. The API still checks ownership on every download; this only decides what to show.
+ */
+export function downloadablePhotos(
+  entitlements: EntitlementList | null | undefined,
+  gallery: ReadonlyArray<{ photoId: string; thumbnailUrl: string }>,
+): DownloadablePhoto[] {
+  if (!entitlements?.galleryOpen) return [];
+  const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
+  const thumbnails = new Map(gallery.map((photo) => [photo.photoId, photo.thumbnailUrl]));
+  const chosen = all
+    ? gallery.map((photo) => photo.photoId)
+    : entitlements.entitlements.flatMap((entry) => (entry.accessKind === "photo" && entry.photoId ? [entry.photoId] : []));
+  return [...new Set(chosen)].map((photoId) => ({ photoId, thumbnailUrl: thumbnails.get(photoId) ?? null }));
+}
+
 /** Only an https link from the API is followed; anything else is treated as a failure. */
 export function safeDownloadUrl(link: DownloadLink): string | null {
   try {

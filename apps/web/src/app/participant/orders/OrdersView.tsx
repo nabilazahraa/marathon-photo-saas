@@ -3,6 +3,7 @@ import {
   canCheckout,
   priceFor,
   stateLabel,
+  type DownloadablePhoto,
   type EntitlementList,
   type Order,
   type OrderList,
@@ -20,13 +21,15 @@ export interface OrdersViewProps {
   startCheckout: FormAction;
   /** P5-003: what the runner owns; downloads work while the gallery is open. */
   entitlements?: EntitlementList | null;
+  /** P5-008: the photos to offer for download (all gallery photos for "all my photos"). */
+  downloads?: DownloadablePhoto[];
   downloadPhoto?: FormAction;
 }
 
-function Downloads({ entitlements, downloadPhoto }: OrdersViewProps) {
+function Downloads({ entitlements, downloads, downloadPhoto }: OrdersViewProps) {
   if (!entitlements || entitlements.entitlements.length === 0 || !downloadPhoto) return null;
   const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
-  const photos = entitlements.entitlements.filter((entry) => entry.accessKind === "photo" && entry.photoId);
+  const photos = downloads ?? [];
   return (
     <section aria-labelledby="downloads-title">
       <h2 id="downloads-title">Your downloads</h2>
@@ -34,23 +37,41 @@ function Downloads({ entitlements, downloadPhoto }: OrdersViewProps) {
         <p className="muted">This gallery is closed, so downloads are no longer available.</p>
       ) : (
         <>
-          {all ? (
-            <p>You own all your photos from this event, including any added later. Download them from your gallery.</p>
-          ) : null}
+          {all ? <p>You own all your photos from this event, including any added later.</p> : null}
           {photos.length > 0 ? (
-            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-              {photos.map((entry, index) => (
-                <li key={entry.id} className="card" style={{ ...wrap, justifyContent: "space-between" }}>
-                  <span>Photo {index + 1}</span>
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))" }}>
+              {photos.map((photo, index) => (
+                <li key={photo.photoId} className="card" style={{ display: "flex", flexDirection: "column", gap: "8px", margin: 0 }}>
+                  {photo.thumbnailUrl ? (
+                    // Short-lived signed links to watermarked thumbnails: no image optimizer.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photo.thumbnailUrl}
+                      alt={`Your photo ${index + 1} of ${photos.length}`}
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      style={{ width: "100%", height: "auto", borderRadius: "6px" }}
+                    />
+                  ) : (
+                    <span>Photo {index + 1}</span>
+                  )}
                   <form action={downloadPhoto}>
-                    <input type="hidden" name="photoId" value={entry.photoId ?? ""} />
-                    <button type="submit" aria-label={`Download photo ${index + 1}`}>Download</button>
+                    <input type="hidden" name="photoId" value={photo.photoId} />
+                    <button type="submit" aria-label={`Download photo ${index + 1} of ${photos.length}`}>Download</button>
                   </form>
                 </li>
               ))}
             </ul>
-          ) : null}
-          <p className="section-note">Each download link works for two minutes. Downloads stay available until the gallery closes.</p>
+          ) : (
+            <p className="muted">
+              {all ? "Your photos will appear here as soon as they are in your gallery." : "Your photos will appear here once they are ready."}
+            </p>
+          )}
+          <p className="section-note">
+            Each download is the full-quality original without a watermark. A download link works for two minutes;
+            click Download again for a new one. Downloads stay available until the gallery closes.
+          </p>
         </>
       )}
     </section>
