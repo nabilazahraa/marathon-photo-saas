@@ -28,10 +28,18 @@ failed step: read the label, then the console.
    echo "run commit: ${HEAD_SHA:-NONE}"
    test -n "$HEAD_SHA" && git fetch origin main && \
      git rev-list --first-parent refs/remotes/origin/main | grep -Fqx "$HEAD_SHA" && \
-     git merge-base --is-ancestor "$MERGE" "$HEAD_SHA" && echo provenance-ok
+     git merge-base --is-ancestor "$MERGE" "$HEAD_SHA" && \
+     git diff --quiet "$MERGE" "$HEAD_SHA" -- apps/api certs alembic.ini db/migrations \
+       docs/database docs/exec-plans/p3-rds-bootstrap-guard-hashes.json scripts/stage3 && \
+     echo provenance-ok
    ```
 
-   Stop unless it prints `provenance-ok`.
+   Stop unless it prints `provenance-ok`. The last check requires that nothing the API image
+   is built from (the inputs `apps/api/Dockerfile` copies) changed after the P5-010 merge, so
+   the image carries this fix and nothing merged later that might need settings or
+   infrastructure the reused P5-007 template lacks. If it fails, a later change needs its own
+   release task. Base images (`python:3.13.9-slim-bookworm`, `uv:0.9.10`) are pinned by tag,
+   not digest, so OS packages may differ from the P5-007 image.
 3. Download the artifact and recheck it against that commit:
 
    ```bash
@@ -43,7 +51,9 @@ failed step: read the label, then the console.
 
    `verify` rebuilds `git archive` of `HEAD_SHA` from your own clone and requires it to equal
    the sealed source archive (`api_source_archive_binding`), then reseals the image bytes and
-   requires the manifest to match (`api_manifest_binding`). It prints the image digest
+   requires the manifest to match (`api_manifest_binding`). That binds the source archive to
+   the commit; the image is bound to the commit by the run that built it (step 2) and its
+   revision label, not by comparing its contents. It prints the image digest
    (`imageManifestDigest`), config digest and source archive hash.
 4. Preflight (read-only). It requires every stack on its P5-007 release template and the API
    steady, and prints the image the API runs now: the rollback target.
@@ -68,20 +78,28 @@ failed step: read the label, then the console.
 
 ## Release
 
-From `infra/operations/p5-010`, with fresh exported credentials before each step (`R` is
-`../../.tools/p5-010-record.json`):
+From `infra/operations/p5-010`, with fresh exported credentials before each step:
 
-1. `uv run --project ../../../apps/api python api_release.py --record R publish-api --artifacts ../../.tools/p5-010-artifacts`
+```bash
+cd infra/operations/p5-010
+R=../../.tools/p5-010-record.json
+eval "$(aws configure export-credentials --profile marathon-dev --format env)"
+```
+
+1. `uv run --project ../../../apps/api python api_release.py --record "$R" publish-api --artifacts ../../.tools/p5-010-artifacts`
    rechecks the artifact (as in step 3) and the record, then uploads the exact image bytes
    under the immutable tag `p5-010-api-<commit>`. It prints `apiPublished`.
-2. `... --record R changeset` creates the HostedRuntime change set and prints its changes.
+2. `... --record "$R" changeset` creates the HostedRuntime change set and prints its changes.
    Continue only if it lists exactly `ApiTask` (Modify, replacement True) and `ApiService`
    (Modify), with `unexpected` and `missing` empty. It prints the next command.
-3. `... --record R execute p5-010-api-XXXXXXXX` (needs 600 s of credentials) rechecks the
+3. `... --record "$R" execute p5-010-api-XXXXXXXX` (needs 600 s of credentials) rechecks the
    change set (unchanged template, only the image parameter differs, expected changes only),
    executes it and waits. It reads back `UPDATE_COMPLETE`, the unchanged template, the new
    image on a new task revision, one completed deployment and the download role setting.
-   If credentials run out while waiting: refresh, then `... --record R wait`.
+   If credentials run out while waiting: refresh, then `... --record "$R" wait`.
+   If the update fails (CloudFormation rolls the stack back), every later step stops with
+   `stack_not_stable` or `api_not_on_source`. Record the failure and the stack events; do not
+   retry. Any tool change or new attempt needs a new decision.
 4. Health check (hosted-dev-operations.md): `/health/live`, `/health/ready` and the website
    home page answer 200.
 
@@ -102,8 +120,14 @@ Moves the API back to the image in the record's `previousImageDigest` (the P5-00
 with the same checks. It needs its own `production_aws` decision.
 
 ```bash
-uv run --project ../../../apps/api python api_release.py --record R changeset --rollback
-uv run --project ../../../apps/api python api_release.py --record R execute --rollback p5-010-rollback-XXXXXXXX
+cd infra/operations/p5-010
+R=../../.tools/p5-010-record.json
+eval "$(aws configure export-credentials --profile marathon-dev --format env)"
+uv run --project ../../../apps/api python api_release.py --record "$R" changeset --rollback
+# Only if it lists exactly ApiTask and ApiService (unexpected and missing empty):
+uv run --project ../../../apps/api python api_release.py --record "$R" execute --rollback p5-010-rollback-XXXXXXXX
+# If credentials ran out while waiting: refresh, then
+uv run --project ../../../apps/api python api_release.py --record "$R" wait --rollback
 ```
 
 Then run the health check.

@@ -160,7 +160,7 @@ def test_presign_get_signs_one_original_of_this_event_for_a_few_minutes():
     for expires in (0, 301, 120.0, True):
         with pytest.raises(InvalidStorageInput):
             store.presign_get(KEY, expires_in=expires, **file)
-    for content_type in ("image/heic", "application/octet-stream", "", None):
+    for content_type in ("image/heic", "application/octet-stream", "", None, ["image/jpeg"]):
         with pytest.raises(InvalidStorageInput):
             store.presign_get(KEY, expires_in=120, content_type=content_type, download_name="p")
     for name in ('a"; x=', "a.jpg", "../a", "A", "-a", "a-", "", "a" * 65, "photo\nx", None):

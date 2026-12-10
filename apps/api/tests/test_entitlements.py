@@ -124,6 +124,11 @@ def test_paid_photo_downloads_through_a_short_lived_audited_link(ent_case):
         (w["org"],),
     )
     assert len(audit) == 1 and "signed.invalid" not in str(audit)
+    # P5-010: the type comes from the photo row (any type the schema allows), not a literal.
+    sql("UPDATE marathon.photos SET mime_type='image/png' WHERE id=%s", (w["photo"],))
+    assert download(w, token).status_code == 200
+    assert w["signer"].files[-1] == ("image/png", f"marathon-photo-{w['photo'].hex[:12]}")
+    sql("UPDATE marathon.photos SET mime_type='image/jpeg' WHERE id=%s", (w["photo"],))
     # Signing in again later: purchases are still there and download again.
     again = session_for(w, w["runner"])
     assert participant(w, "GET", "entitlements", again).json()["entitlements"]

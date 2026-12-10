@@ -537,7 +537,9 @@ class S3Storage:
             raise InvalidStorageInput()
         if type(expires_in) is not int or not 1 <= expires_in <= MAX_DOWNLOAD_SECONDS:
             raise InvalidStorageInput()
-        if content_type not in EXTENSIONS or not isinstance(download_name, str):
+        if not isinstance(content_type, str) or content_type not in EXTENSIONS:
+            raise InvalidStorageInput()
+        if not isinstance(download_name, str):
             raise InvalidStorageInput()
         if _DOWNLOAD_NAME.fullmatch(download_name) is None:
             raise InvalidStorageInput()

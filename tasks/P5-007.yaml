@@ -1,7 +1,7 @@
 id: P5-007
 phase: P5
 title: Download role for entitled original downloads on the hosted development stack
-status: deployed_smoke_pending
+status: deployed_smoke_partial
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-003]
@@ -78,7 +78,7 @@ deployment:
     - "Application change set p5-007-application-db489bb8 (DemoApiRoleDefaultPolicy5BF8A044 Modify): UPDATE_COMPLETE; template read back"
     - "HostedRuntime change set p5-007-hostedruntime-80ae674f (ApiTask replaced, ApiService Modify): UPDATE_COMPLETE; API revision 6, 1/1, recorded image digest and MARATHON_DOWNLOAD_ROLE_ARN read back; revision 5 retained"
   checks: "health/live, health/ready and the web home page 200; API logs over the release and a test purchase: 2xx only, no 5xx, no AccessDenied. A test-mode purchase of all my photos completed (order paid, entitlement shown)"
-  not_yet_checked: "An actual download, link expiry and cross-event refusal: the web offered no Download button for all my photos (fixed in P5-008), so these wait for the P5-008 website release"
+  not_yet_checked: "(Partly superseded by smoke below: the download now works.) An actual download, link expiry and cross-event refusal: the web offered no Download button for all my photos (fixed in P5-008), so these wait for the P5-008 website release"
 smoke: "After the P5-008 website release (11 Dec 2026): a Download click on the test participant's orders page returned a signed link from the download role and the original downloaded, byte-identical to the uploaded test image; API logs showed no AccessDenied and no 5xx"
 remaining:
   - "Link expiry after 120 seconds and refusal of a photo the participant does not own (with the P5-010 smoke check)"

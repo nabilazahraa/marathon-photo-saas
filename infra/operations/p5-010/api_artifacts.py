@@ -8,9 +8,11 @@ validator (infra/operations/p6-001/seal_phase4_artifacts.py), bound to that comm
         --source-sha SHA --output api-manifest.json
 
 Before the attended publish, the operator checks the downloaded artifact against the commit
-the provenance check named. ``verify`` reseals the bytes, requires the manifest to match, and
-rebuilds the source archive from the local git object for that commit, so the image is bound
-to the reviewed source independently of CI:
+the provenance check named. ``verify`` reseals the bytes and requires the manifest to match,
+and rebuilds ``git archive`` of that commit from the local clone and requires it to equal the
+sealed source archive. That binds the source archive to the commit. The image itself is bound
+to the commit by the provenance-checked CI run that built it and by its revision label (the
+seal does not compare image contents with the source), as in P5-007 and P6-001:
 
     api_artifacts.py verify --artifacts DIR --source-sha SHA
 """
@@ -100,5 +102,22 @@ def main() -> int:
     return 0
 
 
+def safe_main() -> None:
+    """Print only a fixed label on failure, never a traceback or values."""
+    try:
+        raise SystemExit(main())
+    except SystemExit:
+        raise
+    except BaseException as error:
+        text = str(error)
+        label = (
+            text
+            if isinstance(error, ValueError) and re.fullmatch(r"[a-z0-9_]+", text)
+            else type(error).__name__
+        )
+        print(json.dumps({"completed": False, "label": label}))
+        raise SystemExit(1) from None
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    safe_main()

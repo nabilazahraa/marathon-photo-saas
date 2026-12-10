@@ -48,6 +48,6 @@ smoke:
   - "Passed: the test participant's Your orders page shows Your downloads with a thumbnail and Download button for each of the 5 photos owned through all my photos"
   - "Passed: Download returns the original; the saved file was byte-identical to the image uploaded for the test (it already carried a watermark because the uploaded test image was a screenshot of a preview)"
   - "Found: the browser saves the file as <random>.bin, because originals are stored as untyped .bin objects and the link named no type or file name; fixed in P5-010"
-  - "API logs over the smoke check: 409 requests, all 200, no AccessDenied, no 5xx"
+  - "API logs over the smoke check: 409 requests, every one answered status 200, no AccessDenied, no 5xx"
 remaining:
   - "Link expiry (refused after two minutes) and refusal of a photo the participant does not own: check after the P5-010 release"

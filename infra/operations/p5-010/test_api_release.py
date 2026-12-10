@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import io
 import json
 import shutil
@@ -151,7 +150,12 @@ class FakeCloudFormation:
         self.values.update(Phase4ApiImageDigest=image, Phase4ActivateApi="true")
         self.status = "UPDATE_COMPLETE"
         self.requests: list[dict[str, Any]] = []
-        self.change_entries = copy.deepcopy(release.EXPECTED_CHANGES)
+        # Literal, so a change to the tool's EXPECTED_CHANGES fails the tests.
+        self.change_entries = {"ApiTask": ("Modify", "True"), "ApiService": ("Modify", "False")}
+        self.change_status = "CREATE_COMPLETE"
+        self.execution_status = "AVAILABLE"
+        self.change_description: str | None = None
+        self.change_drop_parameter: str | None = None
         self.change_template: dict[str, Any] | None = None
         self.change_parameter_override: dict[str, str] = {}
         self.executed: list[str] = []
@@ -182,13 +186,15 @@ class FakeCloudFormation:
         parameters = []
         for item in request["Parameters"]:
             key = item["ParameterKey"]
+            if key == self.change_drop_parameter:
+                continue
             value = self.values[key] if item.get("UsePreviousValue") else item["ParameterValue"]
             value = self.change_parameter_override.get(key, value)
             parameters.append({"ParameterKey": key, "ParameterValue": value})
         return {
-            "Status": "CREATE_COMPLETE",
-            "ExecutionStatus": "AVAILABLE",
-            "Description": request["Description"],
+            "Status": self.change_status,
+            "ExecutionStatus": self.execution_status,
+            "Description": self.change_description or request["Description"],
             "Parameters": parameters,
             "Changes": [
                 {
@@ -254,6 +260,15 @@ class FakeEcr:
     def __init__(self) -> None:
         self.tags: dict[str, str] = {}
         self.digests = {OLD}
+        self.digest_answer: str | None = None  # Answer lookups by digest with this digest.
+        self.mutability = "IMMUTABLE"
+        self.present: dict[str, int] = {}  # digest -> size already in the registry
+        self.blobs: dict[str, bytes] = {}
+        self.parts: dict[str, bytearray] = {}
+        self.ack_shift = 0
+        self.complete_digest: str | None = None
+        self.put_digest: str | None = None
+        self.put: list[dict[str, Any]] = []
 
     def batch_get_image(self, imageIds: list[dict[str, str]], **kwargs: Any) -> dict[str, Any]:
         (wanted,) = imageIds
@@ -261,10 +276,38 @@ class FakeEcr:
             digest = self.tags.get(wanted["imageTag"])
         else:
             digest = wanted["imageDigest"] if wanted["imageDigest"] in self.digests else None
+            if digest and self.digest_answer:
+                digest = self.digest_answer
         return {"images": [{"imageId": {"imageDigest": digest}}] if digest else []}
 
     def describe_repositories(self, **kwargs: Any) -> dict[str, Any]:
-        return {"repositories": [{"imageTagMutability": "IMMUTABLE"}]}
+        return {"repositories": [{"imageTagMutability": self.mutability}]}
+
+    def batch_check_layer_availability(self, layerDigests: list[str], **kwargs: Any) -> Any:
+        rows = [
+            {"layerDigest": d, "layerAvailability": "AVAILABLE", "layerSize": self.present[d]}
+            if d in self.present
+            else {"layerDigest": d, "layerAvailability": "UNAVAILABLE"}
+            for d in layerDigests
+        ]
+        return {"layers": rows, "failures": []}
+
+    def initiate_layer_upload(self, **kwargs: Any) -> dict[str, Any]:
+        upload = f"u{len(self.parts)}"
+        self.parts[upload] = bytearray()
+        return {"uploadId": upload, "partSize": 5}
+
+    def upload_layer_part(self, uploadId: str, layerPartBlob: bytes, **kwargs: Any) -> Any:
+        self.parts[uploadId] += layerPartBlob
+        return {"lastByteReceived": len(self.parts[uploadId]) - 1 + self.ack_shift}
+
+    def complete_layer_upload(self, uploadId: str, layerDigests: list[str], **kwargs: Any) -> Any:
+        self.blobs[layerDigests[0]] = bytes(self.parts[uploadId])
+        return {"layerDigest": self.complete_digest or layerDigests[0]}
+
+    def put_image(self, imageDigest: str, **kwargs: Any) -> dict[str, Any]:
+        self.put.append({"imageDigest": imageDigest, **kwargs})
+        return {"image": {"imageId": {"imageDigest": self.put_digest or imageDigest}}}
 
 
 class FakeSession:
@@ -461,6 +504,261 @@ class Publish(unittest.TestCase):
         self.assertEqual(release.tag(record()), "p5-010-api-ccccccc")
 
 
+class Guards(unittest.TestCase):
+    """Every guard of the release tool fails a test when it is removed (QA, P5-010)."""
+
+    def published(self) -> FakeSession:
+        session = FakeSession()
+        session.ecr.tags[release.tag(record())] = NEW
+        session.ecr.digests.add(NEW)
+        return session
+
+    def test_expected_changes_are_exactly_the_api_task_and_service(self) -> None:
+        self.assertEqual(
+            release.EXPECTED_CHANGES,
+            {"ApiTask": ("Modify", "True"), "ApiService": ("Modify", "False")},
+        )
+        verdict = release.classify({"ApiTask": ("Modify", "True")})
+        self.assertEqual(verdict, {"unexpected": [], "missing": ["ApiService"]})
+        verdict = release.classify(
+            {"ApiTask": ("Modify", "Conditional"), "ApiService": ("Modify", "False")}
+        )
+        self.assertEqual(verdict, {"unexpected": ["ApiTask"], "missing": []})
+
+    def test_missing_change_is_reported_and_blocks_execution(self) -> None:
+        session = self.published()
+        del session.cf.change_entries["ApiService"]
+        result = release.changeset(session, None, record(), rollback=False)
+        self.assertEqual(result["missing"], ["ApiService"])
+        self.assertIsNone(result["nextIfReviewed"])
+        with fresh(), self.assertRaisesRegex(ValueError, "change_set_not_as_expected"):
+            release.execute(session, None, result["changeSetName"], record(), rollback=False)
+
+    def test_changeset_refuses_inactive_api_odd_parameters_and_a_failed_change_set(self) -> None:
+        for mutate, label in (
+            (lambda s: s.cf.values.update(Phase4ActivateApi="false"), "api_not_active"),
+            (lambda s: s.cf.values.update(Extra="x"), "live_parameters"),
+            (lambda s: setattr(s.ecs, "image", CONFIG), "api_image_not_as_expected"),
+            (lambda s: setattr(s.cf, "change_status", "FAILED"), "change_set_failed"),
+        ):
+            session = self.published()
+            mutate(session)
+            with self.assertRaisesRegex(ValueError, label):
+                release.changeset(session, None, record(), rollback=False)
+
+    def test_execute_rechecks_status_reference_and_parameter_set(self) -> None:
+        for mutate, label in (
+            (lambda s: setattr(s.cf, "execution_status", "UNAVAILABLE"), "not_executable"),
+            (lambda s: setattr(s.cf, "change_status", "FAILED"), "not_executable"),
+            (lambda s: setattr(s.cf, "change_description", "P5-010-OTHER-1"), "reference"),
+            (lambda s: setattr(s.cf, "change_drop_parameter", "FaceProvider"), "parameters"),
+        ):
+            session = self.published()
+            name = release.changeset(session, None, record(), rollback=False)["changeSetName"]
+            mutate(session)
+            with fresh(), self.assertRaisesRegex(ValueError, "change_set_" + label):
+                release.execute(session, None, name, record(), rollback=False)
+            self.assertEqual(session.cf.executed, [], label)
+
+    def test_wait_reads_back_activation(self) -> None:
+        session = self.published()
+        session.cf.values.update(Phase4ApiImageDigest=NEW, Phase4ActivateApi="false")
+        session.ecs.move_to(NEW)
+        with self.assertRaisesRegex(ValueError, "activation_readback"):
+            release.wait_for_stack(session, None, record(), False)
+
+    def test_preflight_needs_a_digest_parameter(self) -> None:
+        session = FakeSession()
+        session.cf.values["Phase4ApiImageDigest"] = "latest"
+        with self.assertRaisesRegex(ValueError, "current_image_parameter"):
+            release.preflight(session, None)
+
+    def test_base_template_file_is_hash_bound(self) -> None:
+        changed = dict(BASE)
+        changed["stacks"] = {**BASE["stacks"]}
+        changed["stacks"]["HostedRuntime"] = {
+            **BASE["stacks"]["HostedRuntime"],
+            "releaseSha256": "0" * 64,
+        }
+        with (
+            mock.patch.object(release, "base_manifest", return_value=changed),
+            self.assertRaisesRegex(ValueError, "base_template_file"),
+        ):
+            release.release_parameters()
+
+    def test_registry_lookup_by_digest_must_return_that_digest(self) -> None:
+        session = FakeSession()
+        self.assertTrue(release.image_in_registry(session, None, OLD))
+        session.ecr.digest_answer = NEW
+        self.assertFalse(release.image_in_registry(session, None, OLD))
+        self.assertFalse(release.image_in_registry(FakeSession(), None, NEW))
+
+    def test_reference_must_be_a_full_p5_010_reference(self) -> None:
+        for reference in ("P5-010-SHORT", "p5-010-download-filename-1", "P5-010-A B C D E F"):
+            with self.assertRaisesRegex(ValueError, "approval_reference"):
+                tools = ROOT / "infra/.tools"
+                tools.mkdir(exist_ok=True)
+                directory = Path(tempfile.mkdtemp(dir=tools))
+                self.addCleanup(shutil.rmtree, directory)
+                path = directory / "record.json"
+                path.write_text(json.dumps(record(reference=reference)))
+                release.load_record(path)
+
+
+def oci_archive(directory: Path, layer: bytes = b"layer-bytes-0123456789") -> dict[str, Any]:
+    """A tiny OCI layout: one image manifest, a config blob and one layer."""
+    import hashlib
+    import tarfile
+
+    def digest(data: bytes) -> str:
+        return "sha256:" + hashlib.sha256(data).hexdigest()
+
+    config = b'{"architecture":"arm64"}'
+    manifest = json.dumps(
+        {
+            "schemaVersion": 2,
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "config": {"digest": digest(config), "size": len(config)},
+            "layers": [{"digest": digest(layer), "size": len(layer)}],
+        }
+    ).encode()
+    index = json.dumps({"manifests": [{"digest": digest(manifest)}]}).encode()
+    path = directory / api_artifacts.ARCHIVE
+    with tarfile.open(path, "w") as handle:
+        for name, data in (
+            ("index.json", index),
+            ("blobs/sha256/" + digest(manifest)[7:], manifest),
+            ("blobs/sha256/" + digest(config)[7:], config),
+            ("blobs/sha256/" + digest(layer)[7:], layer),
+        ):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            handle.addfile(info, io.BytesIO(data))
+    return {"image": digest(manifest), "config": digest(config), "layer": digest(layer)}
+
+
+class Upload(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.directory)
+        self.oci = oci_archive(self.directory)
+        self.record = record(imageDigest=self.oci["image"])
+
+    def publish(self, session: FakeSession, wanted: dict[str, str] | None = None) -> Any:
+        wanted = wanted or self.record
+        sealed = {
+            "imageManifestDigest": wanted["imageDigest"],
+            "imageConfigDigest": wanted["imageConfigDigest"],
+            "sourceArchiveSha256": wanted["sourceArchiveSha256"],
+        }
+        with mock.patch.object(api_artifacts, "verify", return_value=sealed):
+            return release.publish_api(session, None, self.directory, wanted)
+
+    def test_uploads_every_missing_blob_then_the_manifest_under_the_tag(self) -> None:
+        session = FakeSession()
+        session.ecr.present[self.oci["config"]] = len(b'{"architecture":"arm64"}')
+        self.assertEqual(
+            self.publish(session), {"apiPublished": True, "tag": release.tag(self.record)}
+        )
+        self.assertEqual(set(session.ecr.blobs), {self.oci["layer"]})
+        self.assertEqual(session.ecr.blobs[self.oci["layer"]], b"layer-bytes-0123456789")
+        (put,) = session.ecr.put
+        self.assertEqual(put["imageDigest"], self.oci["image"])
+        self.assertEqual(put["imageTag"], release.tag(self.record))
+
+    def test_upload_guards(self) -> None:
+        for mutate, wanted, label in (
+            (lambda s: setattr(s.ecr, "mutability", "MUTABLE"), None, "repository_binding"),
+            (None, record(imageDigest=NEW), "manifest_digest"),
+            (lambda s: setattr(s.ecr, "ack_shift", 1), None, "registry_upload_ack"),
+            (lambda s: setattr(s.ecr, "complete_digest", OLD), None, "registry_blob_digest"),
+            (lambda s: setattr(s.ecr, "put_digest", OLD), None, "registry_manifest_digest"),
+        ):
+            session = FakeSession()
+            if mutate:
+                mutate(session)
+            with self.assertRaisesRegex(ValueError, label):
+                self.publish(session, wanted)
+            if label != "registry_manifest_digest":  # That check reads put_image's answer.
+                self.assertEqual(session.ecr.put, [], label)
+
+    def test_blob_size_must_match_its_descriptor(self) -> None:
+        oci_archive(self.directory, layer=b"short")
+        # The manifest still names the layer it was built with; rebuild with a lying size.
+        import tarfile
+
+        with tarfile.open(self.directory / api_artifacts.ARCHIVE) as handle:
+            index = json.load(handle.extractfile("index.json"))  # type: ignore[arg-type]
+            names = {m.name: handle.extractfile(m).read() for m in handle.getmembers()}  # type: ignore[union-attr]
+        manifest_name = "blobs/sha256/" + index["manifests"][0]["digest"][7:]
+        manifest = json.loads(names.pop(manifest_name))
+        manifest["layers"][0]["size"] += 1
+        body = json.dumps(manifest).encode()
+        import hashlib
+
+        image = "sha256:" + hashlib.sha256(body).hexdigest()
+        names["blobs/sha256/" + image[7:]] = body
+        names["index.json"] = json.dumps({"manifests": [{"digest": image}]}).encode()
+        with tarfile.open(self.directory / api_artifacts.ARCHIVE, "w") as handle:
+            for name, data in names.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                handle.addfile(info, io.BytesIO(data))
+        with self.assertRaisesRegex(ValueError, "registry_blob"):
+            self.publish(FakeSession(), record(imageDigest=image))
+
+
+class LocalArchive(unittest.TestCase):
+    def test_archive_of_a_commit_in_a_temporary_repository(self) -> None:
+        import hashlib
+        import subprocess
+
+        directory = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, directory, True)
+
+        def git(*args: str) -> bytes:
+            return subprocess.run(
+                ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                cwd=directory,
+                check=True,
+                capture_output=True,
+            ).stdout
+
+        git("init", "-q")
+        (directory / "a.txt").write_bytes(b"line one\nline two\n")
+        git("add", "a.txt")
+        git("commit", "-q", "-m", "x")
+        commit = git("rev-parse", "HEAD").decode().strip()
+        expected = hashlib.sha256(
+            git("-c", "core.autocrlf=false", "archive", "--format=tar", commit)
+        ).hexdigest()
+        with mock.patch.object(api_artifacts, "ROOT", directory):
+            self.assertEqual(api_artifacts.local_source_archive_sha256(commit), expected)
+            with self.assertRaisesRegex(ValueError, "source_commit_unavailable"):
+                api_artifacts.local_source_archive_sha256("0" * 40)
+            with self.assertRaisesRegex(ValueError, "source_sha"):
+                api_artifacts.local_source_archive_sha256(commit[:12])
+        # core.autocrlf=false: archives keep LF even where checkouts convert to CRLF.
+        with mock.patch.object(api_artifacts.subprocess, "run") as run:
+            run.return_value = mock.Mock(returncode=0, stdout=b"")
+            api_artifacts.local_source_archive_sha256(commit)
+        self.assertEqual(run.call_args.args[0][:3], ["git", "-c", "core.autocrlf=false"])
+
+    def test_artifact_failures_print_only_labels(self) -> None:
+        for error, expected in (
+            (ValueError("api_manifest_binding"), "api_manifest_binding"),
+            (OSError("C:/secret/path"), "OSError"),
+        ):
+            out = io.StringIO()
+            with (
+                mock.patch.object(api_artifacts, "main", side_effect=error),
+                redirect_stdout(out),
+                self.assertRaises(SystemExit),
+            ):
+                api_artifacts.safe_main()
+            self.assertEqual(json.loads(out.getvalue()), {"completed": False, "label": expected})
+
+
 class Output(unittest.TestCase):
     def test_failures_print_only_labels(self) -> None:
         for error, expected in (
@@ -484,6 +782,45 @@ class Output(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "record_required"),
         ):
             release.main()
+
+    def test_aws_error_codes_are_shown_only_when_plain(self) -> None:
+        for code, shown in (("AccessDenied", "AccessDenied"), ("bad code; x", None)):
+            error = RuntimeError("x")
+            error.response = {"Error": {"Code": code}}  # type: ignore[attr-defined]
+            out = io.StringIO()
+            with (
+                mock.patch.object(release, "main", side_effect=error),
+                redirect_stdout(out),
+                self.assertRaises(SystemExit),
+            ):
+                release.safe_main()
+            self.assertEqual(json.loads(out.getvalue())["awsErrorCode"], shown)
+
+    def test_publish_needs_five_minutes_of_credentials_before_any_call(self) -> None:
+        tools = ROOT / "infra/.tools"
+        tools.mkdir(exist_ok=True)
+        directory = Path(tempfile.mkdtemp(dir=tools))
+        self.addCleanup(shutil.rmtree, directory)
+        path = directory / "record.json"
+        path.write_text(json.dumps(record()))
+        argv = ["api_release.py", "--record", str(path), "publish-api", "--artifacts", "x"]
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("release_deploy.credential_seconds", return_value=299),
+            mock.patch.object(release, "aws") as aws,
+            self.assertRaisesRegex(ValueError, "refresh_credentials_before_this_step"),
+        ):
+            release.main()
+        aws.assert_not_called()
+        # Five minutes is enough for publishing (execute needs ten).
+        with (
+            mock.patch("sys.argv", argv),
+            mock.patch("release_deploy.credential_seconds", return_value=301),
+            mock.patch.object(release, "aws", side_effect=RuntimeError("stop")) as aws,
+            self.assertRaisesRegex(RuntimeError, "stop"),
+        ):
+            release.main()
+        aws.assert_called_once()
 
 
 if __name__ == "__main__":
