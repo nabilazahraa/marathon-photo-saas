@@ -74,6 +74,15 @@ on), worker code from the `WorkerPackageKey` parameter, the NoEcho `SenderAddres
 Any change to these stacks must update both the CDK and, through a reviewed release, the
 templates. SecurityFoundation is not a CDK stack: its template is the source.
 
+**P5-007 download role (11 December 2026).** The default synth of Application and
+HostedRuntime now produces the P5-007 release templates,
+`infra/operations/p5-007/release/*.release.template.json` (the P6-001 templates plus the
+API role's permission to assume `MarathonPhotoDev-Download` and the API task's
+`MARATHON_DOWNLOAD_ROLE_ARN`); Processing stays on the P6-001 template. The download role
+itself is in the SecurityFoundation P5-007 template. Until P5-007 is deployed, main is
+ahead of the live Application, HostedRuntime and SecurityFoundation stacks. See
+[the P5-007 runbook](../docs/runbooks/p5-007-download-role.md).
+
 The historical definitions below remain for their contract tests: context
 `p6001LiveRelease=false` gives the **disabled infrastructure shell**, which raises the
 generic `WORKER_NOT_INSTALLED` error if explicitly invoked, has reserved concurrency zero

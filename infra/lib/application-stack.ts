@@ -1,7 +1,7 @@
 import { ArnFormat, CfnCondition, CfnOutput, CfnParameter, CfnRule, Fn, Duration, StackProps, Token, aws_iam as iam, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { DevelopmentStack, faceCollectionsArn, importValue } from './stack-contracts';
-import { LOGIN_CONFIGURATION_SET, SANDBOX_RECIPIENT_PARAMETER, SENDER_ADDRESS_PARAMETER, sesArn } from './p6-001-release';
+import { DOWNLOAD_ROLE_NAME, LOGIN_CONFIGURATION_SET, SANDBOX_RECIPIENT_PARAMETER, SENDER_ADDRESS_PARAMETER, sesArn } from './p6-001-release';
 
 /** Existing access scaffold only; no API compute and no Network imports. */
 export interface ApplicationStackProps extends StackProps {
@@ -80,7 +80,12 @@ export class ApplicationStack extends DevelopmentStack {
       resources: [originals.arnForObjects('originals/*')],
       }));
     }
-    demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sts:AssumeRole'], resources: [uploadRole.roleArn] }));
+    // P5-007 (live only): the API may also assume the SecurityFoundation download role, whose
+    // own policy and the API's per-download session policy limit it to reading originals.
+    const downloadRoleArn = this.formatArn({ service: 'iam', region: '', resource: 'role',
+      resourceName: DOWNLOAD_ROLE_NAME, arnFormat: ArnFormat.SLASH_RESOURCE_NAME });
+    demoApiRole.addToPolicy(new iam.PolicyStatement({ actions: ['sts:AssumeRole'],
+      resources: [uploadRole.roleArn, ...(props.liveRelease ? [downloadRoleArn] : [])] }));
     if (props.liveRelease) {
       // P4-001/P4-006 email OTP: one verified sender through the login configuration set; in the
       // development SES sandbox also one verified recipient identity (empty means none).

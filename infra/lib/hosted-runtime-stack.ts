@@ -164,6 +164,8 @@ export class HostedRuntimeStack extends Stack {
       ['MARATHON_PREVIEWS_BUCKET', importValue('Storage', 'PreviewsBucketName')],
       ['MARATHON_WORKER_QUEUE_URL', importValue('Messaging', 'ProcessingQueueUrl')],
       ['MARATHON_UPLOAD_ROLE_ARN', roleArn('Upload')],
+      // P5-007: entitled original downloads (unset: downloads answer 503).
+      ...(live ? [['MARATHON_DOWNLOAD_ROLE_ARN', roleArn('Download')]] : []),
       ['MARATHON_ALLOWED_ORIGIN', live ? participantOrigin!.valueAsString : dashboard.valueAsString],
       ['MARATHON_COGNITO_ISSUER', issuer.valueAsString], ['MARATHON_COGNITO_CLIENT_ID', clientId.valueAsString],
       ['MARATHON_LOCATOR_SECRET_ARN', locator.secretArn], ['MARATHON_BIOMETRICS_ENABLED', 'false'],
