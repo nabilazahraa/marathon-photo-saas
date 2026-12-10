@@ -40,7 +40,6 @@ test('P5-007 download role reads only originals, trusts only the API role and is
   assert.deepEqual(p.Tags, [
     { Key: 'env', Value: 'dev' }, { Key: 'project', Value: 'marathon-photo' }, { Key: 'task', Value: 'P5-007' },
   ]);
-  assert.deepEqual(p.ManagedPolicyArns, undefined);
   assert.equal(p.ManagedPolicyArns, undefined);
   const trust = p.AssumeRolePolicyDocument.Statement;
   assert.equal(trust.length, 1);

@@ -644,6 +644,8 @@ class Execute(unittest.TestCase):
                 "download_environment_readback",
             ),
             (ecs_client(image=IMAGE.replace(DIGEST, CONFIG)), "api_image_readback"),
+            # The digest must end the image reference, not merely appear in it.
+            (ecs_client(image=IMAGE + "0"), "api_image_readback"),
         ):
             cf, fake, name = self.prepared("HostedRuntime", BEFORE_RUNTIME, ecs=ecs)
             with self.assertRaisesRegex(ValueError, label):
