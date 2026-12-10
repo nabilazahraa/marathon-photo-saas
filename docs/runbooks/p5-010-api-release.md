@@ -29,24 +29,27 @@ failed step: read the label, then the console.
    test -n "$HEAD_SHA" && git fetch origin main && \
      git rev-list --first-parent refs/remotes/origin/main | grep -Fqx "$HEAD_SHA" && \
      git merge-base --is-ancestor "$MERGE" "$HEAD_SHA" && echo run-ok
-   # What the image is built from (apps/api/Dockerfile's inputs; :/ = repository root, so
-   # this works from any directory) may differ from the P5-007 image's source only by P5-010.
+   # Run in bash (zsh does not split $INPUTS). The image's inputs (apps/api/Dockerfile's
+   # COPY sources and Docker ignore files; :/ is the repository root, so any directory works):
    P5007_SOURCE=58f81d70e5ac02b5826d6b82eb294b9799beae29
    INPUTS=":/apps/api/Dockerfile :/apps/api/pyproject.toml :/apps/api/uv.lock :/apps/api/src
      :/certs :/alembic.ini :/db/migrations :/docs/database :/scripts/stage3 :/.dockerignore
-     :/docs/exec-plans/p3-rds-bootstrap-guard-hashes.json"
+     :/apps/api/Dockerfile.dockerignore :/docs/exec-plans/p3-rds-bootstrap-guard-hashes.json"
    CHANGED=$(git diff --name-only "$P5007_SOURCE" "$HEAD_SHA" -- $INPUTS | paste -sd ' ' -)
    P5010="apps/api/src/marathon_api/entitlements_routes.py apps/api/src/marathon_api/storage.py"
    test "$CHANGED" = "$P5010" && \
-     git diff --quiet "$MERGE" "$HEAD_SHA" -- :/.github/workflows/p5-010-release.yml && \
+     git diff --quiet "$P5007_SOURCE" "$MERGE^1" -- $INPUTS && \
+     git diff --quiet "$MERGE" "$HEAD_SHA" -- $INPUTS :/.github/workflows/p5-010-release.yml && \
      echo provenance-ok
    ```
 
-   Stop unless it prints both `run-ok` and `provenance-ok`. The input check requires that the
-   image's sources differ from the deployed P5-007 image's (`58f81d70`) only in the two files
-   P5-010 changes, so the image carries this fix and nothing merged before or after it that
-   might need settings or infrastructure the reused P5-007 template lacks; and that the build
-   workflow is the reviewed one. If it fails, the other change needs its own release task. Base images (`python:3.13.9-slim-bookworm`, `uv:0.9.10`) are pinned by tag,
+   Stop unless it prints both `run-ok` and `provenance-ok`. The input checks require that
+   main just before the P5-010 merge (`MERGE^1`) still had exactly the deployed P5-007
+   image's inputs (`58f81d70`), that the merge changed only the two P5-010 files, and that
+   nothing the image or its build workflow is made from changed after the merge. So the image
+   is the running P5-007 API plus this fix, and nothing that might need settings or
+   infrastructure the reused P5-007 template lacks. If it fails, the other change needs its
+   own release task. Base images (`python:3.13.9-slim-bookworm`, `uv:0.9.10`) are pinned by tag,
    not digest, so OS packages may differ from the P5-007 image.
 3. Download the artifact and recheck it against that commit:
 
