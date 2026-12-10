@@ -23,3 +23,6 @@ db/migrations/0014_admin_failed_jobs.sql text eol=lf
 infra/operations/p6-001/*.json -text whitespace=cr-at-eol
 infra/operations/p6-001/phase4/*.json -text whitespace=cr-at-eol
 infra/operations/p6-001/*.py text eol=lf
+
+# P5-007 release templates and manifest: exact bytes are hash-bound (no line-ending conversion).
+/infra/operations/p5-007/release/** -text

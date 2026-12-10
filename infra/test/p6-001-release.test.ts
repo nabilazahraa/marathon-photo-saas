@@ -13,8 +13,13 @@ import { PARTICIPANT_WEB_ORIGIN } from '../lib/p6-001-release';
 // P6-001: the deployed hosted development stack runs the release templates. A default CDK
 // synth must produce them exactly (CDK resource metadata aside), so a CDK deploy cannot undo
 // the release (for example switch processing off or drop the login sender exception).
+// The latest release of each stack: P5-007 (download role) for Application and
+// HostedRuntime, P6-001 for Processing. Main may be ahead of the live stacks between a merge
+// and its deployment; each deployment needs its own production_aws decision.
 const infra = resolve(__dirname, '../..');
-const release = resolve(infra, 'operations/p6-001/release');
+const latest: Record<string, string> = {
+  Application: 'operations/p5-007/release', HostedRuntime: 'operations/p5-007/release', Processing: 'operations/p6-001/release',
+};
 
 function synth(app: string, context: Record<string, unknown> = {}): Record<string, any> {
   const dir = mkdtempSync(join(tmpdir(), 'marathon-p6-release-'));
@@ -31,14 +36,14 @@ function withoutMetadata(template: any): any {
   for (const resource of Object.values(copy.Resources ?? {}) as any[]) delete resource.Metadata;
   return copy;
 }
-const expected = (stack: string) => JSON.parse(readFileSync(join(release, `${stack}.release.template.json`), 'utf8'));
+const expected = (stack: string) => JSON.parse(readFileSync(join(infra, latest[stack]!, `${stack}.release.template.json`), 'utf8'));
 
 const hosted = synth('hosted');
 const dev = synth('dev');
 
 for (const [stack, assembly, app] of [['Application', hosted, 'hosted'], ['HostedRuntime', hosted, 'hosted'],
   ['Application', dev, 'dev'], ['Processing', dev, 'dev']] as const) {
-  test(`P6-001 default ${app} synth of ${stack} equals the deployed release template`, () => {
+  test(`P6-001 default ${app} synth of ${stack} equals the latest release template`, () => {
     assert.deepEqual(withoutMetadata(assembly.read(stack)), withoutMetadata(expected(stack)));
   });
 }

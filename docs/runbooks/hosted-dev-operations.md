@@ -50,6 +50,7 @@ All three must print 200. A single cold-start timeout is normal; repeat once bef
 | Participant forwarding | stack `MarathonPhotoDevHostedWebSessions` parameter `ParticipantForwardedHops` (currently 1) | `describe-stacks` parameters |
 | Login email | stack `MarathonPhotoDevSes` parameter `SendingEnabled`; configuration set `marathon-photo-dev-login` | `aws sesv2 get-configuration-set $T --configuration-set-name marathon-photo-dev-login --query SendingOptions.SendingEnabled` |
 | SES account | sandbox or production access | `aws sesv2 get-account $T --query ProductionAccessEnabled` |
+| Downloads | role `MarathonPhotoDev-Download` (SecurityFoundation); API variable `MARATHON_DOWNLOAD_ROLE_ARN` (HostedRuntime). Off: `Phase4ActivateApi=false` returns the service to the revision without it ([P5-007 runbook](p5-007-download-role.md)) | `aws iam get-role $T --role-name MarathonPhotoDev-Download --query Role.Arn` |
 
 The sender address lives in the `marathon-photo/dev/ses-settings` secret. Read it into a variable
 and never print it.

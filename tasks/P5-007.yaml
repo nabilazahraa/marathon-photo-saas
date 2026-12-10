@@ -1,7 +1,7 @@
 id: P5-007
 phase: P5
 title: Download role for entitled original downloads on the hosted development stack
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-003]
@@ -29,5 +29,35 @@ out_of_scope:
   - "Application code in apps/api (track C); request changes from track C"
   - "Production bootstrap or deployment (needs nabilazahraa's own production decision)"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
-assignee: "track D (operations); nabilazahraa assigns the tool (Codex or Claude) given the 9 Dec 2026 task transfers"
-allowed_paths: [infra/, docs/runbooks/, tasks/P5-007.yaml]
+assignee: "claude (nabilazahraa's sessions); assigned in the active conversation, 11 Dec 2026 (task file: nabilazahraa names the tool). Review and QA by a fresh Claude subagent (fast-track rule)."
+allowed_paths: [infra/, docs/runbooks/, tasks/P5-007.yaml, .github/workflows/p5-007-release.yml, .gitattributes]
+design_decision:
+  date: '2026-12-11'
+  source: "decision in the active conversation (nabilazahraa's Claude session), 11 Dec 2026"
+  finding: "The Application stack deploys through the CDK execution role (cdk-hnb659fds-cfn-exec-role), whose ExecutionPermissions3 and ExecutionBoundary allow creating and managing only the Worker, DemoApi and Upload roles. A fourth role there needs three more ARNs in ExecutionBoundary (about 215 characters), taking it from about 5,977 to about 6,192 resolved characters, over the 6,144 managed policy quota; a role has only one boundary, so it cannot be split. Separately, RuntimeBoundary allowed sts:AssumeRole on the Upload role only, so the API could not assume any download role without a boundary change."
+  decision: "Create DownloadRole in the SecurityFoundation stack (deployed by the operator's own identity, outside the CDK execution role's reach), not in application-stack.ts. The CDK execution and deployment ceilings are unchanged, and no Application deployment can create or widen the download role. RuntimeBoundary's assumption statement (now OnlyUploadAndDownloadAssumption) adds the download role; RuntimeBoundary already allowed s3:GetObject on originals/* (OriginalReads), so no other boundary change. The originals bucket uses SSE-S3, so the KMS item does not apply."
+  acceptance_amendments:
+    - "Item 1 (application-stack.ts adds DownloadRole): the role is in the SecurityFoundation P5-007 release template instead, with the same name, path, trust (the API role only), boundary (RuntimeBoundary) and 1-hour sessions"
+    - "Item 5 (CfnOutput DownloadRoleArn): a SecurityFoundation output DownloadRoleArn"
+    - "Item 6 (phase 4 candidate templates): the live stacks run the P6-001 release templates; the variable is in the P5-007 HostedRuntime release template and in hosted-runtime-stack.ts (live configuration only)"
+    - "Item 7 (KMS): not applicable, the originals bucket uses S3-managed encryption"
+    - "Item 8 (CDK assertion tests): infra/test/p5-007-download-role.test.ts covers the role, trust, single action and resource, boundary assumption, the API grant and deny, and the variable on the committed templates; p6-001-release.test.ts holds the CDK synth to them"
+    - "Switching downloads off: Phase4ActivateApi=false returns the service to revision 5 (no download variable); removing the variable is a reviewed HostedRuntime change"
+implementation:
+  branch: task/P5-007-download-role
+  base: 58f81d70e5ac02b5826d6b82eb294b9799beae29
+  changes:
+    - "infra/operations/p5-007/download_templates.py and release/*.release.template.json: SecurityFoundation (DownloadRole, RuntimeBoundary assumption, DownloadRoleArn output), Application (DemoApi sts:AssumeRole on the download role) and HostedRuntime (MARATHON_DOWNLOAD_ROLE_ARN; Phase4PreviousApiTaskArn 4 -> 5), each the hash-pinned P6-001 release template plus only these deltas (--check)"
+    - "infra/operations/p5-007/release/release.json: stack bindings (P6-001 release as base), template hashes, API service and revision 5, API image source commit 58f81d7 (main with #128) and its git archive hash"
+    - "infra/operations/p5-007/download_deploy.py: attended preflight (stack order, RuntimeBoundary versions and resolved size against 6,144, role absent, API on revision 5 and steady), publish-api (sealed OCI bytes under an immutable tag), changeset/execute/wait per stack in order with exact expected changes and parameter rechecks; every existing parameter UsePreviousValue (NoEcho included)"
+    - "infra/operations/p5-007/download_artifacts.py and .github/workflows/p5-007-release.yml: checks on every change; on manual dispatch a credential-free ARM64 build of the API image at 58f81d7, sealed with the Phase 4 OCI validator"
+    - "infra/lib: application-stack.ts (live only: DemoApi may assume the download role), hosted-runtime-stack.ts (live only: MARATHON_DOWNLOAD_ROLE_ARN), p6-001-release.ts (PREVIOUS_API_TASK_ARN revision 5, DOWNLOAD_ROLE_NAME)"
+    - "infra/test/p6-001-release.test.ts compares Application and HostedRuntime with the P5-007 templates (Processing stays P6-001); infra/test/p5-007-download-role.test.ts added"
+    - "docs/runbooks/p5-007-download-role.md (release checklist, smoke check, switch-off, rollback); hosted-dev-operations.md component row; infra/README.md note; .gitattributes keeps the hash-bound release files byte-exact"
+  local_verification: "11 Dec 2026, Windows, local only: infra npm test (all suites) and synth; P5-007 tooling unittest (21 tests), ruff check and format --check (ruff 0.17.5, Python 3.13), download_templates.py --check. git archive hash of 28a3921 reproduced the P6-001 pin, then computed for 58f81d7. Not hosted CI."
+remaining:
+  - "Independent security review and QA by a fresh Claude subagent at the PR's final head (protected slice: IAM, downloads)"
+  - "Hosted CI on the PR; exact-head approval by nabilazahraa or Shaheer Tariq; merge"
+  - "p5-007-release workflow_dispatch on main to build and seal the API image"
+  - "production_aws decision for this release (reference P5-007-...), then the attended steps in docs/runbooks/p5-007-download-role.md, one stack at a time"
+  - "Smoke check (runbook) with synthetic data, recorded here"

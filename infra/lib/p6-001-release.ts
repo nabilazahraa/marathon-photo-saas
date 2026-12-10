@@ -10,8 +10,18 @@ import { Fn } from 'aws-cdk-lib';
 
 export const LIVE_ACCOUNT = '089296488629';
 export const PARTICIPANT_WEB_ORIGIN = 'https://marathon-photo-dev-web.amplify.app';
-/** Holding revision while Phase4ActivateApi=false (the service ran revision 4 before the release). */
-export const PREVIOUS_API_TASK_ARN = `arn:aws:ecs:us-east-1:${LIVE_ACCOUNT}:task-definition/marathon-photo-dev-api:4`;
+/**
+ * Holding and rollback revision while Phase4ActivateApi=false. P5-007 moves it from revision 4
+ * (before the P6-001 release) to revision 5, the P6-001 release revision the service runs
+ * before the P5-007 deployment (infra/operations/p5-007/release_templates.py).
+ */
+export const PREVIOUS_API_TASK_ARN = `arn:aws:ecs:us-east-1:${LIVE_ACCOUNT}:task-definition/marathon-photo-dev-api:5`;
+/**
+ * P5-007: role the API assumes to sign entitled original downloads. It lives in the
+ * SecurityFoundation stack (deployed by the operator, outside the CDK execution role's reach)
+ * and apps/api accepts only this exact name and path.
+ */
+export const DOWNLOAD_ROLE_NAME = 'marathon-photo/dev/MarathonPhotoDev-Download';
 /** P4-006 SES settings secret (sender, configuration set, participant proxy secret). */
 export const SES_SETTINGS_SECRET_ARN = `arn:aws:secretsmanager:us-east-1:${LIVE_ACCOUNT}:secret:marathon-photo/dev/ses-settings-BseFEb`;
 export const SES_SETTINGS_KEY_ARN = `arn:aws:kms:us-east-1:${LIVE_ACCOUNT}:key/41383b40-e313-4657-8bce-8c9aa981def5`;
