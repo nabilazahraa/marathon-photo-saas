@@ -89,30 +89,47 @@ describe("all gallery photos (P5-008 downloads)", () => {
   const page = (items: unknown[], nextCursor: string | null) =>
     new Response(JSON.stringify({ items, nextCursor, totalCount: 3 }), { status: 200 });
 
-  it("follows cursors until the last page", async () => {
+  it("follows cursors with the largest page size until the last page", async () => {
     const { calls, config } = api((url) =>
       url.includes("cursor=") ? page([photo(3)], null) : page([photo(1), photo(2)], "next1"),
     );
-    const photos = await loadAllGalleryPhotos(config, SESSION);
-    assert.deepEqual(photos?.map((p) => p.photoId.slice(-1)), ["1", "2", "3"]);
+    const result = await loadAllGalleryPhotos(config, SESSION);
+    assert.deepEqual(result?.photos.map((p) => p.photoId.slice(-1)), ["1", "2", "3"]);
+    assert.equal(result?.complete, true);
     assert.equal(calls.length, 2);
+    assert.ok(calls.every((call) => new URL(call.url).searchParams.get("limit") === "48"));
   });
 
-  it("stops at the page cap and returns null only when signed out from the start", async () => {
+  it("reports a capped or partly failed list as incomplete and keeps what loaded", async () => {
     const endless = api(() => page([photo(1)], "again"));
-    assert.equal((await loadAllGalleryPhotos(endless.config, SESSION, 3))?.length, 3);
+    assert.deepEqual(
+      { ...(await loadAllGalleryPhotos(endless.config, SESSION, 3)), photos: undefined },
+      { photos: undefined, complete: false },
+    );
     assert.equal(endless.calls.length, 3);
+    let calls = 0;
+    const later = api(() => (calls++ === 0 ? page([photo(1)], "next1") : new Response("", { status: 503 })));
+    const partial = await loadAllGalleryPhotos(later.config, SESSION);
+    assert.deepEqual([partial?.photos.length, partial?.complete], [1, false]);
+    let signedOut = 0;
+    const expired = api(() => (signedOut++ === 0 ? page([photo(1)], "next1") : new Response("", { status: 401 })));
+    const kept = await loadAllGalleryPhotos(expired.config, SESSION);
+    assert.deepEqual([kept?.photos.length, kept?.complete], [1, false]);
+  });
+
+  it("is null when signed out from the start and fails when the first page fails", async () => {
     const gone = api(() => new Response("", { status: 401 }));
     assert.equal(await loadAllGalleryPhotos(gone.config, SESSION), null);
-    let first = true;
-    const later = api(() => {
-      if (first) {
-        first = false;
-        return page([photo(1)], "next1");
-      }
-      return new Response("", { status: 401 });
-    });
-    assert.equal((await loadAllGalleryPhotos(later.config, SESSION))?.length, 1);
+    const down = api(() => new Response("", { status: 503 }));
+    await assert.rejects(loadAllGalleryPhotos(down.config, SESSION), /status 503/);
+  });
+
+  it("sends a page size only when it is a whole number the API accepts", async () => {
+    for (const [limit, sent] of [[48, "48"], [49, null], [0, null], [1.5, null]] as const) {
+      const { calls, config } = api(() => page([], null));
+      await loadGallery(config, SESSION, undefined, limit);
+      assert.equal(new URL(calls[0]!.url).searchParams.get("limit"), sent);
+    }
   });
 });
 

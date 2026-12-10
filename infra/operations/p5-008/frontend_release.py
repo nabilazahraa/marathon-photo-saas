@@ -9,7 +9,7 @@ only). Run publish only under the recorded production_aws decision for this rele
 (docs/runbooks/p5-008-download-buttons.md).
 
     python frontend_release.py seal --archive frontend-build.tar --source-sha SHA --output m.json
-    python frontend_release.py verify --artifacts DIR
+    python frontend_release.py verify --artifacts DIR --source-sha HEAD_SHA
     python frontend_release.py --record ../../.tools/p5-008-record.json publish --artifacts DIR
 """
 
@@ -63,11 +63,13 @@ def seal(archive: Path, source_sha: str) -> dict[str, Any]:
     }
 
 
-def verify(artifacts: Path) -> dict[str, Any]:
-    """Reseal the downloaded archive; it must equal the manifest the workflow wrote."""
+def verify(artifacts: Path, source_sha: str) -> dict[str, Any]:
+    """Reseal the downloaded archive; it must equal the manifest the workflow wrote, for the
+    commit the provenance check proved (the run's head_sha)."""
     manifest = json.loads((artifacts / MANIFEST).read_bytes())
     require(isinstance(manifest, dict) and manifest.get("schema") == SCHEMA, "frontend_manifest")
-    sealed = seal(artifacts / ARCHIVE, str(manifest.get("sourceSha", "")))
+    require(manifest.get("sourceSha") == source_sha, "frontend_source_sha")
+    sealed = seal(artifacts / ARCHIVE, source_sha)
     require(manifest == sealed, "frontend_manifest_binding")
     return sealed
 
@@ -86,10 +88,9 @@ def load_record(path: Path) -> dict[str, str]:
 def publish(session: Any, artifacts: Path, record: dict[str, str]) -> dict[str, Any]:
     from phase4_publish import publish_frontend
 
-    sealed = verify(artifacts)
+    sealed = verify(artifacts, record["sourceSha"])
     require(
-        sealed["sourceSha"] == record["sourceSha"]
-        and sealed["archiveSha256"] == record["frontendArchiveSha256"]
+        sealed["archiveSha256"] == record["frontendArchiveSha256"]
         and sealed["deploymentZipSha256"] == record["frontendZipSha256"],
         "frontend_record_binding",
     )
@@ -110,14 +111,16 @@ def main() -> None:
     sealing.add_argument("--archive", type=Path, required=True)
     sealing.add_argument("--source-sha", required=True)
     sealing.add_argument("--output", type=Path, required=True)
-    sub.add_parser("verify").add_argument("--artifacts", type=Path, required=True)
+    checking = sub.add_parser("verify")
+    checking.add_argument("--artifacts", type=Path, required=True)
+    checking.add_argument("--source-sha", required=True)
     sub.add_parser("publish").add_argument("--artifacts", type=Path, required=True)
     args = parser.parse_args()
     if args.action == "seal":
         result = seal(args.archive, args.source_sha)
         args.output.write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
     elif args.action == "verify":
-        result = verify(args.artifacts)
+        result = verify(args.artifacts, args.source_sha)
     else:
         require(args.record is not None, "record_required")
         record = load_record(args.record)
@@ -144,6 +147,7 @@ def safe_main() -> None:
             for key, pattern in (
                 ("operation", r"[a-z0-9_.-]{1,80}"),
                 ("errorCode", r"[A-Za-z0-9]{1,80}"),
+                ("guard", r"[a-z0-9_]{1,100}"),
             ):
                 value = values.get(key) if isinstance(values, dict) else None
                 shown[key] = (

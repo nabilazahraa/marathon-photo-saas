@@ -67,7 +67,7 @@ export interface DownloadablePhoto { photoId: string; thumbnailUrl: string | nul
 
 /**
  * P5-008: the photos that get a Download button. "All my photos" covers every photo in the
- * runner's gallery; single purchases cover their own photos. Nothing while the gallery is
+ * runner's gallery; single purchases cover their own photos (and are listed in both cases). Nothing while the gallery is
  * closed. The API still checks ownership on every download; this only decides what to show.
  */
 export function downloadablePhotos(
@@ -77,9 +77,12 @@ export function downloadablePhotos(
   if (!entitlements?.galleryOpen) return [];
   const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
   const thumbnails = new Map(gallery.map((photo) => [photo.photoId, photo.thumbnailUrl]));
-  const chosen = all
-    ? gallery.map((photo) => photo.photoId)
-    : entitlements.entitlements.flatMap((entry) => (entry.accessKind === "photo" && entry.photoId ? [entry.photoId] : []));
+  const singles = entitlements.entitlements.flatMap((entry) =>
+    entry.accessKind === "photo" && entry.photoId ? [entry.photoId] : [],
+  );
+  // "All my photos" covers the gallery; single purchases stay listed even if the gallery
+  // could not be loaded.
+  const chosen = all ? [...gallery.map((photo) => photo.photoId), ...singles] : singles;
   return [...new Set(chosen)].map((photoId) => ({ photoId, thumbnailUrl: thumbnails.get(photoId) ?? null }));
 }
 

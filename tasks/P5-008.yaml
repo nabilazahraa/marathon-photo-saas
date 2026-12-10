@@ -29,8 +29,14 @@ implementation:
     - "apps/web/src/lib/participant-gallery.ts: loadAllGalleryPhotos() follows gallery cursors (at most 20 pages) for the list and thumbnails"
     - "apps/web/src/app/participant/orders/page.tsx and OrdersView.tsx: load entitlements, then the gallery only when something is owned; render a thumbnail and Download button per owned photo"
     - "infra/operations/p5-008/frontend_release.py and test_frontend_release.py; .github/workflows/p5-008-release.yml; docs/runbooks/p5-008-download-buttons.md"
-  local_verification: "11 Dec 2026, Windows, local only: web typecheck, npm test (424 + new tests), npm run build, npm run build:gen3 then seal and verify of the local build; release tool unittest, ruff check and format --check. Not hosted CI."
+  local_verification: "11 Dec 2026, Windows, local only: web typecheck, npm test (all pass, including the new P5-008 tests), npm run build, npm run build:gen3 then seal and verify of the local build; release tool unittest, ruff check and format --check. Not hosted CI."
+review:
+  pr: "https://github.com/nabilazahraa/marathon-photo-saas/pull/131"
+  first_head: aa523907b24ae06e5541dc8cb1e27d459f6e80fa
+  security_review: "AI review by a fresh Claude subagent at aa52390: approve, nothing blocking or should-fix. Nits: bind the record's sourceSha to the provenance commit in the tool; thumbnails expire after 120 s; up to 20 gallery calls per load and a failed gallery read looks empty; safe_main dropped the guard field; workflow hardening; runbook uses bare python; confirm the track assignment (infra/, .github/ are track D; P5-008 is a Claude task at Shaheer Tariq's request, as P5-007 was reassigned to Claude)"
+  qa: "AI QA by a separate fresh Claude subagent at aa52390: pass, nothing blocking. Should-fix: a failed gallery read showed owners of all their photos 'will appear here' instead of an error and dropped single purchases; thumbnails expire with no reload hint. Nits: assert the form action; silent truncation at the page cap; more manifest mutations in tests; verify should bind sourceSha; workflow path filter misses two imported files; smoke steps 3-4 need how-tos; test count wording; duplicated 'you own all' wording; sequential page loads"
+  fixes: "One follow-up commit: gallery loads 48 per page and reports a capped or partly failed list as incomplete, keeping loaded pages; the page shows 'We couldn't load all your photos just now. Reload the page' instead of the empty message; single purchases stay listed alongside all my photos; thumbnail reload note; verify takes --source-sha and refuses another commit; safe_main keeps the guard label; workflow path filter and frontend job hardening; runbook verify via uv and smoke how-tos; tests for all of these"
 remaining:
-  - "Security review and QA by a fresh Claude subagent at the PR's final head (protected slice: entitlements and downloads, deploy tooling)"
+  - "Delta re-review (security and QA) by a fresh Claude subagent of the follow-up commit, naming the PR's final head"
   - "Hosted CI; exact-head approval by nabilazahraa or Shaheer Tariq; merge"
   - "p5-008-release workflow_dispatch on main; provenance check; production_aws decision; publish; smoke check recorded here"

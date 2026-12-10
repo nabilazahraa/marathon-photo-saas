@@ -58,18 +58,26 @@ class Artifacts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "source_sha"):
             release.seal(self.directory / release.ARCHIVE, "main")
 
-    def test_verify_refuses_changed_bytes_or_manifest(self) -> None:
+    def test_verify_refuses_changed_bytes_manifest_or_commit(self) -> None:
         sealed = self.seal()
-        self.assertEqual(release.verify(self.directory), sealed)
-        (self.directory / release.MANIFEST).write_text(
-            json.dumps({**sealed, "archiveSha256": "0" * 64})
-        )
-        with self.assertRaisesRegex(ValueError, "frontend_manifest_binding"):
-            release.verify(self.directory)
+        self.assertEqual(release.verify(self.directory, SHA), sealed)
+        with self.assertRaisesRegex(ValueError, "frontend_source_sha"):
+            release.verify(self.directory, "b" * 40)
+        for key, value in (
+            ("archiveSha256", "0" * 64),
+            ("deploymentZipSha256", "0" * 64),
+            ("publishedToAws", True),
+        ):
+            (self.directory / release.MANIFEST).write_text(json.dumps({**sealed, key: value}))
+            with self.assertRaisesRegex(ValueError, "frontend_manifest_binding"):
+                release.verify(self.directory, SHA)
+        (self.directory / release.MANIFEST).write_text(json.dumps({**sealed, "schema": "other"}))
+        with self.assertRaisesRegex(ValueError, "frontend_manifest"):
+            release.verify(self.directory, SHA)
         self.seal()
         build_archive(self.directory / release.ARCHIVE, {".amplify/extra.js": b"changed"})
         with self.assertRaisesRegex(ValueError, "frontend_manifest_binding"):
-            release.verify(self.directory)
+            release.verify(self.directory, SHA)
 
     def test_archive_outside_amplify_is_refused(self) -> None:
         build_archive(self.directory / release.ARCHIVE, {"../escape.js": b"x"})
@@ -99,15 +107,15 @@ class Artifacts(unittest.TestCase):
             sealed["archiveSha256"],
             sealed["deploymentZipSha256"],
         )
-        for changes in (
-            {"sourceSha": "b" * 40},
-            {"frontendArchiveSha256": "0" * 64},
-            {"frontendZipSha256": "0" * 64},
+        for changes, label in (
+            ({"sourceSha": "b" * 40}, "frontend_source_sha"),
+            ({"frontendArchiveSha256": "0" * 64}, "frontend_record_binding"),
+            ({"frontendZipSha256": "0" * 64}, "frontend_record_binding"),
         ):
             fake.reset_mock()
             with (
                 mock.patch("phase4_publish.publish_frontend", fake),
-                self.assertRaisesRegex(ValueError, "frontend_record_binding"),
+                self.assertRaisesRegex(ValueError, label),
             ):
                 release.publish("session", self.directory, self.record(sealed, **changes))
             fake.assert_not_called()
@@ -169,12 +177,16 @@ class Output(unittest.TestCase):
         )
         self.assertEqual(self.run_main(ValueError("secret s@x.invalid"))["label"], "ValueError")
         failure = mock.Mock(spec=["report"])
-        failure.report.return_value = {"operation": "amplify.publish", "errorCode": "Bad value; x"}
+        failure.report.return_value = {
+            "operation": "amplify.publish",
+            "errorCode": "Bad value; x",
+            "guard": "frontend_zip_binding",
+        }
         error = type("OperationFailure", (Exception,), {"report": lambda self: failure.report()})()
         shown = self.run_main(error)
         self.assertEqual(
-            (shown["label"], shown["operation"], shown["errorCode"]),
-            ("operation_failed", "amplify.publish", None),
+            (shown["label"], shown["operation"], shown["errorCode"], shown["guard"]),
+            ("operation_failed", "amplify.publish", None, "frontend_zip_binding"),
         )
 
 

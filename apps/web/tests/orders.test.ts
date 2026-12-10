@@ -188,6 +188,15 @@ describe("downloadable photos (P5-008)", () => {
     assert.deepEqual(result, gallery);
   });
 
+  it("keeps single purchases listed alongside all my photos, even without the gallery", () => {
+    const outside = "40000000-0000-4000-8000-000000000009";
+    assert.deepEqual(downloadablePhotos(entitled(true, "event_all", outside), gallery), [
+      ...gallery,
+      { photoId: outside, thumbnailUrl: null },
+    ]);
+    assert.deepEqual(downloadablePhotos(entitled(true, "event_all", outside), []), [{ photoId: outside, thumbnailUrl: null }]);
+  });
+
   it("offers only single purchases otherwise, with a thumbnail when the gallery has one", () => {
     const outside = "40000000-0000-4000-8000-000000000009";
     assert.deepEqual(downloadablePhotos(entitled(true, GPHOTO(2), outside, GPHOTO(2)), gallery), [
@@ -209,7 +218,10 @@ describe("downloads section (P5-008)", () => {
   it("shows a thumbnail and a Download button for each owned photo", () => {
     const html = render(owned, { entitlements: entitled(true, "event_all"), downloads: gallery, downloadPhoto: "/download" });
     assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 3);
+    assert.equal((html.match(/<form action="\/download">/g) ?? []).length, 3);
     for (const n of [1, 2, 3]) assert.match(html, new RegExp(`name="photoId" value="${GPHOTO(n)}"`));
+    assert.match(html, /reload the page if one\s+stops showing/);
+    assert.doesNotMatch(html, /couldn&#x27;t load|couldn't load/);
     assert.match(html, /aria-label="Download photo 2 of 3"/);
     assert.match(html, /alt="Your photo 1 of 3"/);
     assert.match(html, /referrerPolicy="no-referrer"|referrerpolicy="no-referrer"/i);
@@ -221,6 +233,22 @@ describe("downloads section (P5-008)", () => {
     const empty = render(owned, { entitlements: entitled(true, "event_all"), downloads: [], downloadPhoto: "/download" });
     assert.match(empty, /appear here as soon as they are in your gallery/);
     assert.doesNotMatch(empty, /<button/);
+    const failed = render(owned, {
+      entitlements: entitled(true, "event_all"),
+      downloads: [],
+      downloadsIncomplete: true,
+      downloadPhoto: "/download",
+    });
+    assert.match(failed, /role="alert">We couldn(&#x27;|')t load all your photos just now\. Reload the page/);
+    assert.doesNotMatch(failed, /appear here as soon as/);
+    const partial = render(owned, {
+      entitlements: entitled(true, "event_all"),
+      downloads: gallery.slice(0, 1),
+      downloadsIncomplete: true,
+      downloadPhoto: "/download",
+    });
+    assert.equal((partial.match(/>Download<\/button>/g) ?? []).length, 1);
+    assert.match(partial, /Reload the page to try again/);
     const closed = render(owned, { entitlements: entitled(false, "event_all"), downloads: gallery, downloadPhoto: "/download" });
     assert.match(closed, /gallery is closed/);
     assert.doesNotMatch(closed, /<button/);

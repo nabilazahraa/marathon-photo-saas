@@ -13,6 +13,8 @@ on:
       - 'infra/operations/p6-001/phase4_contract.py'
       - 'infra/operations/p6-001/phase4_diagnostics.py'
       - 'infra/operations/p6-001/release_deploy.py'
+      - 'infra/operations/p6-001/release_templates.py'
+      - 'infra/operations/p6-001/seal_phase4_artifacts.py'
 permissions:
   contents: read
 concurrency:
@@ -61,6 +63,7 @@ jobs:
         working-directory: apps/web
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+          AWS_EC2_METADATA_DISABLED: 'true'
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           npm ci --ignore-scripts

@@ -23,10 +23,12 @@ export interface OrdersViewProps {
   entitlements?: EntitlementList | null;
   /** P5-008: the photos to offer for download (all gallery photos for "all my photos"). */
   downloads?: DownloadablePhoto[];
+  /** P5-008: the gallery could not be read in full; ask the runner to reload. */
+  downloadsIncomplete?: boolean;
   downloadPhoto?: FormAction;
 }
 
-function Downloads({ entitlements, downloads, downloadPhoto }: OrdersViewProps) {
+function Downloads({ entitlements, downloads, downloadsIncomplete, downloadPhoto }: OrdersViewProps) {
   if (!entitlements || entitlements.entitlements.length === 0 || !downloadPhoto) return null;
   const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
   const photos = downloads ?? [];
@@ -38,6 +40,11 @@ function Downloads({ entitlements, downloads, downloadPhoto }: OrdersViewProps) 
       ) : (
         <>
           {all ? <p>You own all your photos from this event, including any added later.</p> : null}
+          {downloadsIncomplete ? (
+            <p className="flash error" role="alert">
+              We couldn&apos;t load all your photos just now. Reload the page to try again.
+            </p>
+          ) : null}
           {photos.length > 0 ? (
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))" }}>
               {photos.map((photo, index) => (
@@ -63,14 +70,15 @@ function Downloads({ entitlements, downloads, downloadPhoto }: OrdersViewProps) 
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : downloadsIncomplete ? null : (
             <p className="muted">
               {all ? "Your photos will appear here as soon as they are in your gallery." : "Your photos will appear here once they are ready."}
             </p>
           )}
           <p className="section-note">
             Each download is the full-quality original without a watermark. A download link works for two minutes;
-            click Download again for a new one. Downloads stay available until the gallery closes.
+            click Download again for a new one. Thumbnails also expire after a few minutes: reload the page if one
+            stops showing. Downloads stay available until the gallery closes.
           </p>
         </>
       )}

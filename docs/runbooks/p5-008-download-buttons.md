@@ -36,11 +36,12 @@ first for access, the IPv6 stall and the health check.
    ```bash
    D=infra/.tools/p5-008-artifacts; mkdir -p $D
    gh run download $RUN -n p5-008-frontend-$RUN -D $D
-   python infra/operations/p5-008/frontend_release.py verify --artifacts $D
+   uv run --project apps/api python infra/operations/p5-008/frontend_release.py \
+     verify --artifacts $D --source-sha "$HEAD_SHA"
    ```
 
-   `verify` must print the same values as `frontend-manifest.json`, with `sourceSha` equal
-   to `HEAD_SHA`.
+   `verify` refuses a manifest for any other commit (`frontend_source_sha`) and any bytes
+   that differ from the seal. It prints the archive and deployment ZIP hashes.
 4. Write down the deployment the `production` alias routes to now (the rollback target),
    with the signed request in hosted-dev-operations.md (`$B/aliases`) or the Amplify console.
 5. The owner (or Shaheer Tariq, for the hosted development stack) records one
@@ -82,9 +83,13 @@ Then:
 1. Sign in as the test participant and open "Your orders". An owner of "all my photos" sees
    a thumbnail and a Download button for every gallery photo.
 2. Download one: the original downloads, without a watermark.
-3. After two minutes the same link no longer works. Clicking Download again works.
+3. After two minutes the same link no longer works: in the browser's downloads list, copy
+   the download's address (record nothing), wait two minutes and open it; S3 refuses it.
+   Clicking Download again works.
 4. The P5-007 checks: a photo the participant does not own, or one from another event, is
-   refused (the API answers 404). API logs show no `AccessDenied` and no 5xx.
+   refused. In the browser's developer tools, change one Download form's hidden `photoId`
+   to such a photo's ID and click it: the page shows an error and nothing downloads (the API
+   answers 404). API logs show no `AccessDenied` and no 5xx.
 
 Record the results in `tasks/P5-008.yaml` and `tasks/P5-007.yaml`. Never record links,
 object keys, addresses or participant data.
