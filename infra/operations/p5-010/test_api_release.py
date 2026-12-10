@@ -560,6 +560,17 @@ class Guards(unittest.TestCase):
                 release.execute(session, None, name, record(), rollback=False)
             self.assertEqual(session.cf.executed, [], label)
 
+    def test_change_set_creation_has_a_deadline(self) -> None:
+        session = self.published()
+        session.cf.change_status = "CREATE_IN_PROGRESS"
+        clock = iter([0.0, 1.0, 200.0])
+        with (
+            mock.patch.object(release.time, "monotonic", lambda: next(clock)),
+            mock.patch.object(release.time, "sleep", lambda seconds: None),
+            self.assertRaisesRegex(ValueError, "change_set_deadline"),
+        ):
+            release.changeset(session, None, record(), rollback=False)
+
     def test_wait_reads_back_activation(self) -> None:
         session = self.published()
         session.cf.values.update(Phase4ApiImageDigest=NEW, Phase4ActivateApi="false")
@@ -704,7 +715,7 @@ class Upload(unittest.TestCase):
                 info = tarfile.TarInfo(name)
                 info.size = len(data)
                 handle.addfile(info, io.BytesIO(data))
-        with self.assertRaisesRegex(ValueError, "registry_blob"):
+        with self.assertRaisesRegex(ValueError, "^registry_blob$"):
             self.publish(FakeSession(), record(imageDigest=image))
 
 
@@ -718,7 +729,18 @@ class LocalArchive(unittest.TestCase):
 
         def git(*args: str) -> bytes:
             return subprocess.run(
-                ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+                [
+                    "git",
+                    "-c",
+                    "user.name=t",
+                    "-c",
+                    "user.email=t@example.invalid",
+                    "-c",
+                    "commit.gpgsign=false",
+                    "-c",
+                    "core.hooksPath=.no-hooks",
+                    *args,
+                ],
                 cwd=directory,
                 check=True,
                 capture_output=True,
