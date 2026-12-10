@@ -31,6 +31,8 @@ MAX_BRANDING_PIXELS = 16_000_000
 MAX_PRESIGN_SECONDS = 900
 # P5-003: entitled original download links live a few minutes at most.
 MAX_DOWNLOAD_SECONDS = 300
+# P5-010: download file names are server-made: lowercase letters, digits and hyphens.
+_DOWNLOAD_NAME = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?")
 # P3-004: each presigned part binds its exact byte length and SHA-256 (S3 rejects others).
 MAX_PART_BYTES = 10 * 1024 * 1024
 _SHA256_B64 = re.compile(r"[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=")
@@ -520,19 +522,36 @@ class S3Storage:
         )
         return result
 
-    def presign_get(self, key: str, *, expires_in: int) -> str:
+    def presign_get(
+        self, key: str, *, expires_in: int, content_type: str, download_name: str
+    ) -> str:
         """P5-003: a short-lived link to one original of this storage's organization and
         event, for an entitled download. Only originals keys are accepted; the client is the
         download role's session, which can read nothing but this event's originals. The
-        link and key are never logged."""
+        link and key are never logged.
+
+        P5-010: originals are stored as untyped ``.bin`` objects, so the link names the
+        image type and a server-made file name (never the uploader's filename); without
+        them browsers save the photo as ``<random>.bin``."""
         if _validate_key(key, self.organization_id, self.event_id) is not Namespace.ORIGINALS:
             raise InvalidStorageInput()
         if type(expires_in) is not int or not 1 <= expires_in <= MAX_DOWNLOAD_SECONDS:
             raise InvalidStorageInput()
+        if not isinstance(content_type, str) or content_type not in EXTENSIONS:
+            raise InvalidStorageInput()
+        if not isinstance(download_name, str):
+            raise InvalidStorageInput()
+        if _DOWNLOAD_NAME.fullmatch(download_name) is None:
+            raise InvalidStorageInput()
+        filename = f"{download_name}.{EXTENSIONS[content_type]}"
         result: str = self._call(
             "generate_presigned_url",
             ClientMethod="get_object",
-            Params={**self._location(key), "ResponseContentDisposition": "attachment"},
+            Params={
+                **self._location(key),
+                "ResponseContentType": content_type,
+                "ResponseContentDisposition": f'attachment; filename="{filename}"',
+            },
             ExpiresIn=expires_in,
             HttpMethod="GET",
         )

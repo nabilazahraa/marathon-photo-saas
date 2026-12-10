@@ -1,7 +1,7 @@
 id: P5-008
 phase: P5
 title: Download buttons for owned photos on the participant orders page, and its website release
-status: in_progress
+status: deployed_smoke_partial
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-003, P5-007]
@@ -36,7 +36,18 @@ review:
   security_review: "AI review by a fresh Claude subagent at aa52390: approve, nothing blocking or should-fix. Nits: bind the record's sourceSha to the provenance commit in the tool; thumbnails expire after 120 s; up to 20 gallery calls per load and a failed gallery read looks empty; safe_main dropped the guard field; workflow hardening; runbook uses bare python; confirm the track assignment (infra/, .github/ are track D; P5-008 is a Claude task at Shaheer Tariq's request, as P5-007 was reassigned to Claude)"
   qa: "AI QA by a separate fresh Claude subagent at aa52390: pass, nothing blocking. Should-fix: a failed gallery read showed owners of all their photos 'will appear here' instead of an error and dropped single purchases; thumbnails expire with no reload hint. Nits: assert the form action; silent truncation at the page cap; more manifest mutations in tests; verify should bind sourceSha; workflow path filter misses two imported files; smoke steps 3-4 need how-tos; test count wording; duplicated 'you own all' wording; sequential page loads"
   fixes: "One follow-up commit: gallery loads 48 per page and reports a capped or partly failed list as incomplete, keeping loaded pages; the page shows 'We couldn't load all your photos just now. Reload the page' instead of the empty message; single purchases stay listed alongside all my photos; thumbnail reload note; verify takes --source-sha and refuses another commit; safe_main keeps the guard label; workflow path filter and frontend job hardening; runbook verify via uv and smoke how-tos; tests for all of these"
+  delta_review: "AI delta review (security and QA) by a fresh Claude subagent of aa52390..e3b566d: approve, nits only"
+merge: "PR #131 at exact head e3b566d after hosted CI passed; merged by Shaheer Tariq as ac772e49d12a61913c54efc14bd17a7dfb93b2fc, 11 Dec 2026"
+deployment:
+  decision: "production_aws P5-008-DOWNLOAD-BUTTONS-20261211, Shaheer Tariq, active conversation, 11 Dec 2026; hosted development stack only"
+  build: "p5-008-release run 48661085769 (workflow_dispatch, main, ac772e4; provenance check passed); verify passed: archive 595771779c6380b07a816fbc7149d1f4012c738e115066be2a96f7fc008fe01f, deployment ZIP 6bc626560d8281a9c6352c6e1a99b98689772692510b60444680ecabd7d412cd"
+  rollback_target: "deployment 40v5d0jxmf (alias weight 100 before the release)"
+  publish: "frontend_release.py publish stopped with operation_failed amplify.publish CliExitError; nothing changed (no new deployment, alias unchanged). Cause found: the Gen3 CLI gives each upload attempt about 10 seconds and the 88 MB ZIP needs about a minute on the operator's connection (about 1.4 MB/s); --cli-read-timeout does not change it, and turning IPv6 off did not help. The same verified ZIP was then uploaded by Shaheer Tariq through the Amplify console (Create deployment, built assets, environment production)"
+  result: "deployment 9d5rqiwt7d SUCCEEDED; the production alias routes 100% to it (signed readback); the live home page serves the approved build ID and 8 of 8 sampled static files are byte-identical to the approved build; health/live, health/ready, the home page and /participant/orders 200"
+smoke:
+  - "Passed: the test participant's Your orders page shows Your downloads with a thumbnail and Download button for each of the 5 photos owned through all my photos"
+  - "Passed: Download returns the original; the saved file was byte-identical to the image uploaded for the test (it already carried a watermark because the uploaded test image was a screenshot of a preview)"
+  - "Found: the browser saves the file as <random>.bin, because originals are stored as untyped .bin objects and the link named no type or file name; fixed in P5-010"
+  - "API logs over the smoke check: 409 requests, every one answered status 200, no AccessDenied, no 5xx"
 remaining:
-  - "Delta re-review (security and QA) by a fresh Claude subagent of the follow-up commit, naming the PR's final head"
-  - "Hosted CI; exact-head approval by nabilazahraa or Shaheer Tariq; merge"
-  - "p5-008-release workflow_dispatch on main; provenance check; production_aws decision; publish; smoke check recorded here"
+  - "Link expiry (refused after two minutes) and refusal of a photo the participant does not own: check after the P5-010 release"

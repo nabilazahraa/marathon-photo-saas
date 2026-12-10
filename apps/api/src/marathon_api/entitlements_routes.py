@@ -57,7 +57,14 @@ SALES_ORDER_LIMIT = 500
 
 
 class DownloadSigner(Protocol):
-    def presign_get(self, key: str, *, expires_in: int) -> str: ...
+    def presign_get(
+        self, key: str, *, expires_in: int, content_type: str, download_name: str
+    ) -> str: ...
+
+
+def download_name(photo_id: UUID) -> str:
+    """P5-010: the saved file's name comes from the photo ID, never the uploader's filename."""
+    return f"marathon-photo-{photo_id.hex[:12]}"
 
 
 def download_signer(
@@ -141,15 +148,19 @@ def _download(photo_id: UUID, request: Request, context: AppContext) -> Download
         if not _gallery_open(session, scope.organization_id, scope.event_id):
             raise refused("gallery_closed")
         # Deleted photos are invisible under the 0017 policies; others' matches never count.
-        key = session.scalar(
-            text(
-                """SELECT ph.original_object_key FROM marathon.photos ph
-                   WHERE ph.organization_id=:o AND ph.event_id=:e AND ph.id=:p
-                     AND marathon.photo_purchasable(:o, :e, :r, :p)"""
-            ),
-            params,
+        original = (
+            session.execute(
+                text(
+                    """SELECT ph.original_object_key, ph.mime_type FROM marathon.photos ph
+                       WHERE ph.organization_id=:o AND ph.event_id=:e AND ph.id=:p
+                         AND marathon.photo_purchasable(:o, :e, :r, :p)"""
+                ),
+                params,
+            )
+            .mappings()
+            .one_or_none()
         )
-        if key is None:
+        if original is None:
             raise denied(404)
         entitlement = session.scalar(
             text(
@@ -169,7 +180,12 @@ def _download(photo_id: UUID, request: Request, context: AppContext) -> Download
         issued = datetime.now(UTC)
         expires = issued + timedelta(seconds=DOWNLOAD_LINK_SECONDS)
         try:
-            url = signer.presign_get(key, expires_in=DOWNLOAD_LINK_SECONDS)
+            url = signer.presign_get(
+                original["original_object_key"],
+                expires_in=DOWNLOAD_LINK_SECONDS,
+                content_type=original["mime_type"],
+                download_name=download_name(photo_id),
+            )
         except Exception:
             raise unavailable() from None
         session.execute(

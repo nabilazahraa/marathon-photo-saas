@@ -45,10 +45,12 @@ class FakeSigner:
 
     def __init__(self):
         self.keys = []
+        self.files = []
 
-    def presign_get(self, key, *, expires_in):
+    def presign_get(self, key, *, expires_in, content_type, download_name):
         assert expires_in <= 300
         self.keys.append(key)
+        self.files.append((content_type, download_name))
         return f"https://signed.invalid/{uuid4().hex}?expires={expires_in}"
 
 
@@ -111,6 +113,8 @@ def test_paid_photo_downloads_through_a_short_lived_audited_link(ent_case):
     assert expires - before <= timedelta(seconds=DOWNLOAD_LINK_SECONDS + 5)
     original = sql("SELECT original_object_key FROM marathon.photos WHERE id=%s", (w["photo"],))
     assert w["signer"].keys == [original[0][0]]
+    # P5-010: the link names the image type and a file name made from the photo ID only.
+    assert w["signer"].files == [("image/jpeg", f"marathon-photo-{w['photo'].hex[:12]}")]
     assert sql(
         "SELECT photo_id FROM marathon.download_events WHERE organization_id=%s", (w["org"],)
     ) == [(w["photo"],)]
@@ -120,6 +124,11 @@ def test_paid_photo_downloads_through_a_short_lived_audited_link(ent_case):
         (w["org"],),
     )
     assert len(audit) == 1 and "signed.invalid" not in str(audit)
+    # P5-010: the type comes from the photo row (any type the schema allows), not a literal.
+    sql("UPDATE marathon.photos SET mime_type='image/png' WHERE id=%s", (w["photo"],))
+    assert download(w, token).status_code == 200
+    assert w["signer"].files[-1] == ("image/png", f"marathon-photo-{w['photo'].hex[:12]}")
+    sql("UPDATE marathon.photos SET mime_type='image/jpeg' WHERE id=%s", (w["photo"],))
     # Signing in again later: purchases are still there and download again.
     again = session_for(w, w["runner"])
     assert participant(w, "GET", "entitlements", again).json()["entitlements"]
