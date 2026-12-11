@@ -5,6 +5,7 @@ import { readConfig } from "../../../../../lib/config.ts";
 import { orderLabel } from "../../../../../lib/gallery-shop.ts";
 import { OrderApiError, parseUuidValue, paymentForm, type Order, type PaymentForm } from "../../../../../lib/orders.ts";
 import { participantCookiePolicy } from "../../../../../lib/participant-auth.ts";
+import { cannotContinue } from "../../../../../lib/payment-return.ts";
 import { loadAllGalleryPhotos } from "../../../../../lib/participant-gallery.ts";
 import { participantApi, signedInEventId } from "../../../../../server/participant.ts";
 import { participantOrdersClient } from "../../../../../server/participant-orders.ts";
@@ -64,7 +65,8 @@ export default async function PaymentPage({ params }: { params: Promise<{ orderI
   }
   const eventId = await signedInEventId().catch(() => null);
   const galleryHref = eventId ? `/events/${eventId}/me` : null;
-  const thumbnails = form ? {} : await thumbnailsFor(order);
+  const stuck = cannotContinue(order?.state === "awaiting_payment", form !== null, process.env.MARATHON_ENVIRONMENT);
+  const thumbnails = form || stuck ? {} : await thumbnailsFor(order);
   return (
     <>
       <PublicHeader />
@@ -79,6 +81,19 @@ export default async function PaymentPage({ params }: { params: Promise<{ orderI
             total={formatMinor(order.totalMinor, order.currency)}
             galleryHref={galleryHref}
           />
+        ) : stuck ? (
+          <section className="card" aria-labelledby="stuck-title">
+            <h2 id="stuck-title" style={{ marginTop: 0 }}>This payment cannot be continued</h2>
+            <p>
+              This payment cannot be reopened here. Nothing more is charged: the order ends by itself within about
+              20 minutes of when you started paying, and then you can choose your photos again.
+            </p>
+            {galleryHref ? (
+              <a className="button button-outline" href={galleryHref}>← Back to your photos</a>
+            ) : (
+              <a className="button button-outline" href="/participant/orders">Your orders</a>
+            )}
+          </section>
         ) : (
           <PaymentView order={order} thumbnails={thumbnails} galleryHref={galleryHref} pay={payTestOrder} />
         )}

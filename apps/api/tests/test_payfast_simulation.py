@@ -3,19 +3,25 @@
 Covers: checkout answers PayFast's payment form and the pretend PayFast page opens from it;
 a paid, declined or cancelled choice sends the browser back at once and changes the order
 only when the notification passes the webhook (normal, late, twice, held and resent, wrong
-amount); an unfinished payment can be reopened and ends by itself after its window; a
-package and single photos cannot be paid for side by side; refunds are confirmed or declined
-by the pretend provider; forged, replayed, foreign or oversized input changes nothing; the
-routes do not exist without the simulation; tokens and hashes stay out of logs and pages.
+amount); a payment is decided once and has one notification on its way at a time; an
+unfinished payment can be reopened and ends by itself after its window; a package and
+single photos cannot be paid for side by side; refunds are confirmed or declined by the
+pretend provider; forged, replayed, foreign or oversized input changes nothing; the routes
+do not exist without the simulation; tokens and hashes stay out of logs and pages; the
+adapter a development stack builds is bound to its application and its single delivery
+thread delivers, with a bounded queue.
 """
 
 import hashlib
 import logging
+import threading
+import time
 from datetime import UTC, datetime
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import uuid4
 
 import pytest
+from fastapi import FastAPI
 from test_bib_ocr import no_live_aws as _no_live_aws  # noqa: F401
 from test_bib_ocr import ocr_case as _ocr_case  # noqa: F401
 from test_bib_ocr import runner, sql
@@ -35,6 +41,8 @@ from marathon_api.payfast import (
     PAYMENT_WINDOW_SECONDS,
     PayFastAdapter,
     PayFastSimulator,
+    Scheduler,
+    SimulatorRefused,
     amount_minor,
     amount_text,
     form_fields,
@@ -42,7 +50,7 @@ from marathon_api.payfast import (
 )
 from marathon_api.payment_reconciliation import reconcile
 from marathon_api.payment_webhook_routes import issue_webhook_endpoint
-from marathon_api.payments import FreeTestModeAdapter, install_payment_adapter
+from marathon_api.payments import FreeTestModeAdapter, install_payment_adapter, payment_adapter
 
 PAGE = "/v1/payment-simulator/Ecommerce/api/Transaction/PostTransaction"
 DECISION = "/v1/payment-simulator/decision"
@@ -183,15 +191,22 @@ def test_a_paid_choice_unlocks_only_through_the_verified_notification(sim):
     assert [a[0]["providerEvent"] for a in audits(w, "order.paid")] == ["payment.succeeded"]
 
 
-@pytest.mark.parametrize("choice,code", [("declined", "301"), ("cancelled", "302")])
-def test_a_declined_or_cancelled_choice_grants_nothing_and_frees_the_photo(sim, choice, code):
+@pytest.mark.parametrize(
+    "choice,code,ended", [("declined", "301", "failed"), ("cancelled", "302", "cancelled")]
+)
+def test_a_declined_or_cancelled_choice_grants_nothing_and_frees_the_photo(
+    sim, choice, code, ended
+):
     w = sim
     view, token, checkout = start(w)
     chosen = decide(w, checkout, choice)
     assert chosen.status_code == 303
     assert parse_qs(urlsplit(chosen.headers["location"]).query)["err_code"] == [code]
     flush(w)
-    assert state(w, view["id"], token) == "failed"
+    # A cancel is a cancel, and the pretend provider's list agrees with the shop.
+    assert state(w, view["id"], token) == ended
+    assert [a[1] for a in attempt_of(view["id"])] == [ended]
+    assert reconcile(w["context"], w["adapter"], w["org"], w["merchant"])[1] == []
     assert live(w) == [] and download(w, token).status_code == 404
     # The same photo can be bought again straight away.
     again, _, _ = start(w, token=token)
@@ -208,7 +223,8 @@ def test_late_and_repeated_notifications_pay_once(sim):
     other = session_for(w, runner(w, "0003"))
     second, _, second_checkout = start(w, [PACKAGE], other)
     assert decide(w, second_checkout, "paid", "twice").status_code == 303
-    assert flush(w) == [3.0, 4.0]
+    # One place in the queue at a time: the repeat is scheduled when the first is sent.
+    assert flush(w) == [3.0] and flush(w) == [1.0] and w["queue"] == []
     assert state(w, second["id"], other) == "paid"
     # Two deliveries of one notification: one stored event, one grant.
     assert sql(
@@ -239,8 +255,12 @@ def test_a_held_notification_is_sent_from_the_reopened_page(sim):
     assert len(attempt_of(view["id"])) == 1
     page = open_page(w, again)
     assert page.status_code == 200 and "already finished this payment" in page.text
+    # A finished payment offers only to send its confirmation again.
+    assert 'value="paid"' not in page.text and 'value="resend"' in page.text
     resent = decide(w, again, "resend")
     assert resent.status_code == 200 and "sent again" in resent.text
+    # One notification on its way at a time.
+    assert "already on its way" in decide(w, again, "resend").text
     assert flush(w) == [0.0]
     assert state(w, view["id"], token) == "paid"
     assert reconcile(w["context"], w["adapter"], w["org"], w["merchant"])[1] == []
@@ -257,6 +277,56 @@ def test_a_notification_with_another_amount_pays_nothing_and_is_kept_for_refund(
     flush(w)
     assert state(w, view["id"], token) == "awaiting_payment" and live(w) == []
     assert captures(w) == [("amount_mismatch",)]
+    # The page says what was sent; sending it again sends the same and changes nothing.
+    page = open_page(w, checkout)
+    assert "with a different amount" in page.text and 'value="paid"' not in page.text
+    assert "sent again" in decide(w, checkout, "resend").text
+    flush(w)
+    assert state(w, view["id"], token) == "awaiting_payment" and live(w) == []
+    assert captures(w) == [("amount_mismatch",)]
+
+
+@pytest.mark.parametrize("first,second", [("declined", "paid"), ("paid", "declined")])
+def test_a_payment_is_decided_once(sim, first, second):
+    w = sim
+    view, token, checkout = start(w)
+    assert decide(w, checkout, first).status_code == 303
+    again = decide(w, checkout, second)
+    assert again.status_code == 200 and "already finished here" in again.text
+    assert [delay for delay, _ in w["queue"]] == [3.0]
+    flush(w)
+    assert state(w, view["id"], token) == ("paid" if first == "paid" else "failed")
+    assert captures(w) == []
+    # Neither a second choice nor a repeat of the first is accepted afterwards.
+    assert "already finished here" in decide(w, checkout, first).text and w["queue"] == []
+
+
+def test_a_full_delivery_queue_refuses_the_choice_and_keeps_the_payment_open(sim):
+    w = sim
+    view, token, checkout = start(w)
+    full = Scheduler(limit=0)
+    w["sim"].schedule = full
+    refused = decide(w, checkout, "paid")
+    assert refused.status_code == 503 and "busy" in refused.text
+    assert (
+        w["sim"].remembered(
+            w["sim"].read_token(checkout["paymentFields"]["TOKEN"], datetime.now(UTC))
+        )
+        is None
+    )
+    # Once there is room the same payment can be decided.
+    w["sim"].schedule = lambda delay, run: w["queue"].append((delay, run))
+    assert decide(w, checkout, "paid").status_code == 303
+    flush(w)
+    assert state(w, view["id"], token) == "paid"
+    # A refund asked while the queue is full stays pending, as with a silent provider.
+    w["sim"].schedule = full
+    assert (
+        call(w, "POST", f"orders/{view['id']}/refunds", actor="owner", body={}).status_code == 201
+    )
+    assert sql("SELECT status FROM marathon.refunds WHERE order_id=%s", (view["id"],)) == [
+        ("pending",)
+    ]
 
 
 def test_an_unfinished_payment_ends_by_itself_after_its_window(sim):
@@ -571,6 +641,87 @@ def test_tokens_hashes_and_return_addresses_stay_out_of_logs(sim, caplog):
         assert secret not in server_logs
     assert key not in open_page(w, checkout).text
     assert state(w, view["id"], token) == "paid"
+
+
+def test_a_development_stack_binds_its_simulation_and_its_thread_delivers(sim):
+    w = sim
+    # The adapter a development stack builds from its settings is bound to its application.
+    development = w["context"].config.model_copy(
+        update={"environment": "development", "payment_test_mode": True}
+    )
+    app = FastAPI()
+    app.state.context = w["context"]
+    built = payment_adapter(app, development)
+    assert isinstance(built, PayFastAdapter) and isinstance(built.service, PayFastSimulator)
+    assert built.service._send is not None and payment_adapter(app, development) is built
+    # The real single delivery thread delivers through the verified webhook path.
+    real = PayFastSimulator(w["context"].config, confirmation_delay=0.2)
+    install_payment_adapter(
+        w["client"].app, w["context"].config, PayFastAdapter(service=real, provider="test")
+    )
+    view, token, checkout = start(w)
+    assert decide(w, checkout, "paid").status_code == 303
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and state(w, view["id"], token) != "paid":
+        time.sleep(0.2)
+    assert state(w, view["id"], token) == "paid" and download(w, token).status_code == 200
+    assert real.in_flight == set()
+
+
+def test_the_scheduler_runs_in_time_order_on_one_thread_and_is_bounded():
+    scheduler = Scheduler(limit=3)
+    ran: list[tuple[str, str]] = []
+    finished = threading.Event()
+
+    def note(name):
+        def run():
+            ran.append((name, threading.current_thread().name))
+            if len(ran) == 3:
+                finished.set()
+
+        return run
+
+    # Due late enough that all three are still queued when the fourth is refused.
+    scheduler(0.9, note("third"))
+    scheduler(0.5, note("first"))
+    scheduler(0.7, note("second"))
+    with pytest.raises(SimulatorRefused) as refused:
+        scheduler(0.0, note("too many"))
+    assert refused.value.reason == "busy"
+    assert finished.wait(5)
+    assert [name for name, _ in ran] == ["first", "second", "third"]
+    assert {thread for _, thread in ran} == {"payfast-simulator"}
+    # A failing delivery does not stop the thread.
+    done = threading.Event()
+    scheduler(0.0, lambda: (_ for _ in ()).throw(RuntimeError("x")))
+    scheduler(0.0, done.set)
+    assert done.wait(5)
+
+
+def test_free_adapter_orders_under_the_simulation(sim):
+    w = sim
+    w["client"].app.state.payment_adapter = FreeTestModeAdapter(w["context"].config)
+    token = session_for(w, w["runner"])
+    view = order(w, token, [single(w)]).json()["order"]
+    participant(w, "POST", f"orders/{view['id']}/checkout", token)
+    other = session_for(w, runner(w, "0003"))
+    paid = order(w, other, [PACKAGE]).json()["order"]
+    participant(w, "POST", f"orders/{paid['id']}/checkout", other)
+    instant = participant(
+        w, "POST", f"orders/{paid['id']}/test-payment", other, body={"outcome": "succeeded"}
+    )
+    assert instant.status_code == 200
+    w["client"].app.state.payment_adapter = w["adapter"]
+    # A payment the free adapter started cannot be continued, and ends after the window.
+    again = participant(w, "POST", f"orders/{view['id']}/checkout", token).json()
+    assert again["paymentUrl"] is None and again["paymentFields"] is None
+    age(view["id"], PAYMENT_WINDOW_SECONDS + 200)
+    assert state(w, view["id"], token) == "cancelled"
+    # An order the free adapter paid is refunded through the pretend provider.
+    assert (
+        call(w, "POST", f"orders/{paid['id']}/refunds", actor="owner", body={}).status_code == 201
+    )
+    assert flush(w) == [5.0] and state(w, paid["id"], other) == "refunded"
 
 
 def test_amounts_hash_and_form_parsing():

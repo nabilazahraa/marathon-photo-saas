@@ -28,7 +28,7 @@ owner_decisions:
     - "No runner details (mobile number, email) are sent in the payment form, although PayFast asks for them: sending participant data to a provider is a decision for the real integration"
     - "The next-refund switch is one switch for the whole stack, not per organization"
 assignee: "claude (nabilazahraa's sessions); started in the active conversation at Shaheer Tariq's request, 11 Dec 2026 (commerce API and checkout pages are Claude's track C). Security review and QA by fresh Claude subagents (fast-track rule; checkout, the payment webhook and entitlements are a protected slice)."
-allowed_paths: [apps/api/src/marathon_api/payfast.py, apps/api/src/marathon_api/payfast_simulator_routes.py, apps/api/src/marathon_api/payments.py, apps/api/src/marathon_api/payment_webhook_routes.py, apps/api/src/marathon_api/orders_routes.py, apps/api/src/marathon_api/entitlements_routes.py, apps/api/src/marathon_api/schemas_orders.py, apps/api/src/marathon_api/routers/payment_webhooks.py, apps/api/src/marathon_api/routers/merchant_accounts.py, apps/api/tests/test_payfast_simulation.py, apps/api/tests/test_orders.py, apps/api/tests/test_payment_webhooks.py, apps/api/tests/test_test_checkout.py, apps/api/tests/test_contract_v0_4.py, apps/api/tests/test_tenant_matrix.py, docs/api/update_p5_012_contract.py, docs/api/marathon_photo_openapi_v0_30.yaml, apps/web/next.config.ts, apps/web/src/lib/orders.ts, apps/web/src/lib/payment-return.ts, apps/web/src/lib/notices.ts, apps/web/src/app/participant/orders/, "apps/web/src/app/events/[eventId]/me/GalleryShopView.tsx", apps/web/src/app/dashboard/admin/payouts/, apps/web/tests/payment-simulation.test.ts, apps/web/tests/gallery-shop.test.ts, tasks/P5-012.yaml, tasks/P5-011.yaml]
+allowed_paths: [apps/api/src/marathon_api/settings.py, .env.example, apps/api/src/marathon_api/payfast.py, apps/api/src/marathon_api/payfast_simulator_routes.py, apps/api/src/marathon_api/payments.py, apps/api/src/marathon_api/payment_webhook_routes.py, apps/api/src/marathon_api/orders_routes.py, apps/api/src/marathon_api/entitlements_routes.py, apps/api/src/marathon_api/schemas_orders.py, apps/api/src/marathon_api/routers/payment_webhooks.py, apps/api/src/marathon_api/routers/merchant_accounts.py, apps/api/tests/test_payfast_simulation.py, apps/api/tests/test_orders.py, apps/api/tests/test_payment_webhooks.py, apps/api/tests/test_test_checkout.py, apps/api/tests/test_contract_v0_4.py, apps/api/tests/test_tenant_matrix.py, docs/api/update_p5_012_contract.py, docs/api/marathon_photo_openapi_v0_30.yaml, apps/web/next.config.ts, apps/web/src/lib/orders.ts, apps/web/src/lib/payment-return.ts, apps/web/src/lib/notices.ts, apps/web/src/app/participant/orders/, "apps/web/src/app/events/[eventId]/me/GalleryShopView.tsx", apps/web/src/app/dashboard/admin/payouts/, apps/web/tests/payment-simulation.test.ts, apps/web/tests/gallery-shop.test.ts, tasks/P5-012.yaml, tasks/P5-011.yaml]
 payfast_protocol:
   source: "Public integration libraries that quote PayFast's Merchant Integration Guide v2.3 (the guide itself is not public and gopayfast.com/docs refused automated reading). Not confirmed against PayFast's own documents: check every name and rule with the merchant guide before a real integration."
   as_built:
@@ -61,7 +61,7 @@ implementation:
   branch: task/P5-012-payfast-payment-simulation
   base: 800783e
   changes:
-    - "apps/api/src/marathon_api/payfast.py (new): PayFastAdapter (token request, payment form, notification verification) and PayFastSimulator (signed payment tokens, the tester's choices, scheduled notifications, refunds, the next-refund switch)"
+    - "apps/api/src/marathon_api/payfast.py (new): PayFastAdapter (token request, payment form, notification verification) and PayFastSimulator (signed payment tokens, the tester's choices, scheduled notifications, refunds, the next-refund switch). A payment is decided once and has at most one notification on its way; notifications are sent by one thread from a queue of at most 256 (a full queue refuses the choice with 503 and leaves the payment open)"
     - "apps/api/src/marathon_api/payfast_simulator_routes.py (new): the pretend PayFast page (PostTransaction), the choice route and the platform admin's next-refund switch; no script, strict content security policy"
     - "apps/api/src/marathon_api/payments.py: the adapter interface gains the payment form, resume_payment, payment_window_seconds and the merchant reference passed to verify_webhook; a development stack with the test-mode setting now runs the simulation"
     - "apps/api/src/marathon_api/payment_webhook_routes.py: passes the stored merchant reference to the adapter; deliver_in_process (moved from the P5-005 test checkout, unchanged in behaviour)"
@@ -78,6 +78,11 @@ implementation:
     page: "The pretend PayFast page was rendered with headless Edge at 360 px and 1100 px wide (open, decided, expired) and looked at"
     not_done: "No browser run of the whole flow against a running API and website: the hand-off form post, the cross-site return and the SameSite=Strict step are covered by unit tests of their logic only, and are left to the hosted smoke check"
 known_limits:
+  - "The 303 back to the shop carries PayFast's result fields, including the validation hash, in the return address, as PayFast does. The website reads none of them and no webhook locator ever leaves the API, so the hash cannot be used; the website and its edge must keep not logging query strings on /participant/orders/*/return (both have request logging off today). For the real integration, keep that path's query strings out of edge logs."
+  - "The next-refund switch is recorded as one log line naming the platform admin, not as a platform audit row: those rows are written only by the database's admin functions, and adding one would need a migration."
+  - "A refund whose confirmation is lost (API restart within the few seconds) stays pending and cannot be asked for again (409 nothing_to_refund); the photos stay downloadable. The same holds for refunds asked on the hosted stack before this release, which nothing ever confirmed."
+  - "Expiry is undone when the request that ran it fails (for example GET of an unknown order id answers 404 and rolls back); it runs again on the next request."
+  - "Reopening a payment the free adapter started asks the pretend provider for a token before seeing it is not its own, which leaves one stray entry in the pretend provider's list (reconciliation reports it as missing locally until the API restarts). Payments made with the free adapter before the release are reported as missing at the provider."
   - "The pretend provider's memory is lost when the API restarts and is not shared between API tasks: a notification scheduled but not yet sent is lost (the order then ends by itself; a refund caught in those few seconds stays pending), a decided payment can no longer be resent from the page, the next-refund switch resets and reconciliation sees an empty provider list. Tokens are not affected."
   - "PayFast's hash covers neither the amount nor a time. The reported amount is still compared with the stored attempt, and a notification is applied once per transaction and result, but there is no replay window, and a second successful transaction for one basket is treated as a repeat, not as a duplicate capture. Revisit with PayFast's real behaviour."
   - "The order expires on our side without asking the provider. If a payment succeeds and its notification never arrives, the order is cancelled after 17 minutes and a later notification becomes a capture to refund. A real integration needs a status inquiry before expiring."
@@ -88,7 +93,26 @@ known_limits:
   - "The 15 minutes is the simulation's value; PayFast's real token lifetime is not in the public material."
   - "The website's test payment page and the API's test-payment route remain for the instant free adapter, which now runs only in automated tests."
   - "A runner returning from the provider is signed in on the second page load, not the first: the session cookie is SameSite=Strict, so the return page first moves to a clean address on our own site."
+review:
+  first_round:
+    head: 264328b
+    security: "Fresh Claude subagent (general-purpose), 12 December 2026: no blocker. Should fix: one payment token could be decided or resent without limit, each starting a thread, and a flood dropped another runner's confirmation (measured: 400 posts, 803 threads). Minor: the return address carries the validation hash; the next-refund switch leaves no audit; the token is signed, not encrypted (no action)."
+    qa: "Fresh Claude subagent (general-purpose), 12 December 2026: no blocker; 11 acceptance lines met or partly verified, 1 not verifiable here. Should fix: S1 a local stack with http://127.0.0.1 as API address could not post the form (CSP); S2 the binding of the adapter a development stack builds and the real timer had no test, and an unbound simulation failed silently; S3 Cancel ended as a failed payment and reconciliation disagreed. Minor M1-M13 and missing tests."
+    fixed:
+      - "Flood (security 1, QA M7): one decision per payment (a second choice shows the finished payment), one notification on its way per payment, one delivery thread with a queue of 256 (full: 503 and the payment stays open; a refund asked then stays pending), a repeat or retry takes the queue place of the delivery before it"
+      - "QA S1: http on localhost, 127.0.0.1 and [::1] allowed on development stacks; the page builds a form only for an API origin the rule allows (paymentApiOrigin)"
+      - "QA S2: tests for the adapter a development stack builds (bound to its application) and for the real delivery thread; a warning is logged when no delivery path is bound"
+      - "QA S3: the simulation's cancel code is a payment.cancelled event: the order is cancelled and reconciliation agrees"
+      - "QA M1: a finished payment offers only to send its confirmation again, and says when the confirmation had a different amount; the resend sends what was sent"
+      - "QA M2: on a development stack an awaiting order without a usable form says it cannot be continued instead of showing test-payment buttons"
+      - "QA M3: the hand-off heading says Continue to the payment page after the first hand-off in the tab"
+      - "QA M4 and M10: the closed page no longer says nothing was paid; the page says how many minutes are left"
+      - "QA M8: contract v0.30 regenerated: the two order reads that expire, problem documents on 400, the result fields on the 303, the 503"
+      - "QA M9: settings.py and .env.example describe the setting as it now works"
+      - "Security 3: one log line names the admin who set the next-refund switch"
+      - "New tests: decided once (both orders), full queue, development binding and the real thread, the scheduler, free-adapter orders under the simulation, cancel reconciles, resend on its way, wrong-amount page"
+    recorded_not_fixed: "Security 2 / QA M11 (hash in the return address), QA M5, M6, M12 and M13 (two clocks for the window end, equal in practice): see known_limits"
 remaining:
-  - "Fresh-subagent security review and QA at the final head; fixes; hosted CI"
+  - "Delta security review and QA of the review fixes at the final head; hosted CI"
   - "Exact-head approval and merge by nabilazahraa or Shaheer Tariq"
   - "production_aws decision, release through the P6-002 pipeline (API and website, no migration), smoke check by the requester"

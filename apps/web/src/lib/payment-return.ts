@@ -65,6 +65,15 @@ export function returnStep(orderId: string, wait: number | null, order: Order | 
   }
 }
 
+/** P5-012: whether an order that awaits payment cannot be continued from the payment page:
+ * checkout gave no usable gateway form on a development stack, where the PayFast simulation
+ * runs and the free adapter's test payment does not (a payment the free adapter started
+ * before the simulation, or an API address the site cannot post to). The page then says so
+ * instead of showing test-payment buttons that cannot work; the order ends by itself. */
+export function cannotContinue(awaitingPayment: boolean, hasForm: boolean, environment: string | undefined): boolean {
+  return awaitingPayment && !hasForm && environment === "development";
+}
+
 /** The key under which this tab remembers that it already sent the runner to the payment
  * page for an order, so the browser's Back button does not send them there again. */
 export function leavingKey(orderId: string): string {

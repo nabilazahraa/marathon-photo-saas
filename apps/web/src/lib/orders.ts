@@ -120,15 +120,32 @@ export interface PaymentForm { action: string; fields: Array<[string, string]> }
 
 const PAYMENT_FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** The API origin the site's form-action rule allows on a development stack (next.config.ts
+ * applies the same rule): https, or plain http on this computer. Null otherwise, so the
+ * page never shows a form the browser would refuse to send. */
+export function paymentApiOrigin(apiBaseUrl: string | null): string | null {
+  if (!apiBaseUrl) return null;
+  try {
+    const api = new URL(apiBaseUrl);
+    const usable =
+      (api.protocol === "https:" || (api.protocol === "http:" && LOCAL_HOSTS.has(api.hostname))) && !api.username && !api.password;
+    return usable ? api.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Where a payment form may be posted: a page of our own API (a path without a host, used
  * by the PayFast simulation) or an https page elsewhere (a real gateway). */
 function paymentAddress(value: string, apiBaseUrl: string | null): string | null {
   try {
     if (value.startsWith("/")) {
-      if (!apiBaseUrl || value.startsWith("//") || value.includes("\\")) return null;
-      const base = new URL(apiBaseUrl);
-      const url = new URL(value, base.origin);
-      return url.origin === base.origin ? url.toString() : null;
+      const origin = paymentApiOrigin(apiBaseUrl);
+      if (!origin || value.startsWith("//") || value.includes("\\")) return null;
+      const url = new URL(value, origin);
+      return url.origin === origin ? url.toString() : null;
     }
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;

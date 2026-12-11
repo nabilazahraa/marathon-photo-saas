@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { buyOutcome } from "../src/lib/gallery-shop.ts";
-import { paymentForm, safePaymentUrl, type CheckoutResult, type Order, type OrderCreated } from "../src/lib/orders.ts";
+import { paymentApiOrigin, paymentForm, safePaymentUrl, type CheckoutResult, type Order, type OrderCreated } from "../src/lib/orders.ts";
 import {
+  cannotContinue,
   leavingKey,
   RETURN_MAX_WAITS,
   returnPath,
@@ -180,6 +181,14 @@ describe("payment pages (P5-012)", () => {
       );
     assert.match(policy({ MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: API }), new RegExp(`form-action 'self' ${API.replaceAll(".", "\\.")};`));
     assert.match(policy({ MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: `${API}/v1/x?y=1` }), new RegExp(`form-action 'self' ${API.replaceAll(".", "\\.")};`));
+    // A local stack as the README starts it, and the other loopback names.
+    for (const local of ["http://127.0.0.1:8000", "http://localhost:8000", "http://[::1]:8000"]) {
+      const allowed = policy({ MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: local });
+      assert.ok(allowed.includes(`form-action 'self' ${local};`), allowed);
+      // The page builds its form only for an origin the rule allows, and the same one.
+      assert.equal(paymentApiOrigin(local), local);
+      assert.equal(paymentForm(checkout(), local)?.action, `${local}${PAGE}`);
+    }
     for (const env of [
       { MARATHON_ENVIRONMENT: "production", MARATHON_API_BASE_URL: API },
       { MARATHON_ENVIRONMENT: "", MARATHON_API_BASE_URL: API },
@@ -189,7 +198,23 @@ describe("payment pages (P5-012)", () => {
       { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: "not a url; script-src *" },
     ]) {
       assert.match(policy(env), /form-action 'self'; object-src 'none'$/, JSON.stringify(env));
+      // Where the rule allows nothing, the page shows no form either.
+      if (env.MARATHON_ENVIRONMENT === "development") {
+        assert.equal(paymentForm(checkout(), env.MARATHON_API_BASE_URL || null), null, JSON.stringify(env));
+      }
     }
+  });
+
+  it("says a payment cannot be continued instead of showing test buttons on a development stack", () => {
+    assert.equal(cannotContinue(true, false, "development"), true);
+    assert.equal(cannotContinue(true, true, "development"), false);
+    assert.equal(cannotContinue(false, false, "development"), false);
+    // Elsewhere (automated tests with the free adapter) the test payment page stays.
+    assert.equal(cannotContinue(true, false, "test"), false);
+    assert.equal(cannotContinue(true, false, undefined), false);
+    const page = source("../src/app/participant/orders/[orderId]/pay/page.tsx");
+    assert.match(page, /const stuck = cannotContinue\(order\?\.state === "awaiting_payment", form !== null, process\.env\.MARATHON_ENVIRONMENT\);/);
+    assert.match(page, /\) : stuck \? \(\n\s+<section className="card" aria-labelledby="stuck-title">/);
   });
 
   it("the return page reads the order from the API and never the gateway's address", () => {

@@ -11,12 +11,16 @@ function signInOrigin(): string {
 
 // P5-012: the PayFast simulation's payment page is served by our own API and opened by a
 // form post from the runner's browser. Only development stacks run it, so only they allow
-// forms to be sent to the configured API origin.
+// forms to be sent to the configured API origin: https, or plain http on this computer.
+// The same rule is paymentApiOrigin in src/lib/orders.ts (kept apart: this file is loaded
+// before the application's modules).
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 function paymentFormOrigin(): string {
   if (process.env.MARATHON_ENVIRONMENT !== "development") return "";
   try {
     const api = new URL(process.env.MARATHON_API_BASE_URL ?? "");
-    const usable = (api.protocol === "https:" || api.hostname === "localhost") && !api.username && !api.password;
+    const usable =
+      (api.protocol === "https:" || (api.protocol === "http:" && LOCAL_HOSTS.has(api.hostname))) && !api.username && !api.password;
     return usable ? ` ${api.origin}` : "";
   } catch { return ""; }
 }

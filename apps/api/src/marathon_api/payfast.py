@@ -38,12 +38,15 @@ the next-refund switch) lives in memory and is lost when the API restarts.
 """
 
 import hashlib
+import heapq
 import hmac
+import itertools
 import json
 import logging
 import re
 import secrets
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -75,6 +78,8 @@ POST_TRANSACTION_PATH = "/Ecommerce/api/Transaction/PostTransaction"
 MAX_FORM_FIELDS = 64
 TOKEN_VERSION = "pfs1"
 MAX_REMEMBERED = 2000
+# Deliveries waiting at once, for the whole simulation. Each decision holds at most one.
+MAX_SCHEDULED = 256
 _AMOUNT = re.compile(r"(0|[1-9][0-9]{0,12})(?:\.([0-9]{1,2}))?")
 
 Outcome = Literal["paid", "declined", "cancelled"]
@@ -86,6 +91,7 @@ OUTCOMES: dict[str, tuple[str, str, Literal["succeeded", "failed", "cancelled"]]
     "cancelled": ("302", "Simulation: the customer cancelled", "cancelled"),
 }
 SCENARIOS: frozenset[str] = frozenset({"normal", "late", "twice", "held", "wrong_amount"})
+CANCELLED_CODE = "302"
 REFUND_DECLINED_CODE = "303"
 
 
@@ -264,6 +270,15 @@ class PayFastAdapter:
         if not hmac.compare_digest(expected.encode(), supplied.encode()):
             raise WebhookRejected
         paid = err_code == SUCCESS_CODE
+        # The simulation's cancel code. PayFast's own codes for a cancel are not in the
+        # public material; check them in the merchant guide.
+        payment_kind: Literal["payment.succeeded", "payment.failed", "payment.cancelled"] = (
+            "payment.succeeded"
+            if paid
+            else "payment.cancelled"
+            if err_code == CANCELLED_CODE
+            else "payment.failed"
+        )
         try:
             basket = _text(fields["basket_id"])
             attempt = _attempt_id(basket)
@@ -285,7 +300,7 @@ class PayFastAdapter:
             transaction = _text(fields["transaction_id"], 64)
             return VerifiedEvent(
                 event_reference=f"{transaction}:{err_code}",
-                kind="payment.succeeded" if paid else "payment.failed",
+                kind=payment_kind,
                 occurred_at=now,
                 provider_payment_reference=basket,
                 provider_merchant_reference=merchant_reference,
@@ -307,10 +322,13 @@ class PayFastAdapter:
 # The pretend PayFast
 
 
+Refusal = Literal["invalid", "expired", "decided", "busy"]
+
+
 class SimulatorRefused(Exception):
     """A request the pretend PayFast refuses. Carries no request content."""
 
-    def __init__(self, reason: Literal["invalid", "expired"]):
+    def __init__(self, reason: Refusal):
         super().__init__(reason)
         self.reason = reason
 
@@ -330,13 +348,52 @@ class SimulatedPayment:
     expires_at: int
 
 
-def _timer(delay: float, run: Callable[[], None]) -> None:
-    timer = threading.Timer(delay, run)
-    timer.daemon = True
-    timer.start()
+class Scheduler:
+    """The simulation's deliveries, run one at a time in time order by a single daemon
+    thread, from a bounded queue: a burst of decisions cannot start threads or crowd out
+    other runners' confirmations. A full queue refuses with SimulatorRefused("busy")."""
+
+    def __init__(self, limit: int = MAX_SCHEDULED) -> None:
+        self._limit = limit
+        self._queue: list[tuple[float, int, Callable[[], None]]] = []
+        self._order = itertools.count()
+        self._ready = threading.Condition()
+        self._thread: threading.Thread | None = None
+
+    def __call__(self, delay: float, run: Callable[[], None]) -> None:
+        with self._ready:
+            if len(self._queue) >= self._limit:
+                raise SimulatorRefused("busy")
+            heapq.heappush(self._queue, (time.monotonic() + delay, next(self._order), run))
+            if self._thread is None or not self._thread.is_alive():
+                self._thread = threading.Thread(
+                    target=self._work, name="payfast-simulator", daemon=True
+                )
+                self._thread.start()
+            self._ready.notify()
+
+    def _next(self) -> Callable[[], None]:
+        with self._ready:
+            while True:
+                if not self._queue:
+                    self._ready.wait()
+                    continue
+                due = self._queue[0][0] - time.monotonic()
+                if due <= 0:
+                    return heapq.heappop(self._queue)[2]
+                self._ready.wait(due)
+
+    def _work(self) -> None:
+        while True:
+            run = self._next()
+            try:
+                run()
+            except Exception:
+                log.warning("payment simulation: a scheduled delivery failed")
 
 
 Send = Callable[[UUID, UUID, bytes], None]
+Key = tuple[UUID, str]
 
 
 @dataclass
@@ -348,10 +405,13 @@ class PayFastSimulator:
     late_delay: float = 30.0
     refund_delay: float = 5.0
     retry_delay: float = 2.0
-    schedule: Callable[[float, Callable[[], None]], None] = _timer
-    ledger: dict[tuple[UUID, str], ProviderPayment] = field(default_factory=dict)
-    # The true notification of each decided payment, to send again on request.
-    decided: dict[tuple[UUID, str], dict[str, str]] = field(default_factory=dict)
+    schedule: Callable[[float, Callable[[], None]], None] = field(default_factory=Scheduler)
+    ledger: dict[Key, ProviderPayment] = field(default_factory=dict)
+    # The notification each decided payment sent, to send again on request. A payment is
+    # decided once.
+    decided: dict[Key, dict[str, str]] = field(default_factory=dict)
+    # Payments with a notification on its way (scheduled or being retried): at most one.
+    in_flight: set[Key] = field(default_factory=set)
     decline_next_refund: bool = False
 
     def __post_init__(self) -> None:
@@ -471,9 +531,13 @@ class PayFastSimulator:
                 reference, credentials.secured_key, credentials.merchant_id, code
             ),
         }
-        self._deliver_later(
-            start.organization_id, start.merchant_account_id, notice, self.refund_delay
-        )
+        try:
+            self._deliver_later(
+                None, start.organization_id, start.merchant_account_id, notice, self.refund_delay
+            )
+        except SimulatorRefused:
+            # As with a provider that never answers: the refund stays pending.
+            log.warning("payment simulation: the delivery queue is full")
         return reference
 
     def list_payments(self, merchant_account_id: UUID) -> list[ProviderPayment]:
@@ -516,7 +580,8 @@ class PayFastSimulator:
 
     def decide(self, payment: SimulatedPayment, outcome: str, scenario: str) -> str:
         """Record the tester's choice, schedule the notification and return the address
-        PayFast sends the browser back to."""
+        PayFast sends the browser back to. A payment is decided once: a second choice is
+        refused with SimulatorRefused("decided")."""
         code, message, status = OUTCOMES[outcome]
         if scenario not in SCENARIOS:
             raise SimulatorRefused("invalid")
@@ -535,62 +600,115 @@ class PayFastSimulator:
             "merchant_amount": payment.amount,
             "transaction_currency": payment.currency,
         }
-        key = (payment.merchant_account_id, payment.basket_id)
-        with self._lock:
-            self.ledger[key] = ProviderPayment(
-                payment.basket_id, status, amount_minor(payment.amount), payment.currency
-            )
-            self.decided[key] = notice
-            self._trim(self.ledger)
-            self._trim(self.decided)
         sent = dict(notice)
         if scenario == "wrong_amount" and outcome == "paid":
             wrong = amount_text(amount_minor(payment.amount) + 100)
             sent["transaction_amount"] = sent["merchant_amount"] = wrong
-        first = self.late_delay if scenario == "late" else self.confirmation_delay
-        delays = {"held": [], "twice": [first, first + 1.0]}.get(scenario, [first])
-        for delay in delays:
-            self._deliver_later(payment.organization_id, payment.merchant_account_id, sent, delay)
+        key = (payment.merchant_account_id, payment.basket_id)
+        with self._lock:
+            if key in self.decided:
+                raise SimulatorRefused("decided")
+            before = self.ledger.get(key)
+            self.ledger[key] = ProviderPayment(
+                payment.basket_id, status, amount_minor(payment.amount), payment.currency
+            )
+            self.decided[key] = sent
+            self._trim(self.ledger)
+            self._trim(self.decided)
+        if scenario != "held":
+            first = self.late_delay if scenario == "late" else self.confirmation_delay
+            try:
+                self._deliver_later(
+                    key,
+                    payment.organization_id,
+                    payment.merchant_account_id,
+                    sent,
+                    first,
+                    repeats=1 if scenario == "twice" else 0,
+                )
+            except SimulatorRefused:
+                # Nothing was sent: the payment stays open for another try.
+                with self._lock:
+                    self.decided.pop(key, None)
+                    if before is not None:
+                        self.ledger[key] = before
+                raise
         target = payment.success_url if code == SUCCESS_CODE else payment.failure_url
         return target + ("&" if "?" in target else "?") + urlencode(notice)
 
-    def resend(self, payment: SimulatedPayment) -> bool:
-        """Send a decided payment's notification again, now."""
+    def resend(self, payment: SimulatedPayment) -> Literal["sent", "on_its_way", "nothing"]:
+        """Send a decided payment's notification again, now, unless one is on its way."""
         notice = self.remembered(payment)
         if notice is None:
-            return False
-        self._deliver_later(payment.organization_id, payment.merchant_account_id, notice, 0.0)
-        return True
+            return "nothing"
+        key = (payment.merchant_account_id, payment.basket_id)
+        with self._lock:
+            if key in self.in_flight:
+                return "on_its_way"
+        self._deliver_later(key, payment.organization_id, payment.merchant_account_id, notice, 0.0)
+        return "sent"
 
     # -- delivery ---------------------------------------------------------------------
 
-    def _trim(self, records: dict[tuple[UUID, str], Any]) -> None:
+    def _trim(self, records: dict[Key, Any]) -> None:
         while len(records) > MAX_REMEMBERED:
             del records[next(iter(records))]
 
     def _deliver_later(
         self,
+        key: Key | None,
         organization_id: UUID,
         merchant_account_id: UUID,
         notice: dict[str, str],
         delay: float,
-        tries: int = 3,
+        repeats: int = 0,
     ) -> None:
-        def run() -> None:
+        """Schedule one notification (sent again `repeats` more times, a second apart).
+        Each holds one place in the queue at a time: a retry or repeat is scheduled when the
+        previous delivery ends. Raises SimulatorRefused("busy") when the queue is full.
+        A payment's key marks its notification as on its way until the last delivery
+        ends."""
+        body = urlencode(notice).encode()
+
+        def done() -> None:
+            if key is not None:
+                with self._lock:
+                    self.in_flight.discard(key)
+
+        def follow(next_delay: float, next_repeats: int, next_tries: int) -> None:
+            try:
+                self.schedule(next_delay, lambda: run(next_repeats, next_tries))
+            except SimulatorRefused:
+                log.warning("payment simulation: the delivery queue is full")
+                done()
+
+        def run(repeats_left: int, tries: int) -> None:
             send = self._send
             if send is None:
+                log.warning("payment simulation: no delivery path is bound")
+                done()
                 return
             try:
-                send(organization_id, merchant_account_id, urlencode(notice).encode())
+                send(organization_id, merchant_account_id, body)
             except Exception:
                 # Never the notification itself: it names a payment and carries its hash.
                 log.warning("payment simulation: a notification was not delivered")
                 if tries > 1:
-                    self._deliver_later(
-                        organization_id, merchant_account_id, notice, self.retry_delay, tries - 1
-                    )
+                    follow(self.retry_delay, repeats_left, tries - 1)
+                    return
+            if repeats_left > 0:
+                follow(1.0, repeats_left - 1, 3)
+                return
+            done()
 
-        self.schedule(delay, run)
+        if key is not None:
+            with self._lock:
+                self.in_flight.add(key)
+        try:
+            self.schedule(delay, lambda: run(repeats, 3))
+        except SimulatorRefused:
+            done()
+            raise
 
 
 def simulated_payfast_adapter(settings: Settings) -> PayFastAdapter:

@@ -19,6 +19,8 @@ Exposed to main.py through routers/payment_webhooks.py (P4-P6 shared contract).
 """
 
 import html
+import logging
+import math
 import re
 from datetime import UTC, datetime
 from typing import Literal
@@ -45,6 +47,7 @@ from marathon_api.payments import payment_adapter
 from marathon_api.schemas import RequestModel, ResponseModel
 
 router = APIRouter()
+log = logging.getLogger("marathon.payments")
 
 MAX_FORM_BYTES = 16384
 DECISION_PATH = SIMULATOR_PREFIX + "/decision"
@@ -135,20 +138,33 @@ def _page(context: AppContext, body: str, status: int = 200) -> HTMLResponse:
     )
 
 
+_REFUSED = {
+    "expired": (
+        410,
+        "This payment page has closed. If you did not pay here, nothing is charged: the shop "
+        "ends the order by itself within a few minutes, and then you can choose your photos "
+        "again.",
+    ),
+    "busy": (
+        503,
+        "The payment simulation is busy. Nothing was decided. Wait a moment, then go back "
+        "and try again.",
+    ),
+    "invalid": (
+        400,
+        "This payment could not be opened. Nothing was paid. Go back to the shop and try again.",
+    ),
+}
+
+
 def _refused_page(context: AppContext, reason: str) -> HTMLResponse:
     shop = html.escape(context.config.allowed_origin, quote=True)
-    message = (
-        "This payment has expired. Nothing was paid. Go back to the shop and choose your "
-        "photos again."
-        if reason == "expired"
-        else "This payment could not be opened. Nothing was paid. Go back to the shop and "
-        "try again."
-    )
+    status, message = _REFUSED.get(reason, _REFUSED["invalid"])
     return _page(
         context,
         f'<h1>PayFast simulation</h1><div class="card"><p>{message}</p>'
         f'<p><a href="{shop}">Back to the shop</a></p></div>',
-        status=410 if reason == "expired" else 400,
+        status=status,
     )
 
 
@@ -157,13 +173,18 @@ def _payment_page(
     simulator: PayFastSimulator,
     payment: SimulatedPayment,
     token: str,
+    now: datetime,
     note: str | None = None,
 ) -> HTMLResponse:
     def e(value: str) -> str:
         return html.escape(value, quote=True)
 
     amount = f"{e(payment.currency)} {e(payment.amount)}"
-    closes = datetime.fromtimestamp(payment.expires_at, UTC).strftime("%H:%M UTC")
+    left = max(1, math.ceil((payment.expires_at - now.timestamp()) / 60))
+    closes = (
+        datetime.fromtimestamp(payment.expires_at, UTC).strftime("%H:%M UTC")
+        + f" (about {left} minute{'' if left == 1 else 's'} from now)"
+    )
     hidden = f'<input type="hidden" name="token" value="{e(token)}">'
     parts = [
         "<h1>PayFast simulation</h1>",
@@ -180,14 +201,24 @@ def _payment_page(
     )
     decided = simulator.remembered(payment)
     if decided is not None:
+        # A payment is finished once; only its confirmation can be sent again.
         result = "paid" if decided["err_code"] == SUCCESS_CODE else "not paid"
+        if decided.get("transaction_amount", payment.amount) != payment.amount:
+            result += ", with a different amount in the confirmation"
+            hint = (
+                "Sending it again sends the same confirmation: the shop records the payment "
+                "to refund and the order ends by itself."
+            )
+        else:
+            hint = "If the shop has not heard, send PayFast's confirmation again."
         parts.append(
             f'<div class="card"><p>You already finished this payment here: <strong>{result}'
-            "</strong>. If the shop has not heard, send PayFast's confirmation again.</p>"
+            f"</strong>. {hint}</p>"
             f'<form method="post" action="{DECISION_PATH}">{hidden}'
             '<button name="choice" value="resend">Send the confirmation again</button>'
             "</form></div>"
         )
+        return _page(context, "".join(parts))
     parts.append(
         f'<form method="post" action="{DECISION_PATH}">{hidden}'
         '<div class="buttons">'
@@ -221,11 +252,12 @@ async def open_payment_page(request: Request, context: ContextDep) -> HTMLRespon
     """PayFast's PostTransaction as the simulation serves it: the payment page."""
     simulator = _simulator(request, context)
     form = await _form(request)
+    now = datetime.now(UTC)
     try:
-        payment = simulator.open(form, datetime.now(UTC))
+        payment = simulator.open(form, now)
     except SimulatorRefused as exc:
         return _refused_page(context, exc.reason)
-    return _payment_page(context, simulator, payment, form["token"])
+    return _payment_page(context, simulator, payment, form["token"], now)
 
 
 @router.post(
@@ -239,23 +271,24 @@ async def decide_payment(request: Request, context: ContextDep) -> Response:
     form = await _form(request)
     token = form.get("token", "")
     choice = form.get("choice", "")
+    now = datetime.now(UTC)
     try:
-        payment = simulator.read_token(token, datetime.now(UTC))
+        payment = simulator.read_token(token, now)
         if choice == "resend":
-            sent = simulator.resend(payment)
-            return _payment_page(
-                context,
-                simulator,
-                payment,
-                token,
-                "The confirmation was sent again."
-                if sent
-                else "There is nothing to send again. Choose an outcome below.",
-            )
+            notes = {
+                "sent": "The confirmation was sent again.",
+                "on_its_way": "The confirmation is already on its way. Wait a few seconds.",
+                "nothing": "There is nothing to send again. Choose an outcome below.",
+            }
+            note = notes[simulator.resend(payment)]
+            return _payment_page(context, simulator, payment, token, now, note)
         if choice not in OUTCOMES:
             raise SimulatorRefused("invalid")
         target = simulator.decide(payment, choice, form.get("scenario", "normal"))
     except SimulatorRefused as exc:
+        if exc.reason == "decided":
+            note = "This payment was already finished here. A payment is finished once."
+            return _payment_page(context, simulator, payment, token, now, note)
         return _refused_page(context, exc.reason)
     return RedirectResponse(target, status_code=303)
 
@@ -285,4 +318,11 @@ def set_next_refund(
     _require_platform_admin(context, actor.user_id)
     simulator = _simulator(request, context)
     simulator.decline_next_refund = body.outcome == "declined"
+    # Platform audit rows are written only by the database's admin functions, and this
+    # switch has none (it changes no data): one fixed line names the admin and the value.
+    log.info(
+        "payment simulation: next refund set to %s by platform admin %s",
+        body.outcome,
+        actor.user_id,
+    )
     return _view(simulator)

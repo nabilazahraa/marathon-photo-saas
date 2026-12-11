@@ -30,6 +30,24 @@ FORM = {
     "content": {"application/x-www-form-urlencoded": {"schema": {"type": "object"}}},
 }
 REF = "#/components/responses/"
+PROBLEM = {"schema": {"$ref": "#/components/schemas/Problem"}}
+
+
+def bad_form(page: str) -> dict[str, Any]:
+    return {
+        "description": (
+            f"{page} (HTML page), or a problem document when the body is malformed or repeats "
+            "a field."
+        ),
+        "content": {**PAGE["content"], "application/problem+json": PROBLEM},
+    }
+
+
+EXPIRY = (
+    "P5-012: first cancels this runner's orders whose payment was started and not finished "
+    "within the provider's payment window (15 minutes for PayFast, plus a two-minute margin), "
+    "so this read can change an order's state."
+)
 NEXT_REFUND = {
     "type": "object",
     "additionalProperties": False,
@@ -84,6 +102,8 @@ def build() -> tuple[int, dict[str, Any]]:
     schemas["NextRefundView"] = {**NEXT_REFUND, "description": "P5-012: the switch as it stands."}
 
     paths = spec["paths"]
+    add(paths["/participant/orders"]["get"], EXPIRY)
+    add(paths["/participant/orders/{orderId}"]["get"], EXPIRY)
     add(
         paths["/participant/orders"]["post"],
         "P5-012: 409 in_open_order also when a package is ordered while a single-photo payment "
@@ -126,7 +146,7 @@ def build() -> tuple[int, dict[str, Any]]:
             "requestBody": FORM,
             "responses": {
                 "200": PAGE,
-                "400": {**PAGE, "description": "The form does not open a payment (HTML page)."},
+                "400": bad_form("The form does not open a payment"),
                 "410": {**PAGE, "description": "The payment window has ended (HTML page)."},
                 "404": {"$ref": REF + "NotFound"},
                 "413": {"$ref": REF + "PayloadTooLarge"},
@@ -143,16 +163,34 @@ def build() -> tuple[int, dict[str, Any]]:
             "description": (
                 SIMULATION + " The tester's choice on the payment page: paid, declined or "
                 "cancelled, with how the notification reaches the shop (normal, late, twice, "
-                "held, wrong_amount), or resend. The browser is sent back to the checkout's "
+                "held, wrong_amount), or resend. A payment is decided once, and has at most "
+                "one notification on its way. The browser is sent back to the checkout's "
                 "return address; the order changes only when the notification passes the "
                 "verified webhook path."
             ),
             "requestBody": FORM,
             "responses": {
-                "303": {"description": "Back to the shop's return address."},
-                "200": {**PAGE, "description": "The payment page again, after a resend."},
-                "400": {**PAGE, "description": "The form does not name a payment (HTML page)."},
+                "303": {
+                    "description": (
+                        "Back to the shop's return address, with PayFast's result fields "
+                        "appended to its query (err_code, err_msg, transaction_id, basket_id, "
+                        "order_date, validation_hash and the amounts), as PayFast does. The "
+                        "website reads none of them."
+                    )
+                },
+                "200": {
+                    **PAGE,
+                    "description": (
+                        "The payment page again: after a resend, or when the payment was "
+                        "already decided."
+                    ),
+                },
+                "400": bad_form("The form does not name a payment"),
                 "410": {**PAGE, "description": "The payment window has ended (HTML page)."},
+                "503": {
+                    **PAGE,
+                    "description": "The simulation's delivery queue is full (HTML page).",
+                },
                 "404": {"$ref": REF + "NotFound"},
                 "413": {"$ref": REF + "PayloadTooLarge"},
                 "415": {"$ref": REF + "UnsupportedMediaType"},
