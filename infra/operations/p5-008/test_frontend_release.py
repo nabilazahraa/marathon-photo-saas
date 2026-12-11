@@ -142,8 +142,15 @@ class Record(unittest.TestCase):
 
     def test_valid_and_invalid_records(self) -> None:
         self.assertEqual(release.load_record(self.write())["reference"], REFERENCE)
+        # P4-009 ships its website with this tool (docs/runbooks/p4-009-release.md).
+        p4009 = "P4-009-ROSTER-EDITING-20261211"
+        self.assertEqual(release.load_record(self.write(reference=p4009))["reference"], p4009)
         for changes, label in (
             ({"reference": "P5-007-DOWNLOAD-ROLE"}, "approval_reference"),
+            ({"reference": "P4-008-FACE-SEARCH-1"}, "approval_reference"),
+            ({"reference": "P4-009-SHORT"}, "approval_reference"),
+            ({"reference": "XP4-009-ROSTER-EDITING-1"}, "approval_reference"),
+            ({"reference": "P4-009-ROSTER-EDITING-1 "}, "approval_reference"),
             ({"sourceSha": "abc"}, "record_source_sha"),
             ({"frontendZipSha256": "x"}, "record_digest"),
             ({"extra": "x"}, "record_fields"),

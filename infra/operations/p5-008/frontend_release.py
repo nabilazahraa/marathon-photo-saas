@@ -78,7 +78,11 @@ def load_record(path: Path) -> dict[str, str]:
     require(path.resolve().is_relative_to((ROOT / "infra/.tools").resolve()), "private_record_path")
     record = json.loads(path.read_bytes())
     require(isinstance(record, dict) and set(record) == RECORD_FIELDS, "record_fields")
-    require(re.fullmatch(r"P5-008-[A-Z0-9-]{8,100}", record["reference"]), "approval_reference")
+    # P4-009 (roster editing) also ships its website with this tool
+    # (docs/runbooks/p4-009-release.md).
+    require(
+        re.fullmatch(r"(P5-008|P4-009)-[A-Z0-9-]{8,100}", record["reference"]), "approval_reference"
+    )
     require(re.fullmatch(r"[0-9a-f]{40}", record["sourceSha"]), "record_source_sha")
     for key in ("frontendArchiveSha256", "frontendZipSha256"):
         require(re.fullmatch(r"[0-9a-f]{64}", record[key]), "record_digest")
