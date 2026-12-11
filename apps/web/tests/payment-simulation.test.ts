@@ -199,6 +199,38 @@ describe("payment pages (P5-012)", () => {
     }
   });
 
+  it("gives the relayed pretend-PayFast pages a policy with no script, after the site-wide rule", () => {
+    const rules = render(
+      `
+      const { default: config } = await import("./next.config.ts");
+      process.stdout.write(JSON.stringify(await config.headers()));
+    `,
+      null,
+      { MARATHON_COGNITO_DOMAIN: "" },
+    );
+    const list = JSON.parse(rules) as Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+    const site = list.findIndex((rule) => rule.source === "/:path*");
+    const pages = list.findIndex((rule) => rule.source === "/v1/payment-simulator/:path*");
+    // Later rules win for the same header, so the simulator's comes after the site's.
+    assert.ok(site >= 0 && pages > site);
+    const policy = list[pages]!.headers.find((header) => header.key === "Content-Security-Policy")?.value ?? "";
+    assert.match(policy, /^default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'$/);
+    assert.equal(list[pages]!.headers.find((header) => header.key === "Cache-Control")?.value, "no-store");
+  });
+
+  it("says a payment cannot be continued instead of showing test buttons on a development stack", () => {
+    assert.equal(cannotContinue(true, false, "development"), true);
+    assert.equal(cannotContinue(true, true, "development"), false);
+    assert.equal(cannotContinue(false, false, "development"), false);
+    // Elsewhere (automated tests with the free adapter) the test payment page stays.
+    assert.equal(cannotContinue(true, false, "test"), false);
+    assert.equal(cannotContinue(true, false, undefined), false);
+    const page = source("../src/app/participant/orders/[orderId]/pay/page.tsx");
+    assert.match(page, /const stuck = cannotContinue\(order\?\.state === "awaiting_payment", form !== null, process\.env\.MARATHON_ENVIRONMENT\);/);
+    assert.match(page, /\) : stuck \? \(\n\s+<section className="card" aria-labelledby="stuck-title">/);
+  });
+
+
   it("relays only the simulation's two form posts, only on a development stack, with nothing but the form", async () => {
     const WEB = "https://shop.example.invalid";
     const env = { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: API, MARATHON_WEB_ORIGIN: WEB };

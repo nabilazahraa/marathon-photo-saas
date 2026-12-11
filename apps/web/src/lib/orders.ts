@@ -155,8 +155,8 @@ function paymentAddress(value: string, apiBaseUrl: string | null): string | null
 
 /**
  * P5-012: PayFast's payment page is opened by a form post from the runner's browser, not by
- * a link. The API supplies the address and every field; this only checks their shape and
- * resolves an address on our own API. Null when checkout gave no form, or one that cannot
+ * a link. The API supplies the address and every field; this only checks their shape, and
+ * keeps the simulation's page on this site (which relays it to the API). Null when checkout gave no form, or one that cannot
  * be used: the caller then shows the order instead of posting anything.
  */
 export function paymentForm(result: CheckoutResult, apiBaseUrl: string | null): PaymentForm | null {

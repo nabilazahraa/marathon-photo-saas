@@ -7,7 +7,10 @@ import { readConfig } from "./config.ts";
  * name the API's address. Instead the runner's browser posts the gateway form to this site
  * (allowed by form-action 'self'), and this server forwards the form, and nothing else (no
  * cookie, no header but its type), to the API's pretend PayFast, then returns its answer:
- * the page, or the 303 back to this site's return page. A real gateway has a fixed address,
+ * the page, or the 303 back to this site's return page. The page's strict content security
+ * policy is set by next.config.ts for these paths (a header set there wins over one returned
+ * here). MARATHON_WEB_ORIGIN must be the same address as the API's allowed origin, or every
+ * 303 is refused with 502. A real gateway has a fixed address,
  * which can be allowed when the site is built; this relay is for the simulation only.
  *
  * It exists only on a development stack, for these two paths; the API's own routes answer
@@ -91,5 +94,6 @@ export async function relaySimulatorPost(
     }
     if (!ours) return plain(502, "The payment simulation answered unexpectedly.");
   }
-  return new Response(await upstream.arrayBuffer(), { status: upstream.status, headers });
+  const empty = upstream.status === 204 || upstream.status === 205 || upstream.status === 304;
+  return new Response(empty ? null : await upstream.arrayBuffer(), { status: upstream.status, headers });
 }
