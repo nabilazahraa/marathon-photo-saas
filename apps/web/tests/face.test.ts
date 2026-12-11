@@ -4,11 +4,15 @@ import {
   FaceApiError,
   MAX_SELFIE_BYTES,
   createFaceClient,
+  faceStage,
   failureFor,
+  parseAgreedKinds,
   parseConsentAction,
   parseConsentKind,
   parsePolicyVersion,
   readFaceFlash,
+  type ConsentKind,
+  type ConsentsView,
   type FetchLike,
 } from "../src/lib/face.ts";
 
@@ -100,5 +104,77 @@ describe("face flash and parsing", () => {
     assert.equal(parseConsentKind("communications"), null);
     assert.equal(parseConsentAction("withdrawn"), "withdrawn");
     assert.equal(parsePolicyVersion("face 1"), null);
+  });
+});
+
+function consents(granted: ConsentKind[], available = true): ConsentsView {
+  return {
+    currentPolicyVersion: "face-2026-12-07",
+    faceSearchAvailable: available,
+    consents: (["face_enrollment", "face_search"] as const).map((kind) => ({
+      consentKind: kind,
+      action: granted.includes(kind) ? "granted" : null,
+      policyVersion: null,
+      recordedAt: null,
+    })),
+  };
+}
+
+describe("selfie page stages", () => {
+  it("asks for every missing consent before the selfie", () => {
+    assert.deepEqual(faceStage(consents([]), "none"), { stage: "agree", missing: ["face_enrollment", "face_search"] });
+    assert.deepEqual(faceStage(consents(["face_enrollment"]), "none"), { stage: "agree", missing: ["face_search"] });
+    assert.deepEqual(faceStage(consents(["face_search"]), "none"), { stage: "agree", missing: ["face_enrollment"] });
+  });
+
+  it("treats a withdrawn consent as missing", () => {
+    const view = consents(["face_enrollment", "face_search"]);
+    view.consents[1]!.action = "withdrawn";
+    assert.deepEqual(faceStage(view, "none"), { stage: "agree", missing: ["face_search"] });
+  });
+
+  it("offers the selfie only with both consents, and search only once enrolled", () => {
+    const both = consents(["face_enrollment", "face_search"]);
+    assert.deepEqual(faceStage(both, "none"), { stage: "selfie" });
+    assert.deepEqual(faceStage(both, "pending"), { stage: "enrolling" });
+    assert.deepEqual(faceStage(both, "active"), { stage: "ready" });
+    assert.deepEqual(faceStage(consents(["face_enrollment"]), "active"), { stage: "agree", missing: ["face_search"] });
+  });
+
+  it("offers nothing when the event has no face search or the enrollment is closed", () => {
+    assert.deepEqual(faceStage(consents(["face_enrollment", "face_search"], false), "active"), { stage: "unavailable" });
+    for (const status of ["revoked", "deletion_pending", "deleted"] as const) {
+      assert.deepEqual(faceStage(consents(["face_enrollment", "face_search"]), status), { stage: "closed" });
+    }
+  });
+
+  it("grants only ticked, known consents, in ledger order", () => {
+    assert.deepEqual(parseAgreedKinds(["face_search", "face_enrollment"]), ["face_enrollment", "face_search"]);
+    assert.deepEqual(parseAgreedKinds(["face_search"]), ["face_search"]);
+    assert.deepEqual(parseAgreedKinds(["face_search", "face_search"]), ["face_search"]);
+    assert.equal(parseAgreedKinds([]), null);
+    assert.equal(parseAgreedKinds(["face_search", "communications"]), null);
+    assert.equal(parseAgreedKinds(["on"]), null);
+    assert.equal(parseAgreedKinds(["face_search", "face_search", "face_search"]), null);
+    assert.equal(parseAgreedKinds([new Blob([])]), null);
+  });
+
+  it("covers the remaining stage combinations", () => {
+    assert.deepEqual(faceStage(consents([], false), "none"), { stage: "unavailable" });
+    assert.deepEqual(faceStage(consents(["face_search"]), "active"), { stage: "ready" });
+    assert.deepEqual(faceStage(consents([]), "pending"), { stage: "enrolling" });
+    assert.deepEqual(faceStage(consents([]), "deleted"), { stage: "closed" });
+  });
+
+  it("reads only a short plain attempt value", () => {
+    assert.equal(readFaceFlash({ e: "selfie_face_required", a: "mb3k2x9q" }).attempt, "mb3k2x9q");
+    assert.equal(readFaceFlash({ a: "<script>" }).attempt, null);
+    assert.equal(readFaceFlash({ a: "abcdefghijklmnop" }).attempt, null);
+    assert.equal(readFaceFlash({ a: ["a", "b"] }).attempt, null);
+    assert.equal(readFaceFlash({}).attempt, null);
+  });
+
+  it("has a fixed message for an unticked agreement", () => {
+    assert.match(readFaceFlash({ e: "consent_unticked" }).error ?? "", /Tick/);
   });
 });

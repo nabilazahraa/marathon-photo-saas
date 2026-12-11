@@ -33,6 +33,7 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
   const [cameraOn, setCameraOn] = useState(false);
   const [captured, setCaptured] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [hasChosen, setHasChosen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -109,6 +110,21 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
     }
   }
 
+  /** Shows the chosen file (not mirrored: it is not a camera view). */
+  function chooseFile() {
+    const chosen = input.current?.files?.[0];
+    setHasChosen(Boolean(chosen));
+    setProblem(null);
+    if (!captured) setPreview(chosen ? URL.createObjectURL(chosen) : null);
+  }
+
+  /** Back to the chosen file, if there is one; a still replaced by the camera is gone. */
+  function cancelCamera() {
+    closeCamera();
+    const chosen = input.current?.files?.[0];
+    setPreview(chosen ? URL.createObjectURL(chosen) : null);
+  }
+
   // The previous still stays until the camera is running again.
   function retake() {
     void openCamera();
@@ -135,41 +151,61 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
     }
   }
 
+  const picked = Boolean(captured) || hasChosen;
   return (
     <form onSubmit={submit} className="selfie-form">
-      <p>Your selfie: only your face, looking at the camera.</p>
+      <div className={cameraOn ? "selfie-stage is-live" : "selfie-stage"}>
+        <video
+          ref={video}
+          hidden={!cameraOn}
+          playsInline
+          muted
+          aria-label="Camera preview"
+          className="selfie-mirrored"
+        />
+        {/* The outline only helps framing; nothing is checked in the browser. */}
+        {cameraOn ? <span className="selfie-guide" aria-hidden="true" /> : null}
+        {!cameraOn && preview ? (
+          <img src={preview} alt="Your selfie" className={captured ? "selfie-mirrored" : undefined} />
+        ) : null}
+        {!cameraOn && !preview ? (
+          <p className="selfie-empty">
+            <span className="selfie-guide" aria-hidden="true" />
+            <span>Only your face, looking at the camera, in good light.</span>
+          </p>
+        ) : null}
+      </div>
+      {cameraOn ? <p className="selfie-tip">Fit your face inside the outline, then take the photo.</p> : null}
       {canUseCamera ? (
-        <div className="selfie-camera">
-          <video
-            ref={video}
-            hidden={!cameraOn}
-            playsInline
-            muted
-            aria-label="Camera preview"
-            style={{ maxWidth: "100%", transform: "scaleX(-1)" }}
-          />
-          {preview ? <img src={preview} alt="Your selfie" style={{ maxWidth: "100%", transform: "scaleX(-1)" }} /> : null}
+        <div className="selfie-controls">
           {cameraOn ? (
-            <p>
-              <button type="button" onClick={takePhoto} disabled={busy}>Take photo</button>{" "}
-              <button type="button" onClick={closeCamera}>Cancel</button>
-            </p>
-          ) : captured ? (
-            <p><button type="button" onClick={retake} disabled={busy || opening}>Retake</button></p>
+            <>
+              <button type="button" className="button-primary" onClick={takePhoto} disabled={busy}>Take photo</button>
+              <button type="button" className="secondary" onClick={cancelCamera}>Cancel</button>
+            </>
           ) : (
-            <p><button type="button" onClick={openCamera} disabled={busy || opening}>
-              {opening ? "Starting camera…" : "Take a selfie with your camera"}
-            </button></p>
+            <button
+              type="button"
+              className={picked ? "secondary" : "button-primary"}
+              onClick={captured ? retake : openCamera}
+              disabled={busy || opening}
+            >
+              {opening ? "Starting camera…" : captured ? "Retake" : "Open camera"}
+            </button>
           )}
         </div>
       ) : null}
       {/* Kept mounted (only hidden) so a photo chosen before the camera opened is not lost. */}
-      <div hidden={cameraOn || Boolean(captured)}>
-        <label htmlFor="selfie">{canUseCamera ? "Or choose a photo" : "Choose a photo"}</label>
-        <input ref={input} id="selfie" name="selfie" type="file" accept="image/jpeg,image/png" capture="user" />
+      <div hidden={cameraOn || Boolean(captured)} className="selfie-file">
+        <label htmlFor="selfie">{canUseCamera ? "Or choose a photo instead" : "Choose a photo"}</label>
+        <input ref={input} id="selfie" name="selfie" type="file" accept="image/jpeg,image/png" capture="user" onChange={chooseFile} />
       </div>
       {problem ? <p className="flash error" role="alert">{problem}</p> : null}
-      <button type="submit" disabled={busy || cameraOn}>{busy ? "Uploading…" : "Enrol my selfie"}</button>
+      {picked && !cameraOn ? (
+        <button type="submit" className="button-primary selfie-submit" disabled={busy}>
+          {busy ? "Enrolling and searching…" : "Use this selfie"}
+        </button>
+      ) : null}
     </form>
   );
 }

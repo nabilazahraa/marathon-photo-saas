@@ -143,14 +143,55 @@ async function readReason(response: Response): Promise<Reason | null> {
   return null;
 }
 
+export const CONSENT_KINDS = ["face_enrollment", "face_search"] as const satisfies readonly ConsentKind[];
+
+export function consentGranted(view: ConsentsView, kind: ConsentKind): boolean {
+  return view.consents.find((c) => c.consentKind === kind)?.action === "granted";
+}
+
+/**
+ * Where the runner is on the selfie page. Both consents come before the selfie, so one
+ * agreement step covers them; they are still recorded one by one.
+ * - agree: at least one consent in `missing` is still to be given (before or after enrolling);
+ * - selfie: both given, no selfie enrolled yet;
+ * - enrolling: an enrollment attempt is in progress;
+ * - ready: enrolled with both consents, searches may run;
+ * - closed: the enrollment was withdrawn or deleted; only staff can reopen it.
+ */
+export type FaceStage =
+  | { stage: "unavailable" }
+  | { stage: "agree"; missing: ConsentKind[] }
+  | { stage: "selfie" }
+  | { stage: "enrolling" }
+  | { stage: "ready" }
+  | { stage: "closed" };
+
+export function faceStage(view: ConsentsView, enrollment: EnrollmentStatus): FaceStage {
+  if (!view.faceSearchAvailable) return { stage: "unavailable" };
+  if (enrollment === "revoked" || enrollment === "deletion_pending" || enrollment === "deleted") return { stage: "closed" };
+  if (enrollment === "pending") return { stage: "enrolling" };
+  // An enrolled face needs only the search consent to search; enrolling needs both first.
+  const needed: ConsentKind[] = enrollment === "active" ? ["face_search"] : [...CONSENT_KINDS];
+  const missing = needed.filter((kind) => !consentGranted(view, kind));
+  if (missing.length > 0) return { stage: "agree", missing };
+  return enrollment === "active" ? { stage: "ready" } : { stage: "selfie" };
+}
+
+/** The consents ticked on the agreement form, in ledger order, or null when any value is unknown or none is ticked. */
+export function parseAgreedKinds(values: readonly unknown[]): ConsentKind[] | null {
+  if (values.length === 0 || values.length > CONSENT_KINDS.length) return null;
+  if (!values.every((value) => parseConsentKind(value) !== null)) return null;
+  return CONSENT_KINDS.filter((kind) => values.includes(kind));
+}
+
 /** Flash codes carried in the page URL after a form action. Fixed values only. */
 export const NOTICES = ["consent_saved", "consent_withdrawn", "enrolled", "searched"] as const;
 export type Notice = (typeof NOTICES)[number];
-export type Failure = Reason | "unauthenticated" | "invalid" | "too_large" | "unavailable";
+export type Failure = Reason | "unauthenticated" | "invalid" | "too_large" | "unavailable" | "consent_unticked";
 
 const FAILURE_TEXT: Record<Failure, string> = {
   face_search_unavailable: "Selfie search is not available for this event.",
-  consent_required: "Please give the consent shown above first.",
+  consent_required: "Please give your consent first.",
   policy_version_mismatch: "The consent text changed. Please read it again and confirm.",
   already_enrolled: "A selfie is already enrolled for your registration. To replace it, contact the event organizer.",
   enrollment_required: "Upload a selfie before searching.",
@@ -162,10 +203,11 @@ const FAILURE_TEXT: Record<Failure, string> = {
   invalid: "That request was not valid.",
   too_large: "That picture is too large. Please choose one under 4 MB.",
   unavailable: "The service is not available right now. Please try again shortly.",
+  consent_unticked: "Tick each box to agree before continuing.",
 };
 
 const NOTICE_TEXT: Record<Notice, string> = {
-  consent_saved: "Your consent was recorded.",
+  consent_saved: "Thank you. Your consent was recorded.",
   consent_withdrawn: "Consent withdrawn. Your enrolled selfie face is being deleted and your face matches are hidden.",
   enrolled: "Your selfie is enrolled. The picture itself was not kept.",
   searched: "Search finished.",
@@ -184,6 +226,7 @@ export function readFaceFlash(params: Record<string, string | string[] | undefin
   notice: string | null;
   error: string | null;
   count: number | null;
+  attempt: string | null;
 } {
   const pick = (key: string) => {
     const value = params[key];
@@ -193,7 +236,10 @@ export function readFaceFlash(params: Record<string, string | string[] | undefin
   const error = pick("e");
   const rawCount = pick("c");
   const count = rawCount !== null && /^\d{1,5}$/.test(rawCount) ? Number(rawCount) : null;
+  const rawAttempt = pick("a");
   return {
+    // Changes with every failed selfie attempt, so the form starts afresh (never rendered).
+    attempt: rawAttempt !== null && /^[a-z0-9]{1,12}$/.test(rawAttempt) ? rawAttempt : null,
     notice: notice && (NOTICES as readonly string[]).includes(notice) ? NOTICE_TEXT[notice as Notice] : null,
     error: error && Object.hasOwn(FAILURE_TEXT, error) ? FAILURE_TEXT[error as Failure] : null,
     count,
