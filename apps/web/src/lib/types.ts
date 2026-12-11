@@ -93,6 +93,14 @@ export interface ImportBatch {
   status: string;
   acceptedCount: number;
   rejectedCount: number;
+  /** P4-009: while uploaded, how the file changes the roster (absent after commit). */
+  newCount?: number | null;
+  updateCount?: number | null;
+  emailChangeCount?: number | null;
+  signInEndCount?: number | null;
+  tooManyChanges?: boolean | null;
+  /** Sent back with the commit, which is refused if the roster changed since this preview. */
+  impact?: string | null;
   errors: { rowNumber: number; codes: string[] }[];
   preview: {
     rowNumber: number;

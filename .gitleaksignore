@@ -28,3 +28,6 @@ e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Process
 98717799a9804c9bfb02978b445f98572f536c47:docs/runbooks/p6-001-combined-release-checklist.md:generic-api-key:139
 # P6-001 combined release record: image digests and worker package content hash, not credentials.
 48b10ea071d6311310b06486e9fa028f730fcc5d:tasks/P6-001.yaml:generic-api-key:30
+# P4-009: a dummy preview-impact token (32 hex) in a web test, not a secret.
+25c0058d0c787d70ddaed60068e132e3fb8bea48:apps/web/tests/roster-editing.test.ts:generic-api-key:37
+07f60df34ba10e4f3007d299fafe983ce3216f8f:apps/web/tests/roster-editing.test.ts:generic-api-key:37

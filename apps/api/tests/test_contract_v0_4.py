@@ -41,7 +41,7 @@ from marathon_api.routers import (
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_28.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_29.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
@@ -134,6 +134,7 @@ def test_implemented_query_parameter_schemas_match_runtime_bounds():
         ("/events", "get", "limit"),
         ("/organizer/events", "get", "cursor"),
         ("/organizer/events/{event_id}/registrations", "get", "cursor"),
+        ("/organizer/events/{event_id}/registrations", "get", "q"),
     ]:
         runtime = next(
             p["schema"]
@@ -247,6 +248,13 @@ def test_request_schemas_reject_empty_and_unknown_bodies():
     )
     assert invite.is_valid({"email": "x@example.invalid", "role": "viewer"})
     assert not invite.is_valid({"email": "x@example.invalid", "role": "superuser"})
+    runner = OAS30Validator(request_schema("post", "/organizer/events/{eventId}/registrations"))
+    assert runner.is_valid({"bibNumber": "0007", "email": "x@example.invalid"})
+    assert not runner.is_valid({})
+    assert not runner.is_valid({"bibNumber": "1", "email": "x@example.invalid", "extra": 1})
+    assert not runner.is_valid(
+        {"bibNumber": "1", "email": "x@example.invalid", "status": "deleted"}
+    )
 
 
 def test_phase_2_payloads_match_v0_4(matrix_client):  # noqa: F811 - fixture

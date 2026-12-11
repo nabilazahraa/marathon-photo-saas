@@ -3,7 +3,7 @@
 import re
 from uuid import uuid4
 
-from marathon_api.roster import MAX_ROWS, apply_event_rules, parse
+from marathon_api.roster import MAX_ROWS, apply_event_rules, check_entry, parse
 
 EVENT = uuid4()
 CODE = re.compile(r"^[a-z_]+\.[a-z_]+$")
@@ -100,11 +100,28 @@ def test_event_rules():
         ),
         EVENT,
     )
-    apply_event_rules(parsed.rows, existing_bibs={"0001"}, race_codes={"full-42k", "half-21k"})
-    assert codes(parsed) == {2: ["bib_number.exists_in_event"], 3: ["race_category.unknown"]}
+    apply_event_rules(parsed.rows, deleted_bibs={"0001"}, race_codes={"full-42k", "half-21k"})
+    assert codes(parsed) == {2: ["bib_number.deleted_in_event"], 3: ["race_category.unknown"]}
     assert parsed.rows[0].race_category == "full-42k"
     free = parse(
         csv("bib,email,status,race_category", "9,d@example.invalid,active,Any Text"), EVENT
     )
-    apply_event_rules(free.rows, existing_bibs=set(), race_codes=set())
+    apply_event_rules(free.rows, deleted_bibs=set(), race_codes=set())
     assert codes(free) == {} and free.rows[0].race_category == "Any Text"
+
+
+def test_check_entry():
+    row = check_entry(" 0007 ", " Hand@Example.INVALID ", "Active", "  ", " Open ")
+    assert row.errors == [] and (row.bib_number, row.email, row.status) == (
+        "0007",
+        "hand@example.invalid",
+        "active",
+    )
+    assert (row.display_name, row.race_category) == (None, "Open")
+    bad = check_entry("bad bib", "nope", "deleted", "x" * 201, None)
+    assert bad.errors == [
+        "bib_number.invalid",
+        "email.invalid",
+        "status.invalid",
+        "display_name.too_long",
+    ]
