@@ -325,6 +325,8 @@ After the pipeline deployed successfully (runs 48785445339 and 48811671278), the
 workflows were removed on 11 December 2026 (owner request): `p5-007-release`,
 `p5-008-release`, `p5-010-release`, `phase4-artifacts`, `phase4-launchers`,
 `runtime-artifacts`, `stage2-frontend` and `stage3-release`. Their runbooks and tools stay as
-history; rebuilding with them needs the workflow restored from git history in a reviewed PR.
+history and no longer run as they are (for example `scripts/stage2/manifest.py` hashes
+the removed `stage2-frontend.yml`; `scripts/stage3/rehearse_0017.py` needs a `stage3-release`
+run); using one needs its workflow restored from git history in a reviewed PR.
 `release-artifacts` stays: it builds the worker package (the pipeline deploys only the API
 and website) and the attended migration fallback (section 3).
