@@ -115,6 +115,7 @@ def execute(session: Any, config: Any, name: str) -> dict[str, Any]:
     cf = session.client("cloudformation", config=config)
     require(p5010.live_digest(cf, binding["id"]) == old_sha, "live_template_not_p5_007")
     check(cf, binding, name, parameters)
+    reference = cf.describe_change_set(StackName=binding["id"], ChangeSetName=name)["Description"]
     cf.execute_change_set(StackName=binding["id"], ChangeSetName=name)
     deadline = time.monotonic() + 900
     while True:
@@ -125,7 +126,7 @@ def execute(session: Any, config: Any, name: str) -> dict[str, Any]:
         time.sleep(10)
     require(status == "UPDATE_COMPLETE", "stack_update_failed")
     require(p5010.live_digest(cf, binding["id"]) == binding["releaseSha256"], "template_readback")
-    return {"updated": True, "templateSha256": binding["releaseSha256"]}
+    return {"reference": reference, "updated": True, "templateSha256": binding["releaseSha256"]}
 
 
 def main() -> None:

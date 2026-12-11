@@ -646,6 +646,8 @@ class Migration(Base):
             with redirect_stdout(io.StringIO()):
                 done = deploy.run(self.session, None, SOURCE, Path("a"), Path("w"), False, True)
         self.assertTrue(done["completed"])
+        self.assertTrue(done["migrationChecked"])
+        self.assertFalse(result["migrationChecked"])
         self.assertEqual(self.session.ecs.image, NEW)
 
     def test_earlier_specd_revisions_applied_first_are_accepted(self) -> None:

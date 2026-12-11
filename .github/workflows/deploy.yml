@@ -1,4 +1,9 @@
 name: deploy
+# A manual run shows its inputs in its name, so the hosted-dev approver sees them before approving.
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch'
+  && format('Manual deploy {0} (allow_older={1}, migration_checked={2})',
+  inputs.source_sha || github.sha, inputs.allow_older, inputs.migration_checked) || '' }}
 # P6-002 deploy pipeline for the hosted development stack (docs/runbooks/operations.md).
 #
 # Pull request: check the deploy tooling and build the API image and website (nothing is

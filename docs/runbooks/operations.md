@@ -153,7 +153,8 @@ database head before anything else.
 **Re-running after a migration committed.** If the database is already at the image's head,
 the run stops with `database_already_at_head_check_then_rerun_with_migration_checked`: read
 the earlier task's result line (all evidence true, the expected revisions), then start a
-manual run of the same main commit with `migration_checked` ticked. It applies nothing and
+manual run of the same main commit with `migration_checked` ticked (its run name shows the
+inputs; approvers: approve a run with `migration_checked=true` only after that check). It applies nothing and
 continues with activation.
 
 **Stuck dormant.** If a run is killed between the dormant and activation steps (job
