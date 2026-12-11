@@ -102,6 +102,9 @@ deployments:
     result: "success: aws stepfunctions validate-state-machine-definition: OK; UPDATE change set exactly GitHubDeployRole Modify (Replacement False), MigrationStarterRole Add, MigrationStarter Add; UPDATE_COMPLETE; state machine ACTIVE with role MarathonPhotoDev-MigrationStarter, input check for the marathon-photo-dev-api family, cluster marathon-photo-dev, FARGATE, no public IP, execute command off, Initializer task role and the fixed command; IAM simulator for the deploy role: states:StartExecution on the starter allowed; ecs:RunTask, ecs:RegisterTaskDefinition, ecs:ExecuteCommand and states:UpdateStateMachine explicitly denied"
   - date: "2026-12-11"
     step: "GitHub workflows retired (owner request, active conversation): p5-007-release, p5-008-release, p5-010-release, phase4-artifacts, phase4-launchers, runtime-artifacts, stage2-frontend, stage3-release removed; release-artifacts kept (worker package and the attended migration fallback). No AWS change"
+  - date: "2026-12-11"
+    step: "Migration starter no-change test (production_aws decision: nabilazahraa, 11 Dec 2026, active conversation): execution of MarathonPhotoDev-MigrationStarter by nabilazahraa's identity with the running task definition marathon-photo-dev-api:9"
+    result: "success: execution SUCCEEDED; the task (Initializer role, private network) passed the entry point's checks (image binding, database binding and recent point-in-time restore, bootstrap secret, TLS verify-full, PostgreSQL settings) and wrote its result line: pipelineMigrationCompleted true, fromRevision 0024, toRevision 0024, applied [], imageDigest = the running image. No database change. Not yet exercised: deploy.py's dormant/migrate/activate flow from GitHub (the first migration on main)"
 remaining:
   - "production_aws decision: the restore drill"
   - "First pipeline migration (the next migration on main), recorded: run ID, plan, the task's result line, activation, health"
