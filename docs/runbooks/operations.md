@@ -318,8 +318,13 @@ before this pipeline merges and before the role exists.
       does not check it until the update runs. It adds `MarathonPhotoDev-MigrationStarter`, its role, and the
    deploy role's rights to start it and read its result. The change set must list only those
    two additions and a Modify of `GitHubDeployRole`. Read back the state machine definition
-   (fixed command, Initializer role, the API family only). (Done 11 December 2026: the
-   template moved with run 48811671278; the starter was added on the retry.)
+   (fixed command, Initializer role, the API family only). (5a done 11 December 2026 with
+   run 48811671278; 5b done the same day on the retry.)
 
-The older per-task release workflows (`p5-007-release`, `p5-008-release`, `p5-010-release`)
-and their runbooks stay as the manual fallback until the pipeline has deployed successfully.
+After the pipeline deployed successfully (runs 48785445339 and 48811671278), the older
+workflows were removed on 11 December 2026 (owner request): `p5-007-release`,
+`p5-008-release`, `p5-010-release`, `phase4-artifacts`, `phase4-launchers`,
+`runtime-artifacts`, `stage2-frontend` and `stage3-release`. Their runbooks and tools stay as
+history; rebuilding with them needs the workflow restored from git history in a reviewed PR.
+`release-artifacts` stays: it builds the worker package (the pipeline deploys only the API
+and website) and the attended migration fallback (section 3).
