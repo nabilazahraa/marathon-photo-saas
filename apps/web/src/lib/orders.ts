@@ -122,9 +122,8 @@ const PAYMENT_FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** The API origin the site's form-action rule allows on a development stack (next.config.ts
- * applies the same rule): https, or plain http on this computer. Null otherwise, so the
- * page never shows a form the browser would refuse to send. */
+/** An API address the website can relay the simulation's forms to: https, or plain http on
+ * this computer. Null otherwise, so the page never shows a form that cannot work. */
 export function paymentApiOrigin(apiBaseUrl: string | null): string | null {
   if (!apiBaseUrl) return null;
   try {
@@ -137,15 +136,15 @@ export function paymentApiOrigin(apiBaseUrl: string | null): string | null {
   }
 }
 
-/** Where a payment form may be posted: a page of our own API (a path without a host, used
- * by the PayFast simulation) or an https page elsewhere (a real gateway). */
+const SIMULATOR_PAGE = /^\/v1\/payment-simulator\/[A-Za-z]+(?:\/[A-Za-z]+)*$/;
+
+/** Where a payment form may be posted: the PayFast simulation's page (a path without a host,
+ * posted to this site, which relays it to the API: src/lib/payment-simulator-relay.ts; the
+ * site needs a usable API address for that) or an https page elsewhere (a real gateway). */
 function paymentAddress(value: string, apiBaseUrl: string | null): string | null {
   try {
     if (value.startsWith("/")) {
-      const origin = paymentApiOrigin(apiBaseUrl);
-      if (!origin || value.startsWith("//") || value.includes("\\")) return null;
-      const url = new URL(value, origin);
-      return url.origin === origin ? url.toString() : null;
+      return paymentApiOrigin(apiBaseUrl) && SIMULATOR_PAGE.test(value) ? value : null;
     }
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;

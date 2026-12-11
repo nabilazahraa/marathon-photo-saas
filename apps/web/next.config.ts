@@ -9,27 +9,16 @@ function signInOrigin(): string {
   } catch { return ""; }
 }
 
-// P5-012: the PayFast simulation's payment page is served by our own API and opened by a
-// form post from the runner's browser. Only development stacks run it, so only they allow
-// forms to be sent to the configured API origin: https, or plain http on this computer.
-// The same rule is paymentApiOrigin in src/lib/orders.ts (kept apart: this file is loaded
-// before the application's modules).
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-function paymentFormOrigin(): string {
-  if (process.env.MARATHON_ENVIRONMENT !== "development") return "";
-  try {
-    const api = new URL(process.env.MARATHON_API_BASE_URL ?? "");
-    const usable =
-      (api.protocol === "https:" || (api.protocol === "http:" && LOCAL_HOSTS.has(api.hostname))) && !api.username && !api.password;
-    return usable ? ` ${api.origin}` : "";
-  } catch { return ""; }
-}
+// P5-012: the PayFast simulation's form is posted to this site, which relays it to the API
+// (src/lib/payment-simulator-relay.ts): the hosted site is built without its runtime
+// settings, so this header cannot name the API. A real gateway's fixed address can be added
+// here when it is integrated.
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}${paymentFormOrigin()}; object-src 'none'` },
+  { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}; object-src 'none'` },
   // P4-003: camera=(self) on every page, not only the selfie page. Browsers fix the policy
   // when a document first loads and keep it across in-app (soft) navigation, so a per-page
   // rule would block the camera for anyone who clicks through from another page. Only this
