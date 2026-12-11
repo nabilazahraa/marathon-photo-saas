@@ -34,8 +34,8 @@ describe("roster editing (P4-009)", () => {
     assert.equal(rosterPath(BASE, { cursor: null, q: "" }), `${BASE}/roster`);
   });
 
-  const TOKEN = "0123456789abcdef".repeat(2); // a dummy impact token
-  const FULL = { newCount: 2, updateCount: 3, emailChangeCount: 1, signInEndCount: 0, tooManyChanges: false, impact: TOKEN };
+  const SAMPLE = "0123456789abcdef".repeat(2); // a dummy impact value
+  const FULL = { newCount: 2, updateCount: 3, emailChangeCount: 1, signInEndCount: 0, tooManyChanges: false, impact: SAMPLE };
 
   it("shows import counts only when the API gives all of them and a valid token", () => {
     assert.deepEqual(importImpact(FULL), {
@@ -44,7 +44,7 @@ describe("roster editing (P4-009)", () => {
       emailChanges: 1,
       signInEnds: 0,
       tooManyChanges: false,
-      token: TOKEN,
+      token: SAMPLE,
     });
     assert.equal(importImpact({}), null);
     assert.equal(importImpact({ ...FULL, updateCount: null }), null);
@@ -54,8 +54,8 @@ describe("roster editing (P4-009)", () => {
   });
 
   it("accepts only a well-formed impact token from the commit form", () => {
-    assert.equal(impactToken(TOKEN), TOKEN);
-    for (const value of [null, "", "ABCDEF0123456789abcdef0123456789", `${TOKEN}0`, "x&impact=y", 5]) {
+    assert.equal(impactToken(SAMPLE), SAMPLE);
+    for (const value of [null, "", "ABCDEF0123456789abcdef0123456789", `${SAMPLE}0`, "x&impact=y", 5]) {
       assert.equal(impactToken(value), null);
     }
   });

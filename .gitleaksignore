@@ -30,3 +30,4 @@ e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Process
 48b10ea071d6311310b06486e9fa028f730fcc5d:tasks/P6-001.yaml:generic-api-key:30
 # P4-009: a dummy preview-impact token (32 hex) in a web test, not a secret.
 25c0058d0c787d70ddaed60068e132e3fb8bea48:apps/web/tests/roster-editing.test.ts:generic-api-key:37
+07f60df34ba10e4f3007d299fafe983ce3216f8f:apps/web/tests/roster-editing.test.ts:generic-api-key:37
