@@ -106,6 +106,10 @@ test('the migration starter runs one API-family task with a fixed command, netwo
   const run = definition.States.Migrate;
   assert.equal(run.Resource, 'arn:aws:states:::ecs:runTask.sync');
   assert.equal(run.TimeoutSeconds, 1200);
+  // Only fields the Step Functions ECS integration accepts (StartedBy is refused at create).
+  assert.deepEqual(Object.keys(run.Parameters).sort(), [
+    'Cluster', 'EnableExecuteCommand', 'LaunchType', 'NetworkConfiguration', 'Overrides', 'PlatformVersion', 'TaskDefinition.$',
+  ]);
   // Only the task definition comes from the input; everything else is fixed here.
   const dynamic = Object.keys(run.Parameters).filter(k => k.endsWith('.$'));
   assert.deepEqual(dynamic, ['TaskDefinition.$']);

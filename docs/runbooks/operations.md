@@ -310,7 +310,10 @@ before this pipeline merges and before the role exists.
       report `template: p6-002_applied`); later runs reuse it.
    b. **Migration starter** (`production_aws` decision), before the first run that carries a
       migration: update the role stack from the
-      merged main the same way as step 3 (an UPDATE change set); it adds `MarathonPhotoDev-MigrationStarter`, its role, and the
+      merged main the same way as step 3 (an UPDATE change set). First check the synthesized
+      definition (`MigrationStarter` `DefinitionString`) with
+      `aws stepfunctions validate-state-machine-definition --type STANDARD`: CloudFormation
+      does not check it until the update runs. It adds `MarathonPhotoDev-MigrationStarter`, its role, and the
    deploy role's rights to start it and read its result. The change set must list only those
    two additions and a Modify of `GitHubDeployRole`. Read back the state machine definition
    (fixed command, Initializer role, the API family only).
