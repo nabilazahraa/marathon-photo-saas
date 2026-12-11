@@ -33,3 +33,5 @@ e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Process
 07f60df34ba10e4f3007d299fafe983ce3216f8f:apps/web/tests/roster-editing.test.ts:generic-api-key:37
 # P4-009 release path: a deployed commit SHA in the runbook, not a secret.
 29d9dfaf8c539c775fb6f70d6c771864bf7044cd:docs/runbooks/p4-009-release.md:generic-api-key:38
+# Staff in-page sign-in (PR #146): a synthetic test password in a web test, not a secret.
+5cf6d8c17f5765d0602e99c7729ad3ac56528ae1:apps/web/tests/password-signin.test.ts:generic-api-key:14
