@@ -85,8 +85,32 @@ describe("password sign-in flow with the synthetic adapter", async () => {
     assert.ok(done.ok);
     assert.equal(s.authorizations(), 1);
     assert.deepEqual(await completeNewPassword(s.adapter, s.pending, s.sessions, held.pendingId, "Another-pass-2", s.authorize, s.now()),
-      { ok: false, reason: "signin_failed" });
+      { ok: false, reason: "new_password_ended" });
     assert.equal(s.adapter.passwords.get(EMAIL), "Another-pass-2");
+  });
+
+  it("says the password was saved when the provider accepts it but no session opens", async () => {
+    for (const authorize of [async () => false, async () => { throw new Error("synthetic API failure"); }]) {
+      const s = setup();
+      s.adapter.temporary.add(EMAIL);
+      const held = await passwordSignIn(s.adapter, s.pending, s.sessions, { email: EMAIL, password: PASSWORD }, authorize, s.now());
+      assert.ok(!held.ok && held.reason === "new_password_required");
+      assert.deepEqual(await completeNewPassword(s.adapter, s.pending, s.sessions, held.pendingId, "Another-pass-2", authorize, s.now()),
+        { ok: false, reason: "new_password_saved" });
+      assert.equal(s.adapter.passwords.get(EMAIL), "Another-pass-2");
+      assert.equal(s.pending.size, 0);
+    }
+  });
+
+  it("reports a timed-out step, not a wrong password, when the provider no longer accepts the attempt", async () => {
+    const s = setup();
+    s.adapter.temporary.add(EMAIL);
+    const held = await passwordSignIn(s.adapter, s.pending, s.sessions, { email: EMAIL, password: PASSWORD }, s.authorize, s.now());
+    assert.ok(!held.ok && held.reason === "new_password_required");
+    s.adapter.temporary.delete(EMAIL); // the provider's own challenge session has ended
+    assert.deepEqual(await completeNewPassword(s.adapter, s.pending, s.sessions, held.pendingId, "Another-pass-2", s.authorize, s.now()),
+      { ok: false, reason: "new_password_ended" });
+    assert.equal(s.authorizations(), 0);
   });
 
   it("lets a rejected new password be retried under the original deadline only", async () => {
@@ -105,7 +129,7 @@ describe("password sign-in flow with the synthetic adapter", async () => {
     assert.ok(!empty.ok && empty.reason === "password_rejected");
     s.advance(6 * 60_000);
     assert.deepEqual(await completeNewPassword(s.adapter, s.pending, s.sessions, empty.pendingId, "Another-pass-2", s.authorize, s.now()),
-      { ok: false, reason: "signin_failed" });
+      { ok: false, reason: "new_password_ended" });
     assert.equal(s.authorizations(), 0);
   });
 
@@ -117,7 +141,7 @@ describe("password sign-in flow with the synthetic adapter", async () => {
     assert.ok(oauth.ok);
     const calls = s.adapter.passwordCalls;
     assert.deepEqual(await completeNewPassword(s.adapter, s.pending, s.sessions, oauth.pendingId, "Another-pass-2", s.authorize, s.now()),
-      { ok: false, reason: "signin_failed" });
+      { ok: false, reason: "new_password_ended" });
     assert.equal(s.adapter.passwordCalls, calls);
   });
 });
@@ -336,7 +360,7 @@ describe("password reset flow with the synthetic adapter", async () => {
     const reset = await requestPasswordReset(s.adapter, s.pending, EMAIL, s.now());
     assert.ok(!reset.ok && reset.reason === "reset_started");
     assert.deepEqual(await completeNewPassword(s.adapter, s.pending, s.sessions, reset.pendingId, "Another-pass-2", s.authorize, s.now()),
-      { ok: false, reason: "signin_failed" });
+      { ok: false, reason: "new_password_ended" });
     const temporary = await passwordSignIn(s.adapter, s.pending, s.sessions, { email: EMAIL, password: PASSWORD }, s.authorize, s.now());
     assert.ok(!temporary.ok && temporary.reason === "new_password_required");
     assert.deepEqual(await completePasswordReset(s.adapter, s.pending, temporary.pendingId, "123456", "Another-pass-2", s.now()),

@@ -5,7 +5,7 @@ import type { SearchParams } from "../../components/Flash.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
 import { getAuthAdapter } from "../../lib/auth/adapter.ts";
-import { readFlash } from "../../lib/notices.ts";
+import { NOTICES, readFlash } from "../../lib/notices.ts";
 import { completeReset, requestReset, setNewPassword, signInWithPassword } from "../../server/auth-actions.ts";
 import { PENDING_COOKIE, currentSession } from "../../server/session.ts";
 
@@ -14,7 +14,7 @@ export const metadata = { title: "Staff sign-in · Marathon Photo" };
 
 // These codes report a refusal, so they are shown in the error style.
 const REFUSALS = new Set(["signin_failed", "signin_unavailable", "password_rejected", "passwords_differ",
-  "reset_code_rejected", "reset_failed", "reset_unavailable"]);
+  "reset_code_rejected", "reset_failed", "reset_unavailable", "new_password_ended", "new_password_saved"]);
 const PASSWORD_RULES = "Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.";
 const TITLES = {
   "sign-in": "Staff sign-in",
@@ -31,14 +31,16 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await currentSession()) redirect("/dashboard");
   const params = await searchParams;
   const available = getAuthAdapter() !== null;
-  const { notice } = readFlash(params);
-  const refused = REFUSALS.has(first(params.notice) ?? "");
   // The step is shown only while this browser holds an attempt; the server still checks it.
   const held = Boolean((await cookies()).get(PENDING_COOKIE)?.value);
   const requested = first(params.step);
   const step = requested === "reset" ? "reset"
     : held && (requested === "new-password" || requested === "reset-code") ? requested
     : "sign-in";
+  // A step opened after its attempt expired says so, in place of any message meant for that step.
+  const ended = !held && (requested === "new-password" || requested === "reset-code");
+  const notice = ended ? NOTICES.step_ended : readFlash(params).notice;
+  const refused = ended || REFUSALS.has(first(params.notice) ?? "");
   return (
     <>
       <PublicHeader />

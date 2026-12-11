@@ -74,9 +74,16 @@ export type PasswordResult =
   | { ok: true; sessionId: string; maxAgeSeconds: number }
   /** The provider wants a new password first; the attempt is held server-side. */
   | { ok: false; reason: "new_password_required" | "password_rejected"; pendingId: string; maxAgeSeconds: number }
+  /**
+   * Only from the new-password step, where "check your email and password" would mislead:
+   * `new_password_ended` when the held attempt is gone or the provider no longer accepts it,
+   * `new_password_saved` when the provider saved the password but no session was opened.
+   */
+  | { ok: false; reason: "new_password_ended" | "new_password_saved" }
   | { ok: false; reason: "signin_unavailable" | "signin_failed" };
 
 const REFUSED = { ok: false, reason: "signin_failed" } as const;
+const STEP_ENDED = { ok: false, reason: "new_password_ended" } as const;
 
 /** Cognito accepts 6 to 256 characters; the floor here only rejects an empty field. */
 function usablePassword(value: string): boolean {
@@ -154,21 +161,24 @@ export async function completeNewPassword(
 ): Promise<PasswordResult> {
   let attempt;
   try { attempt = await pending.take(pendingId); }
-  catch { return REFUSED; }
+  catch { return STEP_ENDED; }
   if (!adapter) return { ok: false, reason: "signin_unavailable" };
   // Callback-flow attempts carry no deadline and can never be answered here.
-  if (!attempt || attempt.deadline === undefined) return REFUSED;
+  if (!attempt || attempt.deadline === undefined) return STEP_ENDED;
   if (!usablePassword(newPassword)) {
     return holdNewPassword(pending, attempt.transaction, attempt.deadline, now, "password_rejected");
   }
   let result;
   try { result = await adapter.completeNewPassword(attempt.transaction, newPassword); }
-  catch { return REFUSED; }
-  if (result.kind === "tokens") return openSession(result.tokens, sessions, authorize);
+  catch { return STEP_ENDED; }
+  if (result.kind === "tokens") {
+    const opened = await openSession(result.tokens, sessions, authorize);
+    return opened.ok ? opened : { ok: false, reason: "new_password_saved" };
+  }
   if (result.kind === "password_rejected") {
     return holdNewPassword(pending, attempt.transaction, attempt.deadline, now, "password_rejected");
   }
-  return REFUSED;
+  return STEP_ENDED;
 }
 
 /** Reset codes arrive by email, so this step is held longer than a sign-in attempt. */

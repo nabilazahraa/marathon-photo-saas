@@ -24,6 +24,9 @@ export const NOTICES = {
   password_rejected:
     "That password cannot be used. Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.",
   passwords_differ: "The two passwords did not match. Enter them again.",
+  new_password_ended: "That step timed out. Sign in again with your temporary password to choose a new one.",
+  new_password_saved: "Your new password was saved, but sign-in did not complete. Sign in with your new password.",
+  step_ended: "That step has ended. Start again.",
   reset_code_rejected: "That code did not work. Check it and try again, or ask for a new code.",
   reset_failed: "That password reset has ended. Ask for a new code.",
   reset_unavailable: "Password reset is not available right now. Try again later.",

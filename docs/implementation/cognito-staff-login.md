@@ -27,8 +27,15 @@ user pool**, and security review, QA and exact-head approval are outstanding.
 - A staff member with a temporary password gets a "Choose a new password" step on the same
   page. The Cognito challenge session is held in the existing server-side pending store
   behind the existing pending cookie, is consumed before each provider call, and is re-held
-  under its original ten-minute deadline only when the provider rejects the new password
-  for policy reasons. Cognito's own challenge session is shorter (three minutes by default).
+  under its original ten-minute deadline when the new password is rejected: by the provider
+  for policy reasons, or locally (no provider call) when it is empty or over 256 characters.
+  Cognito's own challenge session is shorter (three minutes by default). When the attempt
+  is gone or the provider no longer accepts it, the page says the step timed out; when the
+  provider saved the password but the API check then refused or failed, it says the
+  password was saved and to sign in with it. Neither uses the wrong-password message.
+- Opening the new-password or code step without a held attempt shows "That step has ended.
+  Start again." over the sign-in form. The page checks only that a pending cookie exists;
+  the server refuses a submission whose held attempt is of another kind.
 - MFA is off in this pool. Any other challenge is refused; turning MFA on needs a new step.
 - "Forgot your password?" is also on `/login`. The server calls `ForgotPassword`, and Cognito
   emails the 6-digit code itself (the same email managed login sends). The page then asks
