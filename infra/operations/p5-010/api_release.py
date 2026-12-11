@@ -381,10 +381,19 @@ def publish_api(
         and sealed["sourceArchiveSha256"] == record["sourceArchiveSha256"],
         "api_artifact_binding",
     )
+    require_immutable_repository(session, config)
     if tag_published(session, config, record):
         return {"apiPublished": True, "existingIdenticalImageReused": True}
     upload_image(session, config, artifacts, record["imageDigest"], tag(record))
     return {"apiPublished": True, "tag": tag(record)}
+
+
+def require_immutable_repository(session: Any, config: Any) -> None:
+    ecr = session.client("ecr", config=config)
+    repository = ecr.describe_repositories(
+        registryId=ACCOUNT, repositoryNames=[base_manifest()["api"]["repository"]]
+    )["repositories"][0]
+    require(repository["imageTagMutability"] == "IMMUTABLE", "repository_binding")
 
 
 def upload_image(session: Any, config: Any, artifacts: Path, image: str, tag_name: str) -> None:
@@ -396,10 +405,7 @@ def upload_image(session: Any, config: Any, artifacts: Path, image: str, tag_nam
 
     repository_name = base_manifest()["api"]["repository"]
     ecr = session.client("ecr", config=config)
-    repository = ecr.describe_repositories(registryId=ACCOUNT, repositoryNames=[repository_name])[
-        "repositories"
-    ][0]
-    require(repository["imageTagMutability"] == "IMMUTABLE", "repository_binding")
+    require_immutable_repository(session, config)
     with tarfile.open(artifacts / api_artifacts.ARCHIVE) as handle:
         index = json.load(handle.extractfile("index.json"))  # type: ignore[arg-type]
         manifest_bytes = handle.extractfile(  # type: ignore[union-attr]

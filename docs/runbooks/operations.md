@@ -24,9 +24,16 @@ tick `hosted-dev` → *Approve and deploy*. nabilazahraa or Shaheer Tariq may ap
 decision, 7 December 2026). Before approving, check that the run's commit is the merge you
 expect and its `checks`, `api` and `web` jobs are green.
 
-- Only one deployment runs at a time. If several merges wait, approve the newest; a newer
-  waiting run replaces an older waiting one.
+- Only the newest commit on `main` deploys (unless `allow_older` is set on a manual run), so
+  neither the API nor the website can move backwards. If several merges wait, reject the
+  older runs and approve the newest; an older run approved later refuses with
+  `not_newest_main_use_allow_older`.
+- Only one deployment runs at a time (concurrency group `hosted-dev-deploy`). How GitHub
+  queues runs that wait for approval is to be confirmed on the first runs; record it here.
 - If you do not approve, nothing happens. An unapproved run expires after 30 days.
+- "Re-run failed jobs" on a failed `deploy` job reuses the run's build artifacts.
+- The role session lasts 2 hours. The tool starts the API or website step only if that step
+  and a full rollback still fit (`too_little_session_time_*` otherwise; nothing changed).
 - The API is updated only when its build inputs changed since the running image
   (`API_INPUTS` in the tool); the website is deployed every time.
 - The run summary shows the result: the plan, the old and new API image and website
@@ -37,9 +44,11 @@ expect and its `checks`, `api` and `web` jobs are green.
 | Label | Meaning | Do |
 | --- | --- | --- |
 | `migration_pending_attended_step` | The commit changes `db/migrations` or `alembic.ini` since the running API | Section 3, then re-run |
+| `not_newest_main_use_allow_older` | A newer commit is on main | Approve the newest run instead |
 | `older_than_live_use_allow_older` | The commit is older than the running API | Use a manual run with `allow_older` (section 2) |
 | `source_not_on_main` | Not a commit on main's first-parent history | Deploy a merge commit on main |
 | `live_api_source_unknown` | The running image has no tag that names its commit | Ask the owner; the image came from outside the release tools |
+| `stack_not_stable` | A stack is mid-update or failed outside a clean rollback | Wait, or inspect it in the console; `UPDATE_ROLLBACK_COMPLETE` after a failed deploy is fine |
 | `base_template_*`, `live_parameters` | A stack no longer runs its reviewed P5-007 release template | An infrastructure change happened; update `infra/operations/p5-007/release` in a reviewed PR first |
 | `change_set_not_as_expected` | The image update would change more than the API task and service | Inspect the change set in the console; do not execute it |
 
@@ -49,8 +58,11 @@ They stay attended steps with their own decisions.
 ## 2. Roll back
 
 **Automatic.** If health fails after the API or website update, or a step fails after
-something changed, the tool moves the website alias back to the previous deployment and the
-API back to the previous image, checks health and fails the run. The summary's `rolledBack`
+something changed, the tool moves the website alias back to the previous deployment (after
+waiting for a still-running new deployment to finish, because Amplify would otherwise route
+to it when it does) and the API back to the previous image (even if the new image keeps
+crashing), checks health and fails the run. A change set that fails its checks is deleted
+and nothing moves. The summary's `rolledBack`
 says what was restored. A failed CloudFormation update rolls itself back.
 
 **On request** (a problem found later): Actions → `deploy` → *Run workflow* on `main`, with
@@ -69,7 +81,9 @@ is forward-only).
 
 ## 3. Database migrations
 
-Migrations are forward-only and never run from the pipeline. A release with migrations is an
+Running migrations from the pipeline is planned (owner request, 11 December 2026; design
+decision pending). Until it lands, migrations are forward-only and never run from the
+pipeline. A release with migrations is an
 attended release with its own decision, using the private migration task of the P6-001 tool
 ([p6-001-combined-release-checklist.md](p6-001-combined-release-checklist.md)): migrate first,
 then deploy the API (the pipeline re-run will then find no migration difference, because the
@@ -77,26 +91,16 @@ migrated release's image becomes the running one).
 
 ## 4. Backups and restore
 
-Automated RDS backups with point-in-time restore. Retention is 7 days after the P6-002 change
-(it was 1 day); backups up to the database's 20 GB of storage cost nothing extra. Originals and
+Automated RDS backups with point-in-time restore, kept for **1 day** (owner decision,
+nabilazahraa, 11 December 2026: data deleted under the retention rules must not linger in
+backups longer). So a restore can only go back to a time within the last day. Originals and
 previews in S3 are **not** in these backups (section 5).
-
-**Change retention 1 → 7 days** (once, under its own decision):
-
-```bash
-eval "$(aws configure export-credentials --profile marathon-dev --format env)"
-cd infra/operations/p6-002
-python database_backup.py retention-changeset     # must print "onlyRetention": true
-python database_backup.py retention-execute <changeSetName>
-```
-
-The change set reuses the live Database template with one property changed; the tool refuses
-any other change. It is in place (no replacement, no downtime). If credentials run out while
-waiting: `python database_backup.py retention-wait`.
 
 **Restore drill** (timed; under its own decision; a temporary db.t4g.micro costs cents):
 
 ```bash
+eval "$(aws configure export-credentials --profile marathon-dev --format env)"
+cd infra/operations/p6-002
 python database_backup.py drill-start     # restore latest restorable time to marathonphotodev-drill-<time>
 python database_backup.py drill-status    # repeat every few minutes until "available"
 python database_backup.py drill-delete    # deletes only the drill instance it created
@@ -118,9 +122,14 @@ first:
 3. Rename the damaged instance (`modify-db-instance --new-db-instance-identifier
    marathonphotodev-database-v1-damaged --apply-immediately`), then rename the restored one to
    `marathonphotodev-database-v1`. The endpoint follows the name, so the secrets keep working.
-4. Turn deletion protection on for the restored instance, activate the API, run health.
-5. Record it; the Database stack now has drift until reconciled. Keep the damaged instance
-   until the owner decides.
+4. **Re-apply deletions made after the restore point** before anyone uses the data: photos
+   deleted by staff, cleared face enrollments, roster email corrections, and the selfie
+   (24 h) and face-data (gallery close / 90 days) retention sweeps. Run the retention sweep
+   at once and compare the audit log since the restore time; a restore must never bring back
+   deleted participant or face data.
+5. Turn deletion protection on for the restored instance, activate the API, run health.
+6. Record it; the Database stack now has drift until reconciled. Keep the damaged instance
+   until the owner decides, then delete it (it holds data deleted since the restore point).
 
 ## 5. S3 files: what can and cannot be recovered
 
@@ -185,20 +194,27 @@ Never copy the requester's details into issues, logs or the repository.
 
 ## 9. One-time setup of the pipeline
 
-Each step under a recorded `production_aws` decision by nabilazahraa or Shaheer Tariq.
+Each AWS step under a recorded `production_aws` decision by nabilazahraa or Shaheer Tariq.
+**Order matters:** GitHub creates a missing environment with no protection the first time a
+job names it, and the role trusts any job in `hosted-dev`. So the environment is protected
+before this pipeline merges and before the role exists.
 
-1. **Check the account** (read-only): `aws iam list-open-id-connect-providers`. If a
+1. **Create and protect the GitHub environment** `hosted-dev` (Settings → Environments),
+   before merging the P6-002 PR: required reviewers nabilazahraa and shaheertariq0111;
+   deployment branches: selected branches, `main` only; **turn off** "Allow administrators to
+   bypass configured protection rules"; no environment secrets. Read it back:
+   `gh api repos/nabilazahraa/marathon-photo-saas/environments/hosted-dev` must show the
+   reviewers, the branch policy and `can_admins_bypass: false`.
+2. **Check the account** (read-only): `aws iam list-open-id-connect-providers`. If a
    `token.actions.githubusercontent.com` provider exists, pass its ARN as
    `ExistingGitHubOidcProviderArn`; otherwise leave it empty and the stack creates one.
-2. **Deploy the role stack** `MarathonPhotoDevDeployPipeline` (role
-   `marathon-photo/dev/MarathonPhotoDev-GitHubDeploy`): synthesize with
-   `npx cdk synth --app "node dist/bin/deploy-pipeline.js" --no-lookups` from `infra/` after
-   `npm run build`, review the template, then create it with a change set
-   (`--change-set-type CREATE`, `CAPABILITY_NAMED_IAM`, parameters `ApprovedDevAccount`,
-   `DeploymentApprovalReference` and the provider ARN). Read back the role's trust policy.
-3. **Create the GitHub environment** `hosted-dev` (Settings → Environments):
-   required reviewers nabilazahraa and shaheertariq0111; deployment branches: selected
-   branches, `main` only; no environment secrets (none are needed).
+3. **Deploy the role stack** `MarathonPhotoDevDeployPipeline` (role
+   `marathon-photo/dev/MarathonPhotoDev-GitHubDeploy`): from `infra/`, `npm run build`, then
+   `npx cdk synth --app "node dist/bin/deploy-pipeline.js" --no-lookups`; review the template;
+   create it with a change set (`--change-set-type CREATE`, `CAPABILITY_NAMED_IAM`,
+   parameters `ApprovedDevAccount`, `DeploymentApprovalReference` and the provider ARN). Read
+   back the role's trust policy, and check the permissions with the IAM policy simulator
+   (change set ARNs, Amplify Gen3 deployment and alias ARNs).
 4. **First run:** merge the next change, approve its run, and record the run ID, the plan,
    the result and health in the P6-002 record.
 

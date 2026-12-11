@@ -37,7 +37,7 @@ export class DeployPipelineStack extends Stack {
 
     const account = new CfnParameter(this, 'ApprovedDevAccount', { type: 'String', allowedPattern: '[0-9]{12}' });
     const approval = new CfnParameter(this, 'DeploymentApprovalReference', { type: 'String', minLength: 1, maxLength: 120,
-      allowedPattern: '[A-Za-z0-9_:/#.-]+', description: 'Non-sensitive reference to the recorded production_aws decision; a reference is not approval.' });
+      allowedPattern: '[A-Za-z0-9_:/.-]+', description: 'Non-sensitive reference to the recorded production_aws decision; a reference is not approval.' });
     const existing = new CfnParameter(this, 'ExistingGitHubOidcProviderArn', { type: 'String', default: '',
       allowedPattern: `(|arn:aws:iam::[0-9]{12}:oidc-provider/${OIDC_HOST})`,
       description: 'Empty creates the GitHub OIDC provider; otherwise the ARN of the one already in the account.' });
@@ -54,7 +54,7 @@ export class DeployPipelineStack extends Stack {
     const providerArn = Fn.conditionIf(create.logicalId, provider.attrArn, existing.valueAsString);
 
     new iam.CfnRole(this, 'GitHubDeployRole', {
-      roleName: DEPLOY.roleName, path: '/marathon-photo/dev/', maxSessionDuration: 3600,
+      roleName: DEPLOY.roleName, path: '/marathon-photo/dev/', maxSessionDuration: 7200,
       description: 'P6-002: GitHub Actions deploys of the API image and website (hosted-dev environment on main only)',
       assumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{
         Effect: 'Allow', Action: 'sts:AssumeRoleWithWebIdentity', Principal: { Federated: providerArn },
@@ -77,20 +77,24 @@ export function deployStatements(): Record<string, unknown>[] {
   const app = `arn:aws:amplifygen3:${region}:${account}:app/${DEPLOY.webApp}`;
   const environment = `${app}/environment/production`;
   const changeSets = DEPLOY.changeSetPrefixes.map(p => `${p}*`);
+  const changeSetArns = changeSets.map(c => `arn:aws:cloudformation:${region}:${account}:changeSet/${c}/*`);
+  const apiStack = [stack(DEPLOY.apiStack), ...changeSetArns];
   return [
     { Sid: 'ApiImagePublish', Effect: 'Allow', Resource: `arn:aws:ecr:${region}:${account}:repository/${DEPLOY.ecrRepository}`,
       Action: ['ecr:DescribeRepositories', 'ecr:DescribeImages', 'ecr:BatchGetImage', 'ecr:BatchCheckLayerAvailability',
         'ecr:InitiateLayerUpload', 'ecr:UploadLayerPart', 'ecr:CompleteLayerUpload', 'ecr:PutImage'] },
     { Sid: 'StackRead', Effect: 'Allow', Action: ['cloudformation:DescribeStacks', 'cloudformation:GetTemplate'],
       Resource: DEPLOY.readStacks.map(stack) },
-    { Sid: 'ApiChangeSetRead', Effect: 'Allow', Action: 'cloudformation:DescribeChangeSet', Resource: stack(DEPLOY.apiStack) },
+    { Sid: 'ApiChangeSetRead', Effect: 'Allow', Action: 'cloudformation:DescribeChangeSet', Resource: apiStack },
+    { Sid: 'ApiChangeSetDelete', Effect: 'Allow', Action: 'cloudformation:DeleteChangeSet', Resource: apiStack,
+      Condition: { StringLike: { 'cloudformation:ChangeSetName': changeSets } } },
     { Sid: 'ApiChangeSetCreate', Effect: 'Allow', Action: 'cloudformation:CreateChangeSet', Resource: stack(DEPLOY.apiStack),
       Condition: {
         StringLike: { 'cloudformation:ChangeSetName': changeSets },
         StringEquals: { 'cloudformation:RoleArn': `arn:aws:iam::${account}:role/${DEPLOY.hostedExecutionRole}` },
         Null: { 'cloudformation:TemplateUrl': 'true' },
       } },
-    { Sid: 'ApiChangeSetExecute', Effect: 'Allow', Action: 'cloudformation:ExecuteChangeSet', Resource: stack(DEPLOY.apiStack),
+    { Sid: 'ApiChangeSetExecute', Effect: 'Allow', Action: 'cloudformation:ExecuteChangeSet', Resource: apiStack,
       Condition: { StringLike: { 'cloudformation:ChangeSetName': changeSets } } },
     { Sid: 'PassHostedExecutionRole', Effect: 'Allow', Action: 'iam:PassRole',
       Resource: `arn:aws:iam::${account}:role/${DEPLOY.hostedExecutionRole}`,
@@ -104,6 +108,9 @@ export function deployStatements(): Record<string, unknown>[] {
     { Sid: 'WebDeploymentRead', Effect: 'Allow', Action: 'amplifygen3:GetDeployment', Resource: `${environment}/deployment/*`, Condition: inRegion },
     { Sid: 'WebRollback', Effect: 'Allow', Action: 'amplifygen3:UpdateAliasRouting', Resource: `${environment}/alias/production`, Condition: inRegion },
     { Sid: 'WebSourceTransfer', Effect: 'Allow', Action: ['amplifygen3:CreateSourceUpload', 'amplifygen3:GetSourceUpload'], Resource: '*', Condition: inRegion },
+    // A change set may only update; never import resources into the stack.
+    { Sid: 'NoResourceImport', Effect: 'Deny', Action: 'cloudformation:CreateChangeSet', Resource: '*',
+      Condition: { Null: { 'cloudformation:ImportResourceTypes': 'false' } } },
     { Sid: 'NoUnrelatedMutation', Effect: 'Deny', Resource: '*',
       Action: ['amplifygen3:CreateApp', 'amplifygen3:CreateEnvironment', 'amplifygen3:DeleteBackendFromApp', 'amplifygen3:UpdateApp',
         'amplifygen3:UpdateEnvironment', 'amplifygen3:PutEnvironmentVariables', 'amplifygen3:DeleteEnvironmentVariables',

@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { acceptP3021, foundationWithoutP3021, P3021_SCHEDULE, P3021_WORKER_POLICY, withoutP3021 } from './p3-021-accepted';
 import { acceptP4008, foundationWithoutP4008, P4008_SCHEDULE, P4008_WORKER_POLICY, withoutP4008 } from './p4-008-accepted';
-import { acceptP6002, P6002_DATABASE, withoutP6002 } from './p6-002-accepted';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -116,7 +115,7 @@ export function reconcile(templates: Doc): Doc {
       delete expected.Properties.ScalingConfig;
       allowances.push('Remove incompatible SQS maximum concurrency from disabled zero-concurrency worker');
     }
-    const p3021=acceptP3021(id,expected);allowances.push(...p3021);const p4008=acceptP4008(id,expected);allowances.push(...p4008);allowances.push(...acceptP6002(id,expected));
+    const p3021=acceptP3021(id,expected);allowances.push(...p3021);const p4008=acceptP4008(id,expected);allowances.push(...p4008);
     assert.deepEqual(expand(stripPath(r),ex),expected,'complete semantic mismatch '+id);
     const prior=accepted.mapping.find((x:Doc)=>x.baseline_logical_id===id);assert.ok(prior);
     // Exact accepted complete-template hashes below bind the complete MS05 resource objects.
@@ -245,7 +244,6 @@ export function verify(directory?:string):Doc {
   assert.equal(Object.hasOwn(historicalMapping,'ScalingConfig'),false);
   historicalMapping.ScalingConfig={MaximumConcurrency:2};
   // Remove exactly the accepted P3-021 additions for the same frozen comparison.
-  withoutP6002(P6002_DATABASE,historicalT.Database.Resources[P6002_DATABASE]);
   for(const id of [P4008_WORKER_POLICY,P4008_SCHEDULE])withoutP4008(id,historicalT.Processing.Resources[id]);
   for(const id of [P3021_WORKER_POLICY,P3021_SCHEDULE])withoutP3021(id,historicalT.Processing.Resources[id]);
   const historicalHashes=Object.fromEntries(Object.entries(historicalT).map(([n,t])=>[prefix+n,digest({...t,Rules:{...t.Rules,MS04TransitionalDeploymentProhibited:historicalGuard}})]));

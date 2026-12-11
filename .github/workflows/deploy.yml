@@ -103,13 +103,14 @@ jobs:
           mv ../artifacts artifacts
       - uses: actions/upload-artifact@v4
         with:
-          name: deploy-api-${{ github.run_id }}-${{ github.run_attempt }}
+          name: deploy-api-${{ github.run_id }}
           path: |
             artifacts/api.oci.tar
             artifacts/application-source.tar
             artifacts/api-manifest.json
           retention-days: 7
           compression-level: 0
+          overwrite: true
 
   web:
     needs: checks
@@ -144,17 +145,18 @@ jobs:
             --output artifacts/frontend-manifest.json
       - uses: actions/upload-artifact@v4
         with:
-          name: deploy-web-${{ github.run_id }}-${{ github.run_attempt }}
+          name: deploy-web-${{ github.run_id }}
           path: artifacts/
           retention-days: 7
           compression-level: 0
+          overwrite: true
 
   deploy:
     # Never on a pull request; only main, and only after approval in `hosted-dev`.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [api, web]
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 130
     environment: hosted-dev
     # One deployment at a time. A newer run waiting here replaces an older waiting one.
     concurrency:
@@ -170,26 +172,28 @@ jobs:
       DEPLOY_ROLE: arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-GitHubDeploy
       AWS_CLI_ZIP_SHA256: 9308a3d27aa5f34985ed59ff79bfd29b5378d407eee9d507f86e8f8da5a17919
     steps:
+      # Actions in this job are pinned to commits: every step here can request the OIDC token.
       # The deploy tools come from the commit this run started on (newest reviewed main);
       # fetch-depth 0 gives them main's history for the provenance and migration checks.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
         with:
           python-version: '3.13.9'
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
         with:
           version: '0.9.10'
+          enable-cache: false
       - run: uv sync --locked --project apps/api
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
-          name: deploy-api-${{ github.run_id }}-${{ github.run_attempt }}
+          name: deploy-api-${{ github.run_id }}
           path: ${{ runner.temp }}/api
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
-          name: deploy-web-${{ github.run_id }}-${{ github.run_attempt }}
+          name: deploy-web-${{ github.run_id }}
           path: ${{ runner.temp }}/web
       - name: Install the pinned AWS CLI (has the Amplify Gen3 commands)
         run: |
@@ -206,14 +210,15 @@ jobs:
           echo "::add-mask::$token"
           creds=$("$RUNNER_TEMP/aws-bin/aws" sts assume-role-with-web-identity \
             --role-arn "$DEPLOY_ROLE" --role-session-name "deploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
-            --web-identity-token "$token" --duration-seconds 3600 \
-            --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)
-          read -r key secret session <<< "$creds"
+            --web-identity-token "$token" --duration-seconds 7200 \
+            --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken,Expiration]' --output text)
+          read -r key secret session expires <<< "$creds"
           for value in "$key" "$secret" "$session"; do echo "::add-mask::$value"; done
           {
             echo "AWS_ACCESS_KEY_ID=$key"
             echo "AWS_SECRET_ACCESS_KEY=$secret"
             echo "AWS_SESSION_TOKEN=$session"
+            echo "DEPLOY_CREDENTIALS_EXPIRE=$expires"
           } >> "$GITHUB_ENV"
       - name: Plan (read-only)
         run: |

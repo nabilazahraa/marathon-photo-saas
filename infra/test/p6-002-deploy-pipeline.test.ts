@@ -31,7 +31,7 @@ test('reject unapproved stack identity, region and synthesizer overrides', () =>
 
 test('only a job in the protected hosted-dev environment of this repository can assume the role', () => {
   assert.equal(role.Properties.RoleName, 'MarathonPhotoDev-GitHubDeploy');
-  assert.equal(role.Properties.MaxSessionDuration, 3600);
+  assert.equal(role.Properties.MaxSessionDuration, 7200);
   const trust = role.Properties.AssumeRolePolicyDocument.Statement;
   assert.equal(trust.length, 1);
   assert.equal(trust[0].Action, 'sts:AssumeRoleWithWebIdentity');
@@ -64,7 +64,13 @@ test('permissions are exactly the deploy tool needs: no wildcard actions, mutati
     'arn:aws:amplifygen3:us-east-1:089296488629:app/marathon-photo-dev-web/environment/production/alias/production');
   assert.equal(allows.find(s => s.Sid === 'ApiImagePublish').Resource,
     'arn:aws:ecr:us-east-1:089296488629:repository/marathon-photo-dev-api');
-  const deny = statements.find(s => s.Effect === 'Deny');
+  const importDeny = statements.find(s => s.Sid === 'NoResourceImport');
+  assert.deepEqual(importDeny.Condition, { Null: { 'cloudformation:ImportResourceTypes': 'false' } });
+  assert.deepEqual(execute.Resource, ['arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevHostedRuntime/*',
+    'arn:aws:cloudformation:us-east-1:089296488629:changeSet/deploy-api-*/*',
+    'arn:aws:cloudformation:us-east-1:089296488629:changeSet/deploy-rollback-*/*']);
+  assert.equal(template.Parameters.DeploymentApprovalReference.AllowedPattern.includes('#'), false);
+  const deny = statements.find(s => s.Sid === 'NoUnrelatedMutation');
   for (const a of ['amplifygen3:ListEnvironmentVariables', 'amplifygen3:PutEnvironmentVariables', 'ecr:BatchDeleteImage', 'cloudformation:UpdateStack']) {
     assert.ok(list(deny.Action).includes(a), a);
   }

@@ -54,7 +54,15 @@ ROLE_SESSION = re.compile(
 APP = "marathon-photo-dev-web"
 API_URL = "https://avz7w6ob2i.execute-api.us-east-1.amazonaws.com"
 WEB_URL = "https://marathon-photo-dev-web.amplify.app"
-HEALTH = (f"{API_URL}/health/live", f"{API_URL}/health/ready", f"{WEB_URL}/")
+API_HEALTH = (f"{API_URL}/health/live", f"{API_URL}/health/ready")
+HEALTH = (*API_HEALTH, f"{WEB_URL}/")
+# A stack update can run for this long; the run starts a step only if the step and a full
+# rollback still fit in the role session (the workflow exports its expiry).
+STACK_WAIT = 1200
+WEB_WAIT = 900
+BEFORE_API = 2 * STACK_WAIT + 600
+BEFORE_WEB = WEB_WAIT + 300 + STACK_WAIT + 300
+STABLE = {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}
 # What the API image is built from (docs/runbooks/p4-009-release.md) and the database schema.
 API_INPUTS = (
     ":(top)apps/api/Dockerfile",
@@ -131,6 +139,23 @@ def aws() -> tuple[Any, Any]:
     return session, config
 
 
+def seconds_left() -> float:
+    """Seconds left on the role session (DEPLOY_CREDENTIALS_EXPIRE, set by the workflow)."""
+    from datetime import datetime
+
+    value = os.environ.get("DEPLOY_CREDENTIALS_EXPIRE", "")
+    require(value, "credential_expiry_unknown")
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp() - time.time()
+
+
+def require_time(seconds: int, label: str) -> None:
+    require(seconds_left() >= seconds, label)
+
+
+def main_tip() -> str | None:
+    return resolve(MAIN)
+
+
 def run_reference() -> str:
     run, attempt = os.environ.get("GITHUB_RUN_ID", ""), os.environ.get("GITHUB_RUN_ATTEMPT", "")
     require(re.fullmatch(r"[0-9]{1,20}", run) and re.fullmatch(r"[0-9]{1,4}", attempt), "run_id")
@@ -159,7 +184,13 @@ def live_api_source(session: Any, config: Any, digest: str) -> str:
 def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[str, Any]:
     """Read-only: what this commit would change, and whether it may be deployed here."""
     require(on_main(source_sha), "source_not_on_main")
-    current = base.preflight(session, config)["currentImageDigest"]
+    # Without allow_older only the newest main commit deploys, so neither the API nor the
+    # website can move backwards.
+    require(allow_older or source_sha == main_tip(), "not_newest_main_use_allow_older")
+    cf = session.client("cloudformation", config=config)
+    require_infrastructure(cf)
+    current = str(base.parameter_values(cf).get(base.IMAGE_PARAMETER))
+    require(base.DIGEST.fullmatch(current), "current_image_parameter")
     live = live_api_source(session, config, current)
     require(allow_older or is_ancestor(live, source_sha), "older_than_live_use_allow_older")
     # The image's migration head must equal the database's; migrations are attended.
@@ -174,25 +205,46 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
 # --- API ---------------------------------------------------------------------------------------
 
 
+def require_infrastructure(cf: Any) -> None:
+    """Every stack still runs its reviewed P5-007 release template. Unlike the P5-010 tool, a
+    stack back on that template after a failed update (UPDATE_ROLLBACK_COMPLETE) is stable."""
+    for name, binding in base.base_manifest()["stacks"].items():
+        found = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
+        require(found["StackStatus"] in STABLE, "stack_not_stable")
+        require(
+            base.live_digest(cf, binding["id"]) == binding["releaseSha256"],
+            "base_template_" + name.lower(),
+        )
+
+
 def image_tag(source_sha: str) -> str:
     return f"deploy-api-{source_sha}-{run_reference()}"
 
 
 def update_image(
-    session: Any, config: Any, kind: str, source: str, target: str, reference: str
+    session: Any,
+    config: Any,
+    kind: str,
+    source: str,
+    target: str,
+    reference: str,
+    state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """One HostedRuntime change set that moves the API from `source` to `target` image.
 
     The same checks as the reviewed P5-010 tool: base infrastructure on its release templates,
     the API steady on `source`, the live template reused, every other parameter unchanged and
-    exactly the ApiTask/ApiService changes."""
+    exactly the ApiTask/ApiService changes. A rollback does not need the API steady: a new
+    image that keeps crashing must still be replaced. `state["apiExecuted"]` is set just
+    before the change set runs; a refused change set is deleted and moves nothing."""
     require(kind in {"api", "rollback"}, "change_kind")
     cf = session.client("cloudformation", config=config)
-    base.require_base_infrastructure(cf)
+    require_infrastructure(cf)
     previous = base.parameter_values(cf)
     require(previous.get("Phase4ActivateApi") == "true", "api_not_active")
     require(previous.get(base.IMAGE_PARAMETER) == source, "api_not_on_source")
-    base.require_api_on(base.api_service(session, config), source)
+    if kind == "api":
+        base.require_api_on(base.api_service(session, config), source)
     require(base.image_in_registry(session, config, target), "target_image_not_in_registry")
     definitions = base.release_parameters()
     require(set(previous) == set(definitions), "live_parameters")
@@ -214,9 +266,32 @@ def update_image(
         "RoleARN": binding["roleArn"],
     }
     created = cf.create_change_set(**request)
+    try:
+        check_change_set(cf, binding, created["Id"], name, definitions, previous, target)
+    except BaseException:
+        try:
+            cf.delete_change_set(StackName=binding["id"], ChangeSetName=name)
+        except Exception:  # noqa: BLE001  (best effort; the refusal is what matters)
+            pass
+        raise
+    if state is not None:
+        state["apiExecuted"] = True
+    cf.execute_change_set(StackName=binding["id"], ChangeSetName=name)
+    return wait_for_api(session, config, target, name)
+
+
+def check_change_set(
+    cf: Any,
+    binding: dict[str, Any],
+    change_id: str,
+    name: str,
+    definitions: dict[str, Any],
+    previous: dict[str, Any],
+    target: str,
+) -> None:
     deadline = time.monotonic() + 180
     while True:
-        change, changes, _ = change_set_changes(cf, binding["id"], created["Id"])
+        change, changes, _ = change_set_changes(cf, binding["id"], change_id)
         if change["Status"] not in {"CREATE_PENDING", "CREATE_IN_PROGRESS"}:
             break
         require(time.monotonic() < deadline, "change_set_deadline")
@@ -238,14 +313,12 @@ def update_image(
             require(value == target, "change_set_image")
         elif not definitions[key].get("NoEcho"):
             require(value == previous.get(key), "change_set_parameter_value")
-    cf.execute_change_set(StackName=binding["id"], ChangeSetName=name)
-    return wait_for_api(session, config, target, name)
 
 
 def wait_for_api(session: Any, config: Any, target: str, name: str) -> dict[str, Any]:
     binding = base.base_manifest()["stacks"][base.STACK]
     cf = session.client("cloudformation", config=config)
-    deadline = time.monotonic() + 1500
+    deadline = time.monotonic() + STACK_WAIT
     while True:
         status = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]["StackStatus"]
         if not status.endswith("_IN_PROGRESS"):
@@ -303,7 +376,7 @@ def live_web_deployment(session: Any) -> str:
     return str(value)
 
 
-def wait_web(session: Any, identifier: str, deadline_seconds: int = 900) -> None:
+def wait_web(session: Any, identifier: str, deadline_seconds: int = WEB_WAIT) -> None:
     deadline = time.monotonic() + deadline_seconds
     while True:
         value = gen3(
@@ -323,7 +396,9 @@ def wait_web(session: Any, identifier: str, deadline_seconds: int = 900) -> None
         time.sleep(5)
 
 
-def publish_web(session: Any, artifacts: Path, source_sha: str) -> str:
+def publish_web(session: Any, artifacts: Path, source_sha: str, state: dict[str, Any]) -> str:
+    """Publish the sealed website; `state["webDeployment"]` names the new deployment as soon
+    as it exists, so a rollback can wait for it to finish before routing back."""
     from phase4_publish import publish_frontend
 
     sealed = frontend_release.verify(artifacts, source_sha)
@@ -334,8 +409,26 @@ def publish_web(session: Any, artifacts: Path, source_sha: str) -> str:
         sealed["deploymentZipSha256"],
     )
     identifier = str(result["deploymentId"])
+    require(re.fullmatch(r"[a-z0-9]{10}", identifier), "web_deployment_id")
+    state["webDeployment"] = identifier
     wait_web(session, identifier)
     return identifier
+
+
+def settle_web(session: Any, identifier: str, deadline_seconds: int = WEB_WAIT) -> None:
+    """Wait until a deployment is finished either way. Amplify routes the alias to a
+    deployment when it succeeds, so routing back before then could be undone."""
+    deadline = time.monotonic() + deadline_seconds
+    while True:
+        value = gen3(
+            session,
+            "get-deployment",
+            {"AppName": APP, "EnvironmentName": "production", "DeploymentId": identifier},
+        )
+        if value["Status"] not in {"QUEUED", "IN_PROGRESS"}:
+            return
+        require(time.monotonic() < deadline, "web_deployment_still_running")
+        time.sleep(5)
 
 
 def route_web(session: Any, identifier: str) -> None:
@@ -370,10 +463,10 @@ def status(url: str) -> int:
         return 0
 
 
-def healthy(attempts: int = 6, pause: float = 15) -> bool:
-    """All three endpoints answer 200; a cold start may need a retry."""
+def healthy(attempts: int = 6, pause: float = 15, urls: tuple[str, ...] = HEALTH) -> bool:
+    """The endpoints answer 200; a cold start may need a retry."""
     for attempt in range(attempts):
-        if all(status(url) == 200 for url in HEALTH):
+        if all(status(url) == 200 for url in urls):
             return True
         if attempt + 1 < attempts:
             time.sleep(pause)
@@ -397,23 +490,23 @@ def run(
     previous_image = planned["liveImageDigest"]
     previous_web = live_web_deployment(session)
     result["previousWebDeployment"] = previous_web
-    api_moved = web_moved = False
+    state: dict[str, Any] = {}
     try:
         if planned["apiChanged"]:
             image = publish_image(session, config, api_artifacts_dir, source_sha)
             if image != previous_image:
-                api_moved = True
+                require_time(BEFORE_API, "too_little_session_time_for_api")
                 result["api"] = update_image(
-                    session, config, "api", previous_image, image, reference
+                    session, config, "api", previous_image, image, reference, state
                 )
-        require(healthy(), "health_failed_after_api")
-        web_moved = True
-        result["webDeployment"] = publish_web(session, web_artifacts_dir, source_sha)
+            require(healthy(urls=API_HEALTH), "health_failed_after_api")
+        require_time(BEFORE_WEB, "too_little_session_time_for_web")
+        result["webDeployment"] = publish_web(session, web_artifacts_dir, source_sha, state)
         require(healthy(), "health_failed_after_web")
     except BaseException as error:
         result["failed"] = label(error)
         result["rolledBack"] = roll_back(
-            session, config, previous_image, previous_web, api_moved, web_moved, reference
+            session, config, previous_image, previous_web, state, reference
         )
         print(json.dumps(result, indent=1, sort_keys=True))
         raise SystemExit(1) from None
@@ -426,21 +519,21 @@ def roll_back(
     config: Any,
     previous_image: str,
     previous_web: str,
-    api_moved: bool,
-    web_moved: bool,
+    state: dict[str, Any],
     reference: str,
 ) -> dict[str, Any]:
     """Undo what moved, website first (it is newest), then the API. Each part is tried even
     if the other fails; the report says which ones are back."""
     report: dict[str, Any] = {}
-    if web_moved:
+    if "webDeployment" in state:
         try:
+            settle_web(session, state["webDeployment"])
             if live_web_deployment(session) != previous_web:
                 route_web(session, previous_web)
             report["web"] = "restored"
         except BaseException as error:
             report["web"] = "failed:" + label(error)
-    if api_moved:
+    if state.get("apiExecuted"):
         try:
             now = current_image(session, config)
             if now != previous_image:
