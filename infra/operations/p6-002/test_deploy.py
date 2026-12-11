@@ -109,7 +109,7 @@ class Base(unittest.TestCase):
         environment = {
             "GITHUB_RUN_ID": "123",
             "GITHUB_RUN_ATTEMPT": "1",
-            "DEPLOY_CREDENTIALS_EXPIRE": expires_in(7000),
+            "DEPLOY_CREDENTIALS_EXPIRE": expires_in(7100),
         }
         patches = [
             *self.git.patches(),
@@ -476,9 +476,19 @@ class Guards(unittest.TestCase):
             self.assertIn(path, deploy.API_INPUTS)
 
     def test_budgets_fit_the_two_hour_session(self) -> None:
-        self.assertLess(deploy.BEFORE_API, 7200)
-        self.assertGreaterEqual(deploy.BEFORE_API, 2 * deploy.STACK_WAIT)
-        self.assertGreaterEqual(deploy.BEFORE_WEB, deploy.WEB_WAIT + deploy.STACK_WAIT)
+        # The worst case after each step starts, including a full rollback, fits the budget.
+        api_worst = 2 * deploy.CHANGE_SET_WAIT + 2 * deploy.STACK_WAIT + deploy.HEALTH_WAIT
+        web_worst = (
+            2 * deploy.WEB_WAIT
+            + 4 * deploy.CHANGE_SET_WAIT
+            + deploy.HEALTH_WAIT
+            + deploy.STACK_WAIT
+        )
+        self.assertGreaterEqual(deploy.BEFORE_API, api_worst)
+        self.assertGreaterEqual(deploy.BEFORE_WEB, web_worst)
+        # Both fit in the 7200 s session after the job's setup steps.
+        self.assertLess(max(deploy.BEFORE_API, deploy.BEFORE_WEB), 7200 - 900)
+        self.assertGreaterEqual(deploy.HEALTH_WAIT, 6 * 3 * 20 + 5 * 15 - 60)
 
 
 if __name__ == "__main__":

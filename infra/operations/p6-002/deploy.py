@@ -60,8 +60,13 @@ HEALTH = (*API_HEALTH, f"{WEB_URL}/")
 # rollback still fit in the role session (the workflow exports its expiry).
 STACK_WAIT = 1200
 WEB_WAIT = 900
-BEFORE_API = 2 * STACK_WAIT + 600
-BEFORE_WEB = WEB_WAIT + 300 + STACK_WAIT + 300
+CHANGE_SET_WAIT = 180  # change set creation, website upload, alias readback: 180 s each
+HEALTH_WAIT = 450  # six attempts of three 20 s requests with 15 s pauses, rounded up
+# API step: change set, stack update, API health, then a rollback change set and update.
+BEFORE_API = 2 * CHANGE_SET_WAIT + 2 * STACK_WAIT + HEALTH_WAIT + 300
+# Website step: upload, wait, health, then waiting out the deployment, alias rollback and
+# the API rollback (change set and update).
+BEFORE_WEB = 2 * WEB_WAIT + 3 * CHANGE_SET_WAIT + HEALTH_WAIT + CHANGE_SET_WAIT + STACK_WAIT
 STABLE = {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}
 # What the API image is built from (docs/runbooks/p4-009-release.md) and the database schema.
 API_INPUTS = (
@@ -189,7 +194,9 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
     require(allow_older or source_sha == main_tip(), "not_newest_main_use_allow_older")
     cf = session.client("cloudformation", config=config)
     require_infrastructure(cf)
-    current = str(base.parameter_values(cf).get(base.IMAGE_PARAMETER))
+    parameters = base.parameter_values(cf)
+    require(parameters.get("Phase4ActivateApi") == "true", "api_not_active")
+    current = str(parameters.get(base.IMAGE_PARAMETER))
     require(base.DIGEST.fullmatch(current), "current_image_parameter")
     live = live_api_source(session, config, current)
     require(allow_older or is_ancestor(live, source_sha), "older_than_live_use_allow_older")
@@ -528,8 +535,8 @@ def roll_back(
     if "webDeployment" in state:
         try:
             settle_web(session, state["webDeployment"])
-            if live_web_deployment(session) != previous_web:
-                route_web(session, previous_web)
+            # Always route back (idempotent): Amplify may move the alias just after success.
+            route_web(session, previous_web)
             report["web"] = "restored"
         except BaseException as error:
             report["web"] = "failed:" + label(error)

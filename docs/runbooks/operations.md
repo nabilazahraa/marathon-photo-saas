@@ -60,9 +60,17 @@ They stay attended steps with their own decisions.
 **Automatic.** If health fails after the API or website update, or a step fails after
 something changed, the tool moves the website alias back to the previous deployment (after
 waiting for a still-running new deployment to finish, because Amplify would otherwise route
-to it when it does) and the API back to the previous image (even if the new image keeps
-crashing), checks health and fails the run. A change set that fails its checks is deleted
-and nothing moves. The summary's `rolledBack`
+to it when it does) and the API back to the previous image, checks health and fails the run. A change set that
+fails its checks is deleted and nothing moves.
+
+**A new API image that keeps crashing** is the one case the pipeline cannot undo by itself:
+the ECS service has no deployment circuit breaker, so the HostedRuntime update stays
+`UPDATE_IN_PROGRESS` (CloudFormation waits hours for the service to stabilise). The run
+fails with `stack_update_deadline` and its rollback with `stack_not_stable`. Then, with your
+own identity and a recorded decision:
+`aws cloudformation cancel-update-stack --stack-name MarathonPhotoDevHostedRuntime`
+(CloudFormation returns the stack and the service to the previous image), wait for
+`UPDATE_ROLLBACK_COMPLETE`, run health. The deploy role cannot cancel updates. The summary's `rolledBack`
 says what was restored. A failed CloudFormation update rolls itself back.
 
 **On request** (a problem found later): Actions → `deploy` → *Run workflow* on `main`, with
