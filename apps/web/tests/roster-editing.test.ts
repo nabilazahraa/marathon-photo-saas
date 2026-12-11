@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { createApiClient, type FetchLike } from "../src/lib/api-client.ts";
 import { ERRORS, NOTICES } from "../src/lib/notices.ts";
 import {
   MAX_ROSTER_SEARCH,
+  importDecision,
   importImpact,
   importWarning,
   impactToken,
@@ -58,6 +60,29 @@ describe("roster editing (P4-009)", () => {
     for (const value of [null, "", "ABCDEF0123456789abcdef0123456789", `${SAMPLE}0`, "x&impact=y", 5]) {
       assert.equal(impactToken(value), null);
     }
+  });
+
+  it("sends the commit through the API client with the impact token as a query value", async () => {
+    // The real client refuses a path that carries a query string, so the request is built
+    // here and sent through it: a commit that never reaches the API fails this test.
+    const calls: { url: string; method?: string }[] = [];
+    const fetchImpl: FetchLike = async (url, init) => {
+      calls.push({ url, method: init.method });
+      return new Response(JSON.stringify({ id: "x" }), { status: 200 });
+    };
+    const client = createApiClient({ baseUrl: "http://api.internal", token: "t", fetchImpl });
+    const api = `/v1/organizer/events/${CURSOR}`;
+    const commit = importDecision(api, CURSOR, "commit", SAMPLE);
+    await client.send("POST", commit.path, { query: commit.query });
+    const discard = importDecision(api, CURSOR, "discard", null);
+    await client.send("POST", discard.path, { query: discard.query });
+    assert.deepEqual(calls, [
+      { url: `http://api.internal${api}/registrations/imports/${CURSOR}/commit?impact=${SAMPLE}`, method: "POST" },
+      { url: `http://api.internal${api}/registrations/imports/${CURSOR}/discard`, method: "POST" },
+    ]);
+    // A discard never carries a token, and a query string in the path is still refused.
+    assert.deepEqual(importDecision(api, CURSOR, "discard", SAMPLE), { path: discard.path });
+    await assert.rejects(client.send("POST", `${commit.path}?impact=${SAMPLE}`), /malformed/);
   });
 
   it("warns before an import that signs runners out, naming both effects", () => {

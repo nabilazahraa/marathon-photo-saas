@@ -271,3 +271,38 @@ Each step needs its own `production_aws` decision.
 
 Between the two steps the new website runs against the old API: it offers no import, its
 search is ignored (the old API lists every runner) and "Add a runner" is refused.
+
+## Follow-up: website fix release (import confirm)
+
+The first smoke check found a website defect: Import sent its preview token inside the
+request path, the website's API client refuses a path with a query string, and the page
+showed "Something went wrong". No request reached the API and nothing was imported. The
+fix changes three website files and no API code, so only the website is released again.
+
+1. **Build after the fix merges.** Run `p5-008-release` on `main` (Actions, Run workflow),
+   then check the run and its inputs in bash:
+
+   ```bash
+   WEB_LIVE=fa9d3de8a847d218a6a3354ab078f37c58fc5869   # deployment bh9m68e8j8
+   TOOLS=76c27ca                                       # the release-path merge (PR #134)
+   FIX_MERGE=<the fix PR's merge commit>; WEB_RUN=<p5-008-release run id>
+   # run_commit, words and WEB_INPUTS as in "Before the window", step 2
+   WEB_SHA=$(run_commit $WEB_RUN p5-008-release.yml); echo "web: ${WEB_SHA:-NONE}"
+   git fetch origin main
+   FIX_WEB="apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts
+     apps/web/src/lib/api-client.ts apps/web/src/lib/roster.ts
+     infra/operations/p5-008/frontend_release.py"
+   test -n "$WEB_SHA" &&      git rev-list --first-parent refs/remotes/origin/main | grep -Fqx "$WEB_SHA" &&      git merge-base --is-ancestor "$FIX_MERGE" "$WEB_SHA" &&      test "$(git diff --name-only "$WEB_LIVE" "$WEB_SHA" -- $WEB_INPUTS | sort | paste -sd ' ' -)"        = "$(words "$FIX_WEB")" &&      git diff --quiet "$TOOLS" "$WEB_SHA" -- :/infra/operations/p5-008/frontend_release.py &&      git diff --quiet "$WEB_LIVE" "$FIX_MERGE^1" -- $WEB_INPUTS \
+       ':(top,exclude)infra/operations/p5-008/frontend_release.py' &&      git diff --quiet "$FIX_MERGE" "$WEB_SHA" -- $WEB_INPUTS &&      echo web-fix-provenance-ok
+   ```
+
+   Stop unless it prints `web-fix-provenance-ok`. It proves the build is the live website
+   (`fa9d3de`) plus exactly the three fix files, sealed by the release tool as reviewed in
+   PR #134, with nothing else changed before or after the fix merged.
+2. **Download and verify** the artifact as in "Before the window", step 3 (website lines).
+3. **Rollback target** (read-only): stop unless the `production` alias routes 100% to
+   `bh9m68e8j8`. The API is not touched: it stays on task revision 8.
+4. **Decision and record.** One `production_aws` decision (`P4-009-...`) naming the run,
+   commit, hashes and rollback target; then the private `p4-009-web-record.json`.
+5. **Publish** as in "Release 2: website", including the console upload if the CLI stalls.
+6. **Smoke check.** Run the whole smoke check above. Step 2 is the one that failed.

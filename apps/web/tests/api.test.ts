@@ -86,6 +86,14 @@ describe("API client", () => {
     });
     assert.equal(new Headers(calls[0]!.init.headers).get("content-type"), "text/csv");
   });
+
+  it("encodes query values on a send and skips empty ones", async () => {
+    const { calls, fetchImpl } = stub(() => json({ id: "x" }));
+    const client = createApiClient({ baseUrl: "http://api.internal", token: "t", fetchImpl });
+    await client.send("POST", "/v1/organizer/events/e/status", { query: { a: "x&y=z", b: undefined } });
+    assert.equal(calls[0]!.url, "http://api.internal/v1/organizer/events/e/status?a=x%26y%3Dz");
+    assert.equal(calls[0]!.init.method, "POST");
+  });
 });
 
 describe("viewer", () => {

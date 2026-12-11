@@ -1,7 +1,7 @@
 id: P4-009
 phase: P4
 title: Roster editing - re-import updates runners already on the roster, add a runner by hand, bib order and search
-status: deployed_smoke_pending
+status: deployed_fix_pending
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-004]
@@ -93,5 +93,12 @@ deployment:
     rollback_target: "Amplify deployment 9d5rqiwt7d (P5-008)"
     publish: "frontend_release.py publish stopped with operation_failed amplify.publish CliExitError, as for P5-008; nothing changed (no new deployment, alias unchanged, read-only check). The frontend-deploy.zip it wrote had the recorded hash. The approver uploaded that file through the Amplify console (Create deployment, built assets, environment production). Amplify does not return the uploaded file's hash, so the upload being that file rests on the operator's action"
     result: "Deployment bh9m68e8j8 SUCCEEDED (manual upload, prebuilt artifact); the production alias routes 100% to it; /health/live, /health/ready and the website home page answered 200"
+smoke_defect:
+  found: "11 Dec 2026, first smoke check (approver, hosted website): the file check worked and showed its counts, but Import ended with 'Something went wrong. Try again.' and nothing was imported"
+  cause: "finishImport built the commit path with '?impact=<token>' in it. The website's API client (apps/web/src/lib/api-client.ts) refuses any path outside its pattern, which has no '?', and throws before a request is made; act() showed the generic failure. The API logs confirm it: the file check POST returned 201 and no commit request arrived. The API is correct (its tests commit with the query value)"
+  missed_by: "No website test sent the commit request through the real client; the tests covered the token's format only. The reviews traced the token end to end but not the client's path rule"
+  fix: "SendOptions gains query, encoded by the client; importDecision() in apps/web/src/lib/roster.ts builds the commit or discard request with the token as a query value, and finishImport uses it. Tests: the commit and discard are sent through createApiClient to a stub and the URLs asserted, a path with a query string is still refused, and send encodes query values. No API change"
+  local_verification: "apps/web: npm test 435 passed, tsc --noEmit clean; scripts/check_repo.py passed"
+  release: "Website only, per the follow-up section of docs/runbooks/p4-009-release.md, on its own production_aws decision"
 remaining:
-  - "Smoke check with test data in a browser, per the runbook's smoke section (re-import overwrite and confirmation, stale check, add a runner, search and paging, photographer access)"
+  - "Import confirm fix: review, hosted CI, exact-head approval and merge; then the website fix release and the full smoke check with test data (re-import overwrite and confirmation, stale check, add a runner, search and paging, photographer access)"
