@@ -73,18 +73,7 @@
   }
 }
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 0 18px;
-}
 
-.links a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
 
 /* P5-011: buying and downloading in the gallery. */
 .offer {

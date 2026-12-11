@@ -5,9 +5,8 @@ import {
   FaceApiError,
   MAX_SELFIE_BYTES,
   SELFIE_TYPES,
-  consentGranted,
+  consentsBeforeSelfie,
   failureFor,
-  parseAgreedKinds,
   parseConsentKind,
   parsePolicyVersion,
   type Failure,
@@ -39,29 +38,6 @@ async function client(eventId: string) {
   const face = await participantFaceClient(id);
   if (!face) redirect(`/events/${id}`);
   return { id, face };
-}
-
-/**
- * The agreement step: records each ticked consent as its own ledger entry, in order. Only
- * boxes the runner ticked are granted, and one already granted is not recorded again; a
- * consent that fails stops the rest, and the page then asks again for whatever is missing.
- */
-export async function agreeConsents(eventId: string, formData: FormData): Promise<void> {
-  const { id, face } = await client(eventId);
-  const version = parsePolicyVersion(formData.get("policyVersion"));
-  if (!version) failed(id, "invalid");
-  const kinds = parseAgreedKinds(formData.getAll("consent"));
-  if (!kinds) failed(id, "consent_unticked");
-  try {
-    const view = await face.consents();
-    for (const kind of kinds) {
-      if (!consentGranted(view, kind)) await face.setConsent(kind, "granted", version);
-    }
-  } catch (error) {
-    unstable_rethrow(error);
-    failed(id, failureFor(error));
-  }
-  redirect(back(id, { n: "consent_saved" }));
 }
 
 /**
@@ -97,22 +73,20 @@ export async function enrollSelfie(eventId: string, formData: FormData): Promise
   if (!(file instanceof File) || file.size === 0) refused("invalid");
   if (file.size > MAX_SELFIE_BYTES) refused("too_large");
   if (!(SELFIE_TYPES as readonly string[]).includes(file.type)) refused("invalid");
-  // P4-010: the panel sends the ticked consents with the selfie. They are recorded first,
-  // exactly as the agreement step records them; without them the API refuses the selfie.
+  // P4-010: the panel sends the ticked consents with the selfie. A selfie is enrolled only
+  // when, after this request, both consents are granted: each one missing must be among the
+  // boxes the runner ticked, or nothing is recorded or enrolled. Ticked consents are then
+  // recorded first, as their own ledger entries; without them the API refuses the selfie.
   const ticked = formData.getAll("consent");
-  if (ticked.length > 0) {
-    const version = parsePolicyVersion(formData.get("policyVersion"));
-    const kinds = parseAgreedKinds(ticked);
-    if (!version || !kinds) refused("invalid");
-    try {
-      const view = await face.consents();
-      for (const kind of kinds) {
-        if (!consentGranted(view, kind)) await face.setConsent(kind, "granted", version);
-      }
-    } catch (error) {
-      unstable_rethrow(error);
-      refused(failureFor(error));
-    }
+  const version = ticked.length > 0 ? parsePolicyVersion(formData.get("policyVersion")) : null;
+  if (ticked.length > 0 && !version) refused("invalid");
+  try {
+    const missing = consentsBeforeSelfie(await face.consents(), ticked);
+    if (!missing) refused("consent_unticked");
+    for (const kind of missing) await face.setConsent(kind, "granted", version as string);
+  } catch (error) {
+    unstable_rethrow(error);
+    refused(failureFor(error));
   }
   try {
     await face.enroll(new Uint8Array(await file.arrayBuffer()), file.type);

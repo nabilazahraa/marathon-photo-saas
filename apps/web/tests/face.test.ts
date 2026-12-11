@@ -14,6 +14,7 @@ import {
   type ConsentKind,
   type ConsentsView,
   type FetchLike,
+  consentsBeforeSelfie,
 } from "../src/lib/face.ts";
 
 const TOKEN = "v1.local.synthetic-participant-token";
@@ -176,5 +177,40 @@ describe("selfie page stages", () => {
 
   it("has a fixed message for an unticked agreement", () => {
     assert.match(readFaceFlash({ e: "consent_unticked" }).error ?? "", /Tick/);
+  });
+});
+
+describe("consents before a selfie (P4-010)", () => {
+  const view = (...granted: string[]) => ({
+    currentPolicyVersion: "v1",
+    faceSearchAvailable: true,
+    consents: ["face_enrollment", "face_search"].map((consentKind) => ({
+      consentKind,
+      action: granted.includes(consentKind) ? "granted" : null,
+      policyVersion: null,
+      recordedAt: null,
+    })),
+  }) as unknown as Parameters<typeof consentsBeforeSelfie>[0];
+
+  it("records both when both are ticked, in ledger order", () => {
+    assert.deepEqual(consentsBeforeSelfie(view(), ["face_search", "face_enrollment"]), ["face_enrollment", "face_search"]);
+  });
+
+  it("refuses a selfie unless every missing consent is ticked", () => {
+    assert.equal(consentsBeforeSelfie(view(), ["face_enrollment"]), null);
+    assert.equal(consentsBeforeSelfie(view(), ["face_search"]), null);
+    assert.equal(consentsBeforeSelfie(view(), []), null);
+    assert.equal(consentsBeforeSelfie(view("face_enrollment"), []), null);
+    assert.equal(consentsBeforeSelfie(view("face_enrollment"), ["face_enrollment"]), null);
+  });
+
+  it("records only what is missing, and nothing when both are granted", () => {
+    assert.deepEqual(consentsBeforeSelfie(view("face_enrollment"), ["face_enrollment", "face_search"]), ["face_search"]);
+    assert.deepEqual(consentsBeforeSelfie(view("face_enrollment", "face_search"), []), []);
+  });
+
+  it("refuses unknown or repeated values", () => {
+    assert.equal(consentsBeforeSelfie(view(), ["face_enrollment", "face_search", "communications"]), null);
+    assert.equal(consentsBeforeSelfie(view(), ["face_enrollment", "other"]), null);
   });
 });

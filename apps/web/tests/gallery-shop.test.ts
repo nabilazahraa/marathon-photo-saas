@@ -492,7 +492,7 @@ function renderPayment(order: Order | null, extra: Record<string, unknown> = {})
     import { PaymentView } from "./src/app/participant/orders/[orderId]/pay/PaymentView.tsx";
     const props = JSON.parse(process.argv[1]);
     process.stdout.write(renderToStaticMarkup(createElement(PaymentView, { ...props, pay: "/pay" })));
-  `, JSON.stringify({ order, thumbnails: { [PHOTO(1)]: THUMB(1) }, galleryHref: `/events/${EVENT}/me`, ...extra })], { cwd, encoding: "utf8" });
+  `, JSON.stringify({ order, thumbnails: { [PHOTO(1)]: THUMB(1) }, galleryHref: `/events/${EVENT}`, ...extra })], { cwd, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
@@ -506,7 +506,7 @@ describe("payment page view (P5-011)", () => {
     assert.match(html, /alt="Photo 1 of 2 in this order"/);
     // A photo whose thumbnail could not be read is listed by number.
     assert.match(html, /<span class="muted">Photo 2<\/span>/);
-    assert.match(html, new RegExp(`<a class="button button-outline" href="/events/${EVENT}/me">← Back to your photos</a>`));
+    assert.match(html, new RegExp(`<a class="button button-outline" href="/events/${EVENT}">← Back to your photos</a>`));
     assert.match(html, /<button type="submit">Pay PKR 1000\.00<\/button>/);
     assert.match(html, /name="outcome" value="cancelled"\/><button type="submit" class="secondary">Cancel this order<\/button>/);
     assert.match(html, /Test payment: no money moves/);
@@ -534,7 +534,7 @@ describe("gallery buying actions (P5-011)", () => {
 
   it("takes the return page's event from the server session, never from the form", () => {
     assert.match(actions, /eventId = await signedInEventId\(\)/);
-    assert.match(actions, /return eventId \? `\/events\/\$\{eventId\}\/me` : PAGE;/);
+    assert.match(actions, /return eventId \? `\/events\/\$\{eventId\}` : PAGE;/);
     // The only form value that steers a redirect is the fixed word "gallery".
     assert.match(actions, /formData\.get\("from"\) !== "gallery"\) return PAGE;/);
     assert.doesNotMatch(actions, /redirect\(\s*String\(|formData\.get\("(next|return|redirect|url|eventId)"\)/);
@@ -554,7 +554,7 @@ describe("gallery buying actions (P5-011)", () => {
 
   it("orders nothing from a gallery page of another event than the session's", () => {
     // The form's event is compared with the session's and used for nothing else.
-    assert.match(actions, /if \(!sameEvent\(formData\.get\("event"\), eventId\)\) failed\("wrong_event", `\/events\/\$\{eventId\}\/me`\);/);
+    assert.match(actions, /if \(!sameEvent\(formData\.get\("event"\), eventId\)\) failed\("wrong_event", `\/events\/\$\{eventId\}`\);/);
     assert.equal((actions.match(/formData\.get\("event"\)/g) ?? []).length, 1);
     assert.match(actions, /export async function buyNow\(formData: FormData\): Promise<void> \{\n  await requireSameEvent\(formData\);/);
     assert.match(actions, /export async function buyPackage\(formData: FormData\): Promise<void> \{\n  if \(formData\.get\("from"\) === "gallery"\) await requireSameEvent\(formData\);/);

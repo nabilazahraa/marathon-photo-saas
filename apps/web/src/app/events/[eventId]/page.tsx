@@ -236,6 +236,8 @@ async function RunnerGallery({
     loadOffer(),
   ]);
   const storageKey = `marathon-photo:selection:${eventId}:${participant.bibNumber}`;
+  // Per runner, like the selection, so the next runner on a shared tab starts afresh.
+  const panelKey = `marathon-photo:selfie-panel:${eventId}:${participant.bibNumber}`;
   const strip = (
     <div className="signed-in-strip">
       <p><span aria-hidden="true">✓</span> Signed in · Bib {participant.bibNumber}</p>
@@ -276,7 +278,7 @@ async function RunnerGallery({
           enrollment={face.enrollment}
           flash={faceFlash}
           fewPhotos={page.totalCount < FEW_PHOTOS}
-          storageKey={`marathon-photo:selfie-panel:${eventId}`}
+          storageKey={panelKey}
         />
       ) : null}
       {page.items.length > 0 ? (

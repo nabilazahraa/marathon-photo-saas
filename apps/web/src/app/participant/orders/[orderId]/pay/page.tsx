@@ -53,7 +53,7 @@ export default async function TestPaymentPage({ params }: { params: Promise<{ or
         <PaymentView
           order={order}
           thumbnails={thumbnails}
-          galleryHref={eventId ? `/events/${eventId}/me` : null}
+          galleryHref={eventId ? `/events/${eventId}` : null}
           pay={payTestOrder}
         />
       </main>

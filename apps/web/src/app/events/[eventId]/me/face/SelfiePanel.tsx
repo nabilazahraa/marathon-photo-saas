@@ -6,8 +6,7 @@ import {
   type ConsentsView,
   type EnrollmentStatus,
 } from "../../../../../lib/face.ts";
-import { agreeConsents, enrollSelfie, runSearch, withdrawConsent } from "./actions.ts";
-import { ConsentStep } from "./ConsentStep.tsx";
+import { enrollSelfie, runSearch, withdrawConsent } from "./actions.ts";
 import { PendingButton } from "./PendingButton.tsx";
 import { SelfieDisclosure } from "./SelfieDisclosure.tsx";
 import { SelfieForm } from "./SelfieForm.tsx";
@@ -94,6 +93,7 @@ export function SelfiePanel({
       storageKey={storageKey}
       defaultOpen={fewPhotos}
       pinned={hasFlash || stage.stage === "enrolling"}
+      reveal={hasFlash}
       summary={
         <>
           <strong>Missing some photos?</strong>
@@ -115,15 +115,13 @@ export function SelfiePanel({
         />
       ) : null}
 
+      {/* The panel enrols a selfie only with both consents, so an enrolled face without the
+          search consent comes only from outside this page. Withdrawing deletes the face. */}
       {stage.stage === "agree" && enrollment === "active" ? (
-        <>
-          <p>Your selfie is enrolled. To search the event photos, read this and tick the box.</p>
-          <ConsentStep
-            action={agreeConsents.bind(null, eventId)}
-            policyVersion={view.currentPolicyVersion}
-            items={consentItems(stage.missing)}
-          />
-        </>
+        <p>
+          Selfie search is not turned on for your enrolled selfie. Withdraw your consent below to delete it; to enrol
+          again, contact the event organizer.
+        </p>
       ) : null}
 
       {stage.stage === "selfie" ? (

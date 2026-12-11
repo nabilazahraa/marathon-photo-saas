@@ -11,12 +11,16 @@ export function SelfieDisclosure({
   storageKey,
   defaultOpen,
   pinned,
+  reveal = false,
   summary,
   children,
 }: {
   storageKey: string;
   defaultOpen: boolean;
   pinned: boolean;
+  /** Scroll the panel into view on load (a result or message to read): a redirect from a
+   * server action called from the client keeps no #selfie fragment. */
+  reveal?: boolean;
   summary: ReactNode;
   children: ReactNode;
 }) {
@@ -29,7 +33,8 @@ export function SelfieDisclosure({
       if (!pinned && saved && details.current) details.current.open = saved === "open";
     } catch { /* Storage is optional. */ }
     ready.current = true;
-  }, [storageKey, pinned]);
+    if (reveal) details.current?.scrollIntoView({ block: "start" });
+  }, [storageKey, pinned, reveal]);
 
   function remember() {
     if (!ready.current || !details.current) return;

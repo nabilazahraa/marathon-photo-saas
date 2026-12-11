@@ -56,7 +56,7 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
       list = await orders.list();
       // P5-011: the way back to the runner's own gallery (the event comes from the session).
       const eventId = await signedInEventId().catch(() => null);
-      galleryHref = eventId ? `/events/${eventId}/me` : null;
+      galleryHref = eventId ? `/events/${eventId}` : null;
       entitlements = await orders.entitlements().catch(() => null);
       downloads = await downloadsFor(entitlements);
     } catch (error) {
