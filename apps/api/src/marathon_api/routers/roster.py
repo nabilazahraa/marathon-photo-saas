@@ -596,6 +596,7 @@ def create_registration(
         if taken is not None:
             raise denied(409)
         registration = Registration(
+            id=uuid4(),
             organization_id=org,
             event_id=event_id,
             bib_number=row.bib_number,
