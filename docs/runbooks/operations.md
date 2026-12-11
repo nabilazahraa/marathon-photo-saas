@@ -1,0 +1,245 @@
+# Operations: deploy, roll back, restore, recover
+
+The hosted development stack (account 089296488629, us-east-1). Task P6-002. For reading the
+stack's components and changing a stack parameter by hand, see
+[hosted-dev-operations.md](hosted-dev-operations.md).
+
+Every change to AWS needs a recorded `production_aws` decision (AGENTS.md). For a deploy
+through the pipeline, approving the run in the GitHub `hosted-dev` environment **is** that
+decision (owner decision, nabilazahraa, 11 December 2026). Everything else in this runbook
+needs its own decision, recorded in the task or PR. Production is not covered here (P6-006).
+
+## 1. Deploy
+
+The pipeline is `.github/workflows/deploy.yml`; its tool is `infra/operations/p6-002/deploy.py`.
+
+| When | What runs | AWS access |
+| --- | --- | --- |
+| Pull request | Deploy tool checks; build of the API image and website | None |
+| Merge to `main` | Build and seal both from the merge commit, then the `deploy` job **waits** | None until approved |
+| Approval in `hosted-dev` | Plan, API, health, website, health; automatic rollback on failure | Deploy role through OIDC, 1 hour |
+
+**To deploy:** GitHub → Actions → the `deploy` run for the merge → *Review deployments* →
+tick `hosted-dev` → *Approve and deploy*. nabilazahraa or Shaheer Tariq may approve (owner
+decision, 7 December 2026). Before approving, check that the run's commit is the merge you
+expect and its `checks`, `api` and `web` jobs are green.
+
+- Only the newest commit on `main` deploys (unless `allow_older` is set on a manual run), so
+  neither the API nor the website can move backwards. If several merges wait, reject the
+  older runs and approve the newest; an older run approved later refuses with
+  `not_newest_main_use_allow_older`.
+- Only one deployment runs at a time (concurrency group `hosted-dev-deploy`). How GitHub
+  queues runs that wait for approval is to be confirmed on the first runs; record it here.
+- If you do not approve, nothing happens. An unapproved run expires after 30 days.
+- "Re-run failed jobs" on a failed `deploy` job reuses the run's build artifacts.
+- The role session lasts 2 hours. The tool starts the API or website step only if that step
+  and a full rollback still fit (`too_little_session_time_*` otherwise; nothing changed).
+- The API is updated only when its build inputs changed since the running image
+  (`API_INPUTS` in the tool); the website is deployed every time.
+- The run summary shows the result: the plan, the old and new API image and website
+  deployment, and any rollback.
+
+**The pipeline refuses, and changes nothing, when:**
+
+| Label | Meaning | Do |
+| --- | --- | --- |
+| `migration_pending_attended_step` | The commit changes `db/migrations` or `alembic.ini` since the running API | Section 3, then re-run |
+| `not_newest_main_use_allow_older` | A newer commit is on main | Approve the newest run instead |
+| `older_than_live_use_allow_older` | The commit is older than the running API | Use a manual run with `allow_older` (section 2) |
+| `source_not_on_main` | Not a commit on main's first-parent history | Deploy a merge commit on main |
+| `live_api_source_unknown` | The running image has no tag that names its commit | Ask the owner; the image came from outside the release tools |
+| `stack_not_stable` | A stack is mid-update or failed outside a clean rollback | Wait, or inspect it in the console; `UPDATE_ROLLBACK_COMPLETE` after a failed deploy is fine |
+| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed P5-007 release template | An infrastructure change happened; update `infra/operations/p5-007/release` in a reviewed PR first |
+| `change_set_not_as_expected` | The image update would change more than the API task and service | Inspect the change set in the console; do not execute it |
+
+Infrastructure changes (new stacks, roles, settings, SES) are never made by the pipeline.
+They stay attended steps with their own decisions.
+
+## 2. Roll back
+
+**Automatic.** If health fails after the API or website update, or a step fails after
+something changed, the tool moves the website alias back to the previous deployment (after
+waiting for a still-running new deployment to finish, because Amplify would otherwise route
+to it when it does) and the API back to the previous image, checks health and fails the run. A change set that
+fails its checks is deleted and nothing moves.
+
+**A new API image that keeps crashing** is the one case the pipeline cannot undo by itself:
+the ECS service has no deployment circuit breaker, so the HostedRuntime update stays
+`UPDATE_IN_PROGRESS` (CloudFormation waits hours for the service to stabilise). The run
+fails with `stack_update_deadline` and its rollback with `stack_not_stable`. Then, with your
+own identity and a recorded decision:
+`aws cloudformation cancel-update-stack --stack-name MarathonPhotoDevHostedRuntime`
+(CloudFormation returns the stack and the service to the previous image), wait for
+`UPDATE_ROLLBACK_COMPLETE`, run health. The deploy role cannot cancel updates. The summary's `rolledBack`
+says what was restored. A failed CloudFormation update rolls itself back.
+
+**On request** (a problem found later): Actions → `deploy` → *Run workflow* on `main`, with
+`source_sha` = the last good main commit and `allow_older` ticked. It rebuilds that commit and
+deploys it with the same approval. It refuses if migrations changed in between (the database
+is forward-only).
+
+**If GitHub or the pipeline is unavailable:**
+
+- Website: in the Amplify console route the `production` alias 100% to the previous
+  deployment ID (the summary's `previousWebDeployment`), or `update-alias-routing` as in
+  [hosted-dev-operations.md](hosted-dev-operations.md#web-deployment).
+- API: `infra/operations/p5-010/api_release.py` with a private record whose
+  `previousImageDigest` is the image to return to ([p5-010-api-release.md](p5-010-api-release.md)),
+  under a recorded decision.
+
+## 3. Database migrations
+
+Running migrations from the pipeline is P6-002 part 2 (owner decision, 11 December 2026: a
+trusted starter in AWS runs them, so CI never holds the database password). Until it lands, migrations are forward-only and never run from the
+pipeline. A release with migrations is an
+attended release with its own decision, using the private migration task of the P6-001 tool
+([p6-001-combined-release-checklist.md](p6-001-combined-release-checklist.md)): migrate first,
+then deploy the API (the pipeline re-run will then find no migration difference, because the
+migrated release's image becomes the running one).
+
+## 4. Backups and restore
+
+Automated RDS backups with point-in-time restore, kept for **3 days** after the P6-002
+change (it was 1 day). Owner decision, nabilazahraa, 11 December 2026 (`retention_deletion`):
+data deleted under the retention rules or by staff may remain in these backups for up to 3
+days. A restore can go back at most 3 days. Backups up to the database's 20 GB of storage cost
+nothing extra. Originals and previews in S3 are **not** in these backups (section 5).
+
+**Change retention 1 → 3 days** (once, under its own `production_aws` decision):
+
+```bash
+eval "$(aws configure export-credentials --profile marathon-dev --format env)"
+cd infra/operations/p6-002
+python database_backup.py retention-changeset     # must print "onlyRetention": true
+python database_backup.py retention-execute <changeSetName>
+```
+
+The change set reuses the live Database template with one property changed, and every
+parameter keeps its value; the tool refuses any other change. It is in place (no
+replacement, no downtime). If credentials run out while waiting:
+`python database_backup.py retention-wait`.
+
+**Restore drill** (timed; under its own decision; a temporary db.t4g.micro costs cents):
+
+```bash
+eval "$(aws configure export-credentials --profile marathon-dev --format env)"
+cd infra/operations/p6-002
+python database_backup.py drill-start     # restore latest restorable time to marathonphotodev-drill-<time>
+python database_backup.py drill-status    # repeat every few minutes until "available"
+python database_backup.py drill-delete    # deletes only the drill instance it created
+```
+
+Record the `restoreMinutes`, `engineVersionMatches`, `storageEncrypted` and
+`publiclyAccessible: false` from `drill-status` in the task record. The drill instance is
+private, in the same subnets and security group, has no deletion protection and is never
+the source; delete it the same day. The drill proves a restore completes and how long it
+takes; it does not compare table contents (that needs a private task in the VPC, see the
+task record).
+
+**Real restore (data lost or corrupted)**, not rehearsed beyond the drill; owner decision
+first:
+
+1. Stop writes: HostedRuntime `Phase4ActivateApi=false` (hosted-dev-operations.md).
+2. `drill-start`-style restore to a time **before** the damage
+   (`aws rds restore-db-instance-to-point-in-time ... --restore-time <UTC>`), same settings.
+3. Rename the damaged instance (`modify-db-instance --new-db-instance-identifier
+   marathonphotodev-database-v1-damaged --apply-immediately`), then rename the restored one to
+   `marathonphotodev-database-v1`. The endpoint follows the name, so the secrets keep working.
+4. **Re-apply deletions made after the restore point** before anyone uses the data: photos
+   deleted by staff, cleared face enrollments, roster email corrections, and the selfie
+   (24 h) and face-data (gallery close / 90 days) retention sweeps. Run the retention sweep
+   at once and compare the audit log since the restore time; a restore must never bring back
+   deleted participant or face data.
+5. Turn deletion protection on for the restored instance, activate the API, run health.
+6. Record it; the Database stack now has drift until reconciled. Keep the damaged instance
+   until the owner decides, then delete it (it holds data deleted since the restore point).
+
+## 5. S3 files: what can and cannot be recovered
+
+- The originals and previews buckets are **not versioned** and have no replication. A
+  deleted or overwritten object cannot be recovered by us or AWS.
+- Photo deletion (staff, or the purge after a photo is deleted) removes the object
+  permanently; that is the intended privacy behaviour.
+- After a database restore to an earlier time, rows may point at objects deleted since then;
+  those photos show as missing and must be uploaded again by the photographer.
+- Upload failures leave nothing behind beyond one day (incomplete multipart uploads are
+  aborted after 1 day).
+- Recovery for lost originals is therefore: the photographer uploads the photos again.
+
+## 6. Failed jobs and failed indexing
+
+Photo processing (preview, bib OCR, face indexing) runs from the processing queue. A message
+that fails 20 times goes to the dead-letter queue `MarathonPhotoDev-ProcessingDeadLetter-v1`
+(kept 14 days). Alarms `DeadLetterVisible`, `QueueAge` (15 min), `WorkerErrors`,
+`WorkerThrottles` and `CleanupErrors` email the owner through `MarathonPhotoDev-Alerts-v1`.
+
+1. Open the platform admin page **Dashboard → Admin → Jobs** (`/dashboard/admin/jobs`). It
+   lists failed jobs by category with their error category (never the photo or the runner).
+2. Fix the cause first: a worker error after a deploy → roll back (section 2); Rekognition
+   throttling (`WorkerThrottles`) → wait, then retry fewer at a time; a bad photo file → no
+   retry, the photographer re-uploads.
+3. Retry from the same page (one job at a time; each retry is audited).
+4. Face indexing only runs for events whose organizer recorded the attestation, and stops at
+   the event's face-data deadline; a job refused for those reasons is not an error.
+5. Messages left in the dead-letter queue expire after 14 days. Do not redrive them in bulk;
+   retry through the admin page so the database state is checked.
+
+## 7. Deletion requests
+
+Participants have no self-service withdrawal or deletion request (owner decision, 7 December
+2026, recorded in P4-002/P4-004). What exists:
+
+| Request | Who | How |
+| --- | --- | --- |
+| Remove a photo | Organizer staff of the event | Event → Photos → delete; the object and its matches are purged |
+| Replace or remove a runner's enrolled face | Organizer staff with event management rights | Event → Roster → the runner → clear face enrollment (audited) |
+| Wrong email on the roster | Organizer staff who may edit the roster | Event → Roster → edit email; revokes sessions and face enrollment (audited) |
+| Selfies | Automatic | Deleted within 24 hours |
+| Event face data | Automatic | Deleted at gallery close or after 90 days |
+
+Any other request (a participant asking to delete everything about them, a legal request):
+do not act on it from the console; forward it to nabilazahraa, who decides and records it.
+Never copy the requester's details into issues, logs or the repository.
+
+## 8. Incidents
+
+| Who | Role |
+| --- | --- |
+| nabilazahraa | Owner: decides production, real participant data, biometrics, payments; receives alarms |
+| Shaheer Tariq | Project lead: may approve development deploys and roll back |
+
+1. Check health (hosted-dev-operations.md) and the alarm that fired.
+2. If a deploy caused it, roll back (section 2) before investigating.
+3. Participant data, face data, payments or a security problem: tell nabilazahraa at once;
+   do not delete evidence; do not post details in public places.
+4. Record what happened, when, what was done and the result in the task or PR. No
+   participant data, credentials or object keys in the record.
+
+## 9. One-time setup of the pipeline
+
+Each AWS step under a recorded `production_aws` decision by nabilazahraa or Shaheer Tariq.
+**Order matters:** GitHub creates a missing environment with no protection the first time a
+job names it, and the role trusts any job in `hosted-dev`. So the environment is protected
+before this pipeline merges and before the role exists.
+
+1. **Create and protect the GitHub environment** `hosted-dev` (Settings → Environments),
+   before merging the P6-002 PR: required reviewers nabilazahraa and shaheertariq0111;
+   deployment branches: selected branches, `main` only; **turn off** "Allow administrators to
+   bypass configured protection rules"; no environment secrets. Read it back:
+   `gh api repos/nabilazahraa/marathon-photo-saas/environments/hosted-dev` must show the
+   reviewers, the branch policy and `can_admins_bypass: false`.
+2. **Check the account** (read-only): `aws iam list-open-id-connect-providers`. If a
+   `token.actions.githubusercontent.com` provider exists, pass its ARN as
+   `ExistingGitHubOidcProviderArn`; otherwise leave it empty and the stack creates one.
+3. **Deploy the role stack** `MarathonPhotoDevDeployPipeline` (role
+   `marathon-photo/dev/MarathonPhotoDev-GitHubDeploy`): from `infra/`, `npm run build`, then
+   `npx cdk synth --app "node dist/bin/deploy-pipeline.js" --no-lookups`; review the template;
+   create it with a change set (`--change-set-type CREATE`, `CAPABILITY_NAMED_IAM`,
+   parameters `ApprovedDevAccount`, `DeploymentApprovalReference` and the provider ARN). Read
+   back the role's trust policy, and check the permissions with the IAM policy simulator
+   (change set ARNs, Amplify Gen3 deployment and alias ARNs).
+4. **First run:** merge the next change, approve its run, and record the run ID, the plan,
+   the result and health in the P6-002 record.
+
+The older per-task release workflows (`p5-007-release`, `p5-008-release`, `p5-010-release`)
+and their runbooks stay as the manual fallback until the pipeline has deployed successfully.

@@ -1,7 +1,7 @@
 id: P6-002
 phase: P6
 title: Backup, restore and deploy pipeline
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P6-001]
@@ -14,4 +14,57 @@ acceptance:
   - "Runbook also covers S3 asset recovery limits, failed indexing recovery and incident escalation (NFR-REL-03)"
   - "Operational handover walkthrough is held with the owner and the project lead and recorded"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
-assignee: codex (Shaheer Tariq's sessions)
+assignee: claude (nabilazahraa's sessions)
+reassignment:
+  date: '2026-12-11'
+  source: explicit project-owner decision (nabilazahraa) in active conversation
+  decision: "Shaheer Tariq handed over his remaining tasks (Codex allowance exhausted). Owner moved P6-002 from Codex (Track D) to Claude, keeping all review and approval rules: same-tool fresh-subagent security review and QA, hosted CI, exact-head human approval by nabilazahraa or Shaheer Tariq, production_aws decisions for every AWS change."
+owner_decisions:
+  - "nabilazahraa, 11 Dec 2026 (active conversation): the pipeline runs on merges to main, never on pull requests. Each merge builds and then waits; a reviewer's approval of the run in the protected GitHub environment hosted-dev is the production_aws decision for that deployment to the hosted development stack. Approvers: nabilazahraa or Shaheer Tariq (7 Dec 2026 rule). Production is out of scope (P6-006)."
+  - "nabilazahraa, 11 Dec 2026 (active conversation), retention_deletion and scope: keep automated database backups for 3 days (was 1). After review noted that data deleted under the retention rules (including face data) stays in point-in-time backups for the retention period, the owner first kept 1 day, then set 3 days: deleted participant and face data may remain in backups for up to 3 days. A real restore must re-apply deletions made after the restore point. Deployment of the change needs its own production_aws decision."
+  - "nabilazahraa, 11 Dec 2026 (active conversation): migrations also run from the pipeline, with option B: CI never holds the database master password. Because the private task runs whatever code its caller ships, B means CI cannot start that task itself: a fixed, reviewed starter in AWS (Lambda or Step Functions) starts the migration, and the pipeline may only ask it to migrate to a reviewed image. After the size became clear (general migration runner with per-migration specs and PostgreSQL 17 tests, the starter and its infrastructure, a two-step API rollout), the owner agreed to merge the deploy pipeline first and build migrations as P6-002 part 2 in a follow-up PR. Until then the pipeline refuses commits that change migrations and those use the attended release."
+implementation:
+  branch: task/P6-002-deploy-pipeline
+  runbook: docs/runbooks/operations.md
+  paths:
+    - .github/workflows/deploy.yml
+    - infra/lib/deploy-pipeline-stack.ts
+    - infra/bin/deploy-pipeline.ts
+    - infra/test/p6-002-deploy-pipeline.test.ts
+    - infra/operations/p6-002/deploy.py
+    - infra/operations/p6-002/test_deploy.py
+    - infra/operations/p6-002/database_backup.py
+    - infra/operations/p6-002/test_database_backup.py
+    - infra/operations/p5-010/api_release.py
+    - infra/lib/database-stack.ts
+    - infra/test/p6-002-accepted.ts
+    - infra/test/ms04-producers.test.ts
+    - infra/test/ms06-integration-model.ts
+    - docs/runbooks/operations.md
+  design: "Workflow deploy.yml: on a pull request, tool checks plus API image and website builds with no AWS credentials. On a merge to main (or a manual run on main for an older main commit with allow_older), the api and web jobs build and seal both from the commit (the P5-010 and P5-008 sealing tools); the deploy job waits in environment hosted-dev (one at a time, concurrency group hosted-dev-deploy), then assumes MarathonPhotoDev-GitHubDeploy with the job's OIDC token (no stored keys; pinned AWS CLI 2.43.3 by sha256 for the Amplify Gen3 commands) and runs deploy.py. deploy.py: plan (read-only: the commit is on main's first-parent history; the running image's source commit from its registry tag; refuses migration changes and older commits without allow_older), then the API only when its build inputs changed (the reviewed P5-010 checks: every stack on its P5-007 release template, live template reused, only Phase4ApiImageDigest changes, exactly ApiTask/ApiService), health, the website (P5-008 seal, P6-001 prebuilt publisher, alias readback), health; on failure it routes the website alias back and moves the API back to the previous image. Role stack MarathonPhotoDevDeployPipeline: optional GitHub OIDC provider and one role trusted only for repo nabilazahraa/marathon-photo-saas environment hosted-dev; ECR publish on the API repository; CloudFormation read of three stacks and deploy-api-*/deploy-rollback-* change sets on HostedRuntime with the HostedExecution role only; ECS reads; Amplify Gen3 deployment and alias routing on the existing app only; explicit denies (environment variables, app/environment changes, image deletion, stack create/update/delete). database_backup.py (attended, own identity): retention 1 -> 3 days by a change set on the live Database template that may change only that property, parameters unchanged in keys and values; restore drill to a private temporary instance (marathonphotodev-drill-<time>), timed, then deleted. CDK DatabaseStack retention 3 days, accepted in the frozen MS04/MS06 models (p6-002-accepted.ts, as P3-021 and P4-008 did). api_release.py: the image upload and the repository immutability check are shared functions (order of checks unchanged; its 37 tests pass)."
+  known_limits:
+    - "The role can create change sets on HostedRuntime with an inline template body (IAM has no condition key for it); the tool never does, and only reviewed main code runs after approval"
+    - "The website is deployed on every approved run (the live website's source commit is not recorded by Amplify); the API only when its inputs changed. Without allow_older only the newest main commit deploys, so neither moves backwards"
+    - "A crash-looping new API image leaves HostedRuntime UPDATE_IN_PROGRESS (no ECS circuit breaker); the pipeline fails safe and a person cancels the update (runbook section 2)"
+    - "If the website upload fails after Amplify created a deployment but before its ID is read, the rollback cannot wait for that deployment"
+    - "The role trusts any job on main that names the hosted-dev environment (sub claim); binding job_workflow_ref needs a custom OIDC subject template (not set)"
+    - "Migrations stay attended (P6-001 private migration task); the pipeline refuses a commit whose migrations differ from the running API's"
+    - "The restore drill proves a restore completes, its time and settings; comparing table contents needs a private task inside the VPC (not built)"
+    - "Older main commits before the P5-010 and P5-008 sealing tools (before 10 Dec 2026) cannot be rebuilt by the pipeline"
+verification:
+  local: "11 Dec 2026, macOS, at a422f5e: infra npm test 1293 pass; p6-002 unittest 24; p5-010 unittest 37; check_repo OK. After the review fixes: see review.fixes. Not hosted CI."
+review:
+  security_review: "AI security review by a fresh Claude subagent at a422f5e0110fce05207ae643102666f86117b2e8 (prompt: independent security review of 68b3b6e..a422f5e against AGENTS.md; trust policy, permissions, workflow triggers and injection, credentials, deploy.py and database_backup.py guards, record accuracy): nothing blocking. Should-fix: protect the hosted-dev environment before the role exists (GitHub creates a missing environment unprotected) and disable admin bypass; pin actions in the credentialed job to commits; deny resource-import change sets; record retention_deletion for 7-day backups and re-apply deletions after a restore; a rollback could outlast the 1-hour session and job timeout; health after the API also checked the website, and a crashing image could not be rolled back. Nits: '#' in the approval pattern, change set ARNs, DeleteChangeSet, artifact names with run_attempt, drill_start credential check, api_release check order."
+  qa: "AI QA by a separate fresh Claude subagent at a422f5e: all checks pass (1293 / 24 / 37, check_repo); 30 mutants, 13 caught; nothing blocking. Should-fix: an older website could go live without allow_older; Re-run failed jobs broke the artifact download; a website still deploying at the rollback could be routed to afterwards; UPDATE_ROLLBACK_COMPLETE blocked every later run; the runbook's concurrency claim was unverified. Nits: 'restored' reported when nothing moved; refused change sets left behind; untested guards."
+  fixes: "Retention change withdrawn (owner decision above). deploy.py: newest main commit only without allow_older; UPDATE_ROLLBACK_COMPLETE accepted when the templates match; refused change sets deleted, apiExecuted tracked so a refused change reports nothing moved; rollback does not require a steady API; API-only health after the API step; session budget checks before the API (3000 s) and website (2700 s) steps with a 2-hour session and 130-minute job; website rollback waits for a running deployment to finish. Role: 7200 s sessions, change set ARNs, DeleteChangeSet on deploy-* change sets, import change sets denied, no '#' in the reference. Workflow: actions in the deploy job pinned to commits, setup-uv cache off, artifact names without the attempt and overwrite on. database_backup.py: drill only, fresh credentials checked. api_release.py: immutability check before the tag lookup again. Runbook: environment protected first with admin bypass off and read back, restore re-applies deletions, labels and rollback behaviour, 1-day retention. Tests for the surviving mutants' guards added (p6-002 37 tests)."
+  delta_review: "AI delta review (security and QA) by a fresh Claude subagent of a422f5e..ba3c60a393dde0fe0c0e3a45c45ee9b2dca4fb8f: nothing blocking; every fix confirmed; checks 1293 / 37 / 37, check_repo OK; pinned action SHAs match their tags. Should-fix: session budgets below the true worst case; the runbook overstated rollback of a crash-looping image. Nits: route the website back unconditionally; a failed upload after Amplify created a deployment; plan no longer checked Phase4ActivateApi; job timeout margin; build jobs' actions unpinned."
+  delta_fixes: "Budgets from the parts (BEFORE_API 3510 s, BEFORE_WEB 4170 s) with a test of the full sums; job timeout 140 min; website rollback always routes back; plan checks Phase4ActivateApi; every action in deploy.yml pinned to a commit; runbook: crash-looping image needs a person to cancel the update; known limits recorded. Between rounds the owner set 3-day backups (02da07c): retention change set restored at 1 -> 3 days, also comparing parameter values (41 p6-002 tests)."
+remaining:
+  - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval"
+  - "Live read-only check: is a GitHub OIDC provider already in the account (fresh credentials)"
+  - "Create and protect the hosted-dev GitHub environment before this PR merges (runbook section 9)"
+  - "production_aws decisions: deploy the MarathonPhotoDevDeployPipeline stack; the 1 -> 3 day retention change; the restore drill"
+  - "Part 2 (follow-up PR): migrations from the pipeline through a trusted starter (option B), general migration runner with per-migration specs, two-step API rollout"
+  - "First pipeline deployment, recorded (run ID, plan, result, health)"
+  - "Restore drill performed and timed, recorded"
+  - "Handover walkthrough with nabilazahraa and Shaheer Tariq, recorded"
