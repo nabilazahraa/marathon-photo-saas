@@ -307,7 +307,9 @@ before this pipeline merges and before the role exists.
       `marathon-photo-dev-api` revision is), and CloudFormation refuses a change set with no
       resource changes ("didn't contain changes", seen 11 December 2026). The first approved
       deploy run that changes the API sends the reviewed template with the image change (run
-      report `template: p6-002_applied`); later runs reuse it.
+      report `template: p6-002_applied`; on a migration run, in the `dormant` step); later
+      change sets reuse it. The change is one-way: an API rollback restores the parameters
+      and keeps the P6-002 template.
    b. **Migration starter** (`production_aws` decision), before the first run that carries a
       migration: update the role stack from the
       merged main the same way as step 3 (an UPDATE change set). First check the synthesized

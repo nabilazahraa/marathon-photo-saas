@@ -408,6 +408,51 @@ class TemplateRide(Base):
         self.assertEqual(result["template"], "p6-002_applied")
         self.assertIn("TemplateBody", session.cf.requests[-1])
 
+    def test_a_rollback_after_the_dormant_step_keeps_the_p6_002_template(self) -> None:
+        session = self.on_p5_007()
+        previous = deploy.base.api_service(session, None)["taskDefinition"]
+        dormant = values(NEW, "false", previous)
+        deploy.update_api(session, None, "api", values(OLD), dormant, "DEPLOY-RUN-1-1")
+        # The migration failed: the parameters go back (Phase4PreviousApiTaskArn included).
+        back = deploy.update_api(session, None, "rollback", dormant, values(OLD), "DEPLOY-RUN-1-1")
+        self.assertTrue(session.cf.requests[-1]["UsePreviousTemplate"])
+        self.assertEqual(back["template"], "reused")
+        self.assertEqual(session.cf.templates["HostedRuntime"], P6002_RUNTIME)
+        self.assertEqual(deploy.api_values(session.cf), values(OLD))
+
+    def test_only_hosted_runtime_may_be_on_its_earlier_template(self) -> None:
+        session = Session()
+        session.cf.templates["Application"] = json.loads(
+            (deploy.HERE.parent / "p5-007/release/Application.release.template.json").read_bytes()
+        )
+        session.cf.templates["Application"]["Resources"]["Extra"] = {"Type": "AWS::SQS::Queue"}
+        with self.assertRaisesRegex(ValueError, "^base_template_application$"):
+            deploy.plan(session, None, SOURCE, False)
+        # An Application stack on its pre-P5-007 template (its manifest baseSha256) is refused.
+        binding = deploy.base.base_manifest()["stacks"]["Application"]
+        real = deploy.base.live_digest
+
+        def digest(cf: Any, stack: str, *rest: Any) -> str:
+            if stack == binding["id"] and not rest:
+                return str(binding["baseSha256"])
+            return str(real(cf, stack, *rest))
+
+        with mock.patch.object(deploy.base, "live_digest", digest):
+            with self.assertRaisesRegex(ValueError, "^base_template_application$"):
+                deploy.plan(Session(), None, SOURCE, False)
+
+    def test_the_template_is_read_back_after_the_update(self) -> None:
+        session = self.on_p5_007()
+        execute = session.cf.execute_change_set
+
+        def stays_old(StackName: str, ChangeSetName: str) -> None:
+            execute(StackName, ChangeSetName)
+            session.cf.templates["HostedRuntime"] = json.loads(json.dumps(P5007_RUNTIME))
+
+        session.cf.execute_change_set = stays_old  # type: ignore[method-assign]
+        with self.assertRaisesRegex(ValueError, "^template_readback$"):
+            deploy.update_api(session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-1-1")
+
     def test_other_templates_are_refused(self) -> None:
         session = self.on_p5_007()
         session.cf.templates["HostedRuntime"]["Resources"]["Extra"] = {"Type": "AWS::SQS::Queue"}
