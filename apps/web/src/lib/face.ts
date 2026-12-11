@@ -226,6 +226,7 @@ export function readFaceFlash(params: Record<string, string | string[] | undefin
   notice: string | null;
   error: string | null;
   count: number | null;
+  attempt: string | null;
 } {
   const pick = (key: string) => {
     const value = params[key];
@@ -235,7 +236,10 @@ export function readFaceFlash(params: Record<string, string | string[] | undefin
   const error = pick("e");
   const rawCount = pick("c");
   const count = rawCount !== null && /^\d{1,5}$/.test(rawCount) ? Number(rawCount) : null;
+  const rawAttempt = pick("a");
   return {
+    // Changes with every failed selfie attempt, so the form starts afresh (never rendered).
+    attempt: rawAttempt !== null && /^[a-z0-9]{1,12}$/.test(rawAttempt) ? rawAttempt : null,
     notice: notice && (NOTICES as readonly string[]).includes(notice) ? NOTICE_TEXT[notice as Notice] : null,
     error: error && Object.hasOwn(FAILURE_TEXT, error) ? FAILURE_TEXT[error as Failure] : null,
     count,

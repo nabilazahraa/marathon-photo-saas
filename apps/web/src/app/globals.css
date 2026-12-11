@@ -503,6 +503,7 @@ label.consent-tick input { width: 22px; height: 22px; }
 .selfie-tip { margin: 0; font-size: 13px; color: #5f6b63; }
 .selfie-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .selfie-file { display: grid; gap: 7px; max-width: 100%; }
+.selfie-file[hidden] { display: none; }
 .selfie-form .flash { margin: 0; }
 .face-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
 .face-manage { margin-top: 26px; }
@@ -513,5 +514,6 @@ label.consent-tick input { width: 22px; height: 22px; }
 @media (max-width: 550px) {
   .face-card { padding: 20px; }
   .face-steps li { flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px 10px; font-size: 12px; }
-  .consent-submit button, .face-actions .button, .face-actions button, .face-actions form, .selfie-controls button, .selfie-submit { width: 100%; }
+  .consent-submit button, .face-actions .button, .face-actions button, .face-actions form, .selfie-controls, .selfie-submit { width: 100%; }
+  .selfie-controls button { flex: 1 1 130px; }
 }

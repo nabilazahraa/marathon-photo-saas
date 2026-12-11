@@ -5,6 +5,7 @@ import {
   FaceApiError,
   MAX_SELFIE_BYTES,
   SELFIE_TYPES,
+  consentGranted,
   failureFor,
   parseAgreedKinds,
   parseConsentKind,
@@ -32,8 +33,8 @@ async function client(eventId: string) {
 
 /**
  * The agreement step: records each ticked consent as its own ledger entry, in order. Only
- * boxes the runner ticked are granted; a consent that fails stops the rest, and the page
- * then asks again for whatever is still missing.
+ * boxes the runner ticked are granted, and one already granted is not recorded again; a
+ * consent that fails stops the rest, and the page then asks again for whatever is missing.
  */
 export async function agreeConsents(eventId: string, formData: FormData): Promise<void> {
   const { id, face } = await client(eventId);
@@ -42,7 +43,10 @@ export async function agreeConsents(eventId: string, formData: FormData): Promis
   const kinds = parseAgreedKinds(formData.getAll("consent"));
   if (!kinds) failed(id, "consent_unticked");
   try {
-    for (const kind of kinds) await face.setConsent(kind, "granted", version);
+    const view = await face.consents();
+    for (const kind of kinds) {
+      if (!consentGranted(view, kind)) await face.setConsent(kind, "granted", version);
+    }
   } catch (error) {
     unstable_rethrow(error);
     failed(id, failureFor(error));
@@ -76,15 +80,18 @@ export async function withdrawConsent(eventId: string, formData: FormData): Prom
  */
 export async function enrollSelfie(eventId: string, formData: FormData): Promise<void> {
   const { id, face } = await client(eventId);
+  // A refused selfie returns to the same page; the attempt value makes the form start afresh.
+  const refused: (failure: Failure) => never = (failure) =>
+    redirect(`${page(id)}?e=${failure}&a=${Date.now().toString(36)}`);
   const file = formData.get("selfie");
-  if (!(file instanceof File) || file.size === 0) failed(id, "invalid");
-  if (file.size > MAX_SELFIE_BYTES) failed(id, "too_large");
-  if (!(SELFIE_TYPES as readonly string[]).includes(file.type)) failed(id, "invalid");
+  if (!(file instanceof File) || file.size === 0) refused("invalid");
+  if (file.size > MAX_SELFIE_BYTES) refused("too_large");
+  if (!(SELFIE_TYPES as readonly string[]).includes(file.type)) refused("invalid");
   try {
     await face.enroll(new Uint8Array(await file.arrayBuffer()), file.type);
   } catch (error) {
     unstable_rethrow(error);
-    failed(id, failureFor(error));
+    refused(failureFor(error));
   }
   let count: number;
   try {

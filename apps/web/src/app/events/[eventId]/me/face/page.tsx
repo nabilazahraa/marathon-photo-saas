@@ -16,6 +16,7 @@ import { parseUuid } from "../../../../../lib/ids.ts";
 import { participantFaceClient } from "../../../../../server/participant-face.ts";
 import { agreeConsents, enrollSelfie, runSearch, withdrawConsent } from "./actions.ts";
 import { ConsentStep } from "./ConsentStep.tsx";
+import { PendingButton } from "./PendingButton.tsx";
 import { SelfieForm } from "./SelfieForm.tsx";
 
 export const dynamic = "force-dynamic";
@@ -44,8 +45,8 @@ const CONSENT_TEXT: Record<ConsentKind, { title: string; body: string; agree: st
 };
 
 const CLOSED_TEXT: Partial<Record<EnrollmentStatus, string>> = {
-  revoked: "Your enrollment was withdrawn.",
-  deletion_pending: "Your face template is being deleted.",
+  revoked: "Your enrollment was withdrawn. To enrol again, contact the event organizer.",
+  deletion_pending: "Your face template is being deleted. To enrol again, contact the event organizer.",
   deleted: "Your face template was deleted. To enrol again, contact the event organizer.",
 };
 
@@ -77,8 +78,11 @@ export default async function FaceSearchPage({
   const face = await participantFaceClient(eventId);
   if (!face) redirect(`/events/${eventId}/sign-in`);
   const [view, enrollment] = await Promise.all([face.consents(), face.enrollment()]);
-  const flash = readFaceFlash(await searchParams);
+  const query = await searchParams;
+  const flash = readFaceFlash(query);
   const stage = faceStage(view, enrollment);
+  // The ready card already says the selfie is enrolled and shows the search result.
+  const notice = stage.stage === "ready" && (flash.count !== null || query.n === "enrolled") ? null : flash.notice;
   const step = currentStep(stage.stage);
   const granted = CONSENT_KINDS.filter((kind) => consentGranted(view, kind));
   const gallery = `/events/${eventId}/me`;
@@ -108,7 +112,7 @@ export default async function FaceSearchPage({
           </ol>
         ) : null}
 
-        {flash.notice && flash.count === null ? <p className="flash notice" role="status">{flash.notice}</p> : null}
+        {notice ? <p className="flash notice" role="status">{notice}</p> : null}
         {flash.error ? <p className="flash error" role="alert">{flash.error}</p> : null}
 
         {stage.stage === "unavailable" ? (
@@ -155,7 +159,7 @@ export default async function FaceSearchPage({
               One clear picture of your face. We search the event photos as soon as it is enrolled, and the picture
               itself is not kept.
             </p>
-            <SelfieForm action={enrollSelfie.bind(null, eventId)} />
+            <SelfieForm key={flash.attempt ?? "first"} action={enrollSelfie.bind(null, eventId)} />
           </section>
         ) : null}
 
@@ -190,9 +194,11 @@ export default async function FaceSearchPage({
             <div className="face-actions">
               {flash.count ? <Link className="button button-primary" href={gallery}>See your photos</Link> : null}
               <form action={runSearch.bind(null, eventId)}>
-                <button type="submit" className={flash.count ? "secondary" : "button-primary"}>
-                  {flash.count === null ? "Search event photos" : "Search again"}
-                </button>
+                <PendingButton
+                  className={flash.count ? "secondary" : "button-primary"}
+                  label={flash.count === null ? "Search event photos" : "Search again"}
+                  pendingLabel="Searching…"
+                />
               </form>
               {flash.count ? null : <Link className="button button-outline" href={gallery}>Back to your photos</Link>}
             </div>
@@ -203,7 +209,10 @@ export default async function FaceSearchPage({
           <details className="disclosure face-manage">
             <summary>Manage or withdraw your consent</summary>
             <div className="disclosure-body">
-              <p>Withdrawing deletes your enrolled selfie face and hides your face matches.</p>
+              <p>
+                Withdrawing deletes your enrolled selfie face and hides your face matches. To enrol a selfie again
+                afterwards, you would need to contact the event organizer.
+              </p>
               {granted.map((kind) => {
                 const date = agreedOn(view, kind);
                 return (
@@ -214,7 +223,7 @@ export default async function FaceSearchPage({
                       <strong>{CONSENT_TEXT[kind].title}</strong>
                       <span>{date ? `You agreed on ${date}.` : "You agreed to this."}</span>
                     </p>
-                    <button type="submit" className="secondary">{CONSENT_TEXT[kind].withdraw}</button>
+                    <PendingButton className="secondary" label={CONSENT_TEXT[kind].withdraw} pendingLabel="Withdrawing…" />
                   </form>
                 );
               })}

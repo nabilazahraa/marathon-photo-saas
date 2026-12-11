@@ -159,6 +159,21 @@ describe("selfie page stages", () => {
     assert.equal(parseAgreedKinds([new Blob([])]), null);
   });
 
+  it("covers the remaining stage combinations", () => {
+    assert.deepEqual(faceStage(consents([], false), "none"), { stage: "unavailable" });
+    assert.deepEqual(faceStage(consents(["face_search"]), "active"), { stage: "ready" });
+    assert.deepEqual(faceStage(consents([]), "pending"), { stage: "enrolling" });
+    assert.deepEqual(faceStage(consents([]), "deleted"), { stage: "closed" });
+  });
+
+  it("reads only a short plain attempt value", () => {
+    assert.equal(readFaceFlash({ e: "selfie_face_required", a: "mb3k2x9q" }).attempt, "mb3k2x9q");
+    assert.equal(readFaceFlash({ a: "<script>" }).attempt, null);
+    assert.equal(readFaceFlash({ a: "abcdefghijklmnop" }).attempt, null);
+    assert.equal(readFaceFlash({ a: ["a", "b"] }).attempt, null);
+    assert.equal(readFaceFlash({}).attempt, null);
+  });
+
   it("has a fixed message for an unticked agreement", () => {
     assert.match(readFaceFlash({ e: "consent_unticked" }).error ?? "", /Tick/);
   });
