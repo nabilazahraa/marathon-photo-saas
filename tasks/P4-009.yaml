@@ -1,7 +1,7 @@
 id: P4-009
 phase: P4
 title: Roster editing - re-import updates runners already on the roster, add a runner by hand, bib order and search
-status: merged_release_pending
+status: deployed_smoke_pending
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-004]
@@ -78,6 +78,20 @@ release_path:
   delta_review_2: "AI delta review (security and QA) by a fresh Claude subagent of 3a01f97..40f1c1d: approve with fixes; all five requested fixes confirmed (the partial-publish text checked against publish_api: present blobs are skipped and put_image runs only after every blob); check_repo passes; no secrets or participant data. Minor: keep every smoke CSV outside the repository (step 2 holds the sandbox recipient) and note the exception; the import sends no email; nits: a tag may already exist after a late failure, state that release runs from main after the merge, rewrap a long line, name the P5-010 runbook"
   delta_fixes_2: "Runbook: every smoke CSV outside the repository and the sandbox exception noted; the import sends no email; a partial publish checks an existing tag's digest; release runs from main after the merge; rewrapped. tasks/P5-010.yaml names its runbook"
   preflight: "11 Dec 2026, read-only: api_release.py preflight reports the P5-007 release templates on all stacks, task definition marathon-photo-dev-api:7 steady, currentImageDigest sha256:94b3ff77b7a903554085687932c92876f32def348b6b05450440e3955ffa5e0c (the P5-010 image); the Amplify production alias routes 100% to 9d5rqiwt7d"
+  merged: "PR #134 approved and merged at head 6ea9c6873f8d614c7e68a821ef7f1c4cb42ed8bc as 76c27ca (Shaheer Tariq, active conversation, 11 Dec 2026), after a final AI delta review of 40f1c1d..6ea9c68 (approve, no findings) and hosted CI green at that head; the release ran with the tools at 76c27ca, identical to the reviewed head"
+deployment:
+  runbook: docs/runbooks/p4-009-release.md
+  api:
+    decision: "production_aws P4-009-API-20261211, Shaheer Tariq, active conversation, 11 Dec 2026; hosted development stack only"
+    build: "p5-010-release run 48692234657 at fa9d3de8a847d218a6a3354ab078f37c58fc5869; image sha256:87214731454141e4bb83e597681fa499c4858b853b6028ee4c3d82a325980515"
+    rollback_target: "sha256:94b3ff77b7a903554085687932c92876f32def348b6b05450440e3955ffa5e0c (P5-010, task definition marathon-photo-dev-api:7)"
+    publish: "Three publish-api attempts. The first stopped with ConnectionClosedError on a 20 MB layer: 5 of 17 blobs present, no tag (read-only registry check); reported to the approver, who gave an explicit go-ahead for one retry. The retry stopped the same way at the same layer, with the registry unchanged; reported again. The approver left the next step to the session (one more attempt from another network, or a tool fix) and moved the machine to a phone hotspot; the third attempt, after a connection check, published tag p4-009-api-fa9d3de. The tool and image were unchanged throughout. Cause: the first network dropped long uploads; a tool fix (smaller parts with retries) is not made"
+    result: "Change set p4-009-api-baf3f6e1 listed exactly ApiTask (Modify, replacement True) and ApiService (Modify), nothing unexpected or missing; execute read back UPDATE_COMPLETE, task definition marathon-photo-dev-api:8 on the new image, rollout COMPLETED, 1 of 1 running; /health/live, /health/ready and the website home page answered 200"
+  website:
+    decision: "production_aws P4-009-WEB-20261211, Shaheer Tariq, active conversation, 11 Dec 2026; hosted development stack only"
+    build: "p5-008-release run 48692238586 at fa9d3de8a847d218a6a3354ab078f37c58fc5869; archive 009299ee46e6fd1e7d92121d8327bb0a28226ebad66b9a180a92dbf48ce832e5, deployment ZIP 58444b11a6d428a0ba9dcd848bff1cddc466bc13a445e8eb461b9903b372c4a2"
+    rollback_target: "Amplify deployment 9d5rqiwt7d (P5-008)"
+    publish: "frontend_release.py publish stopped with operation_failed amplify.publish CliExitError, as for P5-008; nothing changed (no new deployment, alias unchanged, read-only check). The frontend-deploy.zip it wrote had the recorded hash. The approver uploaded that file through the Amplify console (Create deployment, built assets, environment production). Amplify does not return the uploaded file's hash, so the upload being that file rests on the operator's action"
+    result: "Deployment bh9m68e8j8 SUCCEEDED (manual upload, prebuilt artifact); the production alias routes 100% to it; /health/live, /health/ready and the website home page answered 200"
 remaining:
-  - "Release path PR: delta review of the last commit, hosted CI, exact-head approval and merge (the builds above already ran at fa9d3de, as the runbook requires)"
-  - "Hosted deployment (API release, then the website: the new commit form requires the API's impact token), each on its own production_aws decision, then a smoke check with test data"
+  - "Smoke check with test data in a browser, per the runbook's smoke section (re-import overwrite and confirmation, stale check, add a runner, search and paging, photographer access)"
