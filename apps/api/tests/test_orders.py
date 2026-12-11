@@ -227,7 +227,12 @@ def test_paid_order_snapshots_prices_and_merchant_and_grants_nothing(orders_case
 
     checkout = participant(w, "POST", f"orders/{view['id']}/checkout", token)
     assert checkout.status_code == 200
-    expected = {"orderId": view["id"], "state": "awaiting_payment", "paymentUrl": None}
+    expected = {
+        "orderId": view["id"],
+        "state": "awaiting_payment",
+        "paymentUrl": None,
+        "paymentFields": None,
+    }
     assert checkout.json() == expected
     assert participant(w, "POST", f"orders/{view['id']}/checkout", token).json() == expected
     assert count("order_checkouts", w["org"]) == 1
@@ -300,10 +305,10 @@ def test_duplicates_are_prevented_or_flagged_before_payment(orders_case):
     assert participant(w, "POST", f"orders/{second_id}/checkout", token).status_code == 200
     dup = order(w, token, [single(w)])
     assert dup.status_code == 409 and dup.json()["reason"] == "in_open_order"
-    # A package is not the same item as an open single photo.
-    package = order(w, token, [PACKAGE]).json()["order"]
-    assert participant(w, "POST", f"orders/{package['id']}/checkout", token).status_code == 200
-    assert order(w, token, [PACKAGE]).json()["reason"] == "in_open_order"
+    # P5-012: a package covers every photo, so it overlaps the open single-photo payment
+    # (tests/test_payfast_simulation.py covers the reverse and the checkout-time check).
+    package = order(w, token, [PACKAGE])
+    assert package.status_code == 409 and package.json()["reason"] == "in_open_order"
     # Owning the photo blocks buying it again, and checkout of an open order containing it.
     third = order(w, token, [PACKAGE, single(w)])
     assert third.status_code == 409
@@ -673,7 +678,7 @@ def test_database_freezes_snapshotted_orders_for_the_api_login(orders_case):
     again = participant(w, "GET", f"orders/{view['id']}", token).json()
     assert again == {**view, "state": "awaiting_payment"}
     # Checkout state needs a pending order.
-    other = order(w, token, [PACKAGE]).json()["order"]
+    other = order(w, session_for(w, runner(w, "0003")), [PACKAGE]).json()["order"]
     sql("UPDATE marathon.orders SET status='cancelled' WHERE id=%s", (other["id"],))
     with pytest.raises(DBAPIError):
         _as_app(

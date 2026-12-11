@@ -449,7 +449,7 @@ describe("gallery shop view (P5-011)", () => {
     assert.equal((html.match(/Payment started/g) ?? []).length, 5);
     assert.doesNotMatch(html, /type="checkbox"|gallery-buy|Buy now|Buy all my photos/);
     assert.match(html, /You started paying for all your photos \(PKR 5000\.00\)/);
-    assert.match(html, /To change the order, cancel it first/);
+    assert.match(html, /To change the order, finish or cancel the payment first/);
   });
 
   it("forgets this tab's ticks on sign out", () => {

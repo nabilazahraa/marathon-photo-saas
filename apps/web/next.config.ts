@@ -9,11 +9,23 @@ function signInOrigin(): string {
   } catch { return ""; }
 }
 
+// P5-012: the PayFast simulation's payment page is served by our own API and opened by a
+// form post from the runner's browser. Only development stacks run it, so only they allow
+// forms to be sent to the configured API origin.
+function paymentFormOrigin(): string {
+  if (process.env.MARATHON_ENVIRONMENT !== "development") return "";
+  try {
+    const api = new URL(process.env.MARATHON_API_BASE_URL ?? "");
+    const usable = (api.protocol === "https:" || api.hostname === "localhost") && !api.username && !api.password;
+    return usable ? ` ${api.origin}` : "";
+  } catch { return ""; }
+}
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "no-referrer" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}; object-src 'none'` },
+  { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}${paymentFormOrigin()}; object-src 'none'` },
   // P4-003: camera=(self) on every page, not only the selfie page. Browsers fix the policy
   // when a document first loads and keep it across in-app (soft) navigation, so a per-page
   // rule would block the camera for anyone who clicks through from another page. Only this

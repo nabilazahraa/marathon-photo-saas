@@ -1,0 +1,94 @@
+id: P5-012
+phase: P5
+title: PayFast payment simulation (leave for the payment page, come back, confirmation arrives separately, expiry, refunds)
+status: in_progress
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-001, P5-002, P5-003, P5-005, P5-011]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Shaheer Tariq, active conversation, 11 December 2026: 'Currently there is no payment simulation. Later we are going to add payment gateway but before that we need a fully working simulation of the whole process of buying to paying to getting the pictures like it will be when payment gateway is attached.' Planned together; then, while it was being built: 'use payfast payment gateway in the simulation'."
+why: "The P5-005 test checkout finishes a payment inside one click on our own page. A real gateway works differently in ways the product had never exercised: the runner leaves the site, the result arrives separately and later (sometimes twice, sometimes not at all), the runner comes back before it, abandoned payments have to end, and refunds are confirmed by the provider. On the hosted stack nothing confirmed a refund, so every refund stayed pending for ever."
+owner_decisions:
+  date: "2026-12-11"
+  source: "Shaheer Tariq, active conversation (four questions asked and answered, then one instruction)"
+  decisions:
+    - "The runner pays on a separate provider page at another address and is sent back to a 'Confirming your payment' page"
+    - "The tester can choose the everyday outcomes (pay, declined, cancel, close the tab) and, in a folded tester panel, how the confirmation arrives: late, twice, not at all until resent, or with a different amount"
+    - "An unfinished payment expires after 15 minutes"
+    - "Refunds are confirmed automatically after a few seconds; a platform admin can make the next one be declined"
+    - "The simulation follows PayFast. Read as PayFast Pakistan (GoPayFast), because prices are in PKR"
+  not_decided_here:
+    - "This names what to simulate. It is not the payment_provider approval: no real PayFast account, address, credential or live payment is part of this task, and AGENTS.md keeps that approval with nabilazahraa"
+  defaults_chosen_by_the_implementing_session:
+    - "No database change: a simulated payment's details travel in a signed token and what the pretend provider remembers (decisions, its payment list, the next-refund switch) is in memory. Chosen over a new table to keep the release free of a migration; see known_limits"
+    - "The pretend provider keeps the provider name 'test', so the collection accounts and orders already on the hosted stack keep working and every record says no money moved"
+    - "The order is cancelled 15 minutes after the payment started plus a two-minute margin for a confirmation on its way; the provider page closes at 15 minutes"
+    - "The page does not copy PayFast's look and asks for no card, wallet or bank details; it is labelled as a simulation"
+    - "No runner details (mobile number, email) are sent in the payment form, although PayFast asks for them: sending participant data to a provider is a decision for the real integration"
+    - "The next-refund switch is one switch for the whole stack, not per organization"
+assignee: "claude (nabilazahraa's sessions); started in the active conversation at Shaheer Tariq's request, 11 Dec 2026 (commerce API and checkout pages are Claude's track C). Security review and QA by fresh Claude subagents (fast-track rule; checkout, the payment webhook and entitlements are a protected slice)."
+allowed_paths: [apps/api/src/marathon_api/payfast.py, apps/api/src/marathon_api/payfast_simulator_routes.py, apps/api/src/marathon_api/payments.py, apps/api/src/marathon_api/payment_webhook_routes.py, apps/api/src/marathon_api/orders_routes.py, apps/api/src/marathon_api/entitlements_routes.py, apps/api/src/marathon_api/schemas_orders.py, apps/api/src/marathon_api/routers/payment_webhooks.py, apps/api/src/marathon_api/routers/merchant_accounts.py, apps/api/tests/test_payfast_simulation.py, apps/api/tests/test_orders.py, apps/api/tests/test_payment_webhooks.py, apps/api/tests/test_test_checkout.py, apps/api/tests/test_contract_v0_4.py, apps/api/tests/test_tenant_matrix.py, docs/api/update_p5_012_contract.py, docs/api/marathon_photo_openapi_v0_30.yaml, apps/web/next.config.ts, apps/web/src/lib/orders.ts, apps/web/src/lib/payment-return.ts, apps/web/src/lib/notices.ts, apps/web/src/app/participant/orders/, "apps/web/src/app/events/[eventId]/me/GalleryShopView.tsx", apps/web/src/app/dashboard/admin/payouts/, apps/web/tests/payment-simulation.test.ts, apps/web/tests/gallery-shop.test.ts, tasks/P5-012.yaml, tasks/P5-011.yaml]
+payfast_protocol:
+  source: "Public integration libraries that quote PayFast's Merchant Integration Guide v2.3 (the guide itself is not public and gopayfast.com/docs refused automated reading). Not confirmed against PayFast's own documents: check every name and rule with the merchant guide before a real integration."
+  as_built:
+    - "Server asks for an access token with MERCHANT_ID, SECURED_KEY, BASKET_ID, TXNAMT, CURRENCY_CODE"
+    - "The browser posts a form (TOKEN, TXNAMT, BASKET_ID, SUCCESS_URL, FAILURE_URL and the other PostTransaction fields) to the payment page"
+    - "The provider sends the browser back to SUCCESS_URL or FAILURE_URL and notifies the server with err_code ('000' is paid), transaction_id, basket_id and validation_hash = SHA256(basket_id|secured_key|merchant_id|err_code)"
+    - "Our basket is the payment attempt id; amounts are sent with two decimals"
+  simulation_only:
+    - "The refund notification format, the codes for declined (301), cancelled (302) and refund declined (303), and the payment listing used by reconciliation: none of these is in the public material"
+    - "The token request and the notification are in-process calls, not HTTP; the notification goes through the same webhook verification (locator, endpoint, hash, attempt, amount) as an outside call"
+acceptance:
+  - "Buy now sends the runner's browser, by a form post, to the pretend PayFast page served at the API's address; the page shows the amount and is plainly a simulation"
+  - "A choice on that page sends the browser back to the website's return page at once; the order changes only when the provider's notification passes the verified webhook, a few seconds later"
+  - "The return page reads nothing from the provider's address; it waits and looks at the order through the API, then goes to the gallery with the result, or says the payment is still being confirmed"
+  - "Paid unlocks the photos; declined or cancelled unlocks nothing and frees the photos to buy again"
+  - "Late, repeated and held-then-resent notifications pay exactly once; a notification with another amount pays nothing and is recorded as a capture to refund"
+  - "Finish paying reopens the same payment (no new attempt); a payment not finished 17 minutes after it started is cancelled when the runner's orders are next read or changed, and a later confirmation for it is recorded as a capture to refund"
+  - "The API refuses a package while a single-photo payment is in progress and the reverse, when ordering and when starting payment"
+  - "A refund requested by an organizer is confirmed by the pretend provider after a few seconds and removes the download; a platform admin can make the next refund be declined"
+  - "Forged, replayed, foreign-merchant, malformed or oversized input changes nothing; tokens, hashes and return addresses stay out of logs and error pages"
+  - "The simulation's routes answer 404 unless it is the active adapter; it refuses to start in production; environment=test keeps the instant free adapter"
+  - "No migration and no infrastructure change; API lint, types and tests, web typecheck, tests and build pass"
+  - "Released to the hosted development stack through the P6-002 pipeline on its own recorded production_aws decision; smoke check by the requester with test data"
+out_of_scope:
+  - "A real PayFast integration: HTTP calls to PayFast, merchant credentials and their storage, the server's public address for PayFast's notification, PayFast's real refund and status-inquiry calls"
+  - "Asking the provider for a payment's status before an order expires (the public material describes no such call)"
+  - "The purchase email (P5-009) and invoices (P5-004)"
+  - "The site-wide failure of forms without scripts (Referrer-Policy; recorded in P5-011)"
+implementation:
+  branch: task/P5-012-payfast-payment-simulation
+  base: 800783e
+  changes:
+    - "apps/api/src/marathon_api/payfast.py (new): PayFastAdapter (token request, payment form, notification verification) and PayFastSimulator (signed payment tokens, the tester's choices, scheduled notifications, refunds, the next-refund switch)"
+    - "apps/api/src/marathon_api/payfast_simulator_routes.py (new): the pretend PayFast page (PostTransaction), the choice route and the platform admin's next-refund switch; no script, strict content security policy"
+    - "apps/api/src/marathon_api/payments.py: the adapter interface gains the payment form, resume_payment, payment_window_seconds and the merchant reference passed to verify_webhook; a development stack with the test-mode setting now runs the simulation"
+    - "apps/api/src/marathon_api/payment_webhook_routes.py: passes the stored merchant reference to the adapter; deliver_in_process (moved from the P5-005 test checkout, unchanged in behaviour)"
+    - "apps/api/src/marathon_api/orders_routes.py: checkout returns the payment form and returns it again while the order awaits payment; expire_stale_payments; overlaps_open_payment at order and at checkout"
+    - "apps/api/src/marathon_api/entitlements_routes.py: the refund request passes the merchant reference to the adapter"
+    - "docs/api: contract v0.30"
+    - "apps/web: the payment page hands the runner over with the gateway's form (LeavingView); the new return page; lib/payment-return.ts; the form-action rule allows the API origin on development stacks; the admin payouts page shows the next-refund switch"
+  local_verification:
+    where: "12 December 2026, the implementing session's Windows workstation, a throwaway local PostgreSQL 17 with disposable marathon_photo_test_* databases"
+    api: "ruff format --check and ruff check clean; mypy --strict src clean (98 files); the changed and neighbouring test files (payfast simulation, test checkout, orders, payment webhooks, payouts, entitlements, both contract files, tenant matrix): 122 passed"
+    api_full_harness: "PENDING"
+    web: "tsc --noEmit clean; npm test 501 passed (12 new); next build succeeded and lists the pay and return pages"
+    repository: "scripts/check_repo.py OK"
+    page: "The pretend PayFast page was rendered with headless Edge at 360 px and 1100 px wide (open, decided, expired) and looked at"
+    not_done: "No browser run of the whole flow against a running API and website: the hand-off form post, the cross-site return and the SameSite=Strict step are covered by unit tests of their logic only, and are left to the hosted smoke check"
+known_limits:
+  - "The pretend provider's memory is lost when the API restarts and is not shared between API tasks: a notification scheduled but not yet sent is lost (the order then ends by itself; a refund caught in those few seconds stays pending), a decided payment can no longer be resent from the page, the next-refund switch resets and reconciliation sees an empty provider list. Tokens are not affected."
+  - "PayFast's hash covers neither the amount nor a time. The reported amount is still compared with the stored attempt, and a notification is applied once per transaction and result, but there is no replay window, and a second successful transaction for one basket is treated as a repeat, not as a duplicate capture. Revisit with PayFast's real behaviour."
+  - "The order expires on our side without asking the provider. If a payment succeeds and its notification never arrives, the order is cancelled after 17 minutes and a later notification becomes a capture to refund. A real integration needs a status inquiry before expiring."
+  - "Expiry runs when the runner's own orders are next read or changed; until then an abandoned order still shows as pending in the database (it blocks nothing for anyone else)."
+  - "Amounts assume two decimal places (PKR, USD); a currency with another exponent needs its own conversion."
+  - "A real PayFast refund needs PayFast's transaction id, which is not stored (no column); the simulation refunds by basket."
+  - "PayFast asks for the customer's mobile number and email; the simulation sends neither."
+  - "The 15 minutes is the simulation's value; PayFast's real token lifetime is not in the public material."
+  - "The website's test payment page and the API's test-payment route remain for the instant free adapter, which now runs only in automated tests."
+  - "A runner returning from the provider is signed in on the second page load, not the first: the session cookie is SameSite=Strict, so the return page first moves to a clean address on our own site."
+remaining:
+  - "Fresh-subagent security review and QA at the final head; fixes; hosted CI"
+  - "Exact-head approval and merge by nabilazahraa or Shaheer Tariq"
+  - "production_aws decision, release through the P6-002 pipeline (API and website, no migration), smoke check by the requester"

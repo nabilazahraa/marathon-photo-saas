@@ -1,7 +1,7 @@
 id: P5-011
 phase: P5
 title: Buy and download in the participant gallery (tick photos, one step to payment, downloads on the photos)
-status: in_progress
+status: deployed_smoke_partial
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-001, P5-003, P5-005, P5-008]
@@ -65,7 +65,12 @@ review:
   delta_review_1: "AI delta review (security and QA) by a fresh Claude subagent of c863fbb..e38b873 (c863fbb is 99a1d95 rebased onto main, no content change), which ran the production build against a fake API with headless Edge and 16 mutation runs: approve with fixes; no pricing, ownership, redirect or data-exposure problem. Required: (F1) one new test matched source text across a line break and failed on a CRLF checkout; (F2) the overlap guard held only on a freshly rendered page: browser Back, a second tab, or Continue to payment on a not-started order could still open two overlapping payments, and the record overstated the fix. Should-fix: (F3) the event comparison, the Enter key and the sign-out clear were pinned only by source text. Nits: a failed buy clears the ticks; the tick prompt on a multi-page gallery where everything is owned; banner grammar; a payment-page sentence; the orders page's free-access form is not bound to an event."
   fixes_2: "One more commit. The buy action and Continue to payment now read the runner's orders at that moment and refuse (in_open_order) when the request overlaps a payment in progress; a not-started order that overlaps one shows no Continue to payment, in the gallery and on Your orders. The event comparison, the Enter-key guard and forgetting the ticks are pure functions with executed tests; source-text tests compare as LF. Banner and payment-page wording corrected. Not done: see known_limits."
   delta_review_2: "Recorded in the PR description with the final head"
+release:
+  final_head: ee78cfe
+  final_commit: "ee78cfe: a double click on Buy now replays its own order instead of being refused as overlapping itself (found by the implementing session after 3f1139f; covered by delta review 2, which approved at ee78cfe with nothing required)"
+  merge: "PR #145 merged to main as 800783e by Shaheer Tariq, 11 Dec 2026"
+  deployment: "P6-002 pipeline run 48837573568 on main 800783e, approved in the hosted-dev environment by shaheertariq0111 (that approval is the production_aws decision for this deployment). Plan: no API change, no migrations. Website deployment fwo62bbso0 replaced by jifx666bzg; run succeeded; health/live 200, health/ready 200, website home and /participant/orders 200."
+  smoke: "By the requester on the hosted site with test data, 11 Dec 2026: ticked photos, Buy now, the payment page showed the photo and total, Pay, back in the gallery with 'Payment received' and downloads unlocked."
 remaining:
-  - "Fresh-subagent security review and QA at the final head; fixes; hosted CI"
-  - "Exact-head approval and merge by nabilazahraa or Shaheer Tariq"
-  - "production_aws decision, release through the P6-002 pipeline, smoke check by the requester"
+  - "Not reported by the requester: the downloaded file's name and that it opens (P5-010), the unfinished-payment banner, and the package offer (needs a runner with more than ten photos at the test prices)"
+  - "Follow-ups taken by P5-012: the API refuses a package beside single photos; Finish paying reopens the provider's page; an abandoned payment ends by itself"

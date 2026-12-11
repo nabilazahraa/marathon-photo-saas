@@ -26,6 +26,7 @@ from test_previews import preview_case as _preview_case  # noqa: F401
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
+from marathon_api.payfast import PayFastAdapter, PayFastSimulator
 from marathon_api.payment_reconciliation import reconcile
 from marathon_api.payment_webhook_routes import issue_webhook_endpoint
 from marathon_api.payments import (
@@ -367,13 +368,23 @@ def test_test_mode_is_selected_only_by_its_setting_and_never_in_production(pay_c
     assert configured_payment_adapter(development) is None
     assert configured_payment_adapter(config) is None  # test, setting off
     enabled = development.model_copy(update={"payment_test_mode": True})
-    assert isinstance(configured_payment_adapter(enabled), FreeTestModeAdapter)
+    # P5-012: a development stack with the setting runs the PayFast simulation (provider
+    # "test", no money); environment=test with the setting keeps the instant free adapter.
+    simulation = configured_payment_adapter(enabled)
+    assert isinstance(simulation, PayFastAdapter) and simulation.provider == "test"
+    assert isinstance(simulation.service, PayFastSimulator)
+    assert isinstance(
+        configured_payment_adapter(config.model_copy(update={"payment_test_mode": True})),
+        FreeTestModeAdapter,
+    )
     for refused in (
         config.model_copy(update={"environment": "production"}),
         development,  # development without the setting
     ):
         with pytest.raises(RuntimeError):
             FreeTestModeAdapter(refused)
+        with pytest.raises(RuntimeError):
+            PayFastSimulator(refused)
     with pytest.raises(RuntimeError):
         install_payment_adapter(w["client"].app, development, w["payments"])
     values = {
