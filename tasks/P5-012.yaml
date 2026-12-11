@@ -72,15 +72,17 @@ implementation:
   local_verification:
     where: "12 December 2026, the implementing session's Windows workstation, a throwaway local PostgreSQL 17 with disposable marathon_photo_test_* databases"
     api: "ruff format --check and ruff check clean; mypy --strict src clean (98 files); the changed and neighbouring test files (payfast simulation, test checkout, orders, payment webhooks, payouts, entitlements, both contract files, tenant matrix): 122 passed"
-    api_full_harness: "PENDING"
+    api_full_harness: "scripts/db.py test at 264328b (schema suites, migrations, every API test): 2075 passed, 4 skipped, 9 failed. The 9 are all in tests/test_bib_benchmark.py and fail only on Windows (os.O_NONBLOCK does not exist there); this task does not touch that code. Hosted CI runs the suite on Linux."
+    after_review_fixes: "At 3189d82: ruff and mypy clean; the changed and neighbouring API test files 128 passed (one scheduler test fixed for timing and re-run three times); website tsc clean, npm test 502 passed, next build succeeded; check_repo OK"
     web: "tsc --noEmit clean; npm test 501 passed (12 new); next build succeeded and lists the pay and return pages"
     repository: "scripts/check_repo.py OK"
     page: "The pretend PayFast page was rendered with headless Edge at 360 px and 1100 px wide (open, decided, expired) and looked at"
     not_done: "No browser run of the whole flow against a running API and website: the hand-off form post, the cross-site return and the SameSite=Strict step are covered by unit tests of their logic only, and are left to the hosted smoke check"
 known_limits:
+  - "One delivery queue (256 places) for the whole stack: many runners, or one runner with many separate photo orders choosing the late scenario (30 s per place), can keep it full, and then choices and refunds answer 503 until there is room (nothing is lost; payments stay open). Deliveries run one at a time, so one slow delivery delays the others. Acceptable for a development stack only."
   - "The 303 back to the shop carries PayFast's result fields, including the validation hash, in the return address, as PayFast does. The website reads none of them and no webhook locator ever leaves the API, so the hash cannot be used; the website and its edge must keep not logging query strings on /participant/orders/*/return (both have request logging off today). For the real integration, keep that path's query strings out of edge logs."
   - "The next-refund switch is recorded as one log line naming the platform admin, not as a platform audit row: those rows are written only by the database's admin functions, and adding one would need a migration."
-  - "A refund whose confirmation is lost (API restart within the few seconds) stays pending and cannot be asked for again (409 nothing_to_refund); the photos stay downloadable. The same holds for refunds asked on the hosted stack before this release, which nothing ever confirmed."
+  - "A refund whose confirmation is lost (API restart within the five seconds before it is sent) stays pending and cannot be asked for again (409 nothing_to_refund); the photos stay downloadable. The same holds for refunds asked on the hosted stack before this release, which nothing ever confirmed."
   - "Expiry is undone when the request that ran it fails (for example GET of an unknown order id answers 404 and rolls back); it runs again on the next request."
   - "Reopening a payment the free adapter started asks the pretend provider for a token before seeing it is not its own, which leaves one stray entry in the pretend provider's list (reconciliation reports it as missing locally until the API restarts). Payments made with the free adapter before the release are reported as missing at the provider."
   - "The pretend provider's memory is lost when the API restarts and is not shared between API tasks: a notification scheduled but not yet sent is lost (the order then ends by itself; a refund caught in those few seconds stays pending), a decided payment can no longer be resent from the page, the next-refund switch resets and reconciliation sees an empty provider list. Tokens are not affected."
@@ -111,6 +113,10 @@ review:
       - "QA M9: settings.py and .env.example describe the setting as it now works"
       - "Security 3: one log line names the admin who set the next-refund switch"
       - "New tests: decided once (both orders), full queue, development binding and the real thread, the scheduler, free-adapter orders under the simulation, cancel reconciles, resend on its way, wrong-amount page"
+    delta_round:
+      head: 3189d82
+      report: "Fresh Claude subagent, 12 December 2026: no blocker; the five claimed fixes confirmed. Should fix: a refund asked while the delivery queue was full stayed pending for good (S1); one shared queue can be kept full by many orders and one slow delivery blocks the rest (S2). Minor: a scheduler failure other than busy left a payment stuck (M1); the busy rollback left a stray provider entry (M2); the in-flight check and reservation were in separate critical sections (M3); two log lines untested (M4); one test relied on a 0.5 s margin (M5)."
+      fixed: "S1: a refund asked while the queue is full answers 503 and stores nothing, so it can be asked again (the declined switch is kept for that try). M1-M3: the thread is started before anything is queued, any scheduling failure rolls the decision back, the provider entry is removed when there was none, and the reservation is made with the decision or resend check. M4 and M5: log lines tested, scheduler test margins 2-3 s. S2 recorded in known_limits."
     recorded_not_fixed: "Security 2 / QA M11 (hash in the return address), QA M5, M6, M12 and M13 (two clocks for the window end, equal in practice): see known_limits"
 remaining:
   - "Delta security review and QA of the review fixes at the final head; hosted CI"

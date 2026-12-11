@@ -304,29 +304,69 @@ def test_a_payment_is_decided_once(sim, first, second):
 def test_a_full_delivery_queue_refuses_the_choice_and_keeps_the_payment_open(sim):
     w = sim
     view, token, checkout = start(w)
+    payment = w["sim"].read_token(checkout["paymentFields"]["TOKEN"], datetime.now(UTC))
+
+    def queued(delay, run):
+        w["queue"].append((delay, run))
+
     full = Scheduler(limit=0)
     w["sim"].schedule = full
     refused = decide(w, checkout, "paid")
     assert refused.status_code == 503 and "busy" in refused.text
-    assert (
-        w["sim"].remembered(
-            w["sim"].read_token(checkout["paymentFields"]["TOKEN"], datetime.now(UTC))
-        )
-        is None
-    )
+    # Nothing is left behind: not decided, nothing on its way, the provider's list unchanged.
+    assert w["sim"].remembered(payment) is None and w["sim"].in_flight == set()
+    assert reconcile(w["context"], w["adapter"], w["org"], w["merchant"])[1] == []
     # Once there is room the same payment can be decided.
+    w["sim"].schedule = queued
+    assert decide(w, checkout, "paid").status_code == 303
+    flush(w)
+    assert state(w, view["id"], token) == "paid"
+    # A refund asked while the queue is full is refused before anything is stored, so it
+    # can be asked again; the declined switch waits for that next try.
+    switched = w["client"].put(SWITCH, headers=auth("viewer"), json={"outcome": "declined"})
+    assert switched.status_code == 200
+    w["sim"].schedule = full
+    busy = call(w, "POST", f"orders/{view['id']}/refunds", actor="owner", body={})
+    assert busy.status_code == 503
+    assert sql("SELECT count(*) FROM marathon.refunds WHERE order_id=%s", (view["id"],)) == [(0,)]
+    assert w["client"].get(SWITCH, headers=auth("viewer")).json() == {"outcome": "declined"}
+    w["sim"].schedule = queued
+    again = call(w, "POST", f"orders/{view['id']}/refunds", actor="owner", body={})
+    assert again.status_code == 201 and flush(w) == [5.0]
+    assert sql("SELECT status FROM marathon.refunds WHERE order_id=%s", (view["id"],)) == [
+        ("failed",)
+    ]
+
+
+def test_a_scheduler_failure_leaves_the_payment_open(sim):
+    w = sim
+    view, token, checkout = start(w)
+    payment = w["sim"].read_token(checkout["paymentFields"]["TOKEN"], datetime.now(UTC))
+
+    def broken(delay, run):
+        raise RuntimeError("no thread")
+
+    w["sim"].schedule = broken
+    with pytest.raises(RuntimeError):
+        w["sim"].decide(payment, "paid", "normal")
+    assert w["sim"].remembered(payment) is None and w["sim"].in_flight == set()
+    assert reconcile(w["context"], w["adapter"], w["org"], w["merchant"])[1] == []
     w["sim"].schedule = lambda delay, run: w["queue"].append((delay, run))
     assert decide(w, checkout, "paid").status_code == 303
     flush(w)
     assert state(w, view["id"], token) == "paid"
-    # A refund asked while the queue is full stays pending, as with a silent provider.
-    w["sim"].schedule = full
-    assert (
-        call(w, "POST", f"orders/{view['id']}/refunds", actor="owner", body={}).status_code == 201
-    )
-    assert sql("SELECT status FROM marathon.refunds WHERE order_id=%s", (view["id"],)) == [
-        ("pending",)
-    ]
+
+
+def test_an_unbound_simulation_says_so_and_frees_the_payment(sim, caplog):
+    w = sim
+    view, token, checkout = start(w)
+    payment = w["sim"].read_token(checkout["paymentFields"]["TOKEN"], datetime.now(UTC))
+    w["sim"]._send = None
+    caplog.set_level(logging.WARNING, logger="marathon.payments")
+    w["sim"].decide(payment, "paid", "normal")
+    flush(w)
+    assert "no delivery path is bound" in caplog.text
+    assert w["sim"].in_flight == set() and state(w, view["id"], token) == "awaiting_payment"
 
 
 def test_an_unfinished_payment_ends_by_itself_after_its_window(sim):
@@ -414,7 +454,7 @@ def test_a_package_payment_in_progress_blocks_single_photos(sim):
     ) == []
 
 
-def test_refunds_are_confirmed_or_declined_by_the_pretend_provider(sim):
+def test_refunds_are_confirmed_or_declined_by_the_pretend_provider(sim, caplog):
     w = sim
     view, token, checkout = start(w)
     decide(w, checkout, "paid")
@@ -432,8 +472,10 @@ def test_refunds_are_confirmed_or_declined_by_the_pretend_provider(sim):
         == 422
     )
     assert w["client"].get(SWITCH, headers=auth("viewer")).json() == {"outcome": "approved"}
-    switched = w["client"].put(SWITCH, headers=auth("viewer"), json={"outcome": "declined"})
+    with caplog.at_level(logging.INFO, logger="marathon.payments"):
+        switched = w["client"].put(SWITCH, headers=auth("viewer"), json={"outcome": "declined"})
     assert switched.status_code == 200 and switched.json() == {"outcome": "declined"}
+    assert "next refund set to declined by platform admin" in caplog.text
     declined = call(w, "POST", f"orders/{view['id']}/refunds", actor="owner", body={})
     assert declined.status_code == 201 and declined.json()["status"] == "pending"
     # The switch covered that one refund.
@@ -682,13 +724,13 @@ def test_the_scheduler_runs_in_time_order_on_one_thread_and_is_bounded():
         return run
 
     # Due late enough that all three are still queued when the fourth is refused.
-    scheduler(0.9, note("third"))
-    scheduler(0.5, note("first"))
-    scheduler(0.7, note("second"))
+    scheduler(3.0, note("third"))
+    scheduler(2.0, note("first"))
+    scheduler(2.5, note("second"))
     with pytest.raises(SimulatorRefused) as refused:
         scheduler(0.0, note("too many"))
     assert refused.value.reason == "busy"
-    assert finished.wait(5)
+    assert finished.wait(10)
     assert [name for name, _ in ran] == ["first", "second", "third"]
     assert {thread for _, thread in ran} == {"payfast-simulator"}
     # A failing delivery does not stop the thread.

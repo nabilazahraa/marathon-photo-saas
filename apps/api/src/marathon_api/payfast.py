@@ -56,6 +56,7 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
+from marathon_api.errors import unavailable
 from marathon_api.participant import decode, encode
 from marathon_api.payments import (
     PaymentInstructions,
@@ -364,12 +365,12 @@ class Scheduler:
         with self._ready:
             if len(self._queue) >= self._limit:
                 raise SimulatorRefused("busy")
-            heapq.heappush(self._queue, (time.monotonic() + delay, next(self._order), run))
+            # Started before anything is queued: a thread that cannot start queues nothing.
             if self._thread is None or not self._thread.is_alive():
-                self._thread = threading.Thread(
-                    target=self._work, name="payfast-simulator", daemon=True
-                )
-                self._thread.start()
+                thread = threading.Thread(target=self._work, name="payfast-simulator", daemon=True)
+                thread.start()
+                self._thread = thread
+            heapq.heappush(self._queue, (time.monotonic() + delay, next(self._order), run))
             self._ready.notify()
 
     def _next(self) -> Callable[[], None]:
@@ -536,8 +537,13 @@ class PayFastSimulator:
                 None, start.organization_id, start.merchant_account_id, notice, self.refund_delay
             )
         except SimulatorRefused:
-            # As with a provider that never answers: the refund stays pending.
+            # Refused before any refund is recorded: the request answers 503, its
+            # transaction stores nothing and the organizer can ask again. (The declined
+            # switch is given back for the next try.)
             log.warning("payment simulation: the delivery queue is full")
+            with self._lock:
+                self.decline_next_refund = self.decline_next_refund or declined
+            raise unavailable() from None
         return reference
 
     def list_payments(self, merchant_account_id: UUID) -> list[ProviderPayment]:
@@ -615,6 +621,9 @@ class PayFastSimulator:
             self.decided[key] = sent
             self._trim(self.ledger)
             self._trim(self.decided)
+            # Reserved with the decision, in one critical section: no resend can slip in.
+            if scenario != "held":
+                self.in_flight.add(key)
         if scenario != "held":
             first = self.late_delay if scenario == "late" else self.confirmation_delay
             try:
@@ -626,11 +635,13 @@ class PayFastSimulator:
                     first,
                     repeats=1 if scenario == "twice" else 0,
                 )
-            except SimulatorRefused:
+            except Exception:
                 # Nothing was sent: the payment stays open for another try.
                 with self._lock:
                     self.decided.pop(key, None)
-                    if before is not None:
+                    if before is None:
+                        self.ledger.pop(key, None)
+                    else:
                         self.ledger[key] = before
                 raise
         target = payment.success_url if code == SUCCESS_CODE else payment.failure_url
@@ -645,6 +656,7 @@ class PayFastSimulator:
         with self._lock:
             if key in self.in_flight:
                 return "on_its_way"
+            self.in_flight.add(key)
         self._deliver_later(key, payment.organization_id, payment.merchant_account_id, notice, 0.0)
         return "sent"
 
@@ -666,8 +678,8 @@ class PayFastSimulator:
         """Schedule one notification (sent again `repeats` more times, a second apart).
         Each holds one place in the queue at a time: a retry or repeat is scheduled when the
         previous delivery ends. Raises SimulatorRefused("busy") when the queue is full.
-        A payment's key marks its notification as on its way until the last delivery
-        ends."""
+        A payment's key, which the caller has added to in_flight, marks its notification
+        as on its way until the last delivery ends (or scheduling fails)."""
         body = urlencode(notice).encode()
 
         def done() -> None:
@@ -701,12 +713,9 @@ class PayFastSimulator:
                 return
             done()
 
-        if key is not None:
-            with self._lock:
-                self.in_flight.add(key)
         try:
             self.schedule(delay, lambda: run(repeats, 3))
-        except SimulatorRefused:
+        except Exception:
             done()
             raise
 

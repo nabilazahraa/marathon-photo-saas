@@ -147,8 +147,8 @@ _REFUSED = {
     ),
     "busy": (
         503,
-        "The payment simulation is busy. Nothing was decided. Wait a moment, then go back "
-        "and try again.",
+        "The payment simulation is busy. Nothing was sent. Wait a moment, then go back and "
+        "try again.",
     ),
     "invalid": (
         400,
