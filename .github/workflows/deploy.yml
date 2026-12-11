@@ -1,0 +1,233 @@
+name: deploy
+# P6-002 deploy pipeline for the hosted development stack (docs/runbooks/operations.md).
+#
+# Pull request: check the deploy tooling and build the API image and website (nothing is
+#   published; no AWS credentials exist in these jobs).
+# Merge to main: build and seal both from the merge commit, then the `deploy` job waits for a
+#   reviewer's approval in the protected `hosted-dev` environment. That approval is the
+#   production_aws decision for this deployment (owner decision, nabilazahraa, 11 Dec 2026).
+#   Only after it does the job get AWS credentials (OIDC, the MarathonPhotoDev-GitHubDeploy
+#   role; no stored keys), deploy, check health and roll back by itself on failure.
+# Manual run (Actions > deploy > Run workflow, on main): redeploy a main commit, for example an
+#   older one to roll back (allow_older), with the same approval.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Main commit to deploy (empty = the newest main commit)
+        required: false
+        default: ''
+      allow_older:
+        description: Allow a commit older than the running API (a rollback)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+env:
+  SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha || github.sha }}
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AWS_EC2_METADATA_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - name: Deploy tooling lint and unit checks
+        working-directory: infra/operations/p6-002
+        run: |
+          uv run --project ../../../apps/api ruff check . ../p5-010
+          uv run --project ../../../apps/api ruff format --check . ../p5-010
+          uv run --project ../../../apps/api python -m unittest test_deploy test_database_backup -v
+          cd ../p5-010 && uv run --project ../../../apps/api python -m unittest test_api_release
+      - name: The source is a main commit (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          test "$GITHUB_REF" = refs/heads/main
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+  api:
+    needs: checks
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - name: Archive the source
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          mkdir ../artifacts
+          git -c core.autocrlf=false archive --format=tar --output=../artifacts/application-source.tar "$SOURCE_SHA"
+      - name: Build and check the native ARM64 API image with no AWS credentials
+        run: |
+          docker buildx create --driver docker-container --use
+          docker buildx build --platform linux/arm64 --target hosted -f apps/api/Dockerfile \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --provenance=false --output type=oci,dest=../artifacts/api.oci.tar .
+          docker buildx build --platform linux/arm64 --target hosted -f apps/api/Dockerfile \
+            --label "org.opencontainers.image.revision=$SOURCE_SHA" \
+            --provenance=false --load --tag marathon-photo-api:release .
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --entrypoint /app/.venv/bin/python marathon-photo-api:release \
+            -c "import platform; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import verify_release,verify_bootstrap_sources; assert platform.machine()=='aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release'))"
+          docker image inspect --format '{{.Id}}' marathon-photo-api:release > ../artifacts/tested-image-config.txt
+      - name: Seal the exact image bytes
+        run: |
+          # The sealing tool runs from the source commit (an older commit has it too: P5-010).
+          python infra/operations/p5-010/api_artifacts.py seal \
+            --archive ../artifacts/api.oci.tar --source-archive ../artifacts/application-source.tar \
+            --source-sha "$SOURCE_SHA" --output ../artifacts/api-manifest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path('../artifacts/api-manifest.json').read_bytes())
+          assert Path('../artifacts/tested-image-config.txt').read_text().strip() == manifest['imageConfigDigest']
+          PY
+          mv ../artifacts artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deploy-api-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/api.oci.tar
+            artifacts/application-source.tar
+            artifacts/api-manifest.json
+          retention-days: 7
+          compression-level: 0
+
+  web:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - name: Build the website without private runtime settings
+        working-directory: apps/web
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          npm ci --ignore-scripts
+          npm run build:gen3
+          mkdir -p ../../artifacts
+          tar -cf ../../artifacts/frontend-build.tar .amplify
+      - name: Seal the website archive and its deployment ZIP hash
+        run: |
+          python infra/operations/p5-008/frontend_release.py seal \
+            --archive artifacts/frontend-build.tar --source-sha "$SOURCE_SHA" \
+            --output artifacts/frontend-manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deploy-web-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/
+          retention-days: 7
+          compression-level: 0
+
+  deploy:
+    # Never on a pull request; only main, and only after approval in `hosted-dev`.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [api, web]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: hosted-dev
+    # One deployment at a time. A newer run waiting here replaces an older waiting one.
+    concurrency:
+      group: hosted-dev-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-1
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: 'true'
+      DEPLOY_ROLE: arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-GitHubDeploy
+      AWS_CLI_ZIP_SHA256: 9308a3d27aa5f34985ed59ff79bfd29b5378d407eee9d507f86e8f8da5a17919
+    steps:
+      # The deploy tools come from the commit this run started on (newest reviewed main);
+      # fetch-depth 0 gives them main's history for the provenance and migration checks.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.9'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.9.10'
+      - run: uv sync --locked --project apps/api
+      - uses: actions/download-artifact@v4
+        with:
+          name: deploy-api-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/api
+      - uses: actions/download-artifact@v4
+        with:
+          name: deploy-web-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web
+      - name: Install the pinned AWS CLI (has the Amplify Gen3 commands)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfL -o awscli.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.43.3.zip
+          echo "$AWS_CLI_ZIP_SHA256  awscli.zip" | sha256sum -c -
+          unzip -q awscli.zip
+          ./aws/install -i "$RUNNER_TEMP/aws-cli" -b "$RUNNER_TEMP/aws-bin"
+          echo "$RUNNER_TEMP/aws-bin" >> "$GITHUB_PATH"
+      - name: Assume the deploy role with the job's OIDC token
+        run: |
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          echo "::add-mask::$token"
+          creds=$("$RUNNER_TEMP/aws-bin/aws" sts assume-role-with-web-identity \
+            --role-arn "$DEPLOY_ROLE" --role-session-name "deploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
+            --web-identity-token "$token" --duration-seconds 3600 \
+            --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)
+          read -r key secret session <<< "$creds"
+          for value in "$key" "$secret" "$session"; do echo "::add-mask::$value"; done
+          {
+            echo "AWS_ACCESS_KEY_ID=$key"
+            echo "AWS_SECRET_ACCESS_KEY=$secret"
+            echo "AWS_SESSION_TOKEN=$session"
+          } >> "$GITHUB_ENV"
+      - name: Plan (read-only)
+        run: |
+          uv run --project apps/api python infra/operations/p6-002/deploy.py plan \
+            --source-sha "$SOURCE_SHA" ${{ inputs.allow_older && '--allow-older' || '' }}
+      - name: Deploy, check health, roll back on failure
+        shell: bash  # -eo pipefail: the tool's exit status survives tee
+        run: |
+          uv run --project apps/api python infra/operations/p6-002/deploy.py run \
+            --source-sha "$SOURCE_SHA" ${{ inputs.allow_older && '--allow-older' || '' }} \
+            --api-artifacts "$RUNNER_TEMP/api" --web-artifacts "$RUNNER_TEMP/web" \
+            | tee "$RUNNER_TEMP/deploy.json"
+      - name: Result in the run summary
+        if: always()
+        run: |
+          test -f "$RUNNER_TEMP/deploy.json" || exit 0
+          { echo '```json'; cat "$RUNNER_TEMP/deploy.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

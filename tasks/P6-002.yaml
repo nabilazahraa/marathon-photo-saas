@@ -1,7 +1,7 @@
 id: P6-002
 phase: P6
 title: Backup, restore and deploy pipeline
-status: planned
+status: in_progress
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P6-001]
@@ -14,4 +14,45 @@ acceptance:
   - "Runbook also covers S3 asset recovery limits, failed indexing recovery and incident escalation (NFR-REL-03)"
   - "Operational handover walkthrough is held with the owner and the project lead and recorded"
 release_gates: [independent_review, hosted_ci, human_merge_approval]
-assignee: codex (Shaheer Tariq's sessions)
+assignee: claude (nabilazahraa's sessions)
+reassignment:
+  date: '2026-12-11'
+  source: explicit project-owner decision (nabilazahraa) in active conversation
+  decision: "Shaheer Tariq handed over his remaining tasks (Codex allowance exhausted). Owner moved P6-002 from Codex (Track D) to Claude, keeping all review and approval rules: same-tool fresh-subagent security review and QA, hosted CI, exact-head human approval by nabilazahraa or Shaheer Tariq, production_aws decisions for every AWS change."
+owner_decisions:
+  - "nabilazahraa, 11 Dec 2026 (active conversation): the pipeline runs on merges to main, never on pull requests. Each merge builds and then waits; a reviewer's approval of the run in the protected GitHub environment hosted-dev is the production_aws decision for that deployment to the hosted development stack. Approvers: nabilazahraa or Shaheer Tariq (7 Dec 2026 rule). Production is out of scope (P6-006)."
+  - "nabilazahraa, 11 Dec 2026 (active conversation): keep automated database backups for 7 days (was 1). Cost discussed: within the free backup storage equal to the 20 GB database storage; the restore drill instance costs cents. Deployment of the change still needs its own production_aws decision."
+implementation:
+  branch: task/P6-002-deploy-pipeline
+  runbook: docs/runbooks/operations.md
+  paths:
+    - .github/workflows/deploy.yml
+    - infra/lib/deploy-pipeline-stack.ts
+    - infra/bin/deploy-pipeline.ts
+    - infra/test/p6-002-deploy-pipeline.test.ts
+    - infra/operations/p6-002/deploy.py
+    - infra/operations/p6-002/test_deploy.py
+    - infra/operations/p6-002/database_backup.py
+    - infra/operations/p6-002/test_database_backup.py
+    - infra/operations/p5-010/api_release.py
+    - infra/lib/database-stack.ts
+    - infra/test/p6-002-accepted.ts
+    - infra/test/ms04-producers.test.ts
+    - infra/test/ms06-integration-model.ts
+    - docs/runbooks/operations.md
+  design: "Workflow deploy.yml: on a pull request, tool checks plus API image and website builds with no AWS credentials. On a merge to main (or a manual run on main for an older main commit with allow_older), the api and web jobs build and seal both from the commit (the P5-010 and P5-008 sealing tools); the deploy job waits in environment hosted-dev (one at a time, concurrency group hosted-dev-deploy), then assumes MarathonPhotoDev-GitHubDeploy with the job's OIDC token (no stored keys; pinned AWS CLI 2.43.3 by sha256 for the Amplify Gen3 commands) and runs deploy.py. deploy.py: plan (read-only: the commit is on main's first-parent history; the running image's source commit from its registry tag; refuses migration changes and older commits without allow_older), then the API only when its build inputs changed (the reviewed P5-010 checks: every stack on its P5-007 release template, live template reused, only Phase4ApiImageDigest changes, exactly ApiTask/ApiService), health, the website (P5-008 seal, P6-001 prebuilt publisher, alias readback), health; on failure it routes the website alias back and moves the API back to the previous image. Role stack MarathonPhotoDevDeployPipeline: optional GitHub OIDC provider and one role trusted only for repo nabilazahraa/marathon-photo-saas environment hosted-dev; ECR publish on the API repository; CloudFormation read of three stacks and deploy-api-*/deploy-rollback-* change sets on HostedRuntime with the HostedExecution role only; ECS reads; Amplify Gen3 deployment and alias routing on the existing app only; explicit denies (environment variables, app/environment changes, image deletion, stack create/update/delete). database_backup.py (attended, own identity): retention 1 -> 7 days by a change set on the live Database template that may change only that property; restore drill to a private temporary instance (marathonphotodev-drill-<time>), timed, then deleted. CDK DatabaseStack retention set to 7 days with the change accepted in the frozen MS04/MS06 models (p6-002-accepted.ts), as P3-021 and P4-008 did. api_release.py: the image upload is a shared function (behaviour unchanged; its 37 tests pass)."
+  known_limits:
+    - "The role can create change sets on HostedRuntime with an inline template body (IAM has no condition key for it); the tool never does, and only reviewed main code runs after approval"
+    - "The website is deployed on every approved run (the live website's source commit is not recorded by Amplify); the API only when its inputs changed"
+    - "Migrations stay attended (P6-001 private migration task); the pipeline refuses a commit whose migrations differ from the running API's"
+    - "The restore drill proves a restore completes, its time and settings; comparing table contents needs a private task inside the VPC (not built)"
+    - "Older main commits before the P5-010 and P5-008 sealing tools (before 10 Dec 2026) cannot be rebuilt by the pipeline"
+verification:
+  local: "11 Dec 2026, macOS: infra npm test (1293 pass, 0 fail, including the 4 new deploy role tests and the MS04/MS06 models with the accepted retention change); p6-002 tools ruff check, ruff format --check and unittest (24 tests); p5-010 unittest (37 tests) after the shared upload refactor; deploy.yml parses as YAML; scripts/check_repo.py OK. Not hosted CI."
+remaining:
+  - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval"
+  - "Live read-only checks (OIDC provider present?, database retention and storage) with fresh credentials"
+  - "production_aws decisions: deploy the MarathonPhotoDevDeployPipeline stack; create the hosted-dev GitHub environment; the retention change; the restore drill"
+  - "First pipeline deployment, recorded (run ID, plan, result, health)"
+  - "Restore drill performed and timed, recorded"
+  - "Handover walkthrough with nabilazahraa and Shaheer Tariq, recorded"
