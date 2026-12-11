@@ -99,25 +99,11 @@ migrated release's image becomes the running one).
 
 ## 4. Backups and restore
 
-Automated RDS backups with point-in-time restore, kept for **3 days** after the P6-002
-change (it was 1 day). Owner decision, nabilazahraa, 11 December 2026 (`retention_deletion`):
-data deleted under the retention rules or by staff may remain in these backups for up to 3
-days. A restore can go back at most 3 days. Backups up to the database's 20 GB of storage cost
-nothing extra. Originals and previews in S3 are **not** in these backups (section 5).
-
-**Change retention 1 → 3 days** (once, under its own `production_aws` decision):
-
-```bash
-eval "$(aws configure export-credentials --profile marathon-dev --format env)"
-cd infra/operations/p6-002
-python database_backup.py retention-changeset     # must print "onlyRetention": true
-python database_backup.py retention-execute <changeSetName>
-```
-
-The change set reuses the live Database template with one property changed, and every
-parameter keeps its value; the tool refuses any other change. It is in place (no
-replacement, no downtime). If credentials run out while waiting:
-`python database_backup.py retention-wait`.
+Automated RDS backups with point-in-time restore, kept for **1 day** (owner decision,
+nabilazahraa, 11 December 2026: the planned change to 3 days was dropped). Data deleted
+under the retention rules or by staff may remain in these backups for up to about 1 day, and
+a restore can go back at most 1 day. Originals and previews in S3 are **not** in these
+backups (section 5).
 
 **Restore drill** (timed; under its own decision; a temporary db.t4g.micro costs cents):
 
