@@ -14,6 +14,10 @@ replaced by one reviewed spec per migration, db/migrations/specs/<revision>.json
 Every pending revision needs a spec, and the history must be linear. A migration that needs
 the core's function-owner bridge (granting another definer's existing function) is not
 supported here and stays an attended release. This module has no AWS entry point.
+
+Unlike the release operator there is no inventory hash of the migration files: the image is
+the binding (the private task runs only the files in its own image, pinned by digest). After
+the commit, the new tables and SECURITY DEFINER functions must be exactly those in the specs.
 """
 
 from __future__ import annotations
@@ -125,6 +129,8 @@ def combined(root: Path, order: list[str]) -> dict:
         plan["newRoles"] += spec["newRoles"]
         plan["newTables"] += spec["newTables"]
         plan["definers"] += [d for d in spec["definers"] if d not in plan["definers"]]
+        repeated = set(spec["definerFunctions"]) & set(plan["definerFunctions"])
+        require(not repeated, "migration_spec_function_twice")
         plan["definerFunctions"].update(spec["definerFunctions"])
     # A role created by an earlier pending revision is "new" here, not an existing definer.
     plan["definers"] = [d for d in plan["definers"] if d not in plan["newRoles"]]
@@ -148,7 +154,22 @@ def definer_rows(connection, definers, local_test):
     return [tuple(r) for r in rows] == expected
 
 
-def configure(core, root, live_head, order, plan):
+RELATIONS = (
+    "SELECT n.nspname||'.'||c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace"
+    " WHERE n.nspname IN ('marathon','public') AND c.relkind IN ('r','p','v','m','f')"
+)
+DEFINER_FUNCTIONS = (
+    "SELECT 'marathon.'||p.proname||'('||replace(oidvectortypes(p.proargtypes),' ','')||')'"
+    " FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace"
+    " WHERE n.nspname='marathon' AND p.prosecdef"
+)
+
+
+def names(connection, query):
+    return {row[0] for row in connection.execute(query).fetchall()}
+
+
+def configure(core, root, live_head, order, plan, existing=None):
     """Adapt only the core's release contract; keep its failure/cleanup engine."""
     from marathon_api.initialize_hosted import verify_bootstrap_sources, verify_release
 
@@ -223,6 +244,18 @@ def configure(core, root, live_head, order, plan):
             all(functions.get(f) == (o, True) for f, o in plan["definerFunctions"].items()),
             "definer_function_owner",
         )
+        # Exactly the spec: no other new table, view or SECURITY DEFINER function.
+        if existing is not None:
+            require(
+                names(connection, RELATIONS) - existing["relations"]
+                == {"marathon." + t for t in plan["newTables"]},
+                "unexpected_new_relations",
+            )
+            require(
+                names(connection, DEFINER_FUNCTIONS) - existing["functions"]
+                == set(plan["definerFunctions"]),
+                "unexpected_new_definer_functions",
+            )
         if new_roles:
             require(
                 connection.execute(
@@ -261,7 +294,11 @@ def migrate(core, connection, root, dsn, *, local_test=False, failure_hook=None)
         return {"fromRevision": head, "toRevision": head, "applied": []}
     plan = combined(root, order)
     definers = plan["definers"]
-    core = configure(core, root, head, order, plan)
+    existing = {
+        "relations": names(connection, RELATIONS),
+        "functions": names(connection, DEFINER_FUNCTIONS),
+    }
+    core = configure(core, root, head, order, plan, existing)
     if plan["newRoles"]:
         require(
             connection.execute(

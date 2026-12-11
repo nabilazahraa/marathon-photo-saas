@@ -125,6 +125,33 @@ class Specs(unittest.TestCase):
                 self.write(root, {**good, **change})
                 with self.assertRaisesRegex(ValueError, f"^{label}$"):
                     pipeline.load_spec(root, "0090")
+            self.write(root, good)
+            (root / "db/migrations/specs/0091.json").write_text(
+                json.dumps(
+                    {
+                        **good,
+                        "revision": "0091",
+                        "newRoles": [],
+                        "definerFunctions": {"marathon.f(uuid)": "marathon_x"},
+                    }
+                )
+            )
+            with self.assertRaisesRegex(ValueError, "^migration_spec_functions$"):
+                pipeline.combined(root, ["0090", "0091"])
+            (root / "db/migrations/specs/0091.json").write_text(
+                json.dumps(
+                    {
+                        **good,
+                        "revision": "0091",
+                        "newRoles": [],
+                        "definers": ["marathon_x"],
+                        "newTables": [],
+                        "definerFunctions": {"marathon.f(uuid)": "marathon_x"},
+                    }
+                )
+            )
+            with self.assertRaisesRegex(ValueError, "^migration_spec_function_twice$"):
+                pipeline.combined(root, ["0090", "0091"])
             (root / "db/migrations/specs/0090.json").unlink()
             with self.assertRaisesRegex(ValueError, "^migration_spec_missing$"):
                 pipeline.load_spec(root, "0090")

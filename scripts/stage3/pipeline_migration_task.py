@@ -1,10 +1,15 @@
 """P6-002 part 2: private ECS entry point that migrates the development database.
 
-Started only by the MarathonPhotoDev-MigrationStarter state machine (infra
+Started by the MarathonPhotoDev-MigrationStarter state machine (infra
 lib/deploy-pipeline-stack.ts) with a fixed command and the Initializer task role; the GitHub
 deploy role can ask the state machine to run a task definition of the API family, but can
-neither run tasks nor pass the Initializer role itself. CI never sees the database password:
-this task reads the bootstrap secret inside the private network.
+neither run tasks nor pass the Initializer role itself. The deploy job never handles the
+database password: this task reads the bootstrap secret inside the private network.
+
+Trust (owner decision, nabilazahraa, 11 Dec 2026): the image is the one the approved deploy
+job built and pushed, so an approved hosted-dev deploy job is trusted at the database master
+level. The required-reviewer approval in hosted-dev is the gate; nothing here can tell a
+reviewed image from another one the deploy role pushed.
 
 Everything it runs is in its own image: this file, pipeline_migration.py, the reviewed Phase 3
 core (migrate_0017.py) and the migrations with their specs. It migrates from the live head to

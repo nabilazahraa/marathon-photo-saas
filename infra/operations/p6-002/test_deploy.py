@@ -615,6 +615,11 @@ class Migration(Base):
         self.assertTrue(self.go()["completed"])
         self.assertEqual(self.session.ecs.image, NEW)
 
+    def test_earlier_specd_revisions_applied_first_are_accepted(self) -> None:
+        assert self.session.task_line is not None
+        self.session.task_line.update(applied=["0029", "0030"], fromRevision="0028")
+        self.assertTrue(self.go()["completed"])
+
     def test_a_result_that_does_not_match_is_refused(self) -> None:
         for change in (
             {"imageDigest": OLD},

@@ -556,13 +556,17 @@ def migrate(
     done = result.get("pipelineMigrationCompleted") is True
     if done and result.get("applied"):
         state["migrated"] = True
-    already = result.get("applied") == [] and result.get("toRevision") == revisions[-1]
+    applied = result.get("applied")
+    already = applied == [] and result.get("toRevision") == revisions[-1]
+    # The task migrates from the database's head: if an earlier run was cut short it may also
+    # apply earlier spec'd revisions first. They passed the same checks; accept them.
     require(
         execution["status"] == "SUCCEEDED"
         and done
         and result.get("imageDigest") == image
         and result.get("toRevision") == revisions[-1]
-        and (result.get("applied") == revisions or already)
+        and isinstance(applied, list)
+        and (applied[-len(revisions) :] == revisions or already)
         and (already or all(result.get(k) is True for k in EVIDENCE_KEYS)),
         "migration_failed_inspect_without_retry",
     )

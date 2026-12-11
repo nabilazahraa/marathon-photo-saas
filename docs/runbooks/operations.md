@@ -91,8 +91,11 @@ is forward-only).
 
 ## 3. Database migrations
 
-Migrations run from the pipeline (P6-002 part 2; owner decision, 11 December 2026: a trusted
-starter in AWS runs them, so CI never holds the database password). They are forward-only.
+Migrations run from the pipeline (P6-002 part 2; owner decision, 11 December 2026: a starter
+in AWS runs them, so the deploy job never handles the database password). They are
+forward-only. **Trust:** the starter runs the image the approved deploy job pushed, so
+approving a `hosted-dev` run is trusting it at the database master level (owner decision,
+11 December 2026). Review migrations and the deploy job like that.
 
 **Writing one.** In the same PR, add:
 - `db/migrations/NNNN_name.sql` and `db/migrations/versions/NNNN_name.py` (as before), with

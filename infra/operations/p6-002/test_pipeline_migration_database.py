@@ -149,11 +149,11 @@ class PipelineMigrationTests(unittest.TestCase):
                 specs = root / "db/migrations/specs"
                 specs.mkdir()
                 if mode != "missing_spec":
-                    value = (
-                        spec(newRoles=[], definerFunctions={})
-                        if mode == "spec_mismatch"
-                        else spec()
-                    )
+                    value = {
+                        "spec_mismatch": spec(newRoles=[], definerFunctions={}),
+                        "hidden_table": spec(newTables=[]),
+                        "hidden_function": spec(definerFunctions={}),
+                    }.get(mode, spec())
                     (specs / "0090.json").write_text(json.dumps(value))
                 import marathon_api.initialize_hosted as hosted
 
@@ -275,6 +275,17 @@ class PipelineMigrationTests(unittest.TestCase):
         self.run_case("spec_mismatch")
         self.assertEqual(self.outcome["label"], "migration_stopped_inspect_without_retry")
         self.assertTrue(self.outcome["evidence"]["migration_committed"])
+        self.assertFalse(self.outcome["evidence"]["catalog_verified"])
+
+    def test_a_spec_that_hides_a_new_table_fails_the_catalog_check(self) -> None:
+        self.run_case("hidden_table")
+        self.assertEqual(self.outcome["label"], "migration_stopped_inspect_without_retry")
+        self.assertTrue(self.outcome["evidence"]["migration_committed"])
+        self.assertFalse(self.outcome["evidence"]["catalog_verified"])
+
+    def test_a_spec_that_hides_a_definer_function_fails_the_catalog_check(self) -> None:
+        self.run_case("hidden_function")
+        self.assertEqual(self.outcome["label"], "migration_stopped_inspect_without_retry")
         self.assertFalse(self.outcome["evidence"]["catalog_verified"])
 
 
