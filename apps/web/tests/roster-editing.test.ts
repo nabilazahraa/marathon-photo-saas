@@ -82,6 +82,8 @@ describe("roster editing (P4-009)", () => {
     ]);
     // A discard never carries a token, and a query string in the path is still refused.
     assert.deepEqual(importDecision(api, CURSOR, "discard", SAMPLE), { path: discard.path });
+    // A commit is never built without its token.
+    assert.throws(() => importDecision(api, CURSOR, "commit", null), /impact token/);
     await assert.rejects(client.send("POST", `${commit.path}?impact=${SAMPLE}`), /malformed/);
   });
 
