@@ -19,6 +19,15 @@ on:
   pull_request:
   push:
     branches: [main]
+    # A merge that changes only records and docs starts no deploy run. Files the API image
+    # copies from docs/ (deploy.py API_INPUTS) still do. Later patterns override earlier ones.
+    paths:
+      - '**'
+      - '!docs/**'
+      - 'docs/database/**'
+      - 'docs/exec-plans/p3-rds-bootstrap-guard-hashes.json'
+      - '!tasks/**'
+      - '!*.md'
   workflow_dispatch:
     inputs:
       source_sha:
