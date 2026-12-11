@@ -28,6 +28,9 @@ expect and its `checks`, `api` and `web` jobs are green.
   neither the API nor the website can move backwards. If several merges wait, reject the
   older runs and approve the newest; an older run approved later refuses with
   `not_newest_main_use_allow_older`.
+- A merge that changes only `tasks/`, root Markdown files or `docs/` (except `docs/database`
+  and the bootstrap guard hashes, which the API image copies) starts no run. To deploy anyway,
+  use a manual run.
 - Only one deployment runs at a time (concurrency group `hosted-dev-deploy`). How GitHub
   queues runs that wait for approval is to be confirmed on the first runs; record it here.
 - If you do not approve, nothing happens. An unapproved run expires after 30 days.
