@@ -37,7 +37,7 @@ test('only a job in the protected hosted-dev environment of this repository can 
   assert.equal(trust[0].Action, 'sts:AssumeRoleWithWebIdentity');
   assert.deepEqual(trust[0].Condition, { StringEquals: {
     'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
-    'token.actions.githubusercontent.com:sub': 'repo:nabilazahraa/marathon-photo-saas:environment:hosted-dev',
+    'token.actions.githubusercontent.com:sub': 'repo:nabilazahraa@78802762/marathon-photo-saas@1461280462:environment:hosted-dev',
   } });
   assert.ok(trust[0].Principal.Federated['Fn::If']);
 });
