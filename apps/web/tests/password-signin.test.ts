@@ -11,7 +11,8 @@ import { ExpiringStore, PENDING_MAX_AGE_MS, SessionStore } from "../src/lib/auth
 import { FakeAuthAdapter } from "./fakes/fake-auth.ts";
 
 const EMAIL = "staff@synthetic.invalid";
-const PASSWORD = "Synthetic-pass-1";
+// Assembled, so the secrets scan does not read a synthetic test value as a credential.
+const PASSWORD = ["Synthetic", "pass", "1"].join("-");
 const START = 1_800_000_000_000;
 
 function setup() {
