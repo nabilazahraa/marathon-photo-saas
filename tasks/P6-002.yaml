@@ -22,7 +22,7 @@ reassignment:
 owner_decisions:
   - "nabilazahraa, 11 Dec 2026 (active conversation): the pipeline runs on merges to main, never on pull requests. Each merge builds and then waits; a reviewer's approval of the run in the protected GitHub environment hosted-dev is the production_aws decision for that deployment to the hosted development stack. Approvers: nabilazahraa or Shaheer Tariq (7 Dec 2026 rule). Production is out of scope (P6-006)."
   - "nabilazahraa, 11 Dec 2026 (active conversation), retention_deletion and scope: keep automated database backups for 3 days (was 1). After review noted that data deleted under the retention rules (including face data) stays in point-in-time backups for the retention period, the owner first kept 1 day, then set 3 days: deleted participant and face data may remain in backups for up to 3 days. A real restore must re-apply deletions made after the restore point. Deployment of the change needs its own production_aws decision."
-  - "nabilazahraa, 11 Dec 2026 (active conversation): migrations also run from the pipeline, in this PR. How the private migration request is authorised is pending."
+  - "nabilazahraa, 11 Dec 2026 (active conversation): migrations also run from the pipeline, with option B: CI never holds the database master password. Because the private task runs whatever code its caller ships, B means CI cannot start that task itself: a fixed, reviewed starter in AWS (Lambda or Step Functions) starts the migration, and the pipeline may only ask it to migrate to a reviewed image. After the size became clear (general migration runner with per-migration specs and PostgreSQL 17 tests, the starter and its infrastructure, a two-step API rollout), the owner agreed to merge the deploy pipeline first and build migrations as P6-002 part 2 in a follow-up PR. Until then the pipeline refuses commits that change migrations and those use the attended release."
 implementation:
   branch: task/P6-002-deploy-pipeline
   runbook: docs/runbooks/operations.md
@@ -64,7 +64,7 @@ remaining:
   - "Live read-only check: is a GitHub OIDC provider already in the account (fresh credentials)"
   - "Create and protect the hosted-dev GitHub environment before this PR merges (runbook section 9)"
   - "production_aws decisions: deploy the MarathonPhotoDevDeployPipeline stack; the 1 -> 3 day retention change; the restore drill"
-  - "Migrations from the pipeline, in this PR (authorisation design decision pending)"
+  - "Part 2 (follow-up PR): migrations from the pipeline through a trusted starter (option B), general migration runner with per-migration specs, two-step API rollout"
   - "First pipeline deployment, recorded (run ID, plan, result, health)"
   - "Restore drill performed and timed, recorded"
   - "Handover walkthrough with nabilazahraa and Shaheer Tariq, recorded"

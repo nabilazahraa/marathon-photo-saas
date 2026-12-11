@@ -89,8 +89,8 @@ is forward-only).
 
 ## 3. Database migrations
 
-Running migrations from the pipeline is planned (owner request, 11 December 2026; design
-decision pending). Until it lands, migrations are forward-only and never run from the
+Running migrations from the pipeline is P6-002 part 2 (owner decision, 11 December 2026: a
+trusted starter in AWS runs them, so CI never holds the database password). Until it lands, migrations are forward-only and never run from the
 pipeline. A release with migrations is an
 attended release with its own decision, using the private migration task of the P6-001 tool
 ([p6-001-combined-release-checklist.md](p6-001-combined-release-checklist.md)): migrate first,
