@@ -34,7 +34,7 @@ describe("roster editing (P4-009)", () => {
     assert.equal(rosterPath(BASE, { cursor: null, q: "" }), `${BASE}/roster`);
   });
 
-  const TOKEN = "0123456789abcdef0123456789abcdef";
+  const TOKEN = "0123456789abcdef".repeat(2); // a dummy impact token
   const FULL = { newCount: 2, updateCount: 3, emailChangeCount: 1, signInEndCount: 0, tooManyChanges: false, impact: TOKEN };
 
   it("shows import counts only when the API gives all of them and a valid token", () => {
