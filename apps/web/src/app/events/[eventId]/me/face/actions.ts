@@ -15,19 +15,29 @@ import {
 import { parseUuid } from "../../../../../lib/ids.ts";
 import { participantFaceClient } from "../../../../../server/participant-face.ts";
 
-function page(eventId: string): string {
-  return `/events/${eventId}/me/face`;
+/**
+ * P4-010: the selfie panel lives on the event page. Its flash codes use their own keys
+ * (fn, fe, fc, fa) so they never mix with the order messages shown on the same page.
+ */
+function back(eventId: string, flash: { n?: string; e?: string; c?: number; a?: string } = {}): string {
+  const query = new URLSearchParams();
+  if (flash.n) query.set("fn", flash.n);
+  if (flash.e) query.set("fe", flash.e);
+  if (flash.c !== undefined) query.set("fc", String(flash.c));
+  if (flash.a) query.set("fa", flash.a);
+  const search = query.toString();
+  return `/events/${eventId}${search ? `?${search}` : ""}#selfie`;
 }
 
 function failed(eventId: string, failure: Failure): never {
-  redirect(`${page(eventId)}?e=${failure}`);
+  redirect(back(eventId, { e: failure }));
 }
 
 async function client(eventId: string) {
   const id = parseUuid(eventId);
   if (!id) redirect("/");
   const face = await participantFaceClient(id);
-  if (!face) redirect(`/events/${id}/sign-in`);
+  if (!face) redirect(`/events/${id}`);
   return { id, face };
 }
 
@@ -51,7 +61,7 @@ export async function agreeConsents(eventId: string, formData: FormData): Promis
     unstable_rethrow(error);
     failed(id, failureFor(error));
   }
-  redirect(`${page(id)}?n=consent_saved`);
+  redirect(back(id, { n: "consent_saved" }));
 }
 
 /**
@@ -69,7 +79,7 @@ export async function withdrawConsent(eventId: string, formData: FormData): Prom
     unstable_rethrow(error);
     failed(id, failureFor(error));
   }
-  redirect(`${page(id)}?n=consent_withdrawn`);
+  redirect(back(id, { n: "consent_withdrawn" }));
 }
 
 /**
@@ -82,11 +92,28 @@ export async function enrollSelfie(eventId: string, formData: FormData): Promise
   const { id, face } = await client(eventId);
   // A refused selfie returns to the same page; the attempt value makes the form start afresh.
   const refused: (failure: Failure) => never = (failure) =>
-    redirect(`${page(id)}?e=${failure}&a=${Date.now().toString(36)}`);
+    redirect(back(id, { e: failure, a: Date.now().toString(36) }));
   const file = formData.get("selfie");
   if (!(file instanceof File) || file.size === 0) refused("invalid");
   if (file.size > MAX_SELFIE_BYTES) refused("too_large");
   if (!(SELFIE_TYPES as readonly string[]).includes(file.type)) refused("invalid");
+  // P4-010: the panel sends the ticked consents with the selfie. They are recorded first,
+  // exactly as the agreement step records them; without them the API refuses the selfie.
+  const ticked = formData.getAll("consent");
+  if (ticked.length > 0) {
+    const version = parsePolicyVersion(formData.get("policyVersion"));
+    const kinds = parseAgreedKinds(ticked);
+    if (!version || !kinds) refused("invalid");
+    try {
+      const view = await face.consents();
+      for (const kind of kinds) {
+        if (!consentGranted(view, kind)) await face.setConsent(kind, "granted", version);
+      }
+    } catch (error) {
+      unstable_rethrow(error);
+      refused(failureFor(error));
+    }
+  }
   try {
     await face.enroll(new Uint8Array(await file.arrayBuffer()), file.type);
   } catch (error) {
@@ -98,10 +125,10 @@ export async function enrollSelfie(eventId: string, formData: FormData): Promise
     count = (await face.search()).matchCount ?? 0;
   } catch (error) {
     unstable_rethrow(error);
-    if (error instanceof FaceApiError && error.reason === "consent_required") redirect(`${page(id)}?n=enrolled`);
-    redirect(`${page(id)}?n=enrolled&e=${failureFor(error)}`);
+    if (error instanceof FaceApiError && error.reason === "consent_required") redirect(back(id, { n: "enrolled" }));
+    redirect(back(id, { n: "enrolled", e: failureFor(error) }));
   }
-  redirect(`${page(id)}?n=enrolled&c=${count}`);
+  redirect(back(id, { n: "enrolled", c: count }));
 }
 
 export async function runSearch(eventId: string): Promise<void> {
@@ -113,5 +140,5 @@ export async function runSearch(eventId: string): Promise<void> {
     unstable_rethrow(error);
     failed(id, failureFor(error));
   }
-  redirect(`${page(id)}?n=searched&c=${count}`);
+  redirect(back(id, { n: "searched", c: count }));
 }

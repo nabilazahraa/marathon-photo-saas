@@ -100,6 +100,7 @@ shared line each migration PR must touch. The CI check fails until it does.
 | 0027 | P4-004 part 2 (face settings), renumbered from 0026 after #88 merged first |
 | 0028 | P4-004 part 3 (face enrollment clearances) |
 | 0029 | P4-002 follow-up (public prepaid gallery mode) |
+| 0030 | P4-010 (one email, one runner per event; owner decision 11 Dec 2026) |
 
 Migrations only add tables, columns, grants and policies. Schema v0.2 and the baseline
 tests stay byte for byte.

@@ -219,7 +219,20 @@ def _store_import(
                     )
                 )
             )
-            roster.apply_event_rules(rows, deleted, races)
+            # P4-010: an email another runner keeps after this file (a runner whose bib is
+            # in the file takes the file's email instead, so emails can move between them).
+            emails = [r.email for r in rows if r.email is not None]
+            taken = set(
+                session.scalars(
+                    text(
+                        "SELECT email_normalized FROM marathon.registrations "
+                        "WHERE organization_id=:o AND event_id=:e AND status <> 'deleted' "
+                        "AND email_normalized = ANY(:emails) AND NOT (bib_number = ANY(:bibs))"
+                    ),
+                    {"o": org, "e": event_id, "emails": emails, "bibs": bibs},
+                )
+            )
+            roster.apply_event_rules(rows, deleted, races, taken)
         rejected = sum(1 for r in rows if r.errors)
         failed = bool(parsed.file_errors) or rejected > 0
         batch_id = uuid4()
@@ -327,22 +340,27 @@ def commit_roster_import(
         changing = _lock_roster(session, org, event_id, params)
         # Authority may have changed while the locks were awaited.
         require_org_admin(membership(session, actor, org))
-        # Re-check against the live roster: a registration may have been privacy-deleted.
+        # Re-check against the live roster: a registration may have been privacy-deleted,
+        # or (P4-010) another runner given one of the file's emails since the upload.
         # This fails the batch whatever the preview showed, since nothing is applied.
-        conflicts = list(
-            session.scalars(
-                text("SELECT r.row_number " + _STAGED_JOIN + " AND g.status = 'deleted'"),
-                params,
-            )
-        )
-        if conflicts:
-            session.execute(
-                update(Row)
-                .where(_rows_of(org, event_id, batch.id), Row.row_number.in_(conflicts))
-                .values(
-                    error_codes=func.array_append(Row.error_codes, "bib_number.deleted_in_event")
+        found = {
+            "bib_number.deleted_in_event": list(
+                session.scalars(
+                    text("SELECT r.row_number " + _STAGED_JOIN + " AND g.status = 'deleted'"),
+                    params,
                 )
-            )
+            ),
+            "email.exists_in_event": list(session.scalars(_EMAIL_TAKEN, params)),
+        }
+        conflicts = sorted({n for numbers in found.values() for n in numbers})
+        if conflicts:
+            for code, numbers in found.items():
+                if numbers:
+                    session.execute(
+                        update(Row)
+                        .where(_rows_of(org, event_id, batch.id), Row.row_number.in_(numbers))
+                        .values(error_codes=func.array_append(Row.error_codes, code))
+                    )
             batch.status = "failed"
             batch.rejected_count = len(conflicts)
             batch.accepted_count -= len(conflicts)
@@ -373,6 +391,20 @@ def commit_roster_import(
         raise denied(409)
     publish_roster_change(context, org, event_id)
     return view
+
+
+# P4-010: staged rows whose email a runner outside the file holds (one email, one runner).
+_EMAIL_TAKEN = text("""
+SELECT r.row_number FROM marathon.registration_import_rows r
+WHERE r.organization_id=:o AND r.event_id=:e AND r.import_batch_id=:b
+  AND EXISTS (SELECT 1 FROM marathon.registrations x
+    WHERE x.organization_id = r.organization_id AND x.event_id = r.event_id
+      AND x.email_normalized = r.email_normalized AND x.status <> 'deleted'
+      AND NOT EXISTS (SELECT 1 FROM marathon.registration_import_rows s
+        WHERE s.organization_id = r.organization_id AND s.event_id = r.event_id
+          AND s.import_batch_id = r.import_batch_id AND s.bib_number = x.bib_number))
+ORDER BY r.row_number
+""")
 
 
 # Registrations whose email or status the import changes: they need the runner's consent
@@ -565,7 +597,8 @@ def create_registration(
     event_id: UUID, body: RegistrationCreate, actor: StaffDep, context: ContextDep
 ) -> RegistrationView:
     """P4-009: add one runner by hand. A bib already on the roster is refused (409); change
-    that runner with Correct email or a roster import instead."""
+    that runner with Correct email or a roster import instead. So is (P4-010) an email
+    another runner of the event has: one email, one runner."""
     org, _ = event_scope(context, actor, event_id, "roster")
     row = roster.check_entry(
         body.bib_number, body.email, body.status, body.display_name, body.race_category
@@ -589,11 +622,17 @@ def create_registration(
         lock_bib_event(session, org, event_id)
         require_org_admin(membership(session, actor, org))  # rechecked after the lock wait
         taken = session.scalar(
-            select(Registration.id).where(
+            select(Registration.id)
+            .where(
                 Registration.organization_id == org,
                 Registration.event_id == event_id,
-                Registration.bib_number == row.bib_number,
+                (Registration.bib_number == row.bib_number)
+                | (
+                    (Registration.email_normalized == row.email)
+                    & (Registration.status != "deleted")
+                ),
             )
+            .limit(1)
         )
         if taken is not None:
             raise denied(409)

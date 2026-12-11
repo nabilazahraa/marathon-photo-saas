@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { createFaceClient, type FaceClient } from "../lib/face.ts";
+import { createFaceClient, type ConsentsView, type EnrollmentStatus, type FaceClient } from "../lib/face.ts";
 import { participantCookiePolicy, type ParticipantApi } from "../lib/participant-auth.ts";
 import { currentParticipant, participantApi } from "./participant.ts";
 
@@ -33,5 +33,24 @@ export async function faceSearchAvailable(api: ParticipantApi, token: string | u
     return (await face.consents()).faceSearchAvailable === true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * P4-010: what the selfie panel on the event page needs, for the runner whose session that
+ * page has already checked. Null on any failure, so the gallery still renders without the
+ * panel.
+ */
+export async function faceState(
+  api: ParticipantApi,
+  token: string | undefined,
+): Promise<{ view: ConsentsView; enrollment: EnrollmentStatus } | null> {
+  if (!token) return null;
+  try {
+    const face = createFaceClient({ baseUrl: api.baseUrl, token, origin: api.webOrigin, timeoutMs: AVAILABILITY_TIMEOUT_MS });
+    const [view, enrollment] = await Promise.all([face.consents(), face.enrollment()]);
+    return { view, enrollment };
+  } catch {
+    return null;
   }
 }

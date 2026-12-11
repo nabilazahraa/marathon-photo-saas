@@ -1,0 +1,36 @@
+id: P4-010
+phase: P4
+title: Find your photos on one page - email-only sign-in, code, gallery and selfie search on the event page
+status: implemented_unreviewed
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-001, P4-002, P4-003, P5-011]
+approvals_required: [schema_or_security_invariant, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "nabilazahraa, active conversation, 11 Dec 2026: finding your photos should be a single page; the code is entered on the same page; the selfie part appears as a panel above the gallery; sign-in takes the email only, the backend checks it is on the roster and shows the photos of the bib associated with it; one email is associated with one bib; then, in the same conversation, do the duplicate emails thing: enforce one email per runner at roster import and in the database"
+why: "Runners were sent through an event page, a separate sign-in page that asked for bib and email, a gallery page and a separate selfie page. Runners often do not know their bib."
+assignee: "claude (nabilazahraa's sessions); implemented in the active conversation on her instruction, 11 Dec 2026. Review and QA by fresh Claude subagents (fast-track rule). Protected: participant login."
+allowed_paths: [db/migrations/0030_one_email_per_runner.sql, db/migrations/versions/0030_one_email_per_runner.py, apps/api/src/marathon_api/initialize_hosted.py, docs/exec-plans/p4-p6-shared-contract.md, apps/api/src/marathon_api/roster.py, apps/api/src/marathon_api/routers/roster.py, apps/api/src/marathon_api/routers/privacy_staff.py, apps/api/src/marathon_api/errors.py, apps/api/tests/test_roster.py, apps/api/tests/test_roster_parse.py, apps/api/tests/test_registration_email_change.py, apps/api/tests/test_migration_0030.py, apps/web/src/lib/notices.ts, "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx", apps/api/src/marathon_api/participant_auth.py, apps/api/src/marathon_api/routers/participant.py, apps/api/src/marathon_api/schemas_participant.py, apps/api/tests/test_participant_otp.py, apps/api/tests/test_contract_v0_4.py, docs/api/update_p4_010_contract.py, docs/api/marathon_photo_openapi_v0_30.yaml, "apps/web/src/app/events/[eventId]/page.tsx", "apps/web/src/app/events/[eventId]/sign-in/page.tsx", "apps/web/src/app/events/[eventId]/sign-in/actions.ts", "apps/web/src/app/events/[eventId]/me/page.tsx", "apps/web/src/app/events/[eventId]/me/gallery.module.css", "apps/web/src/app/events/[eventId]/me/face/page.tsx", "apps/web/src/app/events/[eventId]/me/face/actions.ts", "apps/web/src/app/events/[eventId]/me/face/SelfieForm.tsx", "apps/web/src/app/events/[eventId]/me/face/SelfiePanel.tsx", "apps/web/src/app/events/[eventId]/me/face/SelfieDisclosure.tsx", apps/web/src/app/globals.css, apps/web/src/lib/participant-auth.ts, apps/web/src/server/participant-face.ts, apps/web/tests/participant-auth.test.ts, apps/web/tests/public-a11y.test.ts, tasks/P4-010.yaml]
+decisions:
+  - "Sign-in asks for the email only (owner decision, 11 Dec 2026). The API finds the one active registration of the published event whose roster email equals the submitted email, sends the code to that address and binds the session to that registration; the gallery is that registration's photos, as before."
+  - "One email, one runner per event (owner decision, 11 Dec 2026), enforced at roster upload (email.duplicate_in_file; email.exists_in_event for an email another runner keeps after the file), at commit (re-checked under the roster locks; fails the batch), on manual add and staff email correction (409), and by migration 0030: an exclusion constraint on (organization_id, event_id, email_normalized) for registrations not privacy-deleted, DEFERRABLE INITIALLY IMMEDIATE so one import may move or swap emails between runners. Withdrawn and disputed runners keep their email, since an import can reactivate them. Sign-in still sends no code if it ever finds more than one active registration."
+  - "Migration 0030 stops (no email named in the message) if a roster already shares an email between runners; those rosters must be corrected before it runs on the hosted stack."
+  - "bibNumber stays in the request schema as optional, deprecated and ignored, so a web build from before this change (and the P6-001 forwarding probe) keeps working during a release."
+  - "The selfie panel sends the ticked consents with the selfie; the server records them first exactly as the agreement step does. The consent wording is unchanged (recorded policy text)."
+  - "The panel is open by default below 5 photos, collapsed otherwise; a runner's Hide or Show is kept for the visit in the tab; absent when face search is off for the event."
+acceptance:
+  - "POST /v1/participant/auth/challenges with eventId and registeredEmail only sends a code to the matching active registration; unmatched, withdrawn-only and duplicated emails get the same 202 and no code; rate limits and the response floor are unchanged"
+  - "The event page shows the email form, then the code form in the same card, then the signed-in strip, the selfie panel and the gallery, without leaving /events/{eventId}"
+  - "A roster file using an email twice, or an email another runner keeps, fails at upload; a commit after another runner got the email fails the batch; manual add and email correction answer 409; the database refuses a second non-deleted runner with the same email in an event"
+  - "/events/{eventId}/sign-in, /me and /me/face redirect to the event page, carrying only their fixed flash keys"
+out_of_scope:
+  - "Start / On course / Finish filters: the gallery API returns no checkpoint for a photo"
+  - "Changes to the buying bar (P5-011)"
+  - "Hosted deployment (its own production_aws decision)"
+implementation:
+  branch: task/P4-010-single-page-find-photos
+  base: 800783e
+  local_verification: "11-12 Dec 2026, macOS, local only: ruff format --check, ruff check, mypy --strict src, check_repo.py (one head 0030); full API suite on a disposable marathon_photo_test database with migration 0030 (2073 passed, 3 skipped), plus test_migration_0030.py on its own (2 passed); P6-001/P6-002 release tooling tests (124 passed, 17 skipped); apps/web typecheck, npm test (489 passed), next build. Not hosted CI."
+review:
+  security_review: "outstanding"
+  qa: "outstanding"

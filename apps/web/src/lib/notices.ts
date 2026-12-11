@@ -55,7 +55,7 @@ export const ERRORS = {
   selling_refused:
     "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency.",
   bib_taken:
-    "That bib is already on the roster. Search for it below to correct the email, or re-import the CSV to update that runner.",
+    "That bib or email is already on the roster. Each runner needs their own email. Search for it below to correct the email, or re-import the CSV to update that runner.",
   import_conflict:
     "This file was not imported: it was already finished, or the roster changed since the check. Review the check below again before importing.",
   payout_refused:
