@@ -109,5 +109,9 @@ class CheckoutView(ResponseModel):
 
     order_id: UUID
     state: OrderState
-    # Where to pay, when the provider has a hosted page; None in test mode or on repeat.
+    # Where to pay, when the provider has a hosted page; None with the free test adapter.
+    # A path without a host is a page of this API (the PayFast simulation, P5-012).
     payment_url: str | None = None
+    # P5-012: when set, the browser must POST exactly these fields to payment_url. Both are
+    # returned again while the order awaits payment, so an unfinished payment can be reopened.
+    payment_fields: dict[str, str] | None = None

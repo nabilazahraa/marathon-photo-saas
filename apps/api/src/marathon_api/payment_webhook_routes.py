@@ -19,6 +19,7 @@ Exposed to main.py through routers/payment_webhooks.py (P4-P6 shared contract).
 import hashlib
 import hmac
 import re
+import time
 from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -32,7 +33,7 @@ from starlette.concurrency import run_in_threadpool
 from marathon_api.audit import record_audit
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep
-from marathon_api.errors import denied, mapped_db_errors
+from marathon_api.errors import denied, mapped_db_errors, unavailable
 from marathon_api.payments import (
     MAX_WEBHOOK_BYTES,
     MerchantLocators,
@@ -139,7 +140,15 @@ def _apply(
     ):
         raise denied(404)
     try:
-        event = adapter.verify_webhook(locator.merchant_account_id, headers, body, now)
+        # P5-012: the stored reference goes to the adapter for providers whose events carry
+        # none (PayFast); such an adapter proves the merchant by the event's hash instead.
+        event = adapter.verify_webhook(
+            locator.merchant_account_id,
+            headers,
+            body,
+            now,
+            endpoint["provider_merchant_reference"],
+        )
     except WebhookRejected:
         raise denied(400) from None
     if not hmac.compare_digest(
@@ -476,3 +485,69 @@ def issue_webhook_endpoint(
             },
         )
     return token
+
+
+IN_PROCESS_LOCK_SECONDS = 3.0
+
+
+def deliver_in_process(
+    context: AppContext,
+    adapter: PaymentAdapter,
+    organization_id: UUID,
+    merchant_account_id: UUID,
+    headers: dict[str, str],
+    body: bytes,
+) -> WebhookStatus:
+    """A pretend provider's callback (P5-005 test checkout, P5-012 PayFast simulation): a
+    fresh endpoint for this account (earlier test endpoints are revoked), then the same
+    verification a real callback gets.
+
+    The collection account is shared by every runner of the organization, so issuing and
+    processing are serialized per account (a session advisory lock on its own connection),
+    or a concurrent payment could revoke this endpoint before it is used. The lock
+    connection runs in AUTOCOMMIT, so an error inside cannot leave it in an aborted
+    transaction that would make the unlock fail and mask the real error. The wait is bounded
+    and a waiter returns its connection to the (small) pool between tries, so waiters cannot
+    starve the holder's work connection; a busy account answers 503."""
+    lock_key = {"k": f"p5-test-pay:{merchant_account_id}"}
+    deadline = time.monotonic() + IN_PROCESS_LOCK_SECONDS
+    while True:
+        lock = context.db.app.connect().execution_options(isolation_level="AUTOCOMMIT")
+        try:
+            acquired = lock.scalar(
+                text("SELECT pg_catalog.pg_try_advisory_lock(pg_catalog.hashtextextended(:k, 0))"),
+                lock_key,
+            )
+        except BaseException:
+            lock.close()
+            raise
+        if acquired:
+            break
+        lock.close()
+        if time.monotonic() >= deadline:
+            raise unavailable()
+        time.sleep(0.05)
+    with lock:
+        try:
+            locator = issue_webhook_endpoint(
+                context, organization_id, merchant_account_id, adapter.provider
+            )
+            return process_webhook(
+                context,
+                adapter,
+                adapter.provider,
+                locator,
+                {key.lower(): value for key, value in headers.items()},
+                body,
+            )
+        finally:
+            try:
+                lock.execute(
+                    text(
+                        "SELECT pg_catalog.pg_advisory_unlock(pg_catalog.hashtextextended(:k, 0))"
+                    ),
+                    lock_key,
+                )
+            except Exception:
+                # Closing the connection releases a session lock; keep the original error.
+                lock.invalidate()

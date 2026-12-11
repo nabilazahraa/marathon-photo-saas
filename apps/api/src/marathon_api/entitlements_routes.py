@@ -419,7 +419,11 @@ def _create_refund(
                 text(
                     """SELECT o.id, o.status, o.registration_id, o.currency,
                               p.id AS attempt_id, p.provider, p.merchant_account_id,
-                              p.provider_payment_reference
+                              p.provider_payment_reference,
+                              (SELECT m.provider_merchant_reference
+                               FROM marathon.merchant_accounts m
+                               WHERE m.organization_id=p.organization_id
+                                 AND m.id=p.merchant_account_id) AS merchant_reference
                        FROM marathon.orders o
                        JOIN marathon.payment_attempts p
                          ON p.organization_id=o.organization_id AND p.event_id=o.event_id
@@ -480,6 +484,7 @@ def _create_refund(
                 provider_payment_reference=order["provider_payment_reference"],
                 amount_minor=amount,
                 currency=order["currency"],
+                provider_merchant_reference=order["merchant_reference"] or "",
             )
         )
         session.execute(

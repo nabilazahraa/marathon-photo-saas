@@ -48,6 +48,8 @@ export const NOTICES = {
   selling_on: "Selling is on. Runners' payments are collected in the platform's account and added to your balance.",
   selling_off: "Selling is off. Runners can no longer start new purchases for this event.",
   payout_recorded: "Payout recorded. The organizer's balance is reduced by this amount.",
+  next_refund_declined: "The payment simulation will decline the next refund request.",
+  next_refund_approved: "The payment simulation will approve the next refund request.",
 } as const;
 
 export const ERRORS = {
@@ -68,6 +70,7 @@ export const ERRORS = {
     "That bib is already on the roster. Search for it below to correct the email, or re-import the CSV to update that runner.",
   import_conflict:
     "This file was not imported: it was already finished, or the roster changed since the check. Review the check below again before importing.",
+  simulation_refused: "The payment simulation did not accept that. It may not be running on this stack.",
   payout_refused:
     "That payout was refused. It may be more than the amount available (balance minus pending refunds); refresh and check.",
 } as const;

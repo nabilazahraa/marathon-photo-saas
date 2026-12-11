@@ -5,8 +5,21 @@ import { formatMinor } from "../../../../components/format.ts";
 import { parseUuid } from "../../../../lib/ids.ts";
 import { formatSignedMinor, type OrganizerPayouts } from "../../../../lib/payouts.ts";
 import type { AdminOrganization, Page } from "../../../../lib/types.ts";
+import { ApiError } from "../../../../lib/api-client.ts";
 import { load, requireViewer } from "../../../../server/staff.ts";
-import { recordPayout } from "./actions.ts";
+import { recordPayout, setNextRefund } from "./actions.ts";
+
+/** P5-012: the payment simulation's next-refund switch, or null where the simulation does
+ * not run (the API answers 404) or cannot be read. */
+async function nextRefund(get: () => Promise<{ outcome: "approved" | "declined" }>): Promise<"approved" | "declined" | null> {
+  try {
+    const { outcome } = await get();
+    return outcome === "declined" ? "declined" : "approved";
+  } catch (error) {
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
+}
 
 /** P5-005: runners' payments land in the platform's account; platform admins pay each
  * organizer by bank transfer and record it here. */
@@ -24,6 +37,7 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
   const data = selected
     ? await load(client.get<OrganizerPayouts>(`/v1/admin/organizations/${selected.id}/payouts`))
     : null;
+  const simulatedRefund = await nextRefund(() => client.get("/v1/admin/payment-simulator/next-refund"));
   return (
     <main id="main-content">
       <div className="page-head">
@@ -127,6 +141,26 @@ export default async function AdminPayoutsPage({ searchParams }: { searchParams:
             </table>
           )}
         </>
+      ) : null}
+
+      {simulatedRefund ? (
+        <section aria-labelledby="simulation-title">
+          <h2 id="simulation-title">Payment simulation</h2>
+          <p className="section-note">
+            This stack runs a pretend PayFast: no money moves. Refund requests are approved by themselves a few
+            seconds after an organizer asks. To test a refusal, make the simulation decline the next one. The switch
+            covers one refund, in any organization, and is forgotten when the service restarts.
+          </p>
+          <p>
+            The next refund request will be <strong>{simulatedRefund}</strong>.
+          </p>
+          <form action={setNextRefund}>
+            <input type="hidden" name="outcome" value={simulatedRefund === "declined" ? "approved" : "declined"} />
+            <button type="submit" className="secondary">
+              {simulatedRefund === "declined" ? "Approve the next refund after all" : "Decline the next refund"}
+            </button>
+          </form>
+        </section>
       ) : null}
     </main>
   );

@@ -32,3 +32,18 @@ export async function recordPayout(form: FormData) {
     "payout_refused",
   );
 }
+
+/** P5-012: make the payment simulation decline (or approve) the next refund request. The
+ * API refuses non-admins and answers 404 where the simulation does not run. */
+export async function setNextRefund(form: FormData) {
+  const outcome = form.get("outcome");
+  await act(
+    "/dashboard/admin/payouts",
+    async () => {
+      if (outcome !== "declined" && outcome !== "approved") throw new FormError("outcome is invalid");
+      await (await staffClient()).send("PUT", "/v1/admin/payment-simulator/next-refund", { body: { outcome } });
+      return outcome === "declined" ? "next_refund_declined" : "next_refund_approved";
+    },
+    "simulation_refused",
+  );
+}
