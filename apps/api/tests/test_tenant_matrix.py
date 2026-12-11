@@ -366,6 +366,14 @@ def attacks(victim: Tenant):
             404,
         ),
         ("GET", f"{et}/registrations", f"{e}/registrations", {}, 404),
+        # Add a runner by hand (P4-009).
+        (
+            "POST",
+            f"{et}/registrations",
+            f"{e}/registrations",
+            {"json": {"bibNumber": "9901", "email": "matrix@example.invalid"}},
+            404,
+        ),
         # Pricing and usage (P2-011).
         ("GET", f"{et}/pricing", f"{e}/pricing", {}, 404),
         (

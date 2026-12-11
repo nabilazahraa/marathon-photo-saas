@@ -70,7 +70,7 @@ def build() -> tuple[int, dict[str, Any]]:
     imports["newCount"] = {**COUNT, "description": "While uploaded: rows that add a runner."}
     imports["updateCount"] = {
         **COUNT,
-        "description": "While uploaded: rows whose bib is already on the roster (updated).",
+        "description": "While uploaded: rows that change a runner already on the roster.",
     }
     imports["emailChangeCount"] = {
         **COUNT,
@@ -78,6 +78,24 @@ def build() -> tuple[int, dict[str, Any]]:
             "While uploaded: updated runners whose email changes (signed out, codes voided, "
             "face data cleared, as for the email correction)."
         ),
+    }
+    imports["signInEndCount"] = {
+        **COUNT,
+        "description": "While uploaded: active runners the file makes withdrawn (signed out).",
+    }
+    imports["tooManyChanges"] = {
+        "type": "boolean",
+        "nullable": True,
+        "description": (
+            "While uploaded: more than 1,000 runners' email or status would change; the commit "
+            "is refused (422)."
+        ),
+    }
+    imports["impact"] = {
+        "type": "string",
+        "nullable": True,
+        "pattern": "^[0-9a-f]{32}$",
+        "description": "While uploaded: send as the commit's impact parameter.",
     }
 
     item = spec["paths"]["/organizer/events/{eventId}/registrations"]
@@ -99,12 +117,26 @@ def build() -> tuple[int, dict[str, Any]]:
         "cursor is 404."
     ).strip()
     commit = spec["paths"]["/organizer/events/{eventId}/registrations/imports/{importId}/commit"]
+    commit["post"].setdefault("parameters", []).append(
+        {
+            "name": "impact",
+            "in": "query",
+            "required": False,
+            "schema": {"type": "string", "pattern": "^[0-9a-f]{32}$", "nullable": True},
+            "description": (
+                "P4-009: the preview's impact token. When the registrations the commit would "
+                "change differ from those previewed, 409 and nothing changes."
+            ),
+        }
+    )
     commit["post"]["description"] = (
         commit["post"].get("description", "").rstrip()
         + " P4-009: a row whose bib is already on the roster updates that registration (email "
         "and status from the file; a blank name or race keeps the current value). A "
-        "privacy-deleted registration fails the batch (bib_number.deleted_in_event). 409 also "
-        "when the roster changed while the commit waited; nothing is changed then."
+        "privacy-deleted registration fails the batch (bib_number.deleted_in_event); a "
+        "disputed one keeps its status. 409 also when the roster changed while the commit "
+        "waited or since the preview (impact); 422 above 1,000 email or status changes; "
+        "nothing is changed then."
     ).strip()
     item["post"] = {
         "x-runtime-status": "implemented",

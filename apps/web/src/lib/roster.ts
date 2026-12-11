@@ -23,15 +23,58 @@ export function rosterPath(base: string, view: { cursor?: unknown; q?: unknown }
   return `${base}/roster${search ? `?${search}` : ""}`;
 }
 
-/** Counts shown before an import is committed, when the API provides them. */
+const IMPACT = /^[0-9a-f]{32}$/;
+
+/** What committing an import would do, when the API provides it (P4-009). */
+export interface ImportImpact {
+  added: number;
+  updated: number;
+  emailChanges: number;
+  signInEnds: number;
+  tooManyChanges: boolean;
+  token: string;
+}
+
 export function importImpact(batch: {
   newCount?: number | null;
   updateCount?: number | null;
   emailChangeCount?: number | null;
-}): { added: number; updated: number; emailChanges: number } | null {
-  const { newCount, updateCount, emailChangeCount } = batch;
-  if (typeof newCount !== "number" || typeof updateCount !== "number" || typeof emailChangeCount !== "number") {
+  signInEndCount?: number | null;
+  tooManyChanges?: boolean | null;
+  impact?: string | null;
+}): ImportImpact | null {
+  const { newCount, updateCount, emailChangeCount, signInEndCount, tooManyChanges, impact } = batch;
+  const counts = [newCount, updateCount, emailChangeCount, signInEndCount];
+  if (!counts.every((n) => typeof n === "number") || typeof impact !== "string" || !IMPACT.test(impact)) {
     return null;
   }
-  return { added: newCount, updated: updateCount, emailChanges: emailChangeCount };
+  return {
+    added: newCount as number,
+    updated: updateCount as number,
+    emailChanges: emailChangeCount as number,
+    signInEnds: signInEndCount as number,
+    tooManyChanges: tooManyChanges === true,
+    token: impact,
+  };
+}
+
+/** The confirmation shown before an import that signs runners out. */
+export function importWarning(impact: Pick<ImportImpact, "emailChanges" | "signInEnds">): string {
+  const parts: string[] = [];
+  if (impact.emailChanges > 0) {
+    parts.push(
+      `${impact.emailChanges} ${impact.emailChanges === 1 ? "runner's email changes" : "runners' emails change"}: each is signed out, sign-in codes already sent stop working, their face search consent and enrolled face are cleared, and photos found by face are hidden until they enrol again.`,
+    );
+  }
+  if (impact.signInEnds > 0) {
+    parts.push(
+      `${impact.signInEnds} active ${impact.signInEnds === 1 ? "runner is" : "runners are"} withdrawn: they can no longer sign in and their enrolled face stops working.`,
+    );
+  }
+  return `Import this file? ${parts.join(" ")}`;
+}
+
+/** The impact token from the commit form, or null; it only travels as a query value. */
+export function impactToken(value: unknown): string | null {
+  return typeof value === "string" && IMPACT.test(value) ? value : null;
 }

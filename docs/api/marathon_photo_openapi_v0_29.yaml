@@ -2860,6 +2860,15 @@ paths:
       parameters:
       - $ref: '#/components/parameters/EventId'
       - $ref: '#/components/parameters/ImportId'
+      - name: impact
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[0-9a-f]{32}$
+          nullable: true
+        description: 'P4-009: the preview''s impact token. When the registrations the commit would change
+          differ from those previewed, 409 and nothing changes.'
       responses:
         '200':
           description: Import completed; staged personal fields are cleared.
@@ -2881,8 +2890,9 @@ paths:
         against the live roster; any conflict fails the whole batch with 409. Only an uploaded batch can
         be committed. Audited with counts only. P4-009: a row whose bib is already on the roster updates
         that registration (email and status from the file; a blank name or race keeps the current value).
-        A privacy-deleted registration fails the batch (bib_number.deleted_in_event). 409 also when the
-        roster changed while the commit waited; nothing is changed then.'
+        A privacy-deleted registration fails the batch (bib_number.deleted_in_event); a disputed one keeps
+        its status. 409 also when the roster changed while the commit waited or since the preview (impact);
+        422 above 1,000 email or status changes; nothing is changed then.'
       x-required-roles:
         organization:
         - owner
@@ -5267,13 +5277,28 @@ components:
           type: integer
           minimum: 0
           nullable: true
-          description: 'While uploaded: rows whose bib is already on the roster (updated).'
+          description: 'While uploaded: rows that change a runner already on the roster.'
         emailChangeCount:
           type: integer
           minimum: 0
           nullable: true
           description: 'While uploaded: updated runners whose email changes (signed out, codes voided,
             face data cleared, as for the email correction).'
+        signInEndCount:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: 'While uploaded: active runners the file makes withdrawn (signed out).'
+        tooManyChanges:
+          type: boolean
+          nullable: true
+          description: 'While uploaded: more than 1,000 runners'' email or status would change; the commit
+            is refused (422).'
+        impact:
+          type: string
+          nullable: true
+          pattern: ^[0-9a-f]{32}$
+          description: 'While uploaded: send as the commit''s impact parameter.'
     Registration:
       type: object
       required:

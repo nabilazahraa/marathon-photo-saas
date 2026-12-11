@@ -8,6 +8,7 @@ import pytest
 from conftest import EVENT_A, EVENT_OTHER, ORG_A, REG_A
 
 from marathon_api.participant import SyntheticChallengeAdapter
+from marathon_api.routers import roster as roster_router
 
 IMPORTS = f"/v1/organizer/events/{EVENT_OTHER}/registrations/imports"
 CSV_HEADERS = {"Authorization": "Bearer owner-a", "Content-Type": "text/csv"}
@@ -39,6 +40,12 @@ def roster_client(client):
     )
     for table in ("participant_sessions", "participant_auth_challenges"):
         sql(f"DELETE FROM marathon.{table} WHERE registration_id=%s", (REG_A,))
+    # Other suites count these per organization.
+    sql(
+        "DELETE FROM marathon.audit_events WHERE organization_id=%s AND "
+        "action='registration.email_changed'",
+        (ORG_A,),
+    )
     sql("DELETE FROM marathon.registrations WHERE id <> %s", (REG_A,))
     sql("DELETE FROM marathon.registration_import_rows")
     sql("DELETE FROM marathon.registration_import_batches")
@@ -57,7 +64,9 @@ def roster(client, event=EVENT_OTHER, **query):
 
 
 def commit(client, view, path=IMPORTS):
-    return client.post(f"{path}/{view['id']}/commit", headers=headers())
+    # As the web does: send back the preview's impact token.
+    params = {"impact": view["impact"]} if view.get("impact") else {}
+    return client.post(f"{path}/{view['id']}/commit", params=params, headers=headers())
 
 
 def add(client, token="owner-a", event=EVENT_OTHER, **body):
@@ -180,10 +189,13 @@ def test_reimport_overwrites_existing_runners(roster_client):
         ),
     ).json()
     assert (second["status"], second["errors"]) == ("uploaded", [])
-    assert (second["newCount"], second["updateCount"], second["emailChangeCount"]) == (1, 3, 1)
+    # 3004 is identical, so it is not counted as an update; 3001 stops being active.
+    counts = ("newCount", "updateCount", "emailChangeCount", "signInEndCount", "tooManyChanges")
+    assert tuple(second[k] for k in counts) == (1, 2, 1, 1, False)
     committed = commit(roster_client, second)
     assert committed.status_code == 200, committed.text
     assert committed.json()["status"] == "completed" and committed.json()["newCount"] is None
+    assert committed.json()["impact"] is None
     rows = {r["bibNumber"]: r for r in roster(roster_client)}
     assert set(rows) == {"3001", "3002", "3003", "3004"}
     assert (rows["3001"]["displayName"], rows["3001"]["status"]) == ("Runner A2", "withdrawn")
@@ -242,6 +254,20 @@ def test_reimport_email_change_ends_sign_in(roster_client, settings):
         assert moved["emailChangeCount"] == 1
         assert commit(roster_client, moved, path).status_code == 200
         assert roster_client.get("/v1/participant/me").status_code == 401
+        ((metadata,),) = sql(
+            "SELECT safe_metadata FROM marathon.audit_events WHERE resource_id=%s "
+            "AND action='registration.email_changed'",
+            (REG_A,),
+        )
+        assert metadata == {
+            "sessions_revoked": 1,
+            "codes_voided": 1,
+            "face_consents_withdrawn": 0,
+            "face_searches_stopped": 0,
+            "faces_revoked": 0,
+            "faces_cleared": 0,
+            "source": "roster_import",
+        }
         assert sql(
             "SELECT count(*) FROM marathon.participant_auth_challenges WHERE registration_id=%s "
             "AND consumed_at IS NULL",
@@ -333,7 +359,7 @@ def test_roster_order_search_and_paging(roster_client):
     lines = [f"{bib},runner{i}@example.invalid,active,Name {i}" for i, bib in enumerate(bibs)]
     view = upload(roster_client, csv("bib,email,status,display_name", *lines)).json()
     assert commit(roster_client, view).status_code == 200
-    ordered = ["1", "2", "0003", "10", "100", "B1", "a2"]
+    ordered = ["1", "2", "0003", "10", "100", "a2", "B1"]
     assert [r["bibNumber"] for r in roster(roster_client)] == ordered
 
     assert [r["bibNumber"] for r in roster(roster_client, q="name 1")] == ["2"]
@@ -344,6 +370,7 @@ def test_roster_order_search_and_paging(roster_client):
     assert len(roster(roster_client, q="  ")) == len(bibs)
     url = f"/v1/organizer/events/{EVENT_OTHER}/registrations"
     assert roster_client.get(url, params={"q": "x" * 101}, headers=headers()).status_code == 422
+    assert roster_client.get(url, params={"q": "a\x00"}, headers=headers()).status_code == 422
 
     # 205 runners: pages of 100 in bib order, no runner twice or missed.
     many = [f"{n},bulk{n}@example.invalid,active" for n in range(1000, 1198)]
@@ -359,7 +386,7 @@ def test_roster_order_search_and_paging(roster_client):
         if cursor is None:
             break
     expected = ["1", "2", "0003", "10", "100"] + [str(n) for n in range(1000, 1198)]
-    assert seen == expected + ["B1", "a2"]
+    assert seen == expected + ["a2", "B1"]
     unknown = roster_client.get(url, params={"cursor": str(REG_A)}, headers=headers())
     assert unknown.status_code == 404
 
@@ -387,3 +414,72 @@ def test_race_categories_and_discard(roster_client):
         roster_client.post(f"{IMPORTS}/{clean['id']}/commit", headers=headers()).status_code == 409
     )
     assert roster(roster_client) == []
+
+
+def test_commit_refuses_changes_not_previewed(roster_client):
+    first = upload(roster_client, csv("bib,email,status", "6001,a@example.invalid,active")).json()
+    assert commit(roster_client, first).status_code == 200
+    # Previewed with no email change; then a colleague corrects the email.
+    staged = upload(roster_client, csv("bib,email,status", "6001,a@example.invalid,active")).json()
+    assert (staged["emailChangeCount"], staged["updateCount"]) == (0, 0)
+    sql(
+        "UPDATE marathon.registrations SET email_normalized='fixed@example.invalid' "
+        "WHERE bib_number='6001'"
+    )
+    assert commit(roster_client, staged).status_code == 409
+    fetched = roster_client.get(f"{IMPORTS}/{staged['id']}", headers=headers()).json()
+    assert fetched["status"] == "uploaded" and fetched["emailChangeCount"] == 1
+    assert roster(roster_client)[0]["email"] == "fixed@example.invalid"
+    bad = roster_client.post(
+        f"{IMPORTS}/{staged['id']}/commit", params={"impact": "nothex"}, headers=headers()
+    )
+    assert bad.status_code == 422
+    # Committing what the new preview shows goes ahead.
+    assert commit(roster_client, fetched).status_code == 200
+    assert roster(roster_client)[0]["email"] == "a@example.invalid"
+
+
+def test_reimport_keeps_names_disputed_status_and_respects_the_change_limit(
+    roster_client, monkeypatch
+):
+    first = upload(
+        roster_client,
+        csv(
+            "bib,email,status,display_name,race_category",
+            "7001,a@example.invalid,active,Runner A,Open",
+            "7002,b@example.invalid,active,Runner B,",
+            "7003,c@example.invalid,active,Runner C,",
+        ),
+    ).json()
+    assert commit(roster_client, first).status_code == 200
+    sql("UPDATE marathon.registrations SET status='disputed' WHERE bib_number='7002'")
+
+    # No name or race columns: names and races stay; a disputed registration keeps its status.
+    second = upload(
+        roster_client,
+        csv(
+            "bib,email,status",
+            "7001,a2@example.invalid,active",
+            "7002,b@example.invalid,withdrawn",
+            "7003,c@example.invalid,active",
+        ),
+    ).json()
+    impact = (second["updateCount"], second["emailChangeCount"], second["signInEndCount"])
+    assert impact == (1, 1, 0)
+
+    monkeypatch.setattr(roster_router, "MAX_IMPORT_CHANGES", 0)
+    limited = roster_client.get(f"{IMPORTS}/{second['id']}", headers=headers()).json()
+    assert limited["tooManyChanges"] is True
+    assert commit(roster_client, limited).status_code == 422
+    after = roster_client.get(f"{IMPORTS}/{second['id']}", headers=headers()).json()
+    assert after["status"] == "uploaded"
+    monkeypatch.undo()
+
+    assert commit(roster_client, second).status_code == 200
+    rows = {r["bibNumber"]: r for r in roster(roster_client)}
+    assert (rows["7001"]["email"], rows["7001"]["displayName"], rows["7001"]["raceCategory"]) == (
+        "a2@example.invalid",
+        "Runner A",
+        "Open",
+    )
+    assert (rows["7002"]["status"], rows["7002"]["displayName"]) == ("disputed", "Runner B")

@@ -635,20 +635,28 @@ class ImportView(ResponseModel):
     rejected_count: int
     errors: list[ImportRowError]
     preview: list[ImportPreviewRow]
-    # P4-009, while a clean file awaits commit: rows adding a runner, rows updating one
-    # already on the roster, and how many of those updates change the runner's email.
+    # P4-009, while a clean file awaits commit: rows adding a runner, rows changing one
+    # already on the roster, how many change a runner's email, how many end an active
+    # runner's sign-in (status no longer active), whether the changes exceed the commit
+    # limit, and the token the commit sends back.
     new_count: int | None = None
     update_count: int | None = None
     email_change_count: int | None = None
+    sign_in_end_count: int | None = None
+    too_many_changes: bool | None = None
+    impact: str | None = None
+
+
+NO_CONTROL = r"^[^\x00-\x1f\x7f]*$"
 
 
 class RegistrationCreate(RequestModel):
     """P4-009: one runner added by hand. Checked by the roster import rules."""
 
-    bib_number: str = Field(min_length=1, max_length=32)
-    email: str = Field(min_length=3, max_length=320)
-    display_name: str | None = Field(default=None, max_length=200)
-    race_category: str | None = Field(default=None, max_length=120)
+    bib_number: str = Field(min_length=1, max_length=32, pattern=NO_CONTROL)
+    email: str = Field(min_length=3, max_length=320, pattern=NO_CONTROL)
+    display_name: str | None = Field(default=None, max_length=200, pattern=NO_CONTROL)
+    race_category: str | None = Field(default=None, max_length=120, pattern=NO_CONTROL)
     status: Literal["active", "withdrawn"] = "active"
 
 

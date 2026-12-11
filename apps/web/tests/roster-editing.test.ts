@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ERRORS, NOTICES } from "../src/lib/notices.ts";
-import { MAX_ROSTER_SEARCH, importImpact, rosterPath, rosterSearch } from "../src/lib/roster.ts";
+import {
+  MAX_ROSTER_SEARCH,
+  importImpact,
+  importWarning,
+  impactToken,
+  rosterPath,
+  rosterSearch,
+} from "../src/lib/roster.ts";
 
 const BASE = "/dashboard/o/org/events/event";
 const CURSOR = "14000000-0000-4000-8000-0000000000AB";
@@ -27,14 +34,39 @@ describe("roster editing (P4-009)", () => {
     assert.equal(rosterPath(BASE, { cursor: null, q: "" }), `${BASE}/roster`);
   });
 
-  it("shows import counts only when the API gives all three", () => {
-    assert.deepEqual(importImpact({ newCount: 2, updateCount: 3, emailChangeCount: 1 }), {
+  const TOKEN = "0123456789abcdef0123456789abcdef";
+  const FULL = { newCount: 2, updateCount: 3, emailChangeCount: 1, signInEndCount: 0, tooManyChanges: false, impact: TOKEN };
+
+  it("shows import counts only when the API gives all of them and a valid token", () => {
+    assert.deepEqual(importImpact(FULL), {
       added: 2,
       updated: 3,
       emailChanges: 1,
+      signInEnds: 0,
+      tooManyChanges: false,
+      token: TOKEN,
     });
     assert.equal(importImpact({}), null);
-    assert.equal(importImpact({ newCount: 1, updateCount: null, emailChangeCount: 0 }), null);
+    assert.equal(importImpact({ ...FULL, updateCount: null }), null);
+    assert.equal(importImpact({ ...FULL, impact: null }), null);
+    assert.equal(importImpact({ ...FULL, impact: "../x" }), null);
+    assert.equal(importImpact({ ...FULL, tooManyChanges: true })?.tooManyChanges, true);
+  });
+
+  it("accepts only a well-formed impact token from the commit form", () => {
+    assert.equal(impactToken(TOKEN), TOKEN);
+    for (const value of [null, "", "ABCDEF0123456789abcdef0123456789", `${TOKEN}0`, "x&impact=y", 5]) {
+      assert.equal(impactToken(value), null);
+    }
+  });
+
+  it("warns before an import that signs runners out, naming both effects", () => {
+    const both = importWarning({ emailChanges: 2, signInEnds: 1 });
+    assert.match(both, /2 runners' emails change/);
+    assert.match(both, /enrolled face are cleared/);
+    assert.match(both, /1 active runner is withdrawn/);
+    assert.doesNotMatch(importWarning({ emailChanges: 0, signInEnds: 3 }), /email/);
+    assert.match(importWarning({ emailChanges: 1, signInEnds: 0 }), /1 runner's email changes/);
   });
 
   it("uses fixed messages that echo no bib or address", () => {

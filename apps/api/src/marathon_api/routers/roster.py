@@ -14,6 +14,7 @@ updates and email changes before commit. Owners and admins can also add one runn
 and the roster lists in bib order (numeric bibs by value) with a search.
 """
 
+import hashlib
 from typing import Annotated, Any, cast
 from uuid import UUID, uuid4
 
@@ -94,15 +95,22 @@ def _view(session: Session, batch: RegistrationImportBatch) -> ImportView:
                 select(Row).where(where).order_by(Row.row_number).limit(PREVIEW_ROWS)
             )
         ]
-    counts: dict[str, int | None] = {}
+    counts: dict[str, Any] = {}
     if batch.status == "uploaded":
-        impact = session.execute(
-            _IMPACT, {"o": batch.organization_id, "e": batch.event_id, "b": batch.id}
-        ).one()
+        params: dict[str, object] = {
+            "o": batch.organization_id,
+            "e": batch.event_id,
+            "b": batch.id,
+        }
+        impact = session.execute(_IMPACT, params).one()
+        changing = _changing(session, params)
         counts = {
             "new_count": int(impact[0]),
             "update_count": int(impact[1]),
             "email_change_count": int(impact[2]),
+            "sign_in_end_count": int(impact[3]),
+            "too_many_changes": len(changing) > MAX_IMPORT_CHANGES,
+            "impact": _impact_token(changing),
         }
     return ImportView(
         id=batch.id,
@@ -121,10 +129,23 @@ _STAGED_JOIN = """FROM marathon.registration_import_rows r
     LEFT JOIN marathon.registrations g ON g.organization_id = r.organization_id
      AND g.event_id = r.event_id AND g.bib_number = r.bib_number
     WHERE r.organization_id=:o AND r.event_id=:e AND r.import_batch_id=:b"""
+# The status an import gives a registration: a disputed one keeps its status.
+_NEW_STATUS = "CASE WHEN g.status = 'disputed' THEN g.status ELSE r.registration_status END"
+_EMAIL_CHANGES = "g.email_normalized <> r.email_normalized"
+# Signed-in runners lose their session and enrolled face when no longer active.
+_ENDS_SIGN_IN = f"g.status = 'active' AND {_NEW_STATUS} <> 'active'"
+_DIFFERS = f"""ROW(g.email_normalized, g.display_name, g.race_category, g.status) IS DISTINCT FROM
+      ROW(r.email_normalized, COALESCE(r.display_name, g.display_name),
+          COALESCE(r.race_category, g.race_category), {_NEW_STATUS})"""
 _IMPACT = text(
-    "SELECT count(*) FILTER (WHERE g.id IS NULL), count(g.id), "
-    "count(g.id) FILTER (WHERE g.email_normalized <> r.email_normalized) " + _STAGED_JOIN
+    "SELECT count(*) FILTER (WHERE g.id IS NULL), "
+    f"count(g.id) FILTER (WHERE g.status <> 'deleted' AND {_DIFFERS}), "
+    f"count(g.id) FILTER (WHERE g.status <> 'deleted' AND {_EMAIL_CHANGES}), "
+    f"count(g.id) FILTER (WHERE {_ENDS_SIGN_IN}) " + _STAGED_JOIN
 )
+# A commit locks and signs out each runner whose email or status changes, in one transaction;
+# more than this is refused (split the file, or correct the column that changed).
+MAX_IMPORT_CHANGES = 1000
 
 
 def _purge(session: Session, batch: RegistrationImportBatch) -> None:
@@ -281,8 +302,14 @@ def get_roster_import(
     "/events/{event_id}/registrations/imports/{import_id}/commit", response_model=ImportView
 )
 def commit_roster_import(
-    event_id: UUID, import_id: UUID, actor: StaffDep, context: ContextDep
+    event_id: UUID,
+    import_id: UUID,
+    actor: StaffDep,
+    context: ContextDep,
+    impact: Annotated[str | None, Query(pattern=r"^[0-9a-f]{32}$")] = None,
 ) -> ImportView:
+    """impact (P4-009): the preview's token; the web always sends it. If the registrations
+    the commit would change differ from the ones previewed, it is refused (409) unchanged."""
     org, _ = event_scope(context, actor, event_id, "roster")
     conflict = False
     with mapped_db_errors(), context.db.tenant(org) as session:
@@ -291,7 +318,16 @@ def commit_roster_import(
         if batch.status != "uploaded":
             raise denied(409)
         params: dict[str, object] = {"o": org, "e": event_id, "b": batch.id}
+        session.scalar(
+            select(Event)
+            .where(Event.organization_id == org, Event.id == event_id)
+            .with_for_update(read=True)
+        )
         changing = _lock_roster(session, org, event_id, params)
+        # Authority may have changed while the locks were awaited.
+        require_org_admin(membership(session, actor, org))
+        if impact is not None and impact != _impact_token(changing):
+            raise denied(409)
         # Re-check against the live roster: a registration may have been privacy-deleted.
         conflicts = list(
             session.scalars(
@@ -340,27 +376,24 @@ def commit_roster_import(
 # Registrations whose email or status the import changes: they need the runner's consent
 # lock before the row lock (the 0012 inactive-registration trigger takes it after).
 _CHANGING = text(
-    "SELECT g.id, g.email_normalized <> r.email_normalized "
+    f"SELECT g.id, {_EMAIL_CHANGES} "
     + _STAGED_JOIN
-    + " AND g.id IS NOT NULL "
-    "AND g.status <> 'deleted' AND (g.email_normalized <> r.email_normalized "
-    "OR g.status <> r.registration_status) ORDER BY g.id"
+    + " AND g.id IS NOT NULL AND g.status <> 'deleted' "
+    f"AND ({_EMAIL_CHANGES} OR g.status <> {_NEW_STATUS}) ORDER BY g.id"
 )
-_UPDATE = text("""
+_UPDATE = text(f"""
 UPDATE marathon.registrations g
 SET email_normalized = r.email_normalized,
     display_name = COALESCE(r.display_name, g.display_name),
     race_category = COALESCE(r.race_category, g.race_category),
-    status = r.registration_status,
+    status = {_NEW_STATUS},
     import_batch_id = r.import_batch_id,
     updated_at = now()
 FROM marathon.registration_import_rows r
 WHERE r.organization_id = :o AND r.event_id = :e AND r.import_batch_id = :b
   AND g.organization_id = r.organization_id AND g.event_id = r.event_id
   AND g.bib_number = r.bib_number AND g.status <> 'deleted'
-  AND ROW(g.email_normalized, g.display_name, g.race_category, g.status) IS DISTINCT FROM
-      ROW(r.email_normalized, COALESCE(r.display_name, g.display_name),
-          COALESCE(r.race_category, g.race_category), r.registration_status)
+  AND {_DIFFERS}
 """)
 _INSERT = text("""
 INSERT INTO marathon.registrations (organization_id, event_id, bib_number, email_normalized,
@@ -376,27 +409,35 @@ ORDER BY r.row_number
 """)
 
 
+def _changing(session: Session, params: dict[str, object]) -> dict[UUID, bool]:
+    return {row[0]: bool(row[1]) for row in session.execute(_CHANGING, params)}
+
+
+def _impact_token(changing: dict[UUID, bool]) -> str:
+    """Names the registrations a commit would change (ids and email flags only): the preview
+    sends it back, so a commit never makes changes the staff member was not shown."""
+    entries = sorted(
+        f"{registration_id}:{int(email)}" for registration_id, email in changing.items()
+    )
+    return hashlib.sha256("\n".join(entries).encode()).hexdigest()[:32]
+
+
 def _lock_roster(
     session: Session, org: UUID, event_id: UUID, params: dict[str, object]
 ) -> dict[UUID, bool]:
-    """Take the staff email correction's locks, in its order: the event, the runner lock of
-    each registration whose email or status changes, then the event's bib lock (P4-009).
-    Returns those registrations, each with whether its email changes."""
-    session.scalar(
-        select(Event)
-        .where(Event.organization_id == org, Event.id == event_id)
-        .with_for_update(read=True)
-    )
-    changing: dict[UUID, bool] = {
-        row[0]: bool(row[1]) for row in session.execute(_CHANGING, params)
-    }
+    """Take the staff email correction's locks, in its order (the caller holds the event row):
+    the runner lock of each registration whose email or status changes, then the event's bib
+    lock (P4-009). Returns those registrations, each with whether its email changes."""
+    changing = _changing(session, params)
+    if len(changing) > MAX_IMPORT_CHANGES:
+        raise denied(422)
     for registration_id in changing:
         lock_runner(session, org, event_id, registration_id)
     # Every registration change takes this lock (the bib trigger), so from here the roster
     # holds still. A runner lock cannot be taken after it, so a registration that started
     # changing in between fails the commit instead; the staff member commits again.
     lock_bib_event(session, org, event_id)
-    now = {row[0]: bool(row[1]) for row in session.execute(_CHANGING, params)}
+    now = _changing(session, params)
     if not now.keys() <= changing.keys():
         raise denied(409)
     return now
@@ -446,10 +487,14 @@ def discard_roster_import(
 # Bib order: numeric bibs by value (2 before 10), then the others as text; leading zeros
 # sort with their value and the bib text breaks ties (P4-009).
 _NUMERIC = Registration.bib_number.op("~")("^[0-9]+$")
+# Collation "C" with lower() makes the order the same on every database: a2 before B1.
 _SORT = (
     case((_NUMERIC, 0), else_=1),
-    case((_NUMERIC, func.lpad(Registration.bib_number, 32, "0")), else_=Registration.bib_number),
-    Registration.bib_number,
+    case(
+        (_NUMERIC, func.lpad(Registration.bib_number, 32, "0")),
+        else_=func.lower(Registration.bib_number),
+    ).collate("C"),
+    Registration.bib_number.collate("C"),
     Registration.id,
 )
 
@@ -497,6 +542,8 @@ def list_registrations(
             # Exact text match: bibs keep leading zeros (P3-009).
             query = query.where(Registration.bib_number == bib_number)
         term = (search or "").strip()
+        if "\x00" in term:
+            raise denied(422)
         if term:
             pattern = _like(term.lower())
             query = query.where(
@@ -517,12 +564,12 @@ def create_registration(
 ) -> RegistrationView:
     """P4-009: add one runner by hand. A bib already on the roster is refused (409); change
     that runner with Correct email or a roster import instead."""
+    org, _ = event_scope(context, actor, event_id, "roster")
     row = roster.check_entry(
         body.bib_number, body.email, body.status, body.display_name, body.race_category
     )
     if row.errors:
         raise denied(422)
-    org, _ = event_scope(context, actor, event_id, "roster")
     with mapped_db_errors(), context.db.tenant(org) as session:
         require_org_admin(member := membership(session, actor, org))
         races = set(
@@ -538,6 +585,7 @@ def create_registration(
         if row.errors:
             raise denied(422)
         lock_bib_event(session, org, event_id)
+        require_org_admin(membership(session, actor, org))  # rechecked after the lock wait
         taken = session.scalar(
             select(Registration.id).where(
                 Registration.organization_id == org,

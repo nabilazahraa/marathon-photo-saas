@@ -3,7 +3,13 @@ import ConfirmButton from "../../../../../../../components/ConfirmButton.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { statusLabel, statusTone } from "../../../../../../../components/format.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
-import { MAX_ROSTER_SEARCH, importImpact, rosterPath, rosterSearch } from "../../../../../../../lib/roster.ts";
+import {
+  MAX_ROSTER_SEARCH,
+  importImpact,
+  importWarning,
+  rosterPath,
+  rosterSearch,
+} from "../../../../../../../lib/roster.ts";
 import type { ImportBatch, Page, Registration } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
 import {
@@ -73,11 +79,16 @@ export default async function RosterPage({
           <p>{batch.acceptedCount} rows accepted · {batch.rejectedCount} rows rejected</p>
           {impact ? (
             <p>
-              {impact.added} new {impact.added === 1 ? "runner" : "runners"} · {impact.updated} already on the
-              roster (updated from the file)
+              {impact.added} new {impact.added === 1 ? "runner" : "runners"} · {impact.updated}{" "}
+              {impact.updated === 1 ? "runner" : "runners"} already on the roster changed by the file
               {impact.emailChanges > 0 ? (
                 <>
                   {" "}· <strong>{impact.emailChanges} email {impact.emailChanges === 1 ? "change" : "changes"}</strong>
+                </>
+              ) : null}
+              {impact.signInEnds > 0 ? (
+                <>
+                  {" "}· <strong>{impact.signInEnds} active {impact.signInEnds === 1 ? "runner" : "runners"} withdrawn</strong>
                 </>
               ) : null}
             </p>
@@ -93,6 +104,12 @@ export default async function RosterPage({
                 </tbody>
               </table>
             </div>
+          ) : null}
+          {batch.status === "uploaded" && impact?.tooManyChanges ? (
+            <p role="alert">
+              This file changes the email or status of more than 1,000 runners already on the roster, which is more
+              than one import may do. Discard it and split it into smaller files.
+            </p>
           ) : null}
           {batch.status === "uploaded" ? (
             <>
@@ -113,8 +130,9 @@ export default async function RosterPage({
               <form className="actions" action={finishImport} style={{ marginTop: 10 }}>
                 {ids}
                 <input type="hidden" name="importId" value={batch.id} />
-                {impact && impact.emailChanges > 0 ? (
-                  <ConfirmButton name="intent" value="commit" confirm={`Import this file? ${impact.emailChanges} ${impact.emailChanges === 1 ? "runner's email changes" : "runners' emails change"}: each is signed out, sign-in codes already sent stop working, their face search consent and enrolled face are cleared, and photos found by face are hidden until they enrol again.`}>
+                {impact ? <input type="hidden" name="impact" value={impact.token} /> : null}
+                {!impact || impact.tooManyChanges ? null : impact.emailChanges > 0 || impact.signInEnds > 0 ? (
+                  <ConfirmButton name="intent" value="commit" confirm={importWarning(impact)}>
                     Import {batch.acceptedCount} rows
                   </ConfirmButton>
                 ) : (

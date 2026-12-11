@@ -57,7 +57,7 @@ export const ERRORS = {
   bib_taken:
     "That bib is already on the roster. Search for it below to correct the email, or re-import the CSV to update that runner.",
   import_conflict:
-    "The roster changed while you were reviewing this file. If a report is shown below, fix those rows; otherwise import again.",
+    "This file was not imported: it was already finished, or the roster changed since the check. Review the check below again before importing.",
   payout_refused:
     "That payout was refused. It may be more than the amount available (balance minus pending refunds); refresh and check.",
 } as const;
