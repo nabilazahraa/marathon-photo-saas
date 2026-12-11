@@ -126,7 +126,7 @@ export type Reason = (typeof REASONS)[number];
 
 const REASON_MESSAGES: Record<Reason, string> = {
   already_owned: "You already own this. It is in your downloads.",
-  in_open_order: "This is already in one of your open orders below. Continue that order instead.",
+  in_open_order: "This is already in an order you started paying for. Finish or cancel that payment first.",
   prepaid_gallery: "Photos for this event are prepaid. Access comes with your race voucher.",
   gallery_closed: "This gallery is not open for purchases.",
   payments_not_ready: "The organizer has not set up payments yet. Try again later.",
@@ -312,12 +312,13 @@ const NOTICES = {
     "Order created. It also covers single photos you already own; you will not get them twice.",
   granted: "You now have access to all your photos.",
   checkout: "Checkout started. Your photos unlock once payment is confirmed.",
-  paid: "Payment received. Your photos are ready to download below.",
-  payment_cancelled: "Payment cancelled. Nothing was charged. Create a new order to try again.",
-  payment_not_completed: "The payment did not complete, so nothing was unlocked. Check your orders below.",
+  // P5-011: these three are shown on the runner's gallery as well as the orders page.
+  paid: "Payment received. Your photos are ready to download.",
+  payment_cancelled: "Payment cancelled. Nothing was charged.",
+  payment_not_completed: "The payment did not complete, so nothing was unlocked.",
 } as const;
 export type OrderNotice = keyof typeof NOTICES;
-const FAILURES = ["unauthenticated", "not_found", "invalid", "failed"] as const;
+const FAILURES = ["unauthenticated", "not_found", "invalid", "failed", "nothing_selected"] as const;
 export type OrderFailure = Reason | (typeof FAILURES)[number];
 
 export function failureFor(error: unknown): OrderFailure {
@@ -343,5 +344,6 @@ export function readOrderFlash(params: Record<string, string | string[] | undefi
   else if (e === "not_found") error = describeOrderError(new OrderApiError(404, null));
   else if (e === "invalid") error = describeOrderError(new OrderApiError(422, null));
   else if (e === "failed") error = describeOrderError(null);
+  else if (e === "nothing_selected") error = "Tick at least one photo first.";
   return { notice, error };
 }

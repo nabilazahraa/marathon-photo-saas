@@ -84,3 +84,109 @@
   display: inline-flex;
   align-items: center;
 }
+
+/* P5-011: buying and downloading in the gallery. */
+.offer {
+  margin: 0 0 14px;
+  font-weight: 600;
+}
+
+.banner,
+.bannerForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.banner {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid #d8e5c3;
+  border-radius: 10px;
+  background: #f1f6e6;
+}
+
+.bannerForm {
+  flex: 1 1 100%;
+}
+
+.banner p {
+  margin: 0;
+  flex: 1 1 240px;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.pick input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+}
+
+.pick button {
+  width: 100%;
+}
+
+.pickNote {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 14px 16px;
+  border: 1px solid #cbd4c7;
+  border-radius: 12px 12px 0 0;
+  background: #fff;
+  box-shadow: 0 -4px 18px #173d3314;
+}
+
+.barRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.barRow p {
+  margin: 0;
+  flex: 1 1 220px;
+  font-weight: 600;
+}
+
+.barButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.barNote {
+  margin: 0;
+  font-size: 0.85rem;
+}

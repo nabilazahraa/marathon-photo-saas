@@ -26,6 +26,8 @@ export interface OrdersViewProps {
   /** P5-008: the gallery could not be read in full; ask the runner to reload. */
   downloadsIncomplete?: boolean;
   downloadPhoto?: FormAction;
+  /** P5-011: the runner's own gallery, where photos are chosen and bought. */
+  galleryHref?: string | null;
 }
 
 function Downloads({ entitlements, downloads, downloadsIncomplete, downloadPhoto }: OrdersViewProps) {
@@ -96,7 +98,7 @@ function itemLabel(order: Order): string {
   return parts.join(" and ");
 }
 
-function Offer({ list, newOrderId, buyPackage }: OrdersViewProps) {
+function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
   if (list.galleryMode === "free") {
     return (
       <section className="card" aria-labelledby="offer-title">
@@ -138,21 +140,17 @@ function Offer({ list, newOrderId, buyPackage }: OrdersViewProps) {
         <p role="status">You own all your photos from this event.</p>
       ) : (
         <>
-          {pkg ? (
-            <form action={buyPackage} style={wrap}>
-              <input type="hidden" name="newOrderId" value={newOrderId} />
-              <p style={{ margin: 0 }}>
-                All my event photos: <strong>{formatMinor(pkg.priceMinor, pkg.currency)}</strong>
-              </p>
-              <button type="submit">Buy all my photos</button>
-            </form>
-          ) : null}
+          {/* P5-011: photos are chosen and bought in the gallery; this page keeps the receipts. */}
           {single ? (
             <p className="muted">
-              Single photos cost {formatMinor(single.priceMinor, single.currency)} each. Choose them in your gallery.
+              Single photos cost {formatMinor(single.priceMinor, single.currency)} each. Tick the ones you want in your gallery.
             </p>
           ) : null}
+          {pkg && !single ? (
+            <p className="muted">All your photos cost {formatMinor(pkg.priceMinor, pkg.currency)}. Buy them in your gallery.</p>
+          ) : null}
           {!pkg && !single ? <p className="muted">Nothing is on sale right now.</p> : null}
+          {galleryHref && (pkg || single) ? <a className="button" href={galleryHref}>Choose photos in your gallery</a> : null}
         </>
       )}
     </section>
@@ -160,10 +158,15 @@ function Offer({ list, newOrderId, buyPackage }: OrdersViewProps) {
 }
 
 export function OrdersView(props: OrdersViewProps) {
-  const { list, notice, error, startCheckout } = props;
+  const { list, notice, error, startCheckout, galleryHref } = props;
   return (
     <main className="directory-main" id="main-content" style={{ maxWidth: 760, padding: "32px 16px" }}>
       <h1>Your photo orders</h1>
+      {galleryHref ? (
+        <p>
+          <a className="button button-outline" href={galleryHref}>← Back to your photos</a>
+        </p>
+      ) : null}
       {notice ? <p className="flash notice" role="status">{notice}</p> : null}
       {error ? <p className="flash error" role="alert">{error}</p> : null}
       <Offer {...props} />

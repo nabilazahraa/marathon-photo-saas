@@ -1,0 +1,277 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { formatMinor } from "../../../../components/format.ts";
+import {
+  MAX_SELECTION,
+  packageBeatsSelection,
+  restoreSelection,
+  selectionTotal,
+  tileState,
+  type GalleryShop,
+} from "../../../../lib/gallery-shop.ts";
+
+type FormAction = string | ((formData: FormData) => void | Promise<void>);
+
+export interface ShopPhoto {
+  photoId: string;
+  previewUrl: string;
+  thumbnailUrl: string;
+}
+
+export interface GalleryShopViewProps {
+  /** The photos on this gallery page: watermarked previews only. */
+  photos: ShopPhoto[];
+  shop: GalleryShop;
+  /** Where ticks are kept while the runner pages through the gallery (this tab only). */
+  storageKey: string;
+  /** Fresh UUIDv4 ids rendered into the forms, so a double submit replays one order. */
+  newOrderId: string;
+  packageOrderId: string;
+  /** An error came back from the last attempt: start with nothing ticked. */
+  resetSelection?: boolean;
+  buyNow: FormAction;
+  startCheckout: FormAction;
+  getFreeAccess: FormAction;
+  downloadPhoto: FormAction;
+  /** Class names from the page's stylesheet. */
+  classes: Record<string, string>;
+}
+
+const BUY_FORM = "gallery-buy";
+
+function freshOrderId(fallback: string): string {
+  // randomUUID needs a secure context; without it the rendered id is kept.
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : fallback;
+}
+
+function photosText(count: number): string {
+  return count === 1 ? "1 photo" : `${count} photos`;
+}
+
+/**
+ * P5-011: the runner's gallery as the place to buy. Photos that can be bought get a tick
+ * box, owned photos a Download button, and a bar under the photos shows the total and goes
+ * straight to payment. The tick boxes belong to the buy form, so buying this page's photos
+ * works without scripts; scripts add the running total and keep ticks across pages.
+ */
+export function GalleryShopView(props: GalleryShopViewProps) {
+  const { photos, shop, classes, storageKey } = props;
+  const buyable = useMemo(
+    () => new Set(photos.filter((photo) => tileState(shop, photo.photoId) === "buyable").map((photo) => photo.photoId)),
+    [photos, shop],
+  );
+  const onPage = useMemo(() => new Set(photos.map((photo) => photo.photoId)), [photos]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [orderId, setOrderId] = useState(props.newOrderId);
+  const [packageOrderId, setPackageOrderId] = useState(props.packageOrderId);
+  const [ready, setReady] = useState(false);
+
+  // Restore this tab's ticks, plus any box ticked before the scripts loaded. A photo on this
+  // page that can no longer be bought (now owned or being paid for) is dropped.
+  useEffect(() => {
+    let restored: string[] = [];
+    try {
+      if (props.resetSelection) window.sessionStorage.removeItem(storageKey);
+      restored = restoreSelection(window.sessionStorage.getItem(storageKey));
+    } catch {
+      // Storage is unavailable (private mode): ticks last for this page only.
+    }
+    const ticked = Array.from(
+      document.querySelectorAll<HTMLInputElement>(`input[type="checkbox"][form="${BUY_FORM}"]:checked`),
+      (box) => box.value,
+    );
+    const merged = [...new Set([...restored, ...ticked])].filter((id) => !onPage.has(id) || buyable.has(id));
+    setSelected(merged.slice(0, MAX_SELECTION));
+    // The browser can show this page again from its history with the ids it was rendered
+    // with, which an earlier attempt may have used. Each mount starts with its own.
+    setOrderId(freshOrderId(props.newOrderId));
+    setPackageOrderId(freshOrderId(props.packageOrderId));
+    setReady(true);
+    // Runs once per page of photos; the parent gives a new key when the page changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      if (selected.length > 0) window.sessionStorage.setItem(storageKey, JSON.stringify(selected));
+      else window.sessionStorage.removeItem(storageKey);
+    } catch {
+      // Storage is unavailable: nothing to keep.
+    }
+  }, [ready, selected, storageKey]);
+
+  function change(next: string[]) {
+    setSelected(next);
+    // Different photos are a different order; the same photos twice replay one order.
+    setOrderId(freshOrderId(props.newOrderId));
+  }
+
+  const count = selected.length;
+  const elsewhere = selected.filter((id) => !onPage.has(id));
+  const full = count >= MAX_SELECTION;
+  const single = shop.single;
+  const total = selectionTotal(single, count);
+  const beats = packageBeatsSelection(shop, count);
+
+  return (
+    <>
+      {shop.ownsAll && shop.downloadsOpen ? (
+        <p className={classes.offer} role="status">You own all your photos from this event, including any added later.</p>
+      ) : null}
+      {shop.kind === "paid" ? (
+        <p className={classes.offer}>
+          {single ? `${formatMinor(single.priceMinor, single.currency)} each` : null}
+          {single && shop.package ? " · or " : null}
+          {shop.package ? `all your photos for ${formatMinor(shop.package.priceMinor, shop.package.currency)}` : null}
+        </p>
+      ) : null}
+      {shop.kind === "prepaid" ? (
+        <p className={classes.offer}>Photos for this event are prepaid. Access comes with your race voucher.</p>
+      ) : null}
+      {shop.kind === "free" ? (
+        <form action={props.getFreeAccess} className={classes.banner}>
+          <input type="hidden" name="from" value="gallery" />
+          <input type="hidden" name="newOrderId" value={props.packageOrderId} />
+          <p>The organizer has made this event&apos;s photos free for every runner.</p>
+          <button type="submit">Get my photos</button>
+        </form>
+      ) : null}
+      {shop.unfinished.map((order) => (
+        <div key={order.id} className={classes.banner}>
+          {order.state === "awaiting_payment" ? (
+            <>
+              <p>
+                You started paying for {order.label.toLowerCase()} ({formatMinor(order.totalMinor, order.currency)}).
+                Those photos unlock once payment is confirmed.
+              </p>
+              <a className="button" href={`/participant/orders/${order.id}/pay`} aria-label={`Finish paying for order ${order.orderReference}`}>
+                Finish paying
+              </a>
+            </>
+          ) : (
+            <form action={props.startCheckout} className={classes.bannerForm}>
+              <input type="hidden" name="from" value="gallery" />
+              <input type="hidden" name="orderId" value={order.id} />
+              <p>
+                You have an unpaid order for {order.label.toLowerCase()} ({formatMinor(order.totalMinor, order.currency)}).
+              </p>
+              <button type="submit" aria-label={`Continue to payment for order ${order.orderReference}`}>Continue to payment</button>
+            </form>
+          )}
+        </div>
+      ))}
+
+      <ul className={classes.grid} aria-labelledby="gallery-title">
+        {photos.map((photo, index) => {
+          const state = tileState(shop, photo.photoId);
+          const position = `${index + 1} of ${photos.length}`;
+          const checked = selected.includes(photo.photoId);
+          return (
+            <li key={photo.photoId} className={classes.item}>
+              <a className={classes.tile} href={photo.previewUrl} target="_blank" rel="noopener noreferrer">
+                {/* Short-lived signed links: no image optimizer. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.thumbnailUrl}
+                  alt={`Race photo ${position} on this page. Opens the watermarked preview.`}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                />
+              </a>
+              {state === "buyable" ? (
+                <label className={classes.pick}>
+                  <input
+                    type="checkbox"
+                    name="photoId"
+                    value={photo.photoId}
+                    form={BUY_FORM}
+                    checked={checked}
+                    disabled={full && !checked}
+                    aria-label={`Select photo ${position} to buy`}
+                    onChange={(event) =>
+                      change(event.currentTarget.checked ? [...selected.filter((id) => id !== photo.photoId), photo.photoId] : selected.filter((id) => id !== photo.photoId))
+                    }
+                  />
+                  <span aria-hidden="true">Select</span>
+                </label>
+              ) : null}
+              {state === "owned" ? (
+                <form action={props.downloadPhoto} className={classes.pick}>
+                  <input type="hidden" name="from" value="gallery" />
+                  <input type="hidden" name="photoId" value={photo.photoId} />
+                  <button type="submit" aria-label={`Download photo ${position}`}>Download</button>
+                </form>
+              ) : null}
+              {state === "paying" ? <p className={classes.pickNote}>Payment started</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      {shop.kind === "paid" ? (
+        <form
+          id={BUY_FORM}
+          action={props.buyNow}
+          className={classes.bar}
+          aria-label="Buy photos"
+          onSubmit={() => {
+            try {
+              window.sessionStorage.removeItem(storageKey);
+            } catch {
+              // Storage is unavailable: nothing to clear.
+            }
+          }}
+        >
+          <input type="hidden" name="from" value="gallery" />
+          <input type="hidden" name="newOrderId" value={orderId} />
+          <input type="hidden" name="packageOrderId" value={packageOrderId} />
+          {elsewhere.map((id) => (
+            <input key={id} type="hidden" name="photoId" value={id} />
+          ))}
+          {single ? (
+            <div className={classes.barRow}>
+              <p aria-live="polite">
+                {count === 0 || total === null
+                  ? `Tick the photos you want. ${formatMinor(single.priceMinor, single.currency)} each.`
+                  : `${photosText(count)} selected · ${formatMinor(total, single.currency)}`}
+                {elsewhere.length > 0 ? ` (${elsewhere.length} on other pages)` : null}
+              </p>
+              <div className={classes.barButtons}>
+                {count > 0 ? (
+                  <button type="button" className="secondary" onClick={() => change([])}>Clear</button>
+                ) : null}
+                <button type="submit" disabled={ready && count === 0}>Buy now</button>
+              </div>
+            </div>
+          ) : null}
+          {shop.package ? (
+            <div className={classes.barRow}>
+              <p>
+                {beats ? "Costs less: all your photos for " : single ? "Or all your photos for " : "All your photos for "}
+                {formatMinor(shop.package.priceMinor, shop.package.currency)}, including any added later.
+              </p>
+              <div className={classes.barButtons}>
+                <button type="submit" name="buy" value="package" className={single && !beats ? "secondary" : undefined}>
+                  Buy all my photos
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {full ? (
+            <p className={classes.barNote} role="status">
+              One order holds up to {MAX_SELECTION} photos. Buy these first, then choose more.
+            </p>
+          ) : null}
+        </form>
+      ) : null}
+      {shop.kind === "paid" ? (
+        <p className={classes.note}>
+          You get the full-quality original without a watermark. Downloads stay available until the gallery closes.
+        </p>
+      ) : null}
+    </>
+  );
+}

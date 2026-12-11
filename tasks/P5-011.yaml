@@ -1,0 +1,55 @@
+id: P5-011
+phase: P5
+title: Buy and download in the participant gallery (tick photos, one step to payment, downloads on the photos)
+status: in_progress
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-001, P5-003, P5-005, P5-008]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Shaheer Tariq, active conversation, 11 December 2026: after setting prices as an organizer and signing in as a test runner, the gallery had no way to buy, Your orders had no way back to the photos and could only sell the package, and buying took four steps. He asked to plan a simpler flow together."
+why: "P5-001 built single-photo orders in the API and a buyPhotos action in the website, but no page ever let a runner tick a photo: the gallery (P4-002) showed previews only and Your orders told runners to 'choose them in your gallery'. Photos, buying and downloads were on different pages with no link from Your orders back to the gallery."
+owner_decisions:
+  date: "2026-12-11"
+  source: "Shaheer Tariq, active conversation (four questions asked and answered)"
+  decisions:
+    - "Runners pick and buy in the gallery: tick boxes on the photos and a bar with the total and a Buy button; Your orders becomes the receipt list with a link back"
+    - "Buy goes straight to payment; the payment page shows the chosen photos, the total, Pay and a way back; no separate order-list step"
+    - "The all-photos package is offered only when it costs less than the runner's remaining photos bought singly (his test: 5 photos at PKR 500 against a PKR 5,000 package must not push the package)"
+    - "Photos the runner owns show a Download button in the gallery; Your orders keeps its download list"
+  defaults_chosen_by_the_implementing_session:
+    - "Ticks are kept in the browser tab's session storage while the runner pages through the gallery"
+    - "An unfinished order shows in the gallery with Finish paying or Continue to payment; photos in an order whose payment has started cannot be ticked"
+    - "Free events show one Get my photos button; prepaid events sell nothing"
+assignee: "claude (nabilazahraa's sessions); started in the active conversation at Shaheer Tariq's request, 11 Dec 2026 (participant and commerce web pages are Claude's tracks A and C). Security review and QA by fresh Claude subagents (fast-track rule; checkout and downloads are a protected slice)."
+allowed_paths: ["apps/web/src/app/events/[eventId]/me/", apps/web/src/app/participant/orders/, apps/web/src/lib/gallery-shop.ts, apps/web/src/lib/orders.ts, apps/web/src/server/participant.ts, apps/web/tests/gallery-shop.test.ts, apps/web/tests/orders.test.ts, tasks/P5-011.yaml]
+acceptance:
+  - "In a paid gallery each photo the runner can buy has a tick box; a bar under the photos shows how many are ticked and the total, and Buy now places the order, starts checkout and goes to payment in one step"
+  - "The website sends only photo ids (or the word for the package) and a client-chosen order id; the API prices the order, refuses photos that are not the runner's, and nothing is unlocked until the provider-verified callback (unchanged)"
+  - "The package is offered only when cheaper than the remaining photos bought singly, or when there is no single price to compare"
+  - "Owned photos show Download in the gallery while the gallery is open; each click asks the API for a new short-lived link (unchanged); nothing is offered for download when the entitlements cannot be read"
+  - "A result (paid, cancelled, an error) brings the runner back to their own gallery; the event in that address comes from the server session, never from a form or URL"
+  - "Your orders links back to the gallery and no longer has its own buy button for paid galleries; the payment page shows the photos being bought, the total, Pay, Cancel and the way back"
+  - "Buying this page's photos works without scripts (the tick boxes belong to the buy form); scripts add the running total and keep ticks across pages"
+  - "No API, database or infrastructure change; web typecheck, web tests and production build pass"
+  - "Released to the hosted development stack through the P6-002 pipeline on its own recorded production_aws decision; smoke check by the requester with test data"
+out_of_scope:
+  - "Packs such as any 5 photos for a set price, quantity discounts, coupons and vouchers (new API and schema work)"
+  - "A participant-side cancel for an order whose payment has started, outside the test payment page (no API route exists); with a real provider such an order stays open until the provider reports the outcome"
+  - "Download all as one file"
+  - "The real payment provider's page: the page changed here is the P5-005 test payment page"
+implementation:
+  branch: task/P5-011-gallery-buying
+  base: acbe73e
+  changes:
+    - "apps/web/src/lib/gallery-shop.ts (new): galleryShop() decides, from what the orders API already returns, the state of each photo (owned, payment started, buyable, preview only), whether the package is offered and which orders are unfinished; exact BigInt totals"
+    - "apps/web/src/app/events/[eventId]/me/GalleryShopView.tsx (new, client): tick boxes tied to one buy form, the buy bar, Download buttons, unfinished-order and free-access banners; page.tsx loads the offer and entitlements (a failure leaves a plain gallery) and shows the result message"
+    - "apps/web/src/app/participant/orders/actions.ts: buyNow (create, checkout, go to payment); results return to the gallery named by the server session; the unused buyPhotos action removed"
+    - "apps/web/src/app/participant/orders/[orderId]/pay/: PaymentView shows the order's photos, total, Pay, Cancel and Back"
+    - "apps/web/src/app/participant/orders/OrdersView.tsx and page.tsx: Back to your photos; the paid offer points to the gallery"
+    - "apps/web/src/server/participant.ts: signedInEventId()"
+  local_verification: "11 Dec 2026, Windows, local only, not hosted CI: tsc --noEmit clean; npm test 466 passed, 0 failed (23 new tests); next build succeeded. The real GalleryShopView was also mounted in headless Edge with synthetic photos (throwaway harness outside the repository): stored ticks restored and an owned photo dropped from them, running total and other-page count, a new order id per changed selection, Buy now and Buy all my photos submit the expected fields, Clear, and the Download form. Not exercised locally: the pages against a real API (needs a signed-in session)."
+remaining:
+  - "Fresh-subagent security review and QA at the final head; fixes; hosted CI"
+  - "Exact-head approval and merge by nabilazahraa or Shaheer Tariq"
+  - "production_aws decision, release through the P6-002 pipeline, smoke check by the requester"

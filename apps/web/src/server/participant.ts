@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { readConfig } from "../lib/config.ts";
+import { parseUuid } from "../lib/ids.ts";
 import {
   clientSourceFrom,
   loadParticipant,
@@ -38,4 +39,17 @@ export async function currentParticipant(eventId: string): Promise<ParticipantCo
   const jar = await cookies();
   const participant = await loadParticipant(api, jar.get(participantCookiePolicy().sessionName)?.value);
   return participant && participant.eventId === eventId ? participant : null;
+}
+
+/**
+ * P5-011: the event of the signed-in participant's session, or null when nobody is signed
+ * in. Used to send a runner back to their own gallery; the event always comes from the
+ * server session, never from a form or URL.
+ */
+export async function signedInEventId(): Promise<string | null> {
+  const api = await participantApi();
+  if (!api) return null;
+  const jar = await cookies();
+  const participant = await loadParticipant(api, jar.get(participantCookiePolicy().sessionName)?.value);
+  return participant ? parseUuid(participant.eventId) : null;
 }
