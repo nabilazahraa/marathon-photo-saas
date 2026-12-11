@@ -38,9 +38,12 @@ user pool**, and security review, QA and exact-head approval are outstanding.
   the same whether or not the account exists; only an unreachable provider is reported.
   A completed reset creates no session: the user signs in with the new password.
   Code guessing and repeated code requests are limited by Cognito's own per-user limits.
-- The managed-login redirect flow described below is no longer linked from the page. Its
-  code and callback route remain in place, unused, pending a separate removal. Sign-out is
-  unchanged and still passes through Cognito's logout endpoint.
+- The managed-login redirect flow described below can no longer be started: its Server
+  Action is removed. Its adapter code and callback route remain, unreachable without a
+  started attempt, pending a separate removal.
+- Sign-out deletes the local session and attempt state and returns straight to `/login`
+  with "You are signed out." It no longer passes through Cognito's logout endpoint, because
+  sign-in no longer creates a managed-login session.
 - The password crosses the web server once, in memory. Server Function argument logging
   stays disabled. Repeated wrong passwords are limited by Cognito's per-user lockout; the
   web server adds no limiter of its own.
