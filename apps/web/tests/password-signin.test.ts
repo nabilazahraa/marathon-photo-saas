@@ -167,8 +167,10 @@ function hashFor(username: string) {
 }
 
 interface ProviderOptions {
-  first?: "PASSWORD" | "SELECT_CHALLENGE" | "SMS_MFA" | "tokens";
-  afterPassword?: "tokens" | "NEW_PASSWORD_REQUIRED" | "SMS_MFA" | "NotAuthorizedException";
+  /** Reply to InitiateAuth carrying the password. `SELECT_CHALLENGE` and `PASSWORD` model a pool that still asks. */
+  first?: "tokens" | "NEW_PASSWORD_REQUIRED" | "SMS_MFA" | "NotAuthorizedException" | "SELECT_CHALLENGE" | "PASSWORD";
+  /** Reply to the one explicit factor answer, when `first` asked for it. */
+  afterPassword?: "tokens" | "NEW_PASSWORD_REQUIRED" | "SMS_MFA" | "NotAuthorizedException" | "PASSWORD";
   newPassword?: "tokens" | "InvalidPasswordException" | "NotAuthorizedException";
   identity?: Record<string, unknown>;
   wrongKey?: boolean;
@@ -203,80 +205,87 @@ function provider(options: ProviderOptions = {}) {
     const target = headers["X-Amz-Target"]!.replace("AWSCognitoIdentityProviderService.", "");
     const body = JSON.parse(String(init.body));
     requests.push({ target, body });
+    const outcomeOf = (outcome: string, session: string) => {
+      if (outcome === "tokens") return Response.json(result());
+      if (outcome === "NotAuthorizedException") return refusal(outcome);
+      // As the live pool does: an empty array when a challenge has no parameters.
+      return Response.json({ ChallengeName: outcome, Session: session,
+        ChallengeParameters: outcome === "NEW_PASSWORD_REQUIRED" ? { USER_ID_FOR_SRP: "synthetic-username", requiredAttributes: "[]" } : [] });
+    };
     if (target === "InitiateAuth") {
-      const first = options.first ?? "PASSWORD";
-      return Response.json(first === "tokens" ? result() : { ChallengeName: first, Session: "synthetic-session-1", ChallengeParameters: {} });
+      // Observed on the development pool: PASSWORD as the preferred challenge needs the password here.
+      if (body.AuthParameters.PREFERRED_CHALLENGE === "PASSWORD" && typeof body.AuthParameters.PASSWORD !== "string") {
+        return Response.json({ __type: "InvalidParameterException", message: "Missing required parameter PASSWORD" }, { status: 400 });
+      }
+      return outcomeOf(options.first ?? "tokens", "synthetic-session-1");
     }
     if (body.ChallengeName === "NEW_PASSWORD_REQUIRED") {
       const outcome = options.newPassword ?? "tokens";
       return outcome === "tokens" ? Response.json(result()) : refusal(outcome);
     }
-    const outcome = options.afterPassword ?? "tokens";
-    if (outcome === "tokens") return Response.json(result());
-    if (outcome === "NotAuthorizedException") return refusal(outcome);
-    return Response.json({ ChallengeName: outcome, Session: "synthetic-session-2",
-      ChallengeParameters: outcome === "NEW_PASSWORD_REQUIRED" ? { USER_ID_FOR_SRP: "synthetic-username", requiredAttributes: "[]" } : {} });
+    return outcomeOf(options.afterPassword ?? "tokens", "synthetic-session-2");
   };
   const adapter = new CognitoAuthAdapter({ ...config, clientSecret: options.publicClient ? undefined : config.clientSecret }, fetchImpl, () => START);
   return { adapter, requests };
 }
 
 describe("Cognito password sign-in adapter", async () => {
-  it("asks for the PASSWORD challenge, answers it once and verifies both tokens", async () => {
+  it("sends the password with the first call and verifies both tokens", async () => {
     const p = provider();
     const outcome = await p.adapter.passwordSignIn(EMAIL, PASSWORD);
     assert.ok(outcome.kind === "tokens");
     assert.equal(outcome.tokens.subject, "synthetic-sub");
     assert.equal(outcome.tokens.expiresAt, START + 3_600_000);
-    assert.deepEqual(p.requests.map((r) => r.target), ["InitiateAuth", "RespondToAuthChallenge"]);
-    assert.deepEqual(p.requests[0]!.body, { AuthFlow: "USER_AUTH", ClientId: config.clientId,
-      AuthParameters: { USERNAME: EMAIL, PREFERRED_CHALLENGE: "PASSWORD", SECRET_HASH: hashFor(EMAIL) } });
-    assert.deepEqual(p.requests[1]!.body, { ClientId: config.clientId, ChallengeName: "PASSWORD", Session: "synthetic-session-1",
+    assert.deepEqual(p.requests, [{ target: "InitiateAuth", body: { AuthFlow: "USER_AUTH", ClientId: config.clientId,
+      AuthParameters: { USERNAME: EMAIL, PREFERRED_CHALLENGE: "PASSWORD", PASSWORD, SECRET_HASH: hashFor(EMAIL) } } }]);
+  });
+
+  it("answers once when a pool still asks for the factor, and omits the hash for a public client", async () => {
+    const select = provider({ first: "SELECT_CHALLENGE", publicClient: true });
+    assert.equal((await select.adapter.passwordSignIn(EMAIL, PASSWORD)).kind, "tokens");
+    assert.deepEqual(select.requests[1]!.body, { ClientId: config.clientId, ChallengeName: "SELECT_CHALLENGE", Session: "synthetic-session-1",
+      ChallengeResponses: { ANSWER: "PASSWORD", USERNAME: EMAIL, PASSWORD } });
+    assert.equal(select.requests[0]!.body.AuthParameters.SECRET_HASH, undefined);
+    const asked = provider({ first: "PASSWORD" });
+    assert.equal((await asked.adapter.passwordSignIn(EMAIL, PASSWORD)).kind, "tokens");
+    assert.deepEqual(asked.requests[1]!.body, { ClientId: config.clientId, ChallengeName: "PASSWORD", Session: "synthetic-session-1",
       ChallengeResponses: { USERNAME: EMAIL, PASSWORD, SECRET_HASH: hashFor(EMAIL) } });
   });
 
-  it("chooses the password factor when offered a selection, and omits the hash for a public client", async () => {
-    const p = provider({ first: "SELECT_CHALLENGE", publicClient: true });
-    assert.equal((await p.adapter.passwordSignIn(EMAIL, PASSWORD)).kind, "tokens");
-    assert.deepEqual(p.requests[1]!.body.ChallengeResponses, { ANSWER: "PASSWORD", USERNAME: EMAIL, PASSWORD });
-    assert.equal(p.requests[0]!.body.AuthParameters.SECRET_HASH, undefined);
-  });
-
   for (const [label, options, calls] of [
-    ["a refused password", { afterPassword: "NotAuthorizedException" }, 2],
-    ["an unexpected first challenge", { first: "SMS_MFA" }, 1],
-    ["a second factor after the password", { afterPassword: "SMS_MFA" }, 2],
-    ["tokens offered before any password was sent", { first: "tokens" }, 1],
-    ["a token signed with the wrong key", { wrongKey: true }, 2],
-    ["an ID token for another subject", { identity: { sub: "other-sub" } }, 2],
+    ["a refused password", { first: "NotAuthorizedException" }, 1],
+    ["a second factor", { first: "SMS_MFA" }, 1],
+    ["a refusal of the explicit factor answer", { first: "SELECT_CHALLENGE", afterPassword: "NotAuthorizedException" }, 2],
+    ["a second factor after the explicit answer", { first: "PASSWORD", afterPassword: "SMS_MFA" }, 2],
+    ["a pool that keeps asking for the factor", { first: "PASSWORD", afterPassword: "PASSWORD" }, 2],
+    ["a token signed with the wrong key", { wrongKey: true }, 1],
+    ["an ID token for another subject", { identity: { sub: "other-sub" } }, 1],
     ["a network failure", { network: true }, 0],
   ] as [string, ProviderOptions, number][]) {
     it(`fails closed on ${label}`, async () => {
       const p = provider(options);
       assert.deepEqual(await p.adapter.passwordSignIn(EMAIL, PASSWORD), { kind: "failed" });
       assert.equal(p.requests.length, calls);
-      // The password is only ever sent as a challenge answer.
-      assert.ok(p.requests.filter((r) => r.target === "InitiateAuth").every((r) => !JSON.stringify(r.body).includes(PASSWORD)));
     });
   }
 
   it("carries a temporary-password challenge in a server-side transaction and completes it", async () => {
-    const p = provider({ afterPassword: "NEW_PASSWORD_REQUIRED" });
+    const p = provider({ first: "NEW_PASSWORD_REQUIRED" });
     const outcome = await p.adapter.passwordSignIn(EMAIL, PASSWORD);
     assert.ok(outcome.kind === "new_password_required");
     assert.ok(!outcome.transaction.includes(PASSWORD));
     const done = await p.adapter.completeNewPassword(outcome.transaction, "Another-pass-2");
     assert.ok(done.kind === "tokens");
-    assert.deepEqual(p.requests[2]!.body, { ClientId: config.clientId, ChallengeName: "NEW_PASSWORD_REQUIRED", Session: "synthetic-session-2",
+    assert.deepEqual(p.requests[1]!.body, { ClientId: config.clientId, ChallengeName: "NEW_PASSWORD_REQUIRED", Session: "synthetic-session-1",
       ChallengeResponses: { USERNAME: "synthetic-username", NEW_PASSWORD: "Another-pass-2", SECRET_HASH: hashFor("synthetic-username") } });
   });
 
   it("reports only a policy refusal as retryable", async () => {
-    const policy = provider({ afterPassword: "NEW_PASSWORD_REQUIRED", newPassword: "InvalidPasswordException" });
+    const policy = provider({ first: "NEW_PASSWORD_REQUIRED", newPassword: "InvalidPasswordException" });
     const held = await policy.adapter.passwordSignIn(EMAIL, PASSWORD);
     assert.ok(held.kind === "new_password_required");
     assert.deepEqual(await policy.adapter.completeNewPassword(held.transaction, "weak"), { kind: "password_rejected" });
-    const expired = provider({ afterPassword: "NEW_PASSWORD_REQUIRED", newPassword: "NotAuthorizedException" });
+    const expired = provider({ first: "NEW_PASSWORD_REQUIRED", newPassword: "NotAuthorizedException" });
     const second = await expired.adapter.passwordSignIn(EMAIL, PASSWORD);
     assert.ok(second.kind === "new_password_required");
     assert.deepEqual(await expired.adapter.completeNewPassword(second.transaction, "Another-pass-2"), { kind: "failed" });
@@ -290,7 +299,7 @@ describe("Cognito password sign-in adapter", async () => {
     }
     assert.equal(p.requests.length, 0);
     // And a new-password transaction cannot finish the callback flow.
-    const held = await provider({ afterPassword: "NEW_PASSWORD_REQUIRED" }).adapter.passwordSignIn(EMAIL, PASSWORD);
+    const held = await provider({ first: "NEW_PASSWORD_REQUIRED" }).adapter.passwordSignIn(EMAIL, PASSWORD);
     assert.ok(held.kind === "new_password_required");
     assert.equal(await p.adapter.completeSignIn(new URLSearchParams({ state: "s", code: "c" }), held.transaction,
       `${config.webOrigin}/auth/callback`), null);

@@ -11,12 +11,14 @@ Independent security review remains outstanding. Phase 2 is not complete.
 
 Owner request, 11 December 2026: staff type their email and password on `/login` itself,
 in the existing page design, instead of being sent to Cognito managed login. Branch
-`chore/staff-inline-sign-in`. Status: automated tests only; **not yet run against the real
-user pool**, and security review, QA and exact-head approval are outstanding.
+`chore/staff-inline-sign-in`. Status: the request shape of the first call was checked against
+the development pool with a made-up address (no real sign-in observed by this session yet);
+exact-head approval is outstanding.
 
 - The form posts to a Server Action. The server calls the user pool's public API on the
-  fixed issuer host (`InitiateAuth` with `USER_AUTH` and `PREFERRED_CHALLENGE=PASSWORD`,
-  then `RespondToAuthChallenge`), adding `SECRET_HASH` from the existing client secret.
+  fixed issuer host (`InitiateAuth` with `USER_AUTH`, `PREFERRED_CHALLENGE=PASSWORD` and the
+  password in that same call, which the pool requires; `RespondToAuthChallenge` only for a
+  new-password step), adding `SECRET_HASH` from the existing client secret.
   No AWS credentials and no new environment variables are used. The app client already
   allows `ALLOW_USER_AUTH`, so no Cognito change is needed.
 - Returned access and ID tokens get the same RS256, issuer, client, expiry and equal-subject
