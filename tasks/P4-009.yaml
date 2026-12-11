@@ -1,7 +1,7 @@
 id: P4-009
 phase: P4
 title: Roster editing - re-import updates runners already on the roster, add a runner by hand, bib order and search
-status: deployed_fix_pending
+status: deployed_smoke_partial
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-004]
@@ -102,5 +102,19 @@ smoke_defect:
   review: "AI security review and QA by a fresh Claude subagent at fe44549: approve with fixes, nothing blocking. Confirmed: the commit URL and query name match the API, discard unchanged; the client's path rule is unchanged and query values are encoded, so nothing caller-controlled shapes the path; no other call in apps/web puts a query in a client path; the new tests fail against the old code; the fix release provenance check rehearsed in 12 cases (passes for a true or squash merge, fails for any other web source change before, in or after the merge). Low: the runbook named the wrong failing smoke step; the provenance check did not pin the fix content to the approved head; importDecision built a commit without a token when given none (unreachable today). Nits: the test does not run the server action itself (accepted: server actions are not unit-tested in this app); a collapsed command line"
   review_fixes: "Runbook: every Import failed, from step 1; the check compares the build inputs with the approved head; the command rewrapped. importDecision throws for a commit without its token, with a test"
   release: "Website only, per the follow-up section of docs/runbooks/p4-009-release.md, on its own production_aws decision"
+  final_review: "AI delta review (security and QA) by a fresh Claude subagent of fe44549..367373b: approve, no fixes required; tests, type check and check_repo pass; the provenance check rehearsed in seven cases (true and squash merges pass; a stale approved head, main without the fix and a merge of the earlier head fail)"
+  merged: "PR #135 approved and merged at head 367373b2872aa6925ae8ac66bc0111c6d8490060 as 707125d (Shaheer Tariq, active conversation, 11 Dec 2026); hosted CI green at that head (api-and-database, checks, infra, secrets, web)"
+  fix_release:
+    decision: "production_aws P4-009-WEB-FIX-20261211, Shaheer Tariq, active conversation, 11 Dec 2026; hosted development stack only; website only"
+    build: "p5-008-release run 48713567656 (workflow_dispatch on main at 707125d07d82eb4775fd44e33c328c604e647aa1, started by the implementing session through the GitHub API; no AWS credentials); verify passed: archive d8b4977fd6951db8d2a6d6a912e77552b3bf102e45dfa451a56664a1cb0a5b67, deployment ZIP 4cf3eec8f73e7a76d8037a86d4e1d5dddde76145137d3ddbffcd0df129d620f4"
+    provenance: "The runbook's follow-up check printed web-fix-provenance-ok with FIX_MERGE and WEB_SHA 707125d and APPROVED 367373b"
+    rollback_target: "Amplify deployment bh9m68e8j8 (the first P4-009 website); the alias routed 100% to it before the release. The API was not touched (task definition marathon-photo-dev-api:8)"
+    publish: "frontend_release.py publish stopped with operation_failed amplify.publish CliExitError again; nothing changed (read-only check). The frontend-deploy.zip it wrote had the recorded hash, and the approver uploaded it through the Amplify console. Amplify does not return the uploaded file's hash, so the upload being that file rests on the operator's action"
+    result: "Deployment w3zkwhy5na SUCCEEDED (manual upload, prebuilt artifact); the production alias routes 100% to it; /health/live, /health/ready and the website home page answered 200"
+smoke:
+  result: "11 Dec 2026, approver, hosted website, after the fix release: a second CSV repeating runners already on the roster, with one email changed, imported and overwrote the runner; reported as fixed. Before the fix the same page showed the roster in bib order with the search box and the check's counts"
+  note: "The check reported 2 email changes where the approver had edited one row: the count compares each file row with the roster as it is now, so a runner whose roster email was corrected by hand after the first import also counts. A bib is unique per event and both sides are trimmed and lower-cased, so one runner cannot count twice. The check gives counts and does not list the runners that change"
+  not_reported: "Stale-check refusal, adding a runner by hand, search with paging over 100 runners, and photographer access were not reported back"
 remaining:
-  - "Import confirm fix: review, hosted CI, exact-head approval and merge; then the website fix release and the full smoke check with test data (re-import overwrite and confirmation, stale check, add a runner, search and paging, photographer access)"
+  - "Optional: the rest of the runbook's smoke steps (stale check, add a runner, search and paging, photographer access)"
+  - "Possible follow-up (owner's call): list the runners an import would change, not only the counts; needs an API change and release"
