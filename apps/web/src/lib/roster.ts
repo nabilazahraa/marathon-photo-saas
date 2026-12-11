@@ -78,3 +78,20 @@ export function importWarning(impact: Pick<ImportImpact, "emailChanges" | "signI
 export function impactToken(value: unknown): string | null {
   return typeof value === "string" && IMPACT.test(value) ? value : null;
 }
+
+/**
+ * The API request that commits or discards a checked import. The API client refuses a path
+ * with a query string in it, so the commit's impact token goes in `query`. A commit without
+ * its token is refused here: the API would skip its changed-roster check.
+ */
+export function importDecision(
+  api: string,
+  importId: string,
+  intent: "commit" | "discard",
+  impact: string | null,
+): { path: string; query?: { impact: string } } {
+  const path = `${api}/registrations/imports/${importId}/${intent}`;
+  if (intent === "discard") return { path };
+  if (!impact) throw new Error("An import commit needs its impact token");
+  return { path, query: { impact } };
+}

@@ -28,6 +28,8 @@ export interface ApiClientOptions {
 export type Query = Record<string, string | number | undefined | null>;
 
 export interface SendOptions {
+  /** Query values, encoded by the client. A path never carries its own query string. */
+  query?: Query;
   body?: unknown;
   /** Raw body (CSV or image bytes) with its declared content type. */
   raw?: { data: BodyInit; contentType: string };
@@ -98,7 +100,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         headers["Content-Type"] = "application/json";
         body = JSON.stringify(opts.body);
       }
-      return json<T>(await call(path, { method, headers, body }));
+      return json<T>(await call(path, { method, headers, body }, opts.query));
     },
     async getBinary(path: string) {
       return call(path, { method: "GET" });

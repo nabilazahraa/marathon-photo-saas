@@ -14,7 +14,7 @@ import {
 } from "../../../../../../lib/forms.ts";
 import { parseUuid } from "../../../../../../lib/ids.ts";
 import { EVENT_ROLES } from "../../../../../../lib/roles.ts";
-import { impactToken, rosterPath } from "../../../../../../lib/roster.ts";
+import { impactToken, importDecision, rosterPath } from "../../../../../../lib/roster.ts";
 import type { ImportBatch, Registration } from "../../../../../../lib/types.ts";
 import { act, staffClient } from "../../../../../../server/staff.ts";
 
@@ -185,8 +185,8 @@ export async function finishImport(form: FormData) {
     // P4-009: the commit names the preview it confirms; the API refuses it if the roster changed.
     const impact = intent === "commit" ? impactToken(form.get("impact")) : null;
     if (intent === "commit" && !impact) throw new FormError("impact is invalid");
-    const query = impact ? `?impact=${impact}` : "";
-    await (await staffClient()).send("POST", `${s.api}/registrations/imports/${importId}/${intent}${query}`);
+    const { path, query } = importDecision(s.api, importId, intent, impact);
+    await (await staffClient()).send("POST", path, { query });
     return {
       notice: intent === "commit" ? "committed" : "discarded",
       path: `${s.base}/roster?import=${importId}`,
