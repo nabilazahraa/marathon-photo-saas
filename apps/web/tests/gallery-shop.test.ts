@@ -5,13 +5,17 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import {
   buyOutcome,
+  forgetSelection,
   galleryShop,
+  keepEnterFromBuying,
   MAX_SELECTION,
   orderLabel,
+  overlapsOpenPayment,
   packageBeatsSelection,
   packageWorthOffering,
   purchaseFrom,
   restoreSelection,
+  sameEvent,
   selectionTotal,
   startingSelection,
   tileState,
@@ -113,6 +117,74 @@ describe("gallery buying: what a form may ask for and where a buy ends (P5-011)"
   it("claims free access only when the API granted it", () => {
     assert.deepEqual(buyOutcome(created(null, true), null), { go: "notice", notice: "granted" });
     assert.deepEqual(buyOutcome(created(null, false), null), { go: "failure" });
+  });
+});
+
+describe("gallery buying: no two payments for the same photo (P5-011)", () => {
+  const one = (photo: number) => [{ productKind: "single_photo" as const, photoId: PHOTO(photo) }];
+  const everything = [{ productKind: "all_event_photos" as const }];
+
+  it("refuses the package beside any open payment, and photos beside an open package payment", () => {
+    const singlesOpen = [order(1, "awaiting_payment", [1, 2])];
+    assert.equal(overlapsOpenPayment(singlesOpen, everything), true);
+    assert.equal(overlapsOpenPayment(singlesOpen, one(1)), true);
+    assert.equal(overlapsOpenPayment(singlesOpen, [{ productKind: "single_photo", photoId: PHOTO(2).toUpperCase() }]), true);
+    // Other photos can still be bought beside open single-photo payments.
+    assert.equal(overlapsOpenPayment(singlesOpen, one(3)), false);
+    const packageOpen = [order(1, "awaiting_payment", [], true)];
+    assert.equal(overlapsOpenPayment(packageOpen, one(3)), true);
+    assert.equal(overlapsOpenPayment(packageOpen, everything), true);
+  });
+
+  it("ignores orders that are not waiting for payment, and the order being continued", () => {
+    for (const state of ["pending", "paid", "failed", "cancelled", "refunded", "partially_refunded"] as const) {
+      assert.equal(overlapsOpenPayment([order(1, state, [1], true)], everything), false);
+      assert.equal(overlapsOpenPayment([order(1, state, [1], true)], one(1)), false);
+    }
+    assert.equal(overlapsOpenPayment([], everything), false);
+    const mine = [order(1, "awaiting_payment", [], true)];
+    assert.equal(overlapsOpenPayment(mine, mine[0]!.items, ORDER(1)), false);
+    assert.equal(overlapsOpenPayment(mine, mine[0]!.items, ORDER(2)), true);
+  });
+
+  it("marks a not-started order that overlaps a payment in progress as blocked", () => {
+    // A not-started package beside single photos being paid for, and the reverse.
+    const a = galleryShop(list({ orders: [order(1, "awaiting_payment", [1]), order(2, "pending", [], true)] }), owns(true), 30);
+    assert.deepEqual(a.unfinished.map((entry) => [entry.id, entry.blocked]), [[ORDER(1), false], [ORDER(2), true]]);
+    const b = galleryShop(list({ orders: [order(1, "awaiting_payment", [], true), order(2, "pending", [3])] }), owns(true), 30);
+    assert.deepEqual(b.unfinished.map((entry) => [entry.id, entry.blocked]), [[ORDER(1), false], [ORDER(2), true]]);
+    // Different photos do not block each other.
+    const free = galleryShop(list({ orders: [order(1, "awaiting_payment", [1]), order(2, "pending", [3])] }), owns(true), 30);
+    assert.deepEqual(free.unfinished.map((entry) => entry.blocked), [false, false]);
+  });
+
+  it("treats a form's event as the same only when it is the session's event exactly", () => {
+    assert.equal(sameEvent(EVENT, EVENT), true);
+    assert.equal(sameEvent(EVENT.toUpperCase(), EVENT), true);
+    for (const value of [null, undefined, "", ORDER(1), `${EVENT} `, `/events/${EVENT}/me`, `https://example.invalid/${EVENT}`, [EVENT], 7, new Blob([EVENT])]) {
+      assert.equal(sameEvent(value, EVENT), false);
+    }
+    // Nobody signed in: nothing is the same event.
+    assert.equal(sameEvent(EVENT, null), false);
+  });
+
+  it("stops Enter in a tick box and nothing else", () => {
+    const pressed = (key: string) => {
+      let stopped = 0;
+      keepEnterFromBuying({ key, preventDefault: () => { stopped += 1; } });
+      return stopped;
+    };
+    assert.equal(pressed("Enter"), 1);
+    for (const key of [" ", "Tab", "a", "Escape", "enter"]) assert.equal(pressed(key), 0);
+  });
+
+  it("forgets a tab's ticks and ignores storage that is missing or refuses", () => {
+    const removed: string[] = [];
+    forgetSelection({ removeItem: (key) => { removed.push(key); } }, "k1");
+    assert.deepEqual(removed, ["k1"]);
+    forgetSelection(null, "k2");
+    forgetSelection(undefined, "k2");
+    forgetSelection({ removeItem: () => { throw new Error("denied"); } }, "k3");
   });
 });
 
@@ -385,10 +457,21 @@ describe("gallery shop view (P5-011)", () => {
     `], { cwd, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.stdout, /<form style="margin-top:14px" action="\/out"><button type="submit" class="button-secondary">Sign out<\/button><\/form>/);
-    const view = readFileSync(new URL("../src/app/events/[eventId]/me/GalleryShopView.tsx", import.meta.url), "utf8");
-    assert.match(view, /export function GallerySignOut[\s\S]*sessionStorage\.removeItem\(storageKey\)/);
-    // Enter in a tick box must not submit the buy form.
-    assert.match(view, /if \(event\.key === "Enter"\) event\.preventDefault\(\);/);
+  });
+
+  it("wires the tested helpers into the view: sign out, the buy form and the tick boxes", () => {
+    // The helpers are executed by their own tests; here only that the view uses them. That
+    // Enter does not buy and that sign out empties the store was also checked in a browser.
+    const view = readFileSync(new URL("../src/app/events/[eventId]/me/GalleryShopView.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+    assert.equal((view.match(/onSubmit=\{\(\) => forgetSelection\(storageOf\(\), storageKey\)\}/g) ?? []).length, 2);
+    assert.match(view, /type="checkbox"[\s\S]{0,700}onKeyDown=\{keepEnterFromBuying\}\s*\/>/);
+  });
+
+  it("offers no Continue to payment for an order that overlaps a payment in progress", () => {
+    const html = renderShop(galleryShop(list({ orders: [order(1, "awaiting_payment", [1]), order(2, "pending", [], true)] }), owns(true), 30));
+    assert.match(html, /Your unpaid order for all your photos \(PKR 5000\.00\) waits\s+until the payment you already started is finished or cancelled/);
+    assert.doesNotMatch(html, /Continue to payment|action="\/checkout"/);
+    assert.match(html, /Finish paying/);
   });
 
   it("stays a plain gallery of previews when the offer cannot be read", () => {
@@ -442,7 +525,8 @@ describe("payment page view (P5-011)", () => {
 });
 
 describe("gallery buying actions (P5-011)", () => {
-  const actions = readFileSync(new URL("../src/app/participant/orders/actions.ts", import.meta.url), "utf8");
+  // Line endings differ between checkouts (core.autocrlf); the source is compared as LF.
+  const actions = readFileSync(new URL("../src/app/participant/orders/actions.ts", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
   it("takes the return page's event from the server session, never from the form", () => {
     assert.match(actions, /eventId = await signedInEventId\(\)/);
@@ -466,9 +550,15 @@ describe("gallery buying actions (P5-011)", () => {
 
   it("orders nothing from a gallery page of another event than the session's", () => {
     // The form's event is compared with the session's and used for nothing else.
-    assert.match(actions, /if \(parseUuidValue\(formData\.get\("event"\)\) !== eventId\) failed\("wrong_event", `\/events\/\$\{eventId\}\/me`\);/);
+    assert.match(actions, /if \(!sameEvent\(formData\.get\("event"\), eventId\)\) failed\("wrong_event", `\/events\/\$\{eventId\}\/me`\);/);
     assert.equal((actions.match(/formData\.get\("event"\)/g) ?? []).length, 1);
     assert.match(actions, /export async function buyNow\(formData: FormData\): Promise<void> \{\n  await requireSameEvent\(formData\);/);
     assert.match(actions, /export async function buyPackage\(formData: FormData\): Promise<void> \{\n  if \(formData\.get\("from"\) === "gallery"\) await requireSameEvent\(formData\);/);
+  });
+
+  it("looks at the runner's orders at the moment of buying, not only when the page was rendered", () => {
+    // A stale page (browser Back, a second tab) must not open a payment that overlaps one in progress.
+    assert.match(actions, /if \(overlapsOpenPayment\(\(await orders\.list\(\)\)\.orders, purchase\.items\)\) throw new OrderApiError\(409, "in_open_order"\);\n    const created = await orders\.create\(/);
+    assert.match(actions, /if \(order\?\.state === "pending" && overlapsOpenPayment\(mine, order\.items, order\.id\)\) throw new OrderApiError\(409, "in_open_order"\);\n    const result = await orders\.checkout\(orderId\);/);
   });
 });

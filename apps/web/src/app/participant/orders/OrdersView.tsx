@@ -1,5 +1,5 @@
 import { formatMinor } from "../../../components/format.ts";
-import { orderLabel } from "../../../lib/gallery-shop.ts";
+import { orderLabel, overlapsOpenPayment } from "../../../lib/gallery-shop.ts";
 import {
   canCheckout,
   priceFor,
@@ -178,7 +178,9 @@ export function OrdersView(props: OrdersViewProps) {
                 <p>
                   {orderLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
                 </p>
-                {canCheckout(order) ? (
+                {canCheckout(order) && overlapsOpenPayment(list.orders, order.items, order.id) ? (
+                  <p className="muted">This order waits until the payment you already started is finished or cancelled.</p>
+                ) : canCheckout(order) ? (
                   <form action={startCheckout}>
                     <input type="hidden" name="orderId" value={order.id} />
                     <button type="submit" aria-label={`Continue to payment for order ${order.orderReference}`}>

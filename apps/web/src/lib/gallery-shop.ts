@@ -47,6 +47,8 @@ export interface UnfinishedOrder {
   currency: string;
   /** "2 photos", "All your photos" or both. */
   label: string;
+  /** A not-started order that overlaps a payment in progress: it cannot be paid until that settles. */
+  blocked: boolean;
 }
 
 export interface GalleryShop {
@@ -115,6 +117,49 @@ export function packageBeatsSelection(shop: Pick<GalleryShop, "single" | "packag
   return total !== null && packagePrice !== null && count > 0 && BigInt(total) > packagePrice;
 }
 
+type Line = { productKind: ProductKind; photoId?: string | null };
+
+/**
+ * True when paying for `lines` now would overlap a payment already in progress, so the same
+ * photo could be paid for twice: the package beside any open payment, or single photos
+ * beside an open package payment or already in one. The API refuses only the same photo
+ * or the same package twice, so the website checks the rest. `exceptOrderId` is the order
+ * being continued, which does not overlap itself.
+ */
+export function overlapsOpenPayment(orders: readonly Order[], lines: readonly Line[], exceptOrderId?: string): boolean {
+  const open = orders.filter((order) => order.state === "awaiting_payment" && order.id !== exceptOrderId);
+  if (open.length === 0) return false;
+  if (lines.some((line) => line.productKind === "all_event_photos")) return true;
+  const paying = new Set<string>();
+  for (const order of open) {
+    for (const item of order.items) {
+      if (item.productKind === "all_event_photos") return true;
+      if (item.photoId) paying.add(item.photoId.toLowerCase());
+    }
+  }
+  return lines.some((line) => typeof line.photoId === "string" && paying.has(line.photoId.toLowerCase()));
+}
+
+/** A gallery form's event equals the signed-in session's event. The form's value is only
+ * compared: a missing, malformed or different value is not the same event. */
+export function sameEvent(formEvent: unknown, sessionEvent: string | null): boolean {
+  return typeof formEvent === "string" && UUID.test(formEvent) && sessionEvent !== null && formEvent.toLowerCase() === sessionEvent.toLowerCase();
+}
+
+/** Enter in a tick box would submit the buy form; ticking must never buy. */
+export function keepEnterFromBuying(event: { key: string; preventDefault(): void }): void {
+  if (event.key === "Enter") event.preventDefault();
+}
+
+/** Forget a tab's ticked photos; storage that is missing or refuses is ignored. */
+export function forgetSelection(storage: Pick<Storage, "removeItem"> | null | undefined, key: string): void {
+  try {
+    storage?.removeItem(key);
+  } catch {
+    // Storage is unavailable (private mode): nothing to forget.
+  }
+}
+
 const NOTHING: GalleryShop = {
   kind: "none",
   ownsAll: false,
@@ -163,6 +208,7 @@ export function galleryShop(
       totalMinor: order.totalMinor,
       currency: order.currency,
       label: orderLabel(order),
+      blocked: order.state === "pending" && overlapsOpenPayment(list.orders, order.items, order.id),
     });
     if (order.state !== "awaiting_payment") continue;
     anyPaying = true;

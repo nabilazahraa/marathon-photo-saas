@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatMinor } from "../../../../components/format.ts";
 import {
+  forgetSelection,
+  keepEnterFromBuying,
   MAX_SELECTION,
   packageBeatsSelection,
   restoreSelection,
@@ -47,6 +49,15 @@ const BUY_FORM = "gallery-buy";
 function freshOrderId(fallback: string): string {
   // randomUUID needs a secure context; without it the rendered id is kept.
   return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function" ? crypto.randomUUID() : fallback;
+}
+
+/** This tab's session storage, or null where reading the property itself is refused. */
+function storageOf(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
 }
 
 function photosText(count: number): string {
@@ -150,12 +161,17 @@ export function GalleryShopView(props: GalleryShopViewProps) {
             <>
               <p>
                 You started paying for {order.label.toLowerCase()} ({formatMinor(order.totalMinor, order.currency)}).
-                They unlock once payment is confirmed. To change the order, cancel it first.
+                Your photos unlock once payment is confirmed. To change the order, cancel it first.
               </p>
               <a className="button" href={`/participant/orders/${order.id}/pay`} aria-label={`Finish paying for order ${order.orderReference}`}>
                 Finish paying
               </a>
             </>
+          ) : order.blocked ? (
+            <p>
+              Your unpaid order for {order.label.toLowerCase()} ({formatMinor(order.totalMinor, order.currency)}) waits
+              until the payment you already started is finished or cancelled.
+            </p>
           ) : (
             <form action={props.startCheckout} className={classes.bannerForm}>
               <input type="hidden" name="from" value="gallery" />
@@ -198,10 +214,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                     disabled={full && !checked}
                     aria-label={`Select photo ${position} to buy`}
                     onChange={(event) => change(toggleSelection(selected, photo.photoId, event.currentTarget.checked))}
-                    // Enter in a tick box would submit the buy form; it must not buy.
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") event.preventDefault();
-                    }}
+                    onKeyDown={keepEnterFromBuying}
                   />
                   <span aria-hidden="true">Select</span>
                 </label>
@@ -225,13 +238,9 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           action={props.buyNow}
           className={classes.bar}
           aria-label="Buy photos"
-          onSubmit={() => {
-            try {
-              window.sessionStorage.removeItem(storageKey);
-            } catch {
-              // Storage is unavailable: nothing to clear.
-            }
-          }}
+          // Ticks are forgotten on every buy attempt: after it, some of them may be owned or
+          // being paid for, and those on other pages could not be checked here.
+          onSubmit={() => forgetSelection(storageOf(), storageKey)}
         >
           <input type="hidden" name="from" value="gallery" />
           <input type="hidden" name="event" value={props.eventId} />
@@ -293,13 +302,7 @@ export function GallerySignOut({ action, storageKey }: { action: FormAction; sto
     <form
       action={action}
       style={{ marginTop: 14 }}
-      onSubmit={() => {
-        try {
-          window.sessionStorage.removeItem(storageKey);
-        } catch {
-          // Storage is unavailable: nothing to forget.
-        }
-      }}
+      onSubmit={() => forgetSelection(storageOf(), storageKey)}
     >
       <button type="submit" className="button-secondary">Sign out</button>
     </form>

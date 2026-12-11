@@ -92,7 +92,7 @@ export function PaymentView({ order, thumbnails, galleryHref, pay }: PaymentView
           </form>
         </div>
         <p className="section-note" style={{ marginTop: 16, marginBottom: 0 }}>
-          To choose different photos, cancel this order first. Until it is paid or cancelled, its photos cannot be bought again.
+          Changed your mind? Cancel this order, then choose again in your gallery.
         </p>
       </section>
     </>

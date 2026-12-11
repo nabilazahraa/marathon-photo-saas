@@ -1,10 +1,11 @@
 "use server";
 
 import { redirect, unstable_rethrow } from "next/navigation";
-import { buyOutcome, purchaseFrom, type BuyOutcome } from "../../../lib/gallery-shop.ts";
+import { buyOutcome, overlapsOpenPayment, purchaseFrom, sameEvent, type BuyOutcome } from "../../../lib/gallery-shop.ts";
 import {
   failureFor,
   newOrderId,
+  OrderApiError,
   parseOrderId,
   parseUuidValue,
   safeDownloadUrl,
@@ -57,7 +58,7 @@ async function requireSameEvent(formData: FormData): Promise<void> {
     failed("failed");
   }
   if (!eventId) failed("unauthenticated");
-  if (parseUuidValue(formData.get("event")) !== eventId) failed("wrong_event", `/events/${eventId}/me`);
+  if (!sameEvent(formData.get("event"), eventId)) failed("wrong_event", `/events/${eventId}/me`);
 }
 
 /** The id rendered into the form, so a double submit replays one order. */
@@ -102,6 +103,8 @@ export async function buyNow(formData: FormData): Promise<void> {
   const orders = await client();
   let outcome: BuyOutcome = { go: "failure" };
   try {
+    // The page may be stale (browser Back, a second tab): look at the runner's orders now.
+    if (overlapsOpenPayment((await orders.list()).orders, purchase.items)) throw new OrderApiError(409, "in_open_order");
     const created = await orders.create(orderIdFrom(formData, purchase.orderIdField), purchase.items);
     outcome = buyOutcome(created, created.order ? await orders.checkout(created.order.id) : null);
   } catch (error) {
@@ -119,6 +122,10 @@ export async function startCheckout(formData: FormData): Promise<void> {
   const orders = await client();
   let next: string = `${PAGE}/${orderId}/pay`;
   try {
+    // An order whose payment never started must not start beside a payment that overlaps it.
+    const mine = (await orders.list()).orders;
+    const order = mine.find((entry) => entry.id === orderId);
+    if (order?.state === "pending" && overlapsOpenPayment(mine, order.items, order.id)) throw new OrderApiError(409, "in_open_order");
     const result = await orders.checkout(orderId);
     next = safePaymentUrl(result) ?? next;
   } catch (error) {

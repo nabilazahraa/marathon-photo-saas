@@ -143,7 +143,9 @@ const base: OrderList = {
 
 describe("purchase page view", () => {
   it("renders paid prices, orders and checkout with accessible structure", () => {
-    const html = render(base);
+    // The payment in progress is for another photo, so the not-started order can continue.
+    const other = { ...base.orders[1]!, items: [{ id: ORDER, productKind: "single_photo" as const, photoId: "20000000-0000-4000-8000-000000000009", unitPriceMinor: "2500", currency: "USD" }] };
+    const html = render({ ...base, orders: [base.orders[0]!, other] });
     assert.match(html, /<h1>Your photo orders<\/h1>/);
     assert.match(html, /role="alert">Synthetic error/);
     assert.match(html, /USD 25\.00/);
@@ -157,6 +159,14 @@ describe("purchase page view", () => {
     assert.match(html, /aria-labelledby="orders-title"/);
     assert.match(html, /flex-wrap:wrap/);
     assert.doesNotMatch(html, /photoId|synthetic-participant-token/);
+  });
+
+  it("offers no Continue to payment for an order that overlaps a payment in progress (P5-011)", () => {
+    // base: a not-started single photo beside a package payment in progress.
+    const html = render(base);
+    assert.doesNotMatch(html, /Continue to payment|action="\/checkout"/);
+    assert.match(html, /This order waits until the payment you already started is finished or cancelled/);
+    assert.match(html, /Go to payment/);
   });
 
   it("links back to the runner's gallery, where photos are bought (P5-011)", () => {
