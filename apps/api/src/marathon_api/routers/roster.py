@@ -15,6 +15,7 @@ and the roster lists in bib order (numeric bibs by value) with a search.
 """
 
 import hashlib
+from datetime import UTC, datetime
 from typing import Annotated, Any, cast
 from uuid import UUID, uuid4
 
@@ -605,6 +606,9 @@ def create_registration(
             display_name=row.display_name,
             race_category=row.race_category,
             status=row.status,
+            # The ORM sends every mapped column, so the table's defaults do not apply.
+            created_at=(now := datetime.now(UTC)),
+            updated_at=now,
         )
         session.add(registration)
         session.flush()
