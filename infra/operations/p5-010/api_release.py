@@ -21,6 +21,10 @@ the same changeset, execute and wait steps with --rollback.
 
 The private record (never committed) holds the approval reference, the commit the image was
 built from and the image digests. Links, keys and parameter secrets are never printed.
+
+P4-009 (roster editing, 11 Dec 2026) is also an API-only change and is released with this
+tool: the reference's task prefix names the release (P5-010 or P4-009), and the image tag and
+change set names carry it. Its provenance checks are in docs/runbooks/p4-009-release.md.
 """
 
 from __future__ import annotations
@@ -66,6 +70,9 @@ RECORD_FIELDS = {
 # A new API task revision (the old one is retained) and the service moves to it.
 EXPECTED_CHANGES = {"ApiTask": ("Modify", "True"), "ApiService": ("Modify", "False")}
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+# API-only releases this tool may publish, each named by its approval reference's prefix.
+RELEASES = ("P5-010", "P4-009")
+REFERENCE = re.compile(r"(P5-010|P4-009)-[A-Z0-9-]{8,100}")
 
 
 def sha(value: bytes) -> str:
@@ -77,8 +84,15 @@ def base_manifest() -> dict[str, Any]:
     return result
 
 
+def release(record: dict[str, str]) -> str:
+    """The release the record approves, lower case (p5-010 or p4-009)."""
+    match = REFERENCE.fullmatch(record["reference"])
+    require(match and match.group(1) in RELEASES, "approval_reference")
+    return match.group(1).lower() if match else ""
+
+
 def tag(record: dict[str, str]) -> str:
-    return "p5-010-api-" + record["sourceSha"][:7]
+    return f"{release(record)}-api-" + record["sourceSha"][:7]
 
 
 def load_record(path: Path) -> dict[str, str]:
@@ -88,7 +102,7 @@ def load_record(path: Path) -> dict[str, str]:
     require(
         all(isinstance(value, str) for value in record.values()), "record_values_must_be_strings"
     )
-    require(re.fullmatch(r"P5-010-[A-Z0-9-]{8,100}", record["reference"]), "approval_reference")
+    require(REFERENCE.fullmatch(record["reference"]), "approval_reference")
     require(re.fullmatch(r"[0-9a-f]{40}", record["sourceSha"]), "record_source_sha")
     require(re.fullmatch(r"[0-9a-f]{64}", record["sourceArchiveSha256"]), "record_source_archive")
     for key in ("imageDigest", "imageConfigDigest", "previousImageDigest"):
@@ -245,7 +259,7 @@ def changeset(session: Any, config: Any, record: dict[str, str], rollback: bool)
         else {"ParameterKey": key, "UsePreviousValue": True}
         for key in definitions
     ]
-    change_name = f"p5-010-{'rollback' if rollback else 'api'}-{secrets.token_hex(4)}"
+    change_name = f"{release(record)}-{'rollback' if rollback else 'api'}-{secrets.token_hex(4)}"
     request: dict[str, Any] = {
         "StackName": binding["id"],
         "ChangeSetName": change_name,
@@ -290,7 +304,10 @@ def execute(
     session: Any, config: Any, change_name: str, record: dict[str, str], rollback: bool
 ) -> dict[str, Any]:
     kind = "rollback" if rollback else "api"
-    require(re.fullmatch(f"p5-010-{kind}-[0-9a-f]{{8}}", change_name), "change_set_name_binding")
+    require(
+        re.fullmatch(f"{release(record)}-{kind}-[0-9a-f]{{8}}", change_name),
+        "change_set_name_binding",
+    )
     require_fresh_credentials()
     previous = require_ready(session, config, record, rollback)
     binding = base_manifest()["stacks"][STACK]

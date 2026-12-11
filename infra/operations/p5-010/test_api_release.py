@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[3]
 BASE = release.base_manifest()
 TEMPLATES = ROOT / "infra/operations/p5-007/release"
 REFERENCE = "P5-010-DOWNLOAD-FILENAME-20261211"
+P4009 = "P4-009-ROSTER-EDITING-20261211"
 SOURCE = "c" * 40
 ARCHIVE_SHA = "d" * 64
 OLD = "sha256:" + "1" * 64
@@ -413,6 +414,26 @@ class Steps(unittest.TestCase):
         self.assertEqual(undone["imageDigest"], OLD)
         self.assertEqual(session.ecs.image, OLD)
 
+    def test_p4_009_release_names_its_tag_and_change_sets(self) -> None:
+        """P4-009 is released with this tool; its names never pass as P5-010's or back."""
+        p4009 = record(reference=P4009)
+        session = self.published()
+        session.ecr.tags[release.tag(p4009)] = session.ecr.tags.pop(release.tag(record()))
+        result = release.changeset(session, None, p4009, rollback=False)
+        self.assertRegex(result["nextIfReviewed"], r"^execute p4-009-api-[0-9a-f]{8}$")
+        self.assertEqual(session.cf.requests[-1]["Description"], P4009)
+        name = result["changeSetName"]
+        with fresh(), self.assertRaisesRegex(ValueError, "change_set_name_binding"):
+            release.execute(session, None, "p5-010-api-" + name[-8:], p4009, rollback=False)
+        with fresh(), self.assertRaisesRegex(ValueError, "change_set_name_binding"):
+            release.execute(session, None, name, record(), rollback=False)
+        self.assertEqual(session.cf.executed, [])
+        with fresh():
+            done = release.execute(session, None, name, p4009, rollback=False)
+        self.assertEqual(done["imageDigest"], NEW)
+        back = release.changeset(session, None, p4009, rollback=True)
+        self.assertRegex(back["changeSetName"], r"^p4-009-rollback-[0-9a-f]{8}$")
+
     def test_rollback_needs_the_previous_image_in_the_registry(self) -> None:
         session = self.published()
         session.cf.values["Phase4ApiImageDigest"] = NEW
@@ -502,6 +523,7 @@ class Publish(unittest.TestCase):
 
     def test_tag_names_the_release_and_commit(self) -> None:
         self.assertEqual(release.tag(record()), "p5-010-api-ccccccc")
+        self.assertEqual(release.tag(record(reference=P4009)), "p4-009-api-ccccccc")
 
 
 class Guards(unittest.TestCase):
@@ -604,8 +626,16 @@ class Guards(unittest.TestCase):
         self.assertFalse(release.image_in_registry(session, None, OLD))
         self.assertFalse(release.image_in_registry(FakeSession(), None, NEW))
 
-    def test_reference_must_be_a_full_p5_010_reference(self) -> None:
-        for reference in ("P5-010-SHORT", "p5-010-download-filename-1", "P5-010-A B C D E F"):
+    def test_reference_must_be_a_full_reference_of_a_named_release(self) -> None:
+        for reference in (
+            "P5-010-SHORT",
+            "p5-010-download-filename-1",
+            "P5-010-A B C D E F",
+            "P4-009-SHORT",
+            "P4-008-FACE-SEARCH-1",
+            "P5-007-DOWNLOAD-ROLE-1",
+            "XP4-009-ROSTER-EDITING-1",
+        ):
             with self.assertRaisesRegex(ValueError, "approval_reference"):
                 tools = ROOT / "infra/.tools"
                 tools.mkdir(exist_ok=True)

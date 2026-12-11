@@ -1,7 +1,7 @@
 id: P4-009
 phase: P4
 title: Roster editing - re-import updates runners already on the roster, add a runner by hand, bib order and search
-status: in_progress
+status: merged_release_pending
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P4-004]
@@ -10,7 +10,7 @@ process: docs/exec-plans/p4-p6-fast-track.md
 requested_by: "Shaheer Tariq, active conversation, 11 Dec 2026 (roster page of a test event): owners should be able to add new runners by hand, the registrations should be listed in ascending order with a search, and a second CSV that repeats runners from an earlier one should overwrite them instead of failing with duplicate records"
 why: "A second import failed the whole file with bib_number.exists_in_event for every bib already on the roster, so organizers could not correct or extend a roster by re-uploading it; there was no way to add a late runner without a CSV; the list was in random (id) order with only an exact-bib filter."
 assignee: "claude (nabilazahraa's sessions); started in the active conversation at Shaheer Tariq's request, 11 Dec 2026. Roster email changes are P4-004 (track A, Claude). Review and QA by fresh Claude subagents (fast-track rule). Protected: a re-import can change the email a runner signs in with."
-allowed_paths: [apps/api/src/marathon_api/roster.py, apps/api/src/marathon_api/routers/roster.py, apps/api/src/marathon_api/routers/privacy_staff.py, apps/api/src/marathon_api/schemas.py, apps/api/tests/test_roster.py, apps/api/tests/test_roster_parse.py, "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx", "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts", apps/web/src/lib/roster.ts, apps/web/src/lib/notices.ts, apps/web/src/lib/types.ts, apps/web/tests/roster-editing.test.ts, docs/api/update_p4_009_contract.py, docs/api/marathon_photo_openapi_v0_29.yaml, apps/api/tests/test_contract_v0_4.py, apps/api/tests/test_tenant_matrix.py, .gitleaksignore, tasks/P4-009.yaml]
+allowed_paths: [apps/api/src/marathon_api/roster.py, apps/api/src/marathon_api/routers/roster.py, apps/api/src/marathon_api/routers/privacy_staff.py, apps/api/src/marathon_api/schemas.py, apps/api/tests/test_roster.py, apps/api/tests/test_roster_parse.py, "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx", "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts", apps/web/src/lib/roster.ts, apps/web/src/lib/notices.ts, apps/web/src/lib/types.ts, apps/web/tests/roster-editing.test.ts, docs/api/update_p4_009_contract.py, docs/api/marathon_photo_openapi_v0_29.yaml, apps/api/tests/test_contract_v0_4.py, apps/api/tests/test_tenant_matrix.py, .gitleaksignore, tasks/P4-009.yaml, infra/operations/p5-010/api_release.py, infra/operations/p5-010/test_api_release.py, infra/operations/p5-008/frontend_release.py, infra/operations/p5-008/test_frontend_release.py, docs/runbooks/p4-009-release.md]
 decisions:
   - "Overwrite rule: a CSV row whose bib is already on the event's roster updates that registration. Email and status always come from the file; a blank or absent display_name or race_category keeps the current value (a CSV without those columns must not wipe names). The registration keeps its id, so purchases, matches and consents stay with it. Rows that change nothing are left untouched (import_batch_id unchanged)."
   - "A disputed registration keeps its status on re-import (its other fields follow the overwrite rule); nothing sets disputed today."
@@ -53,7 +53,17 @@ review:
   delta_review: "AI delta review (security and QA) by a fresh Claude subagent of 8683c54..8756061: request changes on two CI-breaking items, every first-round finding otherwise verified fixed (token checked under the locks against the exact set applied, limit before the runner locks, counts match _UPDATE, disputed consistent, authority rechecks, collation C comparison renders with explicit collation over the binds, contract regenerates byte for byte). Blocking: the token check ran before the privacy-deleted check, so a registration deleted after the preview gave a bare 409 instead of failing the batch with its report (test_deleted_registration_never_reimported); test_reimport_email_change_ends_sign_in still expected updateCount 1 for an identical row. Nits: impact optional for direct API callers; q refused only NUL, not other control characters; the web needs the new API deployed first (the commit requires the token)"
   delta_fixes: "The privacy-deleted check runs before the token check (failing the batch is safe whatever the preview showed); the test expects (0, 0); q refuses all control characters. impact stays optional for API callers (documented; the web always sends it)"
   not_changed: "Search terms travel in GET URLs like the earlier bibNumber filter (no access logs are kept); the add-runner form keeps no values after an error and race stays free text (the API returns the fixed invalid message)"
+  merged: "PR #133 merged by the project owner's side as fa9d3de8a847d218a6a3354ab078f37c58fc5869 (final head c324380, hosted CI 7/7 green, delta reviews approved)"
+release_path:
+  branch: task/P4-009-release-path
+  base: fa9d3de8a847d218a6a3354ab078f37c58fc5869
+  why: "P4-009 changes only API and website code, like P5-010 and P5-008, whose reviewed tools are bound to their own task names. Rather than new tools, both accept P4-009 as a named release; the provenance checks for this change are in its runbook."
+  changes:
+    - "infra/operations/p5-010/api_release.py: RELEASES = (P5-010, P4-009); the approval reference's prefix names the release, and the image tag (p4-009-api-<commit>) and change set names (p4-009-api-/p4-009-rollback-) carry it; execute refuses a change set named for the other release"
+    - "infra/operations/p5-008/frontend_release.py: a P4-009-... reference is accepted"
+    - "Tests: P4-009 tag, change set names (both directions refused), release and rollback; references of other tasks refused (P4-008, P5-007, short, prefixed)"
+    - "docs/runbooks/p4-009-release.md: API then website; provenance binds the API image to the deployed image source e037960 plus exactly the four P4-009 API files and the website to the deployed website source ac772e4 plus exactly the P4-009 web files; rollback website first"
+  local_verification: "11 Dec 2026: p5-010 tooling ruff and unittest (37 passed), p5-008 tooling ruff and unittest (7 passed); the runbook's provenance block rehearsed with git: the merge commit prints api-provenance-ok and web-provenance-ok, the pre-merge commit e037960 and the branch head c324380 (not on main's first-parent history) print neither"
 remaining:
-  - "Hosted CI at the final head, delta review by a fresh Claude subagent"
-  - "Exact-head approval and merge by nabilazahraa or Shaheer Tariq"
+  - "Release path PR: security review and QA by fresh Claude subagents, hosted CI, exact-head approval and merge"
   - "Hosted deployment (API release, then the website: the new commit form requires the API's impact token), each on its own production_aws decision, then a smoke check with test data"
