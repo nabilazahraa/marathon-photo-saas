@@ -122,9 +122,8 @@ const PAYMENT_FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** The API origin the site's form-action rule allows on a development stack (next.config.ts
- * applies the same rule): https, or plain http on this computer. Null otherwise, so the
- * page never shows a form the browser would refuse to send. */
+/** An API address the website can relay the simulation's forms to: https, or plain http on
+ * this computer. Null otherwise, so the page never shows a form that cannot work. */
 export function paymentApiOrigin(apiBaseUrl: string | null): string | null {
   if (!apiBaseUrl) return null;
   try {
@@ -137,15 +136,15 @@ export function paymentApiOrigin(apiBaseUrl: string | null): string | null {
   }
 }
 
-/** Where a payment form may be posted: a page of our own API (a path without a host, used
- * by the PayFast simulation) or an https page elsewhere (a real gateway). */
+const SIMULATOR_PAGE = /^\/v1\/payment-simulator\/[A-Za-z]+(?:\/[A-Za-z]+)*$/;
+
+/** Where a payment form may be posted: the PayFast simulation's page (a path without a host,
+ * posted to this site, which relays it to the API: src/lib/payment-simulator-relay.ts; the
+ * site needs a usable API address for that) or an https page elsewhere (a real gateway). */
 function paymentAddress(value: string, apiBaseUrl: string | null): string | null {
   try {
     if (value.startsWith("/")) {
-      const origin = paymentApiOrigin(apiBaseUrl);
-      if (!origin || value.startsWith("//") || value.includes("\\")) return null;
-      const url = new URL(value, origin);
-      return url.origin === origin ? url.toString() : null;
+      return paymentApiOrigin(apiBaseUrl) && SIMULATOR_PAGE.test(value) ? value : null;
     }
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;
@@ -156,8 +155,8 @@ function paymentAddress(value: string, apiBaseUrl: string | null): string | null
 
 /**
  * P5-012: PayFast's payment page is opened by a form post from the runner's browser, not by
- * a link. The API supplies the address and every field; this only checks their shape and
- * resolves an address on our own API. Null when checkout gave no form, or one that cannot
+ * a link. The API supplies the address and every field; this only checks their shape, and
+ * keeps the simulation's page on this site (which relays it to the API). Null when checkout gave no form, or one that cannot
  * be used: the caller then shows the order instead of posting anything.
  */
 export function paymentForm(result: CheckoutResult, apiBaseUrl: string | null): PaymentForm | null {

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { buyOutcome } from "../src/lib/gallery-shop.ts";
+import { relaySimulatorPost } from "../src/lib/payment-simulator-relay.ts";
 import { paymentApiOrigin, paymentForm, safePaymentUrl, type CheckoutResult, type Order, type OrderCreated } from "../src/lib/orders.ts";
 import {
   cannotContinue,
@@ -42,10 +43,20 @@ const order = (state: Order["state"]): Order => ({
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 
 describe("payment form (P5-012)", () => {
-  it("resolves the simulation's page on our own API and keeps every field as given", () => {
-    assert.deepEqual(paymentForm(checkout(), API), { action: `${API}${PAGE}`, fields: Object.entries(FIELDS) });
-    assert.deepEqual(paymentForm(checkout(), `${API}/`)?.action, `${API}${PAGE}`);
-    assert.equal(paymentForm(checkout(), "http://localhost:8000")?.action, `http://localhost:8000${PAGE}`);
+  it("posts the simulation's form to this site, which relays it, and keeps every field as given", () => {
+    assert.deepEqual(paymentForm(checkout(), API), { action: PAGE, fields: Object.entries(FIELDS) });
+    assert.deepEqual(paymentForm(checkout(), `${API}/`)?.action, PAGE);
+    for (const local of ["http://localhost:8000", "http://127.0.0.1:8000", "http://[::1]:8000"]) {
+      assert.equal(paymentApiOrigin(local), local);
+      assert.equal(paymentForm(checkout(), local)?.action, PAGE);
+    }
+    // Only the simulation's own pages, never another path on this site.
+    for (const paymentUrl of ["/participant/orders", "/v1/payment-simulator/../x", "/v1/payment-simulator/a?b=1", "/v1/other"]) {
+      assert.equal(paymentForm(checkout({ paymentUrl }), API), null, paymentUrl);
+    }
+    for (const base of ["http://api.example.invalid", "https://user:pw@api.example.invalid", "not a url"]) {
+      assert.equal(paymentForm(checkout(), base), null, base);
+    }
   });
 
   it("accepts a real gateway's https page and nothing else", () => {
@@ -168,7 +179,7 @@ describe("payment pages (P5-012)", () => {
     assert.match(html, /href="\/events\/e\/me"/);
   });
 
-  it("allows forms to reach the API only on a development stack", () => {
+  it("keeps form-action to this site, whatever the build's settings", () => {
     const policy = (env: Record<string, string>) =>
       render(
         `
@@ -179,30 +190,32 @@ describe("payment pages (P5-012)", () => {
         null,
         { MARATHON_COGNITO_DOMAIN: "", ...env },
       );
-    assert.match(policy({ MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: API }), new RegExp(`form-action 'self' ${API.replaceAll(".", "\\.")};`));
-    assert.match(policy({ MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: `${API}/v1/x?y=1` }), new RegExp(`form-action 'self' ${API.replaceAll(".", "\\.")};`));
-    // A local stack as the README starts it, and the other loopback names.
-    for (const local of ["http://127.0.0.1:8000", "http://localhost:8000", "http://[::1]:8000"]) {
-      const allowed = policy({ MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: local });
-      assert.ok(allowed.includes(`form-action 'self' ${local};`), allowed);
-      // The page builds its form only for an origin the rule allows, and the same one.
-      assert.equal(paymentApiOrigin(local), local);
-      assert.equal(paymentForm(checkout(), local)?.action, `${local}${PAGE}`);
-    }
     for (const env of [
+      { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: API },
       { MARATHON_ENVIRONMENT: "production", MARATHON_API_BASE_URL: API },
-      { MARATHON_ENVIRONMENT: "", MARATHON_API_BASE_URL: API },
-      { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: "" },
-      { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: "http://api.example.invalid" },
-      { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: "https://user:pw@api.example.invalid" },
-      { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: "not a url; script-src *" },
+      { MARATHON_ENVIRONMENT: "", MARATHON_API_BASE_URL: "" },
     ]) {
       assert.match(policy(env), /form-action 'self'; object-src 'none'$/, JSON.stringify(env));
-      // Where the rule allows nothing, the page shows no form either.
-      if (env.MARATHON_ENVIRONMENT === "development") {
-        assert.equal(paymentForm(checkout(), env.MARATHON_API_BASE_URL || null), null, JSON.stringify(env));
-      }
     }
+  });
+
+  it("gives the relayed pretend-PayFast pages a policy with no script, after the site-wide rule", () => {
+    const rules = render(
+      `
+      const { default: config } = await import("./next.config.ts");
+      process.stdout.write(JSON.stringify(await config.headers()));
+    `,
+      null,
+      { MARATHON_COGNITO_DOMAIN: "" },
+    );
+    const list = JSON.parse(rules) as Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+    const site = list.findIndex((rule) => rule.source === "/:path*");
+    const pages = list.findIndex((rule) => rule.source === "/v1/payment-simulator/:path*");
+    // Later rules win for the same header, so the simulator's comes after the site's.
+    assert.ok(site >= 0 && pages > site);
+    const policy = list[pages]!.headers.find((header) => header.key === "Content-Security-Policy")?.value ?? "";
+    assert.match(policy, /^default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'$/);
+    assert.equal(list[pages]!.headers.find((header) => header.key === "Cache-Control")?.value, "no-store");
   });
 
   it("says a payment cannot be continued instead of showing test buttons on a development stack", () => {
@@ -215,6 +228,62 @@ describe("payment pages (P5-012)", () => {
     const page = source("../src/app/participant/orders/[orderId]/pay/page.tsx");
     assert.match(page, /const stuck = cannotContinue\(order\?\.state === "awaiting_payment", form !== null, process\.env\.MARATHON_ENVIRONMENT\);/);
     assert.match(page, /\) : stuck \? \(\n\s+<section className="card" aria-labelledby="stuck-title">/);
+  });
+
+
+  it("relays only the simulation's two form posts, only on a development stack, with nothing but the form", async () => {
+    const WEB = "https://shop.example.invalid";
+    const env = { MARATHON_ENVIRONMENT: "development", MARATHON_API_BASE_URL: API, MARATHON_WEB_ORIGIN: WEB };
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    const answer = (response: Response) =>
+      (async (url: string | URL | Request, init?: RequestInit) => {
+        calls.push({ url: String(url), init: init ?? {} });
+        return response;
+      }) as typeof fetch;
+    const post = (body = "TOKEN=t&choice=paid", headers: Record<string, string> = {}) =>
+      new Request(`${WEB}/v1/payment-simulator/decision`, {
+        method: "POST",
+        body,
+        headers: { "content-type": "application/x-www-form-urlencoded", cookie: "session=secret", ...headers },
+      });
+    const page = new Response("<html>page</html>", {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'", "set-cookie": "x=1" },
+    });
+    const shown = await relaySimulatorPost(post(), ["Ecommerce", "api", "Transaction", "PostTransaction"], env, answer(page));
+    assert.equal(shown.status, 200);
+    assert.equal(await shown.text(), "<html>page</html>");
+    assert.equal(shown.headers.get("content-security-policy"), "default-src 'none'");
+    assert.equal(shown.headers.get("set-cookie"), null);
+    assert.equal(shown.headers.get("cache-control"), "no-store");
+    assert.equal(calls[0]!.url, `${API}/v1/payment-simulator/Ecommerce/api/Transaction/PostTransaction`);
+    assert.equal(calls[0]!.init.redirect, "manual");
+    // Only the form and its type go to the API: never the runner's cookie.
+    assert.deepEqual(calls[0]!.init.headers, { "content-type": "application/x-www-form-urlencoded" });
+    assert.equal(new TextDecoder().decode(calls[0]!.init.body as Uint8Array), "TOKEN=t&choice=paid");
+    // The 303 back to this site's return page is passed on; one elsewhere is not.
+    const back = `${WEB}/participant/orders/${ORDER_ID}/return?err_code=000`;
+    const redirected = await relaySimulatorPost(post(), ["decision"], env, answer(new Response(null, { status: 303, headers: { location: back } })));
+    assert.equal(redirected.status, 303);
+    assert.equal(redirected.headers.get("location"), back);
+    const away = await relaySimulatorPost(post(), ["decision"], env, answer(new Response(null, { status: 303, headers: { location: "https://evil.example.invalid/" } })));
+    assert.equal(away.status, 502);
+    assert.equal(away.headers.get("location"), null);
+    // Refused before anything is sent.
+    calls.length = 0;
+    const ok = answer(page);
+    assert.equal((await relaySimulatorPost(post(), ["decision"], { ...env, MARATHON_ENVIRONMENT: "production" }, ok)).status, 404);
+    assert.equal((await relaySimulatorPost(post(), ["decision"], { ...env, MARATHON_API_BASE_URL: "" }, ok)).status, 404);
+    assert.equal((await relaySimulatorPost(post(), ["next-refund"], env, ok)).status, 404);
+    assert.equal((await relaySimulatorPost(post(), ["..", "admin"], env, ok)).status, 404);
+    assert.equal((await relaySimulatorPost(post("{}", { "content-type": "application/json" }), ["decision"], env, ok)).status, 415);
+    assert.equal((await relaySimulatorPost(post("x".repeat(20000)), ["decision"], env, ok)).status, 413);
+    assert.equal(calls.length, 0);
+    // An API that cannot be reached.
+    const down = (async () => {
+      throw new Error("refused");
+    }) as typeof fetch;
+    assert.equal((await relaySimulatorPost(post(), ["decision"], env, down)).status, 502);
   });
 
   it("the return page reads the order from the API and never the gateway's address", () => {
