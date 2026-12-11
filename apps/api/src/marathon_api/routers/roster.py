@@ -326,9 +326,8 @@ def commit_roster_import(
         changing = _lock_roster(session, org, event_id, params)
         # Authority may have changed while the locks were awaited.
         require_org_admin(membership(session, actor, org))
-        if impact is not None and impact != _impact_token(changing):
-            raise denied(409)
         # Re-check against the live roster: a registration may have been privacy-deleted.
+        # This fails the batch whatever the preview showed, since nothing is applied.
         conflicts = list(
             session.scalars(
                 text("SELECT r.row_number " + _STAGED_JOIN + " AND g.status = 'deleted'"),
@@ -349,6 +348,8 @@ def commit_roster_import(
             _purge(session, batch)
             _audit(session, batch, actor, "roster_import.failed", rejected=len(conflicts))
             conflict = True
+        elif impact is not None and impact != _impact_token(changing):
+            raise denied(409)  # the roster changed since the preview; nothing is changed
         else:
             inserted, updated, emails = _apply_import(
                 session, actor, org, event_id, params, changing
@@ -542,7 +543,7 @@ def list_registrations(
             # Exact text match: bibs keep leading zeros (P3-009).
             query = query.where(Registration.bib_number == bib_number)
         term = (search or "").strip()
-        if "\x00" in term:
+        if any(ord(c) < 32 or ord(c) == 127 for c in term):
             raise denied(422)
         if term:
             pattern = _like(term.lower())

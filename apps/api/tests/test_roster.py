@@ -244,7 +244,7 @@ def test_reimport_email_change_ends_sign_in(roster_client, settings):
         same = upload(
             roster_client, csv("bib,email,status", "0001,runner@example.invalid,active"), path=path
         ).json()
-        assert (same["updateCount"], same["emailChangeCount"]) == (1, 0)
+        assert (same["updateCount"], same["emailChangeCount"]) == (0, 0)  # identical row
         assert commit(roster_client, same, path).status_code == 200
         assert roster_client.get("/v1/participant/me").status_code == 200  # nothing changed
 
