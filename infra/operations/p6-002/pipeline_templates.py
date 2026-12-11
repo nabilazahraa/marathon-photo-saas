@@ -1,6 +1,7 @@
 """P6-002 part 2: the HostedRuntime release template the migration pipeline needs.
 
-Input: the P5-007 release templates the hosted development stack runs (hash-pinned below).
+Input: the P5-007 release templates the hosted development stack runs (hash-pinned by
+the P5-007 release.json).
 Output (release/): the same SecurityFoundation and Application templates, and HostedRuntime
 with exactly one change: Phase4PreviousApiTaskArn, the task definition the service keeps
 while the API is dormant, accepts any revision of the API family (AllowedPattern) instead of

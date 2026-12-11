@@ -304,6 +304,23 @@ class Plan(Base):
         with self.assertRaisesRegex(ValueError, "^base_template_application$"):
             deploy.plan(session, None, SOURCE, False)
 
+    def test_release_template_file_is_hash_bound(self) -> None:
+        import shutil
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as temp:
+            release = Path(temp) / "release"
+            shutil.copytree(deploy.RELEASE, release)
+            path = release / "HostedRuntime.release.template.json"
+            document = json.loads(path.read_bytes())
+            document["Parameters"]["Phase4ActivateApi"]["Default"] = "true"
+            path.write_text(json.dumps(document))
+            with mock.patch.object(deploy, "RELEASE", release):
+                with self.assertRaisesRegex(ValueError, "^base_template_file$"):
+                    deploy.release_parameters()
+
     def test_image_tags_name_their_commit(self) -> None:
         for tag, commit in (
             ("p4-009-api-c324380", "c324380"),

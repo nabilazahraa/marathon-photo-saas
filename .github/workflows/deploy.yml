@@ -244,6 +244,7 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Plan (read-only)
         run: |
+          echo "allow_older=${{ inputs.allow_older == true }} migration_checked=${{ inputs.migration_checked == true }}"
           uv run --project apps/api python infra/operations/p6-002/deploy.py plan \
             --source-sha "$SOURCE_SHA" ${{ inputs.allow_older && '--allow-older' || '' }}
       - name: Deploy, check health, roll back on failure

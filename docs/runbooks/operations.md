@@ -306,8 +306,9 @@ before this pipeline merges and before the role exists.
       `python3 deploy_template.py changeset P6-002-<reference>` (it requires the live P5-007
       template, reuses every parameter value and refuses any resource change), review, then
       `python3 deploy_template.py execute <change set name>`. Only
-      `Phase4PreviousApiTaskArn` changes: a fixed list of five task revisions becomes a
-      pattern for any `marathon-photo-dev-api` revision.
+      `Phase4PreviousApiTaskArn` changes: only revision 5 was allowed; now any
+      `marathon-photo-dev-api` revision is. If AWS refuses the change set as having no changes
+      (`change_set_failed`; not yet seen), nothing changed: ask for a reviewed fix.
    b. **Migration starter** (`production_aws` decision): update the role stack from the
       merged main the same way as step 3 (an UPDATE change set); it adds `MarathonPhotoDev-MigrationStarter`, its role, and the
    deploy role's rights to start it and read its result. The change set must list only those

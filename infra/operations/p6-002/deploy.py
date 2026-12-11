@@ -804,6 +804,7 @@ def run(
     before = api_values(cf)
     previous_web = live_web_deployment(session)
     result["previousWebDeployment"] = previous_web
+    result["migrationChecked"] = migration_checked
     state: dict[str, Any] = {"migrationChecked": migration_checked}
     try:
         if planned["apiChanged"]:

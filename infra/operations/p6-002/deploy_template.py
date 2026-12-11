@@ -5,11 +5,14 @@ Run once with your own identity (marathon-dev profile, exported), under its own 
 production_aws decision, before the first pipeline run after the part 2 merge:
 
     eval "$(aws configure export-credentials --profile marathon-dev --format env)"
-    python deploy_template.py changeset        # creates and checks; changes nothing
+    python deploy_template.py changeset P6-002-REFERENCE  # creates and checks; changes nothing
     python deploy_template.py execute NAME     # re-checks, executes, waits, reads back
 
 The change set must have no resource changes, every parameter keeps its value, and the
 template is exactly the committed release file. Output is fixed labels and hashes only.
+Not yet seen on AWS: whether CloudFormation creates a change set whose only change is a
+parameter constraint (no resources, no values). If it fails it instead ("didn't contain
+changes"), the tool deletes it and stops with change_set_failed; nothing changed.
 """
 
 from __future__ import annotations
@@ -63,6 +66,8 @@ def check(cf: Any, binding: dict[str, Any], name: str, parameters: dict[str, Any
     require(change["Status"] == "CREATE_COMPLETE", "change_set_failed")
     require(change["ExecutionStatus"] == "AVAILABLE", "change_set_not_executable")
     require(changes == {}, "change_set_has_resource_changes")
+    require(change.get("RoleARN") == binding["roleArn"], "change_set_role")
+    require(REFERENCE.fullmatch(change.get("Description") or ""), "change_set_reference")
     require(p5010.live_digest(cf, binding["id"], name) == binding["releaseSha256"], "template")
     live = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]["Parameters"]
     previous = {p["ParameterKey"]: p.get("ParameterValue") for p in live}
@@ -96,7 +101,12 @@ def changeset(session: Any, config: Any, reference: str) -> dict[str, Any]:
     except BaseException:
         cf.delete_change_set(StackName=binding["id"], ChangeSetName=name)
         raise
-    return {"changeSet": name, "resourceChanges": 0, "templateSha256": binding["releaseSha256"]}
+    return {
+        "changeSet": name,
+        "reference": reference,
+        "resourceChanges": 0,
+        "templateSha256": binding["releaseSha256"],
+    }
 
 
 def execute(session: Any, config: Any, name: str) -> dict[str, Any]:
