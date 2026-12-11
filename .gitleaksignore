@@ -31,3 +31,5 @@ e3d6902ee0c050dde2c68ee622afbd5e393e1857:infra/operations/p6-001/release/Process
 # P4-009: a dummy preview-impact token (32 hex) in a web test, not a secret.
 25c0058d0c787d70ddaed60068e132e3fb8bea48:apps/web/tests/roster-editing.test.ts:generic-api-key:37
 07f60df34ba10e4f3007d299fafe983ce3216f8f:apps/web/tests/roster-editing.test.ts:generic-api-key:37
+# P4-009 release path: a deployed commit SHA in the runbook, not a secret.
+29d9dfaf8c539c775fb6f70d6c771864bf7044cd:docs/runbooks/p4-009-release.md:generic-api-key:38

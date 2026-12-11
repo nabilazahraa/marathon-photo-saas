@@ -72,7 +72,7 @@ EXPECTED_CHANGES = {"ApiTask": ("Modify", "True"), "ApiService": ("Modify", "Fal
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 # API-only releases this tool may publish, each named by its approval reference's prefix.
 RELEASES = ("P5-010", "P4-009")
-REFERENCE = re.compile(r"(P5-010|P4-009)-[A-Z0-9-]{8,100}")
+REFERENCE = re.compile("(" + "|".join(map(re.escape, RELEASES)) + r")-[A-Z0-9-]{8,100}")
 
 
 def sha(value: bytes) -> str:
@@ -87,7 +87,7 @@ def base_manifest() -> dict[str, Any]:
 def release(record: dict[str, str]) -> str:
     """The release the record approves, lower case (p5-010 or p4-009)."""
     match = REFERENCE.fullmatch(record["reference"])
-    require(match and match.group(1) in RELEASES, "approval_reference")
+    require(match, "approval_reference")
     return match.group(1).lower() if match else ""
 
 

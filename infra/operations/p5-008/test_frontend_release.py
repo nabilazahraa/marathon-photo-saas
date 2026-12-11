@@ -149,6 +149,8 @@ class Record(unittest.TestCase):
             ({"reference": "P5-007-DOWNLOAD-ROLE"}, "approval_reference"),
             ({"reference": "P4-008-FACE-SEARCH-1"}, "approval_reference"),
             ({"reference": "P4-009-SHORT"}, "approval_reference"),
+            ({"reference": "XP4-009-ROSTER-EDITING-1"}, "approval_reference"),
+            ({"reference": "P4-009-ROSTER-EDITING-1 "}, "approval_reference"),
             ({"sourceSha": "abc"}, "record_source_sha"),
             ({"frontendZipSha256": "x"}, "record_digest"),
             ({"extra": "x"}, "record_fields"),

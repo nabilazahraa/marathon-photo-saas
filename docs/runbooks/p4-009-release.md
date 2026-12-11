@@ -6,9 +6,14 @@ API code and website code only: no stack, template, database or migration change
 
 It ships in two releases, **API first, then the website**:
 - The website's new import button sends the API's preview token. Against the old API the
-  page shows no import button.
-- The old website works with the new API, so the order is safe, and rollback goes the other
-  way: website first, then the API.
+  page shows no import button, so imports fail closed.
+- The old website works with the new API, with one gap. Its roster page shows the plain
+  "Import N rows" button and sends no preview token. A re-import that repeats runners then
+  commits their email changes and withdrawals with no confirmation and no stale-roster check.
+- So run release 2 straight after release 1 is healthy, and hold organizer roster imports
+  between them. The hosted development stack has test data only.
+- Rollback goes API first, then the website. With the old API the new page offers no import,
+  so nothing is committed without a preview in between.
 
 Both use the reviewed release tools, which name P4-009 as one of their releases:
 - **API:** `infra/operations/p5-010/api_release.py`, the P5-010 tool. It publishes a new API
@@ -35,7 +40,7 @@ Run in bash (zsh does not split `$INPUTS`).
 
    ```bash
    MERGE=fa9d3de8a847d218a6a3354ab078f37c58fc5869
-   API_DEPLOYED=e037960cc6e2f3af07e50f09a8880d8f90483897
+   IMAGE_SOURCE=e037960cc6e2f3af07e50f09a8880d8f90483897
    WEB_DEPLOYED=ac772e49d12a61913c54efc14bd17a7dfb93b2fc
    API_RUN=<p5-010-release run id>; WEB_RUN=<p5-008-release run id>
    run_commit() {  # the run's commit, only for the named workflow, manual, on main, green
@@ -56,17 +61,22 @@ Run in bash (zsh does not split `$INPUTS`).
    P4009_WEB="apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts
      apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx
      apps/web/src/lib/notices.ts apps/web/src/lib/roster.ts apps/web/src/lib/types.ts"
+   # The website build's inputs: the app (not its tests), the build workflow and the tools
+   # that seal it (they run from the run's own commit).
+   WEB_INPUTS=":(top)apps/web :(top,exclude)apps/web/tests :(top).github/workflows/p5-008-release.yml
+     :(top)infra/operations/p5-008/frontend_release.py :(top)infra/operations/p6-001/phase4_publish.py"
    words() { printf '%s' "$1" | tr -s ' \n' '\n' | sort | paste -sd ' ' -; }  # no globbing
    test -n "$API_SHA" && on_main "$API_SHA" && \
-     test "$(git diff --name-only "$API_DEPLOYED" "$API_SHA" -- $INPUTS | sort | paste -sd ' ' -)" \
+     test "$(git diff --name-only "$IMAGE_SOURCE" "$API_SHA" -- $INPUTS | sort | paste -sd ' ' -)" \
        = "$(words "$P4009_API")" && \
-     git diff --quiet "$API_DEPLOYED" "$MERGE^1" -- $INPUTS && \
+     git diff --quiet "$IMAGE_SOURCE" "$MERGE^1" -- $INPUTS && \
      git diff --quiet "$MERGE" "$API_SHA" -- $INPUTS :/.github/workflows/p5-010-release.yml && \
      echo api-provenance-ok
    test -n "$WEB_SHA" && on_main "$WEB_SHA" && \
-     test "$(git diff --name-only "$WEB_DEPLOYED" "$WEB_SHA" -- :/apps/web/src :/apps/web/public \
-       :/apps/web/package.json :/apps/web/package-lock.json :/apps/web/next.config.ts \
-       | sort | paste -sd ' ' -)" = "$(words "$P4009_WEB")" && \
+     test "$(git diff --name-only "$WEB_DEPLOYED" "$WEB_SHA" -- $WEB_INPUTS | sort | paste -sd ' ' -)" \
+       = "$(words "$P4009_WEB")" && \
+     git diff --quiet "$WEB_DEPLOYED" "$MERGE^1" -- $WEB_INPUTS && \
+     git diff --quiet "$MERGE" "$WEB_SHA" -- $WEB_INPUTS && \
      echo web-provenance-ok
    ```
 
@@ -76,8 +86,12 @@ Run in bash (zsh does not split `$INPUTS`).
      the deployed image's inputs, and nothing the image or its build workflow is made from
      changed after the merge. So the image is the running API plus P4-009, with nothing that
      might need settings or infrastructure the P5-007 template lacks.
-   - **What the website check proves.** The website's sources differ from the deployed
-     website's (`ac772e4`) in exactly the P4-009 web files.
+   - **What the website check proves.** The website's build inputs (the app except its
+     tests, its build workflow and the sealing tools) differ from the deployed website's
+     (`ac772e4`) in exactly the P4-009 web files. Main just before the merge still had the
+     deployed inputs, and nothing changed after the merge.
+   - **Build from the merge commit.** A website build run after the release-path change
+     merged fails the last check, because `frontend_release.py` changed after the merge.
    - **If either check fails,** the other change needs its own release review.
    - **Base images** are pinned by tag, not digest.
 3. **Download and recheck both artifacts** against their commits:
@@ -101,17 +115,22 @@ Run in bash (zsh does not split `$INPUTS`).
      release template and the API steady, and prints `currentImageDigest`:
 
      ```bash
-     cd infra/operations/p5-010
+     cd "$(git rev-parse --show-toplevel)/infra/operations/p5-010"
      eval "$(aws configure export-credentials --profile marathon-dev --format env)"
      uv run --project ../../../apps/api python api_release.py preflight
      ```
 
+     Stop unless `currentImageDigest` is the P5-010 image built from `e037960`:
+     `sha256:94b3ff77b7a903554085687932c92876f32def348b6b05450440e3955ffa5e0c`
+     (tasks/P5-010.yaml, deployment). Otherwise the provenance baseline above is not what
+     runs.
    - **Website:** the deployment the `production` alias routes to now (`$B/aliases` in
-     hosted-dev-operations.md, or the Amplify console).
+     hosted-dev-operations.md, or the Amplify console). Stop unless it routes 100% to
+     `9d5rqiwt7d`, the P5-008 deployment built from `ac772e4` (tasks/P5-008.yaml).
 5. **Decisions.** nabilazahraa or Shaheer Tariq records one `production_aws` decision for
-   each release (API, then website), or one decision covering both in that order. Each
-   names this checklist, its run ID and commit, its digests or hashes, its rollback target,
-   and a reference (`P4-009-...`).
+   each release: the API, then the website (one decision per deployment, fast-track rule).
+   Each names this checklist, its run ID and commit, its digests or hashes, its rollback
+   target, and its own reference (`P4-009-...`).
 6. **Write the private records** (never committed):
 
    ```json
@@ -130,7 +149,7 @@ Run in bash (zsh does not split `$INPUTS`).
 From `infra/operations/p5-010`, with fresh exported credentials before each step:
 
 ```bash
-cd infra/operations/p5-010
+cd "$(git rev-parse --show-toplevel)/infra/operations/p5-010"
 R=../../.tools/p4-009-api-record.json
 eval "$(aws configure export-credentials --profile marathon-dev --format env)"
 ```
@@ -146,23 +165,30 @@ eval "$(aws configure export-credentials --profile marathon-dev --format env)"
    - Reads back `UPDATE_COMPLETE`, the unchanged template and the new image on a new task
      revision.
    - **If credentials run out while waiting:** refresh, then `... --record "$R" wait`.
-   - **If the update fails:** record the failure and the stack events, and do not retry.
+   - **If the update fails** (CloudFormation rolls the stack back): every later step stops
+     with `stack_not_stable` or `api_not_on_source`. Record the failure and the stack events;
+     do not retry. Any tool change or new attempt needs a new decision.
 4. **Health check.** `/health/live`, `/health/ready` and the website home page answer 200.
    The current website keeps working against the new API.
 
-## Release 2: website (only after release 1 is healthy)
+## Release 2: website (straight after release 1 is healthy)
+
+Hold organizer roster imports until it is live (see the top of this page).
 
 ```bash
-cd infra/operations/p5-008
+cd "$(git rev-parse --show-toplevel)/infra/operations/p5-008"
 eval "$(aws configure export-credentials --profile marathon-dev --format env)"
 uv run --project ../../../apps/api python frontend_release.py \
   --record ../../.tools/p4-009-web-record.json publish --artifacts ../../.tools/p4-009-web-artifacts
 ```
 
 - **What it does:** prints `frontendDeploymentCreated` and the deployment ID.
-- **If the Gen3 CLI upload stalls or times out:** check the hash of the `frontend-deploy.zip`
-  it wrote (it must equal `frontendZipSha256`). Then deploy that file through the Amplify
-  console ("My file contains built assets"), as for P5-008.
+- **If it stops with `operation_failed` and an `amplify.*` operation** (for P5-008 it was
+  `amplify.publish` `CliExitError`: the Gen3 CLI gives each upload attempt about 10 seconds),
+  nothing has changed. Check the hash of the `frontend-deploy.zip` it wrote next to the
+  artifacts (it must equal `frontendZipSha256`). Then deploy that file through the Amplify
+  console (Create deployment, "My file contains built assets", environment `production`), as
+  for P5-008.
 - **Then:**
   1. Wait for `SUCCEEDED`.
   2. Check that the `production` alias routes 100% to it.
@@ -171,35 +197,50 @@ uv run --project ../../../apps/api python frontend_release.py \
 ## Smoke check (synthetic data only: `.invalid` emails, a test event)
 
 On the test event's Roster tab, as its owner:
-1. **First import.** Import a CSV with three runners. Commit it: they appear in bib order
-   (numeric bibs by value).
-2. **Re-import.** Import a CSV that repeats two of them (one with a new email, one renamed)
-   plus a new runner.
-   - The check shows 1 new, 2 changed and 1 email change, and the import button asks for
-     confirmation.
-   - After import the roster shows the updates.
-   - No "duplicate" failure.
-3. **Stale check.** Import the same file again, but before clicking Import, correct one of
-   its runners' email with "Correct email".
+1. **First import.** Import a CSV with four runners, with names and races. Commit it: they
+   appear in bib order (numeric bibs by value, then other bibs, `a2` before `B1`).
+2. **Re-import, the protected part.** Sign in as the test participant on one of these runners
+   (bib B) in another browser first. Then import a CSV with only `bib,email,status` columns
+   that repeats three of the runners (B with a new email, C as `withdrawn`, D unchanged) plus a
+   new runner.
+   - The check shows 1 new, 2 changed, 1 email change and 1 active runner withdrawn. The
+     import button asks for confirmation naming both.
+   - After import there is no "duplicate" failure. B has the new email and C is withdrawn.
+     All three keep their names and races (the file had no such columns), and D is unchanged.
+   - The participant signed in as B is signed out. A sign-in code sent to B's old email
+     before the import no longer works.
+3. **Stale check.** Import the same file again (nothing changes, 0 changed). Before clicking
+   Import, correct one of its runners' email with "Correct email".
    - Clicking Import shows that the roster changed, and nothing is imported.
-   - Check the file again to continue.
+   - Check the file again: the new check shows the email change and asks for confirmation.
 4. **Add a runner.** Add one by hand: it appears, found by its bib. Adding the same bib
    again is refused.
-5. **Search.** Search by part of a name and part of an email; "Next page" keeps the search
-   on a large roster.
-6. **Logs.** API logs show no 5xx.
-
-Record the results in `tasks/P4-009.yaml`. Never record links, addresses or participant data.
-
-## Rollback (website first, then the API)
-
-Each step needs its own `production_aws` decision.
-1. **Website.** Route the `production` alias back to the deployment written down in step 4,
-   all at once, then run the health check.
-2. **API.** Run the following, then the health check:
+5. **Search and paging.** Import a synthetic CSV of 150 runners, for example:
 
    ```bash
-   cd infra/operations/p5-010
+   { echo bib,email,status,display_name
+     for n in $(seq 1001 1150); do echo "$n,smoke$n@example.invalid,active,Smoke $n"; done
+   } > smoke-roster.csv
+   ```
+
+   - Search `smoke1` (over 100 matches): "Next page" keeps the search and lists the rest in
+     bib order.
+   - Search by part of a name and part of an email.
+6. **Access.** A photographer of the event cannot open the Roster tab.
+7. **Logs.** API logs show no 5xx.
+
+A privacy-deleted runner's bib being refused is covered by the hosted CI tests
+(`test_deleted_registration_never_reimported`). Record the results in `tasks/P4-009.yaml`.
+Never record links, addresses or participant data.
+
+## Rollback (API first, then the website)
+
+Each step needs its own `production_aws` decision.
+1. **API.** Run the following, then the health check. With the old API, the new website
+   shows no import button.
+
+   ```bash
+   cd "$(git rev-parse --show-toplevel)/infra/operations/p5-010"
    R=../../.tools/p4-009-api-record.json
    eval "$(aws configure export-credentials --profile marathon-dev --format env)"
    uv run --project ../../../apps/api python api_release.py --record "$R" changeset --rollback
@@ -207,3 +248,6 @@ Each step needs its own `production_aws` decision.
    uv run --project ../../../apps/api python api_release.py --record "$R" execute --rollback p4-009-rollback-XXXXXXXX
    uv run --project ../../../apps/api python api_release.py --record "$R" wait --rollback   # only if credentials ran out
    ```
+
+2. **Website.** Route the `production` alias back to the deployment written down in step 4,
+   all at once, then run the health check.

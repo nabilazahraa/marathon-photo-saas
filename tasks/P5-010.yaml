@@ -1,7 +1,7 @@
 id: P5-010
 phase: P5
 title: Downloads save as named photo files (type and name from the server), and an API-image release path on the P5-007 infrastructure
-status: in_progress
+status: deployed_smoke_pending
 human_owner: nabilazahraa
 risk: protected
 depends_on: [P5-003, P5-007, P5-008]
@@ -42,7 +42,12 @@ review:
   delta_fixes: "Runbook provenance: the image's inputs (top-level :/ pathspecs, including .dockerignore) must differ from the P5-007 image source 58f81d70 in exactly the two P5-010 API files by name, and the build workflow must be unchanged since MERGE. A test for the change set deadline (all 49 labels now caught), git signing and hooks off in the temporary repository, anchored regex, corrected count"
   delta_review_2: "AI delta review by a fresh Claude subagent of d770c85..1ddc84d: approve with fixes. Rehearsed the block from the root and a subdirectory (provenance-ok) and seven negative cases in a scratch clone; 36 tests pass; the deadline test catches its mutation. Should-fix: the check compared file names only and dropped the MERGE..HEAD_SHA content check, so a later edit to storage.py still passed. Nits: zsh does not split $INPUTS; apps/api/Dockerfile.dockerignore not covered; a long line; the record's wording"
   delta_fixes_2: "Runbook only: in addition to the name list, main before the merge (MERGE^1) must have exactly the P5-007 source's inputs (git diff --quiet 58f81d70 MERGE^1) and nothing in the inputs or the build workflow may change after the merge (git diff --quiet MERGE HEAD_SHA); run in bash; Dockerfile.dockerignore covered; prose rewrapped and matched to the checks"
+  merged: "PR #132 merged as e037960cc6e2f3af07e50f09a8880d8f90483897 (final head cf59f04)"
+deployment:
+  decision: "production_aws P5-010-DOWNLOAD-FILENAME-20261211, Shaheer Tariq, active conversation, 11 Dec 2026; hosted development stack only"
+  build: "p5-010-release run 48677361365 (workflow_dispatch, main, e037960; run and provenance checks passed); verify passed: image sha256:94b3ff77b7a903554085687932c92876f32def348b6b05450440e3955ffa5e0c, config sha256:07f8d18aa97b850d20c3c205afc96bdb68ac96fc752b36dc3e2a4c7fe06088e7, source archive da7d6accebb60cf0d9e92ed203c32015c502ad6daf6e8f53a6d1f164dfcb4054"
+  rollback_target: "sha256:4b27b04efad4be9e19bcbf0040efb68e26c9afd85812943cc098bf211f009309 (the P5-007 image, API task revision 6)"
+  publish: "The first publish-api stopped with ConnectionClosedError while uploading a 20 MB layer: 5 of 17 blobs present, no tag. After a read-only check of the registry, one informed retry published tag p5-010-api-e037960"
+  result: "change set p5-010-api-c74c5e18 (ApiTask and ApiService only) executed to UPDATE_COMPLETE; the API runs marathon-photo-dev-api:7 on the new image, 1 of 1 tasks; health/live, health/ready, the website home page and /participant/orders 200; API logs: 70 of 70 requests answered 200"
 remaining:
-  - "Delta review by a fresh Claude subagent of the third follow-up commit, naming the final head"
-  - "Hosted CI; exact-head approval by nabilazahraa or Shaheer Tariq; merge"
-  - "p5-010-release workflow_dispatch on main; provenance check; verify; preflight; production_aws decision; publish-api, changeset, execute; health and smoke check recorded here"
+  - "Smoke check with test data (deferred by the requester, 11 Dec 2026): the download saves as marathon-photo-<id>.jpg and opens; the link stops working after two minutes; a photo not owned is refused"
