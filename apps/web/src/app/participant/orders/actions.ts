@@ -1,9 +1,11 @@
 "use server";
 
 import { redirect, unstable_rethrow } from "next/navigation";
+import { buyOutcome, overlapsOpenPayment, purchaseFrom, sameEvent, type BuyOutcome } from "../../../lib/gallery-shop.ts";
 import {
   failureFor,
   newOrderId,
+  OrderApiError,
   parseOrderId,
   parseUuidValue,
   safeDownloadUrl,
@@ -12,20 +14,56 @@ import {
   type OrderNotice,
 } from "../../../lib/orders.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
+import { signedInEventId } from "../../../server/participant.ts";
 
 const PAGE = "/participant/orders";
 
-function done(notice: OrderNotice): never {
-  redirect(`${PAGE}?n=${notice}`);
+function done(notice: OrderNotice, page: string = PAGE): never {
+  redirect(`${page}?n=${notice}`);
 }
 
-function failed(failure: OrderFailure): never {
-  redirect(`${PAGE}?e=${failure}`);
+function failed(failure: OrderFailure, page: string = PAGE): never {
+  redirect(`${page}?e=${failure}`);
+}
+
+/**
+ * P5-011: where a form's result is shown. A form on the runner's gallery says so with
+ * from=gallery and its result goes back there; everything else goes to the orders page.
+ * The gallery's event comes from the server session, never from the form, so the only
+ * thing a form can choose is which of the runner's own two pages it lands on.
+ */
+async function resultPage(formData: FormData | null): Promise<string> {
+  if (formData !== null && formData.get("from") !== "gallery") return PAGE;
+  let eventId: string | null = null;
+  try {
+    eventId = await signedInEventId();
+  } catch {
+    // The participant service did not answer: fall back to the orders page.
+  }
+  return eventId ? `/events/${eventId}/me` : PAGE;
+}
+
+/**
+ * A gallery form names the event of the page that rendered it. There is one participant
+ * session per browser, so a gallery left open in one tab may belong to another event than
+ * the one the runner is signed in to now. The form's event is only compared with the
+ * session's, never used: on a mismatch nothing is ordered and the runner is sent to the
+ * gallery they are signed in to.
+ */
+async function requireSameEvent(formData: FormData): Promise<void> {
+  let eventId: string | null = null;
+  try {
+    eventId = await signedInEventId();
+  } catch {
+    failed("failed");
+  }
+  if (!eventId) failed("unauthenticated");
+  if (!sameEvent(formData.get("event"), eventId)) failed("wrong_event", `/events/${eventId}/me`);
 }
 
 /** The id rendered into the form, so a double submit replays one order. */
-function orderIdFrom(formData: FormData): string {
-  return parseOrderId(formData.get("newOrderId")) ?? newOrderId();
+function orderIdFrom(formData: FormData, field = "newOrderId"): string {
+  return parseOrderId(formData.get(field)) ?? newOrderId();
 }
 
 async function client() {
@@ -36,6 +74,7 @@ async function client() {
 
 /** All-event package in paid mode; in free mode the same call grants free access. */
 export async function buyPackage(formData: FormData): Promise<void> {
+  if (formData.get("from") === "gallery") await requireSameEvent(formData);
   const orders = await client();
   let notice: OrderNotice = "created";
   try {
@@ -45,52 +84,69 @@ export async function buyPackage(formData: FormData): Promise<void> {
     else if (created.ownedPhotoOverlap.length > 0) notice = "created_overlap";
   } catch (error) {
     unstable_rethrow(error);
-    failed(failureFor(error));
+    failed(failureFor(error), await resultPage(formData));
   }
-  done(notice);
+  // An order (paid mode) is continued from the orders page; free access shows where it was asked for.
+  done(notice, notice === "granted" ? await resultPage(formData) : PAGE);
 }
 
-/** Single photos chosen in the participant gallery (P4-002 posts photoId fields here). */
-export async function buyPhotos(formData: FormData): Promise<void> {
-  const ids = formData.getAll("photoId").map(parseUuidValue);
-  if (ids.length === 0 || ids.length > 100 || ids.some((id) => id === null)) failed("invalid");
+/**
+ * P5-011: buy from the gallery in one step: place the order, start its checkout and go to
+ * payment. The ticked photos (or buy=package for all the runner's photos) are all the form
+ * chooses; the API prices the order from the organizer's settings and refuses photos that
+ * are not the runner's. A repeat of the same submit replays the same order and checkout.
+ */
+export async function buyNow(formData: FormData): Promise<void> {
+  await requireSameEvent(formData);
+  const purchase = purchaseFrom(formData.get("buy"), formData.getAll("photoId"));
+  if (!purchase.ok) failed(purchase.failure, await resultPage(formData));
   const orders = await client();
-  let notice: OrderNotice = "created";
+  let outcome: BuyOutcome = { go: "failure" };
+  const orderId = orderIdFrom(formData, purchase.orderIdField);
   try {
-    const created = await orders.create(
-      orderIdFrom(formData),
-      (ids as string[]).map((photoId) => ({ productKind: "single_photo" as const, photoId })),
-    );
-    if (created.supersededOrderIds.length > 0) notice = "created_replaced";
+    // The page may be stale (browser Back, a second tab): look at the runner's orders now.
+    // This submit's own order is left out, so a double click replays it instead of being
+    // refused as overlapping itself.
+    if (overlapsOpenPayment((await orders.list()).orders, purchase.items, orderId)) throw new OrderApiError(409, "in_open_order");
+    const created = await orders.create(orderId, purchase.items);
+    outcome = buyOutcome(created, created.order ? await orders.checkout(created.order.id) : null);
   } catch (error) {
     unstable_rethrow(error);
-    failed(failureFor(error));
+    failed(failureFor(error), await resultPage(formData));
   }
-  done(notice);
+  if (outcome.go === "payment") redirect(outcome.url);
+  if (outcome.go === "notice") done(outcome.notice, await resultPage(formData));
+  failed("failed", await resultPage(formData));
 }
 
 export async function startCheckout(formData: FormData): Promise<void> {
   const orderId = parseUuidValue(formData.get("orderId"));
-  if (!orderId) failed("invalid");
+  if (!orderId) failed("invalid", await resultPage(formData));
   const orders = await client();
   let next: string = `${PAGE}/${orderId}/pay`;
   try {
+    // An order whose payment never started must not start beside a payment that overlaps it.
+    const mine = (await orders.list()).orders;
+    const order = mine.find((entry) => entry.id === orderId);
+    if (order?.state === "pending" && overlapsOpenPayment(mine, order.items, order.id)) throw new OrderApiError(409, "in_open_order");
     const result = await orders.checkout(orderId);
     next = safePaymentUrl(result) ?? next;
   } catch (error) {
     unstable_rethrow(error);
-    failed(failureFor(error));
+    failed(failureFor(error), await resultPage(formData));
   }
   // A real gateway's payment page, or the test payment page on test stacks.
   redirect(next);
 }
 
 /** The test payment page's buttons (test and flagged development stacks only; the API
- * answers 404 elsewhere). The order is paid only through the verified webhook path. */
+ * answers 404 elsewhere). The order is paid only through the verified webhook path.
+ * P5-011: the runner lands back in their gallery, where bought photos show Download. */
 export async function payTestOrder(formData: FormData): Promise<void> {
+  const page = await resultPage(null);
   const orderId = parseUuidValue(formData.get("orderId"));
   const outcome = formData.get("outcome");
-  if (!orderId || (outcome !== "succeeded" && outcome !== "cancelled")) failed("invalid");
+  if (!orderId || (outcome !== "succeeded" && outcome !== "cancelled")) failed("invalid", page);
   const orders = await client();
   let notice: OrderNotice = "payment_not_completed";
   try {
@@ -100,24 +156,24 @@ export async function payTestOrder(formData: FormData): Promise<void> {
     else if (outcome === "cancelled") notice = "payment_cancelled";
   } catch (error) {
     unstable_rethrow(error);
-    failed(failureFor(error));
+    failed(failureFor(error), page);
   }
-  done(notice);
+  done(notice, page);
 }
 
 /** P5-003: fetch a fresh short-lived link to the clean original and send the browser there.
  * The link is never stored or shown; each click asks the API again. */
 export async function downloadPhoto(formData: FormData): Promise<void> {
   const photoId = parseUuidValue(formData.get("photoId"));
-  if (!photoId) failed("invalid");
+  if (!photoId) failed("invalid", await resultPage(formData));
   const orders = await client();
   let url: string | null = null;
   try {
     url = safeDownloadUrl(await orders.download(photoId));
   } catch (error) {
     unstable_rethrow(error);
-    failed(failureFor(error));
+    failed(failureFor(error), await resultPage(formData));
   }
-  if (!url) failed("failed");
+  if (!url) failed("failed", await resultPage(formData));
   redirect(url);
 }

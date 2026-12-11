@@ -14,7 +14,7 @@ import {
 } from "../../../lib/orders.ts";
 import { participantCookiePolicy } from "../../../lib/participant-auth.ts";
 import { loadAllGalleryPhotos, type AllGalleryPhotos } from "../../../lib/participant-gallery.ts";
-import { participantApi } from "../../../server/participant.ts";
+import { participantApi, signedInEventId } from "../../../server/participant.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 import { buyPackage, downloadPhoto, startCheckout } from "./actions.ts";
 import { OrdersView } from "./OrdersView.tsx";
@@ -50,9 +50,13 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
   let entitlements: EntitlementList | null = null;
   let downloads: { photos: DownloadablePhoto[]; incomplete: boolean } = { photos: [], incomplete: false };
   let signInError = flash.error;
+  let galleryHref: string | null = null;
   if (orders) {
     try {
       list = await orders.list();
+      // P5-011: the way back to the runner's own gallery (the event comes from the session).
+      const eventId = await signedInEventId().catch(() => null);
+      galleryHref = eventId ? `/events/${eventId}/me` : null;
       entitlements = await orders.entitlements().catch(() => null);
       downloads = await downloadsFor(entitlements);
     } catch (error) {
@@ -77,6 +81,7 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           downloads={downloads.photos}
           downloadsIncomplete={downloads.incomplete}
           downloadPhoto={downloadPhoto}
+          galleryHref={galleryHref}
         />
       ) : (
         <main className="directory-main" id="main-content" style={{ maxWidth: 760, padding: "32px 16px" }}>
