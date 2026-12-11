@@ -7,6 +7,46 @@ logout on 17 November 2026; see the evidence below. Successful-callback replay a
 timed browser expiry have deterministic automated coverage, but no verified live pass.
 Independent security review remains outstanding. Phase 2 is not complete.
 
+## In-page email and password sign-in (11 December 2026)
+
+Owner request, 11 December 2026: staff type their email and password on `/login` itself,
+in the existing page design, instead of being sent to Cognito managed login. Branch
+`chore/staff-inline-sign-in`. Status: automated tests only; **not yet run against the real
+user pool**, and security review, QA and exact-head approval are outstanding.
+
+- The form posts to a Server Action. The server calls the user pool's public API on the
+  fixed issuer host (`InitiateAuth` with `USER_AUTH` and `PREFERRED_CHALLENGE=PASSWORD`,
+  then `RespondToAuthChallenge`), adding `SECRET_HASH` from the existing client secret.
+  No AWS credentials and no new environment variables are used. The app client already
+  allows `ALLOW_USER_AUTH`, so no Cognito change is needed.
+- Returned access and ID tokens get the same RS256, issuer, client, expiry and equal-subject
+  checks as the callback flow, then the same API authorization check, before any session
+  exists. Sessions, cookies, lifetimes and the access-token-only storage are unchanged.
+- Every refusal (wrong password, unknown user, disabled user, unexpected challenge, provider
+  or API error) returns the same fixed message. The email is never echoed back.
+- A staff member with a temporary password gets a "Choose a new password" step on the same
+  page. The Cognito challenge session is held in the existing server-side pending store
+  behind the existing pending cookie, is consumed before each provider call, and is re-held
+  under its original ten-minute deadline only when the provider rejects the new password
+  for policy reasons. Cognito's own challenge session is shorter (three minutes by default).
+- MFA is off in this pool. Any other challenge is refused; turning MFA on needs a new step.
+- "Forgot your password?" is also on `/login`. The server calls `ForgotPassword`, and Cognito
+  emails the 6-digit code itself (the same email managed login sends). The page then asks
+  for the code and a new password and calls `ConfirmForgotPassword`. The email is held in
+  the server-side pending store for 30 minutes behind the pending cookie; a wrong code or a
+  rejected password may be retried under that original deadline. The request step answers
+  the same whether or not the account exists; only an unreachable provider is reported.
+  A completed reset creates no session: the user signs in with the new password.
+  Code guessing and repeated code requests are limited by Cognito's own per-user limits.
+- The managed-login redirect flow described below is no longer linked from the page. Its
+  code and callback route remain in place, unused, pending a separate removal. Sign-out is
+  unchanged and still passes through Cognito's logout endpoint.
+- The password crosses the web server once, in memory. Server Function argument logging
+  stays disabled. Repeated wrong passwords are limited by Cognito's per-user lockout; the
+  web server adds no limiter of its own.
+- Tokens from this flow carry the `aws.cognito.signin.user.admin` scope instead of
+  `openid email`. They stay server-side as before; the API does not check scope.
+
 ## Existing implementation and changes
 
 The existing adapter interface, server actions, callback route, hashed opaque session

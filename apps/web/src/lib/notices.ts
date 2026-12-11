@@ -20,7 +20,14 @@ export const NOTICES = {
   signed_out: "You are signed out.",
   signin_unavailable:
     "Staff sign-in is unavailable. Ask the operator to check the authentication configuration.",
-  signin_failed: "Sign-in did not complete. Try again.",
+  signin_failed: "Sign-in did not work. Check your email and password and try again.",
+  password_rejected:
+    "That password cannot be used. Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.",
+  passwords_differ: "The two passwords did not match. Enter them again.",
+  reset_code_rejected: "That code did not work. Check it and try again, or ask for a new code.",
+  reset_failed: "That password reset has ended. Ask for a new code.",
+  reset_unavailable: "Password reset is not available right now. Try again later.",
+  password_reset: "Password changed. Sign in with your new password.",
   session_ended: "Your session has ended. Sign in again.",
   publication_saved: "Publication status updated.",
   photos_deleted: "Photos deleted. They are hidden everywhere now and their files are removed by the cleanup job.",
