@@ -24,6 +24,10 @@ on:
         description: Allow a commit older than the running API (a rollback)
         type: boolean
         default: false
+      migration_checked:
+        description: The database is already at this commit's migration head and you read the earlier run's migration result (runbook section 3)
+        type: boolean
+        default: false
 permissions:
   contents: read
 env:
@@ -35,9 +39,11 @@ jobs:
     env:
       AWS_EC2_METADATA_DISABLED: 'true'
     steps:
+      # Full history: the PG17 harness extracts pinned historical commits.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
         with:
           python-version: '3.13.9'
@@ -51,7 +57,8 @@ jobs:
           mkdir -p ../../.tools
           uv run --project ../../../apps/api ruff check . ../p5-010 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
           uv run --project ../../../apps/api ruff format --check . ../p5-010 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
-          uv run --project ../../../apps/api python -m unittest test_deploy test_database_backup test_pipeline_task -v
+          uv run --project ../../../apps/api python -m unittest test_deploy test_database_backup test_pipeline_task test_deploy_template -v
+          uv run --project ../../../apps/api python pipeline_templates.py --check
           cd ../p5-010 && uv run --project ../../../apps/api python -m unittest test_api_release
       - name: Pipeline migration runner on disposable PostgreSQL 17
         working-directory: infra/operations/p6-002
@@ -244,6 +251,7 @@ jobs:
         run: |
           uv run --project apps/api python infra/operations/p6-002/deploy.py run \
             --source-sha "$SOURCE_SHA" ${{ inputs.allow_older && '--allow-older' || '' }} \
+            ${{ inputs.migration_checked && '--migration-checked' || '' }} \
             --api-artifacts "$RUNNER_TEMP/api" --web-artifacts "$RUNNER_TEMP/web" \
             | tee "$RUNNER_TEMP/deploy.json"
       - name: Result in the run summary

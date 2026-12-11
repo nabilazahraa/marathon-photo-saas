@@ -16,6 +16,7 @@ export const PARTICIPANT_WEB_ORIGIN = 'https://marathon-photo-dev-web.amplify.ap
  * before the P5-007 deployment (infra/operations/p5-007/download_templates.py).
  */
 export const PREVIOUS_API_TASK_ARN = `arn:aws:ecs:us-east-1:${LIVE_ACCOUNT}:task-definition/marathon-photo-dev-api:5`;
+export const PREVIOUS_API_TASK_PATTERN = `^arn:aws:ecs:us-east-1:${LIVE_ACCOUNT}:task-definition/marathon-photo-dev-api:[0-9]{1,6}$`;
 /**
  * P5-007: role the API assumes to sign entitled original downloads. It lives in the
  * SecurityFoundation stack (deployed by the operator, outside the CDK execution role's reach)

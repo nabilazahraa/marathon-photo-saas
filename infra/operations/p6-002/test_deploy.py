@@ -14,6 +14,9 @@ from unittest import mock
 import deploy
 import test_api_release as fakes  # P5-010 fakes (sys.path set by deploy)
 
+# The fakes serve the templates the stacks now run (P6-002 part 2 release).
+fakes.TEMPLATES = deploy.RELEASE
+
 OLD, NEW = fakes.OLD, fakes.NEW
 LIVE = "a" * 40
 SOURCE = "b" * 40
@@ -604,15 +607,28 @@ class Migration(Base):
         self.assertEqual(self.session.ecs.image, OLD)
         self.assertEqual(result["migration"]["applied"], ["0030"])
 
-    def test_a_rerun_after_the_database_moved_is_a_no_op_migration(self) -> None:
-        self.session.task_line = {
+    def test_a_rerun_after_the_database_moved_needs_a_human_check(self) -> None:
+        line = {
             "pipelineMigrationCompleted": True,
             "imageDigest": NEW,
             "fromRevision": "0030",
             "toRevision": "0030",
             "applied": [],
         }
-        self.assertTrue(self.go()["completed"])
+        self.session.task_line = dict(line)
+        result = self.go()
+        self.assertEqual(
+            result["failed"], "database_already_at_head_check_then_rerun_with_migration_checked"
+        )
+        self.assertEqual(self.session.ecs.image, OLD)
+        # After reading the earlier run's result line, the confirmed re-run activates.
+        self.setUp()
+        self.session.task_line = dict(line)
+        with mock.patch.object(deploy, "publish_image", lambda *a: NEW):
+            self.session.ecr.digests.add(NEW)
+            with redirect_stdout(io.StringIO()):
+                done = deploy.run(self.session, None, SOURCE, Path("a"), Path("w"), False, True)
+        self.assertTrue(done["completed"])
         self.assertEqual(self.session.ecs.image, NEW)
 
     def test_earlier_specd_revisions_applied_first_are_accepted(self) -> None:
@@ -643,14 +659,43 @@ class Migration(Base):
         self.assertEqual(result["rolledBack"]["database"], "check_migration")
         self.assertEqual(self.session.ecs.image, OLD)
 
-    def test_no_task_means_nothing_ran(self) -> None:
+    def test_no_task_in_the_result(self) -> None:
+        for answer, label in (
+            (
+                {"status": "FAILED", "error": "task_definition_not_api_family"},
+                "migration_task_not_started",
+            ),
+            (
+                {"status": "TIMED_OUT", "error": "States.Timeout", "cause": "not json"},
+                "migration_task_unknown_inspect_without_retry",
+            ),
+        ):
+            self.setUp()
+            self.session.describe_execution = lambda executionArn, a=answer: a  # type: ignore[method-assign]
+            result = self.go()
+            self.assertEqual(result["failed"], label)
+            self.assertEqual(result["rolledBack"]["database"], "check_migration")
+            self.assertEqual(self.session.ecs.image, OLD)
+
+    def test_a_failed_execution_is_refused_even_with_a_good_line(self) -> None:
         self.session.execution_status = "FAILED"
-        self.session.describe_execution = lambda executionArn: {  # type: ignore[method-assign]
-            "status": "FAILED",
-            "cause": "not json",
-        }
         result = self.go()
-        self.assertEqual(result["failed"], "migration_task_not_started")
+        self.assertEqual(result["failed"], "migration_failed_inspect_without_retry")
+        self.assertEqual(result["rolledBack"]["database"], "migrated_forward")
+
+    def test_the_registered_task_must_run_the_new_image(self) -> None:
+        real = self.session.describe_task_definition
+
+        def other(taskDefinition: str) -> dict[str, Any]:
+            answer = real(taskDefinition)
+            if self.session.registered and taskDefinition.endswith(f":{self.session.registered}"):
+                answer["taskDefinition"]["containerDefinitions"][0]["image"] = "x@" + OLD
+            return answer
+
+        self.session.ecs.describe_task_definition = other  # type: ignore[method-assign]
+        result = self.go()
+        self.assertEqual(result["failed"], "api_task_definition_binding")
+        self.assertEqual(self.session.executions, [])
         self.assertEqual(self.session.ecs.image, OLD)
 
     def test_dormant_change_set_may_not_move_the_service_or_more(self) -> None:
@@ -759,6 +804,19 @@ class MigrationPlan(unittest.TestCase):
         path.write_text(path.read_text() + "\n-- changed\n")
         source = self.add("0090", self.spec("0090"))
         with self.assertRaisesRegex(ValueError, "^existing_migration_changed$"):
+            deploy.migration_plan(self.live, source)
+
+    def test_a_spec_without_its_module_is_refused(self) -> None:
+        (self.root / "db/migrations/specs").mkdir()
+        (self.root / "db/migrations/specs/0091.json").write_text(json.dumps(self.spec("0091")))
+        source = self.add("0090", self.spec("0090"))
+        with self.assertRaisesRegex(ValueError, "^migration_spec_missing$"):
+            deploy.migration_plan(self.live, source)
+
+    def test_specs_are_read_from_the_deployed_commit_only(self) -> None:
+        source = self.add("0090", self.spec("0090"))
+        self.run("checkout", "-q", self.live)
+        with self.assertRaisesRegex(ValueError, "^migrations_deploy_from_the_newest_main_only$"):
             deploy.migration_plan(self.live, source)
 
     def test_only_migration_files(self) -> None:

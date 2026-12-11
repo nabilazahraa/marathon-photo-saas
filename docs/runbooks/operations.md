@@ -43,7 +43,8 @@ expect and its `checks`, `api` and `web` jobs are green.
 
 | Label | Meaning | Do |
 | --- | --- | --- |
-| `existing_migration_changed`, `migration_path`, `migration_spec_*`, `migration_graph_binding` | A migration change the pipeline does not accept: an edited existing file, an unknown file, a missing or invalid spec, a non-linear history | Section 3; fix in a reviewed PR |
+| `existing_migration_changed`, `migration_path`, `migration_module_required`, `migration_spec_*` (incl. `*_twice`), `migration_graph_binding`, `single_migration_head_required` | A migration change the pipeline does not accept: an edited existing file, an unknown file, a spec without its module, a missing or invalid spec, an object named in two specs, a non-linear history | Section 3; fix in a reviewed PR |
+| `live_tree`, `live_head_binding` | The running image's commit or its migration head cannot be read from this checkout | Ask the owner; the running image came from outside the pipeline |
 | `migrations_deploy_from_the_newest_main_only`, `older_schema_refused` | A manual run of an older commit that would add or cross migrations | Deploy the newest main commit |
 | `processing_not_quiet_retry_later` | Photo processing is busy, and a migration needs it idle | Pause uploads, wait, re-run |
 | `not_newest_main_use_allow_older` | A newer commit is on main | Approve the newest run instead |
@@ -51,7 +52,9 @@ expect and its `checks`, `api` and `web` jobs are green.
 | `source_not_on_main` | Not a commit on main's first-parent history | Deploy a merge commit on main |
 | `live_api_source_unknown` | The running image has no tag that names its commit | Ask the owner; the image came from outside the release tools |
 | `stack_not_stable` | A stack is mid-update or failed outside a clean rollback | Wait, or inspect it in the console; `UPDATE_ROLLBACK_COMPLETE` after a failed deploy is fine |
-| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed P5-007 release template | An infrastructure change happened; update `infra/operations/p5-007/release` in a reviewed PR first |
+| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed release template (`infra/operations/p6-002/release`: the P5-007 templates, HostedRuntime with the P6-002 parameter change) | An infrastructure change happened, or the HostedRuntime template update (section 9 step 5) has not been made; update the release in a reviewed PR first |
+| `api_not_active` | `Phase4ActivateApi` is false: a run stopped between its dormant and activation steps (section 3, "Stuck dormant") | Recover as in section 3 before any new run |
+| `migration_needs_new_image` | The commit adds migrations but builds the image that is already running | Ask the owner; the build is not reproducible from this commit |
 | `change_set_not_as_expected` | The image update would change more than the API task and service (or, for a dormant step, would move the service) | Inspect the change set in the console; do not execute it |
 
 Infrastructure changes (new stacks, roles, settings, SES) are never made by the pipeline.
@@ -142,8 +145,26 @@ the run report says `database: migrated_forward` (the migration committed and st
 `migration_still_running_inspect_without_retry` or `migration_result_missing_*`: read the
 task's result line first. A failure after the commit with `catalog_verified: false`
 (`migration_stopped_inspect_without_retry`) means the database differs from its spec; stop
-deploys and treat it as an incident (section 8). If the database is already at the image's
-head, a re-run applies nothing and continues.
+deploys and treat it as an incident (section 8). `migration_task_not_started` means the
+starter refused the input (nothing ran; fix and re-run). `migration_task_unknown_*` means the
+execution ended without a task to inspect: check the starter's execution history and the
+database head before anything else.
+
+**Re-running after a migration committed.** If the database is already at the image's head,
+the run stops with `database_already_at_head_check_then_rerun_with_migration_checked`: read
+the earlier task's result line (all evidence true, the expected revisions), then start a
+manual run of the same main commit with `migration_checked` ticked. It applies nothing and
+continues with activation.
+
+**Stuck dormant.** If a run is killed between the dormant and activation steps (job
+timeout, cancelled job, lost runner), it cannot roll back: `Phase4ActivateApi` stays `false`
+and every later run stops with `api_not_active`. The service still runs the previous task
+definition. Under a `production_aws` decision, update `MarathonPhotoDev-HostedRuntime` with
+a change set that reuses the current template and sets the three API parameters back:
+`Phase4ApiImageDigest` = the digest the service's running task definition uses,
+`Phase4ActivateApi` = `true`, `Phase4PreviousApiTaskArn` = its value before the run (the
+stack's previous change set shows it). The change set must not replace or move `ApiService`
+to another image; then re-run.
 
 **Attended fallback** (a function-owner bridge, or the pipeline unavailable): the private
 migration task of the P6-001 tool
@@ -279,8 +300,16 @@ before this pipeline merges and before the role exists.
    (change set ARNs, Amplify Gen3 deployment and alias ARNs).
 4. **First run:** merge the next change, approve its run, and record the run ID, the plan,
    the result and health in the P6-002 record. (Done 11 December 2026: run 48785445339.)
-5. **Migration starter** (P6-002 part 2): update the same stack from the merged main the same
-   way (an UPDATE change set); it adds `MarathonPhotoDev-MigrationStarter`, its role, and the
+5. **P6-002 part 2, after its PR merges and before approving that merge's deploy run** (the
+   run fails `base_template_hostedruntime` until a. is done):
+   a. **HostedRuntime template** (`production_aws` decision): from `infra/operations/p6-002`,
+      `python3 deploy_template.py changeset P6-002-<reference>` (it requires the live P5-007
+      template, reuses every parameter value and refuses any resource change), review, then
+      `python3 deploy_template.py execute <change set name>`. Only
+      `Phase4PreviousApiTaskArn` changes: a fixed list of five task revisions becomes a
+      pattern for any `marathon-photo-dev-api` revision.
+   b. **Migration starter** (`production_aws` decision): update the role stack from the
+      merged main the same way as step 3 (an UPDATE change set); it adds `MarathonPhotoDev-MigrationStarter`, its role, and the
    deploy role's rights to start it and read its result. The change set must list only those
    two additions and a Modify of `GitHubDeployRole`. Read back the state machine definition
    (fixed command, Initializer role, the API family only).

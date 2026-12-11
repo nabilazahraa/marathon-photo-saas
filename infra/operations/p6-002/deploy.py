@@ -10,6 +10,7 @@ HostedRuntime template and changes one parameter, Phase4ApiImageDigest.
 
     python deploy.py plan --source-sha SHA [--allow-older]
     python deploy.py run  --source-sha SHA --api-artifacts DIR --web-artifacts DIR [--allow-older]
+                          [--migration-checked]
 
 `plan` is read-only. `run` does, in order: the API (only when its build inputs changed since
 the running image), health, the website, health. On any failure after a change it rolls the
@@ -52,6 +53,28 @@ import api_release as base  # noqa: E402  (P5-010: reviewed HostedRuntime image-
 import frontend_release  # noqa: E402  (P5-008: sealed website build)
 from release_deploy import change_set_changes  # noqa: E402
 
+# The stacks run the P6-002 part 2 release templates (pipeline_templates.py): the P5-007
+# templates with Phase4PreviousApiTaskArn open to any API revision. The reviewed P5-010
+# helpers read their manifest and HostedRuntime parameters from here.
+RELEASE = HERE / "release"
+base.BASE_MANIFEST_PATH = RELEASE / "release.json"
+
+
+def release_parameters() -> dict[str, Any]:
+    """Parameter definitions of the live HostedRuntime template (the P6-002 release)."""
+    body = base.canonical(
+        json.loads((RELEASE / "HostedRuntime.release.template.json").read_bytes())
+    )
+    require(
+        base.sha(body) == base.base_manifest()["stacks"][base.STACK]["releaseSha256"],
+        "base_template_file",
+    )
+    result: dict[str, Any] = json.loads(body)["Parameters"]
+    return result
+
+
+base.release_parameters = release_parameters
+
 ACCOUNT = base.ACCOUNT
 REGION = "us-east-1"
 ROLE_SESSION = re.compile(
@@ -73,7 +96,9 @@ API_MOVE = CHANGE_SET_WAIT + STACK_WAIT
 # API step: change set, stack update, API health, then a rollback change set and update.
 BEFORE_API = 2 * API_MOVE + HEALTH_WAIT + 300
 # With migrations: dormant step, migration, activation, API health, then the rollback.
-BEFORE_MIGRATION_API = 3 * API_MOVE + MIGRATION_WAIT + HEALTH_WAIT + 300
+LOG_WAIT = 60  # the task's result line reaching CloudWatch Logs
+FINAL_HEALTH = 300  # the rollback's closing health check (four attempts)
+BEFORE_MIGRATION_API = 3 * API_MOVE + MIGRATION_WAIT + LOG_WAIT + HEALTH_WAIT + FINAL_HEALTH + 300
 # Website step: upload, wait, health, then waiting out the deployment, alias rollback and
 # the API rollback (change set and update).
 BEFORE_WEB = 2 * WEB_WAIT + 3 * CHANGE_SET_WAIT + HEALTH_WAIT + API_MOVE
@@ -533,7 +558,8 @@ def migrate(
     state: dict[str, Any],
 ) -> dict[str, Any]:
     """Ask the starter to run the private migration task of `task_definition`, wait, and read
-    its one result line. Never stops or retries the task: an unclear outcome is for a human."""
+    its one result line. This tool never stops or retries the task (the starter stops it at
+    its own 1200 s limit); an unclear outcome is for a human."""
     machine = session.client("stepfunctions", config=config)
     started = machine.start_execution(
         stateMachineArn=STARTER,
@@ -549,7 +575,15 @@ def migrate(
         require(time.monotonic() < deadline, "migration_still_running_inspect_without_retry")
         time.sleep(10)
     task_arn = execution_task(execution)
-    require(task_arn, "migration_task_not_started")
+    if not task_arn:
+        # A refused input never starts a task; a timeout or an ECS error may have stopped one.
+        refused = execution.get("error") == "task_definition_not_api_family"
+        require(
+            False,
+            "migration_task_not_started"
+            if refused
+            else "migration_task_unknown_inspect_without_retry",
+        )
     result = task_result(session.client("logs", config=config), task_arn)
     if result.get("migration_committed") is True:
         state["migrated"] = True
@@ -558,6 +592,12 @@ def migrate(
         state["migrated"] = True
     applied = result.get("applied")
     already = applied == [] and result.get("toRevision") == revisions[-1]
+    # Already at the head: an earlier run committed it. That run may have failed its catalog
+    # check, so a human reads that run's result line before confirming (--migration-checked).
+    require(
+        not already or state.get("migrationChecked"),
+        "database_already_at_head_check_then_rerun_with_migration_checked",
+    )
     # The task migrates from the database's head: if an earlier run was cut short it may also
     # apply earlier spec'd revisions first. They passed the same checks; accept them.
     require(
@@ -755,6 +795,7 @@ def run(
     api_artifacts_dir: Path,
     web_artifacts_dir: Path,
     allow_older: bool,
+    migration_checked: bool = False,
 ) -> dict[str, Any]:
     reference = f"DEPLOY-RUN-{run_reference()}"
     planned = plan(session, config, source_sha, allow_older)
@@ -763,7 +804,7 @@ def run(
     before = api_values(cf)
     previous_web = live_web_deployment(session)
     result["previousWebDeployment"] = previous_web
-    state: dict[str, Any] = {}
+    state: dict[str, Any] = {"migrationChecked": migration_checked}
     try:
         if planned["apiChanged"]:
             image = publish_image(session, config, api_artifacts_dir, source_sha)
@@ -884,6 +925,7 @@ def main() -> None:
         command.add_argument("--allow-older", action="store_true")
     running.add_argument("--api-artifacts", type=Path, required=True)
     running.add_argument("--web-artifacts", type=Path, required=True)
+    running.add_argument("--migration-checked", action="store_true")
     args = parser.parse_args()
     require(SHA.fullmatch(args.source_sha), "source_sha")
     session, config = aws()
@@ -897,6 +939,7 @@ def main() -> None:
             args.api_artifacts,
             args.web_artifacts,
             args.allow_older,
+            args.migration_checked,
         )
     print(json.dumps(result, indent=1, sort_keys=True))
 

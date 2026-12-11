@@ -28,6 +28,7 @@ import release_migration  # noqa: E402
 import test_release_migration_database as release_test  # noqa: E402
 
 ROLE = "marathon_example_definer"
+DEFINER = "marathon_platform_admin_resolver"
 TABLE = "example_rows"
 FUNCTION = "marathon.example_row_count()"
 SQL = f"""-- 0090 synthetic P6-002 test migration: one definer, one table, one function.
@@ -143,6 +144,26 @@ class PipelineMigrationTests(unittest.TestCase):
                 # The new image: one added migration, its spec, and the app's expected head.
                 (root / "db/migrations/versions/0090_example.py").write_text(MODULE)
                 sql = SQL
+                if mode == "no_force_rls":
+                    sql = sql.replace(
+                        f"ALTER TABLE marathon.{TABLE} FORCE ROW LEVEL SECURITY;\n", ""
+                    )
+                if mode == "existing_definer":
+                    # The function goes to an existing definer (as 0024 does), not a new role.
+                    sql = sql.replace(
+                        f"""DO $ownership$ BEGIN
+  GRANT CREATE ON SCHEMA marathon TO {ROLE};
+  ALTER FUNCTION marathon.example_row_count() OWNER TO {ROLE};
+  REVOKE CREATE ON SCHEMA marathon FROM {ROLE};
+END; $ownership$;""",
+                        f"""GRANT SELECT ON marathon.{TABLE} TO {DEFINER};
+DO $ownership$ BEGIN
+  GRANT CREATE ON SCHEMA marathon TO {DEFINER};
+  ALTER FUNCTION marathon.example_row_count() OWNER TO {DEFINER};
+  REVOKE CREATE ON SCHEMA marathon FROM {DEFINER};
+END; $ownership$;""",
+                    )
+                    assert DEFINER in sql
                 if mode == "ddl_failure":
                     sql += "SELECT * FROM marathon.no_such_table;\n"
                 (root / "db/migrations/0090_example.sql").write_text(sql)
@@ -153,6 +174,9 @@ class PipelineMigrationTests(unittest.TestCase):
                         "spec_mismatch": spec(newRoles=[], definerFunctions={}),
                         "hidden_table": spec(newTables=[]),
                         "hidden_function": spec(definerFunctions={}),
+                        "existing_definer": spec(
+                            definers=[DEFINER], definerFunctions={FUNCTION: DEFINER}
+                        ),
                     }.get(mode, spec())
                     (specs / "0090.json").write_text(json.dumps(value))
                 import marathon_api.initialize_hosted as hosted
@@ -287,6 +311,18 @@ class PipelineMigrationTests(unittest.TestCase):
         self.run_case("hidden_function")
         self.assertEqual(self.outcome["label"], "migration_stopped_inspect_without_retry")
         self.assertFalse(self.outcome["evidence"]["catalog_verified"])
+
+    def test_a_listed_table_without_forced_rls_fails_the_catalog_check(self) -> None:
+        self.run_case("no_force_rls")
+        self.assertEqual(self.outcome["label"], "migration_stopped_inspect_without_retry")
+        self.assertFalse(self.outcome["evidence"]["catalog_verified"])
+
+    def test_a_function_for_an_existing_definer(self) -> None:
+        self.run_case("existing_definer")
+        self.assertNotIn("label", self.outcome)
+        self.assertEqual(self.outcome["result"]["applied"], ["0090"])
+        self.assertTrue(self.outcome["result"]["catalog_verified"])
+        self.assertEqual(self.outcome["head"], [("0090",)])
 
 
 if __name__ == "__main__":
