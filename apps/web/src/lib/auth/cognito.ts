@@ -1,12 +1,17 @@
 import "server-only";
-import { createHash, createPublicKey, timingSafeEqual, verify, type JsonWebKey } from "node:crypto";
-import type { StaffAuthAdapter, SignInStart } from "./adapter.ts";
+import { createHash, createHmac, createPublicKey, timingSafeEqual, verify, type JsonWebKey } from "node:crypto";
+import type { PasswordResetResult, PasswordSignInResult, StaffAuthAdapter, SignInStart } from "./adapter.ts";
 import type { CognitoConfig } from "./cognito-config.ts";
 import { newOpaqueId, type StaffTokens } from "./session-store.ts";
 import { cognitoClientSecret } from "./client-secret.ts";
 
 type Claims = Record<string, unknown>;
 type SigningKey = JsonWebKey & { kid?: string; alg?: string; use?: string };
+type IdpReply = { ok: true; body: Claims } | { ok: false; error: string; status: number };
+type IdpTarget = "InitiateAuth" | "RespondToAuthChallenge" | "ForgotPassword" | "ConfirmForgotPassword";
+type SecretHash = (username: string) => { SECRET_HASH?: string };
+
+const FAILED = { kind: "failed" } as const;
 
 function object(value: unknown): Claims {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid authentication response");
@@ -122,6 +127,134 @@ export class CognitoAuthAdapter implements StaffAuthAdapter {
         expiresAt: Math.min((access.exp as number) * 1000, (identity.exp as number) * 1000, this.#now() + tokens.expires_in * 1000) };
     } catch {
       return null;
+    }
+  }
+
+  /** Cognito's public user-pool API on the fixed issuer host. Unsigned; no AWS credentials. */
+  async #idp(target: IdpTarget, body: Record<string, unknown>): Promise<IdpReply> {
+    const response = await this.#fetch(`${new URL(this.#config.issuer).origin}/`, {
+      method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5_000),
+      headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": `AWSCognitoIdentityProviderService.${target}` },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) return { ok: true, body: object(await response.json()) };
+    // Only the exception name is read; provider messages never leave this method.
+    let error = "";
+    try {
+      const type = object(await response.json()).__type;
+      if (typeof type === "string") error = type.split("#").pop() ?? "";
+    } catch { /* An unreadable error body is an ordinary failure. */ }
+    return { ok: false, error, status: response.status };
+  }
+
+  async #secretHash(): Promise<SecretHash> {
+    const secret = await cognitoClientSecret(this.#config);
+    return (username) => secret
+      ? { SECRET_HASH: createHmac("sha256", secret).update(username + this.#config.clientId).digest("base64") }
+      : {};
+  }
+
+  /** Tokens straight from the user-pool API get the same signature and claim checks. */
+  async #issued(value: unknown): Promise<PasswordSignInResult> {
+    const result = object(value);
+    if (result.TokenType !== "Bearer" || typeof result.AccessToken !== "string" || typeof result.IdToken !== "string" ||
+        typeof result.ExpiresIn !== "number" || !Number.isFinite(result.ExpiresIn) || result.ExpiresIn <= 0) return FAILED;
+    const access = await this.#claims(result.AccessToken, "access");
+    const identity = await this.#claims(result.IdToken, "id");
+    if (identity.sub !== access.sub) return FAILED;
+    return { kind: "tokens", tokens: { accessToken: result.AccessToken, subject: access.sub as string,
+      expiresAt: Math.min((access.exp as number) * 1000, (identity.exp as number) * 1000, this.#now() + result.ExpiresIn * 1000) } };
+  }
+
+  /**
+   * Choice-based sign-in (USER_AUTH) with the password factor. Cognito requires the
+   * password in the first call when PASSWORD is the preferred challenge (verified against
+   * the development pool, 11 December 2026). Every refusal is the same `failed`.
+   */
+  async passwordSignIn(email: string, password: string): Promise<PasswordSignInResult> {
+    try {
+      const hash = await this.#secretHash();
+      const ClientId = this.#config.clientId;
+      let reply = await this.#idp("InitiateAuth", { AuthFlow: "USER_AUTH", ClientId,
+        AuthParameters: { USERNAME: email, PREFERRED_CHALLENGE: "PASSWORD", PASSWORD: password, ...hash(email) } });
+      let answered = false;
+      for (let step = 0; step < 2; step++) {
+        if (!reply.ok) return FAILED;
+        const { body } = reply;
+        if (body.AuthenticationResult !== undefined) return await this.#issued(body.AuthenticationResult);
+        const challenge = body.ChallengeName;
+        const session = body.Session;
+        if (typeof session !== "string" || !session || session.length > 4096) return FAILED;
+        // The live pool sends an empty array here when a challenge has no parameters.
+        const raw = body.ChallengeParameters;
+        const parameters: Claims = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Claims : {};
+        const id = parameters.USER_ID_FOR_SRP;
+        const username = typeof id === "string" && id && id.length <= 128 ? id : email;
+        if (challenge === "NEW_PASSWORD_REQUIRED") {
+          return { kind: "new_password_required", transaction: JSON.stringify({ kind: "new_password", session, username }) };
+        }
+        // A pool may still ask for the factor explicitly; answer that once. MFA is off for
+        // this pool, and any other challenge is refused rather than guessed at.
+        if (answered || (challenge !== "PASSWORD" && challenge !== "SELECT_CHALLENGE")) return FAILED;
+        answered = true;
+        reply = await this.#idp("RespondToAuthChallenge", { ClientId, ChallengeName: challenge, Session: session,
+          ChallengeResponses: { ...(challenge === "SELECT_CHALLENGE" ? { ANSWER: "PASSWORD" } : {}),
+            USERNAME: username, PASSWORD: password, ...hash(username) } });
+      }
+      return FAILED;
+    } catch {
+      return FAILED;
+    }
+  }
+
+  async completeNewPassword(transaction: string, newPassword: string): Promise<PasswordSignInResult> {
+    try {
+      const attempt = object(JSON.parse(transaction));
+      if (attempt.kind !== "new_password" || typeof attempt.session !== "string" || !attempt.session ||
+          typeof attempt.username !== "string" || !attempt.username) return FAILED;
+      const hash = await this.#secretHash();
+      const reply = await this.#idp("RespondToAuthChallenge", { ClientId: this.#config.clientId,
+        ChallengeName: "NEW_PASSWORD_REQUIRED", Session: attempt.session,
+        ChallengeResponses: { USERNAME: attempt.username, NEW_PASSWORD: newPassword, ...hash(attempt.username) } });
+      if (!reply.ok) {
+        return ["InvalidPasswordException", "PasswordHistoryPolicyViolationException"].includes(reply.error)
+          ? { kind: "password_rejected" } : FAILED;
+      }
+      return reply.body.AuthenticationResult === undefined ? FAILED : await this.#issued(reply.body.AuthenticationResult);
+    } catch {
+      return FAILED;
+    }
+  }
+
+  /**
+   * Cognito emails the code itself. A refusal about the account (unknown, unverified,
+   * rate limited) is hidden behind the same transaction as a success.
+   */
+  async requestPasswordReset(email: string): Promise<string | null> {
+    try {
+      const hash = (await this.#secretHash())(email).SECRET_HASH;
+      const reply = await this.#idp("ForgotPassword", { ClientId: this.#config.clientId, Username: email,
+        ...(hash ? { SecretHash: hash } : {}) });
+      if (!reply.ok && reply.status >= 500) return null;
+      return JSON.stringify({ kind: "reset", username: email });
+    } catch {
+      return null;
+    }
+  }
+
+  async completePasswordReset(transaction: string, code: string, newPassword: string): Promise<PasswordResetResult> {
+    try {
+      const attempt = object(JSON.parse(transaction));
+      if (attempt.kind !== "reset" || typeof attempt.username !== "string" || !attempt.username) return "failed";
+      const hash = (await this.#secretHash())(attempt.username).SECRET_HASH;
+      const reply = await this.#idp("ConfirmForgotPassword", { ClientId: this.#config.clientId, Username: attempt.username,
+        ConfirmationCode: code, Password: newPassword, ...(hash ? { SecretHash: hash } : {}) });
+      if (reply.ok) return "done";
+      if (["CodeMismatchException", "ExpiredCodeException"].includes(reply.error)) return "code_rejected";
+      if (["InvalidPasswordException", "PasswordHistoryPolicyViolationException"].includes(reply.error)) return "password_rejected";
+      return "failed";
+    } catch {
+      return "failed";
     }
   }
 
