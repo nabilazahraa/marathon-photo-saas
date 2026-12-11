@@ -50,6 +50,10 @@ class Session(fakes.FakeSession):
         self.real_describe_change_set = self.cf.describe_change_set
         self.cf.describe_change_set = self.describe_change_set  # type: ignore[method-assign]
         self.cf.on_execute = self.on_execute
+        self.real_get_template = self.cf.get_template
+        self.cf.get_template = self.get_template  # type: ignore[method-assign]
+        self.real_execute = self.cf.execute_change_set
+        self.cf.execute_change_set = self.execute_change_set  # type: ignore[method-assign]
         self.ecs.describe_task_definition = self.describe_task_definition  # type: ignore[method-assign]
         self.image_tags = {OLD: ["p4-009-api-aaaaaaa"]}
         self.deleted: list[str] = []
@@ -76,6 +80,19 @@ class Session(fakes.FakeSession):
 
     def delete_change_set(self, StackName: str, ChangeSetName: str) -> None:
         self.deleted.append(ChangeSetName)
+
+    def get_template(self, StackName: str, **kwargs: Any) -> dict[str, Any]:
+        # A change set that sends a template body proposes that template.
+        body = self.cf.requests[-1].get("TemplateBody") if self.cf.requests else None
+        if "ChangeSetName" in kwargs and body and self.cf.change_template is None:
+            return {"TemplateBody": body}
+        return self.real_get_template(StackName, **kwargs)  # type: ignore[no-any-return]
+
+    def execute_change_set(self, StackName: str, ChangeSetName: str) -> None:
+        body = self.cf.requests[-1].get("TemplateBody")
+        if body:
+            self.cf.templates["HostedRuntime"] = json.loads(body)
+        self.real_execute(StackName, ChangeSetName)
 
     def describe_change_set(self, **kwargs: Any) -> dict[str, Any]:
         answer = self.real_describe_change_set(**kwargs)
@@ -250,7 +267,13 @@ class Plan(Base):
         result = deploy.plan(Session(), None, SOURCE, False)
         self.assertEqual(
             result,
-            {"liveApiSource": LIVE, "liveImageDigest": OLD, "apiChanged": True, "migrations": []},
+            {
+                "liveApiSource": LIVE,
+                "liveImageDigest": OLD,
+                "apiChanged": True,
+                "migrations": [],
+                "hostedRuntimeTemplate": "p6-002",
+            },
         )
         self.git.migrations = True
         self.assertEqual(deploy.plan(Session(), None, SOURCE, False)["migrations"], ["0030"])
@@ -333,6 +356,118 @@ class Plan(Base):
             self.assertEqual(match.group(1), commit)
         for tag in ("p5-007-download-58f81d7", "latest", "api-xyz1234"):
             self.assertIsNone(deploy.IMAGE_TAG.fullmatch(tag), tag)
+
+
+P5007_RUNTIME = json.loads(
+    (deploy.HERE.parent / "p5-007/release/HostedRuntime.release.template.json").read_bytes()
+)
+P6002_RUNTIME = json.loads((deploy.RELEASE / "HostedRuntime.release.template.json").read_bytes())
+
+
+class TemplateRide(Base):
+    """CloudFormation refuses a change set whose only change is the parameter constraint, so
+    the P6-002 HostedRuntime template rides with the next API change."""
+
+    def on_p5_007(self) -> Session:
+        session = Session()
+        session.ecr.digests.add(NEW)
+        session.cf.templates["HostedRuntime"] = json.loads(json.dumps(P5007_RUNTIME))
+        return session
+
+    def test_plan_accepts_the_p5_007_template(self) -> None:
+        session = self.on_p5_007()
+        planned = deploy.plan(session, None, SOURCE, False)
+        self.assertEqual(planned["hostedRuntimeTemplate"], "p5-007_moves_with_next_api")
+        self.assertEqual(
+            deploy.plan(Session(), None, SOURCE, False)["hostedRuntimeTemplate"], "p6-002"
+        )
+
+    def test_the_first_api_change_sends_the_reviewed_template(self) -> None:
+        session = self.on_p5_007()
+        result = deploy.update_api(session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-1-1")
+        request = session.cf.requests[-1]
+        self.assertNotIn("UsePreviousTemplate", request)
+        self.assertEqual(
+            request["TemplateBody"],
+            (deploy.RELEASE / "HostedRuntime.release.template.json").read_text(),
+        )
+        self.assertEqual(result["template"], "p6-002_applied")
+        self.assertEqual(session.cf.templates["HostedRuntime"], P6002_RUNTIME)
+        # Later changes reuse it (here: back to the old image).
+        again = deploy.update_api(session, None, "api", values(NEW), values(OLD), "DEPLOY-RUN-1-1")
+        self.assertTrue(session.cf.requests[-1]["UsePreviousTemplate"])
+        self.assertNotIn("TemplateBody", session.cf.requests[-1])
+        self.assertEqual(again["template"], "reused")
+
+    def test_a_dormant_step_from_the_p5_007_template(self) -> None:
+        session = self.on_p5_007()
+        previous = deploy.base.api_service(session, None)["taskDefinition"]
+        result = deploy.update_api(
+            session, None, "api", values(OLD), values(NEW, "false", previous), "DEPLOY-RUN-1-1"
+        )
+        self.assertEqual(result["template"], "p6-002_applied")
+        self.assertIn("TemplateBody", session.cf.requests[-1])
+
+    def test_a_rollback_after_the_dormant_step_keeps_the_p6_002_template(self) -> None:
+        session = self.on_p5_007()
+        previous = deploy.base.api_service(session, None)["taskDefinition"]
+        dormant = values(NEW, "false", previous)
+        deploy.update_api(session, None, "api", values(OLD), dormant, "DEPLOY-RUN-1-1")
+        # The migration failed: the parameters go back (Phase4PreviousApiTaskArn included).
+        back = deploy.update_api(session, None, "rollback", dormant, values(OLD), "DEPLOY-RUN-1-1")
+        self.assertTrue(session.cf.requests[-1]["UsePreviousTemplate"])
+        self.assertEqual(back["template"], "reused")
+        self.assertEqual(session.cf.templates["HostedRuntime"], P6002_RUNTIME)
+        self.assertEqual(deploy.api_values(session.cf), values(OLD))
+
+    def test_only_hosted_runtime_may_be_on_its_earlier_template(self) -> None:
+        session = Session()
+        session.cf.templates["Application"] = json.loads(
+            (deploy.HERE.parent / "p5-007/release/Application.release.template.json").read_bytes()
+        )
+        session.cf.templates["Application"]["Resources"]["Extra"] = {"Type": "AWS::SQS::Queue"}
+        with self.assertRaisesRegex(ValueError, "^base_template_application$"):
+            deploy.plan(session, None, SOURCE, False)
+        # An Application stack on its pre-P5-007 template (its manifest baseSha256) is refused.
+        binding = deploy.base.base_manifest()["stacks"]["Application"]
+        real = deploy.base.live_digest
+
+        def digest(cf: Any, stack: str, *rest: Any) -> str:
+            if stack == binding["id"] and not rest:
+                return str(binding["baseSha256"])
+            return str(real(cf, stack, *rest))
+
+        with mock.patch.object(deploy.base, "live_digest", digest):
+            with self.assertRaisesRegex(ValueError, "^base_template_application$"):
+                deploy.plan(Session(), None, SOURCE, False)
+
+    def test_the_template_is_read_back_after_the_update(self) -> None:
+        session = self.on_p5_007()
+        execute = session.cf.execute_change_set
+
+        def stays_old(StackName: str, ChangeSetName: str) -> None:
+            execute(StackName, ChangeSetName)
+            session.cf.templates["HostedRuntime"] = json.loads(json.dumps(P5007_RUNTIME))
+
+        session.cf.execute_change_set = stays_old  # type: ignore[method-assign]
+        with self.assertRaisesRegex(ValueError, "^template_readback$"):
+            deploy.update_api(session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-1-1")
+
+    def test_other_templates_are_refused(self) -> None:
+        session = self.on_p5_007()
+        session.cf.templates["HostedRuntime"]["Resources"]["Extra"] = {"Type": "AWS::SQS::Queue"}
+        with self.assertRaisesRegex(ValueError, "^base_template_hostedruntime$"):
+            deploy.plan(session, None, SOURCE, False)
+        with self.assertRaisesRegex(ValueError, "^base_template_hostedruntime$"):
+            deploy.update_api(session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-1-1")
+        self.assertEqual(session.cf.requests, [])
+        # A change set proposing anything but the reviewed template is refused and deleted.
+        session = self.on_p5_007()
+        session.cf.change_template = P5007_RUNTIME
+        with self.assertRaisesRegex(ValueError, "^change_set_template$"):
+            deploy.update_api(session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-1-1")
+        self.assertEqual(session.cf.executed, [])
+        self.assertEqual(len(session.deleted), 1)
 
 
 class UpdateImage(Base):

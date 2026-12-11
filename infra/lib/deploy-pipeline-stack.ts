@@ -123,7 +123,7 @@ export function migrationDefinition(): Record<string, unknown> {
         Parameters: {
           Cluster: `arn:aws:ecs:${region}:${account}:cluster/${DEPLOY.cluster}`,
           'TaskDefinition.$': '$.taskDefinition',
-          LaunchType: 'FARGATE', PlatformVersion: '1.4.0', EnableExecuteCommand: false, StartedBy: 'P6Pipeline',
+          LaunchType: 'FARGATE', PlatformVersion: '1.4.0', EnableExecuteCommand: false,
           NetworkConfiguration: { AwsvpcConfiguration: {
             Subnets: [...DEPLOY.subnets], SecurityGroups: [...DEPLOY.securityGroups], AssignPublicIp: 'DISABLED' } },
           Overrides: {

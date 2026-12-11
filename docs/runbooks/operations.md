@@ -52,7 +52,7 @@ expect and its `checks`, `api` and `web` jobs are green.
 | `source_not_on_main` | Not a commit on main's first-parent history | Deploy a merge commit on main |
 | `live_api_source_unknown` | The running image has no tag that names its commit | Ask the owner; the image came from outside the release tools |
 | `stack_not_stable` | A stack is mid-update or failed outside a clean rollback | Wait, or inspect it in the console; `UPDATE_ROLLBACK_COMPLETE` after a failed deploy is fine |
-| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed release template (`infra/operations/p6-002/release`: the P5-007 templates, HostedRuntime with the P6-002 parameter change) | An infrastructure change happened, or the HostedRuntime template update (section 9 step 5) has not been made; update the release in a reviewed PR first |
+| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed release template (`infra/operations/p6-002/release`: the P5-007 templates, HostedRuntime with the P6-002 parameter change) | An infrastructure change happened; update the release in a reviewed PR first. HostedRuntime may still run the P5-007 template (plan output `hostedRuntimeTemplate: p5-007_moves_with_next_api`): that is accepted, and the next API change set applies the P6-002 one |
 | `api_not_active` | `Phase4ActivateApi` is false: a run stopped between its dormant and activation steps (section 3, "Stuck dormant") | Recover as in section 3 before any new run |
 | `migration_needs_new_image` | The commit adds migrations but builds the image that is already running | Ask the owner; the build is not reproducible from this commit |
 | `change_set_not_as_expected` | The image update would change more than the API task and service (or, for a dormant step, would move the service) | Inspect the change set in the console; do not execute it |
@@ -301,17 +301,21 @@ before this pipeline merges and before the role exists.
    (change set ARNs, Amplify Gen3 deployment and alias ARNs).
 4. **First run:** merge the next change, approve its run, and record the run ID, the plan,
    the result and health in the P6-002 record. (Done 11 December 2026: run 48785445339.)
-5. **P6-002 part 2, after its PR merges and before approving that merge's deploy run** (the
-   run fails `base_template_hostedruntime` until a. is done):
-   a. **HostedRuntime template** (`production_aws` decision): from `infra/operations/p6-002`,
-      `python3 deploy_template.py changeset P6-002-<reference>` (it requires the live P5-007
-      template, reuses every parameter value and refuses any resource change), review, then
-      `python3 deploy_template.py execute <change set name>`. Only
-      `Phase4PreviousApiTaskArn` changes: only revision 5 was allowed; now any
-      `marathon-photo-dev-api` revision is. If AWS refuses the change set as having no changes
-      (`change_set_failed`; not yet seen), nothing changed: ask for a reviewed fix.
-   b. **Migration starter** (`production_aws` decision): update the role stack from the
-      merged main the same way as step 3 (an UPDATE change set); it adds `MarathonPhotoDev-MigrationStarter`, its role, and the
+5. **P6-002 part 2, after merge:**
+   a. **HostedRuntime template:** no separate step. The P6-002 template differs from the
+      P5-007 one only in `Phase4PreviousApiTaskArn` (only revision 5 was allowed; now any
+      `marathon-photo-dev-api` revision is), and CloudFormation refuses a change set with no
+      resource changes ("didn't contain changes", seen 11 December 2026). The first approved
+      deploy run that changes the API sends the reviewed template with the image change (run
+      report `template: p6-002_applied`; on a migration run, in the `dormant` step); later
+      change sets reuse it. The change is one-way: an API rollback restores the parameters
+      and keeps the P6-002 template.
+   b. **Migration starter** (`production_aws` decision), before the first run that carries a
+      migration: update the role stack from the
+      merged main the same way as step 3 (an UPDATE change set). First check the synthesized
+      definition (`MigrationStarter` `DefinitionString`) with
+      `aws stepfunctions validate-state-machine-definition --type STANDARD`: CloudFormation
+      does not check it until the update runs. It adds `MarathonPhotoDev-MigrationStarter`, its role, and the
    deploy role's rights to start it and read its result. The change set must list only those
    two additions and a Modify of `GitHubDeployRole`. Read back the state machine definition
    (fixed command, Initializer role, the API family only).
