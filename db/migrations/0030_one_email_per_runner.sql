@@ -14,27 +14,21 @@
 -- result is valid.
 --
 -- An existing roster that already shares an email between runners stops this migration
--- with a message that names no email; correct those rosters and run it again.
+-- with a fixed message that names no email; correct those rosters and run it again. The
+-- error is caught from ADD CONSTRAINT itself rather than counted first: registrations has
+-- FORCE ROW LEVEL SECURITY and the hosted migration roles are NOBYPASSRLS, so without a
+-- tenant setting a count would see no rows. The original error's detail (which could hold
+-- a key value) is replaced, not passed on.
 
 DO $$
-DECLARE
-  shared integer;
 BEGIN
-  SELECT count(*) INTO shared FROM (
-    SELECT 1 FROM marathon.registrations
-    WHERE status <> 'deleted'
-    GROUP BY organization_id, event_id, email_normalized
-    HAVING count(*) > 1
-  ) duplicates;
-  IF shared > 0 THEN
-    RAISE EXCEPTION 'migration 0030: % roster email(s) are shared by more than one runner of an event; give each runner their own email, then migrate again', shared
-      USING ERRCODE = '23P01';
-  END IF;
+  ALTER TABLE marathon.registrations
+    ADD CONSTRAINT registrations_one_email_per_event
+    EXCLUDE USING btree (organization_id WITH =, event_id WITH =, email_normalized WITH =)
+    WHERE (status <> 'deleted')
+    DEFERRABLE INITIALLY IMMEDIATE;
+EXCEPTION WHEN exclusion_violation THEN
+  RAISE EXCEPTION 'migration 0030: a roster email is shared by more than one runner of an event; give each runner their own email, then migrate again'
+    USING ERRCODE = '23P01';
 END
 $$;
-
-ALTER TABLE marathon.registrations
-  ADD CONSTRAINT registrations_one_email_per_event
-  EXCLUDE USING btree (organization_id WITH =, event_id WITH =, email_normalized WITH =)
-  WHERE (status <> 'deleted')
-  DEFERRABLE INITIALLY IMMEDIATE;

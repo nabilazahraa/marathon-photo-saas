@@ -337,7 +337,7 @@ export function readOrderFlash(params: Record<string, string | string[] | undefi
 } {
   const n = typeof params.n === "string" ? params.n : null;
   const e = typeof params.e === "string" ? params.e : null;
-  const notice = n && n in NOTICES ? NOTICES[n as OrderNotice] : null;
+  const notice = n && Object.hasOwn(NOTICES, n) ? NOTICES[n as OrderNotice] : null;
   let error: string | null = null;
   if (e && isReason(e)) error = reasonMessage(e);
   else if (e === "unauthenticated") error = describeOrderError(new OrderApiError(401, null));

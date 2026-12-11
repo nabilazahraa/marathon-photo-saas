@@ -136,8 +136,10 @@ async function FindPhotos({ eventId, query }: { eventId: string; query: Awaited<
     unpackChallenge((await cookies()).get(participantCookiePolicy().challengeName)?.value, eventId) !== null;
   const codeStep = first(query.step) === "code" && hasChallenge;
   const errorKey = first(query.error) ?? "";
-  const error = ERRORS[errorKey];
-  const notice = NOTICES[first(query.notice) ?? ""];
+  // Own keys only: a URL value such as "constructor" must not match an inherited property.
+  const error = Object.hasOwn(ERRORS, errorKey) ? ERRORS[errorKey] : undefined;
+  const noticeKey = first(query.notice) ?? "";
+  const notice = Object.hasOwn(NOTICES, noticeKey) ? NOTICES[noticeKey] : undefined;
   return (
     <div className="find-photos">
       <section className="find-card" aria-labelledby="find-title">
