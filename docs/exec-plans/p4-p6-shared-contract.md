@@ -102,8 +102,9 @@ shared line each migration PR must touch. The CI check fails until it does.
 | 0029 | P4-002 follow-up (public prepaid gallery mode) |
 | 0030 | P4-010 (one email, one runner per event; owner decision 11 Dec 2026) |
 
-Migrations only add tables, columns, grants and policies. Schema v0.2 and the baseline
-tests stay byte for byte.
+Migrations only add tables, columns, grants, policies and (0030, P4-010) constraints.
+Schema v0.2 and the baseline tests stay byte for byte. Each migration also needs its
+P6-002 pipeline spec, `db/migrations/specs/NNNN.json`.
 
 ## Participant session interface
 Tracks B and C read the participant through the existing live-session lookup in

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { SearchParams } from "../../../../../components/Flash.tsx";
 import { parseUuid } from "../../../../../lib/ids.ts";
+import { eventPageTarget, SELFIE_KEYS } from "../../../../../lib/legacy-redirect.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,5 @@ export default async function FaceSearchPage({
 }) {
   const eventId = parseUuid((await params).eventId);
   if (!eventId) notFound();
-  const query = await searchParams;
-  const kept = new URLSearchParams();
-  for (const [from, to] of [["n", "fn"], ["e", "fe"], ["c", "fc"], ["a", "fa"]] as const) {
-    const value = query[from];
-    if (typeof value === "string" && value.length <= 512) kept.set(to, value);
-  }
-  const search = kept.toString();
-  redirect(`/events/${eventId}${search ? `?${search}` : ""}#selfie`);
+  redirect(eventPageTarget(eventId, await searchParams, SELFIE_KEYS, "#selfie"));
 }

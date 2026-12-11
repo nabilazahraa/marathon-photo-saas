@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { SearchParams } from "../../../../components/Flash.tsx";
 import { parseUuid } from "../../../../lib/ids.ts";
+import { eventPageTarget, GALLERY_KEYS } from "../../../../lib/legacy-redirect.ts";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,5 @@ export default async function ParticipantGalleryPage({
 }) {
   const eventId = parseUuid((await params).eventId);
   if (!eventId) notFound();
-  const query = await searchParams;
-  const kept = new URLSearchParams();
-  for (const [from, to] of [["cursor", "cursor"], ["n", "n"], ["e", "e"]] as const) {
-    const value = query[from];
-    if (typeof value === "string" && value.length <= 512) kept.set(to, value);
-  }
-  const search = kept.toString();
-  redirect(`/events/${eventId}${search ? `?${search}` : ""}`);
+  redirect(eventPageTarget(eventId, await searchParams, GALLERY_KEYS));
 }
