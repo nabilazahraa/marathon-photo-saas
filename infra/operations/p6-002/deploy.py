@@ -53,23 +53,30 @@ import api_release as base  # noqa: E402  (P5-010: reviewed HostedRuntime image-
 import frontend_release  # noqa: E402  (P5-008: sealed website build)
 from release_deploy import change_set_changes  # noqa: E402
 
-# The stacks run the P6-002 part 2 release templates (pipeline_templates.py): the P5-007
-# templates with Phase4PreviousApiTaskArn open to any API revision. The reviewed P5-010
-# helpers read their manifest and HostedRuntime parameters from here.
+# The P6-002 part 2 release templates (pipeline_templates.py): the P5-007 templates with
+# Phase4PreviousApiTaskArn open to any API revision. The reviewed P5-010 helpers read their
+# manifest and HostedRuntime parameters from here. CloudFormation will not apply a template
+# whose only change is a parameter constraint ("didn't contain changes"), so HostedRuntime may
+# still run the P5-007 template (the manifest's baseSha256): the next API change set then sends
+# this reviewed template with the image change (TemplateBody), and later ones reuse it.
 RELEASE = HERE / "release"
 base.BASE_MANIFEST_PATH = RELEASE / "release.json"
 
 
-def release_parameters() -> dict[str, Any]:
-    """Parameter definitions of the live HostedRuntime template (the P6-002 release)."""
-    body = base.canonical(
-        json.loads((RELEASE / "HostedRuntime.release.template.json").read_bytes())
-    )
+def runtime_template() -> bytes:
+    """The committed P6-002 HostedRuntime template, checked against its release manifest."""
+    raw = (RELEASE / "HostedRuntime.release.template.json").read_bytes()
     require(
-        base.sha(body) == base.base_manifest()["stacks"][base.STACK]["releaseSha256"],
+        base.sha(base.canonical(json.loads(raw)))
+        == base.base_manifest()["stacks"][base.STACK]["releaseSha256"],
         "base_template_file",
     )
-    result: dict[str, Any] = json.loads(body)["Parameters"]
+    return raw
+
+
+def release_parameters() -> dict[str, Any]:
+    """Parameter definitions of the HostedRuntime template every change set uses (P6-002)."""
+    result: dict[str, Any] = json.loads(runtime_template())["Parameters"]
     return result
 
 
@@ -250,7 +257,7 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
     # website can move backwards.
     require(allow_older or source_sha == main_tip(), "not_newest_main_use_allow_older")
     cf = session.client("cloudformation", config=config)
-    require_infrastructure(cf)
+    runtime_current = require_infrastructure(cf)
     parameters = base.parameter_values(cf)
     require(parameters.get(ACTIVATE) == "true", "api_not_active")
     current = str(parameters.get(IMAGE))
@@ -266,6 +273,7 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
         "liveImageDigest": current,
         "apiChanged": changed(live, source_sha, API_INPUTS),
         "migrations": migrations,
+        "hostedRuntimeTemplate": "p6-002" if runtime_current else "p5-007_moves_with_next_api",
     }
 
 
@@ -320,16 +328,22 @@ def migration_module() -> Any:
 # --- API ---------------------------------------------------------------------------------------
 
 
-def require_infrastructure(cf: Any) -> None:
-    """Every stack still runs its reviewed P5-007 release template. Unlike the P5-010 tool, a
-    stack back on that template after a failed update (UPDATE_ROLLBACK_COMPLETE) is stable."""
+def require_infrastructure(cf: Any) -> bool:
+    """Every stack runs its reviewed release template; True when HostedRuntime already runs
+    the P6-002 one, False when it still runs the P5-007 one it replaces (nothing else is
+    accepted). Unlike the P5-010 tool, a stack back on its template after a failed update
+    (UPDATE_ROLLBACK_COMPLETE) is stable."""
+    current = True
     for name, binding in base.base_manifest()["stacks"].items():
         found = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
         require(found["StackStatus"] in STABLE, "stack_not_stable")
-        require(
-            base.live_digest(cf, binding["id"]) == binding["releaseSha256"],
-            "base_template_" + name.lower(),
-        )
+        digest = base.live_digest(cf, binding["id"])
+        if name == base.STACK and digest != binding["releaseSha256"]:
+            require(digest == binding["baseSha256"], "base_template_" + name.lower())
+            current = False
+        else:
+            require(digest == binding["releaseSha256"], "base_template_" + name.lower())
+    return current
 
 
 def image_tag(source_sha: str) -> str:
@@ -375,7 +389,9 @@ def update_api(
     """One HostedRuntime change set that moves the API parameters from `before` to `after`.
 
     The same checks as the reviewed P5-010 tool: base infrastructure on its release templates,
-    the live template reused, every other parameter unchanged and exactly the expected
+    the live template reused (or, while HostedRuntime still runs the P5-007 template, the
+    committed P6-002 template sent instead; it differs only in a parameter constraint),
+    every other parameter unchanged and exactly the expected
     ApiTask/ApiService changes. Moves: a new image (active to active); a dormant step (new
     image registered, the service stays on its task definition, for a migration); activation
     (the service moves to the registered task definition); a rollback (back to `before` of
@@ -385,7 +401,7 @@ def update_api(
     require(kind in {"api", "rollback"}, "change_kind")
     require(set(before) == set(after) == set(API_KEYS), "api_parameters")
     cf = session.client("cloudformation", config=config)
-    require_infrastructure(cf)
+    runtime_current = require_infrastructure(cf)
     previous = base.parameter_values(cf)
     require(api_values(cf) == before, "api_not_on_source")
     service = base.api_service(session, config)
@@ -403,7 +419,11 @@ def update_api(
         "StackName": binding["id"],
         "ChangeSetName": name,
         "ChangeSetType": "UPDATE",
-        "UsePreviousTemplate": True,
+        **(
+            {"UsePreviousTemplate": True}
+            if runtime_current
+            else {"TemplateBody": runtime_template().decode()}
+        ),
         "Parameters": [
             {"ParameterKey": key, "ParameterValue": after[key]}
             if key in API_KEYS and after[key] != before[key]
@@ -426,7 +446,9 @@ def update_api(
     if state is not None:
         state["apiExecuted"] = True
     cf.execute_change_set(StackName=binding["id"], ChangeSetName=name)
-    return wait_for_api(session, config, after, service["taskDefinition"], name)
+    result = wait_for_api(session, config, after, service["taskDefinition"], name)
+    result["template"] = "reused" if runtime_current else "p6-002_applied"
+    return result
 
 
 def check_change_set(

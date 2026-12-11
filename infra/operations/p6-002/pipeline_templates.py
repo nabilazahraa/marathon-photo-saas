@@ -7,7 +7,8 @@ with exactly one change: Phase4PreviousApiTaskArn, the task definition the servi
 while the API is dormant, accepts any revision of the API family (AllowedPattern) instead of
 only revision 5. The pipeline's dormant step sets it to the revision the service runs, so a
 new image can be registered and migrated before the service moves. Nothing else changes, and
-the stack update has no resource changes (deploy_template.py, attended, own decision).
+CloudFormation will not apply it alone (no resource changes): deploy.py sends it with the
+next API image change.
 
 Main's CDK synthesizes HostedRuntime to this output exactly (infra/test/p6-001-release.test.ts).
 This module makes no AWS calls.
