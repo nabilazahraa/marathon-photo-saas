@@ -14,7 +14,8 @@ export const NOTICES = {
   uploaded: "Uploaded.",
   import_validated: "File validated. Review the preview, then commit or discard.",
   import_failed: "The file has errors. Nothing was imported; see the report below.",
-  committed: "Roster imported.",
+  committed: "Roster imported. New runners were added and runners already on the roster were updated.",
+  runner_added: "Runner added to the roster.",
   discarded: "Import discarded.",
   signed_out: "You are signed out.",
   signin_unavailable:
@@ -53,6 +54,10 @@ export const ERRORS = {
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
   selling_refused:
     "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency.",
+  bib_taken:
+    "That bib is already on the roster. Search for it below to correct the email, or re-import the CSV to update that runner.",
+  import_conflict:
+    "The roster changed while you were reviewing this file. If a report is shown below, fix those rows; otherwise import again.",
   payout_refused:
     "That payout was refused. It may be more than the amount available (balance minus pending refunds); refresh and check.",
 } as const;

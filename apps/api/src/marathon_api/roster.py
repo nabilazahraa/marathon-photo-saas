@@ -3,6 +3,10 @@
 Row numbers are spreadsheet line numbers: the header is row 1, so header problems are
 reported as row 1. Error codes are `field.reason` tokens and never contain cell values.
 Bibs are trimmed text; leading zeros and letters are preserved.
+
+P4-009: a row whose bib is already on the event's roster updates that registration on
+commit instead of failing, except a privacy-deleted one. A runner added by hand is checked
+by the same rules (check_entry).
 """
 
 import csv
@@ -106,37 +110,8 @@ def parse(data: bytes, event_id: UUID) -> Parsed:
             index = columns.get(name)
             return record[index].strip() if index is not None else ""
 
-        bib = cell("bib_number")
-        if not bib:
-            row.errors.append("bib_number.missing")
-        elif not BIB.fullmatch(bib):
-            row.errors.append("bib_number.invalid")
-        else:
-            row.bib_number = bib
-        email = cell("email").lower()
-        if not email:
-            row.errors.append("email.missing")
-        elif len(email) > 320 or not EMAIL.fullmatch(email):
-            row.errors.append("email.invalid")
-        else:
-            row.email = email
-        status = cell("status").lower()
-        if not status:
-            row.errors.append("status.missing")
-        elif status not in STATUSES:
-            row.errors.append("status.invalid")
-        else:
-            row.status = status
-        name = cell("display_name")
-        if len(name) > 200:
-            row.errors.append("display_name.too_long")
-        else:
-            row.display_name = name or None
-        category = cell("race_category")
-        if len(category) > 120:
-            row.errors.append("race_category.too_long")
-        else:
-            row.race_category = category or None
+        _check(row, cell("bib_number"), cell("email"), cell("status"))
+        _check_optional(row, cell("display_name"), cell("race_category"))
         declared_event = cell("event_id")
         if declared_event and declared_event.lower() != str(event_id):
             row.errors.append("event_id.mismatch")
@@ -152,11 +127,60 @@ def parse(data: bytes, event_id: UUID) -> Parsed:
     return Parsed(rows, [])
 
 
-def apply_event_rules(rows: list[Row], existing_bibs: set[str], race_codes: set[str]) -> None:
-    """Checks that need the event's current roster and races."""
+def _check(row: Row, bib: str, email: str, status: str) -> None:
+    bib = bib.strip()
+    if not bib:
+        row.errors.append("bib_number.missing")
+    elif not BIB.fullmatch(bib):
+        row.errors.append("bib_number.invalid")
+    else:
+        row.bib_number = bib
+    email = email.strip().lower()
+    if not email:
+        row.errors.append("email.missing")
+    elif len(email) > 320 or not EMAIL.fullmatch(email):
+        row.errors.append("email.invalid")
+    else:
+        row.email = email
+    status = status.strip().lower()
+    if not status:
+        row.errors.append("status.missing")
+    elif status not in STATUSES:
+        row.errors.append("status.invalid")
+    else:
+        row.status = status
+
+
+def _check_optional(row: Row, name: str, category: str) -> None:
+    name, category = name.strip(), category.strip()
+    if len(name) > 200:
+        row.errors.append("display_name.too_long")
+    else:
+        row.display_name = name or None
+    if len(category) > 120:
+        row.errors.append("race_category.too_long")
+    else:
+        row.race_category = category or None
+
+
+def check_entry(
+    bib: str, email: str, status: str, display_name: str | None, race_category: str | None
+) -> Row:
+    """P4-009: one runner added by hand, checked like an imported row (row number 0)."""
+    row = Row(row_number=0)
+    _check(row, bib, email, status)
+    _check_optional(row, display_name or "", race_category or "")
+    return row
+
+
+def apply_event_rules(rows: list[Row], deleted_bibs: set[str], race_codes: set[str]) -> None:
+    """Checks that need the event's current roster and races.
+
+    A bib already on the roster is an update (P4-009), but a privacy-deleted registration
+    is never given personal data again, so its bib cannot be imported."""
     for row in rows:
-        if row.bib_number is not None and row.bib_number in existing_bibs:
-            row.errors.append("bib_number.exists_in_event")
+        if row.bib_number is not None and row.bib_number in deleted_bibs:
+            row.errors.append("bib_number.deleted_in_event")
         if race_codes and row.race_category is not None:
             code = row.race_category.lower()
             if code in race_codes:

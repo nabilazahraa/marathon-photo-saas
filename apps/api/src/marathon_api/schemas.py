@@ -635,6 +635,21 @@ class ImportView(ResponseModel):
     rejected_count: int
     errors: list[ImportRowError]
     preview: list[ImportPreviewRow]
+    # P4-009, while a clean file awaits commit: rows adding a runner, rows updating one
+    # already on the roster, and how many of those updates change the runner's email.
+    new_count: int | None = None
+    update_count: int | None = None
+    email_change_count: int | None = None
+
+
+class RegistrationCreate(RequestModel):
+    """P4-009: one runner added by hand. Checked by the roster import rules."""
+
+    bib_number: str = Field(min_length=1, max_length=32)
+    email: str = Field(min_length=3, max_length=320)
+    display_name: str | None = Field(default=None, max_length=200)
+    race_category: str | None = Field(default=None, max_length=120)
+    status: Literal["active", "withdrawn"] = "active"
 
 
 class RegistrationView(ResponseModel):

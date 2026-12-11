@@ -14,7 +14,8 @@ import {
 } from "../../../../../../lib/forms.ts";
 import { parseUuid } from "../../../../../../lib/ids.ts";
 import { EVENT_ROLES } from "../../../../../../lib/roles.ts";
-import type { ImportBatch } from "../../../../../../lib/types.ts";
+import { rosterPath } from "../../../../../../lib/roster.ts";
+import type { ImportBatch, Registration } from "../../../../../../lib/types.ts";
 import { act, staffClient } from "../../../../../../server/staff.ts";
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
@@ -186,15 +187,32 @@ export async function finishImport(form: FormData) {
       notice: intent === "commit" ? "committed" : "discarded",
       path: `${s.base}/roster?import=${importId}`,
     };
-  });
+  }, "import_conflict");
+}
+
+/** P4-009: add one runner by hand; the API applies the roster import rules. */
+export async function addRegistration(form: FormData) {
+  const s = scope(form);
+  await act(`${s.base}/roster#add-runner`, async () => {
+    requireIds(s);
+    const body = {
+      bibNumber: text(form, "bibNumber", 32),
+      email: email(form, "email"),
+      displayName: optionalText(form, "displayName", 200),
+      raceCategory: optionalText(form, "raceCategory", 120),
+      status: oneOf(form, "status", ["active", "withdrawn"] as const),
+    };
+    const created = await (await staffClient()).send<Registration>("POST", `${s.api}/registrations`, { body });
+    // Show the new runner: search the roster for its bib.
+    return { notice: "runner_added", path: rosterPath(s.base, { q: created.bibNumber }) };
+  }, "bib_taken");
 }
 
 /** P4-004: correct a runner's roster email. The API voids their codes and sessions. */
 export async function changeRegistrationEmail(form: FormData) {
   const s = scope(form);
-  // Stay on the roster page the form came from; the cursor is an opaque id.
-  const cursor = parseUuid(form.get("cursor"));
-  await act(`${s.base}/roster${cursor ? `?cursor=${cursor}` : ""}`, async () => {
+  // Stay on the roster page the form came from, with its search and page.
+  await act(rosterPath(s.base, { cursor: form.get("cursor"), q: form.get("q") }), async () => {
     requireIds(s);
     const registrationId = id(form, "registrationId");
     const body = { email: email(form, "email") };
@@ -206,8 +224,7 @@ export async function changeRegistrationEmail(form: FormData) {
 /** Clears a runner's enrolled face on their request; consent and found photos stay. */
 export async function clearFaceEnrollment(form: FormData) {
   const s = scope(form);
-  const cursor = parseUuid(form.get("cursor"));
-  await act(`${s.base}/roster${cursor ? `?cursor=${cursor}` : ""}`, async () => {
+  await act(rosterPath(s.base, { cursor: form.get("cursor"), q: form.get("q") }), async () => {
     requireIds(s);
     const registrationId = id(form, "registrationId");
     const result = await (await staffClient()).send<{ facesCleared: number; searchesStopped: number }>(

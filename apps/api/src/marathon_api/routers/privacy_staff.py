@@ -86,8 +86,8 @@ def change_registration_email(
         # the order the participant consent, enrollment and search paths and the worker's
         # match writer use. A future registration status edit must take the runner lock
         # first too: the 0012 inactive-registration trigger takes it after the row lock.
-        _lock_runner(session, org, event_id, registration_id)
-        _lock_bib_event(session, org, event_id)
+        lock_runner(session, org, event_id, registration_id)
+        lock_bib_event(session, org, event_id)
         registration = session.scalar(
             select(Registration)
             .where(
@@ -104,54 +104,78 @@ def change_registration_email(
             raise HTTPException(status.HTTP_409_CONFLICT, "Registration is deleted")
         if registration.email_normalized == email:
             return _view(registration)
-        now = datetime.now(UTC)
         registration.email_normalized = email
-        registration.updated_at = now
-        scope = (
-            (ParticipantSession.organization_id == org)
-            & (ParticipantSession.event_id == event_id)
-            & (ParticipantSession.registration_id == registration_id)
-        )
-        revoked = cast(
-            CursorResult[Any],
-            session.execute(
-                update(ParticipantSession)
-                .where(
-                    scope,
-                    ParticipantSession.revoked_at.is_(None),
-                    ParticipantSession.expires_at > now,
-                )
-                .values(revoked_at=now)
-            ),
-        ).rowcount
-        voided = cast(
-            CursorResult[Any],
-            session.execute(
-                update(ParticipantChallenge)
-                .where(
-                    ParticipantChallenge.organization_id == org,
-                    ParticipantChallenge.event_id == event_id,
-                    ParticipantChallenge.registration_id == registration_id,
-                    ParticipantChallenge.consumed_at.is_(None),
-                    ParticipantChallenge.expires_at > now,
-                )
-                .values(consumed_at=now)
-            ),
-        ).rowcount
-        # The enrolled face, face consents and face matches may be the wrong person's.
-        faces = _clear_faces(session, org, event_id, registration_id, actor.user_id, "email_change")
-        record_audit(
-            session,
-            organization_id=org,
-            actor_user_id=actor.user_id,
-            action="registration.email_changed",
-            resource_type="registration",
-            resource_id=registration_id,
-            event_id=event_id,
-            metadata={"sessions_revoked": revoked, "codes_voided": voided, **faces},
-        )
+        registration.updated_at = datetime.now(UTC)
+        apply_email_change(session, org, event_id, registration_id, actor.user_id)
         session.flush()
         return _view(registration)
+
+
+def apply_email_change(
+    session: Session,
+    org: UUID,
+    event_id: UUID,
+    registration_id: UUID,
+    actor_user_id: UUID,
+    source: str | None = None,
+) -> None:
+    """What a registration email change must do, in the caller's transaction (P4-004).
+
+    The caller has changed the email and holds, in this order, the runner's consent lock,
+    the event's bib lock and the registration row. Open sign-in codes are voided, live
+    sessions revoked, the enrolled face, face consents and face searches cleared (the face
+    may be the wrong person's), and the change audited without email values. A roster
+    import that changes an email (P4-009) calls this for each such registration."""
+    now = datetime.now(UTC)
+    scope = (
+        (ParticipantSession.organization_id == org)
+        & (ParticipantSession.event_id == event_id)
+        & (ParticipantSession.registration_id == registration_id)
+    )
+    revoked = cast(
+        CursorResult[Any],
+        session.execute(
+            update(ParticipantSession)
+            .where(
+                scope,
+                ParticipantSession.revoked_at.is_(None),
+                ParticipantSession.expires_at > now,
+            )
+            .values(revoked_at=now)
+        ),
+    ).rowcount
+    voided = cast(
+        CursorResult[Any],
+        session.execute(
+            update(ParticipantChallenge)
+            .where(
+                ParticipantChallenge.organization_id == org,
+                ParticipantChallenge.event_id == event_id,
+                ParticipantChallenge.registration_id == registration_id,
+                ParticipantChallenge.consumed_at.is_(None),
+                ParticipantChallenge.expires_at > now,
+            )
+            .values(consumed_at=now)
+        ),
+    ).rowcount
+    faces = _clear_faces(session, org, event_id, registration_id, actor_user_id, "email_change")
+    metadata: dict[str, MetadataValue] = {
+        "sessions_revoked": revoked,
+        "codes_voided": voided,
+        **faces,
+    }
+    if source is not None:
+        metadata["source"] = source
+    record_audit(
+        session,
+        organization_id=org,
+        actor_user_id=actor_user_id,
+        action="registration.email_changed",
+        resource_type="registration",
+        resource_id=registration_id,
+        event_id=event_id,
+        metadata=metadata,
+    )
 
 
 _LOCK_RUNNER = text("SELECT marathon.lock_runner_consent(:o, :e, :r)")
@@ -201,11 +225,11 @@ _RECORD_CLEARANCES = text(
 )
 
 
-def _lock_runner(session: Session, org: UUID, event_id: UUID, registration_id: UUID) -> None:
+def lock_runner(session: Session, org: UUID, event_id: UUID, registration_id: UUID) -> None:
     session.execute(_LOCK_RUNNER, {"o": org, "e": event_id, "r": registration_id})
 
 
-def _lock_bib_event(session: Session, org: UUID, event_id: UUID) -> None:
+def lock_bib_event(session: Session, org: UUID, event_id: UUID) -> None:
     session.execute(_LOCK_BIB_EVENT, {"o": org, "e": event_id})
 
 
@@ -261,7 +285,7 @@ def clear_face_enrollment(
     org, _ = event_scope(context, actor, event_id, "manage")
     with mapped_db_errors(), staff_transaction(context.db, actor, org) as (session, member):
         authorize_event(session, member, event_id, "manage")
-        _lock_runner(session, org, event_id, registration_id)
+        lock_runner(session, org, event_id, registration_id)
         found = session.scalar(
             select(Registration.id)
             .where(
