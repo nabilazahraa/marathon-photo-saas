@@ -95,6 +95,9 @@ Run in bash (zsh does not split `$INPUTS`).
      (PR #134) merged fails the last check, because `frontend_release.py` changed after the
      merge. The runs for this release were started that way: `p5-010-release` 48692234657
      and `p5-008-release` 48692238586, both at `fa9d3de`.
+   - **Then release from main after the merge.** Verify, publish and deploy with the tools
+     on main once PR #134 has merged: at `fa9d3de` both tools still refuse `P4-009-...`
+     references.
    - **If either check fails,** the other change needs its own release review.
    - **Base images** are pinned by tag, not digest.
 3. **Download and recheck both artifacts** against their commits:
@@ -161,11 +164,12 @@ eval "$(aws configure export-credentials --profile marathon-dev --format env)"
    - Rechecks the artifact and the record, then uploads the exact image bytes under the
      immutable tag `p4-009-api-<commit>`. It prints `apiPublished`.
    - **If it stops part way** (for P5-010 a network error, `ConnectionClosedError`, cut a
-     layer upload): stop. Check the registry read-only: which blobs are present, and that
-     no `p4-009-api-` tag exists. Report it to whoever made the decision. A second attempt
-     needs their explicit go-ahead, recorded with the release. A publish that finishes
-     reuses the blobs already uploaded, and the tag is written only after every blob is
-     present.
+     layer upload): stop. Check the registry read-only: which blobs are present, and
+     whether a `p4-009-api-` tag exists (if it does, its digest must equal `imageDigest`).
+     Report it to whoever made the decision. A second attempt needs their explicit
+     go-ahead, recorded with the release. A publish that finishes reuses the blobs already
+     uploaded (a cut layer is sent again in full), and the tag is written only after every
+     blob is present.
 2. **Change set.** `... --record "$R" changeset`
    - Continue only if it lists exactly `ApiTask` (Modify, replacement True) and `ApiService`
      (Modify), with `unexpected` and `missing` empty. It prints the next command.
@@ -205,20 +209,23 @@ uv run --project ../../../apps/api python frontend_release.py \
 
 ## Smoke check (synthetic data only: `.invalid` emails, a test event)
 
+The one exception is the SES sandbox recipient in step 2. Write every smoke CSV outside the
+repository (for example under `/tmp`), and delete them afterwards.
+
 On the test event's Roster tab, as its owner:
 1. **First import.** Import a CSV with four runners, with names and races. Commit it: they
    appear in bib order (numeric bibs by value, then other bibs, `a2` before `B1`).
-2. **Re-import, the protected part.** Give runner B, in the first CSV, the one recipient the
-   hosted SES sandbox accepts (see the P6-001 checklist; never record it). Sign in as B in
-   another browser first, and request one more sign-in code without using it. Then import a CSV with only `bib,email,status` columns
-   that repeats three of the runners (B with a new email, C as `withdrawn`, D unchanged) plus a
-   new runner.
+2. **Re-import, the protected part.** Give runner B, in the first CSV, the one recipient
+   the hosted SES sandbox accepts (see the P6-001 checklist; never record it). Sign in as
+   B in another browser first, and request one more sign-in code without using it. Then
+   import a CSV with only `bib,email,status` columns that repeats three of the runners (B
+   with a new email, C as `withdrawn`, D unchanged) plus a new runner.
    - The check shows 1 new, 2 changed, 1 email change and 1 active runner withdrawn. The
      import button asks for confirmation naming both.
    - After import there is no "duplicate" failure. B has the new email and C is withdrawn.
      All three keep their names and races (the file had no such columns), and D is unchanged.
-   - The participant signed in as B is signed out, and the unused code no longer works. B's
-     new `.invalid` address receives nothing (the sandbox refuses it).
+   - The participant signed in as B is signed out, and the unused code no longer works.
+     The import itself sends no email.
 3. **Stale check.** Import the same file again (nothing changes, 0 changed). Before clicking
    Import, correct one of its runners' email with "Correct email".
    - Clicking Import shows that the roster changed, and nothing is imported.
