@@ -14,8 +14,14 @@ HostedRuntime template and changes one parameter, Phase4ApiImageDigest.
 `plan` is read-only. `run` does, in order: the API (only when its build inputs changed since
 the running image), health, the website, health. On any failure after a change it rolls the
 changed parts back (website alias to the previous deployment, API to the previous image),
-then fails. A commit that changes database migrations is refused: migrations stay an
-attended step (docs/runbooks/operations.md).
+then fails.
+
+A commit that adds database migrations (P6-002 part 2) deploys the API in two steps around
+them: the new image is registered while the service keeps the old one, the
+MarathonPhotoDev-MigrationStarter state machine runs the new image's private migration task
+(scripts/stage3/pipeline_migration_task.py; CI never sees the database password), and only
+then the service moves. Only added migrations with a reviewed spec are accepted; the database
+is never rolled back (docs/runbooks/operations.md section 3).
 
 Output is JSON with fixed labels, digests and deployment IDs only; never credentials,
 settings, URLs with tokens or error messages.
@@ -62,11 +68,15 @@ STACK_WAIT = 1200
 WEB_WAIT = 900
 CHANGE_SET_WAIT = 180  # change set creation, website upload, alias readback: 180 s each
 HEALTH_WAIT = 450  # six attempts of three 20 s requests with 15 s pauses, rounded up
+MIGRATION_WAIT = 1260  # the starter's 1200 s task limit, then the result
+API_MOVE = CHANGE_SET_WAIT + STACK_WAIT
 # API step: change set, stack update, API health, then a rollback change set and update.
-BEFORE_API = 2 * CHANGE_SET_WAIT + 2 * STACK_WAIT + HEALTH_WAIT + 300
+BEFORE_API = 2 * API_MOVE + HEALTH_WAIT + 300
+# With migrations: dormant step, migration, activation, API health, then the rollback.
+BEFORE_MIGRATION_API = 3 * API_MOVE + MIGRATION_WAIT + HEALTH_WAIT + 300
 # Website step: upload, wait, health, then waiting out the deployment, alias rollback and
 # the API rollback (change set and update).
-BEFORE_WEB = 2 * WEB_WAIT + 3 * CHANGE_SET_WAIT + HEALTH_WAIT + CHANGE_SET_WAIT + STACK_WAIT
+BEFORE_WEB = 2 * WEB_WAIT + 3 * CHANGE_SET_WAIT + HEALTH_WAIT + API_MOVE
 STABLE = {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}
 # What the API image is built from (docs/runbooks/p4-009-release.md) and the database schema.
 API_INPUTS = (
@@ -84,6 +94,28 @@ API_INPUTS = (
     ":(top)docs/exec-plans/p3-rds-bootstrap-guard-hashes.json",
 )
 MIGRATION_INPUTS = (":(top)db/migrations", ":(top)alembic.ini")
+IMAGE, ACTIVATE, PREVIOUS = base.IMAGE_PARAMETER, "Phase4ActivateApi", "Phase4PreviousApiTaskArn"
+API_KEYS = (IMAGE, ACTIVATE, PREVIOUS)
+# Added migration files: a module, its SQL and its reviewed spec (pipeline_migration.py).
+MIGRATION_FILE = re.compile(
+    r"db/migrations/(?:versions/([0-9]{4})_[a-z0-9_]+\.py"
+    r"|([0-9]{4})_[a-z0-9_]+\.sql|specs/([0-9]{4})\.json)"
+)
+TASK_DEFINITION = re.compile(
+    rf"arn:aws:ecs:{REGION}:{ACCOUNT}:task-definition/marathon-photo-dev-api:[0-9]+"
+)
+TASK = re.compile(rf"arn:aws:ecs:{REGION}:{ACCOUNT}:task/marathon-photo-dev/[0-9a-f]{{32}}")
+STARTER = f"arn:aws:states:{REGION}:{ACCOUNT}:stateMachine:MarathonPhotoDev-MigrationStarter"
+PROCESSING_QUEUE = f"https://sqs.{REGION}.amazonaws.com/{ACCOUNT}/marathon-photo-dev-processing"
+LOG_GROUP = "MarathonPhotoDev-HostedRuntime-v1"
+EVIDENCE_KEYS = (
+    "setup_committed",
+    "migration_committed",
+    "cleanup_completed",
+    "catalog_verified",
+    "temporary_login_disabled",
+    "authority_restored",
+)
 MAIN = "refs/remotes/origin/main"
 SHA = re.compile(r"[0-9a-f]{40}")
 # Tags the release tools give API images: <task>-api-<commit> and deploy-api-<commit>-<run>.
@@ -195,18 +227,69 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
     cf = session.client("cloudformation", config=config)
     require_infrastructure(cf)
     parameters = base.parameter_values(cf)
-    require(parameters.get("Phase4ActivateApi") == "true", "api_not_active")
-    current = str(parameters.get(base.IMAGE_PARAMETER))
+    require(parameters.get(ACTIVATE) == "true", "api_not_active")
+    current = str(parameters.get(IMAGE))
     require(base.DIGEST.fullmatch(current), "current_image_parameter")
     live = live_api_source(session, config, current)
-    require(allow_older or is_ancestor(live, source_sha), "older_than_live_use_allow_older")
-    # The image's migration head must equal the database's; migrations are attended.
-    require(not changed(live, source_sha, MIGRATION_INPUTS), "migration_pending_attended_step")
+    older = not is_ancestor(live, source_sha)
+    require(allow_older or not older, "older_than_live_use_allow_older")
+    migrations = migration_plan(live, source_sha)
+    # Migrations are forward-only: an older commit must not run on a newer schema it lacks.
+    require(not (older and changed(live, source_sha, MIGRATION_INPUTS)), "older_schema_refused")
     return {
         "liveApiSource": live,
         "liveImageDigest": current,
         "apiChanged": changed(live, source_sha, API_INPUTS),
+        "migrations": migrations,
     }
+
+
+def migration_plan(live: str, source: str) -> list[str]:
+    """The new revisions this commit adds after the running image's head, oldest first.
+
+    Only added files (a migration module, its SQL and its reviewed spec); an existing
+    migration or alembic.ini never changes. The specs and the graph are checked here, before
+    anything moves, with the same code the private task runs (pipeline_migration.py)."""
+    if not changed(live, source, MIGRATION_INPUTS) or not is_ancestor(live, source):
+        return []
+    listed = git("diff", "--name-status", "--no-renames", live, source, "--", *MIGRATION_INPUTS)
+    require(listed.returncode == 0, "git_diff_failed")
+    revisions, specs = set(), set()
+    for line in listed.stdout.splitlines():
+        status, _, path = line.partition("\t")
+        require(status == "A", "existing_migration_changed")
+        match = MIGRATION_FILE.fullmatch(path)
+        require(match, "migration_path")
+        if match.group(1):
+            revisions.add(match.group(1))
+        elif match.group(3):
+            specs.add(match.group(3))
+    require(revisions, "migration_module_required")
+    require(specs == revisions, "migration_spec_missing")
+    # The deploy tools check the specs in their own checkout: the newest main commit.
+    require(source == resolve("HEAD"), "migrations_deploy_from_the_newest_main_only")
+    pipeline = migration_module()
+    script = pipeline.scripts(ROOT)
+    heads = script.get_heads()
+    require(len(heads) == 1, "single_migration_head_required")
+    order, revision = [], heads[0]
+    while revision in revisions:
+        order.insert(0, revision)
+        revision = script.get_revision(revision).down_revision
+    require(set(order) == revisions and isinstance(revision, str), "migration_graph_binding")
+    require(pipeline.pending(ROOT, revision) == order, "migration_graph_binding")
+    require(git("cat-file", "-e", f"{live}:db/migrations/versions").returncode == 0, "live_tree")
+    live_files = git("ls-tree", "--name-only", f"{live}:db/migrations/versions").stdout.split()
+    require(any(f.startswith(revision + "_") for f in live_files), "live_head_binding")
+    pipeline.combined(ROOT, order)
+    return order
+
+
+def migration_module() -> Any:
+    sys.path.insert(1, str(ROOT / "scripts/stage3"))
+    import pipeline_migration
+
+    return pipeline_migration
 
 
 # --- API ---------------------------------------------------------------------------------------
@@ -228,31 +311,65 @@ def image_tag(source_sha: str) -> str:
     return f"deploy-api-{source_sha}-{run_reference()}"
 
 
-def update_image(
+def api_values(cf: Any) -> dict[str, str]:
+    values = base.parameter_values(cf)
+    return {key: str(values.get(key)) for key in API_KEYS}
+
+
+def expected_changes(
+    before: dict[str, str], after: dict[str, str]
+) -> tuple[dict[str, set[tuple[str, str]]], set[str]]:
+    """What a move from `before` to `after` may change: required and optional resources.
+
+    The image parameter replaces ApiTask. The service moves when it ends up active on a
+    different task definition; it stays put when the move only leaves the API dormant (the
+    new task definition is registered, the service keeps running the previous one)."""
+    task = ("Modify", "True")
+    service = {("Modify", "False")}
+    allowed: dict[str, set[tuple[str, str]]] = {}
+    optional: set[str] = set()
+    if before[IMAGE] != after[IMAGE]:
+        allowed["ApiTask"] = {task}
+    if after[ACTIVATE] == "true":
+        allowed["ApiService"] = service
+    else:
+        allowed["ApiService"] = service | {("Modify", "Conditional")}
+        optional.add("ApiService")
+    return allowed, optional
+
+
+def update_api(
     session: Any,
     config: Any,
     kind: str,
-    source: str,
-    target: str,
+    before: dict[str, str],
+    after: dict[str, str],
     reference: str,
     state: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """One HostedRuntime change set that moves the API from `source` to `target` image.
+    """One HostedRuntime change set that moves the API parameters from `before` to `after`.
 
     The same checks as the reviewed P5-010 tool: base infrastructure on its release templates,
-    the API steady on `source`, the live template reused, every other parameter unchanged and
-    exactly the ApiTask/ApiService changes. A rollback does not need the API steady: a new
-    image that keeps crashing must still be replaced. `state["apiExecuted"]` is set just
-    before the change set runs; a refused change set is deleted and moves nothing."""
+    the live template reused, every other parameter unchanged and exactly the expected
+    ApiTask/ApiService changes. Moves: a new image (active to active); a dormant step (new
+    image registered, the service stays on its task definition, for a migration); activation
+    (the service moves to the registered task definition); a rollback (back to `before` of
+    the deployment). A rollback does not need the API steady: a crashing image must still be
+    replaced. `state["apiExecuted"]` is set just before the change set runs; a refused change
+    set is deleted and moves nothing."""
     require(kind in {"api", "rollback"}, "change_kind")
+    require(set(before) == set(after) == set(API_KEYS), "api_parameters")
     cf = session.client("cloudformation", config=config)
     require_infrastructure(cf)
     previous = base.parameter_values(cf)
-    require(previous.get("Phase4ActivateApi") == "true", "api_not_active")
-    require(previous.get(base.IMAGE_PARAMETER) == source, "api_not_on_source")
+    require(api_values(cf) == before, "api_not_on_source")
+    service = base.api_service(session, config)
     if kind == "api":
-        base.require_api_on(base.api_service(session, config), source)
-    require(base.image_in_registry(session, config, target), "target_image_not_in_registry")
+        require_steady(service, before)
+    require(base.image_in_registry(session, config, after[IMAGE]), "target_image_not_in_registry")
+    if after[ACTIVATE] != "true":
+        # Dormant: the service must keep exactly the task definition it runs now.
+        require(after[PREVIOUS] == service["taskDefinition"], "dormant_previous_task")
     definitions = base.release_parameters()
     require(set(previous) == set(definitions), "live_parameters")
     binding = base.base_manifest()["stacks"][base.STACK]
@@ -263,8 +380,8 @@ def update_image(
         "ChangeSetType": "UPDATE",
         "UsePreviousTemplate": True,
         "Parameters": [
-            {"ParameterKey": key, "ParameterValue": target}
-            if key == base.IMAGE_PARAMETER
+            {"ParameterKey": key, "ParameterValue": after[key]}
+            if key in API_KEYS and after[key] != before[key]
             else {"ParameterKey": key, "UsePreviousValue": True}
             for key in definitions
         ],
@@ -274,7 +391,7 @@ def update_image(
     }
     created = cf.create_change_set(**request)
     try:
-        check_change_set(cf, binding, created["Id"], name, definitions, previous, target)
+        check_change_set(cf, binding, created["Id"], name, definitions, previous, before, after)
     except BaseException:
         try:
             cf.delete_change_set(StackName=binding["id"], ChangeSetName=name)
@@ -284,7 +401,7 @@ def update_image(
     if state is not None:
         state["apiExecuted"] = True
     cf.execute_change_set(StackName=binding["id"], ChangeSetName=name)
-    return wait_for_api(session, config, target, name)
+    return wait_for_api(session, config, after, service["taskDefinition"], name)
 
 
 def check_change_set(
@@ -294,7 +411,8 @@ def check_change_set(
     name: str,
     definitions: dict[str, Any],
     previous: dict[str, Any],
-    target: str,
+    before: dict[str, str],
+    after: dict[str, str],
 ) -> None:
     deadline = time.monotonic() + 180
     while True:
@@ -305,8 +423,12 @@ def check_change_set(
         time.sleep(3)
     require(change["Status"] == "CREATE_COMPLETE", "change_set_failed")
     require(change["ExecutionStatus"] == "AVAILABLE", "change_set_not_executable")
-    verdict = base.classify(changes)
-    require(not verdict["unexpected"] and not verdict["missing"], "change_set_not_as_expected")
+    allowed, optional = expected_changes(before, after)
+    require(
+        all(changes[k] in allowed.get(k, set()) for k in changes)
+        and set(allowed) - optional <= set(changes),
+        "change_set_not_as_expected",
+    )
     require(
         base.live_digest(cf, binding["id"], name) == binding["releaseSha256"], "change_set_template"
     )
@@ -316,13 +438,15 @@ def check_change_set(
     )
     for parameter in change["Parameters"]:
         key, value = parameter["ParameterKey"], parameter.get("ParameterValue")
-        if key == base.IMAGE_PARAMETER:
-            require(value == target, "change_set_image")
+        if key in API_KEYS:
+            require(value == after[key], "change_set_api_parameter")
         elif not definitions[key].get("NoEcho"):
             require(value == previous.get(key), "change_set_parameter_value")
 
 
-def wait_for_api(session: Any, config: Any, target: str, name: str) -> dict[str, Any]:
+def wait_for_api(
+    session: Any, config: Any, after: dict[str, str], service_before: str, name: str
+) -> dict[str, Any]:
     binding = base.base_manifest()["stacks"][base.STACK]
     cf = session.client("cloudformation", config=config)
     deadline = time.monotonic() + STACK_WAIT
@@ -334,12 +458,154 @@ def wait_for_api(session: Any, config: Any, target: str, name: str) -> dict[str,
         time.sleep(10)
     require(status == "UPDATE_COMPLETE", "stack_update_failed")
     require(base.live_digest(cf, binding["id"]) == binding["releaseSha256"], "template_readback")
-    parameters = base.parameter_values(cf)
-    require(parameters.get("Phase4ActivateApi") == "true", "activation_readback")
-    require(parameters.get(base.IMAGE_PARAMETER) == target, "image_readback")
+    require(api_values(cf) == after, "api_parameters_readback")
     service = base.api_service(session, config)
-    base.require_api_on(service, target)
-    return {"changeSet": name, "imageDigest": target, "apiService": base.shown(service)}
+    if after[ACTIVATE] != "true":
+        require(service["taskDefinition"] == service_before, "dormant_service_moved")
+    require_steady(service, after)
+    return {
+        "changeSet": name,
+        "imageDigest": after[IMAGE],
+        "active": after[ACTIVATE] == "true",
+        "apiService": base.shown(service),
+    }
+
+
+def require_steady(service: dict[str, Any], values: dict[str, str]) -> None:
+    """The service is steady on what `values` say it runs: the image when active, the
+    previous task definition when dormant."""
+    if values[ACTIVATE] == "true":
+        base.require_api_on(service, values[IMAGE])
+        return
+    require(service["taskDefinition"] == values[PREVIOUS], "dormant_service_binding")
+    require(
+        service["desired"] == service["running"] >= 1
+        and service["deployments"] == 1
+        and service["rollout"] == "COMPLETED",
+        "api_not_steady",
+    )
+
+
+def registered_task(session: Any, config: Any, image: str) -> str:
+    """The ApiTask the dormant step registered: API family, one container, the new image."""
+    cf = session.client("cloudformation", config=config)
+    binding = base.base_manifest()["stacks"][base.STACK]
+    arn = cf.describe_stack_resource(StackName=binding["id"], LogicalResourceId="ApiTask")[
+        "StackResourceDetail"
+    ]["PhysicalResourceId"]
+    require(TASK_DEFINITION.fullmatch(arn), "api_task_definition")
+    task = session.client("ecs", config=config).describe_task_definition(taskDefinition=arn)[
+        "taskDefinition"
+    ]
+    containers = task["containerDefinitions"]
+    require(
+        len(containers) == 1
+        and containers[0]["name"] == "api"
+        and containers[0]["image"].endswith("@" + image)
+        and task["runtimePlatform"]["cpuArchitecture"] == "ARM64",
+        "api_task_definition_binding",
+    )
+    return str(arn)
+
+
+def require_quiet(session: Any, config: Any) -> None:
+    """The processing queue is empty, as the reviewed release migrations required."""
+    attributes = session.client("sqs", config=config).get_queue_attributes(
+        QueueUrl=PROCESSING_QUEUE,
+        AttributeNames=[
+            "ApproximateNumberOfMessages",
+            "ApproximateNumberOfMessagesNotVisible",
+            "ApproximateNumberOfMessagesDelayed",
+        ],
+    )["Attributes"]
+    require(
+        len(attributes) == 3 and all(int(v) == 0 for v in attributes.values()),
+        "processing_not_quiet_retry_later",
+    )
+
+
+def migrate(
+    session: Any,
+    config: Any,
+    task_definition: str,
+    image: str,
+    revisions: list[str],
+    state: dict[str, Any],
+) -> dict[str, Any]:
+    """Ask the starter to run the private migration task of `task_definition`, wait, and read
+    its one result line. Never stops or retries the task: an unclear outcome is for a human."""
+    machine = session.client("stepfunctions", config=config)
+    started = machine.start_execution(
+        stateMachineArn=STARTER,
+        name=f"deploy-{run_reference()}-{secrets.token_hex(4)}",
+        input=json.dumps({"taskDefinition": task_definition}),
+    )
+    state["migrationStarted"] = True
+    deadline = time.monotonic() + MIGRATION_WAIT
+    while True:
+        execution = machine.describe_execution(executionArn=started["executionArn"])
+        if execution["status"] != "RUNNING":
+            break
+        require(time.monotonic() < deadline, "migration_still_running_inspect_without_retry")
+        time.sleep(10)
+    task_arn = execution_task(execution)
+    require(task_arn, "migration_task_not_started")
+    result = task_result(session.client("logs", config=config), task_arn)
+    if result.get("migration_committed") is True:
+        state["migrated"] = True
+    done = result.get("pipelineMigrationCompleted") is True
+    if done and result.get("applied"):
+        state["migrated"] = True
+    already = result.get("applied") == [] and result.get("toRevision") == revisions[-1]
+    require(
+        execution["status"] == "SUCCEEDED"
+        and done
+        and result.get("imageDigest") == image
+        and result.get("toRevision") == revisions[-1]
+        and (result.get("applied") == revisions or already)
+        and (already or all(result.get(k) is True for k in EVIDENCE_KEYS)),
+        "migration_failed_inspect_without_retry",
+    )
+    return {"task": task_arn.rsplit("/", 1)[1], **{k: result[k] for k in sorted(result)}}
+
+
+def execution_task(execution: dict[str, Any]) -> str | None:
+    """The task ARN from the execution's output, or from its error cause if it failed."""
+    for field in ("output", "cause"):
+        try:
+            value = json.loads(execution.get(field) or "{}")
+        except ValueError:
+            continue
+        arn = value.get("taskArn") or value.get("TaskArn") if isinstance(value, dict) else None
+        if isinstance(arn, str) and TASK.fullmatch(arn):
+            return arn
+    return None
+
+
+def task_result(logs: Any, task_arn: str) -> dict[str, Any]:
+    """The task prints one JSON line of fixed labels; allow bounded log delivery lag."""
+    stream = "runtime/api/" + task_arn.rsplit("/", 1)[1]
+    deadline = time.monotonic() + 60
+    while True:
+        try:
+            events = logs.get_log_events(
+                logGroupName=LOG_GROUP, logStreamName=stream, startFromHead=True, limit=50
+            )["events"]
+        except Exception as error:  # noqa: BLE001
+            if getattr(error, "response", {}).get("Error", {}).get("Code") != (
+                "ResourceNotFoundException"
+            ):
+                raise
+            events = []
+        for event in reversed(events):
+            try:
+                value = json.loads(event.get("message", ""))
+            except ValueError:
+                continue
+            if isinstance(value, dict) and "pipelineMigrationCompleted" in value:
+                return value
+        require(time.monotonic() < deadline, "migration_result_missing_inspect_without_retry")
+        time.sleep(5)
 
 
 def publish_image(session: Any, config: Any, artifacts: Path, source_sha: str) -> str:
@@ -350,11 +616,6 @@ def publish_image(session: Any, config: Any, artifacts: Path, source_sha: str) -
         base.upload_image(session, config, artifacts, image, image_tag(source_sha))
     require(base.image_in_registry(session, config, image), "image_readback")
     return str(image)
-
-
-def current_image(session: Any, config: Any) -> str:
-    cf = session.client("cloudformation", config=config)
-    return str(base.parameter_values(cf).get(base.IMAGE_PARAMETER))
 
 
 # --- website -----------------------------------------------------------------------------------
@@ -494,17 +755,23 @@ def run(
     reference = f"DEPLOY-RUN-{run_reference()}"
     planned = plan(session, config, source_sha, allow_older)
     result: dict[str, Any] = {"sourceSha": source_sha, "plan": planned}
-    previous_image = planned["liveImageDigest"]
+    cf = session.client("cloudformation", config=config)
+    before = api_values(cf)
     previous_web = live_web_deployment(session)
     result["previousWebDeployment"] = previous_web
     state: dict[str, Any] = {}
     try:
         if planned["apiChanged"]:
             image = publish_image(session, config, api_artifacts_dir, source_sha)
-            if image != previous_image:
+            if planned["migrations"]:
+                require(image != before[IMAGE], "migration_needs_new_image")
+                result["api"] = migrate_then_activate(
+                    session, config, before, image, planned["migrations"], reference, state
+                )
+            elif image != before[IMAGE]:
                 require_time(BEFORE_API, "too_little_session_time_for_api")
-                result["api"] = update_image(
-                    session, config, "api", previous_image, image, reference, state
+                result["api"] = update_api(
+                    session, config, "api", before, {**before, IMAGE: image}, reference, state
                 )
             require(healthy(urls=API_HEALTH), "health_failed_after_api")
         require_time(BEFORE_WEB, "too_little_session_time_for_web")
@@ -512,25 +779,55 @@ def run(
         require(healthy(), "health_failed_after_web")
     except BaseException as error:
         result["failed"] = label(error)
-        result["rolledBack"] = roll_back(
-            session, config, previous_image, previous_web, state, reference
-        )
+        if "migration" in state:
+            result["migration"] = state["migration"]
+        result["rolledBack"] = roll_back(session, config, before, previous_web, state, reference)
         print(json.dumps(result, indent=1, sort_keys=True))
         raise SystemExit(1) from None
     result["completed"] = True
     return result
 
 
+def migrate_then_activate(
+    session: Any,
+    config: Any,
+    before: dict[str, str],
+    image: str,
+    revisions: list[str],
+    reference: str,
+    state: dict[str, Any],
+) -> dict[str, Any]:
+    """Two-step API rollout around a forward-only migration: register the new image while
+    the service keeps the old one (dormant), migrate with the new image's own code, then move
+    the service. Old code keeps running on the migrated database until activation, so every
+    migration must be additive (its spec and review say so)."""
+    require_time(BEFORE_MIGRATION_API, "too_little_session_time_for_migration")
+    require_quiet(session, config)
+    service = base.api_service(session, config)
+    dormant = {IMAGE: image, ACTIVATE: "false", PREVIOUS: service["taskDefinition"]}
+    report: dict[str, Any] = {}
+    report["dormant"] = update_api(session, config, "api", before, dormant, reference, state)
+    task = registered_task(session, config, image)
+    report["migration"] = state["migration"] = migrate(
+        session, config, task, image, revisions, state
+    )
+    active = {**dormant, ACTIVATE: "true"}
+    report["activated"] = update_api(session, config, "api", dormant, active, reference, state)
+    return report
+
+
 def roll_back(
     session: Any,
     config: Any,
-    previous_image: str,
+    before: dict[str, str],
     previous_web: str,
     state: dict[str, Any],
     reference: str,
 ) -> dict[str, Any]:
     """Undo what moved, website first (it is newest), then the API. Each part is tried even
-    if the other fails; the report says which ones are back."""
+    if the other fails; the report says which ones are back. The database is never rolled
+    back: a migration that committed stays (forward-only, additive), and the previous image
+    runs on it."""
     report: dict[str, Any] = {}
     if "webDeployment" in state:
         try:
@@ -542,13 +839,16 @@ def roll_back(
             report["web"] = "failed:" + label(error)
     if state.get("apiExecuted"):
         try:
-            now = current_image(session, config)
-            if now != previous_image:
+            cf = session.client("cloudformation", config=config)
+            now = api_values(cf)
+            if now != before:
                 # A failed stack update rolls itself back; only a completed one is undone.
-                update_image(session, config, "rollback", now, previous_image, reference)
+                update_api(session, config, "rollback", now, before, reference)
             report["api"] = "restored"
         except BaseException as error:
             report["api"] = "failed:" + label(error)
+    if state.get("migrationStarted"):
+        report["database"] = "migrated_forward" if state.get("migrated") else "check_migration"
     report["healthy"] = healthy(attempts=4)
     return report
 

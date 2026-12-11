@@ -11,7 +11,7 @@ COPY alembic.ini ./release/alembic.ini
 COPY db/migrations ./release/db/migrations
 COPY docs/database ./release/docs/database
 COPY docs/exec-plans/p3-rds-bootstrap-guard-hashes.json ./release/docs/exec-plans/p3-rds-bootstrap-guard-hashes.json
-COPY scripts/stage3/migrate_0017.py scripts/stage3/private_migration_task.py ./operators/
+COPY scripts/stage3/migrate_0017.py scripts/stage3/private_migration_task.py scripts/stage3/pipeline_migration.py scripts/stage3/pipeline_migration_task.py ./operators/
 USER api
 EXPOSE 8000
 CMD [".venv/bin/uvicorn", "marathon_api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

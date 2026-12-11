@@ -31,7 +31,7 @@ env:
 jobs:
   checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       AWS_EC2_METADATA_DISABLED: 'true'
     steps:
@@ -48,10 +48,25 @@ jobs:
       - name: Deploy tooling lint and unit checks
         working-directory: infra/operations/p6-002
         run: |
-          uv run --project ../../../apps/api ruff check . ../p5-010
-          uv run --project ../../../apps/api ruff format --check . ../p5-010
-          uv run --project ../../../apps/api python -m unittest test_deploy test_database_backup -v
+          mkdir -p ../../.tools
+          uv run --project ../../../apps/api ruff check . ../p5-010 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
+          uv run --project ../../../apps/api ruff format --check . ../p5-010 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
+          uv run --project ../../../apps/api python -m unittest test_deploy test_database_backup test_pipeline_task -v
           cd ../p5-010 && uv run --project ../../../apps/api python -m unittest test_api_release
+      - name: Pipeline migration runner on disposable PostgreSQL 17
+        working-directory: infra/operations/p6-002
+        env:
+          MARATHON_PHASE4_PG_BIN: /usr/lib/postgresql/17/bin
+          LC_ALL: C.UTF-8
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          test "$(gpg --show-keys --with-colons /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc | awk -F: '$1=="fpr" {print $10; exit}')" = B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8
+          echo 'deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main' | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-17
+          uv run --project ../../../apps/api python -m unittest test_pipeline_migration_database -v
       - name: The source is a main commit (manual runs)
         if: github.event_name == 'workflow_dispatch'
         run: |
@@ -86,7 +101,7 @@ jobs:
             --provenance=false --load --tag marathon-photo-api:release .
           docker run --rm --network none --read-only --cap-drop ALL \
             --entrypoint /app/.venv/bin/python marathon-photo-api:release \
-            -c "import platform; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import verify_release,verify_bootstrap_sources; assert platform.machine()=='aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release'))"
+            -c "import platform; from pathlib import Path; import marathon_api.hosted_runtime; from marathon_api.initialize_hosted import verify_release,verify_bootstrap_sources; assert platform.machine()=='aarch64'; verify_release(Path('/app/release')); verify_bootstrap_sources(Path('/app/release')); assert all(Path('/app/operators', n).is_file() for n in ('migrate_0017.py','pipeline_migration.py','pipeline_migration_task.py'))"
           docker image inspect --format '{{.Id}}' marathon-photo-api:release > ../artifacts/tested-image-config.txt
       - name: Seal the exact image bytes
         run: |
