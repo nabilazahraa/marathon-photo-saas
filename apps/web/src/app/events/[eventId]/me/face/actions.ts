@@ -42,7 +42,7 @@ async function client(eventId: string) {
 
 /**
  * Withdraws one consent, from the manage section. Granting has no route here: a consent is
- * given only by ticking its box on the agreement step.
+ * given only by ticking its box on the selfie form.
  */
 export async function withdrawConsent(eventId: string, formData: FormData): Promise<void> {
   const { id, face } = await client(eventId);
@@ -61,8 +61,8 @@ export async function withdrawConsent(eventId: string, formData: FormData): Prom
 /**
  * Enrols the selfie and then runs the first search straight away, so the runner lands on
  * their result. The search is the same consent-checked API call as "Search again": without
- * the search consent it is refused and the page asks for it; any other search failure is
- * shown next to the enrolled notice, and the selfie stays enrolled.
+ * the search consent it is refused; any other search failure is shown next to the enrolled
+ * notice, and the selfie stays enrolled.
  */
 export async function enrollSelfie(eventId: string, formData: FormData): Promise<void> {
   const { id, face } = await client(eventId);
