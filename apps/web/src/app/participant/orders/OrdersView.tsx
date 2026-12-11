@@ -1,11 +1,11 @@
 import { formatMinor } from "../../../components/format.ts";
+import { orderLabel, overlapsOpenPayment } from "../../../lib/gallery-shop.ts";
 import {
   canCheckout,
   priceFor,
   stateLabel,
   type DownloadablePhoto,
   type EntitlementList,
-  type Order,
   type OrderList,
 } from "../../../lib/orders.ts";
 
@@ -26,6 +26,8 @@ export interface OrdersViewProps {
   /** P5-008: the gallery could not be read in full; ask the runner to reload. */
   downloadsIncomplete?: boolean;
   downloadPhoto?: FormAction;
+  /** P5-011: the runner's own gallery, where photos are chosen and bought. */
+  galleryHref?: string | null;
 }
 
 function Downloads({ entitlements, downloads, downloadsIncomplete, downloadPhoto }: OrdersViewProps) {
@@ -88,15 +90,7 @@ function Downloads({ entitlements, downloads, downloadsIncomplete, downloadPhoto
 
 const wrap = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" } as const;
 
-function itemLabel(order: Order): string {
-  const singles = order.items.filter((item) => item.productKind === "single_photo").length;
-  const parts: string[] = [];
-  if (order.items.some((item) => item.productKind === "all_event_photos")) parts.push("All my event photos");
-  if (singles) parts.push(singles === 1 ? "1 photo" : `${singles} photos`);
-  return parts.join(" and ");
-}
-
-function Offer({ list, newOrderId, buyPackage }: OrdersViewProps) {
+function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
   if (list.galleryMode === "free") {
     return (
       <section className="card" aria-labelledby="offer-title">
@@ -138,21 +132,17 @@ function Offer({ list, newOrderId, buyPackage }: OrdersViewProps) {
         <p role="status">You own all your photos from this event.</p>
       ) : (
         <>
-          {pkg ? (
-            <form action={buyPackage} style={wrap}>
-              <input type="hidden" name="newOrderId" value={newOrderId} />
-              <p style={{ margin: 0 }}>
-                All my event photos: <strong>{formatMinor(pkg.priceMinor, pkg.currency)}</strong>
-              </p>
-              <button type="submit">Buy all my photos</button>
-            </form>
-          ) : null}
+          {/* P5-011: photos are chosen and bought in the gallery; this page keeps the receipts. */}
           {single ? (
             <p className="muted">
-              Single photos cost {formatMinor(single.priceMinor, single.currency)} each. Choose them in your gallery.
+              Single photos cost {formatMinor(single.priceMinor, single.currency)} each. Tick the ones you want in your gallery.
             </p>
           ) : null}
+          {pkg && !single ? (
+            <p className="muted">All your photos cost {formatMinor(pkg.priceMinor, pkg.currency)}. Buy them in your gallery.</p>
+          ) : null}
           {!pkg && !single ? <p className="muted">Nothing is on sale right now.</p> : null}
+          {galleryHref && (pkg || single) ? <a className="button" href={galleryHref}>Choose photos in your gallery</a> : null}
         </>
       )}
     </section>
@@ -160,10 +150,15 @@ function Offer({ list, newOrderId, buyPackage }: OrdersViewProps) {
 }
 
 export function OrdersView(props: OrdersViewProps) {
-  const { list, notice, error, startCheckout } = props;
+  const { list, notice, error, startCheckout, galleryHref } = props;
   return (
     <main className="directory-main" id="main-content" style={{ maxWidth: 760, padding: "32px 16px" }}>
       <h1>Your photo orders</h1>
+      {galleryHref ? (
+        <p>
+          <a className="button button-outline" href={galleryHref}>← Back to your photos</a>
+        </p>
+      ) : null}
       {notice ? <p className="flash notice" role="status">{notice}</p> : null}
       {error ? <p className="flash error" role="alert">{error}</p> : null}
       <Offer {...props} />
@@ -181,9 +176,11 @@ export function OrdersView(props: OrdersViewProps) {
                   <span>{stateLabel(order.state)}</span>
                 </div>
                 <p>
-                  {itemLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
+                  {orderLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
                 </p>
-                {canCheckout(order) ? (
+                {canCheckout(order) && overlapsOpenPayment(list.orders, order.items, order.id) ? (
+                  <p className="muted">This order waits until the payment you already started is finished or cancelled.</p>
+                ) : canCheckout(order) ? (
                   <form action={startCheckout}>
                     <input type="hidden" name="orderId" value={order.id} />
                     <button type="submit" aria-label={`Continue to payment for order ${order.orderReference}`}>

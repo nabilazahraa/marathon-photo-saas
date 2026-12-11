@@ -60,7 +60,7 @@ describe("participant orders client", () => {
     assert.ok(error instanceof OrderApiError);
     assert.equal(error.reason, "already_owned");
     assert.doesNotMatch(error.message, /synthetic|already|secret/);
-    assert.equal(describeOrderError(error), "You already own this. It is in your downloads.");
+    assert.equal(describeOrderError(error), "You already own this. You can download it now.");
 
     const forged = stub(() => json({ status: 409, reason: "<script>" }, 409));
     const unknown = await forged.client.checkout(ORDER).catch((e: unknown) => e);
@@ -108,6 +108,9 @@ describe("participant orders client", () => {
     assert.equal(readOrderFlash({ e: "prepaid_gallery" }).error, "Photos for this event are prepaid. Access comes with your race voucher.");
     assert.match(readOrderFlash({ n: "created_replaced" }).notice ?? "", /replaces an earlier unpaid order/);
     assert.deepEqual(readOrderFlash({ n: "<b>hi</b>", e: "anything" }), { notice: null, error: null });
+    assert.equal(readOrderFlash({ n: "paid" }).notice, "Payment received. Your photos are ready to download.");
+    assert.equal(readOrderFlash({ e: "nothing_selected" }).error, "Tick at least one photo first.");
+    assert.match(readOrderFlash({ e: "wrong_event" }).error ?? "", /signed in to a different event .* nothing was ordered/);
   });
 });
 
@@ -140,12 +143,16 @@ const base: OrderList = {
 
 describe("purchase page view", () => {
   it("renders paid prices, orders and checkout with accessible structure", () => {
-    const html = render(base);
+    // The payment in progress is for another photo, so the not-started order can continue.
+    const other = { ...base.orders[1]!, items: [{ id: ORDER, productKind: "single_photo" as const, photoId: "20000000-0000-4000-8000-000000000009", unitPriceMinor: "2500", currency: "USD" }] };
+    const html = render({ ...base, orders: [base.orders[0]!, other] });
     assert.match(html, /<h1>Your photo orders<\/h1>/);
     assert.match(html, /role="alert">Synthetic error/);
     assert.match(html, /USD 25\.00/);
-    assert.match(html, /Single photos cost USD 5\.00 each/);
-    assert.match(html, /name="newOrderId" value="50000000-0000-4000-8000-000000000001"/);
+    assert.match(html, /Single photos cost USD 5\.00 each\. Tick the ones you want in your gallery/);
+    // P5-011: photos are bought in the gallery, so the paid offer has no buy form here.
+    assert.doesNotMatch(html, /Buy all my photos|name="newOrderId"/);
+    assert.doesNotMatch(html, /Back to your photos|Choose photos in your gallery/);
     assert.match(html, /aria-label="Continue to payment for order MP-0123456789ABCDEF"/);
     assert.equal((html.match(/Continue to payment</g) ?? []).length, 1);
     assert.match(html, /Waiting for payment/);
@@ -154,8 +161,30 @@ describe("purchase page view", () => {
     assert.doesNotMatch(html, /photoId|synthetic-participant-token/);
   });
 
+  it("offers no Continue to payment for an order that overlaps a payment in progress (P5-011)", () => {
+    // base: a not-started single photo beside a package payment in progress.
+    const html = render(base);
+    assert.doesNotMatch(html, /Continue to payment|action="\/checkout"/);
+    assert.match(html, /This order waits until the payment you already started is finished or cancelled/);
+    assert.match(html, /Go to payment/);
+  });
+
+  it("links back to the runner's gallery, where photos are bought (P5-011)", () => {
+    const href = "/events/10000000-0000-4000-8000-000000000001/me";
+    const html = render(base, { galleryHref: href });
+    assert.match(html, new RegExp(`<a class="button button-outline" href="${href}">← Back to your photos</a>`));
+    assert.match(html, new RegExp(`<a class="button" href="${href}">Choose photos in your gallery</a>`));
+    const packageOnly = render({ ...base, prices: [base.prices[0]!], orders: [] }, { galleryHref: href });
+    assert.match(packageOnly, /All your photos cost USD 25\.00\. Buy them in your gallery/);
+    const nothing = render({ ...base, prices: [], orders: [] }, { galleryHref: href });
+    assert.match(nothing, /Nothing is on sale right now/);
+    assert.doesNotMatch(nothing, /Choose photos in your gallery/);
+  });
+
   it("shows free, prepaid, not-ready and owned states without purchase buttons where none apply", () => {
-    assert.match(render({ ...base, galleryMode: "free", orders: [] }), /Get all my photos/);
+    const free = render({ ...base, galleryMode: "free", orders: [] });
+    assert.match(free, /Get all my photos/);
+    assert.match(free, /name="newOrderId" value="50000000-0000-4000-8000-000000000001"/);
     const prepaid = render({ ...base, galleryMode: "prepaid", orders: [] });
     assert.match(prepaid, /Photos are prepaid/);
     assert.doesNotMatch(prepaid, /<button/);
