@@ -38,7 +38,7 @@ export class DatabaseStack extends DevelopmentStack {
           'log_parameter_max_length_on_error': '0',
         },
       }),
-      backupRetention: Duration.days(1), deleteAutomatedBackups: false,
+      backupRetention: Duration.days(3), deleteAutomatedBackups: false,
       deletionProtection: true, removalPolicy: RemovalPolicy.SNAPSHOT,
       autoMinorVersionUpgrade: true, allowMajorVersionUpgrade: false,
       enablePerformanceInsights: false,
