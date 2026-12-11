@@ -167,34 +167,36 @@ export class CognitoAuthAdapter implements StaffAuthAdapter {
   }
 
   /**
-   * Choice-based sign-in (USER_AUTH) with the password factor: ask for the PASSWORD
-   * challenge, answer it once. Every refusal is the same `failed`.
+   * Choice-based sign-in (USER_AUTH) with the password factor. Cognito requires the
+   * password in the first call when PASSWORD is the preferred challenge (verified against
+   * the development pool, 11 December 2026). Every refusal is the same `failed`.
    */
   async passwordSignIn(email: string, password: string): Promise<PasswordSignInResult> {
     try {
       const hash = await this.#secretHash();
       const ClientId = this.#config.clientId;
       let reply = await this.#idp("InitiateAuth", { AuthFlow: "USER_AUTH", ClientId,
-        AuthParameters: { USERNAME: email, PREFERRED_CHALLENGE: "PASSWORD", ...hash(email) } });
-      let passwordSent = false;
+        AuthParameters: { USERNAME: email, PREFERRED_CHALLENGE: "PASSWORD", PASSWORD: password, ...hash(email) } });
+      let answered = false;
       for (let step = 0; step < 2; step++) {
         if (!reply.ok) return FAILED;
         const { body } = reply;
-        if (body.AuthenticationResult !== undefined) return passwordSent ? await this.#issued(body.AuthenticationResult) : FAILED;
+        if (body.AuthenticationResult !== undefined) return await this.#issued(body.AuthenticationResult);
         const challenge = body.ChallengeName;
         const session = body.Session;
         if (typeof session !== "string" || !session || session.length > 4096) return FAILED;
-        const parameters = body.ChallengeParameters === undefined ? {} : object(body.ChallengeParameters);
+        // The live pool sends an empty array here when a challenge has no parameters.
+        const raw = body.ChallengeParameters;
+        const parameters: Claims = raw && typeof raw === "object" && !Array.isArray(raw) ? raw as Claims : {};
         const id = parameters.USER_ID_FOR_SRP;
         const username = typeof id === "string" && id && id.length <= 128 ? id : email;
-        if (passwordSent) {
-          return challenge === "NEW_PASSWORD_REQUIRED"
-            ? { kind: "new_password_required", transaction: JSON.stringify({ kind: "new_password", session, username }) }
-            : FAILED;
+        if (challenge === "NEW_PASSWORD_REQUIRED") {
+          return { kind: "new_password_required", transaction: JSON.stringify({ kind: "new_password", session, username }) };
         }
-        // MFA is off for this pool; any other challenge is refused rather than guessed at.
-        if (challenge !== "PASSWORD" && challenge !== "SELECT_CHALLENGE") return FAILED;
-        passwordSent = true;
+        // A pool may still ask for the factor explicitly; answer that once. MFA is off for
+        // this pool, and any other challenge is refused rather than guessed at.
+        if (answered || (challenge !== "PASSWORD" && challenge !== "SELECT_CHALLENGE")) return FAILED;
+        answered = true;
         reply = await this.#idp("RespondToAuthChallenge", { ClientId, ChallengeName: challenge, Session: session,
           ChallengeResponses: { ...(challenge === "SELECT_CHALLENGE" ? { ANSWER: "PASSWORD" } : {}),
             USERNAME: username, PASSWORD: password, ...hash(username) } });
