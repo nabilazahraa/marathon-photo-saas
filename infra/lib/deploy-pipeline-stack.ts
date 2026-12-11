@@ -1,4 +1,4 @@
-import { CfnCondition, CfnParameter, CfnRule, Fn, Aws, Stack, StackProps, Tags, aws_iam as iam } from 'aws-cdk-lib';
+import { CfnCondition, CfnParameter, CfnRule, Fn, Aws, Stack, StackProps, Tags, aws_iam as iam, aws_stepfunctions as sfn } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { RestrictedDevelopmentSynthesizer } from './stack-contracts';
 
@@ -24,6 +24,19 @@ export const DEPLOY = {
   apiStack: 'MarathonPhotoDevHostedRuntime',
   changeSetPrefixes: ['deploy-api-', 'deploy-rollback-'],
   webApp: 'marathon-photo-dev-web',
+  // P6-002 part 2: migrations. The state machine is the only thing the deploy role can ask to
+  // migrate; it runs one task of the API family with a fixed command and the Initializer role.
+  migrationStarter: 'MarathonPhotoDev-MigrationStarter',
+  migrationStarterRole: 'MarathonPhotoDev-MigrationStarter',
+  taskFamily: 'marathon-photo-dev-api',
+  initializerRole: 'marathon-photo/dev/MarathonPhotoDev-Initializer',
+  taskExecutionRole: 'marathon-photo/dev/MarathonPhotoDev-TaskExecution',
+  subnets: ['subnet-034ff821b07720017', 'subnet-0d0d1a6adf9478a20'],
+  securityGroups: ['sg-0d63edd776e333aa7', 'sg-0b8f7a91c7df2b48f'],
+  migrationCommand: ['/app/.venv/bin/python', '/app/operators/pipeline_migration_task.py'],
+  migrationTimeoutSeconds: 1200,
+  processingQueue: 'marathon-photo-dev-processing',
+  runtimeLogGroup: 'MarathonPhotoDev-HostedRuntime-v1',
 } as const;
 
 const OIDC_HOST = 'token.actions.githubusercontent.com';
@@ -69,7 +82,79 @@ export class DeployPipelineStack extends Stack {
       tags: [{ key: 'deployment-approval', value: approval.valueAsString }],
       policies: [{ policyName: 'Deploy', policyDocument: { Version: '2012-10-17', Statement: deployStatements() } }],
     });
+
+    const starterRole = new iam.CfnRole(this, 'MigrationStarterRole', {
+      roleName: DEPLOY.migrationStarterRole, path: '/marathon-photo/dev/',
+      description: 'P6-002: runs the private migration task of the API family with a fixed command',
+      assumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{
+        Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { Service: 'states.amazonaws.com' },
+        Condition: {
+          StringEquals: { 'aws:SourceAccount': DEPLOY.account },
+          ArnLike: { 'aws:SourceArn': `arn:aws:states:${DEPLOY.region}:${DEPLOY.account}:stateMachine:${DEPLOY.migrationStarter}` },
+        },
+      }] },
+      tags: [{ key: 'deployment-approval', value: approval.valueAsString }],
+      policies: [{ policyName: 'Start', policyDocument: { Version: '2012-10-17', Statement: starterStatements() } }],
+    });
+    const machine = new sfn.CfnStateMachine(this, 'MigrationStarter', {
+      stateMachineName: DEPLOY.migrationStarter, stateMachineType: 'STANDARD',
+      roleArn: starterRole.attrArn, definitionString: JSON.stringify(migrationDefinition()),
+      tags: [{ key: 'deployment-approval', value: approval.valueAsString }],
+    });
+    machine.addDependency(starterRole);
   }
+}
+
+/** The fixed migration request: only the task definition (API family) comes from the input. */
+export function migrationDefinition(): Record<string, unknown> {
+  const { account, region } = DEPLOY;
+  return {
+    Comment: 'P6-002: run the private migration task of one API task definition',
+    StartAt: 'CheckInput',
+    States: {
+      CheckInput: { Type: 'Choice', Default: 'RefuseInput', Choices: [{
+        Variable: '$.taskDefinition',
+        StringMatches: `arn:aws:ecs:${region}:${account}:task-definition/${DEPLOY.taskFamily}:*`,
+        Next: 'Migrate',
+      }] },
+      RefuseInput: { Type: 'Fail', Error: 'task_definition_not_api_family' },
+      Migrate: {
+        Type: 'Task', Resource: 'arn:aws:states:::ecs:runTask.sync', TimeoutSeconds: DEPLOY.migrationTimeoutSeconds,
+        Parameters: {
+          Cluster: `arn:aws:ecs:${region}:${account}:cluster/${DEPLOY.cluster}`,
+          'TaskDefinition.$': '$.taskDefinition',
+          LaunchType: 'FARGATE', PlatformVersion: '1.4.0', EnableExecuteCommand: false, StartedBy: 'P6Pipeline',
+          NetworkConfiguration: { AwsvpcConfiguration: {
+            Subnets: [...DEPLOY.subnets], SecurityGroups: [...DEPLOY.securityGroups], AssignPublicIp: 'DISABLED' } },
+          Overrides: {
+            TaskRoleArn: `arn:aws:iam::${account}:role/${DEPLOY.initializerRole}`,
+            ContainerOverrides: [{ Name: 'api', Command: [...DEPLOY.migrationCommand] }],
+          },
+        },
+        ResultSelector: { 'taskArn.$': '$.TaskArn' },
+        End: true,
+      },
+    },
+  };
+}
+
+/** The state machine role: run and watch tasks of the API family on the cluster; nothing else. */
+export function starterStatements(): Record<string, unknown>[] {
+  const { account, region } = DEPLOY;
+  const cluster = `arn:aws:ecs:${region}:${account}:cluster/${DEPLOY.cluster}`;
+  return [
+    { Sid: 'RunMigrationTask', Effect: 'Allow', Action: 'ecs:RunTask',
+      Resource: `arn:aws:ecs:${region}:${account}:task-definition/${DEPLOY.taskFamily}:*`,
+      Condition: { ArnEquals: { 'ecs:cluster': cluster } } },
+    { Sid: 'WatchMigrationTask', Effect: 'Allow', Action: ['ecs:DescribeTasks', 'ecs:StopTask'],
+      Resource: `arn:aws:ecs:${region}:${account}:task/${DEPLOY.cluster}/*`,
+      Condition: { ArnEquals: { 'ecs:cluster': cluster } } },
+    { Sid: 'PassTaskRoles', Effect: 'Allow', Action: 'iam:PassRole',
+      Resource: [DEPLOY.initializerRole, DEPLOY.taskExecutionRole].map(r => `arn:aws:iam::${account}:role/${r}`),
+      Condition: { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } } },
+    { Sid: 'SyncTaskEvents', Effect: 'Allow', Action: ['events:PutTargets', 'events:PutRule', 'events:DescribeRule'],
+      Resource: `arn:aws:events:${region}:${account}:rule/StepFunctionsGetEventsForECSTaskRule` },
+  ];
 }
 
 /** Least privilege for scripts/deploy (infra/operations/p6-002/deploy.py); nothing else. */
@@ -88,6 +173,8 @@ export function deployStatements(): Record<string, unknown>[] {
         'ecr:InitiateLayerUpload', 'ecr:UploadLayerPart', 'ecr:CompleteLayerUpload', 'ecr:PutImage'] },
     { Sid: 'StackRead', Effect: 'Allow', Action: ['cloudformation:DescribeStacks', 'cloudformation:GetTemplate'],
       Resource: DEPLOY.readStacks.map(stack) },
+    // The task definition a dormant step registered, which the migration starter then runs.
+    { Sid: 'ApiTaskResourceRead', Effect: 'Allow', Action: 'cloudformation:DescribeStackResource', Resource: stack(DEPLOY.apiStack) },
     { Sid: 'ApiChangeSetRead', Effect: 'Allow', Action: 'cloudformation:DescribeChangeSet', Resource: apiStack },
     { Sid: 'ApiChangeSetDelete', Effect: 'Allow', Action: 'cloudformation:DeleteChangeSet', Resource: apiStack,
       Condition: { StringLike: { 'cloudformation:ChangeSetName': changeSets } } },
@@ -110,6 +197,16 @@ export function deployStatements(): Record<string, unknown>[] {
       Action: ['amplifygen3:GetEnvironment', 'amplifygen3:ListAliases', 'amplifygen3:CreateDeployment', 'amplifygen3:ListDeploymentsForEnvironment'] },
     { Sid: 'WebDeploymentRead', Effect: 'Allow', Action: 'amplifygen3:GetDeployment', Resource: `${environment}/deployment/*`, Condition: inRegion },
     { Sid: 'WebRollback', Effect: 'Allow', Action: 'amplifygen3:UpdateAliasRouting', Resource: `${environment}/alias/production`, Condition: inRegion },
+    // P6-002 part 2: ask the migration starter, watch it, read the task's one result line and
+    // check the processing queue is empty. The role cannot run tasks or pass task roles.
+    { Sid: 'StartMigration', Effect: 'Allow', Action: 'states:StartExecution',
+      Resource: `arn:aws:states:${region}:${account}:stateMachine:${DEPLOY.migrationStarter}` },
+    { Sid: 'WatchMigration', Effect: 'Allow', Action: 'states:DescribeExecution',
+      Resource: `arn:aws:states:${region}:${account}:execution:${DEPLOY.migrationStarter}:*` },
+    { Sid: 'MigrationResult', Effect: 'Allow', Action: 'logs:GetLogEvents',
+      Resource: `arn:aws:logs:${region}:${account}:log-group:${DEPLOY.runtimeLogGroup}:log-stream:runtime/api/*` },
+    { Sid: 'ProcessingQuiet', Effect: 'Allow', Action: 'sqs:GetQueueAttributes',
+      Resource: `arn:aws:sqs:${region}:${account}:${DEPLOY.processingQueue}` },
     { Sid: 'WebSourceTransfer', Effect: 'Allow', Action: ['amplifygen3:CreateSourceUpload', 'amplifygen3:GetSourceUpload'], Resource: '*', Condition: inRegion },
     // A change set may only update; never import resources into the stack.
     { Sid: 'NoResourceImport', Effect: 'Deny', Action: 'cloudformation:CreateChangeSet', Resource: '*',
@@ -118,6 +215,8 @@ export function deployStatements(): Record<string, unknown>[] {
       Action: ['amplifygen3:CreateApp', 'amplifygen3:CreateEnvironment', 'amplifygen3:DeleteBackendFromApp', 'amplifygen3:UpdateApp',
         'amplifygen3:UpdateEnvironment', 'amplifygen3:PutEnvironmentVariables', 'amplifygen3:DeleteEnvironmentVariables',
         'amplifygen3:ListEnvironmentVariables', 'ecr:BatchDeleteImage', 'ecr:PutImageTagMutability', 'ecr:SetRepositoryPolicy',
-        'ecr:DeleteRepository', 'cloudformation:DeleteStack', 'cloudformation:UpdateStack', 'cloudformation:CreateStack'] },
+        'ecr:DeleteRepository', 'cloudformation:DeleteStack', 'cloudformation:UpdateStack', 'cloudformation:CreateStack',
+        'ecs:RunTask', 'ecs:StartTask', 'ecs:RegisterTaskDefinition', 'ecs:ExecuteCommand',
+        'states:CreateStateMachine', 'states:UpdateStateMachine', 'states:DeleteStateMachine'] },
   ];
 }

@@ -11,11 +11,11 @@ import { Fn } from 'aws-cdk-lib';
 export const LIVE_ACCOUNT = '089296488629';
 export const PARTICIPANT_WEB_ORIGIN = 'https://marathon-photo-dev-web.amplify.app';
 /**
- * Holding and rollback revision while Phase4ActivateApi=false. P5-007 moves it from revision 4
- * (before the P6-001 release) to revision 5, the P6-001 release revision the service runs
- * before the P5-007 deployment (infra/operations/p5-007/download_templates.py).
+ * Task definition the service keeps while Phase4ActivateApi=false. P5-007 allowed only revision 5;
+ * P6-002 part 2 allows any API revision, because the pipeline's dormant step sets it to the
+ * revision the service runs (infra/operations/p6-002/pipeline_templates.py).
  */
-export const PREVIOUS_API_TASK_ARN = `arn:aws:ecs:us-east-1:${LIVE_ACCOUNT}:task-definition/marathon-photo-dev-api:5`;
+export const PREVIOUS_API_TASK_PATTERN = `^arn:aws:ecs:us-east-1:${LIVE_ACCOUNT}:task-definition/marathon-photo-dev-api:[0-9]{1,6}$`;
 /**
  * P5-007: role the API assumes to sign entitled original downloads. It lives in the
  * SecurityFoundation stack (deployed by the operator, outside the CDK execution role's reach)

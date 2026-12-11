@@ -43,14 +43,19 @@ expect and its `checks`, `api` and `web` jobs are green.
 
 | Label | Meaning | Do |
 | --- | --- | --- |
-| `migration_pending_attended_step` | The commit changes `db/migrations` or `alembic.ini` since the running API | Section 3, then re-run |
+| `existing_migration_changed`, `migration_path`, `migration_module_required`, `migration_spec_*` (incl. `*_twice`), `migration_graph_binding`, `single_migration_head_required` | A migration change the pipeline does not accept: an edited existing file, an unknown file, a spec without its module, a missing or invalid spec, an object named in two specs, a non-linear history | Section 3; fix in a reviewed PR |
+| `live_tree`, `live_head_binding` | The running image's commit or its migration head cannot be read from this checkout | Ask the owner; the running image came from outside the pipeline |
+| `migrations_deploy_from_the_newest_main_only`, `older_schema_refused` | A manual run of an older commit that would add or cross migrations | Deploy the newest main commit |
+| `processing_not_quiet_retry_later` | Photo processing is busy, and a migration needs it idle | Pause uploads, wait, re-run |
 | `not_newest_main_use_allow_older` | A newer commit is on main | Approve the newest run instead |
 | `older_than_live_use_allow_older` | The commit is older than the running API | Use a manual run with `allow_older` (section 2) |
 | `source_not_on_main` | Not a commit on main's first-parent history | Deploy a merge commit on main |
 | `live_api_source_unknown` | The running image has no tag that names its commit | Ask the owner; the image came from outside the release tools |
 | `stack_not_stable` | A stack is mid-update or failed outside a clean rollback | Wait, or inspect it in the console; `UPDATE_ROLLBACK_COMPLETE` after a failed deploy is fine |
-| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed P5-007 release template | An infrastructure change happened; update `infra/operations/p5-007/release` in a reviewed PR first |
-| `change_set_not_as_expected` | The image update would change more than the API task and service | Inspect the change set in the console; do not execute it |
+| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed release template (`infra/operations/p6-002/release`: the P5-007 templates, HostedRuntime with the P6-002 parameter change) | An infrastructure change happened, or the HostedRuntime template update (section 9 step 5) has not been made; update the release in a reviewed PR first |
+| `api_not_active` | `Phase4ActivateApi` is false: a run stopped between its dormant and activation steps (section 3, "Stuck dormant") | Recover as in section 3 before any new run |
+| `migration_needs_new_image` | The commit adds migrations but builds the image that is already running | Ask the owner; the build is not reproducible from this commit |
+| `change_set_not_as_expected` | The image update would change more than the API task and service (or, for a dormant step, would move the service) | Inspect the change set in the console; do not execute it |
 
 Infrastructure changes (new stacks, roles, settings, SES) are never made by the pipeline.
 They stay attended steps with their own decisions.
@@ -89,35 +94,91 @@ is forward-only).
 
 ## 3. Database migrations
 
-Running migrations from the pipeline is P6-002 part 2 (owner decision, 11 December 2026: a
-trusted starter in AWS runs them, so CI never holds the database password). Until it lands, migrations are forward-only and never run from the
-pipeline. A release with migrations is an
-attended release with its own decision, using the private migration task of the P6-001 tool
-([p6-001-combined-release-checklist.md](p6-001-combined-release-checklist.md)): migrate first,
-then deploy the API (the pipeline re-run will then find no migration difference, because the
-migrated release's image becomes the running one).
+Migrations run from the pipeline (P6-002 part 2; owner decision, 11 December 2026: a starter
+in AWS runs them, so the deploy job never handles the database password). They are
+forward-only. **Trust:** the starter runs the image the approved deploy job pushed, so
+approving a `hosted-dev` run is trusting it at the database master level (owner decision,
+11 December 2026). Review migrations and the deploy job like that.
+
+**Writing one.** In the same PR, add:
+- `db/migrations/NNNN_name.sql` and `db/migrations/versions/NNNN_name.py` (as before), with
+  `EXPECTED_HEAD` in `apps/api/src/marathon_api/initialize_hosted.py` moved to `NNNN`;
+- `db/migrations/specs/NNNN.json`, reviewed with the SQL:
+
+  ```json
+  {"revision": "NNNN", "newRoles": [], "definers": [], "newTables": [], "definerFunctions": {}}
+  ```
+
+  `newRoles`: NOLOGIN definers it creates. `definers`: existing definers that receive objects
+  (the bootstrap must hold ADMIN on them, as for 0029/0024). `newTables`: new `marathon`
+  tables (must have forced RLS and be owned by `marathon_schema_owner`).
+  `definerFunctions`: `"marathon.f(argtypes)": "owner"` for each SECURITY DEFINER function
+  (no EXECUTE for PUBLIC).
+
+The migration must be **additive**: the old API keeps running on the migrated database until
+the new one takes over, and after a failed deploy. Existing migration files and
+`alembic.ini` never change (the pipeline refuses). A migration that grants another definer's
+existing function (the old core's "function-owner bridge") is not supported by the pipeline;
+it stays an attended release (below).
+
+**What the pipeline does** (`deploy.py`, after the `hosted-dev` approval; only for the newest
+main commit):
+1. Plan: only added migration files, a valid spec for each, a linear history from the
+   running image's head (`plan` output `migrations`).
+2. The processing queue must be empty (`processing_not_quiet_retry_later` otherwise; pause
+   uploads and re-run).
+3. Dormant step: a `deploy-api-*` change set registers the new image (`Phase4ActivateApi`
+   false, `Phase4PreviousApiTaskArn` = the running task definition); the service keeps
+   running the old one.
+4. Migration: the `MarathonPhotoDev-MigrationStarter` state machine runs one task of that new
+   task definition with the fixed command `/app/operators/pipeline_migration_task.py` and the
+   Initializer role. Inside the private network it reads the bootstrap secret, requires a
+   point-in-time restore within the last 15 minutes, and runs the reviewed Phase 3 engine
+   (temporary NOINHERIT initializer, Alembic in one transaction, cleanup, catalog checks
+   against the specs). Its one result line is in `MarathonPhotoDev-HostedRuntime-v1`,
+   stream `runtime/api/<task id>`.
+5. Activation: a second change set moves the service; then health, the website, health.
+
+**If it fails.** The API parameters go back to the previous image and the service runs it;
+the run report says `database: migrated_forward` (the migration committed and stays) or
+`check_migration`. Never re-run blindly after `check_migration`, `migration_failed_*`,
+`migration_still_running_inspect_without_retry` or `migration_result_missing_*`: read the
+task's result line first. A failure after the commit with `catalog_verified: false`
+(`migration_stopped_inspect_without_retry`) means the database differs from its spec; stop
+deploys and treat it as an incident (section 8). `migration_task_not_started` means the
+starter refused the input (nothing ran; fix and re-run). `migration_task_unknown_*` means the
+execution ended without a task to inspect: check the starter's execution history and the
+database head before anything else.
+
+**Re-running after a migration committed.** If the database is already at the image's head,
+the run stops with `database_already_at_head_check_then_rerun_with_migration_checked`: read
+the earlier task's result line (all evidence true, the expected revisions), then start a
+manual run of the same main commit with `migration_checked` ticked (its run name shows the
+inputs; approvers: approve a run with `migration_checked=true` only after that check). It applies nothing and
+continues with activation.
+
+**Stuck dormant.** If a run is killed between the dormant and activation steps (job
+timeout, cancelled job, lost runner), it cannot roll back: `Phase4ActivateApi` stays `false`
+and every later run stops with `api_not_active`. The service still runs the previous task
+definition. Under a `production_aws` decision, update `MarathonPhotoDev-HostedRuntime` with
+a change set that reuses the current template and sets the three API parameters back:
+`Phase4ApiImageDigest` = the digest the service's running task definition uses,
+`Phase4ActivateApi` = `true`, `Phase4PreviousApiTaskArn` = its value before the run (the
+stack's previous change set shows it). The change set must not replace or move `ApiService`
+to another image; then re-run.
+
+**Attended fallback** (a function-owner bridge, or the pipeline unavailable): the private
+migration task of the P6-001 tool
+([p6-001-combined-release-checklist.md](p6-001-combined-release-checklist.md)), under its
+own decision: migrate first, then deploy the API.
 
 ## 4. Backups and restore
 
-Automated RDS backups with point-in-time restore, kept for **3 days** after the P6-002
-change (it was 1 day). Owner decision, nabilazahraa, 11 December 2026 (`retention_deletion`):
-data deleted under the retention rules or by staff may remain in these backups for up to 3
-days. A restore can go back at most 3 days. Backups up to the database's 20 GB of storage cost
-nothing extra. Originals and previews in S3 are **not** in these backups (section 5).
-
-**Change retention 1 → 3 days** (once, under its own `production_aws` decision):
-
-```bash
-eval "$(aws configure export-credentials --profile marathon-dev --format env)"
-cd infra/operations/p6-002
-python database_backup.py retention-changeset     # must print "onlyRetention": true
-python database_backup.py retention-execute <changeSetName>
-```
-
-The change set reuses the live Database template with one property changed, and every
-parameter keeps its value; the tool refuses any other change. It is in place (no
-replacement, no downtime). If credentials run out while waiting:
-`python database_backup.py retention-wait`.
+Automated RDS backups with point-in-time restore, kept for **1 day** (owner decision,
+nabilazahraa, 11 December 2026: the planned change to 3 days was dropped). Data deleted
+under the retention rules or by staff may remain in these backups for up to about 1 day, and
+a restore can go back at most 1 day. Originals and previews in S3 are **not** in these
+backups (section 5).
 
 **Restore drill** (timed; under its own decision; a temporary db.t4g.micro costs cents):
 
@@ -239,7 +300,21 @@ before this pipeline merges and before the role exists.
    back the role's trust policy, and check the permissions with the IAM policy simulator
    (change set ARNs, Amplify Gen3 deployment and alias ARNs).
 4. **First run:** merge the next change, approve its run, and record the run ID, the plan,
-   the result and health in the P6-002 record.
+   the result and health in the P6-002 record. (Done 11 December 2026: run 48785445339.)
+5. **P6-002 part 2, after its PR merges and before approving that merge's deploy run** (the
+   run fails `base_template_hostedruntime` until a. is done):
+   a. **HostedRuntime template** (`production_aws` decision): from `infra/operations/p6-002`,
+      `python3 deploy_template.py changeset P6-002-<reference>` (it requires the live P5-007
+      template, reuses every parameter value and refuses any resource change), review, then
+      `python3 deploy_template.py execute <change set name>`. Only
+      `Phase4PreviousApiTaskArn` changes: only revision 5 was allowed; now any
+      `marathon-photo-dev-api` revision is. If AWS refuses the change set as having no changes
+      (`change_set_failed`; not yet seen), nothing changed: ask for a reviewed fix.
+   b. **Migration starter** (`production_aws` decision): update the role stack from the
+      merged main the same way as step 3 (an UPDATE change set); it adds `MarathonPhotoDev-MigrationStarter`, its role, and the
+   deploy role's rights to start it and read its result. The change set must list only those
+   two additions and a Modify of `GitHubDeployRole`. Read back the state machine definition
+   (fixed command, Initializer role, the API family only).
 
 The older per-task release workflows (`p5-007-release`, `p5-008-release`, `p5-010-release`)
 and their runbooks stay as the manual fallback until the pipeline has deployed successfully.

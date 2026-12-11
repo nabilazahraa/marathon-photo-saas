@@ -9,14 +9,14 @@ const stack = new DeployPipelineStack(app);
 const template = Template.fromStack(stack).toJSON();
 const resources = (type: string): any[] => Object.values(template.Resources).filter((r: any) => r.Type === type);
 const list = (value: any): any[] => Array.isArray(value) ? value : [value];
-const role = resources('AWS::IAM::Role')[0];
+const role = resources('AWS::IAM::Role').find(r => r.Properties.RoleName === 'MarathonPhotoDev-GitHubDeploy');
 const statements: any[] = role.Properties.Policies.flatMap((p: any) => p.PolicyDocument.Statement);
 const allows = statements.filter(s => s.Effect === 'Allow');
 
-test('one independent stack: the GitHub OIDC provider (optional) and one deploy role, nothing else', () => {
+test('one independent stack: the GitHub OIDC provider (optional), the deploy role and the migration starter, nothing else', () => {
   assert.deepEqual(app.synth().stacks.map(s => s.stackName), ['MarathonPhotoDevDeployPipeline']);
   assert.deepEqual(Object.values(template.Resources).map((r: any) => r.Type).sort(),
-    ['AWS::IAM::OIDCProvider', 'AWS::IAM::Role']);
+    ['AWS::IAM::OIDCProvider', 'AWS::IAM::Role', 'AWS::IAM::Role', 'AWS::StepFunctions::StateMachine']);
   assert.equal(resources('AWS::IAM::OIDCProvider')[0].Condition, 'CreateGitHubOidcProvider');
   assert.deepEqual(resources('AWS::IAM::OIDCProvider')[0].Properties.ClientIdList, ['sts.amazonaws.com']);
   assert.doesNotMatch(JSON.stringify(template), /Fn::ImportValue|Custom::|AWS::Lambda/);
@@ -48,7 +48,8 @@ test('permissions are exactly the deploy tool needs: no wildcard actions, mutati
   assert.deepEqual(wildcard, ['amplifygen3:CreateSourceUpload', 'amplifygen3:GetSourceUpload', 'ecs:DescribeTaskDefinition']);
   const actions = allows.flatMap(s => list(s.Action));
   for (const forbidden of [/^iam:(?!PassRole$)/, /^cloudformation:(UpdateStack|CreateStack|DeleteStack)$/, /^ecs:(Update|Run|Register)/,
-    /^rds:/, /^s3:/, /^secretsmanager:/, /^ssm:/, /^lambda:/, /^ses:/, /EnvironmentVariables$/, /^ecr:BatchDeleteImage$/]) {
+    /^rds:/, /^s3:/, /^secretsmanager:/, /^ssm:/, /^lambda:/, /^ses:/, /EnvironmentVariables$/, /^ecr:BatchDeleteImage$/,
+    /^ecs:(StartTask|StopTask|ExecuteCommand)$/, /^states:(Create|Update|Delete|StopExecution)/, /^events:/, /^logs:(?!GetLogEvents$)/]) {
     assert.ok(!actions.some(a => forbidden.test(a)), String(forbidden));
   }
   const create = allows.find(s => s.Sid === 'ApiChangeSetCreate');
@@ -58,6 +59,8 @@ test('permissions are exactly the deploy tool needs: no wildcard actions, mutati
     'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-HostedExecution');
   const execute = allows.find(s => s.Sid === 'ApiChangeSetExecute');
   assert.deepEqual(execute.Condition.StringLike['cloudformation:ChangeSetName'], ['deploy-api-*', 'deploy-rollback-*']);
+  assert.deepEqual(allows.filter(s => list(s.Action).includes('iam:PassRole')).map(s => s.Resource),
+    ['arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-HostedExecution']);
   const pass = allows.find(s => s.Sid === 'PassHostedExecutionRole');
   assert.deepEqual(pass.Condition, { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } });
   assert.equal(allows.find(s => s.Sid === 'WebRollback').Resource,
@@ -75,4 +78,62 @@ test('permissions are exactly the deploy tool needs: no wildcard actions, mutati
     assert.ok(list(deny.Action).includes(a), a);
   }
   assert.equal(DEPLOY.environment, 'hosted-dev');
+});
+
+test('the deploy role may only ask the migration starter, watch it and read its result', () => {
+  const by = (sid: string) => allows.find(s => s.Sid === sid);
+  assert.deepEqual([by('StartMigration').Action, by('StartMigration').Resource],
+    ['states:StartExecution', 'arn:aws:states:us-east-1:089296488629:stateMachine:MarathonPhotoDev-MigrationStarter']);
+  assert.deepEqual([by('WatchMigration').Action, by('WatchMigration').Resource],
+    ['states:DescribeExecution', 'arn:aws:states:us-east-1:089296488629:execution:MarathonPhotoDev-MigrationStarter:*']);
+  assert.equal(by('MigrationResult').Resource,
+    'arn:aws:logs:us-east-1:089296488629:log-group:MarathonPhotoDev-HostedRuntime-v1:log-stream:runtime/api/*');
+  assert.deepEqual([by('ProcessingQuiet').Action, by('ProcessingQuiet').Resource],
+    ['sqs:GetQueueAttributes', 'arn:aws:sqs:us-east-1:089296488629:marathon-photo-dev-processing']);
+  const deny = statements.find(s => s.Sid === 'NoUnrelatedMutation');
+  for (const a of ['ecs:RunTask', 'ecs:StartTask', 'ecs:RegisterTaskDefinition', 'ecs:ExecuteCommand',
+    'states:CreateStateMachine', 'states:UpdateStateMachine', 'states:DeleteStateMachine']) assert.ok(list(deny.Action).includes(a), a);
+});
+
+test('the migration starter runs one API-family task with a fixed command, network and the Initializer role', () => {
+  const machine = resources('AWS::StepFunctions::StateMachine')[0];
+  assert.equal(machine.Properties.StateMachineName, 'MarathonPhotoDev-MigrationStarter');
+  assert.equal(machine.Properties.StateMachineType, 'STANDARD');
+  const definition = JSON.parse(machine.Properties.DefinitionString);
+  assert.deepEqual(Object.keys(definition.States).sort(), ['CheckInput', 'Migrate', 'RefuseInput']);
+  assert.deepEqual(definition.States.CheckInput.Choices, [{ Variable: '$.taskDefinition',
+    StringMatches: 'arn:aws:ecs:us-east-1:089296488629:task-definition/marathon-photo-dev-api:*', Next: 'Migrate' }]);
+  const run = definition.States.Migrate;
+  assert.equal(run.Resource, 'arn:aws:states:::ecs:runTask.sync');
+  assert.equal(run.TimeoutSeconds, 1200);
+  // Only the task definition comes from the input; everything else is fixed here.
+  const dynamic = Object.keys(run.Parameters).filter(k => k.endsWith('.$'));
+  assert.deepEqual(dynamic, ['TaskDefinition.$']);
+  assert.equal(run.Parameters['TaskDefinition.$'], '$.taskDefinition');
+  assert.equal(JSON.stringify(run.Parameters.Overrides).includes('.$'), false);
+  assert.deepEqual(run.Parameters.Overrides, {
+    TaskRoleArn: 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Initializer',
+    ContainerOverrides: [{ Name: 'api', Command: ['/app/.venv/bin/python', '/app/operators/pipeline_migration_task.py'] }],
+  });
+  assert.equal(run.Parameters.Cluster, 'arn:aws:ecs:us-east-1:089296488629:cluster/marathon-photo-dev');
+  assert.equal(run.Parameters.EnableExecuteCommand, false);
+  assert.equal(run.Parameters.NetworkConfiguration.AwsvpcConfiguration.AssignPublicIp, 'DISABLED');
+
+  const starter = resources('AWS::IAM::Role').find(r => r.Properties.RoleName === 'MarathonPhotoDev-MigrationStarter');
+  const trust = starter.Properties.AssumeRolePolicyDocument.Statement;
+  assert.equal(trust.length, 1);
+  assert.deepEqual(trust[0].Principal, { Service: 'states.amazonaws.com' });
+  assert.equal(trust[0].Condition.ArnLike['aws:SourceArn'],
+    'arn:aws:states:us-east-1:089296488629:stateMachine:MarathonPhotoDev-MigrationStarter');
+  const own: any[] = starter.Properties.Policies.flatMap((p: any) => p.PolicyDocument.Statement);
+  assert.ok(own.every(s => s.Effect === 'Allow'));
+  assert.deepEqual(own.flatMap(s => list(s.Action)).sort(), ['ecs:DescribeTasks', 'ecs:RunTask', 'ecs:StopTask',
+    'events:DescribeRule', 'events:PutRule', 'events:PutTargets', 'iam:PassRole']);
+  const by = (sid: string) => own.find(s => s.Sid === sid);
+  assert.equal(by('RunMigrationTask').Resource, 'arn:aws:ecs:us-east-1:089296488629:task-definition/marathon-photo-dev-api:*');
+  assert.deepEqual(by('RunMigrationTask').Condition, { ArnEquals: { 'ecs:cluster': 'arn:aws:ecs:us-east-1:089296488629:cluster/marathon-photo-dev' } });
+  assert.deepEqual(by('PassTaskRoles').Resource, ['arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Initializer',
+    'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-TaskExecution']);
+  assert.deepEqual(by('PassTaskRoles').Condition, { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } });
+  assert.equal(by('SyncTaskEvents').Resource, 'arn:aws:events:us-east-1:089296488629:rule/StepFunctionsGetEventsForECSTaskRule');
 });

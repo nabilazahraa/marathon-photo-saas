@@ -11,7 +11,6 @@ import { StorageStack } from '../lib/storage-stack';
 import { MessagingStack } from '../lib/messaging-stack';
 import { TransitionalConsumerStack } from '../lib/transitional-consumer-stack';
 import { exportName, producerKeys } from '../lib/stack-contracts';
-import { acceptP6002 } from './p6-002-accepted';
 
 type Document = Record<string, any>;
 const app = new App();
@@ -61,7 +60,6 @@ function expectedResource(id: string): Document {
   if (id === 'Previews34B4C4F9') p.BucketName = { 'Fn::Sub': 'marathonphotodev-previews-${AWS::AccountId}-us-east-1-v1' };
   if (id === 'ProcessingDeadLetter7ECE3777') p.QueueName = 'MarathonPhotoDev-ProcessingDeadLetter-v1';
   if (id === 'DatabaseB269D8BB') p.DBInstanceIdentifier = 'marathonphotodev-database-v1';
-  acceptP6002(id, expected);
   if (id === 'DatabaseSubnetGroup7D60F180') p.DBSubnetGroupName = 'marathonphotodev-subnets-v1';
   if (id === 'DatabaseParameters4609B2CF') p.DBParameterGroupName = 'marathonphotodev-postgres17-v1';
   if (id === 'ProcessingDeadLetterPolicy1EE9E753') {

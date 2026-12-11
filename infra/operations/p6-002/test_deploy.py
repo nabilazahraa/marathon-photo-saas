@@ -14,6 +14,9 @@ from unittest import mock
 import deploy
 import test_api_release as fakes  # P5-010 fakes (sys.path set by deploy)
 
+# The fakes serve the templates the stacks now run (P6-002 part 2 release).
+fakes.TEMPLATES = deploy.RELEASE
+
 OLD, NEW = fakes.OLD, fakes.NEW
 LIVE = "a" * 40
 SOURCE = "b" * 40
@@ -25,13 +28,47 @@ def expires_in(seconds: int) -> str:
     return (datetime.now(UTC) + timedelta(seconds=seconds)).isoformat()
 
 
+PREVIOUS0 = "value-Phase4PreviousApiTaskArn"
+FAMILY = "arn:aws:ecs:us-east-1:089296488629:task-definition/marathon-photo-dev-api"
+TASK_ARN = "arn:aws:ecs:us-east-1:089296488629:task/marathon-photo-dev/" + "e" * 32
+EVIDENCE = {k: True for k in deploy.EVIDENCE_KEYS}
+
+
+def values(image: str, active: str = "true", previous: str = PREVIOUS0) -> dict[str, str]:
+    return {deploy.IMAGE: image, deploy.ACTIVATE: active, deploy.PREVIOUS: previous}
+
+
 class Session(fakes.FakeSession):
+    """The P5-010 fakes plus what a migration deploy touches. Change sets list what the
+    parameters would really change; the service only moves when the API ends up active."""
+
     def __init__(self) -> None:
         super().__init__(OLD)
         self.ecr.describe_images = self.describe_images  # type: ignore[attr-defined]
         self.cf.delete_change_set = self.delete_change_set  # type: ignore[attr-defined]
+        self.cf.describe_stack_resource = self.describe_stack_resource  # type: ignore[attr-defined]
+        self.real_describe_change_set = self.cf.describe_change_set
+        self.cf.describe_change_set = self.describe_change_set  # type: ignore[method-assign]
+        self.cf.on_execute = self.on_execute
+        self.ecs.describe_task_definition = self.describe_task_definition  # type: ignore[method-assign]
         self.image_tags = {OLD: ["p4-009-api-aaaaaaa"]}
         self.deleted: list[str] = []
+        self.extra_entries: dict[str, tuple[str, str]] = {}
+        self.registered = 0  # ApiTask revision registered by the last image change
+        self.queue = {
+            "ApproximateNumberOfMessages": "0",
+            "ApproximateNumberOfMessagesNotVisible": "0",
+            "ApproximateNumberOfMessagesDelayed": "0",
+        }
+        self.executions: list[dict[str, Any]] = []
+        self.execution_status = "SUCCEEDED"
+        self.task_line: dict[str, Any] | None = None
+        self.on_migrate: Any = None
+
+    def client(self, name: str, config: Any = None) -> Any:
+        if name in {"sqs", "stepfunctions", "logs"}:
+            return self
+        return super().client(name, config)
 
     def describe_images(self, imageIds: list[dict[str, str]], **kwargs: Any) -> dict[str, Any]:
         digest = imageIds[0]["imageDigest"]
@@ -39,6 +76,81 @@ class Session(fakes.FakeSession):
 
     def delete_change_set(self, StackName: str, ChangeSetName: str) -> None:
         self.deleted.append(ChangeSetName)
+
+    def describe_change_set(self, **kwargs: Any) -> dict[str, Any]:
+        answer = self.real_describe_change_set(**kwargs)
+        # What CloudFormation would change follows the request, not a tampered answer.
+        after = dict(self.cf.values)
+        for item in self.cf.requests[-1]["Parameters"]:
+            if not item.get("UsePreviousValue"):
+                after[item["ParameterKey"]] = item["ParameterValue"]
+        entries: dict[str, tuple[str, str]] = {}
+        if after.get(deploy.IMAGE) != self.cf.values[deploy.IMAGE]:
+            entries["ApiTask"] = ("Modify", "True")
+        moves = after.get(deploy.ACTIVATE) == "true" and (
+            "ApiTask" in entries or self.cf.values[deploy.ACTIVATE] != "true"
+        )
+        if moves:
+            entries["ApiService"] = ("Modify", "False")
+        entries.update(self.extra_entries)
+        answer["Changes"] = [
+            {"ResourceChange": {"LogicalResourceId": k, "Action": a, "Replacement": r}}
+            for k, (a, r) in entries.items()
+        ]
+        return answer
+
+    def on_execute(self, image: str) -> None:
+        if self.cf.values[deploy.ACTIVATE] == "true":
+            if not self.ecs.image == image or self.registered:
+                self.ecs.move_to(image)
+            self.registered = 0
+        else:
+            self.registered = self.ecs.revision + 10
+
+    def describe_stack_resource(self, StackName: str, LogicalResourceId: str) -> dict[str, Any]:
+        assert LogicalResourceId == "ApiTask"
+        return {"StackResourceDetail": {"PhysicalResourceId": f"{FAMILY}:{self.registered}"}}
+
+    def describe_task_definition(self, taskDefinition: str) -> dict[str, Any]:
+        dormant = self.registered and taskDefinition == f"{FAMILY}:{self.registered}"
+        image = self.cf.values[deploy.IMAGE] if dormant else self.ecs.image
+        return {
+            "taskDefinition": {
+                "runtimePlatform": {"cpuArchitecture": "ARM64"},
+                "containerDefinitions": [
+                    {
+                        "name": "api",
+                        "image": "089296488629.dkr.ecr.us-east-1.amazonaws.com/x@" + image,
+                        "environment": [{"name": n, "value": "v"} for n in self.ecs.environment],
+                    }
+                ],
+            }
+        }
+
+    # SQS, Step Functions and CloudWatch Logs
+    def get_queue_attributes(self, QueueUrl: str, AttributeNames: list[str]) -> dict[str, Any]:
+        assert QueueUrl == deploy.PROCESSING_QUEUE
+        return {"Attributes": dict(self.queue)}
+
+    def start_execution(self, stateMachineArn: str, name: str, input: str) -> dict[str, Any]:
+        assert stateMachineArn == deploy.STARTER
+        self.executions.append(json.loads(input))
+        if self.on_migrate:
+            self.on_migrate()
+        return {"executionArn": "execution-1"}
+
+    def describe_execution(self, executionArn: str) -> dict[str, Any]:
+        if self.execution_status == "SUCCEEDED":
+            return {"status": "SUCCEEDED", "output": json.dumps({"taskArn": TASK_ARN})}
+        if self.execution_status == "RUNNING":
+            return {"status": "RUNNING"}
+        return {"status": self.execution_status, "cause": json.dumps({"TaskArn": TASK_ARN})}
+
+    def get_log_events(self, **kwargs: Any) -> dict[str, Any]:
+        assert kwargs["logGroupName"] == deploy.LOG_GROUP
+        assert kwargs["logStreamName"] == "runtime/api/" + "e" * 32
+        line = self.task_line
+        return {"events": [{"message": json.dumps(line)}] if line is not None else []}
 
 
 class Git:
@@ -48,9 +160,14 @@ class Git:
         self.api, self.migrations = True, False
         self.main = {LIVE, SOURCE}
         self.tip = SOURCE
+        self.revisions = ["0030"]
+
+    def migration_plan(self, live: str, source: str) -> list[str]:
+        return list(self.revisions) if self.migrations and (live, source) == (LIVE, SOURCE) else []
 
     def patches(self) -> list[Any]:
         return [
+            mock.patch.object(deploy, "migration_plan", self.migration_plan),
             mock.patch.object(deploy, "on_main", lambda sha: sha in self.main),
             mock.patch.object(deploy, "resolve", self.resolve),
             mock.patch.object(deploy, "is_ancestor", lambda old, new: (old, new) == (LIVE, SOURCE)),
@@ -63,7 +180,7 @@ class Git:
         return LIVE if LIVE.startswith(prefix) else None
 
     def changed(self, old: str, new: str, paths: tuple[str, ...]) -> bool:
-        return self.migrations if paths == deploy.MIGRATION_INPUTS else self.api
+        return self.migrations if paths == deploy.MIGRATION_INPUTS else self.api or self.migrations
 
 
 class Web:
@@ -132,8 +249,12 @@ class Plan(Base):
     def test_reports_live_source_and_api_change(self) -> None:
         result = deploy.plan(Session(), None, SOURCE, False)
         self.assertEqual(
-            result, {"liveApiSource": LIVE, "liveImageDigest": OLD, "apiChanged": True}
+            result,
+            {"liveApiSource": LIVE, "liveImageDigest": OLD, "apiChanged": True, "migrations": []},
         )
+        self.git.migrations = True
+        self.assertEqual(deploy.plan(Session(), None, SOURCE, False)["migrations"], ["0030"])
+        self.git.migrations = False
         self.git.api = False
         self.assertFalse(deploy.plan(Session(), None, SOURCE, False)["apiChanged"])
 
@@ -142,10 +263,6 @@ class Plan(Base):
         with self.assertRaisesRegex(ValueError, "^source_not_on_main$"):
             deploy.plan(Session(), None, SOURCE, False)
         self.git.main.add(SOURCE)
-        self.git.migrations = True
-        with self.assertRaisesRegex(ValueError, "^migration_pending_attended_step$"):
-            deploy.plan(Session(), None, SOURCE, False)
-        self.git.migrations = False
         session = Session()
         session.image_tags[OLD] = ["p5-007-download-aaaaaaa", "latest"]
         with self.assertRaisesRegex(ValueError, "^live_api_source_unknown$"):
@@ -164,15 +281,15 @@ class Plan(Base):
             deploy.plan(Session(), None, SOURCE, False)
         self.assertTrue(deploy.plan(Session(), None, SOURCE, True)["apiChanged"])
 
-    def test_older_than_live_needs_allow_older_and_still_no_migration_change(self) -> None:
+    def test_older_than_live_needs_allow_older_and_never_crosses_a_migration(self) -> None:
         older = "c" * 40
         self.git.main.add(older)
         self.git.tip = older  # even as the tip, it is older than the running API
         with self.assertRaisesRegex(ValueError, "^older_than_live_use_allow_older$"):
             deploy.plan(Session(), None, older, False)
         self.assertTrue(deploy.plan(Session(), None, older, True)["apiChanged"])
-        self.git.migrations = True
-        with self.assertRaisesRegex(ValueError, "^migration_pending_attended_step$"):
+        self.git.migrations = True  # the running image has a schema the older commit lacks
+        with self.assertRaisesRegex(ValueError, "^older_schema_refused$"):
             deploy.plan(Session(), None, older, True)
 
     def test_stack_state(self) -> None:
@@ -186,6 +303,23 @@ class Plan(Base):
         session.cf.templates["Application"]["Resources"]["Extra"] = {"Type": "AWS::SQS::Queue"}
         with self.assertRaisesRegex(ValueError, "^base_template_application$"):
             deploy.plan(session, None, SOURCE, False)
+
+    def test_release_template_file_is_hash_bound(self) -> None:
+        import shutil
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as temp:
+            release = Path(temp) / "release"
+            shutil.copytree(deploy.RELEASE, release)
+            path = release / "HostedRuntime.release.template.json"
+            document = json.loads(path.read_bytes())
+            document["Parameters"]["Phase4ActivateApi"]["Default"] = "true"
+            path.write_text(json.dumps(document))
+            with mock.patch.object(deploy, "RELEASE", release):
+                with self.assertRaisesRegex(ValueError, "^base_template_file$"):
+                    deploy.release_parameters()
 
     def test_image_tags_name_their_commit(self) -> None:
         for tag, commit in (
@@ -210,7 +344,9 @@ class UpdateImage(Base):
     def test_moves_only_the_image_with_a_deploy_change_set(self) -> None:
         session = self.published()
         state: dict[str, Any] = {}
-        result = deploy.update_image(session, None, "api", OLD, NEW, "DEPLOY-RUN-123-1", state)
+        result = deploy.update_api(
+            session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-123-1", state
+        )
         request = session.cf.requests[-1]
         self.assertRegex(request["ChangeSetName"], r"^deploy-api-[0-9a-f]{8}$")
         self.assertTrue(request["UsePreviousTemplate"])
@@ -224,13 +360,13 @@ class UpdateImage(Base):
     def refused(self, session: Session, label: str, kind: str = "api") -> None:
         state: dict[str, Any] = {}
         with self.assertRaisesRegex(ValueError, f"^{label}$"):
-            deploy.update_image(session, None, kind, OLD, NEW, "R", state)
+            deploy.update_api(session, None, kind, values(OLD), values(NEW), "R", state)
         self.assertEqual(session.cf.executed, [])
         self.assertNotIn("apiExecuted", state)
 
     def test_refused_change_sets_are_deleted_and_move_nothing(self) -> None:
         session = self.published()
-        session.cf.change_entries["ApiRole"] = ("Modify", "False")
+        session.extra_entries["ApiRole"] = ("Modify", "False")
         self.refused(session, "change_set_not_as_expected")
         self.assertEqual(len(session.deleted), 1)
         session = self.published()
@@ -238,7 +374,7 @@ class UpdateImage(Base):
         self.refused(session, "change_set_template")
         session = self.published()
         session.cf.change_parameter_override = {"Phase4ApiImageDigest": OLD}
-        self.refused(session, "change_set_image")
+        self.refused(session, "change_set_api_parameter")
         session = self.published()
         session.cf.change_status = "FAILED"
         self.refused(session, "change_set_failed")
@@ -262,13 +398,13 @@ class UpdateImage(Base):
     def test_preconditions(self) -> None:
         session = self.published()
         with self.assertRaisesRegex(ValueError, "^api_not_on_source$"):
-            deploy.update_image(session, None, "api", NEW, OLD, "R")
+            deploy.update_api(session, None, "api", values(NEW), values(OLD), "R")
         self.refused(Session(), "target_image_not_in_registry")
         session = self.published()
         session.cf.values["Phase4ActivateApi"] = "false"
-        self.refused(session, "api_not_active")
+        self.refused(session, "api_not_on_source")
         with self.assertRaisesRegex(ValueError, "^change_kind$"):
-            deploy.update_image(self.published(), None, "other", OLD, NEW, "R")
+            deploy.update_api(self.published(), None, "other", values(OLD), values(NEW), "R")
 
     def test_a_crashing_api_still_rolls_back(self) -> None:
         session = self.published()
@@ -279,9 +415,9 @@ class UpdateImage(Base):
             session.ecs.move_to(image)
             session.ecs.running = 1
 
-        session.cf.on_execute = recover
+        session.cf.on_execute = lambda image: recover(image)
         state: dict[str, Any] = {}
-        deploy.update_image(session, None, "rollback", OLD, NEW, "R", state)
+        deploy.update_api(session, None, "rollback", values(OLD), values(NEW), "R", state)
         self.assertRegex(session.cf.executed[-1], r"^deploy-rollback-[0-9a-f]{8}$")
 
     def test_failed_stack_update_is_reported(self) -> None:
@@ -292,7 +428,7 @@ class UpdateImage(Base):
 
         session.cf.on_execute = fail
         with self.assertRaisesRegex(ValueError, "^stack_update_failed$"):
-            deploy.update_image(session, None, "api", OLD, NEW, "R")
+            deploy.update_api(session, None, "api", values(OLD), values(NEW), "R")
 
 
 class Run(Base):
@@ -375,7 +511,7 @@ class Run(Base):
 
     def test_refused_api_change_reports_nothing_moved(self) -> None:
         session = Session()
-        session.cf.change_entries["ApiRole"] = ("Modify", "False")
+        session.extra_entries["ApiRole"] = ("Modify", "False")
         result = self.go(session)
         self.assertEqual(result["failed"], "change_set_not_as_expected")
         self.assertNotIn("api", result["rolledBack"])
@@ -390,12 +526,323 @@ class Run(Base):
         self.assertEqual(self.web.published, [])
 
     def test_a_failed_plan_changes_nothing(self) -> None:
-        self.git.migrations = True
+        self.git.main.discard(SOURCE)
         session = Session()
-        with self.assertRaisesRegex(ValueError, "^migration_pending_attended_step$"):
+        with self.assertRaisesRegex(ValueError, "^source_not_on_main$"):
             deploy.run(session, None, SOURCE, Path("a"), Path("w"), False)
         self.assertEqual(session.cf.executed, [])
         self.assertEqual(self.web.published, [])
+
+
+class Migration(Base):
+    def setUp(self) -> None:
+        super().setUp()
+        self.git.migrations = True
+        self.session = Session()
+        self.session.task_line = {
+            "pipelineMigrationCompleted": True,
+            "imageDigest": NEW,
+            "fromRevision": "0029",
+            "toRevision": "0030",
+            "applied": ["0030"],
+            **EVIDENCE,
+        }
+        self.seen: list[dict[str, Any]] = []
+
+        def during() -> None:
+            # The migration runs while the service still runs the old image.
+            self.seen.append(
+                {
+                    "service": self.session.ecs.image,
+                    "active": self.session.cf.values[deploy.ACTIVATE],
+                    "task": self.session.executions[-1]["taskDefinition"],
+                }
+            )
+
+        self.session.on_migrate = during
+
+    def go(self) -> dict[str, Any]:
+        return Run.go(self, self.session)  # type: ignore[arg-type]
+
+    def test_registers_dormant_migrates_then_activates(self) -> None:
+        result = self.go()
+        self.assertTrue(result["completed"], result)
+        self.assertEqual(self.seen, [{"service": OLD, "active": "false", "task": f"{FAMILY}:16"}])
+        self.assertEqual(self.session.executions, [{"taskDefinition": f"{FAMILY}:16"}])
+        self.assertEqual(self.session.ecs.image, NEW)
+        self.assertEqual(self.session.cf.values[deploy.ACTIVATE], "true")
+        self.assertEqual(self.session.cf.values[deploy.PREVIOUS], f"{FAMILY}:6")
+        self.assertEqual(len(self.session.cf.executed), 2)
+        for name in self.session.cf.executed:
+            self.assertRegex(name, r"^deploy-api-[0-9a-f]{8}$")
+        dormant, active = (
+            [p for p in r["Parameters"] if not p.get("UsePreviousValue")]
+            for r in self.session.cf.requests
+        )
+        self.assertEqual(sorted(p["ParameterKey"] for p in dormant), sorted(deploy.API_KEYS))
+        self.assertEqual(active, [{"ParameterKey": deploy.ACTIVATE, "ParameterValue": "true"}])
+        self.assertEqual(result["api"]["migration"]["applied"], ["0030"])
+        self.assertEqual(self.web.route, WEB_NEW)
+
+    def test_a_busy_processing_queue_changes_nothing(self) -> None:
+        self.session.queue["ApproximateNumberOfMessagesNotVisible"] = "2"
+        result = self.go()
+        self.assertEqual(result["failed"], "processing_not_quiet_retry_later")
+        self.assertEqual(self.session.cf.executed, [])
+        self.assertEqual(self.session.executions, [])
+        self.assertNotIn("api", result["rolledBack"])
+
+    def test_too_little_time_for_the_migration_changes_nothing(self) -> None:
+        with mock.patch.dict(deploy.os.environ, {"DEPLOY_CREDENTIALS_EXPIRE": expires_in(5000)}):
+            result = self.go()
+        self.assertEqual(result["failed"], "too_little_session_time_for_migration")
+        self.assertEqual(self.session.cf.executed, [])
+        self.assertEqual(self.session.executions, [])
+
+    def test_failed_migration_restores_the_api_parameters(self) -> None:
+        self.session.execution_status = "FAILED"
+        self.session.task_line = {
+            "pipelineMigrationCompleted": False,
+            "label": "migration_stopped_inspect_without_retry",
+            **{**EVIDENCE, "migration_committed": False},
+        }
+        result = self.go()
+        self.assertEqual(result["failed"], "migration_failed_inspect_without_retry")
+        self.assertEqual(result["rolledBack"]["api"], "restored")
+        self.assertEqual(result["rolledBack"]["database"], "check_migration")
+        self.assertEqual(self.session.ecs.image, OLD)
+        self.assertEqual({k: self.session.cf.values[k] for k in deploy.API_KEYS}, values(OLD))
+        self.assertRegex(self.session.cf.executed[-1], r"^deploy-rollback-[0-9a-f]{8}$")
+        self.assertEqual(self.web.published, [])
+
+    def test_a_committed_migration_stays_when_the_api_rolls_back(self) -> None:
+        self.health = [False]
+        result = self.go()
+        self.assertEqual(result["failed"], "health_failed_after_api")
+        self.assertEqual(result["rolledBack"]["api"], "restored")
+        self.assertEqual(result["rolledBack"]["database"], "migrated_forward")
+        self.assertEqual(self.session.ecs.image, OLD)
+        self.assertEqual(result["migration"]["applied"], ["0030"])
+
+    def test_a_rerun_after_the_database_moved_needs_a_human_check(self) -> None:
+        line = {
+            "pipelineMigrationCompleted": True,
+            "imageDigest": NEW,
+            "fromRevision": "0030",
+            "toRevision": "0030",
+            "applied": [],
+        }
+        self.session.task_line = dict(line)
+        result = self.go()
+        self.assertEqual(
+            result["failed"], "database_already_at_head_check_then_rerun_with_migration_checked"
+        )
+        self.assertEqual(self.session.ecs.image, OLD)
+        # After reading the earlier run's result line, the confirmed re-run activates.
+        self.setUp()
+        self.session.task_line = dict(line)
+        with mock.patch.object(deploy, "publish_image", lambda *a: NEW):
+            self.session.ecr.digests.add(NEW)
+            with redirect_stdout(io.StringIO()):
+                done = deploy.run(self.session, None, SOURCE, Path("a"), Path("w"), False, True)
+        self.assertTrue(done["completed"])
+        self.assertTrue(done["migrationChecked"])
+        self.assertFalse(result["migrationChecked"])
+        self.assertEqual(self.session.ecs.image, NEW)
+
+    def test_earlier_specd_revisions_applied_first_are_accepted(self) -> None:
+        assert self.session.task_line is not None
+        self.session.task_line.update(applied=["0029", "0030"], fromRevision="0028")
+        self.assertTrue(self.go()["completed"])
+
+    def test_a_result_that_does_not_match_is_refused(self) -> None:
+        for change in (
+            {"imageDigest": OLD},
+            {"applied": ["0031"]},
+            {"toRevision": "0031"},
+            {"catalog_verified": False},
+            {"pipelineMigrationCompleted": False},
+        ):
+            self.setUp()
+            assert self.session.task_line is not None
+            self.session.task_line.update(change)
+            result = self.go()
+            self.assertEqual(result["failed"], "migration_failed_inspect_without_retry", change)
+            self.assertEqual(self.session.ecs.image, OLD)
+
+    def test_an_unfinished_migration_is_left_running_for_a_human(self) -> None:
+        self.session.execution_status = "RUNNING"
+        with mock.patch.object(deploy, "MIGRATION_WAIT", -1):
+            result = self.go()
+        self.assertEqual(result["failed"], "migration_still_running_inspect_without_retry")
+        self.assertEqual(result["rolledBack"]["database"], "check_migration")
+        self.assertEqual(self.session.ecs.image, OLD)
+
+    def test_no_task_in_the_result(self) -> None:
+        for answer, label in (
+            (
+                {"status": "FAILED", "error": "task_definition_not_api_family"},
+                "migration_task_not_started",
+            ),
+            (
+                {"status": "TIMED_OUT", "error": "States.Timeout", "cause": "not json"},
+                "migration_task_unknown_inspect_without_retry",
+            ),
+        ):
+            self.setUp()
+            self.session.describe_execution = lambda executionArn, a=answer: a  # type: ignore[method-assign]
+            result = self.go()
+            self.assertEqual(result["failed"], label)
+            self.assertEqual(result["rolledBack"]["database"], "check_migration")
+            self.assertEqual(self.session.ecs.image, OLD)
+
+    def test_a_failed_execution_is_refused_even_with_a_good_line(self) -> None:
+        self.session.execution_status = "FAILED"
+        result = self.go()
+        self.assertEqual(result["failed"], "migration_failed_inspect_without_retry")
+        self.assertEqual(result["rolledBack"]["database"], "migrated_forward")
+
+    def test_the_registered_task_must_run_the_new_image(self) -> None:
+        real = self.session.describe_task_definition
+
+        def other(taskDefinition: str) -> dict[str, Any]:
+            answer = real(taskDefinition)
+            if self.session.registered and taskDefinition.endswith(f":{self.session.registered}"):
+                answer["taskDefinition"]["containerDefinitions"][0]["image"] = "x@" + OLD
+            return answer
+
+        self.session.ecs.describe_task_definition = other  # type: ignore[method-assign]
+        result = self.go()
+        self.assertEqual(result["failed"], "api_task_definition_binding")
+        self.assertEqual(self.session.executions, [])
+        self.assertEqual(self.session.ecs.image, OLD)
+
+    def test_dormant_change_set_may_not_move_the_service_or_more(self) -> None:
+        self.session.extra_entries["ApiService"] = ("Modify", "True")
+        result = self.go()
+        self.assertEqual(result["failed"], "change_set_not_as_expected")
+        self.assertEqual(self.session.cf.executed, [])
+        self.assertEqual(self.session.executions, [])
+
+
+class MigrationPlan(unittest.TestCase):
+    """migration_plan against a real temporary git repository and the real alembic graph."""
+
+    def setUp(self) -> None:
+        import shutil
+        import subprocess
+        import tempfile
+
+        (deploy.ROOT / "infra/.tools").mkdir(exist_ok=True)
+        self.root = Path(tempfile.mkdtemp(dir=deploy.ROOT / "infra/.tools"))
+        self.addCleanup(shutil.rmtree, self.root)
+        shutil.copy(deploy.ROOT / "alembic.ini", self.root / "alembic.ini")
+        shutil.copytree(
+            deploy.ROOT / "db/migrations",
+            self.root / "db/migrations",
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        (self.root / "scripts/stage3").mkdir(parents=True)
+        shutil.copy(
+            deploy.ROOT / "scripts/stage3/pipeline_migration.py", self.root / "scripts/stage3"
+        )
+
+        def run(*args: str) -> str:
+            return subprocess.run(
+                ["git", *args], cwd=self.root, check=True, capture_output=True, text=True
+            ).stdout.strip()
+
+        self.run = run
+        (self.root / ".gitignore").write_text("__pycache__/\n")
+        run("init", "-q")
+        run(
+            "-c",
+            "user.email=t@example.invalid",
+            "-c",
+            "user.name=t",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "empty",
+        )
+        run("add", "-A")
+        run("-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-q", "-m", "a")
+        self.live = run("rev-parse", "HEAD")
+        self.head = deploy.migration_module().scripts(self.root).get_heads()[0]
+        patch = mock.patch.object(deploy, "ROOT", self.root)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def add(self, revision: str, spec: dict[str, Any] | None, *, sql: bool = True) -> str:
+        versions = self.root / "db/migrations/versions"
+        (versions / f"{revision}_example.py").write_text(
+            f'revision = "{revision}"\ndown_revision = "{self.head}"\n'
+            "branch_labels = None\ndepends_on = None\n\n\n"
+            "def upgrade() -> None:\n    pass\n\n\ndef downgrade() -> None:\n    pass\n"
+        )
+        if sql:
+            (self.root / f"db/migrations/{revision}_example.sql").write_text("SELECT 1;\n")
+        if spec is not None:
+            (self.root / "db/migrations/specs").mkdir(exist_ok=True)
+            (self.root / f"db/migrations/specs/{revision}.json").write_text(json.dumps(spec))
+        self.run("add", "-A")
+        self.run(
+            "-c", "user.email=t@example.invalid", "-c", "user.name=t", "commit", "-q", "-m", "b"
+        )
+        return str(self.run("rev-parse", "HEAD"))
+
+    @staticmethod
+    def spec(revision: str, **extra: Any) -> dict[str, Any]:
+        return {
+            "revision": revision,
+            "newRoles": [],
+            "definers": [],
+            "newTables": [],
+            "definerFunctions": {},
+            **extra,
+        }
+
+    def test_an_added_migration_with_its_spec(self) -> None:
+        source = self.add("0090", self.spec("0090", newTables=["example_rows"]))
+        self.assertEqual(deploy.migration_plan(self.live, source), ["0090"])
+        self.assertEqual(deploy.migration_plan(source, source), [])
+
+    def test_a_missing_or_invalid_spec_is_refused(self) -> None:
+        source = self.add("0090", None)
+        with self.assertRaisesRegex(ValueError, "^migration_spec_missing$"):
+            deploy.migration_plan(self.live, source)
+
+    def test_an_invalid_spec_is_refused(self) -> None:
+        source = self.add("0090", self.spec("0090", newRoles=["Robert'); DROP"]))
+        with self.assertRaisesRegex(ValueError, "^migration_spec_roles$"):
+            deploy.migration_plan(self.live, source)
+
+    def test_a_changed_existing_migration_is_refused(self) -> None:
+        path = next((self.root / "db/migrations").glob("0029_*.sql"))
+        path.write_text(path.read_text() + "\n-- changed\n")
+        source = self.add("0090", self.spec("0090"))
+        with self.assertRaisesRegex(ValueError, "^existing_migration_changed$"):
+            deploy.migration_plan(self.live, source)
+
+    def test_a_spec_without_its_module_is_refused(self) -> None:
+        (self.root / "db/migrations/specs").mkdir()
+        (self.root / "db/migrations/specs/0091.json").write_text(json.dumps(self.spec("0091")))
+        source = self.add("0090", self.spec("0090"))
+        with self.assertRaisesRegex(ValueError, "^migration_spec_missing$"):
+            deploy.migration_plan(self.live, source)
+
+    def test_specs_are_read_from_the_deployed_commit_only(self) -> None:
+        source = self.add("0090", self.spec("0090"))
+        self.run("checkout", "-q", self.live)
+        with self.assertRaisesRegex(ValueError, "^migrations_deploy_from_the_newest_main_only$"):
+            deploy.migration_plan(self.live, source)
+
+    def test_only_migration_files(self) -> None:
+        (self.root / "db/migrations/README").write_text("x")
+        source = self.add("0090", self.spec("0090"))
+        with self.assertRaisesRegex(ValueError, "^migration_path$"):
+            deploy.migration_plan(self.live, source)
 
 
 class WebChecks(Base):
@@ -488,6 +935,15 @@ class Guards(unittest.TestCase):
         self.assertGreaterEqual(deploy.BEFORE_WEB, web_worst)
         # Both fit in the 7200 s session after the job's setup steps.
         self.assertLess(max(deploy.BEFORE_API, deploy.BEFORE_WEB), 7200 - 900)
+        # With a migration: dormant step, migration, activation, health and a rollback.
+        migration_worst = (
+            3 * (deploy.CHANGE_SET_WAIT + deploy.STACK_WAIT)
+            + deploy.MIGRATION_WAIT
+            + deploy.HEALTH_WAIT
+        )
+        self.assertGreaterEqual(deploy.BEFORE_MIGRATION_API, migration_worst)
+        self.assertLess(deploy.BEFORE_MIGRATION_API, 7200 - 600)
+        self.assertGreater(deploy.MIGRATION_WAIT, 1200)  # the starter's own task limit
         self.assertGreaterEqual(deploy.HEALTH_WAIT, 6 * 3 * 20 + 5 * 15 - 60)
 
 

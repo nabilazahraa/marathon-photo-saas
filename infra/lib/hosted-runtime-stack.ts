@@ -9,7 +9,7 @@ import {
 import { Construct } from 'constructs';
 import { importValue, RestrictedDevelopmentSynthesizer } from './stack-contracts';
 import { gen3Origin, LOCAL_DASHBOARD_ORIGIN, type HostingStage } from './runtime-origin';
-import { PARTICIPANT_WEB_ORIGIN, PREVIOUS_API_TASK_ARN, SES_SETTINGS_KEY_ARN, SES_SETTINGS_KEYS, SES_SETTINGS_SECRET_ARN } from './p6-001-release';
+import { PARTICIPANT_WEB_ORIGIN, PREVIOUS_API_TASK_PATTERN, SES_SETTINGS_KEY_ARN, SES_SETTINGS_KEYS, SES_SETTINGS_SECRET_ARN } from './p6-001-release';
 
 export interface HostedRuntimeProps extends StackProps {
   readonly frontendStage?: HostingStage;
@@ -140,8 +140,10 @@ export class HostedRuntimeStack extends Stack {
     const releaseDigest = live ? new CfnParameter(this, 'Phase4ApiImageDigest', {
       type: 'String', allowedPattern: '^sha256:[a-f0-9]{64}$',
     }) : undefined;
+    // P6-002 part 2: any revision of the API family, so the pipeline's dormant step can keep
+    // the service on the revision it runs while a migration uses the new one.
     const previousTask = live ? new CfnParameter(this, 'Phase4PreviousApiTaskArn', {
-      type: 'String', allowedValues: [PREVIOUS_API_TASK_ARN],
+      type: 'String', allowedPattern: PREVIOUS_API_TASK_PATTERN,
     }) : undefined;
     const databaseReady = live ? new CfnCondition(this, 'Phase4DatabaseReady', {
       expression: Fn.conditionEquals(activate!.valueAsString, 'true'),
