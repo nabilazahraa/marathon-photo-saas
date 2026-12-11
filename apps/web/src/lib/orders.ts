@@ -125,7 +125,7 @@ export const REASONS = [
 export type Reason = (typeof REASONS)[number];
 
 const REASON_MESSAGES: Record<Reason, string> = {
-  already_owned: "You already own this. It is in your downloads.",
+  already_owned: "You already own this. You can download it now.",
   in_open_order: "This is already in an order you started paying for. Finish or cancel that payment first.",
   prepaid_gallery: "Photos for this event are prepaid. Access comes with your race voucher.",
   gallery_closed: "This gallery is not open for purchases.",
@@ -318,7 +318,7 @@ const NOTICES = {
   payment_not_completed: "The payment did not complete, so nothing was unlocked.",
 } as const;
 export type OrderNotice = keyof typeof NOTICES;
-const FAILURES = ["unauthenticated", "not_found", "invalid", "failed", "nothing_selected"] as const;
+const FAILURES = ["unauthenticated", "not_found", "invalid", "failed", "nothing_selected", "wrong_event"] as const;
 export type OrderFailure = Reason | (typeof FAILURES)[number];
 
 export function failureFor(error: unknown): OrderFailure {
@@ -345,5 +345,6 @@ export function readOrderFlash(params: Record<string, string | string[] | undefi
   else if (e === "invalid") error = describeOrderError(new OrderApiError(422, null));
   else if (e === "failed") error = describeOrderError(null);
   else if (e === "nothing_selected") error = "Tick at least one photo first.";
+  else if (e === "wrong_event") error = "You were signed in to a different event when you pressed that, so nothing was ordered. Choose your photos here.";
   return { notice, error };
 }

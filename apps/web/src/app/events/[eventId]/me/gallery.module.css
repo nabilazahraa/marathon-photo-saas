@@ -176,8 +176,23 @@
 
 .barRow p {
   margin: 0;
-  flex: 1 1 220px;
+  flex: 1 1 140px;
   font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .bar {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .barRow {
+    gap: 6px 10px;
+  }
+
+  .barRow p {
+    font-size: 0.92rem;
+  }
 }
 
 .barButtons {

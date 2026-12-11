@@ -4,17 +4,21 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import {
+  buyOutcome,
   galleryShop,
   MAX_SELECTION,
   orderLabel,
   packageBeatsSelection,
   packageWorthOffering,
+  purchaseFrom,
   restoreSelection,
   selectionTotal,
+  startingSelection,
   tileState,
+  toggleSelection,
   type GalleryShop,
 } from "../src/lib/gallery-shop.ts";
-import type { EntitlementList, Order, OrderList } from "../src/lib/orders.ts";
+import type { CheckoutResult, EntitlementList, Order, OrderCreated, OrderList } from "../src/lib/orders.ts";
 
 const EVENT = "10000000-0000-4000-8000-000000000001";
 const PHOTO = (n: number) => `40000000-0000-4000-8000-0000000000${String(n).padStart(2, "0")}`;
@@ -47,6 +51,89 @@ const owns = (galleryOpen: boolean, ...kinds: Array<"event_all" | number>): Enti
     grantReason: "purchase",
     validUntil: null,
   })),
+});
+
+const created = (orderId: string | null, accessGranted = false): OrderCreated => ({
+  galleryMode: orderId ? "paid" : "free",
+  order: orderId ? order(1, "pending", [1]) : null,
+  accessGranted,
+  ownedPhotoOverlap: [],
+  supersededOrderIds: [],
+});
+const checkout = (state: CheckoutResult["state"], paymentUrl?: string | null): CheckoutResult => ({ orderId: ORDER(1), state, paymentUrl });
+
+describe("gallery buying: what a form may ask for and where a buy ends (P5-011)", () => {
+  it("turns ticked photo ids into single-photo lines, once each", () => {
+    assert.deepEqual(purchaseFrom(null, [PHOTO(1), PHOTO(2), PHOTO(1).toUpperCase()]), {
+      ok: true,
+      orderIdField: "newOrderId",
+      items: [{ productKind: "single_photo", photoId: PHOTO(1) }, { productKind: "single_photo", photoId: PHOTO(2) }],
+    });
+  });
+
+  it("refuses nothing ticked, malformed ids, files and more than one order holds", () => {
+    assert.deepEqual(purchaseFrom(null, []), { ok: false, failure: "nothing_selected" });
+    for (const bad of ["x", "", `${PHOTO(1)} `, `${PHOTO(1)}?a=1`, "../orders", 7, null, {}, new Blob(["x"])]) {
+      assert.deepEqual(purchaseFrom(null, [PHOTO(2), bad]), { ok: false, failure: "invalid" });
+    }
+    const many = Array.from({ length: MAX_SELECTION + 1 }, (_, i) => `40000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    assert.deepEqual(purchaseFrom(null, many), { ok: false, failure: "invalid" });
+    assert.equal(purchaseFrom(null, many.slice(1)).ok, true);
+    // 101 values that are the same 100 photos are one order.
+    assert.equal(purchaseFrom(null, [...many.slice(1), many[1]]).ok, true);
+  });
+
+  it("buys the package only for the exact word, ignoring any ticks sent with it", () => {
+    const pkg = { ok: true, orderIdField: "packageOrderId", items: [{ productKind: "all_event_photos" }] };
+    assert.deepEqual(purchaseFrom("package", []), pkg);
+    assert.deepEqual(purchaseFrom("package", [PHOTO(1), "junk"]), pkg);
+    for (const other of ["Package", "all", "", null, undefined, ["package"]]) {
+      const result = purchaseFrom(other, [PHOTO(1)]);
+      assert.equal(result.ok && result.orderIdField, "newOrderId");
+    }
+  });
+
+  it("goes to payment only for an order that is waiting for payment", () => {
+    assert.deepEqual(buyOutcome(created(ORDER(1)), checkout("awaiting_payment")), { go: "payment", url: `/participant/orders/${ORDER(1)}/pay` });
+    assert.deepEqual(buyOutcome(created(ORDER(1)), checkout("awaiting_payment", "https://pay.example.invalid/x")), { go: "payment", url: "https://pay.example.invalid/x" });
+    // Anything but an https page from the API falls back to the site's own payment page.
+    for (const url of ["http://pay.example.invalid/x", "javascript:alert(1)", "//evil.example.invalid", "/events/x"]) {
+      assert.deepEqual(buyOutcome(created(ORDER(1)), checkout("awaiting_payment", url)), { go: "payment", url: `/participant/orders/${ORDER(1)}/pay` });
+    }
+  });
+
+  it("reports a repeated settled order instead of offering payment again", () => {
+    assert.deepEqual(buyOutcome(created(ORDER(1)), checkout("paid")), { go: "notice", notice: "paid" });
+    for (const state of ["cancelled", "failed", "refunded", "partially_refunded", "pending"] as const) {
+      assert.deepEqual(buyOutcome(created(ORDER(1)), checkout(state, "https://pay.example.invalid/x")), { go: "failure" });
+    }
+    assert.deepEqual(buyOutcome(created(ORDER(1)), null), { go: "failure" });
+  });
+
+  it("claims free access only when the API granted it", () => {
+    assert.deepEqual(buyOutcome(created(null, true), null), { go: "notice", notice: "granted" });
+    assert.deepEqual(buyOutcome(created(null, false), null), { go: "failure" });
+  });
+});
+
+describe("gallery ticks (P5-011)", () => {
+  it("starts a page with stored ticks and early ticks, minus photos here that cannot be bought", () => {
+    const onPage = new Set([PHOTO(1), PHOTO(2), PHOTO(3)]);
+    const buyable = new Set([PHOTO(2), PHOTO(3)]);
+    // PHOTO(9) is on another page: kept. PHOTO(1) is here but owned: dropped.
+    assert.deepEqual(startingSelection([PHOTO(9), PHOTO(1), PHOTO(3)], [PHOTO(2), PHOTO(3)], onPage, buyable), [PHOTO(9), PHOTO(3), PHOTO(2)]);
+    assert.deepEqual(startingSelection([], [], onPage, buyable), []);
+  });
+
+  it("ticks and unticks without duplicates and never past one order", () => {
+    assert.deepEqual(toggleSelection([PHOTO(1)], PHOTO(2), true), [PHOTO(1), PHOTO(2)]);
+    assert.deepEqual(toggleSelection([PHOTO(1), PHOTO(2)], PHOTO(1), true), [PHOTO(2), PHOTO(1)]);
+    assert.deepEqual(toggleSelection([PHOTO(1), PHOTO(2)], PHOTO(1), false), [PHOTO(2)]);
+    assert.deepEqual(toggleSelection([], PHOTO(1), false), []);
+    const full = Array.from({ length: MAX_SELECTION }, (_, i) => `40000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    assert.deepEqual(toggleSelection(full, "49999999-0000-4000-8000-000000000001", true), full);
+    assert.equal(toggleSelection(full, full[0]!, false).length, MAX_SELECTION - 1);
+  });
 });
 
 describe("gallery shop: what is offered (P5-011)", () => {
@@ -133,11 +220,40 @@ describe("gallery shop: what is offered (P5-011)", () => {
     assert.equal(tileState(unread, PHOTO(4)), "plain");
   });
 
-  it("does not offer the package again while a package payment is in progress", () => {
-    const shop = galleryShop(list({ orders: [order(1, "awaiting_payment", [], true)] }), owns(true), 40);
-    assert.equal(shop.package, null);
+  it("sells nothing else while a payment for all the runner's photos is open", () => {
+    // The API would accept single photos beside an open package payment: paying both
+    // would charge twice for the same photos, so the website offers neither.
+    const shop = galleryShop(list({ orders: [order(1, "awaiting_payment", [], true)] }), owns(true, 1), 40);
     assert.equal(shop.kind, "paid");
+    assert.equal(shop.package, null);
+    assert.equal(shop.allPaying, true);
+    assert.equal(shop.canTick, false);
+    assert.equal(tileState(shop, PHOTO(2)), "paying");
+    assert.equal(tileState(shop, PHOTO(1)), "owned");
     assert.equal(shop.unfinished[0]?.label, "All your photos");
+  });
+
+  it("does not offer the package while single photos are being paid for", () => {
+    const shop = galleryShop(list({ orders: [order(1, "awaiting_payment", [2])] }), owns(true), 40);
+    assert.equal(shop.package, null);
+    assert.equal(shop.canTick, true);
+    assert.equal(tileState(shop, PHOTO(2)), "paying");
+    assert.equal(tileState(shop, PHOTO(3)), "buyable");
+    // An order whose payment never started blocks nothing: the package is still offered.
+    assert.deepEqual(galleryShop(list({ orders: [order(1, "pending", [2])] }), owns(true), 40).package, pack);
+  });
+
+  it("shows unfinished orders only where they can still be paid", () => {
+    const orders = [order(1, "awaiting_payment", [2]), order(2, "pending", [3])];
+    for (const extra of [{ galleryMode: "free" as const }, { galleryMode: "prepaid" as const }, { paymentsReady: false }]) {
+      const shop = galleryShop(list({ ...extra, orders }), owns(true), 5);
+      assert.deepEqual(shop.unfinished, []);
+      assert.equal(tileState(shop, PHOTO(2)), "plain");
+    }
+    // Every remaining photo is being paid for: the banner still shows, nothing else does.
+    const allInOrder = galleryShop(list({ prices: [single], orders: [order(1, "awaiting_payment", [1, 2])] }), owns(true), 2);
+    assert.equal(allInOrder.kind, "paid");
+    assert.equal(allInOrder.unfinished.length, 1);
   });
 
   it("adds up a selection exactly and says when the package is the better buy", () => {
@@ -149,7 +265,9 @@ describe("gallery shop: what is offered (P5-011)", () => {
     assert.equal(selectionTotal(single, 1.5), null);
     const shop = { single, package: pack } as Pick<GalleryShop, "single" | "package">;
     assert.equal(packageBeatsSelection(shop, 9), false);
-    assert.equal(packageBeatsSelection(shop, 10), true);
+    // The same price is not "costs less".
+    assert.equal(packageBeatsSelection(shop, 10), false);
+    assert.equal(packageBeatsSelection(shop, 11), true);
     assert.equal(packageBeatsSelection(shop, 0), false);
     assert.equal(packageBeatsSelection({ single, package: null }, 50), false);
     assert.equal(orderLabel(order(1, "pending", [1, 2], true)), "All your photos and 2 photos");
@@ -176,7 +294,7 @@ function renderShop(shop: GalleryShop, extra: Record<string, unknown> = {}): str
     import { GalleryShopView } from "./src/app/events/[eventId]/me/GalleryShopView.tsx";
     const props = JSON.parse(process.argv[1]);
     process.stdout.write(renderToStaticMarkup(createElement(GalleryShopView, { ...props, buyNow: "/buy", startCheckout: "/checkout", getFreeAccess: "/free", downloadPhoto: "/download" })));
-  `, JSON.stringify({ photos, shop, storageKey: `marathon-photo:selection:${EVENT}:8999`, newOrderId: "50000000-0000-4000-8000-000000000001", packageOrderId: "50000000-0000-4000-8000-000000000002", classes: CLASSES, ...extra })], { cwd, encoding: "utf8" });
+  `, JSON.stringify({ photos, shop, eventId: EVENT, storageKey: `marathon-photo:selection:${EVENT}:8999`, newOrderId: "50000000-0000-4000-8000-000000000001", packageOrderId: "50000000-0000-4000-8000-000000000002", classes: CLASSES, ...extra })], { cwd, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
 }
@@ -190,6 +308,7 @@ describe("gallery shop view (P5-011)", () => {
     assert.match(html, /aria-label="Select photo 1 of 5 to buy"/);
     assert.match(html, /<form id="gallery-buy" class="bar" aria-label="Buy photos" action="\/buy">/);
     assert.match(html, /name="from" value="gallery"/);
+    assert.match(html, new RegExp(`name="event" value="${EVENT}"`));
     assert.match(html, /name="newOrderId" value="50000000-0000-4000-8000-000000000001"/);
     assert.match(html, /name="packageOrderId" value="50000000-0000-4000-8000-000000000002"/);
     assert.match(html, /Tick the photos you want\. PKR 500\.00 each\./);
@@ -206,7 +325,8 @@ describe("gallery shop view (P5-011)", () => {
     const html = renderShop(galleryShop(list(), owns(true), 30));
     assert.match(html, /PKR 500\.00 each · or all your photos for PKR 5000\.00/);
     assert.match(html, /<button type="submit" value="package" class="secondary" name="buy">Buy all my photos<\/button>/);
-    assert.match(html, /including any added later/);
+    assert.match(html, /Or all your photos for PKR 5000\.00/);
+    assert.match(html, /All your photos also covers photos of you added later/);
   });
 
   it("shows Download on owned photos, a note on photos being paid for and tick boxes on the rest", () => {
@@ -231,12 +351,44 @@ describe("gallery shop view (P5-011)", () => {
 
   it("offers free access with one button and sells nothing in free or prepaid galleries", () => {
     const free = renderShop(galleryShop(list({ galleryMode: "free" }), owns(true), 5));
-    assert.match(free, /<form class="banner" action="\/free"><input type="hidden" name="from" value="gallery"\/><input type="hidden" name="newOrderId" value="50000000-0000-4000-8000-000000000002"\/>/);
+    assert.match(free, new RegExp(`<form class="banner" action="/free"><input type="hidden" name="from" value="gallery"/><input type="hidden" name="event" value="${EVENT}"/><input type="hidden" name="newOrderId" value="50000000-0000-4000-8000-000000000002"/>`));
     assert.match(free, /Get my photos/);
     assert.doesNotMatch(free, /type="checkbox"|Buy now|PKR/);
     const prepaid = renderShop(galleryShop(list({ galleryMode: "prepaid" }), owns(true), 5));
     assert.match(prepaid, /Photos for this event are prepaid/);
     assert.doesNotMatch(prepaid, /<button|type="checkbox"/);
+  });
+
+  it("does not ask the runner to tick when nothing on a one-page gallery can be ticked", () => {
+    const allOwnedSingly = galleryShop(list({ prices: [single] }), owns(true, 1, 2, 3, 4, 5), 5);
+    const html = renderShop(allOwnedSingly);
+    assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 5);
+    assert.doesNotMatch(html, /Tick the photos|Buy now|gallery-buy|each/);
+    // With more pages, photos elsewhere may still be ticked.
+    assert.match(renderShop(allOwnedSingly, { morePages: true }), /Tick the photos you want/);
+  });
+
+  it("locks every photo while a payment for all the runner's photos is open", () => {
+    const html = renderShop(galleryShop(list({ orders: [order(1, "awaiting_payment", [], true)] }), owns(true), 30));
+    assert.equal((html.match(/Payment started/g) ?? []).length, 5);
+    assert.doesNotMatch(html, /type="checkbox"|gallery-buy|Buy now|Buy all my photos/);
+    assert.match(html, /You started paying for all your photos \(PKR 5000\.00\)/);
+    assert.match(html, /To change the order, cancel it first/);
+  });
+
+  it("forgets this tab's ticks on sign out", () => {
+    const result = spawnSync(process.execPath, ["--import", "./tests/setup.mjs", "--input-type=module", "-e", `
+      import { createElement } from "react";
+      import { renderToStaticMarkup } from "react-dom/server";
+      import { GallerySignOut } from "./src/app/events/[eventId]/me/GalleryShopView.tsx";
+      process.stdout.write(renderToStaticMarkup(createElement(GallerySignOut, { action: "/out", storageKey: "k" })));
+    `], { cwd, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /<form style="margin-top:14px" action="\/out"><button type="submit" class="button-secondary">Sign out<\/button><\/form>/);
+    const view = readFileSync(new URL("../src/app/events/[eventId]/me/GalleryShopView.tsx", import.meta.url), "utf8");
+    assert.match(view, /export function GallerySignOut[\s\S]*sessionStorage\.removeItem\(storageKey\)/);
+    // Enter in a tick box must not submit the buy form.
+    assert.match(view, /if \(event\.key === "Enter"\) event\.preventDefault\(\);/);
   });
 
   it("stays a plain gallery of previews when the offer cannot be read", () => {
@@ -298,20 +450,25 @@ describe("gallery buying actions (P5-011)", () => {
     // The only form value that steers a redirect is the fixed word "gallery".
     assert.match(actions, /formData\.get\("from"\) !== "gallery"\) return PAGE;/);
     assert.doesNotMatch(actions, /redirect\(\s*String\(|formData\.get\("(next|return|redirect|url|eventId)"\)/);
+    // Every redirect is a fixed page plus a fixed code, the payment address the outcome
+    // function vetted, or the https download link.
+    const redirects = [...actions.matchAll(/redirect\(([^)]*)\)/g)].map((match) => match[1]);
+    assert.deepEqual(redirects.sort(), ["`${page}?e=${failure}`", "`${page}?n=${notice}`", "next", "outcome.url", "url"]);
   });
 
-  it("sends only photo ids or the package word, and never a price", () => {
-    assert.match(actions, /formData\.get\("buy"\) === "package"/);
-    assert.match(actions, /formData\.getAll\("photoId"\)\.map\(parseUuidValue\)/);
-    // Every form field the actions read: ids, the package word, the return flag and the
-    // test-payment outcome. No price, amount or currency is ever taken from a form.
+  it("reads only ids, fixed words and the event to compare from a form, and never a price", () => {
     const fields = [...actions.matchAll(/formData\.get(?:All)?\("([A-Za-z]+)"\)/g)].map((match) => match[1]);
-    assert.deepEqual([...new Set(fields)].sort(), ["buy", "from", "orderId", "outcome", "photoId"]);
+    assert.deepEqual([...new Set(fields)].sort(), ["buy", "event", "from", "orderId", "outcome", "photoId"]);
     assert.match(actions, /parseOrderId\(formData\.get\(field\)\)/);
+    assert.match(actions, /purchaseFrom\(formData\.get\("buy"\), formData\.getAll\("photoId"\)\)/);
+    assert.match(actions, /outcome = buyOutcome\(created, created\.order \? await orders\.checkout\(created\.order\.id\) : null\);/);
   });
 
-  it("goes to payment only for an order that is waiting for payment", () => {
-    assert.match(actions, /if \(result\.state === "awaiting_payment"\) next = safePaymentUrl\(result\) \?\? `\$\{PAGE\}\/\$\{created\.order\.id\}\/pay`;/);
-    assert.match(actions, /else outcome = result\.state === "paid" \? "paid" : "stale";/);
+  it("orders nothing from a gallery page of another event than the session's", () => {
+    // The form's event is compared with the session's and used for nothing else.
+    assert.match(actions, /if \(parseUuidValue\(formData\.get\("event"\)\) !== eventId\) failed\("wrong_event", `\/events\/\$\{eventId\}\/me`\);/);
+    assert.equal((actions.match(/formData\.get\("event"\)/g) ?? []).length, 1);
+    assert.match(actions, /export async function buyNow\(formData: FormData\): Promise<void> \{\n  await requireSameEvent\(formData\);/);
+    assert.match(actions, /export async function buyPackage\(formData: FormData\): Promise<void> \{\n  if \(formData\.get\("from"\) === "gallery"\) await requireSameEvent\(formData\);/);
   });
 });

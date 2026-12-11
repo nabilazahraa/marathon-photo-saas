@@ -1,11 +1,11 @@
 import { formatMinor } from "../../../components/format.ts";
+import { orderLabel } from "../../../lib/gallery-shop.ts";
 import {
   canCheckout,
   priceFor,
   stateLabel,
   type DownloadablePhoto,
   type EntitlementList,
-  type Order,
   type OrderList,
 } from "../../../lib/orders.ts";
 
@@ -89,14 +89,6 @@ function Downloads({ entitlements, downloads, downloadsIncomplete, downloadPhoto
 }
 
 const wrap = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" } as const;
-
-function itemLabel(order: Order): string {
-  const singles = order.items.filter((item) => item.productKind === "single_photo").length;
-  const parts: string[] = [];
-  if (order.items.some((item) => item.productKind === "all_event_photos")) parts.push("All my event photos");
-  if (singles) parts.push(singles === 1 ? "1 photo" : `${singles} photos`);
-  return parts.join(" and ");
-}
 
 function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
   if (list.galleryMode === "free") {
@@ -184,7 +176,7 @@ export function OrdersView(props: OrdersViewProps) {
                   <span>{stateLabel(order.state)}</span>
                 </div>
                 <p>
-                  {itemLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
+                  {orderLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
                 </p>
                 {canCheckout(order) ? (
                   <form action={startCheckout}>

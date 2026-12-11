@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect, unstable_rethrow } from "next/navigation";
-import { MAX_SELECTION } from "../../../lib/gallery-shop.ts";
+import { buyOutcome, purchaseFrom, type BuyOutcome } from "../../../lib/gallery-shop.ts";
 import {
   failureFor,
   newOrderId,
@@ -11,7 +11,6 @@ import {
   safePaymentUrl,
   type OrderFailure,
   type OrderNotice,
-  type ProductKind,
 } from "../../../lib/orders.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 import { signedInEventId } from "../../../server/participant.ts";
@@ -43,6 +42,24 @@ async function resultPage(formData: FormData | null): Promise<string> {
   return eventId ? `/events/${eventId}/me` : PAGE;
 }
 
+/**
+ * A gallery form names the event of the page that rendered it. There is one participant
+ * session per browser, so a gallery left open in one tab may belong to another event than
+ * the one the runner is signed in to now. The form's event is only compared with the
+ * session's, never used: on a mismatch nothing is ordered and the runner is sent to the
+ * gallery they are signed in to.
+ */
+async function requireSameEvent(formData: FormData): Promise<void> {
+  let eventId: string | null = null;
+  try {
+    eventId = await signedInEventId();
+  } catch {
+    failed("failed");
+  }
+  if (!eventId) failed("unauthenticated");
+  if (parseUuidValue(formData.get("event")) !== eventId) failed("wrong_event", `/events/${eventId}/me`);
+}
+
 /** The id rendered into the form, so a double submit replays one order. */
 function orderIdFrom(formData: FormData, field = "newOrderId"): string {
   return parseOrderId(formData.get(field)) ?? newOrderId();
@@ -56,6 +73,7 @@ async function client() {
 
 /** All-event package in paid mode; in free mode the same call grants free access. */
 export async function buyPackage(formData: FormData): Promise<void> {
+  if (formData.get("from") === "gallery") await requireSameEvent(formData);
   const orders = await client();
   let notice: OrderNotice = "created";
   try {
@@ -78,35 +96,21 @@ export async function buyPackage(formData: FormData): Promise<void> {
  * are not the runner's. A repeat of the same submit replays the same order and checkout.
  */
 export async function buyNow(formData: FormData): Promise<void> {
-  const wantsPackage = formData.get("buy") === "package";
-  let items: Array<{ productKind: ProductKind; photoId?: string }> = [{ productKind: "all_event_photos" }];
-  if (!wantsPackage) {
-    const ids = formData.getAll("photoId").map(parseUuidValue);
-    if (ids.length === 0) failed("nothing_selected", await resultPage(formData));
-    const unique = [...new Set(ids)];
-    if (unique.includes(null) || unique.length > MAX_SELECTION) failed("invalid", await resultPage(formData));
-    items = (unique as string[]).map((photoId) => ({ productKind: "single_photo" as const, photoId }));
-  }
+  await requireSameEvent(formData);
+  const purchase = purchaseFrom(formData.get("buy"), formData.getAll("photoId"));
+  if (!purchase.ok) failed(purchase.failure, await resultPage(formData));
   const orders = await client();
-  let next: string | null = null;
-  let outcome: OrderNotice | "stale" = "granted";
+  let outcome: BuyOutcome = { go: "failure" };
   try {
-    const created = await orders.create(orderIdFrom(formData, wantsPackage ? "packageOrderId" : "newOrderId"), items);
-    // No order: the organizer made the gallery free in the meantime and access was granted.
-    if (created.order) {
-      const result = await orders.checkout(created.order.id);
-      // A real gateway's payment page, or the test payment page on test stacks.
-      if (result.state === "awaiting_payment") next = safePaymentUrl(result) ?? `${PAGE}/${created.order.id}/pay`;
-      // A repeated submit of an order that is already settled: say so instead of a dead end.
-      else outcome = result.state === "paid" ? "paid" : "stale";
-    }
+    const created = await orders.create(orderIdFrom(formData, purchase.orderIdField), purchase.items);
+    outcome = buyOutcome(created, created.order ? await orders.checkout(created.order.id) : null);
   } catch (error) {
     unstable_rethrow(error);
     failed(failureFor(error), await resultPage(formData));
   }
-  if (next) redirect(next);
-  if (outcome === "stale") failed("failed", await resultPage(formData));
-  done(outcome, await resultPage(formData));
+  if (outcome.go === "payment") redirect(outcome.url);
+  if (outcome.go === "notice") done(outcome.notice, await resultPage(formData));
+  failed("failed", await resultPage(formData));
 }
 
 export async function startCheckout(formData: FormData): Promise<void> {

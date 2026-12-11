@@ -14,7 +14,7 @@ import { faceSearchAvailable } from "../../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../../server/participant-orders.ts";
 import { buyNow, buyPackage, downloadPhoto, startCheckout } from "../../../participant/orders/actions.ts";
 import { signOut } from "../sign-in/actions.ts";
-import { GalleryShopView } from "./GalleryShopView.tsx";
+import { GallerySignOut, GalleryShopView } from "./GalleryShopView.tsx";
 import styles from "./gallery.module.css";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +66,7 @@ export default async function ParticipantGalleryPage({
   const shop = galleryShop(offer?.list, offer?.entitlements, page.totalCount);
   const flash = readOrderFlash(query);
   const orderId = newOrderId();
+  const storageKey = `marathon-photo:selection:${eventId}:${participant.bibNumber}`;
 
   return (
     <>
@@ -94,10 +95,11 @@ export default async function ParticipantGalleryPage({
               key={orderId}
               photos={page.items.map(({ photoId, previewUrl, thumbnailUrl }) => ({ photoId, previewUrl, thumbnailUrl }))}
               shop={shop}
-              storageKey={`marathon-photo:selection:${eventId}:${participant.bibNumber}`}
+              eventId={eventId}
+              morePages={cursor !== undefined || page.nextCursor !== null}
+              storageKey={storageKey}
               newOrderId={orderId}
               packageOrderId={newOrderId()}
-              resetSelection={flash.error !== null}
               buyNow={buyNow}
               startCheckout={startCheckout}
               getFreeAccess={buyPackage}
@@ -133,9 +135,7 @@ export default async function ParticipantGalleryPage({
             </div>
           </section>
         )}
-        <form action={signOut.bind(null, eventId)} style={{ marginTop: 14 }}>
-          <button type="submit" className="button-secondary">Sign out</button>
-        </form>
+        <GallerySignOut action={signOut.bind(null, eventId)} storageKey={storageKey} />
       </main>
       <PublicFooter />
     </>

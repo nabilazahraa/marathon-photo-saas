@@ -7,7 +7,9 @@ import {
   packageBeatsSelection,
   restoreSelection,
   selectionTotal,
+  startingSelection,
   tileState,
+  toggleSelection,
   type GalleryShop,
 } from "../../../../lib/gallery-shop.ts";
 
@@ -23,13 +25,15 @@ export interface GalleryShopViewProps {
   /** The photos on this gallery page: watermarked previews only. */
   photos: ShopPhoto[];
   shop: GalleryShop;
+  /** The event this gallery page belongs to; the buy actions compare it with the session's. */
+  eventId: string;
+  /** The gallery has other pages, whose photos may still be ticked from here. */
+  morePages?: boolean;
   /** Where ticks are kept while the runner pages through the gallery (this tab only). */
   storageKey: string;
   /** Fresh UUIDv4 ids rendered into the forms, so a double submit replays one order. */
   newOrderId: string;
   packageOrderId: string;
-  /** An error came back from the last attempt: start with nothing ticked. */
-  resetSelection?: boolean;
   buyNow: FormAction;
   startCheckout: FormAction;
   getFreeAccess: FormAction;
@@ -52,8 +56,8 @@ function photosText(count: number): string {
 /**
  * P5-011: the runner's gallery as the place to buy. Photos that can be bought get a tick
  * box, owned photos a Download button, and a bar under the photos shows the total and goes
- * straight to payment. The tick boxes belong to the buy form, so buying this page's photos
- * works without scripts; scripts add the running total and keep ticks across pages.
+ * straight to payment. The tick boxes belong to the buy form (plain form fields); scripts
+ * add the running total and keep ticks across pages.
  */
 export function GalleryShopView(props: GalleryShopViewProps) {
   const { photos, shop, classes, storageKey } = props;
@@ -72,7 +76,6 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   useEffect(() => {
     let restored: string[] = [];
     try {
-      if (props.resetSelection) window.sessionStorage.removeItem(storageKey);
       restored = restoreSelection(window.sessionStorage.getItem(storageKey));
     } catch {
       // Storage is unavailable (private mode): ticks last for this page only.
@@ -81,8 +84,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
       document.querySelectorAll<HTMLInputElement>(`input[type="checkbox"][form="${BUY_FORM}"]:checked`),
       (box) => box.value,
     );
-    const merged = [...new Set([...restored, ...ticked])].filter((id) => !onPage.has(id) || buyable.has(id));
-    setSelected(merged.slice(0, MAX_SELECTION));
+    setSelected(startingSelection(restored, ticked, onPage, buyable));
     // The browser can show this page again from its history with the ids it was rendered
     // with, which an earlier attempt may have used. Each mount starts with its own.
     setOrderId(freshOrderId(props.newOrderId));
@@ -114,17 +116,20 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const single = shop.single;
   const total = selectionTotal(single, count);
   const beats = packageBeatsSelection(shop, count);
+  // Nothing to tick here and nothing ticked elsewhere: do not ask the runner to tick.
+  const showSingles = shop.canTick && single !== null && (buyable.size > 0 || count > 0 || props.morePages === true);
+  const showForm = shop.kind === "paid" && (showSingles || shop.package !== null);
 
   return (
     <>
       {shop.ownsAll && shop.downloadsOpen ? (
         <p className={classes.offer} role="status">You own all your photos from this event, including any added later.</p>
       ) : null}
-      {shop.kind === "paid" ? (
+      {showForm ? (
         <p className={classes.offer}>
-          {single ? `${formatMinor(single.priceMinor, single.currency)} each` : null}
-          {single && shop.package ? " · or " : null}
-          {shop.package ? `all your photos for ${formatMinor(shop.package.priceMinor, shop.package.currency)}` : null}
+          {showSingles && single ? `${formatMinor(single.priceMinor, single.currency)} each` : null}
+          {showSingles && shop.package ? " · or " : null}
+          {shop.package ? `${showSingles ? "all" : "All"} your photos for ${formatMinor(shop.package.priceMinor, shop.package.currency)}` : null}
         </p>
       ) : null}
       {shop.kind === "prepaid" ? (
@@ -133,6 +138,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
       {shop.kind === "free" ? (
         <form action={props.getFreeAccess} className={classes.banner}>
           <input type="hidden" name="from" value="gallery" />
+          <input type="hidden" name="event" value={props.eventId} />
           <input type="hidden" name="newOrderId" value={props.packageOrderId} />
           <p>The organizer has made this event&apos;s photos free for every runner.</p>
           <button type="submit">Get my photos</button>
@@ -144,7 +150,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
             <>
               <p>
                 You started paying for {order.label.toLowerCase()} ({formatMinor(order.totalMinor, order.currency)}).
-                Those photos unlock once payment is confirmed.
+                They unlock once payment is confirmed. To change the order, cancel it first.
               </p>
               <a className="button" href={`/participant/orders/${order.id}/pay`} aria-label={`Finish paying for order ${order.orderReference}`}>
                 Finish paying
@@ -191,9 +197,11 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                     checked={checked}
                     disabled={full && !checked}
                     aria-label={`Select photo ${position} to buy`}
-                    onChange={(event) =>
-                      change(event.currentTarget.checked ? [...selected.filter((id) => id !== photo.photoId), photo.photoId] : selected.filter((id) => id !== photo.photoId))
-                    }
+                    onChange={(event) => change(toggleSelection(selected, photo.photoId, event.currentTarget.checked))}
+                    // Enter in a tick box would submit the buy form; it must not buy.
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.preventDefault();
+                    }}
                   />
                   <span aria-hidden="true">Select</span>
                 </label>
@@ -211,7 +219,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
         })}
       </ul>
 
-      {shop.kind === "paid" ? (
+      {showForm ? (
         <form
           id={BUY_FORM}
           action={props.buyNow}
@@ -226,12 +234,13 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           }}
         >
           <input type="hidden" name="from" value="gallery" />
+          <input type="hidden" name="event" value={props.eventId} />
           <input type="hidden" name="newOrderId" value={orderId} />
           <input type="hidden" name="packageOrderId" value={packageOrderId} />
           {elsewhere.map((id) => (
             <input key={id} type="hidden" name="photoId" value={id} />
           ))}
-          {single ? (
+          {showSingles && single ? (
             <div className={classes.barRow}>
               <p aria-live="polite">
                 {count === 0 || total === null
@@ -250,11 +259,12 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           {shop.package ? (
             <div className={classes.barRow}>
               <p>
-                {beats ? "Costs less: all your photos for " : single ? "Or all your photos for " : "All your photos for "}
-                {formatMinor(shop.package.priceMinor, shop.package.currency)}, including any added later.
+                {beats ? "Costs less: all your photos for " : showSingles ? "Or all your photos for " : "All your photos for "}
+                {formatMinor(shop.package.priceMinor, shop.package.currency)}
+                {showSingles ? null : ", including any added later"}
               </p>
               <div className={classes.barButtons}>
-                <button type="submit" name="buy" value="package" className={single && !beats ? "secondary" : undefined}>
+                <button type="submit" name="buy" value="package" className={showSingles && !beats ? "secondary" : undefined}>
                   Buy all my photos
                 </button>
               </div>
@@ -267,11 +277,31 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           ) : null}
         </form>
       ) : null}
-      {shop.kind === "paid" ? (
+      {showForm ? (
         <p className={classes.note}>
           You get the full-quality original without a watermark. Downloads stay available until the gallery closes.
+          {shop.package ? " All your photos also covers photos of you added later." : null}
         </p>
       ) : null}
     </>
+  );
+}
+
+/** Sign out from the gallery, forgetting this tab's ticked photos first. */
+export function GallerySignOut({ action, storageKey }: { action: FormAction; storageKey: string }) {
+  return (
+    <form
+      action={action}
+      style={{ marginTop: 14 }}
+      onSubmit={() => {
+        try {
+          window.sessionStorage.removeItem(storageKey);
+        } catch {
+          // Storage is unavailable: nothing to forget.
+        }
+      }}
+    >
+      <button type="submit" className="button-secondary">Sign out</button>
+    </form>
   );
 }

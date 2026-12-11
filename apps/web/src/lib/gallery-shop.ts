@@ -4,7 +4,16 @@
  * returns (mode, prices, the runner's orders and entitlements). It decides what to show.
  * The API still prices every order itself and checks ownership on every download.
  */
-import type { CatalogPrice, EntitlementList, Order, OrderList } from "./orders.ts";
+import {
+  safePaymentUrl,
+  type CatalogPrice,
+  type CheckoutResult,
+  type EntitlementList,
+  type Order,
+  type OrderCreated,
+  type OrderList,
+  type ProductKind,
+} from "./orders.ts";
 
 /** The API's limit on lines in one order (schemas_orders.MAX_ORDER_ITEMS). */
 export const MAX_SELECTION = 100;
@@ -49,6 +58,10 @@ export interface GalleryShop {
   owned: string[];
   /** Photos in orders awaiting payment. */
   paying: string[];
+  /** A payment for all the runner's photos has started: nothing else is sold until it settles. */
+  allPaying: boolean;
+  /** Single photos are on sale to this runner (a price exists and no package payment is open). */
+  canTick: boolean;
   /** Price of one photo, when single photos are on sale. */
   single: CatalogPrice | null;
   /** The all-photos package, only when it should be offered to this runner. */
@@ -94,12 +107,12 @@ export function packageWorthOffering(
   return allSingly === null || packagePrice < BigInt(allSingly);
 }
 
-/** True when the ticked photos already cost at least as much as the package. */
+/** True when the ticked photos already cost more than the package. */
 export function packageBeatsSelection(shop: Pick<GalleryShop, "single" | "package">, count: number): boolean {
   if (!shop.package || !shop.single || shop.single.currency !== shop.package.currency) return false;
   const total = selectionTotal(shop.single, count);
   const packagePrice = minor(shop.package.priceMinor);
-  return total !== null && packagePrice !== null && count > 0 && BigInt(total) >= packagePrice;
+  return total !== null && packagePrice !== null && count > 0 && BigInt(total) > packagePrice;
 }
 
 const NOTHING: GalleryShop = {
@@ -108,6 +121,8 @@ const NOTHING: GalleryShop = {
   downloadsOpen: false,
   owned: [],
   paying: [],
+  allPaying: false,
+  canTick: false,
   single: null,
   package: null,
   unfinished: [],
@@ -128,9 +143,17 @@ export function galleryShop(
   const ownsAll = list.ownsAllEventPhotos || held.some((entry) => entry.accessKind === "event_all");
   const owned = [...new Set(held.flatMap((entry) => (entry.accessKind === "photo" && entry.photoId ? [entry.photoId] : [])))];
 
+  const shared = { ownsAll, downloadsOpen, owned };
+  if (ownsAll) return { ...NOTHING, ...shared };
+  if (list.galleryMode === "free") return { ...NOTHING, ...shared, kind: "free" };
+  if (list.galleryMode === "prepaid") return { ...NOTHING, ...shared, kind: "prepaid" };
+  // Unfinished orders matter only where they can still be paid.
+  if (!list.paymentsReady) return { ...NOTHING, ...shared };
+
   const unfinished: UnfinishedOrder[] = [];
   const paying = new Set<string>();
-  let packagePaying = false;
+  let allPaying = false;
+  let anyPaying = false;
   for (const order of list.orders) {
     if (order.state !== "pending" && order.state !== "awaiting_payment") continue;
     unfinished.push({
@@ -142,17 +165,12 @@ export function galleryShop(
       label: orderLabel(order),
     });
     if (order.state !== "awaiting_payment") continue;
+    anyPaying = true;
     for (const item of order.items) {
-      if (item.productKind === "all_event_photos") packagePaying = true;
+      if (item.productKind === "all_event_photos") allPaying = true;
       else if (item.photoId) paying.add(item.photoId);
     }
   }
-
-  const shared = { ownsAll, downloadsOpen, owned, paying: [...paying], unfinished };
-  if (ownsAll) return { ...NOTHING, ...shared, unfinished: [] };
-  if (list.galleryMode === "free") return { ...NOTHING, ...shared, kind: "free" };
-  if (list.galleryMode === "prepaid") return { ...NOTHING, ...shared, kind: "prepaid" };
-  if (!list.paymentsReady) return { ...NOTHING, ...shared };
 
   const find = (kind: CatalogPrice["productKind"]) => {
     const price = list.prices.find((entry) => entry.productKind === kind) ?? null;
@@ -161,17 +179,21 @@ export function galleryShop(
   const single = find("single_photo");
   const total = Number.isInteger(totalCount) && totalCount > 0 ? totalCount : 0;
   const remaining = Math.max(total - owned.length, 0);
-  const pkg = !packagePaying && packageWorthOffering(find("all_event_photos"), single, remaining) ? find("all_event_photos") : null;
-  if (!single && !pkg) return { ...NOTHING, ...shared };
-  return { ...shared, kind: "paid", single, package: pkg };
+  // The API lets a package and single photos be paid for side by side, which would charge
+  // twice for the same photo. So while any payment is open the package is not offered, and
+  // while a package payment is open nothing can be ticked.
+  const pkg = !anyPaying && packageWorthOffering(find("all_event_photos"), single, remaining) ? find("all_event_photos") : null;
+  const canTick = single !== null && !allPaying;
+  if (!canTick && !pkg && unfinished.length === 0) return { ...NOTHING, ...shared };
+  return { ...shared, kind: "paid", paying: [...paying], allPaying, canTick, single, package: pkg, unfinished };
 }
 
 /** What one photo's tile shows. */
 export function tileState(shop: GalleryShop, photoId: string): TileState {
-  if (shop.downloadsOpen && (shop.ownsAll || shop.owned.includes(photoId))) return "owned";
-  if (shop.ownsAll || shop.owned.includes(photoId)) return "plain";
-  if (shop.paying.includes(photoId)) return "paying";
-  return shop.kind === "paid" && shop.single ? "buyable" : "plain";
+  // Owned photos are never sold again; Download shows only while the gallery is open.
+  if (shop.ownsAll || shop.owned.includes(photoId)) return shop.downloadsOpen ? "owned" : "plain";
+  if (shop.allPaying || shop.paying.includes(photoId)) return "paying";
+  return shop.kind === "paid" && shop.canTick ? "buyable" : "plain";
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -189,4 +211,65 @@ export function restoreSelection(stored: string | null | undefined): string[] {
   if (!Array.isArray(parsed)) return [];
   const ids = parsed.filter((value): value is string => typeof value === "string" && UUID.test(value));
   return [...new Set(ids.map((id) => id.toLowerCase()))].slice(0, MAX_SELECTION);
+}
+
+/** The ticks a freshly shown page starts with: this tab's stored ticks plus any box ticked
+ * before the scripts loaded, without photos on this page that can no longer be bought. */
+export function startingSelection(
+  restored: readonly string[],
+  tickedOnPage: readonly string[],
+  onPage: ReadonlySet<string>,
+  buyable: ReadonlySet<string>,
+): string[] {
+  return [...new Set([...restored, ...tickedOnPage])].filter((id) => !onPage.has(id) || buyable.has(id)).slice(0, MAX_SELECTION);
+}
+
+/** Ticking adds the photo at the end; unticking removes it. Never more than one order holds. */
+export function toggleSelection(selected: readonly string[], photoId: string, ticked: boolean): string[] {
+  const rest = selected.filter((id) => id !== photoId);
+  if (!ticked) return rest;
+  return rest.length >= MAX_SELECTION ? [...selected] : [...rest, photoId];
+}
+
+export type Purchase =
+  | { ok: true; orderIdField: "newOrderId" | "packageOrderId"; items: Array<{ productKind: ProductKind; photoId?: string }> }
+  | { ok: false; failure: "nothing_selected" | "invalid" };
+
+/**
+ * What a submitted buy form asks for: the package (buy=package, any ticks ignored) or the
+ * ticked photos. Only well-formed ids pass; duplicates collapse; more than one order holds
+ * is refused. Nothing here is a price: the API prices the order.
+ */
+export function purchaseFrom(buy: unknown, photoIds: readonly unknown[]): Purchase {
+  if (buy === "package") return { ok: true, orderIdField: "packageOrderId", items: [{ productKind: "all_event_photos" }] };
+  if (photoIds.length === 0) return { ok: false, failure: "nothing_selected" };
+  const ids: string[] = [];
+  for (const value of photoIds) {
+    if (typeof value !== "string" || !UUID.test(value)) return { ok: false, failure: "invalid" };
+    ids.push(value.toLowerCase());
+  }
+  const unique = [...new Set(ids)];
+  if (unique.length > MAX_SELECTION) return { ok: false, failure: "invalid" };
+  return { ok: true, orderIdField: "newOrderId", items: unique.map((photoId) => ({ productKind: "single_photo" as const, photoId })) };
+}
+
+export type BuyOutcome =
+  /** Go and pay: a real gateway's https page, or the site's own payment page. */
+  | { go: "payment"; url: string }
+  | { go: "notice"; notice: "granted" | "paid" }
+  | { go: "failure" };
+
+/**
+ * Where a buy ends up. `checkout` is null when no order was created. Payment is offered only
+ * for an order that is waiting for payment; a repeat of an order that is already paid says
+ * so, and a repeat of a cancelled or failed one is a failure, not a dead-end payment page.
+ * Free access is claimed only when the API says it granted it.
+ */
+export function buyOutcome(created: OrderCreated, checkout: CheckoutResult | null): BuyOutcome {
+  if (!created.order) return created.accessGranted ? { go: "notice", notice: "granted" } : { go: "failure" };
+  if (!checkout) return { go: "failure" };
+  if (checkout.state === "awaiting_payment") {
+    return { go: "payment", url: safePaymentUrl(checkout) ?? `/participant/orders/${created.order.id}/pay` };
+  }
+  return checkout.state === "paid" ? { go: "notice", notice: "paid" } : { go: "failure" };
 }

@@ -60,7 +60,7 @@ describe("participant orders client", () => {
     assert.ok(error instanceof OrderApiError);
     assert.equal(error.reason, "already_owned");
     assert.doesNotMatch(error.message, /synthetic|already|secret/);
-    assert.equal(describeOrderError(error), "You already own this. It is in your downloads.");
+    assert.equal(describeOrderError(error), "You already own this. You can download it now.");
 
     const forged = stub(() => json({ status: 409, reason: "<script>" }, 409));
     const unknown = await forged.client.checkout(ORDER).catch((e: unknown) => e);
@@ -110,6 +110,7 @@ describe("participant orders client", () => {
     assert.deepEqual(readOrderFlash({ n: "<b>hi</b>", e: "anything" }), { notice: null, error: null });
     assert.equal(readOrderFlash({ n: "paid" }).notice, "Payment received. Your photos are ready to download.");
     assert.equal(readOrderFlash({ e: "nothing_selected" }).error, "Tick at least one photo first.");
+    assert.match(readOrderFlash({ e: "wrong_event" }).error ?? "", /signed in to a different event .* nothing was ordered/);
   });
 });
 
