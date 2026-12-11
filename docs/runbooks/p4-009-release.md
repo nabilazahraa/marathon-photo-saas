@@ -90,8 +90,11 @@ Run in bash (zsh does not split `$INPUTS`).
      tests, its build workflow and the sealing tools) differ from the deployed website's
      (`ac772e4`) in exactly the P4-009 web files. Main just before the merge still had the
      deployed inputs, and nothing changed after the merge.
-   - **Build from the merge commit.** A website build run after the release-path change
-     merged fails the last check, because `frontend_release.py` changed after the merge.
+   - **Build from the merge commit, before the release-path PR merges.** Start both runs
+     while main is still at `fa9d3de`. A website build run after the release-path change
+     (PR #134) merged fails the last check, because `frontend_release.py` changed after the
+     merge. The runs for this release were started that way: `p5-010-release` 48692234657
+     and `p5-008-release` 48692238586, both at `fa9d3de`.
    - **If either check fails,** the other change needs its own release review.
    - **Base images** are pinned by tag, not digest.
 3. **Download and recheck both artifacts** against their commits:
@@ -157,6 +160,12 @@ eval "$(aws configure export-credentials --profile marathon-dev --format env)"
 1. **Publish.** `uv run --project ../../../apps/api python api_release.py --record "$R" publish-api --artifacts ../../.tools/p4-009-api-artifacts`
    - Rechecks the artifact and the record, then uploads the exact image bytes under the
      immutable tag `p4-009-api-<commit>`. It prints `apiPublished`.
+   - **If it stops part way** (for P5-010 a network error, `ConnectionClosedError`, cut a
+     layer upload): stop. Check the registry read-only: which blobs are present, and that
+     no `p4-009-api-` tag exists. Report it to whoever made the decision. A second attempt
+     needs their explicit go-ahead, recorded with the release. A publish that finishes
+     reuses the blobs already uploaded, and the tag is written only after every blob is
+     present.
 2. **Change set.** `... --record "$R" changeset`
    - Continue only if it lists exactly `ApiTask` (Modify, replacement True) and `ApiService`
      (Modify), with `unexpected` and `missing` empty. It prints the next command.
@@ -199,16 +208,17 @@ uv run --project ../../../apps/api python frontend_release.py \
 On the test event's Roster tab, as its owner:
 1. **First import.** Import a CSV with four runners, with names and races. Commit it: they
    appear in bib order (numeric bibs by value, then other bibs, `a2` before `B1`).
-2. **Re-import, the protected part.** Sign in as the test participant on one of these runners
-   (bib B) in another browser first. Then import a CSV with only `bib,email,status` columns
+2. **Re-import, the protected part.** Give runner B, in the first CSV, the one recipient the
+   hosted SES sandbox accepts (see the P6-001 checklist; never record it). Sign in as B in
+   another browser first, and request one more sign-in code without using it. Then import a CSV with only `bib,email,status` columns
    that repeats three of the runners (B with a new email, C as `withdrawn`, D unchanged) plus a
    new runner.
    - The check shows 1 new, 2 changed, 1 email change and 1 active runner withdrawn. The
      import button asks for confirmation naming both.
    - After import there is no "duplicate" failure. B has the new email and C is withdrawn.
      All three keep their names and races (the file had no such columns), and D is unchanged.
-   - The participant signed in as B is signed out. A sign-in code sent to B's old email
-     before the import no longer works.
+   - The participant signed in as B is signed out, and the unused code no longer works. B's
+     new `.invalid` address receives nothing (the sandbox refuses it).
 3. **Stale check.** Import the same file again (nothing changes, 0 changed). Before clicking
    Import, correct one of its runners' email with "Correct email".
    - Clicking Import shows that the roster changed, and nothing is imported.
@@ -220,10 +230,10 @@ On the test event's Roster tab, as its owner:
    ```bash
    { echo bib,email,status,display_name
      for n in $(seq 1001 1150); do echo "$n,smoke$n@example.invalid,active,Smoke $n"; done
-   } > smoke-roster.csv
+   } > /tmp/smoke-roster.csv   # outside the repository
    ```
 
-   - Search `smoke1` (over 100 matches): "Next page" keeps the search and lists the rest in
+   - Search `smoke1` (150 matching emails): "Next page" keeps the search and lists the rest in
      bib order.
    - Search by part of a name and part of an email.
 6. **Access.** A photographer of the event cannot open the Roster tab.
@@ -251,3 +261,6 @@ Each step needs its own `production_aws` decision.
 
 2. **Website.** Route the `production` alias back to the deployment written down in step 4,
    all at once, then run the health check.
+
+Between the two steps the new website runs against the old API: it offers no import, its
+search is ignored (the old API lists every runner) and "Add a runner" is refused.
