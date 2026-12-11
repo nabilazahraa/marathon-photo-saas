@@ -11,6 +11,9 @@ export const DEPLOY = {
   account: '089296488629',
   region: 'us-east-1',
   repository: 'nabilazahraa/marathon-photo-saas',
+  // GitHub immutable OIDC subject for this repository (use_immutable_subject: owner id 78802762,
+  // repository id 1461280462). It cannot be matched by a recreated or renamed repository.
+  oidcSubjectRepository: 'nabilazahraa@78802762/marathon-photo-saas@1461280462',
   environment: 'hosted-dev',
   roleName: 'MarathonPhotoDev-GitHubDeploy',
   ecrRepository: 'marathon-photo-dev-api',
@@ -60,7 +63,7 @@ export class DeployPipelineStack extends Stack {
         Effect: 'Allow', Action: 'sts:AssumeRoleWithWebIdentity', Principal: { Federated: providerArn },
         Condition: { StringEquals: {
           [`${OIDC_HOST}:aud`]: 'sts.amazonaws.com',
-          [`${OIDC_HOST}:sub`]: `repo:${DEPLOY.repository}:environment:${DEPLOY.environment}`,
+          [`${OIDC_HOST}:sub`]: `repo:${DEPLOY.oidcSubjectRepository}:environment:${DEPLOY.environment}`,
         } },
       }] },
       tags: [{ key: 'deployment-approval', value: approval.valueAsString }],
