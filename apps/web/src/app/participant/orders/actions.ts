@@ -102,10 +102,13 @@ export async function buyNow(formData: FormData): Promise<void> {
   if (!purchase.ok) failed(purchase.failure, await resultPage(formData));
   const orders = await client();
   let outcome: BuyOutcome = { go: "failure" };
+  const orderId = orderIdFrom(formData, purchase.orderIdField);
   try {
     // The page may be stale (browser Back, a second tab): look at the runner's orders now.
-    if (overlapsOpenPayment((await orders.list()).orders, purchase.items)) throw new OrderApiError(409, "in_open_order");
-    const created = await orders.create(orderIdFrom(formData, purchase.orderIdField), purchase.items);
+    // This submit's own order is left out, so a double click replays it instead of being
+    // refused as overlapping itself.
+    if (overlapsOpenPayment((await orders.list()).orders, purchase.items, orderId)) throw new OrderApiError(409, "in_open_order");
+    const created = await orders.create(orderId, purchase.items);
     outcome = buyOutcome(created, created.order ? await orders.checkout(created.order.id) : null);
   } catch (error) {
     unstable_rethrow(error);

@@ -145,6 +145,10 @@ describe("gallery buying: no two payments for the same photo (P5-011)", () => {
     const mine = [order(1, "awaiting_payment", [], true)];
     assert.equal(overlapsOpenPayment(mine, mine[0]!.items, ORDER(1)), false);
     assert.equal(overlapsOpenPayment(mine, mine[0]!.items, ORDER(2)), true);
+    // A double click: the second submit finds its own order already waiting for payment.
+    const doubleClick = [order(1, "awaiting_payment", [1, 2])];
+    assert.equal(overlapsOpenPayment(doubleClick, [...one(1), ...one(2)], ORDER(1)), false);
+    assert.equal(overlapsOpenPayment(doubleClick, [...one(1), ...one(2)]), true);
   });
 
   it("marks a not-started order that overlaps a payment in progress as blocked", () => {
@@ -558,7 +562,9 @@ describe("gallery buying actions (P5-011)", () => {
 
   it("looks at the runner's orders at the moment of buying, not only when the page was rendered", () => {
     // A stale page (browser Back, a second tab) must not open a payment that overlaps one in progress.
-    assert.match(actions, /if \(overlapsOpenPayment\(\(await orders\.list\(\)\)\.orders, purchase\.items\)\) throw new OrderApiError\(409, "in_open_order"\);\n    const created = await orders\.create\(/);
+    // This submit's own order id is left out, so a double click replays the order.
+    assert.match(actions, /const orderId = orderIdFrom\(formData, purchase\.orderIdField\);/);
+    assert.match(actions, /if \(overlapsOpenPayment\(\(await orders\.list\(\)\)\.orders, purchase\.items, orderId\)\) throw new OrderApiError\(409, "in_open_order"\);\n    const created = await orders\.create\(orderId, purchase\.items\);/);
     assert.match(actions, /if \(order\?\.state === "pending" && overlapsOpenPayment\(mine, order\.items, order\.id\)\) throw new OrderApiError\(409, "in_open_order"\);\n    const result = await orders\.checkout\(orderId\);/);
   });
 });
