@@ -2,13 +2,18 @@
 
 Two implementations: an in-memory fake for tests and SES (v2 API) for the hosted stack.
 P4-006 supplies the sender address and configuration set through the hosted stack.
+P6-011: messages show the product name as the sender's display name. The IAM policies check
+ses:FromAddress, which is the address alone, so the display name needs no permission change.
 """
 
 from dataclasses import dataclass, field
+from email.utils import formataddr
 from functools import lru_cache
 from typing import Any, Protocol
 
 from marathon_api.settings import Settings
+
+SENDER_DISPLAY_NAME = "Fotosho"
 
 
 @dataclass(frozen=True)
@@ -74,19 +79,21 @@ class SesEmailSender:
         self._client = client
 
     def send(self, message: EmailMessage) -> None:
-        request: dict[str, Any] = {
-            "FromEmailAddress": self.sender_address,
-            "Destination": {"ToAddresses": [message.to]},
-            "Content": {
-                "Simple": {
-                    "Subject": {"Data": message.subject, "Charset": "UTF-8"},
-                    "Body": {"Text": {"Data": message.text_body, "Charset": "UTF-8"}},
-                }
-            },
-        }
-        if self.configuration_set:
-            request["ConfigurationSetName"] = self.configuration_set
         try:
+            # Inside the try: formataddr rejects a non-ASCII address, and every
+            # failure must surface as the generic delivery error.
+            request: dict[str, Any] = {
+                "FromEmailAddress": formataddr((SENDER_DISPLAY_NAME, self.sender_address)),
+                "Destination": {"ToAddresses": [message.to]},
+                "Content": {
+                    "Simple": {
+                        "Subject": {"Data": message.subject, "Charset": "UTF-8"},
+                        "Body": {"Text": {"Data": message.text_body, "Charset": "UTF-8"}},
+                    }
+                },
+            }
+            if self.configuration_set:
+                request["ConfigurationSetName"] = self.configuration_set
             client = self._client if self._client is not None else _ses_client(self.region)
             client.send_email(**request)
         except Exception:  # noqa: BLE001 - botocore errors can echo request fields
