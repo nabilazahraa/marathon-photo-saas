@@ -65,7 +65,7 @@ export class UploadFailure extends Error {
 export function uploadMessage(code: UploadErrorCode): string {
   return {
     authentication: "Your session has ended. Sign in again, then return to this event.",
-    permission: "This event or batch is no longer available to you. Your photographer assignment may have changed.",
+    permission: "This event or batch is no longer available to you. Your role or event assignment may have changed.",
     unavailable: "The upload service is unavailable. Pause and try again later.",
     conflict: "The upload window may have closed, or this session or batch has changed. Refresh results before retrying.",
     invalid: "The upload request could not be verified. Refresh the page.",

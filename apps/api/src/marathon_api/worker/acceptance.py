@@ -65,7 +65,7 @@ def original_timezone(session: Session, original: CompletedOriginal) -> ZoneInfo
             (b.organization_id,b.uploader_membership_id)
         WHERE b.organization_id=:org AND b.event_id=:event AND b.id=:batch
             AND b.uploader_membership_id=:uploader
-            AND m.status='active' AND m.role='photographer'"""),
+            AND m.status='active' AND m.role IN ('owner','admin','photographer')"""),
         params,
     )
     if zone is None:

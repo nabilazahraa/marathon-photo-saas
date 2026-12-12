@@ -22,7 +22,8 @@ export function isMembershipRole(value: unknown): value is MembershipRole {
  * requires an active event assignment; that check stays server-side.
  */
 export function roleAllows(role: MembershipRole, capability: Capability): boolean {
-  if (capability === "upload") return role === "photographer";
+  // P4-009: owners and admins upload to any event; photographers only to assigned events.
+  if (capability === "upload") return role === "owner" || role === "admin" || role === "photographer";
   if (role === "owner" || role === "admin") return true;
   switch (capability) {
     case "metadata":

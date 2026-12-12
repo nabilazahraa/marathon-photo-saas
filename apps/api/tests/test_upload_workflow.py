@@ -165,9 +165,9 @@ def window(w, state=True, actor="owner"):
     return result.json()
 
 
-def batch(w):
+def batch(w, actor="photo"):
     bid = str(uuid4())
-    result = call(w, "POST", "upload-batches", body={"batchId": bid})
+    result = call(w, "POST", "upload-batches", actor=actor, body={"batchId": bid})
     assert result.status_code == 201
     return bid
 
@@ -219,7 +219,7 @@ def metadata(w, uid, *, size=10, etag="", missing=False):
     )
 
 
-def completion(w, uid, *, size=10, recovered=False):
+def completion(w, uid, *, size=10, recovered=False, actor="photo"):
     if not recovered:
         metadata(w, uid, missing=True)
         w["stub"].add_response(
@@ -233,7 +233,7 @@ def completion(w, uid, *, size=10, recovered=False):
             },
         )
     metadata(w, uid, size=size)
-    return call(w, "POST", f"uploads/{uid}/complete", body=PARTS)
+    return call(w, "POST", f"uploads/{uid}/complete", actor=actor, body=PARTS)
 
 
 def test_window_changes_audited_idempotent_and_public_event_unchanged(workflow):
@@ -271,10 +271,58 @@ def test_only_owners_admins_change_windows(workflow, actor):
     ) == [(False,)]
 
 
-@pytest.mark.parametrize("actor", ["owner", "admin", "billing", "viewer", "foreign"])
-def test_only_assigned_photographer_creates(workflow, actor):
+@pytest.mark.parametrize("actor", ["billing", "viewer", "foreign"])
+def test_only_uploaders_create(workflow, actor):
     window(workflow)
     response = call(workflow, "POST", "upload-batches", actor=actor, body={"batchId": str(uuid4())})
+    assert response.status_code in {403, 404}
+
+
+@pytest.mark.parametrize("actor", ["owner", "admin"])
+def test_owner_admin_upload_without_assignment(workflow, actor):
+    # P4-009 (owner decision, 12 Dec 2026): owners and admins upload to any event of their
+    # organization with no event assignment, under the same window and batch ownership.
+    w = workflow
+    assert not sql(
+        "SELECT 1 FROM marathon.event_staff_assignments WHERE membership_id=%s",
+        (w["members"][actor],),
+    )
+    bid = str(uuid4())
+    assert call(w, "POST", "upload-batches", actor=actor, body={"batchId": bid}).status_code == 409
+    window(w)
+    for event in (w["event"], w["other"]):
+        bid = str(uuid4())
+        created = call(w, "POST", "upload-batches", actor=actor, event=event, body={"batchId": bid})
+        assert created.status_code == 201, created.text
+    assert sql(
+        "SELECT uploader_membership_id FROM marathon.photo_upload_batches WHERE id=%s", (bid,)
+    ) == [(w["members"][actor],)]
+    # Another uploader's batch stays private to its owner.
+    theirs = batch(w)
+    assert call(w, "GET", f"upload-batches/{theirs}", actor=actor).status_code == 404
+    mine = batch(w, actor)
+    assert call(w, "GET", f"upload-batches/{mine}").status_code == 404
+    # The other organization's event is never reachable.
+    foreign = call(
+        w,
+        "POST",
+        "upload-batches",
+        actor=actor,
+        event=w["foreign_event"],
+        body={"batchId": str(uuid4())},
+    )
+    assert foreign.status_code in {403, 404}
+
+
+@pytest.mark.parametrize("role", ["billing", "viewer", "photographer"])
+def test_owner_demoted_loses_unassigned_upload(workflow, role):
+    w = workflow
+    window(w)
+    sql(
+        "UPDATE marathon.organization_memberships SET role=%s WHERE id=%s",
+        (role, w["members"]["admin"]),
+    )
+    response = call(w, "POST", "upload-batches", actor="admin", body={"batchId": str(uuid4())})
     assert response.status_code in {403, 404}
 
 

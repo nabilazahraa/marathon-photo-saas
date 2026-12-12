@@ -33,7 +33,7 @@ describe("upload client and rendering boundaries", () => {
     `], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     const html = result.stdout;
-    assert.match(html, /Upload window closed/); assert.match(html, /The organizer has closed/); assert.match(html, /event may remain published/);
+    assert.match(html, /Upload window closed/); assert.match(html, /upload window is closed/); assert.match(html, /event may remain published/);
     assert.match(html, /aria-labelledby="upload-heading"/); assert.match(html, /aria-live="polite"/); assert.match(html, /for="photo-files"/); assert.match(html, /id="photo-files"[^>]*disabled/);
     assert.doesNotMatch(html, /Bearer|accessToken|temporary=|storage\.example/);
   });

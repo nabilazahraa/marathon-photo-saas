@@ -46,8 +46,11 @@ describe("upload control: scope, CSRF and privacy", async () => {
     const h = setup(); const r = await handleUploadControl(h.request(commands[0]), { orgId, eventId }, { origin, client: async () => (await sessions.get(cookie.id)) ? h.client : null });
     assert.equal(r.status, 401); assert.equal(h.calls.length, 0);
   });
-  for (const role of ["owner", "admin", "billing", "viewer", "manager", "editor"]) it(`denies ${role} membership before event or upload requests`, async () => {
+  for (const role of ["billing", "viewer", "manager", "editor"]) it(`denies ${role} membership before event or upload requests`, async () => {
     const h = setup({ role }); assert.equal((await h.run(commands[0])).status, 403); assert.equal(h.calls.length, 1);
+  });
+  for (const role of ["owner", "admin"]) it(`forwards ${role} membership to the API, which decides (P4-009)`, async () => {
+    const h = setup({ role }); assert.equal((await h.run(commands[0])).status, 200); assert.equal(h.calls.length, 3);
   });
   it("rejects another organization selected by the browser", async () => {
     const h = setup({ memberOrg: batchId }); assert.equal((await h.run(commands[0])).status, 403); assert.equal(h.calls.length, 1);

@@ -13,10 +13,9 @@ function viewer(role: (typeof MEMBERSHIP_ROLES)[number], platformAdmin = false):
 }
 
 describe("capabilities mirror the API", () => {
-  it("owners and admins retain management capabilities but cannot upload", () => {
+  it("owners and admins have management capabilities and upload (P4-009)", () => {
     for (const role of ["owner", "admin"] as const) {
-      assert.equal(roleAllows(role, "upload"), false);
-      for (const cap of ["metadata", "manage", "staff", "roster", "billing"] as const) {
+      for (const cap of ["metadata", "upload", "manage", "staff", "roster", "billing"] as const) {
         assert.ok(roleAllows(role, cap), `${role} ${cap}`);
       }
     }
@@ -35,6 +34,11 @@ describe("capabilities mirror the API", () => {
     assert.equal(roleAllows("billing", "roster"), false);
     assert.equal(roleAllows("viewer", "billing"), false);
   });
+
+  it("billing members and viewers never upload", () => {
+    assert.equal(roleAllows("billing", "upload"), false);
+    assert.equal(roleAllows("viewer", "upload"), false);
+  });
 });
 
 describe("navigation", () => {
@@ -50,7 +54,7 @@ describe("navigation", () => {
   it("owners see the full workspace", () => {
     assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff", "Payouts"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Photos", "Match review", "Roster", "Event staff", "Face search", "Pricing and usage", "Gallery mode", "Sales"]);
+      ["Overview", "Upload", "Photos", "Match review", "Roster", "Event staff", "Face search", "Pricing and usage", "Gallery mode", "Sales"]);
   });
 
   it("billing members see commerce pages only", () => {
@@ -77,6 +81,13 @@ describe("page access is decided before any API call", () => {
         { ok: false, reason: "role_denied" });
     }
     assert.ok(decideAccess(viewer("photographer"), ORG_A, EVENT, "upload").ok);
+  });
+
+  it("lets owners and admins open the upload page, not billing or viewers", () => {
+    for (const role of ["owner", "admin"] as const) assert.ok(decideAccess(viewer(role), ORG_A, EVENT, "upload").ok);
+    for (const role of ["billing", "viewer"] as const) {
+      assert.deepEqual(decideAccess(viewer(role), ORG_A, EVENT, "upload"), { ok: false, reason: "role_denied" });
+    }
   });
 
   it("treats the URL organization as a selector only", () => {

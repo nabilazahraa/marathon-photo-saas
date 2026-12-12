@@ -101,6 +101,7 @@ shared line each migration PR must touch. The CI check fails until it does.
 | 0028 | P4-004 part 3 (face enrollment clearances) |
 | 0029 | P4-002 follow-up (public prepaid gallery mode) |
 | 0030 | Unused: reserved for P4-010's one-email constraint, which was withdrawn before it reached the hosted database (owner decision, 12 Dec 2026); the rule is checked by the API |
+| 0031 | P4-009 (owners and admins upload: lock_validation_scope widened) |
 
 Migrations only add tables, columns, grants and policies.
 Schema v0.2 and the baseline tests stay byte for byte. Each new migration also needs its
