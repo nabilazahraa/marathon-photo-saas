@@ -546,7 +546,8 @@ describe("gallery buying actions (P5-011)", () => {
 
   it("reads only ids, fixed words and the event to compare from a form, and never a price", () => {
     const fields = [...actions.matchAll(/formData\.get(?:All)?\("([A-Za-z]+)"\)/g)].map((match) => match[1]);
-    assert.deepEqual([...new Set(fields)].sort(), ["buy", "event", "from", "orderId", "outcome", "photoId"]);
+    // P5-013: couponCode is a code the API checks and prices, never a price.
+    assert.deepEqual([...new Set(fields)].sort(), ["buy", "couponCode", "event", "from", "orderId", "outcome", "photoId"]);
     assert.match(actions, /parseOrderId\(formData\.get\(field\)\)/);
     assert.match(actions, /purchaseFrom\(formData\.get\("buy"\), formData\.getAll\("photoId"\)\)/);
     assert.match(actions, /outcome = buyOutcome\(created, created\.order \? await orders\.checkout\(created\.order\.id\) : null\);/);
@@ -564,7 +565,7 @@ describe("gallery buying actions (P5-011)", () => {
     // A stale page (browser Back, a second tab) must not open a payment that overlaps one in progress.
     // This submit's own order id is left out, so a double click replays the order.
     assert.match(actions, /const orderId = orderIdFrom\(formData, purchase\.orderIdField\);/);
-    assert.match(actions, /if \(overlapsOpenPayment\(\(await orders\.list\(\)\)\.orders, purchase\.items, orderId\)\) throw new OrderApiError\(409, "in_open_order"\);\n    const created = await orders\.create\(orderId, purchase\.items\);/);
+    assert.match(actions, /if \(overlapsOpenPayment\(\(await orders\.list\(\)\)\.orders, purchase\.items, orderId\)\) throw new OrderApiError\(409, "in_open_order"\);\n[^\n]*\n    const created = await orders\.create\(orderId, purchase\.items, formData\.get\("couponCode"\)\);/);
     assert.match(actions, /if \(order\?\.state === "pending" && overlapsOpenPayment\(mine, order\.items, order\.id\)\) throw new OrderApiError\(409, "in_open_order"\);\n    const result = await orders\.checkout\(orderId\);/);
   });
 });

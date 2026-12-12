@@ -49,6 +49,9 @@ export const NOTICES = {
   retry_unchanged: "That job was already pending; nothing changed.",
   selling_on: "Selling is on. Runners' payments are collected in the platform's account and added to your balance.",
   selling_off: "Selling is off. Runners can no longer start new purchases for this event.",
+  coupon_created: "Coupon created.",
+  coupon_on: "Coupon turned on. Runners can use it again.",
+  coupon_off: "Coupon turned off. Runners can no longer use it; orders already placed keep their discount.",
   payout_recorded: "Payout recorded. The organizer's balance is reduced by this amount.",
   next_refund_declined: "The payment simulation will decline the next refund request.",
   next_refund_approved: "The payment simulation will approve the next refund request.",
@@ -66,6 +69,7 @@ export const ERRORS = {
   failed: "Something went wrong. Try again.",
   stale: "That item changed since the page loaded, or is not ready. Refresh and try again.",
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
+  coupon_code_taken: "That code is already used by another coupon for this event. Choose another code.",
   selling_refused:
     "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency.",
   bib_taken:

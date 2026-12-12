@@ -23,7 +23,7 @@ import { currentParticipant, participantApi } from "../../../server/participant.
 import { faceState } from "../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 import { publicClient } from "../../../server/public-api.ts";
-import { buyNow, buyPackage, downloadPhoto, hidePhoto, startCheckout } from "../../participant/orders/actions.ts";
+import { buyNow, buyPackage, checkCoupon, downloadPhoto, hidePhoto, startCheckout } from "../../participant/orders/actions.ts";
 import { SelfiePanel } from "./me/face/SelfiePanel.tsx";
 import { GallerySignOut, GalleryShopView } from "./me/GalleryShopView.tsx";
 import styles from "./me/gallery.module.css";
@@ -300,6 +300,7 @@ async function RunnerGallery({
             getFreeAccess={buyPackage}
             downloadPhoto={downloadPhoto}
             hidePhoto={hidePhoto}
+            checkCoupon={checkCoupon}
             classes={styles}
           />
           <p className={styles.note}>

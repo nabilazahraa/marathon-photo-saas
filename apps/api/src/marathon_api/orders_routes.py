@@ -30,6 +30,17 @@ from sqlalchemy.orm import Session
 from marathon_api.audit import record_audit
 from marathon_api.auth import authorize_event, membership
 from marathon_api.context import AppContext
+from marathon_api.coupons import (
+    HOLD_MINUTES,
+    CouponMatch,
+    covers,
+    discount_for,
+    find_coupon,
+    normalize_code,
+    note_failure,
+    too_many_failures,
+    unusable,
+)
 from marathon_api.deps import ContextDep, StaffDep, event_scope
 from marathon_api.errors import denied, mapped_db_errors
 from marathon_api.gallery_modes import derive
@@ -49,6 +60,7 @@ from marathon_api.schemas_orders import (
     GalleryMode,
     GalleryModeUpdate,
     GalleryModeView,
+    OrderCoupon,
     OrderCreate,
     OrderCreated,
     OrderItemView,
@@ -78,6 +90,15 @@ Reason = Literal[
     "nothing_to_refund",
     # P5-005 selling: active prices are in another currency
     "currency_mismatch",
+    # P5-013 coupons
+    "coupon_invalid",
+    "coupon_expired",
+    "coupon_used_up",
+    "coupon_already_used",
+    "coupon_not_applicable",
+    "coupon_rate_limited",
+    "coupon_hold_expired",
+    "coupon_full_refund_only",
 ]
 
 
@@ -261,17 +282,43 @@ def overlaps_open_payment(
 
 
 def supersede_open_orders(
-    session: Session, scope: ParticipantSession, singles: list[UUID], package: bool
+    session: Session,
+    scope: ParticipantSession,
+    singles: list[UUID],
+    package: bool,
+    coupon_id: UUID | None = None,
 ) -> list[UUID]:
     """Cancel this runner's pending orders that never started checkout and contain an item
-    of the new order, so an abandoned order cannot block a purchase for ever."""
+    of the new order, so an abandoned order cannot block a purchase for ever. P5-013: an
+    abandoned order holding the coupon the new order uses is cancelled too, which gives
+    its coupon use back."""
     rows = session.execute(text(OPEN_ITEMS + " AND c.order_id IS NULL"), _params(scope)).mappings()
+    holding: set[UUID] = set()
+    if coupon_id is not None:
+        holding = set(
+            session.scalars(
+                text(
+                    """SELECT o.id FROM marathon.orders o
+                       JOIN marathon.coupon_redemptions r
+                         ON r.organization_id=o.organization_id AND r.event_id=o.event_id
+                        AND r.order_id=o.id AND r.released_at IS NULL
+                       WHERE o.organization_id=:o AND o.event_id=:e AND o.registration_id=:r
+                         AND o.status='pending' AND r.coupon_id=:c
+                         AND NOT EXISTS (
+                           SELECT 1 FROM marathon.order_checkouts c
+                           WHERE c.organization_id=o.organization_id
+                             AND c.event_id=o.event_id AND c.order_id=o.id)"""
+                ),
+                {**_params(scope), "c": coupon_id},
+            )
+        )
     stale = sorted(
         {
             row["order_id"]
             for row in rows
             if (package and row["kind"] == "all_event_photos") or row["photo_id"] in singles
-        },
+        }
+        | holding,
         key=str,
     )
     for order_id in stale:
@@ -366,6 +413,80 @@ def expire_stale_payments(
     return [row["order_id"] for row in stale]
 
 
+def expire_coupon_holds(
+    session: Session, scope: ParticipantSession, adapter: PaymentAdapter | None, coupon_id: UUID
+) -> None:
+    """P5-013: cancel any runner's order holding this coupon whose payment was started and
+    not finished within the provider's payment window (as expire_stale_payments does for
+    the caller's own orders), so an abandoned payment page does not keep a capped or
+    single-use coupon's use. Rows another transaction holds are skipped, never waited for,
+    and keep their use for now. A confirmation arriving afterwards is recorded as a
+    capture to refund (P5-002)."""
+    window = None if adapter is None else adapter.payment_window_seconds
+    if adapter is None or window is None:
+        return
+    stale = (
+        session.execute(
+            text(
+                """SELECT p.id, p.order_id, o.registration_id
+                   FROM marathon.coupon_redemptions r
+                   JOIN marathon.orders o
+                     ON o.organization_id=r.organization_id AND o.event_id=r.event_id
+                    AND o.id=r.order_id
+                   JOIN marathon.payment_attempts p
+                     ON p.organization_id=o.organization_id AND p.event_id=o.event_id
+                    AND p.order_id=o.id
+                   WHERE r.organization_id=:o AND r.event_id=:e AND r.coupon_id=:c
+                     AND r.released_at IS NULL AND o.status='pending' AND p.provider=:p
+                     AND p.status IN ('initiated', 'pending')
+                     AND p.created_at < clock_timestamp() - make_interval(secs => :age)
+                   ORDER BY p.created_at, p.id
+                   FOR UPDATE OF p, o SKIP LOCKED"""
+            ),
+            {
+                "o": scope.organization_id,
+                "e": scope.event_id,
+                "c": coupon_id,
+                "p": adapter.provider,
+                "age": window + PAYMENT_EXPIRY_MARGIN_SECONDS,
+            },
+        )
+        .mappings()
+        .all()
+    )
+    for row in stale:
+        keys = {
+            "o": scope.organization_id,
+            "e": scope.event_id,
+            "a": row["id"],
+            "id": row["order_id"],
+        }
+        session.execute(
+            text(
+                "UPDATE marathon.payment_attempts SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND id=:a"
+            ),
+            keys,
+        )
+        session.execute(
+            text(
+                "UPDATE marathon.orders SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND id=:id AND status='pending'"
+            ),
+            keys,
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="order.payment_expired",
+            resource_type="order",
+            resource_id=row["order_id"],
+            event_id=scope.event_id,
+            metadata={"registrationId": row["registration_id"], "paymentAttemptId": row["id"]},
+        )
+
+
 def return_url(context: AppContext, order_id: UUID) -> str:
     """Where the payment provider sends the runner's browser afterwards: the website's
     return page for this order. The page reads the order's state from this API and never
@@ -401,7 +522,9 @@ def load_orders(
         session.execute(
             text(
                 """SELECT o.id, o.order_reference, o.status, o.currency, o.total_minor,
-                          o.created_at, o.paid_at, (c.order_id IS NOT NULL) AS checkout_started
+                          o.created_at, o.paid_at, (c.order_id IS NOT NULL) AS checkout_started,
+                          coalesce(r.discount_minor, 0) AS discount_minor,
+                          cp.name AS coupon_name, r.percent_off
                    FROM marathon.orders o
                    JOIN marathon.order_snapshots s
                      ON s.organization_id=o.organization_id AND s.event_id=o.event_id
@@ -409,6 +532,12 @@ def load_orders(
                    LEFT JOIN marathon.order_checkouts c
                      ON c.organization_id=o.organization_id AND c.event_id=o.event_id
                     AND c.order_id=o.id
+                   LEFT JOIN marathon.coupon_redemptions r
+                     ON r.organization_id=o.organization_id AND r.event_id=o.event_id
+                    AND r.order_id=o.id
+                   LEFT JOIN marathon.coupons cp
+                     ON cp.organization_id=r.organization_id AND cp.event_id=r.event_id
+                    AND cp.id=r.coupon_id
                    WHERE o.organization_id=:o AND o.event_id=:e AND o.registration_id=:r
                      AND (CAST(:id AS uuid) IS NULL OR o.id = :id)
                    ORDER BY o.created_at DESC, o.id
@@ -444,16 +573,29 @@ def load_orders(
             created_at=row["created_at"],
             paid_at=row["paid_at"],
             items=items[row["id"]],
+            subtotal_minor=row["total_minor"] + row["discount_minor"],
+            discount_minor=row["discount_minor"],
+            coupon=(
+                None
+                if row["coupon_name"] is None
+                else OrderCoupon(name=row["coupon_name"], percent_off=row["percent_off"])
+            ),
         )
         for row in orders
     ]
 
 
-def request_digest(items: Sequence[SinglePhotoItem | AllEventPhotosItem]) -> bytes:
+def request_digest(
+    items: Sequence[SinglePhotoItem | AllEventPhotosItem], coupon_code: str | None = None
+) -> bytes:
     canonical = sorted(
         [item.product_kind, str(item.photo_id) if isinstance(item, SinglePhotoItem) else ""]
         for item in items
     )
+    # P5-013: a retry with another coupon is another request. Orders without a coupon keep
+    # their earlier digest.
+    if coupon_code is not None:
+        canonical.append(["coupon", coupon_code])
     return hashlib.sha256(json.dumps(canonical, separators=(",", ":")).encode()).digest()
 
 
@@ -538,9 +680,74 @@ def create_order(
     context: ContextDep,
 ) -> OrderCreated | JSONResponse:
     try:
+        if body.coupon_code is not None:
+            precheck_code(request, context, body.coupon_code, body.order_id)
         return _create_order(body, request, response, context)
     except Refused as exc:
         return refusal(request, exc)
+
+
+def precheck_code(request: Request, context: AppContext, raw: str, order_id: UUID) -> None:
+    """P5-013: before the order's own transaction, check the wrong-code limit and whether
+    the code exists, and record a wrong code, all under the runner's order lock in one
+    transaction that commits before the lock is released. So parallel orders with guessed
+    codes cannot get past coupons.FAILURE_LIMIT. A turned-off coupon counts as unknown.
+    A retry of an order already placed replays it, and galleries that are closed or not
+    sold are refused as before: neither is checked or counted here."""
+    with participant_scope(request, context, mutation=True) as (session, scope):
+        lock_registration(session, scope)
+        mode, published = event_mode(session, scope)
+        if not published or mode != "paid":
+            return
+        if session.scalar(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM marathon.order_snapshots WHERE organization_id=:o "
+                "AND event_id=:e AND registration_id=:r AND order_id=:id)"
+            ),
+            {**_params(scope), "id": order_id},
+        ):
+            return
+        if too_many_failures(session, scope):
+            raise refused("coupon_rate_limited")
+        code = normalize_code(raw)
+        match = None if code is None else find_coupon(session, scope, code, lock=False)
+        if match is not None and match.active:
+            return
+        note_failure(session, scope)
+    raise refused("coupon_invalid")
+
+
+def coupon_for(session: Session, scope: ParticipantSession, raw: str) -> CouponMatch:
+    """The event's coupon with this code, its row locked for the order being placed. Only
+    whether the code exists is checked here; see coupons.unusable for the rest."""
+    if too_many_failures(session, scope):
+        raise refused("coupon_rate_limited")
+    code = normalize_code(raw)
+    match = None if code is None else find_coupon(session, scope, code, lock=True)
+    if match is None:
+        raise refused("coupon_invalid")
+    return match
+
+
+def grant_order(session: Session, scope: ParticipantSession, order_id: UUID) -> None:
+    """Purchase entitlements for every line of a paid order (the webhook's statement)."""
+    session.execute(
+        text(
+            """INSERT INTO marathon.download_entitlements
+                 (organization_id, event_id, registration_id, source_order_item_id,
+                  access_kind, photo_id, grant_reason)
+               SELECT organization_id, event_id, registration_id, id,
+                      CASE product_kind_snapshot WHEN 'single_photo' THEN 'photo'
+                           ELSE 'event_all' END,
+                      photo_id, 'purchase'
+               FROM marathon.order_items
+               WHERE organization_id=:o AND event_id=:e AND registration_id=:r
+                 AND order_id=:order
+               ON CONFLICT (source_order_item_id)
+                 WHERE grant_reason = 'purchase' DO NOTHING"""
+        ),
+        {**_params(scope), "order": order_id},
+    )
 
 
 def _create_order(
@@ -562,7 +769,10 @@ def _create_order(
         if mode == "free":
             response.status_code = 200
             return grant_free_access(session, scope)
-        digest = request_digest(body.items)
+        coupon_code = None if body.coupon_code is None else normalize_code(body.coupon_code)
+        digest = request_digest(
+            body.items, coupon_code if coupon_code is not None else body.coupon_code
+        )
         replay = (
             session.execute(
                 text(
@@ -579,10 +789,16 @@ def _create_order(
             if bytes(replay["request_digest"]) != digest:
                 raise refused("order_id_reused")
             response.status_code = 200
+            replayed = load_orders(session, scope, replay["order_id"])[0]
             return OrderCreated(
                 gallery_mode=mode,
-                order=load_orders(session, scope, replay["order_id"])[0],
-                access_granted=False,
+                order=replayed,
+                # P5-013: a replayed order a coupon paid in full reports its access again.
+                access_granted=(
+                    replayed.state == "paid"
+                    and replayed.total_minor == 0
+                    and replayed.coupon is not None
+                ),
                 owned_photo_overlap=[],
             )
         if mode == "prepaid":
@@ -606,14 +822,38 @@ def _create_order(
             raise refused("in_open_order")
         if unavailable_lines(session, scope, singles):
             raise denied(404)
-        superseded = supersede_open_orders(session, scope, singles, bool(packages))
+        coupon = None if body.coupon_code is None else coupon_for(session, scope, body.coupon_code)
+        if coupon is not None:
+            expire_coupon_holds(
+                session, scope, payment_adapter(request.app, context.config), coupon.coupon_id
+            )
+        superseded = supersede_open_orders(
+            session,
+            scope,
+            singles,
+            bool(packages),
+            None if coupon is None else coupon.coupon_id,
+        )
+        if coupon is not None and (reason := unusable(session, scope, coupon)) is not None:
+            raise refused(reason)
 
         # An id already used by another runner or tenant fails the primary key: 409.
         order_id = body.order_id
         lines: list[tuple[UUID, Any, UUID | None]] = [
             (uuid4(), prices["single_photo"], photo_id) for photo_id in singles
         ] + [(uuid4(), prices["all_event_photos"], None) for _ in packages]
-        total = sum(int(price["price_minor"]) for _, price, _ in lines)
+        subtotal = sum(int(price["price_minor"]) for _, price, _ in lines)
+        eligible = discount = 0
+        if coupon is not None:
+            eligible = sum(
+                int(price["price_minor"])
+                for _, price, _ in lines
+                if covers(coupon.applies_to, price["product_kind"])
+            )
+            if eligible <= 0:
+                raise refused("coupon_not_applicable")
+            discount = discount_for(eligible, coupon.percent_off)
+        total = subtotal - discount
         session.execute(
             text(
                 """INSERT INTO marathon.orders (id, organization_id, event_id, registration_id,
@@ -646,6 +886,27 @@ def _create_order(
                     "photo": line_photo,
                     "price": price["price_minor"],
                     "cur": price["currency"],
+                },
+            )
+        if coupon is not None:
+            # Before the snapshot, which checks the discount against the lines (0033).
+            session.execute(
+                text(
+                    """INSERT INTO marathon.coupon_redemptions (organization_id, event_id,
+                         coupon_id, coupon_code_id, registration_id, order_id, percent_off,
+                         applies_to, eligible_minor, discount_minor)
+                       VALUES (:o, :e, :c, :k, :r, :order, :pct, :applies, :eligible,
+                         :discount)"""
+                ),
+                {
+                    **_params(scope),
+                    "c": coupon.coupon_id,
+                    "k": coupon.code_id,
+                    "order": order_id,
+                    "pct": coupon.percent_off,
+                    "applies": coupon.applies_to,
+                    "eligible": eligible,
+                    "discount": discount,
                 },
             )
         session.execute(
@@ -682,13 +943,42 @@ def _create_order(
                 "itemCount": len(lines),
                 "totalMinor": total,
                 "currency": str(account["currency"]).lower(),
+                **(
+                    {}
+                    if coupon is None
+                    else {"couponId": coupon.coupon_id, "discountMinor": discount}
+                ),
             },
         )
+        # P5-013: a coupon that covers the whole order unlocks it now, with no payment. The
+        # database allows a paid order without a payment only in this case (0033).
+        granted = False
+        if coupon is not None and total == 0:
+            granted = True
+            session.execute(
+                text(
+                    "UPDATE marathon.orders SET status='paid', paid_at=clock_timestamp() "
+                    "WHERE organization_id=:o AND event_id=:e AND registration_id=:r "
+                    "AND id=:id AND status='pending'"
+                ),
+                {**_params(scope), "id": order_id},
+            )
+            grant_order(session, scope, order_id)
+            record_audit(
+                session,
+                organization_id=scope.organization_id,
+                actor_user_id=None,
+                action="order.paid_by_coupon",
+                resource_type="order",
+                resource_id=order_id,
+                event_id=scope.event_id,
+                metadata={"registrationId": scope.registration_id, "couponId": coupon.coupon_id},
+            )
         overlap = sorted(owned_photos, key=str) if packages else []
         return OrderCreated(
             gallery_mode=mode,
             order=load_orders(session, scope, order_id)[0],
-            access_granted=False,
+            access_granted=granted,
             owned_photo_overlap=overlap,
             superseded_order_ids=superseded,
         )
@@ -794,6 +1084,7 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
         if order is None:
             raise denied(404)
         # Idempotent: a started or finished checkout reports its state and changes nothing.
+        # (P5-013: an order a 100% coupon paid is reported as paid here.)
         if order["checkout_started"] or order["status"] != "pending":
             state = order_state(order["status"], order["checkout_started"])
             again = (
@@ -817,6 +1108,34 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             raise refused("payments_not_ready")
         if adapter is None or adapter.provider != account["provider"]:
             raise refused("payments_not_ready")
+        # P5-013: lock the order's coupon first, as a redemption does, so another runner
+        # cannot take this order's use while its checkout is being started.
+        session.execute(
+            text(
+                """SELECT c.id FROM marathon.coupons c
+                   JOIN marathon.coupon_redemptions r
+                     ON r.organization_id=c.organization_id AND r.event_id=c.event_id
+                    AND r.coupon_id=c.id
+                   WHERE r.organization_id=:o AND r.event_id=:e AND r.order_id=:id
+                     AND r.released_at IS NULL
+                   FOR UPDATE OF c"""
+            ),
+            {**_params(scope), "id": order_id},
+        )
+        # A coupon order holds its coupon use only for a while before checkout.
+        if session.scalar(
+            text(
+                """SELECT EXISTS (
+                     SELECT 1 FROM marathon.coupon_redemptions r
+                     JOIN marathon.orders o ON o.organization_id=r.organization_id
+                      AND o.event_id=r.event_id AND o.id=r.order_id
+                     WHERE r.organization_id=:o AND r.event_id=:e AND r.order_id=:id
+                       AND r.released_at IS NULL
+                       AND o.created_at < clock_timestamp() - make_interval(mins => :hold))"""
+            ),
+            {**_params(scope), "id": order_id, "hold": HOLD_MINUTES},
+        ):
+            raise refused("coupon_hold_expired")
         lines = (
             session.execute(
                 text(

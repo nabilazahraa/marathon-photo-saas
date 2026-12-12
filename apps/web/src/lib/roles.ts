@@ -97,6 +97,7 @@ export function eventNavGroups(role: MembershipRole, eventBase: string): NavGrou
         ["billing", "pricing", "Prices and usage"],
         ["billing", "gallery-mode", "Gallery mode"],
         ["billing", "sales", "Sales and refunds"],
+        ["billing", "coupons", "Coupons"],
       ]),
     },
     { label: "Privacy", items: pick([["manage", "face-search", "Face search"]]) },

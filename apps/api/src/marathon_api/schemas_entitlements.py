@@ -73,6 +73,11 @@ class SalesOrderView(ResponseModel):
     paid_at: datetime | None
     refunds: list[RefundView]
     lines: list[SalesLineView]
+    # P5-013: the coupon the order used and its discount; totalMinor is what was paid. A
+    # coupon order is refunded in full only.
+    coupon_name: str | None = None
+    coupon_percent_off: int | None = None
+    discount_minor: ExactMinor = 0
 
 
 class SalesTotal(ResponseModel):

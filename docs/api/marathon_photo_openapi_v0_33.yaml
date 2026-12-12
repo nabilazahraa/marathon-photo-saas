@@ -71,9 +71,10 @@ info:
     and a package and single photos can no longer be paid for side by side. P4-010 makes participant sign-in
     email only: the code request names the event and the registered email, and bibNumber is optional,
     deprecated and ignored. P4-011 lets a runner hide a photo their face found that is not them, and keeps
-    the photos found by a face staff cleared on the runner''s request. P4-012 shows a runner''s bib match
-    without staff review when the number was read on a person in the photo; numbers on banners and other
-    background text still wait for staff.'
+    the photos found by a face staff cleared on the runner''s request. P5-013 adds organizer coupons:
+    10% to 100% off, shared codes or single-use batches, for single photos, the package or both, with
+    an optional expiry and use cap; each runner uses a coupon once and a 100% coupon unlocks the photos
+    with no payment.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -345,11 +346,7 @@ paths:
         storage is 503. A session whose event is no longer published, or whose organization is not active,
         is 401. P4-011: foundByFace marks photos shown because of face evidence. A photo the runner hid
         with not-me, like one staff rejected, is not listed. Photos found by a face staff cleared on the
-        runner''s request stay listed while the runner''s face consents stand. P4-012: a photo whose bib
-        was read on a person in it is also listed at once, without staff review; a bib read off a person
-        (a banner, sign or other background) waits for staff. foundByFace (name kept) marks every photo
-        listed without staff approval, found by face or by such a bib read, which the runner may hide
-        with not-me.'
+        runner''s request stay listed while the runner''s face consents stand.'
       x-scope-source: Verified S1 session -> active server-bound event and registration, valid only while
         the event is published and its organization active; never request identity fields.
   /participant/face-search/uploads:
@@ -497,7 +494,11 @@ paths:
         a package is ordered while a single-photo payment is in progress, or the reverse (the package
         covers every photo). Orders whose payment was started and not finished within the provider''s
         payment window (15 minutes for PayFast, plus a two-minute margin) are cancelled when the runner''s
-        orders are next read or changed.'
+        orders are next read or changed. P5-013: couponCode applies an organizer coupon (one per order,
+        once per runner) to the lines it covers; totalMinor is what the runner pays and the discount rounds
+        down. A coupon that covers the whole order makes it paid at once with no payment (accessGranted
+        true). 409 reasons add coupon_invalid, coupon_rate_limited, coupon_expired, coupon_used_up, coupon_already_used
+        and coupon_not_applicable.'
       x-scope-source: Verified participant session cookie -> live server session bound to organization,
         event and registration; no request field names a registration, event or price.
       x-runtime-status: implemented
@@ -557,7 +558,9 @@ paths:
         repeat for an order that awaits payment starts nothing and returns them again for the same payment.
         409 in_open_order when another order of the runner that overlaps this one has started payment
         since. The provider sends the browser back to the website''s /participant/orders/{orderId}/return
-        page, which reads the order from this API and trusts nothing in the address.'
+        page, which reads the order from this API and trusts nothing in the address. P5-013: 409 coupon_hold_expired
+        when a coupon order was placed more than 30 minutes ago and never started checkout; placing the
+        order again replaces it.'
       security:
       - ParticipantSession: []
       parameters:
@@ -3721,8 +3724,7 @@ paths:
         event scoped under FORCE RLS. Live authorization locks last through tenant commit.
       description: 'P4-011: also used for face matches (strong face matches are shown without staff review;
         rejecting one hides that photo for good, even after a new selfie). A rejection with no reviewer
-        was made by the runner (not-me). P4-012: bib candidates read on a person are already shown to
-        the runner; rejecting one hides that photo for good, even after a new read.'
+        was made by the runner (not-me).'
   /organizer/events/{eventId}/matches/{matchId}/reset:
     post:
       tags:
@@ -4577,12 +4579,13 @@ paths:
       operationId: createOrderRefund
       security:
       - StaffJwt: []
-      description: Billing capability on the event. Refunds the listed order lines, or every line not
+      description: 'Billing capability on the event. Refunds the listed order lines, or every line not
         already in a live refund. Asks the provider through the payment adapter and records the refund
         as pending; only the verified refund webhook marks it succeeded (order becomes partially_refunded
-        or refunded and the refunded lines' entitlements are revoked) or failed. 409 order_not_refundable
+        or refunded and the refunded lines'' entitlements are revoked) or failed. 409 order_not_refundable
         unless the order is paid or partially refunded; 409 nothing_to_refund when every listed line is
-        already refunded or not in this order; 409 payments_not_ready without an adapter.
+        already refunded or not in this order; 409 payments_not_ready without an adapter. P5-013: a coupon
+        order is refunded in full only, for what was paid (409 coupon_full_refund_only).'
       parameters:
       - $ref: '#/components/parameters/EventId'
       - $ref: '#/components/parameters/OrderId'
@@ -5013,19 +5016,18 @@ paths:
       x-runtime-status: implemented
       tags:
       - ParticipantGallery
-      summary: Hide a photo found without staff approval that is not the runner
+      summary: Hide a photo the runner's face found that is not them
       operationId: rejectFaceMatchAsParticipant
       security:
       - ParticipantSession: []
-      description: 'P4-011 "This isn''t me". Rechecks the live session and the site Origin. The photo
-        must be in the runner''s gallery because of face evidence (a current candidate match with active
-        face evidence, not a staff approval). Records a rejection of that one match without a staff reviewer
+      description: P4-011 "This isn't me". Rechecks the live session and the site Origin. The photo must
+        be in the runner's gallery because of face evidence (a current candidate match with active face
+        evidence, not a staff approval). Records a rejection of that one match without a staff reviewer
         (review history and audit entry match.rejected_by_participant, no participant values), so the
         photo leaves the gallery and checkout and a later selfie search keeps it hidden. Staff can undo
         it in match review. 409 already_owned when the photo was bought on its own; 409 in_open_order
-        when it is in a payment already started; 404 when it is not a photo the runner''s face found (including
-        after it is hidden). P4-012: also for a photo found by the runner''s bib read on a person (any
-        photo listed with foundByFace); a staff-approved photo still answers 404.'
+        when it is in a payment already started; 404 when it is not a photo the runner's face found (including
+        after it is hidden).
       parameters:
       - $ref: '#/components/parameters/PhotoId'
       responses:
@@ -5041,6 +5043,202 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Unprocessable'
+      x-scope-source: Verified S1 session -> active server-bound event and registration; never request
+        identity fields.
+  /organizer/events/{eventId}/coupons:
+    get:
+      x-runtime-status: implemented
+      tags:
+      - Organizer
+      summary: List the event's coupons
+      operationId: listEventCoupons
+      security:
+      - StaffJwt: []
+      description: Billing capability on the event (owners, admins, assigned billing members). Newest
+        first, at most 200. A shared coupon shows its code; used counts orders paid (or later refunded)
+        with it, reserved counts unpaid orders still holding a use.
+      parameters: &id011
+      - &id013
+        $ref: '#/components/parameters/EventId'
+      responses:
+        '200':
+          description: Coupons.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles: &id012
+      - owner
+      - admin
+      - billing
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    post:
+      x-runtime-status: implemented
+      tags:
+      - Organizer
+      summary: Create a coupon
+      operationId: createEventCoupon
+      security:
+      - StaffJwt: []
+      description: Billing capability on the event (owners, admins, assigned billing members). percentOff
+        is 10, 20, ... or 100. A shared coupon has one code (typed, or generated when code is left out);
+        a single-use coupon is a batch of count generated codes (1 to 1000), each usable once. Codes are
+        case-insensitive (spaces and hyphens are dropped) and unique in the event; 409 when a typed code
+        is taken. Codes are never written to audit records.
+      parameters: *id011
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponCreate'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles: *id012
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/coupons/{couponId}:
+    put:
+      x-runtime-status: implemented
+      tags:
+      - Organizer
+      summary: Turn a coupon on or off
+      operationId: updateEventCoupon
+      security:
+      - StaffJwt: []
+      description: Billing capability on the event (owners, admins, assigned billing members). Only the
+        on/off switch changes after creation. Orders already placed keep their discount.
+      parameters: &id014
+      - *id013
+      - $ref: '#/components/parameters/CouponId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponUpdate'
+      responses:
+        '200':
+          description: Coupon.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles: *id012
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /organizer/events/{eventId}/coupons/{couponId}/codes:
+    get:
+      x-runtime-status: implemented
+      tags:
+      - Organizer
+      summary: List a coupon's codes
+      operationId: listEventCouponCodes
+      security:
+      - StaffJwt: []
+      description: 'Billing capability on the event (owners, admins, assigned billing members). Each code
+        with its status: unused, reserved (an unpaid order holds it) or used.'
+      parameters: *id014
+      responses:
+        '200':
+          description: Codes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponCodeList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
+      x-required-roles: *id012
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+  /participant/coupons/check:
+    post:
+      x-runtime-status: implemented
+      tags:
+      - ParticipantGallery
+      summary: Check what a coupon code gives this runner
+      operationId: checkCoupon
+      security:
+      - ParticipantSession: []
+      description: 'Rechecks the live session and the site Origin; paid galleries only. Nothing is reserved:
+        the order prices the coupon again. 409 reasons: coupon_invalid (unknown or turned off; counts
+        against the runner''s limit of 10 wrong codes an hour), coupon_rate_limited, coupon_expired, coupon_used_up,
+        coupon_already_used, gallery_closed, gallery_mode_changed.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponCheck'
+      responses:
+        '200':
+          description: What the coupon gives.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CouponQuote'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '503':
+          $ref: '#/components/responses/FeatureUnavailable'
       x-scope-source: Verified S1 session -> active server-bound event and registration; never request
         identity fields.
 components:
@@ -5169,6 +5367,13 @@ components:
     DetectionId:
       in: path
       name: detectionId
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CouponId:
+      in: path
+      name: couponId
       required: true
       schema:
         type: string
@@ -8469,6 +8674,12 @@ components:
           maxItems: 100
           minItems: 1
           title: Items
+        couponCode:
+          title: Couponcode
+          nullable: true
+          type: string
+          maxLength: 64
+          minLength: 1
       additionalProperties: false
       type: object
       required:
@@ -8590,6 +8801,19 @@ components:
             $ref: '#/components/schemas/OrderItemView'
           type: array
           title: Items
+        subtotalMinor:
+          type: string
+          pattern: ^[0-9]+$
+          title: Subtotalminor
+          default: '0'
+        discountMinor:
+          type: string
+          pattern: ^[0-9]+$
+          title: Discountminor
+          default: '0'
+        coupon:
+          nullable: true
+          $ref: '#/components/schemas/OrderCoupon'
       type: object
       required:
       - id
@@ -9054,6 +9278,19 @@ components:
             $ref: '#/components/schemas/SalesLineView'
           type: array
           title: Lines
+        couponName:
+          title: Couponname
+          nullable: true
+          type: string
+        couponPercentOff:
+          title: Couponpercentoff
+          nullable: true
+          type: integer
+        discountMinor:
+          type: string
+          pattern: ^[0-9]+$
+          title: Discountminor
+          default: '0'
       type: object
       required:
       - id
@@ -9382,9 +9619,9 @@ components:
     NextRefund:
       type: object
       additionalProperties: false
-      required: &id011
+      required: &id015
       - outcome
-      properties: &id012
+      properties: &id016
         outcome:
           type: string
           enum:
@@ -9394,9 +9631,239 @@ components:
     NextRefundView:
       type: object
       additionalProperties: false
-      required: *id011
-      properties: *id012
+      required: *id015
+      properties: *id016
       description: 'P5-012: the switch as it stands.'
+    CouponCreate:
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Name
+        percentOff:
+          type: integer
+          title: Percentoff
+        appliesTo:
+          type: string
+          enum:
+          - single_photo
+          - all_event_photos
+          - any
+          title: Appliesto
+        kind:
+          type: string
+          enum:
+          - shared
+          - single_use
+          title: Kind
+        code:
+          title: Code
+          nullable: true
+          type: string
+          maxLength: 64
+        count:
+          title: Count
+          nullable: true
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+        maxUses:
+          title: Maxuses
+          nullable: true
+          type: integer
+          maximum: 100000.0
+          minimum: 1.0
+        expiresAt:
+          title: Expiresat
+          nullable: true
+          type: string
+          format: date-time
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - percentOff
+      - appliesTo
+      - kind
+      title: CouponCreate
+      description: 'A shared coupon has one code, typed by the organizer or generated; a single-use
+
+        coupon is a batch of `count` generated codes, each usable once. Every runner uses a
+
+        coupon once. maxUses caps a shared coupon''s uses; expiresAt ends it.'
+    CouponUpdate:
+      properties:
+        active:
+          type: boolean
+          title: Active
+      additionalProperties: false
+      type: object
+      required:
+      - active
+      title: CouponUpdate
+    CouponView:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        percentOff:
+          type: integer
+          title: Percentoff
+        appliesTo:
+          type: string
+          enum:
+          - single_photo
+          - all_event_photos
+          - any
+          title: Appliesto
+        kind:
+          type: string
+          enum:
+          - shared
+          - single_use
+          title: Kind
+        code:
+          title: Code
+          nullable: true
+          type: string
+        codeCount:
+          type: integer
+          title: Codecount
+        maxUses:
+          title: Maxuses
+          nullable: true
+          type: integer
+        expiresAt:
+          title: Expiresat
+          nullable: true
+          type: string
+          format: date-time
+        active:
+          type: boolean
+          title: Active
+        used:
+          type: integer
+          title: Used
+        reserved:
+          type: integer
+          title: Reserved
+        createdAt:
+          type: string
+          format: date-time
+          title: Createdat
+      type: object
+      required:
+      - id
+      - name
+      - percentOff
+      - appliesTo
+      - kind
+      - code
+      - codeCount
+      - maxUses
+      - expiresAt
+      - active
+      - used
+      - reserved
+      - createdAt
+      title: CouponView
+    CouponList:
+      properties:
+        coupons:
+          items:
+            $ref: '#/components/schemas/CouponView'
+          type: array
+          title: Coupons
+      type: object
+      required:
+      - coupons
+      title: CouponList
+    CouponCodeView:
+      properties:
+        code:
+          type: string
+          title: Code
+        status:
+          type: string
+          enum:
+          - unused
+          - reserved
+          - used
+          title: Status
+      type: object
+      required:
+      - code
+      - status
+      title: CouponCodeView
+    CouponCodeList:
+      properties:
+        couponId:
+          type: string
+          format: uuid
+          title: Couponid
+        codes:
+          items:
+            $ref: '#/components/schemas/CouponCodeView'
+          type: array
+          title: Codes
+      type: object
+      required:
+      - couponId
+      - codes
+      title: CouponCodeList
+    CouponCheck:
+      properties:
+        code:
+          type: string
+          maxLength: 64
+          minLength: 1
+          title: Code
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      title: CouponCheck
+    CouponQuote:
+      properties:
+        name:
+          type: string
+          title: Name
+        percentOff:
+          type: integer
+          title: Percentoff
+        appliesTo:
+          type: string
+          enum:
+          - single_photo
+          - all_event_photos
+          - any
+          title: Appliesto
+      type: object
+      required:
+      - name
+      - percentOff
+      - appliesTo
+      title: CouponQuote
+      description: What the runner's coupon gives. The order prices it again when it is placed.
+    OrderCoupon:
+      properties:
+        name:
+          type: string
+          title: Name
+        percentOff:
+          type: integer
+          title: Percentoff
+      type: object
+      required:
+      - name
+      - percentOff
+      title: OrderCoupon
+      description: 'P5-013: the coupon an order used. The code is not repeated.'
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

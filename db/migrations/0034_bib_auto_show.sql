@@ -1,6 +1,6 @@
 -- 0034 P4-012: bib matches read on a person are shown to the runner without staff review.
--- Forward only; frozen v0.2 and migrations 0001-0032 are unchanged except the replaced
--- marathon.photo_purchasable body (parent: 0032, the head on main; 0033 is reserved by P5-013).
+-- Forward only; frozen v0.2 and migrations 0001-0033 are unchanged except the replaced
+-- marathon.photo_purchasable body (parent: 0033, the head on main after P5-013 coupons).
 --
 -- Owner decision (nabilazahraa, 12 December 2026, active conversation): remove staff approval
 -- of bib matches, except that a number must be read on a runner, so numbers on banners, signs,

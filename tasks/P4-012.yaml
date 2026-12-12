@@ -26,11 +26,11 @@ implementation:
   branch: task/P4-012-bib-auto-show
   base: 97b836b
   changes:
-    - "db/migrations/0034_bib_auto_show.sql (+ versions/0034, parent 0032, the head on main; 0033 is reserved by P5-013 coupons) and specs/0034.json (new table detected_bib_placements); initialize_hosted.py EXPECTED_HEAD 0034"
+    - "db/migrations/0034_bib_auto_show.sql (+ versions/0034, parent 0033, the head on main after #156 P5-013 coupons merged) and specs/0034.json (new table detected_bib_placements); initialize_hosted.py EXPECTED_HEAD 0034"
     - "apps/api/src/marathon_api/worker/recognition.py: Box, parse_people, on_person, RekognitionRecognition.people (DetectLabels, Person only)"
     - "apps/api/src/marathon_api/worker/bib_ocr.py: placements recorded with each detection"
     - "apps/api/src/marathon_api/routers/participant_gallery.py: inlined eligibility matches 0034; not-me accepts any candidate shown without staff approval"
-    - "docs/api/update_p4_012_contract.py and marathon_photo_openapi_v0_33.yaml (descriptions only); tests/test_contract_v0_4.py reads v0_33"
+    - "docs/api/update_p4_012_contract.py and marathon_photo_openapi_v0_34.yaml (descriptions only, generated from main's v0_33 after #156); tests/test_contract_v0_4.py reads v0_34"
     - "apps/web: match review explains which bib matches are already shown; comments"
     - "infra (owner chose this PR, 12 December 2026): lib/processing-stack.ts worker statement rekognition:DetectLabels, Resource *, us-east-1 only, after the P4-008 face statement (live and fresh synthesis alike); lib/bootstrap-plan.ts RuntimeBoundary statement PersonLabels with the same ceiling. dev-stack.ts and transitional-consumer-stack.ts are frozen historical evidence and unchanged, as in P4-008"
     - "infra/operations/p4-012/release: Processing.release.template.json (P6-001 release plus the one worker statement) and SecurityFoundation.release.template.json (P5-007/P6-002 release plus PersonLabels); both byte-identical to their sources apart from the addition. test/p6-001-release.test.ts now takes Processing from p4-012. No release.json: the live base hashes and order are recorded when the deployment is prepared"
