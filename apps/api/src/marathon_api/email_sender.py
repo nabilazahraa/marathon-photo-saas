@@ -2,13 +2,18 @@
 
 Two implementations: an in-memory fake for tests and SES (v2 API) for the hosted stack.
 P4-006 supplies the sender address and configuration set through the hosted stack.
+P6-011: messages show the product name as the sender's display name. The IAM policies check
+ses:FromAddress, which is the address alone, so the display name needs no permission change.
 """
 
 from dataclasses import dataclass, field
+from email.utils import formataddr
 from functools import lru_cache
 from typing import Any, Protocol
 
 from marathon_api.settings import Settings
+
+SENDER_DISPLAY_NAME = "Fotosho"
 
 
 @dataclass(frozen=True)
@@ -75,7 +80,7 @@ class SesEmailSender:
 
     def send(self, message: EmailMessage) -> None:
         request: dict[str, Any] = {
-            "FromEmailAddress": self.sender_address,
+            "FromEmailAddress": formataddr((SENDER_DISPLAY_NAME, self.sender_address)),
             "Destination": {"ToAddresses": [message.to]},
             "Content": {
                 "Simple": {

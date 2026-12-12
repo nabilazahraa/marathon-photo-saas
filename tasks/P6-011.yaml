@@ -1,0 +1,42 @@
+id: P6-011
+phase: P6
+title: Login emails from login@fotosho.co with the Fotosho display name; api.fotosho.co
+status: implemented_pending_review
+human_owner: nabilazahraa
+assignee: Claude
+risk: protected
+depends_on: [P6-010, P4-006]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "nabilazahraa, active conversation, 12-13 Dec 2026: runners get sign-in codes from login@fotosho.co; show Fotosho as the sender name; give the backend its own address on the domain"
+owner_decisions:
+  - date: '2026-12-12'
+    source: "nabilazahraa, active conversation"
+    decisions:
+      - "Inboxes on Zoho Mail free plan: hello@, nabila@, shaheer@; login@ is an alias of hello@"
+      - "Sign-in codes come from login@fotosho.co"
+      - "production_aws: the SES domain identity, its DNS records, the login@ sender, the sender switch in the stacks and the API restart (approved in the conversation)"
+  - date: '2026-12-13'
+    source: "nabilazahraa, active conversation"
+    decisions:
+      - "Show 'Fotosho' as the display name of login emails"
+      - "Make the API reachable at api.fotosho.co (approved together with the display name: 'yes do both the changes')"
+acceptance:
+  - "API: SES messages are sent From 'Fotosho <sender>'; the sender address setting and IAM conditions are unchanged"
+  - "Hosted: codes arrive from login@fotosho.co, DKIM-signed for fotosho.co, passing DMARC; https://api.fotosho.co/health/ready answers 200 while the execute-api address keeps working"
+  - "Everything done outside the release templates is recorded in docs/runbooks/p6-011-email-and-api-domain.md"
+implementation:
+  branch: task/P6-011-email-sender-api-domain
+  changes:
+    - "apps/api/src/marathon_api/email_sender.py: SENDER_DISPLAY_NAME, formataddr; tests/test_p4_p6_contract.py"
+    - "docs/runbooks/p6-011-email-and-api-domain.md"
+  aws_done: "12-13 Dec 2026, operator (Claude, profile marathon-dev): Zoho MX/SPF/DKIM and verification records (replacing null MX and spf -all); SES domain identity fotosho.co (DKIM 2048, MAIL FROM bounce.fotosho.co) and its five records, created by hand after the SES stack's new-domain update failed on ses:TagResource and rolled back; SES email identity login@fotosho.co (owner clicked the verification); SenderAddress=login@fotosho.co in MarathonPhotoDevSes and MarathonPhotoDevApplication (checked change sets), then a forced API redeployment; codes then failed because MarathonPhotoDevSecurityFoundation's RuntimeBoundary still pinned the old sender (missed in the preview; about 22:05-22:12 UTC), fixed by the same parameter change there; owner received a code from login@fotosho.co. ACM certificate, API Gateway custom domain and mapping, and the Route 53 alias for api.fotosho.co; health 200."
+verification:
+  local:
+    - "apps/api: ruff, format, mypy --strict; test_p4_p6_contract sender tests 11 passed"
+  review: "pending: fresh Claude subagent security review and QA at the final head (protected: participant login email)"
+known_gaps:
+  - "SES production access requested 12 Dec 2026 (under review); until granted only the one sandbox recipient receives codes"
+  - "The website still calls the execute-api address; moving MARATHON_API_BASE_URL to api.fotosho.co is a later reviewed change"
+  - "The SES stack's execution role cannot tag identities, so its new-domain mode cannot run; the domain identity is outside the stack"
+  - "P6-010 operator tool: STORAGE_ALLOWED should accept the originals policy's dynamic re-evaluation (applied on 12 Dec with that one extra entry, checked by hand)"

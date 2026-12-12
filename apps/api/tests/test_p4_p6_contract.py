@@ -103,7 +103,7 @@ def test_ses_sender_sends_one_plain_text_message_without_leaking():
     SesEmailSender(settings, client).send(message)
     assert client.requests == [
         {
-            "FromEmailAddress": "no-reply@example.invalid",
+            "FromEmailAddress": "Fotosho <no-reply@example.invalid>",
             "Destination": {"ToAddresses": ["runner@example.invalid"]},
             "Content": {
                 "Simple": {
