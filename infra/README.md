@@ -74,7 +74,8 @@ on), worker code from the `WorkerPackageKey` parameter, the NoEcho `SenderAddres
 Any change to these stacks must update both the CDK and, through a reviewed release, the
 templates. SecurityFoundation is not a CDK stack: its template is the source.
 
-**P5-007 download role (11 December 2026).** The default synth of Application and
+**P5-007 download role (11 December 2026; Application superseded by P4-007 branding and
+HostedRuntime by P6-002 part 2, below).** The default synth of Application and
 HostedRuntime now produces the P5-007 release templates,
 `infra/operations/p5-007/release/*.release.template.json` (the P6-001 templates plus the
 API role's permission to assume `MarathonPhotoDev-Download` and the API task's
@@ -94,6 +95,10 @@ then Application, each on its own production_aws decision) main is ahead of the 
 Application and SecurityFoundation stacks, and branding uploads on the hosted stack answer
 503. The P6-002 pipeline manifest (`operations/p6-002/release/release.json`) must move to
 these templates with that deployment, or the pipeline refuses the next API deploy.
+RuntimeBoundary is now 5,792 of IAM's 6,144 managed-policy characters before the NoEcho
+`SenderAddress` and `SandboxRecipientAddress` values, which appear 6 times in all: keep each
+address under about 58 characters (the generator reserves 50), and expect the next
+boundary statement to need room made first.
 
 The historical definitions below remain for their contract tests: context
 `p6001LiveRelease=false` gives the **disabled infrastructure shell**, which raises the

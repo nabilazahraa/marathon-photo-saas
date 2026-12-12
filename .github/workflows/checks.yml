@@ -108,6 +108,9 @@ jobs:
           cache-dependency-path: infra/package-lock.json
       - run: npm ci
       - run: npm test
+      # P4-007 branding release templates (standard library only, no AWS calls).
+      - run: python3 branding_templates.py --check && python3 -m unittest -v test_branding_templates
+        working-directory: infra/operations/p4-007-branding
       - run: npm run synth
       - run: npm run synth:ses
       - run: npm audit --audit-level=moderate
