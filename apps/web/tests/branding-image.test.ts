@@ -13,7 +13,7 @@ import {
   redrawSize,
 } from "../src/lib/branding-image.ts";
 import { FormError } from "../src/lib/forms.ts";
-import { ERRORS, errorCodeFor } from "../src/lib/notices.ts";
+import { ERRORS, errorCodeFor, type ErrorCode } from "../src/lib/notices.ts";
 
 describe("branding image preparation", () => {
   it("accepts only the three types the API takes", () => {
@@ -70,8 +70,9 @@ describe("branding upload errors", () => {
     assert.equal(errorCodeFor(new FormError("x", "image_type")), "image_type");
     assert.equal(errorCodeFor(new FormError("x", "image_unreadable")), "image_unreadable");
     assert.equal(errorCodeFor(new FormError("x")), "invalid");
-    assert.equal(errorCodeFor(new FormError("x", "not_a_code")), "invalid");
-    assert.equal(errorCodeFor(new FormError("x", "toString")), "invalid");
+    // Codes are typed; the runtime check still guards anything that slips past the types.
+    assert.equal(errorCodeFor(new FormError("x", "not_a_code" as ErrorCode)), "invalid");
+    assert.equal(errorCodeFor(new FormError("x", "toString" as ErrorCode)), "invalid");
   });
 
   it("has fixed messages for each branding error", () => {

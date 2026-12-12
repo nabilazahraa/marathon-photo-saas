@@ -208,6 +208,17 @@ def test_multi_picture_jpeg_keeps_only_the_primary_picture():
         assert image.getpixel((4, 3))[0] > 200  # the red primary, not the blue second picture
 
 
+def test_branding_applies_exif_rotation_then_drops_it():
+    exif = Image.Exif()
+    exif[0x0112] = 6  # Orientation: rotate 90 degrees clockwise to display
+    output = BytesIO()
+    Image.new("RGB", (8, 6), "red").save(output, format="JPEG", exif=exif.tobytes())
+    encoded = reencode_branding("image/jpeg", output.getvalue())
+    with Image.open(BytesIO(encoded)) as image:
+        assert image.size == (6, 8)
+        assert not image.info.get("exif")
+
+
 def test_multi_picture_jpeg_only_as_jpeg(monkeypatch):
     data = mpo_bytes()
     for content_type in ("image/png", "image/webp"):

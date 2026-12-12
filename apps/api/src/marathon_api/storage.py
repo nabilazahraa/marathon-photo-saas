@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 from uuid import UUID, uuid4
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 if TYPE_CHECKING:
     from marathon_api.settings import Settings
@@ -129,9 +129,11 @@ def reencode_branding(content_type: str, data: bytes) -> bytes:
                 if multi_picture_jpeg:
                     image.seek(0)
                 image.load()
+                # Apply the EXIF rotation before metadata is discarded (phone photos).
+                upright = ImageOps.exif_transpose(image)
                 mode = "RGB" if content_type == "image/jpeg" else "RGBA"
-                clean = Image.new(mode, image.size)
-                clean.paste(image.convert(mode))
+                clean = Image.new(mode, upright.size)
+                clean.paste(upright.convert(mode))
                 output = BytesIO()
                 clean.save(output, format=FORMATS[content_type])
                 encoded = output.getvalue()

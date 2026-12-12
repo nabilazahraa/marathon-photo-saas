@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   BRANDING_MESSAGES,
   BRANDING_TARGET_BYTES,
   MAX_ATTEMPTS,
   brandingFileName,
+  BRANDING_TYPES,
   isBrandingType,
   needsRedraw,
   qualitiesFor,
@@ -16,9 +17,24 @@ import {
 
 class TooLarge extends Error {}
 
+async function decode(file: File): Promise<ImageBitmap> {
+  try {
+    // from-image applies the photo's EXIF rotation, so phone pictures keep their orientation.
+    return await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch (error) {
+    // Older browsers reject the option value; current ones apply EXIF rotation by default.
+    if (error instanceof TypeError) return createImageBitmap(file);
+    throw error;
+  }
+}
+
+/** Encoders to try: the chosen type, then PNG where the browser cannot write WebP (Safari). */
+function outputTypes(type: BrandingType): BrandingType[] {
+  return type === "image/webp" ? ["image/webp", "image/png"] : [type];
+}
+
 async function redraw(file: File, type: BrandingType): Promise<File> {
-  // from-image applies the photo's EXIF rotation, so phone pictures keep their orientation.
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const bitmap = await decode(file);
   try {
     if (!needsRedraw(type, file.size, bitmap.width, bitmap.height)) return file;
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
@@ -34,10 +50,19 @@ async function redraw(file: File, type: BrandingType): Promise<File> {
         context.fillRect(0, 0, size.width, size.height);
       }
       context.drawImage(bitmap, 0, 0, size.width, size.height);
-      for (const quality of qualitiesFor(type)) {
-        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
-        if (!blob || blob.type !== type) throw new Error("encode");
-        if (blob.size <= BRANDING_TARGET_BYTES) return new File([blob], brandingFileName(type), { type });
+      for (const output of outputTypes(type)) {
+        let supported = true;
+        for (const quality of qualitiesFor(output)) {
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, output, quality));
+          if (!blob) throw new Error("encode");
+          // Browsers write PNG when they cannot encode the requested type.
+          if (blob.type !== output) {
+            supported = false;
+            break;
+          }
+          if (blob.size <= BRANDING_TARGET_BYTES) return new File([blob], brandingFileName(output), { type: output });
+        }
+        if (supported) break;
       }
     }
     throw new TooLarge();
@@ -60,8 +85,7 @@ export function BrandingFileInput() {
     setMessage(text);
   }
 
-  async function onChange(event: ChangeEvent<HTMLInputElement>) {
-    const field = event.currentTarget;
+  async function prepare(field: HTMLInputElement) {
     const file = field.files?.[0];
     const run = (current.current += 1);
     if (!file) {
@@ -88,9 +112,21 @@ export function BrandingFileInput() {
     }
   }
 
+  // A file picked before the page finished loading gets no change event: prepare it now.
+  useEffect(() => {
+    if (input.current?.files?.length) void prepare(input.current);
+  }, []); // Once on mount; prepare reads the field each time.
+
   return (
     <>
-      <input ref={input} type="file" name="file" accept="image/png,image/jpeg,image/webp" required onChange={onChange} />
+      <input
+        ref={input}
+        type="file"
+        name="file"
+        accept={BRANDING_TYPES.join(",")}
+        required
+        onChange={(event) => void prepare(event.currentTarget)}
+      />
       {message ? (
         <span className="hint" role="status" aria-live="polite">
           {message}
