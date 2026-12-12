@@ -51,6 +51,13 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
     enrolled participant right away. Staff do not review face matches at all; matches
     below the threshold are dropped. This revises decision #10 and D-03 for face
     matches only; bib matches keep their staff review.
+- 12 December 2026 (active conversation, task P4-012): staff approval of bib matches is
+  removed when the number was read on a person in the photo (its text centred inside a
+  person the recognition provider found). Numbers read off a person (banners, signs,
+  distance markers and other background) still wait for staff, as do photos read before
+  P4-012 or whose person detection failed. No OCR confidence floor. Runners may hide any
+  photo shown without staff approval with "This isn't me", bib-found ones included. This
+  revises decision #10 and D-03 for those bib matches; staff may still reject any match.
 - 7 December 2026, owner override as `biometric_policy` authority: the items in the
   biometric document's "Unresolved" list that her decisions do not settle (jurisdiction
   and lawful basis for indexing, provider deletion proof, external deletion SLAs, legal

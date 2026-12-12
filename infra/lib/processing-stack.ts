@@ -109,6 +109,14 @@ export class ProcessingStack extends DevelopmentStack {
       resources: [faceCollectionsArn()],
     });
     if (!live) workerRole.addToPolicy(faceStatement());
+    // P4-012: person detection (DetectLabels, Person only) so a bib read on a runner is shown
+    // without staff review. Read-only image analysis; no collection or stored data. Listed after
+    // the face statement, live as in a fresh synthesis.
+    const personStatement = () => new iam.PolicyStatement({
+      actions: ['rekognition:DetectLabels'], resources: ['*'],
+      conditions: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } },
+    });
+    if (!live) workerRole.addToPolicy(personStatement());
     const logGroup = new logs.LogGroup(this, 'WorkerLogs', {
       logGroupName: 'MarathonPhotoDev-WorkerLogs-v1',
       retention: logs.RetentionDays.ONE_WEEK, removalPolicy: RemovalPolicy.DESTROY,
@@ -203,6 +211,7 @@ export class ProcessingStack extends DevelopmentStack {
         resourceName: 'marathon-photo-dev-upload-cleanup', arnFormat: ArnFormat.COLON_RESOURCE_NAME })] } },
     }));
     if (live) workerRole.addToPolicy(faceStatement());
+    if (live) workerRole.addToPolicy(personStatement());
 
     publishValues(this, 'Processing', { WorkerFunctionName: worker.functionName, CleanupFunctionName: cleanup.functionName });
     new CfnOutput(this, 'WorkerRoleArn', { value: workerRole.roleArn });

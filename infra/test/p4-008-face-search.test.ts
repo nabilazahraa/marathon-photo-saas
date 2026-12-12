@@ -20,6 +20,8 @@ test('P4-008 worker gets face collection lifecycle on marathon-* collections onl
     { Action: 'rekognition:DetectText', Effect: 'Allow', Resource: '*', Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } } },
     { Action: ['rekognition:CreateCollection', 'rekognition:IndexFaces', 'rekognition:DeleteFaces', 'rekognition:DeleteCollection'],
       Effect: 'Allow', Resource: COLLECTIONS },
+    // P4-012: person detection follows (test/p4-012-bib-person.test.ts).
+    { Action: 'rekognition:DetectLabels', Effect: 'Allow', Resource: '*', Condition: { StringEquals: { 'aws:RequestedRegion': 'us-east-1' } } },
   ]);
 });
 
@@ -43,7 +45,7 @@ test('P4-008 API role gets IndexFaces, SearchFaces and DeleteFaces only when run
 test('P4-008 RuntimeBoundary ceiling allows the five face actions only on marathon-* collections', () => {
   for (const hostedRuntime of [false, true]) {
     const boundary = securityPolicies({ hostedRuntime }).RuntimeBoundary!;
-    const faces = boundary.Statement.filter((s: Doc) => actions(s).some(a => a.startsWith('rekognition:') && a !== 'rekognition:DetectText'));
+    const faces = boundary.Statement.filter((s: Doc) => actions(s).some(a => a.startsWith('rekognition:') && a !== 'rekognition:DetectText' && a !== 'rekognition:DetectLabels'));
     assert.deepEqual(faces, [{ Sid: 'FaceCollections', Effect: 'Allow',
       Action: ['rekognition:CreateCollection', 'rekognition:IndexFaces', 'rekognition:SearchFaces', 'rekognition:DeleteFaces', 'rekognition:DeleteCollection'],
       Resource: COLLECTIONS }]);

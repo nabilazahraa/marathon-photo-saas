@@ -7,6 +7,7 @@ association validity and retaining contributions from multiple recognition sourc
 """
 
 import hashlib
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from io import BytesIO
@@ -23,7 +24,14 @@ from marathon_api.worker.contracts import ErrorCode, Job, ProcessingFailure, Pro
 from marathon_api.worker.originals import OriginalStore
 from marathon_api.worker.photo_purge import photo_deleted
 from marathon_api.worker.publication import add_publication
-from marathon_api.worker.recognition import MAX_IMAGE_BYTES, Detection, Recognition
+from marathon_api.worker.recognition import (
+    MAX_IMAGE_BYTES,
+    Box,
+    Detection,
+    Recognition,
+    RecognitionError,
+    on_person,
+)
 from marathon_api.worker.runtime import ApplyResult, enqueue_job
 from marathon_api.worker.validation import validate_original
 
@@ -31,6 +39,9 @@ from marathon_api.worker.validation import validate_original
 class RematchBlocked(ProcessingFailure):
     def __init__(self) -> None:
         super().__init__(ErrorCode.BIB_REMATCH_BLOCKED)
+
+
+_log = logging.getLogger("marathon.worker.bib_ocr")
 
 
 @dataclass(frozen=True, repr=False)
@@ -147,11 +158,21 @@ class BibOCRProcessor:
             )
             reuse = snapshot or rematching
         generated: tuple[Detection, ...] = ()
+        people: tuple[Box, ...] | None = None
         if not reuse:
             data, _ = self.originals(org, event).read(key)
             if hashlib.sha256(data).digest() != checksum:
                 raise ValueError("original_changed")
-            generated = self.recognition.detect(recognition_image(data))
+            image = recognition_image(data)
+            generated = self.recognition.detect(image)
+            if generated:
+                # P4-012: a bib read on a person is shown without staff review. Without
+                # person detection no placement is recorded, so the photo's bib matches
+                # wait for staff as before; OCR itself still succeeds.
+                try:
+                    people = self.recognition.people(image)
+                except RecognitionError:
+                    _log.warning("bib_person_detection_unavailable")
 
         def apply(session: Session) -> None:
             session.execute(text("SELECT marathon.lock_bib_event(:event)"), params)
@@ -181,6 +202,7 @@ class BibOCRProcessor:
                     {**params, "checksum": checksum},
                 )
                 for detection in generated:
+                    detected = uuid5(job.photo_id, f"{org}:{event}:" + detection.payload)
                     session.execute(
                         text("""INSERT INTO marathon.detected_bibs
                         (id,organization_id,event_id,photo_id,raw_ocr_text,bib_candidate,
@@ -190,13 +212,25 @@ class BibOCRProcessor:
                         ON CONFLICT (id) DO NOTHING"""),
                         {
                             **params,
-                            "id": uuid5(job.photo_id, f"{org}:{event}:" + detection.payload),
+                            "id": detected,
                             "raw": detection.text,
                             "candidate": detection.text.strip(),
                             "box": detection.payload,
                             "confidence": detection.confidence,
                         },
                     )
+                    if people is not None:
+                        session.execute(
+                            text("""INSERT INTO marathon.detected_bib_placements
+                            (organization_id,event_id,photo_id,detected_bib_id,on_person)
+                            VALUES (:org,:event,:photo,:detected,:on_person)
+                            ON CONFLICT DO NOTHING"""),
+                            {
+                                **params,
+                                "detected": detected,
+                                "on_person": on_person(detection, people),
+                            },
+                        )
             rule = (
                 session.execute(
                     text("""SELECT allowed_characters,min_length,max_length,prefix

@@ -46,8 +46,12 @@ test('MS06 final v1 authorization matrix executes preserved1029 scopes accepted9
   // Worker DeleteObject on previews/* and thumbnails/* now allowed in both layers; other roles still denied.
   // P4-008: +16 both-layer cases (Worker face collection lifecycle allowed on marathon-* collections in us-east-1,
   // denied on other collections and regions; Worker SearchFaces and non-integrated DemoApi face calls denied).
-  assert.equal(a.case_count,4487);
-  assert.equal(a.cases_with_explicit_both_layer_expectations,3458);assert.equal(a.actual_final_layer_case_count,4389);
+  // P4-012: +4 both-layer cases (Worker DetectLabels allowed in us-east-1, denied in another region;
+  // DemoApi and Upload denied).
+  assert.equal(a.case_count,4491);
+  assert.equal(a.cases_with_explicit_both_layer_expectations,3462);assert.equal(a.actual_final_layer_case_count,4393);
+  assert.equal(a.cases.filter((c:any)=>c.group==='p4012-worker-person-labels'&&c.actual_effective==='ALLOW').length,1);
+  assert.ok(a.cases.filter((c:any)=>c.group.startsWith('p4012-')&&c.group!=='p4012-worker-person-labels').every((c:any)=>c.actual_effective==='DENY'));
   assert.equal(a.cases.filter((c:any)=>c.group==='p4008-worker-face-collection'&&c.actual_effective==='ALLOW').length,4);
   assert.ok(a.cases.filter((c:any)=>c.group.startsWith('p4008-')&&c.group!=='p4008-worker-face-collection').every((c:any)=>c.actual_effective==='DENY'));
   for(const path of ['previews','thumbnails'])for(const role of ['Worker','DemoApi','Upload']){

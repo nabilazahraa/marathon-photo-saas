@@ -14,11 +14,11 @@ import { PARTICIPANT_WEB_ORIGIN } from '../lib/p6-001-release';
 // synth must produce them exactly (CDK resource metadata aside), so a CDK deploy cannot undo
 // the release (for example switch processing off or drop the login sender exception).
 // The latest release of each stack: P5-007 (download role) for Application, P6-002 part 2
-// (any previous API revision) for HostedRuntime, P6-001 for Processing. Main may be ahead of the live stacks between a merge
+// (any previous API revision) for HostedRuntime, P4-012 (DetectLabels) for Processing. Main may be ahead of the live stacks between a merge
 // and its deployment; each deployment needs its own production_aws decision.
 const infra = resolve(__dirname, '../..');
 const latest: Record<string, string> = {
-  Application: 'operations/p5-007/release', HostedRuntime: 'operations/p6-002/release', Processing: 'operations/p6-001/release',
+  Application: 'operations/p5-007/release', HostedRuntime: 'operations/p6-002/release', Processing: 'operations/p4-012/release',
 };
 
 function synth(app: string, context: Record<string, unknown> = {}): Record<string, any> {

@@ -43,7 +43,7 @@ export interface GalleryShopViewProps {
   startCheckout: FormAction;
   getFreeAccess: FormAction;
   downloadPhoto: FormAction;
-  /** P4-011: "This isn't me" on a photo the runner's face found. */
+  /** P4-011: "This isn't me" on a photo shown without staff approval (face, or P4-012 bib on a person). */
   hidePhoto?: FormAction;
   /** Class names from the page's stylesheet. */
   classes: Record<string, string>;

@@ -1,4 +1,5 @@
-"""Isolated DetectText transport. No client construction or AWS calls at import time."""
+"""Isolated DetectText and person-detection transport. No client construction or AWS calls
+at import time."""
 
 import json
 import math
@@ -91,12 +92,76 @@ def parse_detections(response: Any) -> tuple[Detection, ...]:
         raise RecognitionError() from None
 
 
+@dataclass(frozen=True)
+class Box:
+    """A normalized region of the image (fractions of its width and height)."""
+
+    left: float
+    top: float
+    width: float
+    height: float
+
+    def contains_center_of(self, other: "Box") -> bool:
+        x, y = other.left + other.width / 2, other.top + other.height / 2
+        return self.left <= x <= self.left + self.width and self.top <= y <= self.top + self.height
+
+
+MAX_PEOPLE = 100
+
+
+def _box(raw: Any) -> Box:
+    values = [raw[k] for k in ("Left", "Top", "Width", "Height")]
+    if any(type(n) not in (int, float) or not math.isfinite(n) for n in values):
+        raise ValueError
+    if values[2] < 0 or values[3] < 0:
+        raise ValueError
+    return Box(*(float(n) for n in values))
+
+
+def text_box(detection: Detection) -> Box:
+    return _box(detection.raw["Geometry"]["BoundingBox"])
+
+
+def parse_people(response: Any) -> tuple[Box, ...]:
+    """Person instances from DetectLabels; validated and bounded, never echoed."""
+    try:
+        labels = response["Labels"]
+        if not isinstance(labels, list) or len(labels) > 1000:
+            raise ValueError
+        people: list[Box] = []
+        for label in labels:
+            if label.get("Name") != "Person":
+                continue
+            instances = label.get("Instances", [])
+            if not isinstance(instances, list):
+                raise ValueError
+            people.extend(_box(i["BoundingBox"]) for i in instances)
+        if len(people) > MAX_PEOPLE:
+            raise ValueError
+        return tuple(people)
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        raise RecognitionError() from None
+
+
+def on_person(detection: Detection, people: tuple[Box, ...]) -> bool:
+    """P4-012: text whose centre lies inside a detected person (a bib on a runner), not on
+    a banner, sign or other background."""
+    try:
+        text = text_box(detection)
+    except (KeyError, TypeError, ValueError):
+        return False
+    return any(person.contains_center_of(text) for person in people)
+
+
 class Recognition(Protocol):
     def detect(self, image: bytes) -> tuple[Detection, ...]: ...
 
+    def people(self, image: bytes) -> tuple[Box, ...]: ...
+
 
 class RekognitionRecognition:
-    """Injected regional SDK client; only DetectText is reachable through this port."""
+    """Injected regional SDK client; only DetectText and DetectLabels (Person instances) are
+    reachable through this port."""
 
     def __init__(self, client: Any):
         self.client = client
@@ -114,3 +179,19 @@ class RekognitionRecognition:
         if failed:
             raise RecognitionError()
         return parse_detections(response)
+
+    def people(self, image: bytes) -> tuple[Box, ...]:
+        if not isinstance(image, bytes) or not 0 < len(image) <= MAX_IMAGE_BYTES:
+            raise RecognitionError()
+        failed = False
+        try:
+            response = self.client.detect_labels(
+                Image={"Bytes": image},
+                Features=["GENERAL_LABELS"],
+                Settings={"GeneralLabels": {"LabelInclusionFilters": ["Person"]}},
+            )
+        except Exception:
+            failed = True
+        if failed:
+            raise RecognitionError()
+        return parse_people(response)
