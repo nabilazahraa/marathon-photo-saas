@@ -46,3 +46,14 @@ export const SANDBOX_RECIPIENT_PARAMETER = {
 export function sesArn(kind: 'identity' | 'configuration-set', name: unknown): unknown {
   return { 'Fn::Join': ['', ['arn:', { Ref: 'AWS::Partition' }, ':ses:us-east-1:', { Ref: 'AWS::AccountId' }, `:${kind}/`, name]] };
 }
+
+/**
+ * P6-009 staff invitations (owner decision, nabilazahraa, 12 December 2026): the API may look
+ * up and create invited staff in the dashboard's Cognito pool, and Cognito emails the invitee
+ * a temporary password from its own sender (not SES). The API never sends these messages.
+ */
+export const STAFF_USER_POOL_ID = 'us-east-1_EDbCcjuDb';
+export const STAFF_PROVISIONING_ACTIONS = ['cognito-idp:AdminGetUser', 'cognito-idp:AdminCreateUser'];
+export const STAFF_PROVISIONING_ENVIRONMENT: [string, string][] = [
+  ['MARATHON_STAFF_PROVISIONING', 'cognito'], ['MARATHON_STAFF_INVITE_EMAIL', 'cognito'],
+];

@@ -3,6 +3,7 @@
 import json
 import os
 import re
+from collections.abc import Mapping
 from typing import Any
 
 from sqlalchemy import URL
@@ -76,6 +77,24 @@ def aws_client(service: str) -> Any:
     )
 
 
+def staff_provisioning_parameters(environ: Mapping[str, str]) -> dict[str, Any]:
+    """Staff invitations on the hosted development stack (owner decision, 12 December 2026).
+
+    Off unless the stack sets MARATHON_STAFF_PROVISIONING=cognito; any other value keeps it
+    off. Cognito's invitation email is sent only with MARATHON_STAFF_INVITE_EMAIL=cognito.
+    """
+    if environ.get("MARATHON_STAFF_PROVISIONING") != "cognito":
+        return {"staff_provisioning": "disabled", "staff_invite_email": "suppress"}
+    invite_email = (
+        "cognito" if environ.get("MARATHON_STAFF_INVITE_EMAIL") == "cognito" else "suppress"
+    )
+    return {
+        "staff_provisioning": "cognito",
+        "staff_provisioning_dev_stack": True,
+        "staff_invite_email": invite_email,
+    }
+
+
 def create_hosted_app() -> Any:
     from marathon_api.main import create_app
     from marathon_api.settings import Settings
@@ -102,7 +121,7 @@ def create_hosted_app() -> Any:
             "environment": "development",
             "object_storage_backend": "s3",
             "branding_storage_dir": "",
-            "staff_provisioning": "disabled",
+            **staff_provisioning_parameters(os.environ),
         }
         return create_app(Settings(**parameters))
     except Exception:

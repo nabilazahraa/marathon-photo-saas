@@ -74,8 +74,16 @@ describe("navigation", () => {
   });
 
   it("admins cannot invite owners or admins", () => {
-    assert.deepEqual(invitableRoles("admin"), ["billing", "photographer", "viewer"]);
+    assert.deepEqual(invitableRoles("admin"), ["photographer"]);
     assert.deepEqual(invitableRoles("photographer"), []);
+  });
+
+  it("billing and viewer are not offered for now", () => {
+    assert.deepEqual(invitableRoles("owner"), ["owner", "admin", "photographer"]);
+    for (const actor of MEMBERSHIP_ROLES) {
+      assert.ok(!invitableRoles(actor).includes("billing"));
+      assert.ok(!invitableRoles(actor).includes("viewer"));
+    }
   });
 
   it("lands on the first organization, then platform admin, else nowhere", () => {

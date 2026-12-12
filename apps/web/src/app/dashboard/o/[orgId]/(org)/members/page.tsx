@@ -2,7 +2,7 @@ import ConfirmButton from "../../../../../../components/ConfirmButton.tsx";
 import { Flash, type SearchParams } from "../../../../../../components/Flash.tsx";
 import { statusLabel, statusTone } from "../../../../../../components/format.ts";
 import { OrgHeader } from "../../../../../../components/OrgHeader.tsx";
-import { invitableRoles, isMembershipRole, roleLabel } from "../../../../../../lib/roles.ts";
+import { invitableRoles, isMembershipRole, isPausedRole, managedRoles, roleLabel } from "../../../../../../lib/roles.ts";
 import type { Member, Page } from "../../../../../../lib/types.ts";
 import { load, requireOrg } from "../../../../../../server/staff.ts";
 import { inviteStaff, updateMember } from "../actions.ts";
@@ -19,6 +19,7 @@ export default async function MembersPage({
     client.get<Page<Member>>(`/v1/organizer/organizations/${org.id}/members`),
   );
   const roles = invitableRoles(org.role);
+  const managed = managedRoles(org.role);
   return (
     <>
       <OrgHeader org={org} title="Staff and invitations" />
@@ -51,7 +52,7 @@ export default async function MembersPage({
               const editable =
                 member.status !== "revoked" &&
                 isMembershipRole(member.role) &&
-                roles.includes(member.role);
+                managed.includes(member.role);
               return (
                 <tr key={member.membershipId}>
                   <td>{member.displayName ?? "—"}<br /><small className="muted">{member.email}</small></td>
@@ -63,7 +64,10 @@ export default async function MembersPage({
                         <form className="inline" action={updateMember}>
                           <input type="hidden" name="organizationId" value={org.id} />
                           <input type="hidden" name="membershipId" value={member.membershipId} />
-                          <select name="role" defaultValue={member.role} aria-label="Role">
+                          <select name="role" defaultValue={(roles as readonly string[]).includes(member.role) ? member.role : ""} aria-label="Role">
+                            {isMembershipRole(member.role) && isPausedRole(member.role) ? (
+                              <option value="" disabled>{roleLabel(member.role)} (no longer offered)</option>
+                            ) : null}
                             {roles.map((role) => <option key={role} value={role}>{roleLabel(role)}</option>)}
                           </select>
                           <button type="submit" className="secondary">Save role</button>

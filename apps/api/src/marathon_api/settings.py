@@ -56,6 +56,12 @@ class Settings(BaseSettings):
     cognito_issuer: str = ""
     cognito_client_id: str = ""
     staff_provisioning: Literal["disabled", "cognito"] = "disabled"
+    # Owner decision 12 December 2026: the hosted development stack may provision invited
+    # staff in its Cognito pool. Set only by the hosted runtime; never in test.
+    staff_provisioning_dev_stack: bool = False
+    # "cognito" lets Cognito email the invitee a temporary password (an outbound message);
+    # "suppress" creates the user silently, so someone must set a password for them.
+    staff_invite_email: Literal["suppress", "cognito"] = "suppress"
     locator_keys: dict[str, SecretStr]
     locator_active_kid: str = "local"
     allowed_origin: str = "http://localhost:3000"
@@ -181,9 +187,17 @@ class Settings(BaseSettings):
         if self.staff_provisioning == "cognito":
             import re
 
-            if self.environment != "production" or not re.fullmatch(
+            allowed = self.environment == "production" or (
+                self.environment == "development" and self.staff_provisioning_dev_stack
+            )
+            if not allowed or not re.fullmatch(
                 r"https://cognito-idp\.([a-z0-9-]+)\.amazonaws\.com/\1_[A-Za-z0-9]+",
                 self.cognito_issuer,
             ):
-                raise ValueError("Cognito provisioning requires production and a fixed pool issuer")
+                raise ValueError(
+                    "Cognito provisioning requires production or the hosted development stack "
+                    "and a fixed pool issuer"
+                )
+        elif self.staff_invite_email != "suppress":
+            raise ValueError("Cognito invitation email requires Cognito provisioning")
         return self

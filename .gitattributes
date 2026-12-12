@@ -26,3 +26,5 @@ infra/operations/p6-001/*.py text eol=lf
 
 # P5-007 release templates and manifest: exact bytes are hash-bound (no line-ending conversion).
 /infra/operations/p5-007/release/** -text
+# P6-009 release templates and manifest: exact bytes are hash-bound (no line-ending conversion).
+/infra/operations/p6-009/release/** -text
