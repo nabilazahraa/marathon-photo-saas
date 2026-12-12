@@ -66,6 +66,11 @@ from release_deploy import change_set_changes  # noqa: E402
 # parameters.
 RELEASE = HERE.parent / "p6-010" / "release"
 base.BASE_MANIFEST_PATH = RELEASE / "release.json"
+# Whether HostedRuntime's release template may ride with an API change while the stack still
+# runs the previous one. False for P6-010: its allowed origin must move together with the Gen3
+# app's MARATHON_WEB_ORIGIN, so only the operator applies it (p6-010/domain_deploy.py) and an
+# API change before that is refused (hosted_runtime_switch_pending).
+RIDE_WITH_API = False
 
 
 def runtime_template() -> bytes:
@@ -278,7 +283,11 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
         "liveImageDigest": current,
         "apiChanged": changed(live, source_sha, API_INPUTS),
         "migrations": migrations,
-        "hostedRuntimeTemplate": "release" if runtime_current else "previous_moves_with_next_api",
+        "hostedRuntimeTemplate": "release"
+        if runtime_current
+        else "previous_moves_with_next_api"
+        if RIDE_WITH_API
+        else "previous_apply_with_operator_tool",
     }
 
 
@@ -407,6 +416,7 @@ def update_api(
     require(set(before) == set(after) == set(API_KEYS), "api_parameters")
     cf = session.client("cloudformation", config=config)
     runtime_current = require_infrastructure(cf)
+    require(runtime_current or RIDE_WITH_API, "hosted_runtime_switch_pending")
     previous = base.parameter_values(cf)
     require(api_values(cf) == before, "api_not_on_source")
     service = base.api_service(session, config)

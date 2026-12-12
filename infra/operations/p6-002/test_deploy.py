@@ -365,9 +365,45 @@ PREVIOUS_RUNTIME = json.loads(
 RELEASE_RUNTIME = json.loads((deploy.RELEASE / "HostedRuntime.release.template.json").read_bytes())
 
 
+class SwitchPending(Base):
+    """P6-010: while HostedRuntime runs the P6-009 template, plans pass and API changes are
+    refused before any change set (the operator applies the template with the Gen3 variable)."""
+
+    def test_plan_reports_the_pending_switch(self) -> None:
+        session = Session()
+        session.cf.templates["HostedRuntime"] = json.loads(json.dumps(PREVIOUS_RUNTIME))
+        planned = deploy.plan(session, None, SOURCE, False)
+        self.assertEqual(planned["hostedRuntimeTemplate"], "previous_apply_with_operator_tool")
+
+    def test_an_api_change_is_refused_until_the_switch(self) -> None:
+        session = Session()
+        session.ecr.digests.add(NEW)
+        session.cf.templates["HostedRuntime"] = json.loads(json.dumps(PREVIOUS_RUNTIME))
+        for kind, before, after in (("api", OLD, NEW), ("rollback", NEW, OLD)):
+            with self.assertRaisesRegex(ValueError, "^hosted_runtime_switch_pending$"):
+                deploy.update_api(
+                    session, None, kind, values(before), values(after), "DEPLOY-RUN-1-1"
+                )
+        self.assertEqual(session.cf.requests, [])
+
+    def test_after_the_switch_api_changes_reuse_the_template(self) -> None:
+        session = Session()
+        session.ecr.digests.add(NEW)
+        result = deploy.update_api(session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-1-1")
+        self.assertTrue(session.cf.requests[-1]["UsePreviousTemplate"])
+        self.assertEqual(result["template"], "reused")
+
+
 class TemplateRide(Base):
-    """HostedRuntime's release template rides with the next API change (P6-002 part 2; now the
-    P6-010 template, with the fotosho.co allowed origin, over the P6-009 one)."""
+    """HostedRuntime's release template rides with the next API change when a release allows it
+    (RIDE_WITH_API; P6-002 part 2 and P6-009 did). Exercised here with the P6-010 template over
+    the P6-009 one."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = mock.patch.object(deploy, "RIDE_WITH_API", True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def on_previous(self) -> Session:
         session = Session()
