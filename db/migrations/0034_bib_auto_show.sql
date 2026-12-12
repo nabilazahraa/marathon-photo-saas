@@ -48,13 +48,12 @@ CREATE POLICY deleted_photo_hidden ON marathon.detected_bib_placements AS RESTRI
     WHERE d.organization_id = detected_bib_placements.organization_id
       AND d.photo_id = detected_bib_placements.photo_id));
 
--- The worker records placements with the detections it inserts; nobody updates or deletes
--- them. The API reads them through photo_purchasable (SECURITY INVOKER); the bib-matching
--- definer may read them like the rest of the detection evidence.
+-- The worker records placements with the detections it inserts and reads them to prefer a
+-- read on a person over a banner read of the same number; nobody updates or deletes them.
+-- The API reads them through photo_purchasable (SECURITY INVOKER). No definer reads them.
 REVOKE ALL ON marathon.detected_bib_placements FROM PUBLIC, marathon_app_role,
-  marathon_worker_role, marathon_identity_role, marathon_public_role;
-GRANT SELECT ON marathon.detected_bib_placements TO marathon_app_role, marathon_worker_role,
-  marathon_bib_matching;
+  marathon_worker_role, marathon_identity_role, marathon_public_role, marathon_bib_matching;
+GRANT SELECT ON marathon.detected_bib_placements TO marathon_app_role, marathon_worker_role;
 GRANT INSERT ON marathon.detected_bib_placements TO marathon_worker_role;
 
 CREATE OR REPLACE FUNCTION marathon.photo_purchasable(

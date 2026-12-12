@@ -40,10 +40,9 @@ RUNNER = dict(Left=0.0, Top=0.0, Width=0.5, Height=0.9)
 ELSEWHERE = dict(Left=0.6, Top=0.0, Width=0.3, Height=0.9)
 
 
-def labels(*boxes, name="Person"):
-    return dict(
-        Labels=[dict(Name=name, Confidence=99.0, Instances=[dict(BoundingBox=b) for b in boxes])]
-    )
+def labels(*boxes, name="Person", confidence=99.0):
+    instances = [dict(BoundingBox=b, Confidence=confidence) for b in boxes]
+    return dict(Labels=[dict(Name=name, Confidence=99.0, Instances=instances)])
 
 
 class PeopleRekognition(SyntheticRekognition):
@@ -117,6 +116,9 @@ def test_other_labels_are_ignored_and_bad_output_fails_closed():
         labels(dict(Left=float("nan"), Top=0.1, Width=0.1, Height=0.1)),
         labels(dict(Left=0.1, Top=0.1, Width=0.1)),
         labels(*[RUNNER] * 101),
+        labels(dict(Left=-5.0, Top=0.0, Width=20.0, Height=1.0)),  # anomalous: refused
+        labels(dict(Left=0.5, Top=0.5, Width=0.7, Height=0.3)),
+        {"Labels": [{"Name": "Person", "Instances": [{"BoundingBox": RUNNER}]}]},
     ):
         with pytest.raises(RecognitionError):
             parse_people(bad)
@@ -131,13 +133,33 @@ def test_provider_failure_is_redacted(caplog):
     assert "synthetic-private" not in caplog.text
 
 
-def test_text_counts_as_on_a_person_only_when_its_centre_is_inside_one():
+def text_at(left, top, width, height):
+    item = detection()
+    item["Geometry"]["BoundingBox"] = dict(Left=left, Top=top, Width=width, Height=height)
+    [text] = parse_detections({"TextDetections": [item]})
+    return text
+
+
+def test_text_is_on_a_person_only_when_worn_on_their_torso():
+    person = (Box(0.0, 0.0, 0.5, 0.9),)
     [text] = parse_detections({"TextDetections": [detection()]})
-    assert on_person(text, (Box(0.0, 0.0, 0.5, 0.9),))
+    assert on_person(text, person)
     assert not on_person(text, (Box(0.6, 0.0, 0.3, 0.9),))
     assert not on_person(text, ())
-    # Overlapping a person is not enough: the centre must be on them.
-    assert not on_person(text, (Box(0.3, 0.0, 0.5, 0.9),))
+    # Centre on the person but reaching past the box: background text behind them.
+    assert not on_person(text, (Box(0.2, 0.0, 0.5, 0.9),))
+    assert not on_person(text_at(0.3, 0.3, 0.4, 0.05), person)
+    # By the head or the feet, not the torso.
+    assert not on_person(text_at(0.1, 0.01, 0.2, 0.05), person)
+    assert not on_person(text_at(0.1, 0.83, 0.2, 0.05), person)
+    # Too large for a bib on this person: a banner they stand in front of.
+    assert not on_person(text_at(0.05, 0.2, 0.4, 0.4), person)
+    assert not on_person(text_at(0.01, 0.4, 0.48, 0.05), person)
+
+
+def test_unconfident_people_are_ignored():
+    assert parse_people(labels(RUNNER, confidence=79.9)) == ()
+    assert parse_people(labels(RUNNER, confidence=80.0)) == (Box(0.0, 0.0, 0.5, 0.9),)
 
 
 # ---------------------------------------------------------------------------------------
@@ -164,6 +186,26 @@ def test_banner_number_off_any_person_waits_for_staff(auto_case):
     assert [on for _, on in placements(w)] == [False]
     assert results(w)[0][1:3] == (registration, "candidate")
     assert not purchasable(w, registration)
+
+
+def test_runners_own_read_outranks_a_more_confident_banner_read(auto_case):
+    """The same number on a banner (higher OCR confidence) and on the runner: the read on the
+    runner is the match's evidence, so the photo is shown."""
+    w = auto_case
+    banner = detection(identifier=1, confidence=99.9)
+    banner["Geometry"]["BoundingBox"] = dict(Left=0.62, Top=0.05, Width=0.3, Height=0.1)
+    worn = detection(identifier=2, confidence=90.0)
+    w["ocr_sdk"].response["TextDetections"] = [banner, worn]
+    w["ocr_sdk"].labels = labels(RUNNER)
+    registration = runner(w)
+    assert process(w).state == "completed"
+    assert sorted(on for _, on in placements(w)) == [False, True]
+    [match] = results(w)
+    [(on,)] = sql(
+        "SELECT on_person FROM marathon.detected_bib_placements WHERE detected_bib_id=%s",
+        (match[3],),
+    )
+    assert on is True and purchasable(w, registration)
 
 
 def test_photo_with_no_person_waits_for_staff(auto_case):

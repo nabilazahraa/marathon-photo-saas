@@ -42,8 +42,7 @@ BEGIN
     OR has_table_privilege('marathon_public_role', t, 'SELECT,INSERT,UPDATE,DELETE')
     OR has_table_privilege('marathon_identity_role', t, 'SELECT,INSERT,UPDATE,DELETE')
     OR has_table_privilege('public', t, 'SELECT,INSERT,UPDATE,DELETE')
-    OR NOT has_table_privilege('marathon_bib_matching', t, 'SELECT')
-    OR has_table_privilege('marathon_bib_matching', t, 'INSERT,UPDATE,DELETE,TRUNCATE') THEN
+    OR has_table_privilege('marathon_bib_matching', t, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE') THEN
     RAISE EXCEPTION 'detected_bib_placements has the wrong grants';
   END IF;
 END; $test$;

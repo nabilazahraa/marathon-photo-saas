@@ -10,6 +10,7 @@ import hashlib
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
+from decimal import Decimal
 from io import BytesIO
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
@@ -42,6 +43,10 @@ class RematchBlocked(ProcessingFailure):
 
 
 _log = logging.getLogger("marathon.worker.bib_ocr")
+
+
+def _rank(item: RowMapping) -> tuple[bool, Decimal]:
+    return (bool(item["on_person"]), item["detection_confidence"] or Decimal(0))
 
 
 @dataclass(frozen=True, repr=False)
@@ -246,10 +251,14 @@ class BibOCRProcessor:
             rules = BibRules(**rule)
             evidence = (
                 session.execute(
-                    text("""SELECT id,raw_ocr_text,bib_candidate,
-                corrected_bib_number,detection_confidence FROM marathon.detected_bibs
-                WHERE organization_id=:org AND event_id=:event AND photo_id=:photo
-                ORDER BY id"""),
+                    text("""SELECT b.id,b.raw_ocr_text,b.bib_candidate,
+                b.corrected_bib_number,b.detection_confidence,
+                COALESCE(l.on_person,false) AS on_person FROM marathon.detected_bibs b
+                LEFT JOIN marathon.detected_bib_placements l
+                  ON (l.organization_id,l.event_id,l.photo_id,l.detected_bib_id)
+                    =(b.organization_id,b.event_id,b.photo_id,b.id)
+                WHERE b.organization_id=:org AND b.event_id=:event AND b.photo_id=:photo
+                ORDER BY b.id"""),
                     params,
                 )
                 .mappings()
@@ -263,10 +272,10 @@ class BibOCRProcessor:
                     else item["raw_ocr_text"]
                 )
                 if rules.accepts(bib):
+                    # P4-012: a read of the number on a person outranks one off a person (a
+                    # banner), so a banner read cannot hide the runner's own; then confidence.
                     previous = best.get(bib)
-                    if previous is None or (item["detection_confidence"] or 0) > (
-                        previous["detection_confidence"] or 0
-                    ):
+                    if previous is None or _rank(item) > _rank(previous):
                         best[bib] = item
             # organization_id is intentionally unreadable on registrations. The
             # worker SELECT projection is id,event_id,bib_number,status; FORCE RLS

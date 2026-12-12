@@ -24,7 +24,7 @@ export interface ShopPhoto {
   photoId: string;
   previewUrl: string;
   thumbnailUrl: string;
-  /** P4-011: found by the runner's face (not confirmed by staff). */
+  /** P4-011: shown without staff approval (found by face, or P4-012 by a bib read on the runner). */
   foundByFace?: boolean;
 }
 
