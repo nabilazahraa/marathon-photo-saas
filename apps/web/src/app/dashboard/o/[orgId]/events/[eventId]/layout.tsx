@@ -1,11 +1,21 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Tabs } from "../../../../../../components/Tabs.tsx";
-import { formatDateTime, statusLabel, statusTone } from "../../../../../../components/format.ts";
-import { Icon } from "../../../../../../components/Icon.tsx";
-import { eventNav } from "../../../../../../lib/roles.ts";
+import { PageTitle } from "../../../../../../components/PageTitle.tsx";
+import { Sidebar } from "../../../../../../components/Sidebar.tsx";
+import { statusLabel } from "../../../../../../components/format.ts";
+import { eventNavGroups } from "../../../../../../lib/roles.ts";
 import { requireEvent } from "../../../../../../server/staff.ts";
 
+function shortDate(iso: string | null, timeZone: string): string {
+  if (!iso) return "Date not set";
+  try {
+    return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone }).format(new Date(iso));
+  } catch {
+    return iso.slice(0, 10);
+  }
+}
+
+/** P6-008: every event page shares the event sidebar (event card plus grouped navigation). */
 export default async function EventLayout({
   children,
   params,
@@ -15,35 +25,44 @@ export default async function EventLayout({
 }) {
   const { orgId, eventId } = await params;
   const { org, event } = await requireEvent(orgId, eventId);
-  return (
-    <>
-      <nav aria-label="Breadcrumb">
-        <ol className="crumbs">
-          <li>{org.name}</li>
-          <li><Link href={`/dashboard/o/${org.id}`}>{org.role === "photographer" ? "Assigned events" : "Events"}</Link></li>
-          <li aria-current="page">{event.name}</li>
-        </ol>
-      </nav>
-      <header className="event-band">
-        <div className="mini-track" aria-hidden="true"><span /><span /><span /><span /></div>
-        <div className="event-band-copy">
-          <span className={`badge ${statusTone(event.status)}`}>{statusLabel(event.status)}</span>
-          <h1>{event.name}</h1>
-          <p>
-            <span><Icon name="calendar" size={16} /> {formatDateTime(event.startsAt, event.timezoneName)}</span>
-            {event.locationLabel ? <span><Icon name="pin" size={16} /> {event.locationLabel}</span> : null}
-          </p>
-        </div>
+  const orgBase = `/dashboard/o/${org.id}`;
+  const groups = eventNavGroups(org.role, `${orgBase}/events/${event.id}`);
+  const eventsLabel = org.role === "photographer" ? "Assigned events" : "Events";
+  const card = (
+    <div className="sidebar-top">
+      <Link className="sidebar-back" href={orgBase}>← All {eventsLabel.toLowerCase()}</Link>
+      <div className={`sidebar-event status-${event.status}`}>
+        <span className="sidebar-event-status">{statusLabel(event.status === "published" ? "live" : event.status)}</span>
+        <strong>{event.name}</strong>
+        <span>
+          {shortDate(event.startsAt, event.timezoneName)}
+          {event.locationLabel ? ` · ${event.locationLabel}` : ""}
+        </span>
         {event.hasLogo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img className="event-band-logo" src={`/dashboard/o/${org.id}/events/${event.id}/branding/logo`} alt="" />
+          <img className="sidebar-event-logo" src={`${orgBase}/events/${event.id}/branding/logo`} alt="" />
         ) : null}
-      </header>
-      <Tabs
-        label="Event"
-        items={eventNav(org.role, `/dashboard/o/${org.id}/events/${event.id}`)}
-      />
-      {children}
+      </div>
+    </div>
+  );
+  return (
+    <>
+      <Sidebar label="Event" top={card} groups={groups} />
+      <main id="main-content" className="app-main">
+        <div className="main-head">
+          <div>
+            <nav aria-label="Breadcrumb">
+              <ol className="main-crumb crumbs">
+                <li>{org.name}</li>
+                <li><Link href={orgBase}>{eventsLabel}</Link></li>
+                <li aria-current="page">{event.name}</li>
+              </ol>
+            </nav>
+            <PageTitle items={groups.flatMap((group) => group.items)} fallback={event.name} />
+          </div>
+        </div>
+        {children}
+      </main>
     </>
   );
 }

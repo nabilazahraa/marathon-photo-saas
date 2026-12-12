@@ -1,10 +1,10 @@
 "use server";
 
-import { FormError, localDateTime, oneOf, optionalText, slug, text } from "../../../../lib/forms.ts";
-import { parseUuid } from "../../../../lib/ids.ts";
-import { MEMBERSHIP_ROLES } from "../../../../lib/roles.ts";
-import type { OrganizerEvent } from "../../../../lib/types.ts";
-import { act, staffClient } from "../../../../server/staff.ts";
+import { FormError, localDateTime, oneOf, optionalText, slug, text } from "../../../../../lib/forms.ts";
+import { parseUuid } from "../../../../../lib/ids.ts";
+import { MEMBERSHIP_ROLES } from "../../../../../lib/roles.ts";
+import type { OrganizerEvent } from "../../../../../lib/types.ts";
+import { act, staffClient } from "../../../../../server/staff.ts";
 
 function orgFrom(form: FormData): string {
   const id = parseUuid(form.get("organizationId"));
@@ -14,7 +14,7 @@ function orgFrom(form: FormData): string {
 
 export async function createEvent(form: FormData) {
   const orgId = parseUuid(form.get("organizationId")) ?? "";
-  await act(`/dashboard/o/${orgId}`, async () => {
+  await act(`/dashboard/o/${orgId}/events/new`, async () => {
     const organizationId = orgFrom(form);
     const timezoneName = text(form, "timezoneName", 64);
     const body = {

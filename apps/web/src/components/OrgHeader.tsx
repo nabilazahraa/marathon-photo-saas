@@ -1,15 +1,22 @@
-import { organizationNav, roleLabel, type MembershipRole } from "../lib/roles.ts";
-import { Tabs } from "./Tabs.tsx";
+import type { ReactNode } from "react";
 
-/** Heading and section tabs for organization-level pages (events list, staff). */
-export function OrgHeader({ org }: { org: { id: string; name: string; role: MembershipRole } }) {
-  const items = organizationNav(org.role, `/dashboard/o/${org.id}`);
+/** P6-008: page heading for organization-level pages; navigation lives in the sidebar. */
+export function OrgHeader({
+  org,
+  title,
+  actions,
+}: {
+  org: { name: string };
+  title: string;
+  actions?: ReactNode;
+}) {
   return (
-    <>
-      <div className="page-head">
-        <h1>{org.name} <span className="badge">{roleLabel(org.role)}</span></h1>
+    <div className="main-head">
+      <div>
+        <p className="main-crumb">{org.name}</p>
+        <h1>{title}</h1>
       </div>
-      {items.length > 1 ? <Tabs label="Organization" items={items} /> : null}
-    </>
+      {actions ? <div className="actions">{actions}</div> : null}
+    </div>
   );
 }

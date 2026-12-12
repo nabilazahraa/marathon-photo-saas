@@ -43,7 +43,7 @@ function id(form: FormData, name: string): string {
 
 export async function updateEvent(form: FormData) {
   const s = scope(form);
-  await act(s.base, async () => {
+  await act(`${s.base}/details`, async () => {
     requireIds(s);
     const timezoneName = text(form, "timezoneName", 64);
     const color = optionalText(form, "brandPrimaryColor", 7);
@@ -76,7 +76,7 @@ export async function changeEventStatus(form: FormData) {
 
 export async function uploadBranding(form: FormData) {
   const s = scope(form);
-  await act(s.base, async () => {
+  await act(`${s.base}/details`, async () => {
     requireIds(s);
     const kind = oneOf(form, "kind", ["logo", "cover"] as const);
     const file = form.get("file");
@@ -92,7 +92,7 @@ export async function uploadBranding(form: FormData) {
 
 export async function createRace(form: FormData) {
   const s = scope(form);
-  await act(s.base, async () => {
+  await act(`${s.base}/races`, async () => {
     requireIds(s);
     const body = {
       code: slug(form, "code", 40),
@@ -107,7 +107,7 @@ export async function createRace(form: FormData) {
 
 export async function updateRace(form: FormData) {
   const s = scope(form);
-  await act(s.base, async () => {
+  await act(`${s.base}/races`, async () => {
     requireIds(s);
     const raceId = id(form, "raceId");
     const body = {
@@ -124,7 +124,7 @@ export async function updateRace(form: FormData) {
 export async function createCheckpoint(form: FormData) {
   const s = scope(form);
   await act(
-    s.base,
+    `${s.base}/races`,
     async () => {
       requireIds(s);
       const raceId = id(form, "raceId");
@@ -142,7 +142,7 @@ export async function createCheckpoint(form: FormData) {
 
 export async function updateCheckpoint(form: FormData) {
   const s = scope(form);
-  await act(s.base, async () => {
+  await act(`${s.base}/races`, async () => {
     requireIds(s);
     const checkpointId = id(form, "checkpointId");
     const body = {
