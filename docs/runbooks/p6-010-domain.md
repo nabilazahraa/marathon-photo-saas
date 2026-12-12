@@ -69,6 +69,9 @@ participant purchases, face actions and sign-in posts answer 403; keep the gap s
    address and every change would answer 403). Its CDK accepts the value.
 4. Approve the waiting run: its website step publishes a deployment that reads the new variable.
 
+Merge nothing to main from step 1 until step 4 finishes: the waiting run then refuses
+(`not_newest_main_use_allow_older`) and the 403 gap lasts until a new run is approved.
+
 ## After the switch
 
 - `https://fotosho.co/` 200 and `http://fotosho.co/` redirects to https; staff sign in at fotosho.co
@@ -78,8 +81,13 @@ participant purchases, face actions and sign-in posts answer 403; keep the gap s
 
 ## Rollback
 
-`domain_deploy.py rollback-plan`, then `rollback` (P6-009 template, same checks), set
-`MARATHON_WEB_ORIGIN` back to the Gen3 address and republish the website (a deploy run). The
+Start a manual deploy run first and let it wait at the gate, with `source_sha` set to the commit
+the live API image was built from (deploy.py `plan` reports it as `liveApiSource`) and
+`allow_older` on: its API is unchanged, so it is a website-only run, which the pipeline allows
+while HostedRuntime runs the P6-009 template (a run of a newer main with API changes would
+refuse before publishing the website). Then `domain_deploy.py rollback-plan` and `rollback`
+(P6-009 template, same checks), set `MARATHON_WEB_ORIGIN` back to the Gen3 address and approve
+the run. The
 Cognito, Storage and DNS additions can stay. While HostedRuntime runs the P6-009 template the
 pipeline refuses API changes; to stay on the Gen3 address for longer, point deploy.py `RELEASE`
 back at P6-009 in a reviewed change.

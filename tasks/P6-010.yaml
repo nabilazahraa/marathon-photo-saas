@@ -16,7 +16,7 @@ owner_decisions:
     decisions:
       - "The product domain is fotosho.co; the website moves to it now, on the hosted development stack"
       - "Claude (nabilazahraa's session) does the whole task, including Track D infrastructure paths"
-      - "production_aws: create the Route 53 zone for fotosho.co and attach fotosho.co and www.fotosho.co to the development website (approved 13 Dec 2026 in the conversation); the switch steps in docs/runbooks/p6-010-domain.md are that deployment"
+      - "production_aws (13 Dec 2026, in answer to: create the fotosho.co hosted zone and attach fotosho.co and www.fotosho.co to the development website): approved, together with 'I want you to take over'. It covers the zone and the two domain attachments only"
 acceptance:
   - "HostedRuntime: the live API task's MARATHON_ALLOWED_ORIGIN is exactly https://fotosho.co; ParticipantWebOrigin keeps its definition so the pipeline's parameter set is unchanged; no other resource, parameter or section changes"
   - "infra/operations/p6-010: release templates = the hash-pinned P6-009 release plus only that value (--check); SecurityFoundation and Application identical; an attended operator tool applies HostedRuntime with every parameter UsePreviousValue and refuses any change set touching more than ApiTask and ApiService"
@@ -42,8 +42,11 @@ verification:
     - "p6-010: ruff, format, domain_templates --check, test_domain_tooling 15 OK"
     - "p6-002 test_deploy: TemplateRide and all non-git tests pass; MigrationPlan's 7 temporary-repository tests error on Windows only (read-only git objects at cleanup), unrelated; hosted CI runs them on Linux"
   review:
-    - "Round 1 at e6cd28f: fresh Claude subagent security review (no blockers; should-fix: early switch through an unrelated API deploy, rollback without a tool, Cognito update method, Storage change without a change-set guard, production_aws wording, mail spoofing) and QA (pass; should-fix: no -text for the release folder, the same early-switch window, outage length, tool test gaps). All addressed in the next commit; delta review pending"
-  production_aws: "Switch steps (Storage UploadOrigin, HostedRuntime apply, Gen3 MARATHON_WEB_ORIGIN, deploy run) need a decision naming them, recorded before they run"
+    - "Round 1 at e6cd28f: fresh Claude subagent security review (no blockers; should-fix: early switch through an unrelated API deploy, rollback without a tool, Cognito update method, Storage change without a change-set guard, production_aws wording, mail spoofing) and QA (pass; should-fix: no -text for the release folder, the same early-switch window, outage length, tool test gaps). All addressed in 4ca061e"
+    - "Round 2 delta at 4ca061e (security review and QA, fresh Claude subagent): all round-1 fixes correct, no new bug, no blockers; should-fix: decision wording in this record and the rollback republish path in the runbook, both fixed in the next commit (records and runbook only); nits on early refusal in run(), execution-failure polling and test depth left open"
+  production_aws:
+    - "Done under the take-over instruction without a decision naming them, to be confirmed by the owner: the Cognito client callback/sign-out additions and the SPF, DMARC, null MX and CAA records (all additive)"
+    - "Not yet approved: the switch steps (Storage UploadOrigin, HostedRuntime apply, Gen3 MARATHON_WEB_ORIGIN, deploy run). They need a decision naming them, recorded before they run"
 known_gaps:
   - "Login-code emails still come from the existing SES sender; sending from @fotosho.co (SES domain identity, DKIM, MAIL FROM, sandbox exit) is a follow-up"
   - "The API keeps its execute-api address; api.fotosho.co is a follow-up"
