@@ -177,6 +177,9 @@ export function OrdersView(props: OrdersViewProps) {
                 </div>
                 <p>
                   {orderLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
+                  {order.coupon && order.discountMinor && order.subtotalMinor
+                    ? ` (${formatMinor(order.subtotalMinor, order.currency)} less ${formatMinor(order.discountMinor, order.currency)} with coupon ${order.coupon.name})`
+                    : null}
                 </p>
                 {canCheckout(order) && overlapsOpenPayment(list.orders, order.items, order.id) ? (
                   <p className="muted">This order waits until the payment you already started is finished or cancelled.</p>
