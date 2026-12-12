@@ -55,7 +55,12 @@ class BrandingTemplates(unittest.TestCase):
     def test_runtime_boundary_keeps_quota_room(self) -> None:
         outputs = bt.prepare(bt.load_bases())
         used = bt.boundary_characters(outputs["SecurityFoundation"])
-        self.assertLessEqual(used + bt.ADDRESS_OCCURRENCES * bt.ADDRESS_ROOM, bt.POLICY_QUOTA)
+        self.assertLessEqual(used + bt.ADDRESS_RESERVE, bt.POLICY_QUOTA)
+
+    def test_p4_012_person_labels_are_kept(self) -> None:
+        outputs = bt.prepare(bt.load_bases())
+        boundary = bt.statements(outputs["SecurityFoundation"]["Resources"]["RuntimeBoundary"])
+        self.assertEqual([s["Sid"] for s in boundary].count("PersonLabels"), 1)
 
     def test_changed_base_is_refused(self) -> None:
         original = dict(bt.BASES)

@@ -1,8 +1,11 @@
 """Prepare the P4-007 branding release templates. This module makes no AWS calls.
 
-Inputs are the P6-002 part 2 release templates, which the hosted development stack runs
-(hash-pinned by the P6-002 release.json). Each output is its input plus only the deltas in
-DELTAS:
+Inputs (hash-pinned): Application and HostedRuntime from the P6-002 part 2 release, which the
+hosted development stack runs (P6-002 release.json), and SecurityFoundation from the P4-012
+release (the P6-002 one plus PersonLabels; not yet deployed). Building on P4-012 keeps one
+line of SecurityFoundation releases: deploying this template also applies P4-012's
+PersonLabels, and it supersedes the P4-012 SecurityFoundation template. Each output is its
+input plus only the deltas in DELTAS:
 
 - SecurityFoundation: RuntimeBoundary gains BrandingObjects, s3:GetObject and s3:PutObject on
   branding/* in the originals bucket (same bucket and account condition as OriginalReads).
@@ -34,11 +37,15 @@ if not __debug__:
     raise SystemExit("branding_templates checks use assert; do not run with python -O")
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parent / "p6-002" / "release"
 OUT = HERE / "release"
-# The P6-002 part 2 release templates (its release.json releaseSha256).
+BASE_DIRS = {
+    "SecurityFoundation": HERE.parent / "p4-012" / "release",
+    "Application": HERE.parent / "p6-002" / "release",
+    "HostedRuntime": HERE.parent / "p6-002" / "release",
+}
+# P4-012 SecurityFoundation (canonical sha256), then the P6-002 release.json releaseSha256.
 BASES = {
-    "SecurityFoundation": "c1ea190c4107ab5fbf08afea376c7808d63294e8b7a1e4fb1bf018f16ceaa962",
+    "SecurityFoundation": "207fa38b06eca462963fc5e7b98045752ef3129c4bfdc46df6fee924fa2ca34c",
     "Application": "003ac0277e56152f061db9a364cb7e39b451f598b8625abbbf05749a850d9daa",
     "HostedRuntime": "69ccbad0970af95059ca17bd5537eb8ad6587cdbeed30addaa48fd2a1affbd09",
 }
@@ -85,11 +92,13 @@ ORIGINALS_READ_DENY = {
     },
 }
 # IAM managed policies: at most 6,144 non-whitespace characters after substitution. The
-# boundary also embeds the NoEcho sender and sandbox recipient addresses (6 occurrences in
-# all); keep room for addresses of up to ADDRESS_ROOM characters each.
+# boundary also embeds the NoEcho addresses: SenderAddress 4 times, SandboxRecipientAddress
+# twice. Keep room for a sender of up to SENDER_ROOM and a recipient of up to RECIPIENT_ROOM
+# characters (the values deployed on 12 December 2026 fit).
 POLICY_QUOTA = 6144
-ADDRESS_ROOM = 50
-ADDRESS_OCCURRENCES = 6
+SENDER_ROOM = 30
+RECIPIENT_ROOM = 35
+ADDRESS_RESERVE = 4 * SENDER_ROOM + 2 * RECIPIENT_ROOM
 SUBSTITUTIONS = {"AWS::Partition": "aws", "AWS::Region": "us-east-1", "AWS::AccountId": "0" * 12}
 
 
@@ -105,7 +114,7 @@ def load_bases() -> dict[str, Any]:
     bases = {}
     for name, expected in BASES.items():
         # Canonical form: a checkout may convert the committed file's line ending.
-        document = json.loads((BASE / (name + ".release.template.json")).read_bytes())
+        document = json.loads((BASE_DIRS[name] / (name + ".release.template.json")).read_bytes())
         if sha256(canonical(document)) != expected:
             raise ValueError("base_hash_mismatch:" + name)
         bases[name] = document
@@ -178,7 +187,7 @@ def verify(bases: dict[str, Any], outputs: dict[str, Any]) -> None:
             assert len(added) == 1, (name, key)
             statements(after).remove(added[0])
             assert before == after, (name, key)
-    room = POLICY_QUOTA - ADDRESS_OCCURRENCES * ADDRESS_ROOM
+    room = POLICY_QUOTA - ADDRESS_RESERVE
     assert boundary_characters(outputs["SecurityFoundation"]) <= room, "runtime_boundary_quota"
 
 

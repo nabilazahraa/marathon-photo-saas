@@ -89,17 +89,20 @@ ahead of the live Application, HostedRuntime and SecurityFoundation stacks. See
 produces `infra/operations/p4-007-branding/release/Application.release.template.json`: the
 P6-002 template plus `BrandingObjects`, the API role's `s3:GetObject` and `s3:PutObject` on
 `branding/*` in the originals bucket (event logos and covers). The SecurityFoundation
-template in the same release adds the matching `BrandingObjects` allowance to
-RuntimeBoundary; HostedRuntime is unchanged. Generate and check them with
-`branding_templates.py [--check]`. Until this release is deployed (SecurityFoundation first,
-then Application, each on its own production_aws decision) main is ahead of the live
-Application and SecurityFoundation stacks, and branding uploads on the hosted stack answer
-503. The P6-002 pipeline manifest (`operations/p6-002/release/release.json`) must move to
-these templates with that deployment, or the pipeline refuses the next API deploy.
-RuntimeBoundary is now 5,792 of IAM's 6,144 managed-policy characters before the NoEcho
-`SenderAddress` and `SandboxRecipientAddress` values, which appear 6 times in all: keep each
-address under about 58 characters (the generator reserves 50), and expect the next
-boundary statement to need room made first.
+template in the same release is the P4-012 one (P6-002 plus `PersonLabels`) plus the
+matching `BrandingObjects` allowance on RuntimeBoundary, so it supersedes the P4-012
+SecurityFoundation template and deploying it applies both; HostedRuntime is unchanged.
+Generate and check them with `branding_templates.py [--check]`. Until this release is
+deployed (SecurityFoundation first, then Application, each on its own production_aws
+decision) main is ahead of the live Application and SecurityFoundation stacks, and branding
+uploads on the hosted stack answer 503. The P6-002 pipeline manifest
+(`operations/p6-002/release/release.json`) must move to these templates with that
+deployment, or the pipeline refuses the next API deploy. RuntimeBoundary is now 5,950 of
+IAM's 6,144 managed-policy characters before the NoEcho addresses (`SenderAddress` appears
+4 times, `SandboxRecipientAddress` twice): 194 characters are left for them, and the
+generator reserves a 30-character sender and a 35-character recipient. Check a new sender
+or recipient against that before deploying, and expect the next boundary statement to need
+room made first.
 
 The historical definitions below remain for their contract tests: context
 `p6001LiveRelease=false` gives the **disabled infrastructure shell**, which raises the

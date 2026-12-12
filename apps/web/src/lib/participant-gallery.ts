@@ -14,7 +14,8 @@ export interface GalleryPhoto {
   capturedAt?: string | null;
   thumbnailUrl: string;
   thumbnailExpiresAt: string;
-  /** P4-011: shown because the runner's face found it, so "This isn't me" applies. */
+  /** P4-011: shown without staff approval (face, or P4-012 bib read on a person), so "This isn't me"
+   * applies. The wire name predates P4-012. */
   foundByFace?: boolean;
 }
 

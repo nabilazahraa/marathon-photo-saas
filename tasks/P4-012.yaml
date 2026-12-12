@@ -1,0 +1,57 @@
+id: P4-012
+phase: P4
+title: Bib matches read on a person shown without staff review; numbers on banners still wait for staff
+status: in_progress
+assignee: claude (nabilazahraa's sessions)
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-002, P4-011]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner, active conversation, 12 December 2026: 'we want to remove staff approval on bib matches', then 'ensure any banner on the background showing a number is not read'. Agreed in the same conversation: the person check only (no OCR confidence floor, no frequency limit or organizer ignore list), a new task branch, and 'This isn't me' on bib-found photos too."
+why: "Staff had to approve every bib match before the runner saw the photo. Strong face matches already skip review (7 December 2026). OCR has no confidence floor and reads every visible number, so a number on a banner, sign or distance marker that equals a roster bib would show a stranger's photo; requiring the number to be on a detected person keeps those in the staff queue."
+decisions:
+  - "Owner decision (nabilazahraa, 12 December 2026): a bib candidate is shown at once, without staff review, when its text is centred inside a person found by Rekognition DetectLabels (Person instances) in the same recognition image. No confidence floor. Recorded in AGENTS.md and the fast-track record."
+  - "Numbers read off a person, photos with no person, photos OCR'd before P4-012 and photos whose person detection failed keep waiting for staff (no placement row, or on_person false). Staff approval, rejection and bib correction work as before; a rejection hides any match."
+  - "Owner decision (same conversation): 'This isn't me' covers every photo shown without staff approval: found by face or by a bib read on a person. The wire field foundByFace keeps its name and now marks all such photos."
+  - "Implementation default: person detection is fail-soft. If DetectLabels fails or is not permitted, OCR still completes and records no placements, so the photo's bib matches wait for staff (logged as bib_person_detection_unavailable, no provider text). DetectLabels is called only when DetectText found text."
+  - "Implementation default: placements are written once with the detection snapshot (insert-only), so a rematch after a roster change reuses them with no provider call."
+  - "After the security review of a3339c0 (M2, L3): text is on a person only when its box lies wholly inside a person box, its centre is in the torso band (15-85% of the person's height) and it is at most 30% of the person's height and 90% of their width; person instances below 80% confidence are ignored (a floor on person detection, not on OCR); a confident person box more than 10% outside the image makes the whole response refused (no placements). A read of a number on a person outranks a more confident read of it off a person (QA defect 1)."
+  - "Owner decision (nabilazahraa, 12 December 2026, active conversation, after QA defect 2): when staff correct a misread bib that was read on a person, the photo shows at once to the runner the corrected number names, without a separate approval; the first runner no longer sees it. A corrected read off a person still waits for staff."
+  - "After the security review (L4): the bib-matching definer has no access to detected_bib_placements; the worker keeps SELECT, which it uses to prefer reads on a person."
+acceptance:
+  - "A bib on a person: candidate match, purchasable and in the gallery with no staff review; the runner may hide it (rejection with no reviewer) and a later read keeps it hidden"
+  - "A bib off a person (banner), no person in the photo, failed person detection: candidate not purchasable, not in the gallery, not hideable by the runner"
+  - "Staff approval still shows a banner-read candidate (not hideable by the runner); staff rejection hides an on-person one; withdrawn runners and unpublished photos are not purchasable"
+  - "Rematch after a roster change reuses stored placements without new provider calls"
+  - "detected_bib_placements: forced RLS, deleted-photo restrictive policy, worker insert-only, API read-only"
+implementation:
+  branch: task/P4-012-bib-auto-show
+  base: 97b836b
+  changes:
+    - "db/migrations/0034_bib_auto_show.sql (+ versions/0034, parent 0033, the head on main after #156 P5-013 coupons merged) and specs/0034.json (new table detected_bib_placements); initialize_hosted.py EXPECTED_HEAD 0034"
+    - "apps/api/src/marathon_api/worker/recognition.py: Box, parse_people, on_person, RekognitionRecognition.people (DetectLabels, Person only)"
+    - "apps/api/src/marathon_api/worker/bib_ocr.py: placements recorded with each detection"
+    - "apps/api/src/marathon_api/routers/participant_gallery.py: inlined eligibility matches 0034; not-me accepts any candidate shown without staff approval"
+    - "docs/api/update_p4_012_contract.py and marathon_photo_openapi_v0_34.yaml (descriptions only, generated from main's v0_33 after #156); tests/test_contract_v0_4.py reads v0_34"
+    - "apps/web: match review explains which bib matches are already shown; comments"
+    - "infra (owner chose this PR, 12 December 2026): lib/processing-stack.ts worker statement rekognition:DetectLabels, Resource *, us-east-1 only, after the P4-008 face statement (live and fresh synthesis alike); lib/bootstrap-plan.ts RuntimeBoundary statement PersonLabels with the same ceiling. dev-stack.ts and transitional-consumer-stack.ts are frozen historical evidence and unchanged, as in P4-008"
+    - "infra/operations/p4-012/release: Processing.release.template.json (P6-001 release plus the one worker statement) and SecurityFoundation.release.template.json (P5-007/P6-002 release plus PersonLabels); both byte-identical to their sources apart from the addition. test/p6-001-release.test.ts now takes Processing from p4-012. No release.json: the live base hashes and order are recorded when the deployment is prepared"
+    - "infra tests: test/p4-012-accepted.ts registers the accepted additions in the MS05/MS06 frozen comparisons (applied after P4-008, removed before it); MS06 authorization +4 both-layer cases (Worker DetectLabels allowed in us-east-1, denied elsewhere; DemoApi and Upload denied) and the RuntimeBoundary size accounts for PersonLabels; P4-008 tests expect the new statement"
+  outstanding:
+    - "Deployment (each step on a recorded production_aws decision): SecurityFoundation first (the RuntimeBoundary ceiling, security-admin deployment as in P4-008), then Processing (worker role) with the worker package, then migration 0034 and the API. Release tooling for this release (release.json, deploy order) is prepared then. Until the permission is live, the worker records no placements and bib matches keep waiting for staff."
+    - "Existing photos have no placements; they stay in the staff queue unless re-OCR'd (no backfill in this task)."
+  verification:
+    - "apps/api/tests/test_bib_auto_show_p4_012.py (15) and test_bib_auto_show_gallery_p4_012.py (4) on real PostgreSQL through scripts/db.py's disposable harness; with the on-person clause disabled, 5 of them fail"
+    - "test_face_gallery_p4_003.py and test_face_match_corrections_p4_011.py pass unchanged (28 with the new gallery tests)"
+    - "db/tests/340_bib_auto_show.sql (grants, policies, invoker function)"
+    - "apps/web: tsc clean; npm test 565 passed"
+    - "infra: npm test 1295 passed; npm run synth and synth:ses succeed"
+    - "Full harness (scripts/db.py test: all SQL suites including 340, then all pytest): 2149 passed, 3 skipped, 0 failed"
+review:
+  - "AI security review (fresh Claude subagent, did not write the change; owner rule 22 November 2026 as extended to P4-P6) at a3339c0: no critical or high. M1 migration/contract collision with main after #156 (fixed in the merge 9235631: parent 0033, contract v0_34); M2 centre-in-rectangle too coarse for background numbers (fixed: geometry above); L3 person boxes not bounded (fixed); L4 grants wider than needed (bib-matching SELECT removed; worker SELECT kept and now used); informational: failed person detection is permanent for that photo (fails closed; documented), IAM grant as tight as IAM allows."
+  - "AI QA (fresh Claude subagent) at a3339c0: all five acceptance criteria PASS; 112 related + 199 regression tests, web 565, infra 1295 passed. Defect 1 banner read hiding the runner's read (fixed); defect 3 stale web comment (fixed); defect 2 a staff bib correction of an on-person read shows the photo to the corrected runner without further approval (owner decided 12 December 2026: intended; now tested)."
+  - "AI delta re-review (fresh Claude subagent) of a3339c0..e7c98dd: no critical, high or medium. Merge verified (0033 and v0_33 byte-identical to main; v0_34 reproduces from the script; 34-file P4-012 set, nothing from main lost); fixes fail closed; 158 DB tests + 17 scratch edge tests passed. L1 residual geometry limit (small sign or shirt number inside a runner's box; accepted, runner and staff can hide); I1 a low-confidence anomalous box refused the whole response (fixed: ignored first); I2 no end-to-end test of the refusal (added)."
+  - "Hosted CI at e7c98dd: all checks passed."
+  - "Hosted CI at 41db7e6: shard 4/4 failed in test_registration_email_change.py (sessions_revoked 10, codes_voided 4, expected 1 and 1). Cause: the two new test files moved test_foundation.py into the same shard, and it leaves participant sessions and codes on the shared REG_A; the fixture cleared them only at teardown. Fixed in the test fixture (also clears at setup); reproduced and then passed with MARATHON_TEST_SHARD=4/4 locally (542 passed). No product change."
+  - "AI delta re-review (fresh Claude subagent) of e7c98dd..ddf7e51: no critical, high or medium; 24 DB tests + 2 scratch tests passed. Low: the corrected-banner test did not assert the corrected runner's match exists (fixed); info: decision wording for confident boxes (fixed). The final commit carries only those two test/record edits."

@@ -103,6 +103,7 @@ shared line each migration PR must touch. The CI check fails until it does.
 | 0030 | Unused: reserved for P4-010's one-email constraint, which was withdrawn before it reached the hosted database (owner decision, 12 Dec 2026); the rule is checked by the API |
 | 0031 | P4-011 face match corrections (staff-cleared faces keep their photos; parent 0024) |
 | 0032 | P4-009 (owners and admins upload: lock_validation_scope widened; parent 0031) |
+| 0033 | P5-013 organizer coupons (coupons, codes, redemptions, wrong-code log; coupon-aware order, payment and checkout guards; parent 0032) |
 
 Migrations only add tables, columns, grants and policies.
 Schema v0.2 and the baseline tests stay byte for byte. Each new migration also needs its
