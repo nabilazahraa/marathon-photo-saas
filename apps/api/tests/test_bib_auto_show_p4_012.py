@@ -267,6 +267,7 @@ def test_corrected_banner_read_still_waits_for_staff(auto_case):
     assert process(w).state == "completed"
     correct(w, "0002")
     rematched(w)
+    assert (second, "candidate") in [r[1:3] for r in results(w)]  # matched, but waits
     assert not purchasable(w, second)
 
 
