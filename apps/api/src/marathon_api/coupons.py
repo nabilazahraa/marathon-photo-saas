@@ -31,6 +31,7 @@ PERCENTS = frozenset(range(10, 101, 10))
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 SHARED_CODE_LENGTH = 8
 SINGLE_USE_CODE_LENGTH = 10
+MIN_TYPED_CODE_LENGTH = 6
 MAX_SINGLE_USE_CODES = 1000
 # Wrong codes a runner may try per window before code checks stop for a while.
 FAILURE_LIMIT = 10
@@ -131,23 +132,36 @@ _HOLDS = (
     "r.released_at IS NULL "
     "AND marathon.coupon_redemption_holds(r.organization_id, r.event_id, r.order_id)"
 )
+_NOT_OWN_UNSTARTED = (
+    " AND NOT (r.registration_id=:r AND EXISTS (SELECT 1 FROM marathon.orders o "
+    "WHERE o.organization_id=r.organization_id AND o.event_id=r.event_id AND o.id=r.order_id "
+    "AND o.status='pending' AND NOT EXISTS (SELECT 1 FROM marathon.order_checkouts c "
+    "WHERE c.organization_id=o.organization_id AND c.event_id=o.event_id "
+    "AND c.order_id=o.id)))"
+)
 
 
 def unusable(
-    session: Session, scope: ParticipantSession, match: CouponMatch
+    session: Session,
+    scope: ParticipantSession,
+    match: CouponMatch,
+    *,
+    ignore_own_unstarted: bool = False,
 ) -> CouponReason | None:
     """Why this runner cannot use the coupon now, or None. An inactive coupon reads as an
-    unknown code."""
+    unknown code. With ignore_own_unstarted, the runner's own orders that never started
+    checkout do not count: placing an order with the coupon cancels them first."""
     if not match.active:
         return "coupon_invalid"
     if match.expired:
         return "coupon_expired"
     keys = {**_scope(scope), "c": match.coupon_id, "k": match.code_id}
+    holds = _HOLDS + (_NOT_OWN_UNSTARTED if ignore_own_unstarted else "")
     if session.scalar(
         text(
             "SELECT EXISTS (SELECT 1 FROM marathon.coupon_redemptions r "
             "WHERE r.organization_id=:o AND r.event_id=:e AND r.coupon_id=:c "
-            f"AND r.registration_id=:r AND {_HOLDS})"
+            f"AND r.registration_id=:r AND {holds})"
         ),
         keys,
     ):
@@ -155,7 +169,7 @@ def unusable(
     if match.single_use and session.scalar(
         text(
             "SELECT EXISTS (SELECT 1 FROM marathon.coupon_redemptions r "
-            f"WHERE r.organization_id=:o AND r.event_id=:e AND r.coupon_code_id=:k AND {_HOLDS})"
+            f"WHERE r.organization_id=:o AND r.event_id=:e AND r.coupon_code_id=:k AND {holds})"
         ),
         keys,
     ):
@@ -164,7 +178,7 @@ def unusable(
         held = session.scalar(
             text(
                 "SELECT count(*) FROM marathon.coupon_redemptions r "
-                f"WHERE r.organization_id=:o AND r.event_id=:e AND r.coupon_id=:c AND {_HOLDS}"
+                f"WHERE r.organization_id=:o AND r.event_id=:e AND r.coupon_id=:c AND {holds}"
             ),
             keys,
         )

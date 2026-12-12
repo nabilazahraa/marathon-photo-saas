@@ -409,6 +409,31 @@ def attacks(victim: Tenant):
             {"json": {}},
             404,
         ),
+        # Coupons (P5-013).
+        ("GET", f"{et}/coupons", f"{e}/coupons", {}, 404),
+        (
+            "POST",
+            f"{et}/coupons",
+            f"{e}/coupons",
+            {
+                "json": {
+                    "name": "Hijack",
+                    "percentOff": 100,
+                    "appliesTo": "any",
+                    "kind": "shared",
+                    "code": "HIJACK100",
+                }
+            },
+            404,
+        ),
+        (
+            "PUT",
+            et + "/coupons/{coupon_id}",
+            f"{e}/coupons/{uuid4()}",
+            {"json": {"active": True}},
+            404,
+        ),
+        ("GET", et + "/coupons/{coupon_id}/codes", f"{e}/coupons/{uuid4()}/codes", {}, 404),
         # Face settings (P4-004 part 2): attestation and face flags.
         ("GET", f"{et}/face-settings", f"{e}/face-settings", {}, 404),
         (

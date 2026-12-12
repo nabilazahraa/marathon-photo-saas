@@ -413,6 +413,80 @@ def expire_stale_payments(
     return [row["order_id"] for row in stale]
 
 
+def expire_coupon_holds(
+    session: Session, scope: ParticipantSession, adapter: PaymentAdapter | None, coupon_id: UUID
+) -> None:
+    """P5-013: cancel any runner's order holding this coupon whose payment was started and
+    not finished within the provider's payment window (as expire_stale_payments does for
+    the caller's own orders), so an abandoned payment page does not keep a capped or
+    single-use coupon's use. Rows another transaction holds are skipped, never waited for,
+    and keep their use for now. A confirmation arriving afterwards is recorded as a
+    capture to refund (P5-002)."""
+    window = None if adapter is None else adapter.payment_window_seconds
+    if adapter is None or window is None:
+        return
+    stale = (
+        session.execute(
+            text(
+                """SELECT p.id, p.order_id, o.registration_id
+                   FROM marathon.coupon_redemptions r
+                   JOIN marathon.orders o
+                     ON o.organization_id=r.organization_id AND o.event_id=r.event_id
+                    AND o.id=r.order_id
+                   JOIN marathon.payment_attempts p
+                     ON p.organization_id=o.organization_id AND p.event_id=o.event_id
+                    AND p.order_id=o.id
+                   WHERE r.organization_id=:o AND r.event_id=:e AND r.coupon_id=:c
+                     AND r.released_at IS NULL AND o.status='pending' AND p.provider=:p
+                     AND p.status IN ('initiated', 'pending')
+                     AND p.created_at < clock_timestamp() - make_interval(secs => :age)
+                   ORDER BY p.created_at, p.id
+                   FOR UPDATE OF p, o SKIP LOCKED"""
+            ),
+            {
+                "o": scope.organization_id,
+                "e": scope.event_id,
+                "c": coupon_id,
+                "p": adapter.provider,
+                "age": window + PAYMENT_EXPIRY_MARGIN_SECONDS,
+            },
+        )
+        .mappings()
+        .all()
+    )
+    for row in stale:
+        keys = {
+            "o": scope.organization_id,
+            "e": scope.event_id,
+            "a": row["id"],
+            "id": row["order_id"],
+        }
+        session.execute(
+            text(
+                "UPDATE marathon.payment_attempts SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND id=:a"
+            ),
+            keys,
+        )
+        session.execute(
+            text(
+                "UPDATE marathon.orders SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND id=:id AND status='pending'"
+            ),
+            keys,
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="order.payment_expired",
+            resource_type="order",
+            resource_id=row["order_id"],
+            event_id=scope.event_id,
+            metadata={"registrationId": row["registration_id"], "paymentAttemptId": row["id"]},
+        )
+
+
 def return_url(context: AppContext, order_id: UUID) -> str:
     """Where the payment provider sends the runner's browser afterwards: the website's
     return page for this order. The page reads the order's state from this API and never
@@ -606,18 +680,28 @@ def create_order(
     context: ContextDep,
 ) -> OrderCreated | JSONResponse:
     try:
+        if body.coupon_code is not None:
+            precheck_code(request, context, body.coupon_code)
         return _create_order(body, request, response, context)
     except Refused as exc:
-        if exc.reason == "coupon_invalid":
-            note_bad_code(request, context)
         return refusal(request, exc)
 
 
-def note_bad_code(request: Request, context: AppContext) -> None:
-    """P5-013: count a wrong coupon code against the runner after the refused request rolled
-    back, so guessing codes is limited (coupons.FAILURE_LIMIT)."""
+def precheck_code(request: Request, context: AppContext, raw: str) -> None:
+    """P5-013: before the order's own transaction, check the wrong-code limit and whether
+    the code exists, and record a wrong code, all under the runner's order lock in one
+    transaction that commits before the lock is released. So parallel orders with guessed
+    codes cannot get past coupons.FAILURE_LIMIT. A turned-off coupon counts as unknown."""
     with participant_scope(request, context, mutation=True) as (session, scope):
+        lock_registration(session, scope)
+        if too_many_failures(session, scope):
+            raise refused("coupon_rate_limited")
+        code = normalize_code(raw)
+        match = None if code is None else find_coupon(session, scope, code, lock=False)
+        if match is not None and match.active:
+            return
         note_failure(session, scope)
+    raise refused("coupon_invalid")
 
 
 def coupon_for(session: Session, scope: ParticipantSession, raw: str) -> CouponMatch:
@@ -692,10 +776,16 @@ def _create_order(
             if bytes(replay["request_digest"]) != digest:
                 raise refused("order_id_reused")
             response.status_code = 200
+            replayed = load_orders(session, scope, replay["order_id"])[0]
             return OrderCreated(
                 gallery_mode=mode,
-                order=load_orders(session, scope, replay["order_id"])[0],
-                access_granted=False,
+                order=replayed,
+                # P5-013: a replayed order a coupon paid in full reports its access again.
+                access_granted=(
+                    replayed.state == "paid"
+                    and replayed.total_minor == 0
+                    and replayed.coupon is not None
+                ),
                 owned_photo_overlap=[],
             )
         if mode == "prepaid":
@@ -720,6 +810,10 @@ def _create_order(
         if unavailable_lines(session, scope, singles):
             raise denied(404)
         coupon = None if body.coupon_code is None else coupon_for(session, scope, body.coupon_code)
+        if coupon is not None:
+            expire_coupon_holds(
+                session, scope, payment_adapter(request.app, context.config), coupon.coupon_id
+            )
         superseded = supersede_open_orders(
             session,
             scope,
@@ -1001,7 +1095,21 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             raise refused("payments_not_ready")
         if adapter is None or adapter.provider != account["provider"]:
             raise refused("payments_not_ready")
-        # P5-013: a coupon order holds its coupon use only for a while before checkout.
+        # P5-013: lock the order's coupon first, as a redemption does, so another runner
+        # cannot take this order's use while its checkout is being started.
+        session.execute(
+            text(
+                """SELECT c.id FROM marathon.coupons c
+                   JOIN marathon.coupon_redemptions r
+                     ON r.organization_id=c.organization_id AND r.event_id=c.event_id
+                    AND r.coupon_id=c.id
+                   WHERE r.organization_id=:o AND r.event_id=:e AND r.order_id=:id
+                     AND r.released_at IS NULL
+                   FOR UPDATE OF c"""
+            ),
+            {**_params(scope), "id": order_id},
+        )
+        # A coupon order holds its coupon use only for a while before checkout.
         if session.scalar(
             text(
                 """SELECT EXISTS (

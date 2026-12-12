@@ -1,6 +1,7 @@
 -- 0033: P5-013 organizer coupons.
 -- Forward only. Frozen v0.2 and every earlier migration are unchanged except four replaced
--- function bodies (below), each identical to its previous body apart from the coupon rule.
+-- function bodies (below), each identical to its previous body apart from the coupon rule
+-- and, for the two v0.2 bodies, a pinned search_path (every reference is schema-qualified).
 --
 -- Owner decisions (nabilazahraa, 12 December 2026, active conversation): an organizer gives
 -- runners percentage coupons (10% to 100% in steps of 10). A coupon is a shared code or a
@@ -116,7 +117,7 @@ CREATE INDEX coupon_code_failures_recent
 CREATE FUNCTION marathon.coupon_redemption_holds(
   p_organization_id uuid, p_event_id uuid, p_order_id uuid
 ) RETURNS boolean
-LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $fn$
+LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $fn$
   SELECT EXISTS (
     SELECT 1 FROM marathon.orders o
     WHERE o.organization_id = p_organization_id AND o.event_id = p_event_id
@@ -384,6 +385,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'checkout requires a pending order' USING ERRCODE = '22023';
   END IF;
+  -- Take the coupon's lock, as a redemption does, so no other order can take this order's
+  -- use while its checkout starts.
+  PERFORM 1 FROM marathon.coupons c
+    JOIN marathon.coupon_redemptions r ON r.organization_id = c.organization_id
+     AND r.event_id = c.event_id AND r.coupon_id = c.id
+   WHERE r.organization_id = NEW.organization_id AND r.event_id = NEW.event_id
+     AND r.order_id = NEW.order_id AND r.released_at IS NULL
+   FOR UPDATE OF c;
   IF EXISTS (
     SELECT 1 FROM marathon.coupon_redemptions r
     JOIN marathon.orders o ON o.organization_id = r.organization_id

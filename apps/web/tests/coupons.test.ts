@@ -45,6 +45,9 @@ describe("orders client", () => {
     await orders.create(ORDER, [{ productKind: "all_event_photos" }], "");
     assert.deepEqual(JSON.parse(String(calls[0]!.init.body)).couponCode, "SAVE20");
     assert.equal("couponCode" in JSON.parse(String(calls[1]!.init.body)), false);
+    // A typed value that cannot be a code is refused before anything is sent.
+    await assert.rejects(orders.create(ORDER, [{ productKind: "all_event_photos" }], "AB-C"), (error: unknown) => error instanceof OrderApiError && error.reason === "coupon_invalid");
+    assert.equal(calls.length, 2);
   });
 
   it("checks a coupon with the site origin and keeps only fixed reasons", async () => {

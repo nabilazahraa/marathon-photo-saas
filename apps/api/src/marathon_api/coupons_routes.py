@@ -8,6 +8,7 @@ gives; the order prices it again when it is placed (orders_routes).
 Exposed to main.py through routers/orders.py.
 """
 
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -21,6 +22,7 @@ from marathon_api.audit import record_audit
 from marathon_api.auth import authorize_event, membership
 from marathon_api.context import AppContext
 from marathon_api.coupons import (
+    MIN_TYPED_CODE_LENGTH,
     SHARED_CODE_LENGTH,
     SINGLE_USE_CODE_LENGTH,
     find_coupon,
@@ -35,10 +37,13 @@ from marathon_api.errors import denied, mapped_db_errors
 from marathon_api.orders_routes import (
     Refused,
     event_mode,
+    expire_coupon_holds,
+    expire_stale_payments,
     lock_registration,
     participant_scope,
     refusal,
 )
+from marathon_api.payments import payment_adapter
 from marathon_api.schemas_coupons import (
     CouponCheck,
     CouponCodeList,
@@ -134,8 +139,11 @@ def create_coupon(
     code: str | None = None
     if body.code is not None:
         code = normalize_code(body.code)
-        if code is None:
+        # Typed codes are at least 6 characters, so they are not easily guessed.
+        if code is None or len(code) < MIN_TYPED_CODE_LENGTH:
             raise denied(422)
+    if body.expires_at is not None and body.expires_at <= datetime.now(UTC):
+        raise denied(422)
     org = _billing(context, actor, event_id)
     try:
         with mapped_db_errors(), context.db.tenant(org) as session:
@@ -294,7 +302,17 @@ def check_coupon(
             return refusal(request, Refused("coupon_rate_limited"))
         code = normalize_code(body.code)
         match = None if code is None else find_coupon(session, scope, code, lock=False)
-        reason = "coupon_invalid" if match is None else unusable(session, scope, match)
+        # Answer as placing the order would: abandoned payments end first, and the runner's
+        # own unstarted orders, which the order would replace, do not count.
+        adapter = payment_adapter(request.app, context.config)
+        expire_stale_payments(session, scope, adapter)
+        if match is not None:
+            expire_coupon_holds(session, scope, adapter, match.coupon_id)
+        reason = (
+            "coupon_invalid"
+            if match is None
+            else unusable(session, scope, match, ignore_own_unstarted=True)
+        )
         if reason == "coupon_invalid":
             note_failure(session, scope)
         if reason is not None or match is None:

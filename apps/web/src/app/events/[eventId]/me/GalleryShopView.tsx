@@ -313,6 +313,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                     ? `${photosText(count)} selected · ${formatMinor(total, single.currency)} − ${formatMinor(singlesOff, single.currency)} coupon = ${formatMinor(minus(total, singlesOff), single.currency)}`
                     : `${photosText(count)} selected · ${formatMinor(total, single.currency)}`}
                 {elsewhere.length > 0 ? ` (${elsewhere.length} on other pages)` : null}
+                {quote && singlesOff === null && count > 0 ? " Your coupon is not for single photos: clear it to buy these." : null}
               </p>
               <div className={classes.barButtons}>
                 {count > 0 ? (
@@ -328,6 +329,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                 {beats ? "Costs less: all your photos for " : showSingles ? "Or all your photos for " : "All your photos for "}
                 {formatMinor(shop.package.priceMinor, shop.package.currency)}
                 {showSingles ? null : ", including any added later"}
+                {quote && packageOff === null ? " (your coupon is not for this; clear it to buy all your photos)" : null}
                 {packageOff !== null
                   ? ` · with your coupon ${formatMinor(minus(shop.package.priceMinor, packageOff), shop.package.currency)}`
                   : null}

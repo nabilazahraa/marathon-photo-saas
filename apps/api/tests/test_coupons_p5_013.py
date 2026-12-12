@@ -167,9 +167,9 @@ def test_discounted_order_is_paid_for_the_reduced_amount(coupon_case):
 
 def test_partial_refund_of_a_coupon_order_is_refused(coupon_case):
     w = coupon_case
-    make(w, code="HALF", percentOff=50)
+    make(w, code="HALFOFF", percentOff=50)
     token = session_for(w, w["runner"])
-    created = buy(w, token, [single(w), PACKAGE], code="HALF")
+    created = buy(w, token, [single(w), PACKAGE], code="HALFOFF")
     assert created.status_code == 201, created.text
     view = created.json()["order"]
     assert view["discountMinor"] == str(int(view["subtotalMinor"]) // 2)
@@ -219,9 +219,17 @@ def test_applies_to_cap_switch_and_expiry(coupon_case):
     w = coupon_case
     make(w, code="PACKONLY", appliesTo="all_event_photos")
     capped = make(w, name="First one", code="FIRSTONE", maxUses=1).json()
-    make(
-        w, name="Old", code="OLDCODE", expiresAt=(datetime.now(UTC) - timedelta(days=1)).isoformat()
-    )
+    # A past expiry is refused; one that has passed since creation ends the coupon.
+    past = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    assert make(w, name="Old", code="OLDCODE", expiresAt=past).status_code == 422
+    future = (datetime.now(UTC) + timedelta(days=1)).isoformat()
+    old = make(w, name="Old", code="OLDCODE", expiresAt=future).json()
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute("SET session_replication_role = replica")
+        conn.execute(
+            "UPDATE marathon.coupons SET expires_at = now() - interval '1 day' WHERE id=%s",
+            (old["id"],),
+        )
     token = session_for(w, w["runner"])
     assert reason(buy(w, token, [single(w)], code="PACKONLY")) == "coupon_not_applicable"
     other = session_for(w, runner(w, "0002"))
@@ -356,3 +364,45 @@ def test_database_guards_for_the_api_login(coupon_case):
     ):
         with pytest.raises(DBAPIError):
             _as_app(w, statement, keys)
+
+
+def test_abandoned_payments_and_own_unstarted_orders_do_not_keep_a_use(coupon_case):
+    w = coupon_case
+    capped = make(w, code="ONLYONCE", maxUses=1).json()
+    first = session_for(w, w["runner"])
+    # The runner's own order that never started checkout: Apply answers as Buy would.
+    stale = buy(w, first, [PACKAGE], code="ONLYONCE").json()["order"]
+    assert check(w, first, "ONLYONCE").status_code == 200
+    again = buy(w, first, [PACKAGE], code="ONLYONCE")
+    assert again.status_code == 201 and again.json()["supersededOrderIds"] == [stale["id"]]
+    view = again.json()["order"]
+    assert participant(w, "POST", f"orders/{view['id']}/checkout", first).status_code == 200
+    other = session_for(w, runner(w, "0002"))
+    assert reason(check(w, other, "ONLYONCE")) == "coupon_used_up"
+    # The first runner leaves the payment page; once the payment window has passed, another
+    # runner's check or order ends that payment and frees the use.
+    w["payments"].payment_window_seconds = 60
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute("SET session_replication_role = replica")
+        conn.execute(
+            "UPDATE marathon.payment_attempts SET created_at = created_at - interval '1 hour' "
+            "WHERE order_id=%s",
+            (view["id"],),
+        )
+    assert check(w, other, "ONLYONCE").status_code == 200
+    assert sql("SELECT status FROM marathon.orders WHERE id=%s", (view["id"],)) == [("cancelled",)]
+    assert buy(w, other, [PACKAGE], code="ONLYONCE").status_code == 201
+    listed = call(w, "GET", "coupons", actor="owner").json()["coupons"]
+    assert [(c["id"], c["reserved"]) for c in listed] == [(capped["id"], 1)]
+
+
+def test_replaying_a_free_coupon_order_reports_its_access(coupon_case):
+    w = coupon_case
+    make(w, code="ALLFREE", percentOff=100)
+    token = session_for(w, w["runner"])
+    order_id = key()
+    first = buy(w, token, [single(w)], code="ALLFREE", order_id=order_id)
+    assert first.status_code == 201 and first.json()["accessGranted"] is True
+    replay = buy(w, token, [single(w)], code="all-free", order_id=order_id)
+    assert replay.status_code == 200 and replay.json()["accessGranted"] is True
+    assert reason(buy(w, token, [single(w)], order_id=order_id)) == "order_id_reused"

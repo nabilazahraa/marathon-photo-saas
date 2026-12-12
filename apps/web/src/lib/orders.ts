@@ -386,6 +386,8 @@ export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
       const id = parseOrderId(orderId);
       if (!id) throw new OrderApiError(422, null);
       const code = parseCouponCode(couponCode);
+      // Something typed that cannot be a code is refused, never silently dropped.
+      if (!code && typeof couponCode === "string" && couponCode.trim() !== "") throw new OrderApiError(409, "coupon_invalid");
       return call<OrderCreated>("POST", "orders", code ? { orderId: id, items, couponCode: code } : { orderId: id, items });
     },
     checkCoupon: async (code) => {

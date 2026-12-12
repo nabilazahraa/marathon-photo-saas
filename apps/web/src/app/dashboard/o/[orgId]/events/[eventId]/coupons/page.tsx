@@ -78,8 +78,8 @@ export default async function CouponsPage({
             </label>
             <div className="field-row">
               <label>
-                Code (leave empty to generate one)
-                <input name="code" maxLength={32} pattern="[A-Za-z0-9 \-]{4,40}" placeholder="RACEDAY20" autoComplete="off" />
+                Code, 6 or more letters and digits (leave empty to generate one)
+                <input name="code" maxLength={40} pattern="[A-Za-z0-9 \-]{6,40}" placeholder="RACEDAY20" autoComplete="off" />
               </label>
               <label className="narrow-field">
                 Use limit (optional)
@@ -126,7 +126,7 @@ export default async function CouponsPage({
               )}
             </p>
             <p>
-              Used in {coupon.used} paid {coupon.used === 1 ? "order" : "orders"}
+              Used in {coupon.used} paid {coupon.used === 1 ? "order" : "orders"} (refunded ones included)
               {coupon.reserved > 0 ? `, held by ${coupon.reserved} unpaid ${coupon.reserved === 1 ? "order" : "orders"}` : ""}.
               {coupon.expiresAt ? ` Expires ${formatDateTime(coupon.expiresAt, event.timezoneName)}.` : ""}
             </p>
