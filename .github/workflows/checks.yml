@@ -5,24 +5,25 @@ on:
     branches: [main]
 permissions:
   contents: read
+concurrency:
+  # A newer push to the same PR supersedes the running check; main runs always finish.
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   api-and-database:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: marathon_bootstrap
-          POSTGRES_PASSWORD: ci-disposable-only
-          POSTGRES_DB: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U marathon_bootstrap -d postgres"
-          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       MARATHON_BOOTSTRAP_DSN: postgresql://marathon_bootstrap:ci-disposable-only@127.0.0.1:5432/postgres
     steps:
       - uses: actions/checkout@v4
+      # Disposable CI-only server: durability settings are off because the data is
+      # discarded after the run. Service containers cannot pass server flags, so start it here.
+      - name: Start disposable PostgreSQL 17
+        run: |
+          docker run -d --name postgres -p 5432:5432 \
+            -e POSTGRES_USER=marathon_bootstrap -e POSTGRES_PASSWORD=ci-disposable-only \
+            -e POSTGRES_DB=postgres postgres:17 \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -30,6 +31,13 @@ jobs:
         with:
           version: '0.9.10'
       - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Wait for PostgreSQL
+        run: |
+          for _ in $(seq 60); do
+            pg_isready -h 127.0.0.1 -U marathon_bootstrap -d postgres && exit 0
+            sleep 1
+          done
+          docker logs postgres; exit 1
       - run: uv sync --locked --project apps/api
       - run: uv run --project apps/api python scripts/check_repo.py
       - run: uv run --project apps/api ruff format --check apps/api scripts db/migrations
