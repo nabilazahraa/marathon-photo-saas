@@ -405,4 +405,13 @@ def test_replaying_a_free_coupon_order_reports_its_access(coupon_case):
     assert first.status_code == 201 and first.json()["accessGranted"] is True
     replay = buy(w, token, [single(w)], code="all-free", order_id=order_id)
     assert replay.status_code == 200 and replay.json()["accessGranted"] is True
+    # A retry still replays after the coupon is turned off, and counts no wrong code.
+    coupon = call(w, "GET", "coupons", actor="owner").json()["coupons"][0]
+    call(w, "PUT", f"coupons/{coupon['id']}", actor="owner", body={"active": False})
+    again = buy(w, token, [single(w)], code="ALLFREE", order_id=order_id)
+    assert again.status_code == 200 and again.json()["accessGranted"] is True
+    assert sql(
+        "SELECT count(*) FROM marathon.coupon_code_failures WHERE organization_id=%s",
+        (w["org"],),
+    ) == [(0,)]
     assert reason(buy(w, token, [single(w)], order_id=order_id)) == "order_id_reused"

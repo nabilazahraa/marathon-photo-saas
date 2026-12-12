@@ -681,19 +681,32 @@ def create_order(
 ) -> OrderCreated | JSONResponse:
     try:
         if body.coupon_code is not None:
-            precheck_code(request, context, body.coupon_code)
+            precheck_code(request, context, body.coupon_code, body.order_id)
         return _create_order(body, request, response, context)
     except Refused as exc:
         return refusal(request, exc)
 
 
-def precheck_code(request: Request, context: AppContext, raw: str) -> None:
+def precheck_code(request: Request, context: AppContext, raw: str, order_id: UUID) -> None:
     """P5-013: before the order's own transaction, check the wrong-code limit and whether
     the code exists, and record a wrong code, all under the runner's order lock in one
     transaction that commits before the lock is released. So parallel orders with guessed
-    codes cannot get past coupons.FAILURE_LIMIT. A turned-off coupon counts as unknown."""
+    codes cannot get past coupons.FAILURE_LIMIT. A turned-off coupon counts as unknown.
+    A retry of an order already placed replays it, and galleries that are closed or not
+    sold are refused as before: neither is checked or counted here."""
     with participant_scope(request, context, mutation=True) as (session, scope):
         lock_registration(session, scope)
+        mode, published = event_mode(session, scope)
+        if not published or mode != "paid":
+            return
+        if session.scalar(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM marathon.order_snapshots WHERE organization_id=:o "
+                "AND event_id=:e AND registration_id=:r AND order_id=:id)"
+            ),
+            {**_params(scope), "id": order_id},
+        ):
+            return
         if too_many_failures(session, scope):
             raise refused("coupon_rate_limited")
         code = normalize_code(raw)
