@@ -1,0 +1,35 @@
+id: P6-007
+phase: P6
+title: Faster api-and-database PR check
+status: implemented
+human_owner: nabilazahraa
+risk: routine
+depends_on: []
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "nabilazahraa, active conversation, 12 Dec 2026: the api-and-database check on PRs takes too long; she chose options 1, 2 and 4 of those proposed, on branch chore/ci-speed."
+why: "On main's last green run before this change (Actions run 48898227568) the job took about 14 minutes, 13.5 of them in scripts/db.py test (baseline SQL suites, db/tests SQL, then all of pytest, one after another against one PostgreSQL). Setup, lint, mypy and pip-audit together took about 1 minute."
+assignee: "claude (nabilazahraa's sessions). .github/ is Track D's (Codex) path in the fast-track plan; the owner asked for this change in a Claude session, so Track D should be told about it."
+allowed_paths: [.github/workflows/checks.yml, scripts/db.py, tasks/P6-007.yaml]
+acceptance:
+  - "The CI PostgreSQL 17 runs with fsync, synchronous_commit and full_page_writes off. It is disposable and dropped after each run; local and hosted databases are unchanged"
+  - "A newer push to the same PR cancels that PR's running checks; pushes to main always finish"
+  - "pytest prints its 25 slowest tests (--durations=25) so the next speed-up is chosen from measured times"
+  - "No test, schema, migration or application change; every existing check still runs and the checks gate still needs all four jobs"
+  - "Hosted CI passes and the api-and-database time is recorded against the 13.5-minute test step above"
+out_of_scope:
+  - "Splitting pytest across parallel jobs (option 3); decide after reading the durations list"
+  - "Speeding up individual slow tests, for example building migration-test databases from a template"
+  - "Skipping the API job on web-only or infra-only PRs"
+implementation:
+  branch: chore/ci-speed
+  base: 0787308
+  changes:
+    - ".github/workflows/checks.yml: the postgres service container is replaced by a step that starts postgres:17 with the three settings (service containers cannot pass server flags), followed by a step that waits up to 60 seconds for pg_isready and prints the container log if it never becomes ready; a workflow concurrency group, cancel-in-progress only for pull_request events"
+    - "scripts/db.py: --durations=25 added to the pytest call"
+  local_verification: "12 Dec 2026, macOS, local only: ruff format --check and ruff check on scripts/, scripts/check_repo.py OK, workflow YAML parses. The database tests were not run locally; the new PostgreSQL start runs only on hosted CI."
+remaining:
+  - "Hosted CI on the PR, with the new api-and-database time and the slowest-tests list recorded in the PR description"
+  - "/code-review at the final head"
+  - "Exact-head approval by nabilazahraa or Shaheer Tariq"
+  - "Tell Track D (Codex) about the change to .github/workflows/checks.yml"
+release_gates: [hosted_ci, human_merge_approval]
