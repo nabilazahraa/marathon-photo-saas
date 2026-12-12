@@ -920,10 +920,10 @@ paths:
       description: 'Implemented in P2-010 (S7). Raw text/csv up to 5 MB and 20,000 rows. Columns and validation
         rules are in phase-2-runtime.md. Replaces the v0.2 upload-instruction/finalize design; commit
         and discard are explicit operations. Audited with counts only. P4-010: one email, one runner per
-        event (migration 0030; a privacy-deleted registration does not hold its email). A row whose email
-        appears earlier in the file fails with email.duplicate_in_file; one whose email another runner
-        keeps after the file is applied fails with email.exists_in_event. Emails may move between runners
-        named in the same file.'
+        event (checked by the API; a privacy-deleted registration does not hold its email). A row whose
+        email appears earlier in the file fails with email.duplicate_in_file; one whose email another
+        runner keeps after the file is applied fails with email.exists_in_event. Emails may move between
+        runners named in the same file.'
       x-required-roles:
         organization:
         - owner
@@ -2879,7 +2879,7 @@ paths:
           $ref: '#/components/responses/FeatureUnavailable'
       description: 'Implemented in P4-009. Owner/admin with roster rights for the event; photographers
         and billing members get 403. 409 when the bib is already on the roster (any status). Audited without
-        bib or email. P4-010: one email, one runner per event (migration 0030; a privacy-deleted registration
+        bib or email. P4-010: one email, one runner per event (checked by the API; a privacy-deleted registration
         does not hold its email). 409 also when another runner of the event has the email.'
   /organizer/events/{eventId}/registrations/imports/{importId}/commit:
     post:
@@ -2926,8 +2926,8 @@ paths:
         A privacy-deleted registration fails the batch (bib_number.deleted_in_event); a disputed one keeps
         its status. 409 also when the roster changed while the commit waited or since the preview (impact);
         422 above 1,000 email or status changes; nothing is changed then. P4-010: one email, one runner
-        per event (migration 0030; a privacy-deleted registration does not hold its email). An email given
-        to another runner since the upload fails the batch (email.exists_in_event) with 409.'
+        per event (checked by the API; a privacy-deleted registration does not hold its email). An email
+        given to another runner since the upload fails the batch (email.exists_in_event) with 409.'
       x-required-roles:
         organization:
         - owner
@@ -4398,7 +4398,7 @@ paths:
         stops open face searches, and clears its enrolled face: the face may belong to the wrong person.
         The audit entry adds the face counts. Audited as registration.email_changed with counts only,
         never the addresses. The same email is a no-op without an audit entry. There is no participant
-        email recovery flow. P4-010: one email, one runner per event (migration 0030; a privacy-deleted
+        email recovery flow. P4-010: one email, one runner per event (checked by the API; a privacy-deleted
         registration does not hold its email). 409 when another runner of the event has the email.'
   /organizer/events/{eventId}/gallery-mode:
     get:

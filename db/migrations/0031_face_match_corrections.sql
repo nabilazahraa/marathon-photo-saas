@@ -1,5 +1,5 @@
 -- 0031 P4-011: photos found by a face that staff cleared on the runner's request stay found.
--- Forward only; frozen v0.2 and migrations 0001-0030 are unchanged (parent: 0030, the head on main).
+-- Forward only; frozen v0.2 and migrations 0001-0029 are unchanged (parent: 0024, the head on main; 0030 is unused).
 --
 -- Owner decision (nabilazahraa, 8 Dec 2026, P4-004 part 3): staff clearing an enrolled face
 -- on the runner's request removes only the face; the runner keeps face consent and the

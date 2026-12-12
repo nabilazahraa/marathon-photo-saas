@@ -295,8 +295,7 @@ def test_a_correction_between_the_two_reads_sends_no_code(otp_client, outbox, mo
 
 
 def test_a_privacy_deleted_runner_with_the_same_email_does_not_count(otp_client, outbox):
-    # P4-010: one email, one runner (migration 0030 keeps a second active, withdrawn or
-    # disputed runner from having it). A privacy-deleted registration is never signed in.
+    # P4-010: one email, one runner. A privacy-deleted registration is never signed in.
     with owner() as conn:
         conn.execute(
             "UPDATE marathon.registrations SET email_normalized=%s, status='deleted' WHERE id=%s",
@@ -312,6 +311,26 @@ def test_a_privacy_deleted_runner_with_the_same_email_does_not_count(otp_client,
                 "UPDATE marathon.registrations SET email_normalized='second@example.invalid', "
                 "status='active' WHERE id=%s",
                 (REG_A2,),
+            )
+
+
+def test_an_email_two_runners_share_sends_no_code(otp_client, outbox):
+    # P4-010: the roster refuses a second runner with the same email, but the database does
+    # not (owner decision, 12 Dec 2026). If two runners of the event still share one, neither
+    # is signed in: the answer looks like any other and no code is sent.
+    with owner() as conn:
+        conn.execute(
+            "UPDATE marathon.registrations SET email_normalized=%s WHERE id=%s", (EMAIL, REG_A2)
+        )
+    try:
+        response = ask(otp_client)
+        assert response.status_code == 202 and "challenge" in response.json()
+        assert outbox == []
+    finally:
+        with owner() as conn:
+            conn.execute(
+                "UPDATE marathon.registrations SET email_normalized=%s WHERE id=%s",
+                ("second@example.invalid", REG_A2),
             )
 
 

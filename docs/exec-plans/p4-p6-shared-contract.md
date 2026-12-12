@@ -100,9 +100,9 @@ shared line each migration PR must touch. The CI check fails until it does.
 | 0027 | P4-004 part 2 (face settings), renumbered from 0026 after #88 merged first |
 | 0028 | P4-004 part 3 (face enrollment clearances) |
 | 0029 | P4-002 follow-up (public prepaid gallery mode) |
-| 0030 | P4-010 (one email, one runner per event; owner decision 11 Dec 2026) |
+| 0030 | Unused: reserved for P4-010's one-email constraint, which was withdrawn before it reached the hosted database (owner decision, 12 Dec 2026); the rule is checked by the API |
 
-Migrations only add tables, columns, grants, policies and (0030, P4-010) constraints.
+Migrations only add tables, columns, grants and policies.
 Schema v0.2 and the baseline tests stay byte for byte. Each new migration also needs its
 P6-002 pipeline spec, `db/migrations/specs/NNNN.json`.
 

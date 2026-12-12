@@ -303,8 +303,8 @@ def test_deleted_registration_never_reimported(roster_client):
 
 
 def test_one_email_per_runner(roster_client):
-    """P4-010: an email names one runner of the event, at upload, at commit, when adding by
-    hand and in the database. Emails may move between runners within one file."""
+    """P4-010: an email names one runner of the event, at upload, at commit and when adding
+    by hand. Emails may move between runners within one file."""
     first = upload(
         roster_client,
         csv(
@@ -327,7 +327,7 @@ def test_one_email_per_runner(roster_client):
     ).json()
     assert moved["status"] == "uploaded", moved["errors"]
     assert commit(roster_client, moved).status_code == 200
-    # Two runners swap emails in one file (one UPDATE; the database checks the result).
+    # Two runners swap emails in one file.
     swapped = upload(
         roster_client,
         csv("bib,email,status", "6001,b@example.invalid,active", "6002,c@example.invalid,active"),
@@ -359,13 +359,6 @@ def test_one_email_per_runner(roster_client):
     sql("UPDATE marathon.registrations SET status='deleted' WHERE bib_number='6003'")
     assert add(roster_client, bibNumber="6005", email="d@example.invalid").status_code == 201
 
-    # The database refuses a second runner with the same email, whatever wrote it.
-    with pytest.raises(psycopg.errors.ExclusionViolation):
-        sql(
-            "INSERT INTO marathon.registrations(organization_id, event_id, bib_number, "
-            "email_normalized) VALUES (%s, %s, '6006', 'b@example.invalid')",
-            (ORG_A, EVENT_OTHER),
-        )
     # Another event of the organization may have the same runner.
     sql(
         "INSERT INTO marathon.registrations(organization_id, event_id, bib_number, "

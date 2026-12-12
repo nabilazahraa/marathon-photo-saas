@@ -34,6 +34,38 @@ class TestVerifier:
         return token
 
 
+def _test_file(item):
+    return item.nodeid.split("::")[0]
+
+
+def pytest_collection_modifyitems(config, items):
+    """CI only: MARATHON_TEST_SHARD="i/n" keeps shard i of n, splitting by whole test files.
+
+    Files are assigned largest-first to the shard with the fewest tests, so every shard
+    computes the same split from the same collection and each file runs in exactly one.
+    """
+    spec = os.environ.get("MARATHON_TEST_SHARD")
+    if not spec:
+        return
+    index, total = (int(part) for part in spec.split("/"))
+    if not 1 <= index <= total:
+        raise pytest.UsageError("MARATHON_TEST_SHARD must be i/n with 1 <= i <= n")
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[_test_file(item)] = counts.get(_test_file(item), 0) + 1
+    loads = [0] * total
+    owner = {}
+    for name in sorted(counts, key=lambda name: (-counts[name], name)):
+        shard = loads.index(min(loads))
+        owner[name] = shard + 1
+        loads[shard] += counts[name]
+    keep = [item for item in items if owner[_test_file(item)] == index]
+    dropped = [item for item in items if owner[_test_file(item)] != index]
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+    items[:] = keep
+
+
 @pytest.fixture(scope="session")
 def settings():
     if not os.environ.get("MARATHON_TEST_DSN"):
