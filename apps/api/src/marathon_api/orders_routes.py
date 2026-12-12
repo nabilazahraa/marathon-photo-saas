@@ -36,7 +36,12 @@ from marathon_api.gallery_modes import derive
 from marathon_api.http import problem
 from marathon_api.models import ParticipantSession
 from marathon_api.participant import live_session
-from marathon_api.payments import PaymentStart, payment_adapter
+from marathon_api.payments import (
+    PaymentAdapter,
+    PaymentInstructions,
+    PaymentStart,
+    payment_adapter,
+)
 from marathon_api.schemas_orders import (
     AllEventPhotosItem,
     CatalogPrice,
@@ -243,6 +248,18 @@ def open_items(session: Session, scope: ParticipantSession) -> tuple[bool, set[U
     return event_all, photos
 
 
+def overlaps_open_payment(
+    session: Session, scope: ParticipantSession, singles: Sequence[UUID], package: bool
+) -> bool:
+    """Whether paying for these items could charge the runner twice: one of them, or a
+    package covering them, is in another order whose payment has started and may still
+    succeed."""
+    open_all, open_photos = open_items(session, scope)
+    if package:
+        return open_all or bool(open_photos)
+    return bool(singles) and (open_all or bool(open_photos.intersection(singles)))
+
+
 def supersede_open_orders(
     session: Session, scope: ParticipantSession, singles: list[UUID], package: bool
 ) -> list[UUID]:
@@ -277,6 +294,83 @@ def supersede_open_orders(
             metadata={"registrationId": scope.registration_id, "reason": "superseded"},
         )
     return stale
+
+
+# A confirmation already on its way when the provider's payment window ends still counts.
+PAYMENT_EXPIRY_MARGIN_SECONDS = 120
+
+
+def expire_stale_payments(
+    session: Session, scope: ParticipantSession, adapter: PaymentAdapter | None
+) -> list[UUID]:
+    """P5-012: cancel this runner's orders whose payment was started and not finished within
+    the provider's payment window (plus a margin), so an abandoned payment stops holding its
+    photos. Runs whenever the runner's orders are read or changed; nothing else needs to see
+    an abandoned payment end. A provider confirmation that arrives afterwards finds a
+    cancelled attempt and is recorded as a capture to refund (P5-002). Call with the
+    runner's order lock held."""
+    window = None if adapter is None else adapter.payment_window_seconds
+    if adapter is None or window is None:
+        return []
+    stale = (
+        session.execute(
+            text(
+                """SELECT p.id, p.order_id
+                   FROM marathon.payment_attempts p
+                   JOIN marathon.orders o
+                     ON o.organization_id=p.organization_id AND o.event_id=p.event_id
+                    AND o.id=p.order_id
+                   WHERE o.organization_id=:o AND o.event_id=:e AND o.registration_id=:r
+                     AND o.status='pending' AND p.provider=:p
+                     AND p.status IN ('initiated', 'pending')
+                     AND p.created_at < clock_timestamp() - make_interval(secs => :age)
+                   ORDER BY p.created_at, p.id
+                   FOR UPDATE OF p, o"""
+            ),
+            {
+                **_params(scope),
+                "p": adapter.provider,
+                "age": window + PAYMENT_EXPIRY_MARGIN_SECONDS,
+            },
+        )
+        .mappings()
+        .all()
+    )
+    for row in stale:
+        keys = {**_params(scope), "a": row["id"], "id": row["order_id"]}
+        session.execute(
+            text(
+                "UPDATE marathon.payment_attempts SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND id=:a"
+            ),
+            keys,
+        )
+        session.execute(
+            text(
+                "UPDATE marathon.orders SET status='cancelled' "
+                "WHERE organization_id=:o AND event_id=:e AND registration_id=:r "
+                "AND id=:id AND status='pending'"
+            ),
+            keys,
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="order.payment_expired",
+            resource_type="order",
+            resource_id=row["order_id"],
+            event_id=scope.event_id,
+            metadata={"registrationId": scope.registration_id, "paymentAttemptId": row["id"]},
+        )
+    return [row["order_id"] for row in stale]
+
+
+def return_url(context: AppContext, order_id: UUID) -> str:
+    """Where the payment provider sends the runner's browser afterwards: the website's
+    return page for this order. The page reads the order's state from this API and never
+    trusts what the provider put in the address."""
+    return f"{context.config.allowed_origin}/participant/orders/{order_id}/return"
 
 
 def unavailable_lines(session: Session, scope: ParticipantSession, photos: list[UUID]) -> bool:
@@ -370,6 +464,8 @@ def request_digest(items: Sequence[SinglePhotoItem | AllEventPhotosItem]) -> byt
 @router.get("/participant/orders", response_model=OrderList)
 def list_orders(request: Request, context: ContextDep) -> OrderList:
     with participant_scope(request, context, mutation=False) as (session, scope):
+        lock_registration(session, scope)
+        expire_stale_payments(session, scope, payment_adapter(request.app, context.config))
         mode, _ = event_mode(session, scope)
         prices = active_prices(session, scope)
         account = merchant(session, scope) if mode == "paid" else None
@@ -393,6 +489,8 @@ def list_orders(request: Request, context: ContextDep) -> OrderList:
 @router.get("/participant/orders/{order_id}", response_model=OrderView)
 def get_order(order_id: UUID, request: Request, context: ContextDep) -> OrderView:
     with participant_scope(request, context, mutation=False) as (session, scope):
+        lock_registration(session, scope)
+        expire_stale_payments(session, scope, payment_adapter(request.app, context.config))
         found = load_orders(session, scope, order_id)
         if not found:
             raise denied(404)
@@ -457,6 +555,7 @@ def _create_order(
         raise denied(422)
     with participant_scope(request, context, mutation=True) as (session, scope):
         lock_registration(session, scope)
+        expire_stale_payments(session, scope, payment_adapter(request.app, context.config))
         mode, published = event_mode(session, scope)
         if not published:
             raise refused("gallery_closed")
@@ -501,8 +600,9 @@ def _create_order(
         owns_all, owned_photos = owned(session, scope)
         if owns_all or owned_photos.intersection(singles):
             raise refused("already_owned")
-        open_all, open_photos = open_items(session, scope)
-        if (packages and open_all) or open_photos.intersection(singles):
+        # P5-012: a package and single photos overlap too (the package covers every photo),
+        # so neither can be ordered while a payment for the other is in progress.
+        if overlaps_open_payment(session, scope, singles, bool(packages)):
             raise refused("in_open_order")
         if unavailable_lines(session, scope, singles):
             raise denied(404)
@@ -606,9 +706,69 @@ def checkout(order_id: UUID, request: Request, context: ContextDep) -> CheckoutV
         return refusal(request, exc)
 
 
+def _resume(
+    session: Session,
+    scope: ParticipantSession,
+    context: AppContext,
+    adapter: PaymentAdapter | None,
+    order_id: UUID,
+) -> PaymentInstructions | None:
+    """P5-012: the provider's payment page again for an order that awaits payment, so a
+    runner who left it can finish. Nothing is stored or changed here."""
+    if adapter is None:
+        return None
+    attempt = (
+        session.execute(
+            text(
+                """SELECT p.id, p.merchant_account_id, p.amount_minor, p.currency,
+                          p.created_at, p.provider_payment_reference,
+                          s.provider_merchant_reference
+                   FROM marathon.payment_attempts p
+                   JOIN marathon.order_snapshots s
+                     ON s.organization_id=p.organization_id AND s.event_id=p.event_id
+                    AND s.order_id=p.order_id
+                   WHERE p.organization_id=:o AND p.event_id=:e AND p.order_id=:id
+                     AND s.registration_id=:r AND p.provider=:p
+                     AND p.status IN ('initiated', 'pending')
+                   ORDER BY p.created_at DESC LIMIT 1"""
+            ),
+            {**_params(scope), "id": order_id, "p": adapter.provider},
+        )
+        .mappings()
+        .one_or_none()
+    )
+    if attempt is None:
+        return None
+    instructions = adapter.resume_payment(
+        PaymentStart(
+            organization_id=scope.organization_id,
+            event_id=scope.event_id,
+            order_id=order_id,
+            payment_attempt_id=attempt["id"],
+            merchant_account_id=attempt["merchant_account_id"],
+            provider_merchant_reference=attempt["provider_merchant_reference"],
+            amount_minor=attempt["amount_minor"],
+            currency=attempt["currency"],
+            success_url=return_url(context, order_id),
+            failure_url=return_url(context, order_id),
+            opened_at=attempt["created_at"],
+        )
+    )
+    # Only the payment this attempt stores can pay the order (P5-002): an attempt opened by
+    # another adapter (the free test adapter before P5-012) is not reopened here.
+    if (
+        instructions is None
+        or instructions.provider_payment_reference != attempt["provider_payment_reference"]
+    ):
+        return None
+    return instructions
+
+
 def _checkout(order_id: UUID, request: Request, context: AppContext) -> CheckoutView:
+    adapter = payment_adapter(request.app, context.config)
     with participant_scope(request, context, mutation=True) as (session, scope):
         lock_registration(session, scope)
+        expire_stale_payments(session, scope, adapter)
         order = (
             session.execute(
                 text(
@@ -635,8 +795,17 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             raise denied(404)
         # Idempotent: a started or finished checkout reports its state and changes nothing.
         if order["checkout_started"] or order["status"] != "pending":
+            state = order_state(order["status"], order["checkout_started"])
+            again = (
+                _resume(session, scope, context, adapter, order_id)
+                if state == "awaiting_payment"
+                else None
+            )
             return CheckoutView(
-                order_id=order_id, state=order_state(order["status"], order["checkout_started"])
+                order_id=order_id,
+                state=state,
+                payment_url=None if again is None else again.payment_url,
+                payment_fields=None if again is None else again.payment_fields,
             )
         mode, published = event_mode(session, scope)
         if not published:
@@ -646,7 +815,6 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
         account = merchant(session, scope)
         if account is None or account["merchant_account_id"] != order["merchant_account_id"]:
             raise refused("payments_not_ready")
-        adapter = payment_adapter(request.app, context.config)
         if adapter is None or adapter.provider != account["provider"]:
             raise refused("payments_not_ready")
         lines = (
@@ -666,6 +834,15 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             line["kind"] == "single_photo" and line["photo_id"] in owned_photos for line in lines
         ):
             raise refused("already_owned")
+        # P5-012: another order of this runner may have started payment since this one
+        # was placed; paying both could charge the same photo twice.
+        if overlaps_open_payment(
+            session,
+            scope,
+            [line["photo_id"] for line in lines if line["kind"] == "single_photo"],
+            any(line["kind"] == "all_event_photos" for line in lines),
+        ):
+            raise refused("in_open_order")
         # A staff rejection, unpublication or deletion after the order was placed wins.
         if unavailable_lines(
             session, scope, [line["photo_id"] for line in lines if line["kind"] == "single_photo"]
@@ -691,6 +868,8 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
                 provider_merchant_reference=order["provider_merchant_reference"],
                 amount_minor=order["total_minor"],
                 currency=order["currency"],
+                success_url=return_url(context, order_id),
+                failure_url=return_url(context, order_id),
             )
         )
         session.execute(
@@ -722,7 +901,10 @@ def _checkout(order_id: UUID, request: Request, context: AppContext) -> Checkout
             metadata={"registrationId": scope.registration_id},
         )
         return CheckoutView(
-            order_id=order_id, state="awaiting_payment", payment_url=instructions.payment_url
+            order_id=order_id,
+            state="awaiting_payment",
+            payment_url=instructions.payment_url,
+            payment_fields=instructions.payment_fields,
         )
 
 

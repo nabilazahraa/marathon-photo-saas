@@ -1,11 +1,14 @@
 """P5-002 payment provider adapter interface, the free test-mode adapter and the signed
 merchant webhook locator.
 
-The real provider is not chosen yet (owner decision, 7 December 2026). Every adapter
-implements PaymentAdapter; only the test adapter exists now. It moves no money and is
-selected only by the MARATHON_PAYMENT_TEST_MODE setting, in environment=test or on a
-development stack. Settings refuse that setting in production, and the adapter refuses to
-start anywhere else.
+Every adapter implements PaymentAdapter. Two exist, both moving no money and both selected
+only by the MARATHON_PAYMENT_TEST_MODE setting; settings refuse that setting in production
+and the adapters refuse to start anywhere else:
+- FreeTestModeAdapter (environment=test): an instant pretend provider for automated tests.
+- The PayFast simulation (P5-012, development stacks; marathon_api.payfast): PayFast's
+  hosted checkout against a pretend PayFast, named on 11 December 2026 as the gateway to
+  simulate (tasks/P5-012.yaml). No real PayFast adapter or credentials exist yet, and the
+  payment_provider approval for a real provider is still open.
 
 Webhook URLs carry a server-signed locator (schema decision S1) for (organization,
 merchant account, endpoint). Its version tag differs from participant credentials, so a
@@ -63,6 +66,12 @@ class PaymentStart:
     provider_merchant_reference: str
     amount_minor: int
     currency: str
+    # P5-012: where the provider sends the browser after the payment, and when this payment
+    # was first opened (a repeat checkout reopens the same payment). The free adapter
+    # ignores them.
+    success_url: str = ""
+    failure_url: str = ""
+    opened_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -75,13 +84,19 @@ class RefundStart:
     provider_payment_reference: str
     amount_minor: int
     currency: str
+    # P5-012: the merchant account's stored provider reference (the free adapter ignores it).
+    provider_merchant_reference: str = ""
 
 
 @dataclass(frozen=True)
 class PaymentInstructions:
     provider_payment_reference: str
-    # Where the browser goes to pay. None when the provider has no hosted page (test mode).
+    # Where the browser goes to pay. None when the provider has no hosted page (free test
+    # mode). A path without a host is a page served by this API (the PayFast simulation).
     payment_url: str | None
+    # P5-012: when set, the browser must POST exactly these form fields to payment_url (a
+    # gateway whose hosted page is opened by a form post, as PayFast's is).
+    payment_fields: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -112,14 +127,30 @@ class ProviderPayment:
 
 class PaymentAdapter(Protocol):
     provider: str
+    # P5-012: seconds a started payment stays payable at the provider. After it (plus a
+    # margin for a confirmation on its way) the order is cancelled. None: no time limit.
+    payment_window_seconds: int | None
 
     def start_payment(self, start: PaymentStart) -> PaymentInstructions: ...
+
+    def resume_payment(self, start: PaymentStart) -> PaymentInstructions | None:
+        """P5-012: reopen a payment that was started and not finished (same attempt), or
+        None when the provider has nothing to reopen."""
+        ...
 
     def request_refund(self, start: RefundStart) -> str: ...
 
     def verify_webhook(
-        self, merchant_account_id: UUID, headers: dict[str, str], body: bytes, now: datetime
-    ) -> VerifiedEvent: ...
+        self,
+        merchant_account_id: UUID,
+        headers: dict[str, str],
+        body: bytes,
+        now: datetime,
+        merchant_reference: str | None = None,
+    ) -> VerifiedEvent:
+        """merchant_reference is the stored provider reference of the merchant account the
+        webhook URL names, for providers whose events do not carry one (P5-012)."""
+        ...
 
     def list_payments(self, merchant_account_id: UUID) -> list[ProviderPayment]: ...
 
@@ -139,6 +170,7 @@ class FreeTestModeAdapter:
     settings: Settings
     provider: str = "test"
     signature_header: str = "marathon-test-signature"
+    payment_window_seconds: int | None = None
     ledger: dict[tuple[UUID, str], ProviderPayment] = field(default_factory=dict)
     refunds: dict[tuple[UUID, str], RefundStart] = field(default_factory=dict)
 
@@ -159,6 +191,9 @@ class FreeTestModeAdapter:
             reference, "pending", start.amount_minor, start.currency
         )
         return PaymentInstructions(reference, None)
+
+    def resume_payment(self, start: PaymentStart) -> PaymentInstructions | None:
+        return None
 
     def request_refund(self, start: RefundStart) -> str:
         reference = "tr_" + secrets.token_hex(16)
@@ -221,7 +256,12 @@ class FreeTestModeAdapter:
         return body, {self.signature_header: self.sign(merchant_account_id, body, stamp)}
 
     def verify_webhook(
-        self, merchant_account_id: UUID, headers: dict[str, str], body: bytes, now: datetime
+        self,
+        merchant_account_id: UUID,
+        headers: dict[str, str],
+        body: bytes,
+        now: datetime,
+        merchant_reference: str | None = None,
     ) -> VerifiedEvent:
         try:
             parts = dict(
@@ -298,16 +338,30 @@ def _currency(value: object) -> str:
 
 
 def configured_payment_adapter(settings: Settings) -> PaymentAdapter | None:
-    """The adapter selected by settings, or None (payments not available)."""
+    """The adapter selected by settings, or None (payments not available). A development
+    stack with the test-mode setting runs the PayFast simulation (P5-012); environment=test
+    keeps the instant free adapter."""
     if settings.payment_test_mode and _test_mode_allowed(settings):
+        if settings.environment == "development":
+            from marathon_api.payfast import simulated_payfast_adapter
+
+            return simulated_payfast_adapter(settings)
         return FreeTestModeAdapter(settings)
     return None
+
+
+def _bind(app: FastAPI, adapter: PaymentAdapter | None) -> None:
+    # The PayFast simulation sends its confirmations through this application.
+    bind = getattr(adapter, "bind", None)
+    if bind is not None:
+        bind(app)
 
 
 def payment_adapter(app: FastAPI, settings: Settings) -> PaymentAdapter | None:
     """The application's adapter, built once from settings."""
     if not hasattr(app.state, "payment_adapter"):
         app.state.payment_adapter = configured_payment_adapter(settings)
+        _bind(app, app.state.payment_adapter)
     adapter: PaymentAdapter | None = app.state.payment_adapter
     return adapter
 
@@ -317,6 +371,7 @@ def install_payment_adapter(app: FastAPI, settings: Settings, adapter: PaymentAd
     if settings.environment != "test":
         raise RuntimeError("Injected payment adapters are test-only")
     app.state.payment_adapter = adapter
+    _bind(app, adapter)
 
 
 @dataclass(frozen=True)

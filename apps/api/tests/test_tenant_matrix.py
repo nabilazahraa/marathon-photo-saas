@@ -65,7 +65,13 @@ WRITABLE = [
 ]
 
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
-NOT_TENANT_SCOPED = {("GET", "/v1/organizer/organizations")}
+# P5-012: the payment simulation's next-refund switch is platform-admin only and names no
+# organization (tests/test_payfast_simulation.py covers who may use it).
+NOT_TENANT_SCOPED = {
+    ("GET", "/v1/organizer/organizations"),
+    ("GET", "/v1/admin/payment-simulator/next-refund"),
+    ("PUT", "/v1/admin/payment-simulator/next-refund"),
+}
 
 
 def sql(statement, params=()):

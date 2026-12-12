@@ -77,8 +77,9 @@ class Settings(BaseSettings):
     # the Next.js server (owner decision 7 December 2026). Unset: the connected peer is the
     # rate-limit source. Value supplied by the hosted stack (P4-006).
     participant_proxy_secret: SecretStr | None = Field(default=None, repr=False)
-    # P5-002: selects the free test-mode payment adapter (no money moves). Allowed only in
-    # test or on a development stack; refused in production.
+    # P5-002: test-mode payments (no money moves). Allowed only in test or on a development
+    # stack; refused in production. On a development stack it selects the PayFast simulation
+    # (P5-012); automated tests install their adapter themselves.
     payment_test_mode: bool = False
 
     @field_validator("email_sender_address")

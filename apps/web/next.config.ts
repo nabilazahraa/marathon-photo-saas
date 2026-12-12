@@ -9,6 +9,15 @@ function signInOrigin(): string {
   } catch { return ""; }
 }
 
+// P5-012: the PayFast simulation's form is posted to this site, which relays it to the API
+// (src/lib/payment-simulator-relay.ts): the hosted site is built without its runtime
+// settings, so this header cannot name the API. A real gateway's fixed address can be added
+// here when it is integrated. The relayed pretend-PayFast pages get the API's strict policy
+// (no script at all); a header set here wins over the one a route handler returns, so it is
+// set here, after the site-wide rule.
+const simulatorPagePolicy =
+  "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "no-referrer" },
@@ -35,6 +44,13 @@ const config: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/v1/payment-simulator/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: simulatorPagePolicy },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       { source: "/dashboard/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/auth/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
       { source: "/login", headers: [{ key: "Cache-Control", value: "no-store" }] },

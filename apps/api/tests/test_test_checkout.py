@@ -27,7 +27,7 @@ from test_previews import preview_case as _preview_case  # noqa: F401
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
-from marathon_api.routers import merchant_accounts
+from marathon_api import payment_webhook_routes
 
 
 @pytest.fixture
@@ -109,16 +109,16 @@ def test_simultaneous_pretend_payments_all_complete(tc, monkeypatch):
     collect(w)
     # Widen the window between issuing a buyer's endpoint and using it, so that without the
     # per-account lock the other buyer's issue would revoke it and one payment would fail.
-    real_issue = merchant_accounts.issue_webhook_endpoint
+    real_issue = payment_webhook_routes.issue_webhook_endpoint
 
     def slow_issue(*args, **kwargs):
         locator = real_issue(*args, **kwargs)
         time.sleep(0.3)
         return locator
 
-    monkeypatch.setattr(merchant_accounts, "issue_webhook_endpoint", slow_issue)
+    monkeypatch.setattr(payment_webhook_routes, "issue_webhook_endpoint", slow_issue)
     # A slow CI runner must not turn the waiting buyer into a 503.
-    monkeypatch.setattr(merchant_accounts, "TEST_PAYMENT_LOCK_SECONDS", 15.0)
+    monkeypatch.setattr(payment_webhook_routes, "IN_PROCESS_LOCK_SECONDS", 15.0)
     buyers = [session_for(w, w["runner"]), session_for(w, runner(w, "0003"))]
     orders = [checkout(w, [PACKAGE], token)[0]["id"] for token in buyers]
     with ThreadPoolExecutor(max_workers=2) as pool:
@@ -135,7 +135,7 @@ def test_busy_account_answers_503_without_waiting_forever(tc, monkeypatch):
     w = tc
     collect(w)
     view, token = checkout(w)
-    monkeypatch.setattr(merchant_accounts, "TEST_PAYMENT_LOCK_SECONDS", 0.3)
+    monkeypatch.setattr(payment_webhook_routes, "IN_PROCESS_LOCK_SECONDS", 0.3)
     key = f"p5-test-pay:{w['merchant']}"
     with psycopg.connect(os.environ["MARATHON_TEST_DSN"], autocommit=True) as holder:
         holder.execute("SELECT pg_advisory_lock(hashtextextended(%s, 0))", (key,))

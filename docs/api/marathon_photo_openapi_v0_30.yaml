@@ -65,9 +65,10 @@ info:
     demo; test mode until then): organizers turn selling on per event, see their balance, and platform
     admins record manual payouts. P5-005 test checkout: on test and flagged development stacks a runner''s
     pretend payment completes through the verified webhook path. P4-009 lets a roster import update runners
-    already on the roster, adds one runner by hand, and lists the roster in bib order with a search. P4-010
-    makes participant sign-in email only: the code request names the event and the registered email, and
-    bibNumber is optional, deprecated and ignored.'
+    already on the roster, adds one runner by hand, and lists the roster in bib order with a search. P5-012
+    adds a PayFast payment simulation on development stacks: checkout returns the form the browser posts
+    to the payment page, an unfinished payment can be reopened and ends by itself after its payment window,
+    and a package and single photos can no longer be paid for side by side.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -157,22 +158,20 @@ paths:
       x-runtime-status: implemented
       tags:
       - ParticipantAuth
-      summary: Request a 6-digit sign-in code with event and registered email
+      summary: Request a 6-digit sign-in code with event, bib and registered email
       operationId: requestSignInCode
       description: 'Requires the configured web Origin. Every syntactically valid request gets the same
         202 body shape: a server-issued challenge handle and a generic message, whether or not a registration
         matched, after the same minimum response time. The server resolves the organization from the published
-        event; no caller organization or registration value is accepted. P4-010 (owner decision 11 December
-        2026): no bib is asked for. The registration is the one active registration of the event whose
-        roster email equals the submitted email (one email, one bib); an email on no active registration,
-        or on more than one, gets no code. A bibNumber sent by an older client is ignored. On a match
-        a code valid for 10 minutes is queued for the roster address only, and any earlier open code for
-        the registration stops working. Codes are stored only as a keyed hash bound to the challenge.
-        Limits: per source and per email (429, applied alike to matched and unmatched requests) and codes
-        per registration per hour and failed-code locks (silent, so a limit never reveals a registration).
-        The source is the connected peer, or the address forwarded by the web server with the shared proxy
-        secret (IPv6 counted per /64); the secret without a usable address is refused with 503. 503 when
-        no email sender is configured.'
+        event; no caller organization or registration value is accepted. The registration is found by
+        its event-scoped bib and the email compared as keyed verifiers; on a match a code valid for 10
+        minutes is queued for the roster address only, and any earlier open code for the registration
+        stops working. Codes are stored only as a keyed hash bound to the challenge. Limits: per source
+        and per email (429, applied alike to matched and unmatched requests) and codes per registration
+        per hour and failed-code locks (silent, so a limit never reveals a registration). The source is
+        the connected peer, or the address forwarded by the web server with the shared proxy secret (IPv6
+        counted per /64); the secret without a usable address is refused with 503. 503 when no email sender
+        is configured.'
       requestBody:
         required: true
         content:
@@ -433,7 +432,10 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Read-only. Lists at most 100 own orders, newest first; never merchant or provider references.
+      description: 'Read-only. Lists at most 100 own orders, newest first; never merchant or provider
+        references. P5-012: first cancels this runner''s orders whose payment was started and not finished
+        within the provider''s payment window (15 minutes for PayFast, plus a two-minute margin), so this
+        read can change an order''s state.'
       x-scope-source: Verified participant session cookie -> live server session bound to organization,
         event and registration; no request field names a registration, event or price.
     post:
@@ -478,7 +480,11 @@ paths:
         are refused (already_owned); an item already in an open order is refused (in_open_order); a package
         over owned single photos is allowed and flagged in ownedPhotoOverlap. 409 problem bodies carry
         a fixed reason code: already_owned, in_open_order, prepaid_gallery, gallery_closed, payments_not_ready,
-        price_unavailable, order_id_reused or gallery_mode_changed.'
+        price_unavailable, order_id_reused or gallery_mode_changed. P5-012: 409 in_open_order also when
+        a package is ordered while a single-photo payment is in progress, or the reverse (the package
+        covers every photo). Orders whose payment was started and not finished within the provider''s
+        payment window (15 minutes for PayFast, plus a two-minute margin) are cancelled when the runner''s
+        orders are next read or changed.'
       x-scope-source: Verified participant session cookie -> live server session bound to organization,
         event and registration; no request field names a registration, event or price.
       x-runtime-status: implemented
@@ -514,9 +520,11 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: Scoped to the session event and registration; other runners' and tenants' orders are
-        404. Immutable line items, orderReference and paidAt; never merchant or provider references. Entitlements
-        are listed by P5-003.
+      description: 'Scoped to the session event and registration; other runners'' and tenants'' orders
+        are 404. Immutable line items, orderReference and paidAt; never merchant or provider references.
+        Entitlements are listed by P5-003. P5-012: first cancels this runner''s orders whose payment was
+        started and not finished within the provider''s payment window (15 minutes for PayFast, plus a
+        two-minute margin), so this read can change an order''s state.'
       x-scope-source: Verified participant session cookie -> live server session bound to organization,
         event and registration; no request field names a registration, event or price.
   /participant/orders/{orderId}/checkout:
@@ -531,7 +539,12 @@ paths:
         payment through the configured adapter (409 payments_not_ready when none is configured) and returns
         paymentUrl when the provider has a hosted page. Browser returns never grant access; only the verified
         webhook does. 409 problem bodies carry a fixed reason code: already_owned, in_open_order, prepaid_gallery,
-        gallery_closed, payments_not_ready, price_unavailable, order_id_reused or gallery_mode_changed.'
+        gallery_closed, payments_not_ready, price_unavailable, order_id_reused or gallery_mode_changed.
+        P5-012: with a form-post gateway (PayFast) the answer carries paymentUrl and paymentFields; a
+        repeat for an order that awaits payment starts nothing and returns them again for the same payment.
+        409 in_open_order when another order of the runner that overlaps this one has started payment
+        since. The provider sends the browser back to the website''s /participant/orders/{orderId}/return
+        page, which reads the order from this API and trusts nothing in the address.'
       security:
       - ParticipantSession: []
       parameters:
@@ -897,13 +910,9 @@ paths:
           $ref: '#/components/responses/UnsupportedMediaType'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: 'Implemented in P2-010 (S7). Raw text/csv up to 5 MB and 20,000 rows. Columns and validation
+      description: Implemented in P2-010 (S7). Raw text/csv up to 5 MB and 20,000 rows. Columns and validation
         rules are in phase-2-runtime.md. Replaces the v0.2 upload-instruction/finalize design; commit
-        and discard are explicit operations. Audited with counts only. P4-010: one email, one runner per
-        event (migration 0030; a privacy-deleted registration does not hold its email). A row whose email
-        appears earlier in the file fails with email.duplicate_in_file; one whose email another runner
-        keeps after the file is applied fails with email.exists_in_event. Emails may move between runners
-        named in the same file.'
+        and discard are explicit operations. Audited with counts only.
       x-required-roles:
         organization:
         - owner
@@ -2343,7 +2352,11 @@ paths:
         signatures and locators never appear in logs or errors. Failures return a generic problem body:
         404 for locator or endpoint failures, 400 for signature, replay or event-matching failures. A
         verified capture whose amount or currency differs is stored as rejected and recorded for refund.
-        Body limit 64 KiB.'
+        Body limit 64 KiB. P5-012: the PayFast adapter reads a form-encoded notification (err_code 000
+        is paid, basket_id is the payment attempt, validation_hash = SHA256 of basket_id|secured_key|merchant_id|err_code).
+        PayFast''s hash carries no time, so there is no replay window for it: a notification is applied
+        once per transaction and result. The simulation delivers its notifications in process through
+        this same verification.'
       parameters:
       - name: provider
         in: path
@@ -2853,10 +2866,9 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      description: 'Implemented in P4-009. Owner/admin with roster rights for the event; photographers
+      description: Implemented in P4-009. Owner/admin with roster rights for the event; photographers
         and billing members get 403. 409 when the bib is already on the roster (any status). Audited without
-        bib or email. P4-010: one email, one runner per event (migration 0030; a privacy-deleted registration
-        does not hold its email). 409 also when another runner of the event has the email.'
+        bib or email.
   /organizer/events/{eventId}/registrations/imports/{importId}/commit:
     post:
       x-runtime-status: implemented
@@ -2901,9 +2913,7 @@ paths:
         that registration (email and status from the file; a blank name or race keeps the current value).
         A privacy-deleted registration fails the batch (bib_number.deleted_in_event); a disputed one keeps
         its status. 409 also when the roster changed while the commit waited or since the preview (impact);
-        422 above 1,000 email or status changes; nothing is changed then. P4-010: one email, one runner
-        per event (migration 0030; a privacy-deleted registration does not hold its email). An email given
-        to another runner since the upload fails the batch (email.exists_in_event) with 409.'
+        422 above 1,000 email or status changes; nothing is changed then.'
       x-required-roles:
         organization:
         - owner
@@ -4371,8 +4381,7 @@ paths:
         stops open face searches, and clears its enrolled face: the face may belong to the wrong person.
         The audit entry adds the face counts. Audited as registration.email_changed with counts only,
         never the addresses. The same email is a no-op without an audit entry. There is no participant
-        email recovery flow. P4-010: one email, one runner per event (migration 0030; a privacy-deleted
-        registration does not hold its email). 409 when another runner of the event has the email.'
+        email recovery flow.'
   /organizer/events/{eventId}/gallery-mode:
     get:
       tags:
@@ -4841,6 +4850,139 @@ paths:
           $ref: '#/components/responses/FeatureUnavailable'
       x-scope-source: Verified participant session cookie -> live server session bound to organization,
         event and registration; no request field names a registration, event or price.
+  /payment-simulator/Ecommerce/api/Transaction/PostTransaction:
+    post:
+      x-runtime-status: test-only
+      tags:
+      - Integrations
+      summary: Open the pretend PayFast payment page
+      operationId: openSimulatedPayFastPayment
+      description: 'Only while the PayFast simulation is the payment adapter (a development stack with
+        MARATHON_PAYMENT_TEST_MODE, or tests; never production; 404 otherwise). No money moves. PayFast''s
+        PostTransaction as the simulation serves it: the runner''s browser posts the checkout''s paymentFields.
+        No session or Origin is involved; the signed TOKEN is the only authority, names one payment and
+        stops working when its payment window ends. The page asks for no card, wallet or bank details.
+        Body limit 16 KiB.'
+      requestBody: &id005
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: An HTML page of the pretend PayFast (no script, strict content security policy).
+          content: &id004
+            text/html: &id003
+              schema:
+                type: string
+        '400':
+          description: The form does not open a payment (HTML page), or a problem document when the body
+            is malformed or repeats a field.
+          content:
+            text/html: *id003
+            application/problem+json: &id006
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: The payment window has ended (HTML page).
+          content: *id004
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+  /payment-simulator/decision:
+    post:
+      x-runtime-status: test-only
+      tags:
+      - Integrations
+      summary: Choose the outcome of a pretend PayFast payment
+      operationId: decideSimulatedPayFastPayment
+      description: 'Only while the PayFast simulation is the payment adapter (a development stack with
+        MARATHON_PAYMENT_TEST_MODE, or tests; never production; 404 otherwise). No money moves. The tester''s
+        choice on the payment page: paid, declined or cancelled, with how the notification reaches the
+        shop (normal, late, twice, held, wrong_amount), or resend. A payment is decided once, and has
+        at most one notification on its way. The browser is sent back to the checkout''s return address;
+        the order changes only when the notification passes the verified webhook path.'
+      requestBody: *id005
+      responses:
+        '303':
+          description: Back to the shop's return address, with PayFast's result fields appended to its
+            query (err_code, err_msg, transaction_id, basket_id, order_date, validation_hash and the amounts),
+            as PayFast does. The website reads none of them.
+        '200':
+          description: 'The payment page again: after a resend, or when the payment was already decided.'
+          content: *id004
+        '400':
+          description: The form does not name a payment (HTML page), or a problem document when the body
+            is malformed or repeats a field.
+          content:
+            text/html: *id003
+            application/problem+json: *id006
+        '410':
+          description: The payment window has ended (HTML page).
+          content: *id004
+        '503':
+          description: The simulation's delivery queue is full (HTML page).
+          content: *id004
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+  /admin/payment-simulator/next-refund:
+    get:
+      x-runtime-status: test-only
+      tags:
+      - PlatformAdmin
+      summary: How the payment simulation answers the next refund
+      operationId: getSimulatedNextRefund
+      security:
+      - StaffJwt: []
+      description: Only while the PayFast simulation is the payment adapter (a development stack with
+        MARATHON_PAYMENT_TEST_MODE, or tests; never production; 404 otherwise). No money moves.
+      responses:
+        '200': &id007
+          description: The switch.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NextRefundView'
+        '401': &id008
+          $ref: '#/components/responses/Unauthorized'
+        '403': &id009
+          $ref: '#/components/responses/Forbidden'
+        '404': &id010
+          $ref: '#/components/responses/NotFound'
+      x-scope-source: Platform admin only, checked by the database; not tenant scoped.
+    put:
+      x-runtime-status: test-only
+      tags:
+      - PlatformAdmin
+      summary: Make the payment simulation decline or approve the next refund
+      operationId: setSimulatedNextRefund
+      security:
+      - StaffJwt: []
+      description: Only while the PayFast simulation is the payment adapter (a development stack with
+        MARATHON_PAYMENT_TEST_MODE, or tests; never production; 404 otherwise). No money moves. The switch
+        covers one refund request, in any organization, and is forgotten when the API restarts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NextRefund'
+      responses:
+        '200': *id007
+        '401': *id008
+        '403': *id009
+        '404': *id010
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+      x-scope-source: Platform admin only, checked by the database; not tenant scoped.
 components:
   securitySchemes:
     StaffJwt:
@@ -8181,11 +8323,11 @@ components:
           format: uuid
           title: Eventid
         bibNumber:
-          title: Bibnumber
-          deprecated: true
-          nullable: true
           type: string
           maxLength: 64
+          minLength: 1
+          pattern: ^\S(?:.*\S)?$
+          title: Bibnumber
         registeredEmail:
           type: string
           maxLength: 320
@@ -8195,6 +8337,7 @@ components:
       type: object
       required:
       - eventId
+      - bibNumber
       - registeredEmail
       title: CodeRequest
     SignInChallenge:
@@ -8503,6 +8646,16 @@ components:
           title: Paymenturl
           nullable: true
           type: string
+          description: Where to pay, when the provider has a hosted page. A path without a host is a page
+            of this API (the PayFast simulation). Null with the free test adapter.
+        paymentFields:
+          title: Paymentfields
+          nullable: true
+          type: object
+          additionalProperties:
+            type: string
+          description: 'P5-012: when present, the browser must POST exactly these form fields to paymentUrl
+            (PayFast''s PostTransaction). Returned again for the same payment while the order awaits payment.'
       type: object
       required:
       - orderId
@@ -9163,6 +9316,24 @@ components:
           - active
           - withdrawn
           default: active
+    NextRefund:
+      type: object
+      additionalProperties: false
+      required: &id011
+      - outcome
+      properties: &id012
+        outcome:
+          type: string
+          enum:
+          - approved
+          - declined
+      description: 'P5-012: how the pretend PayFast answers the next refund request.'
+    NextRefundView:
+      type: object
+      additionalProperties: false
+      required: *id011
+      properties: *id012
+      description: 'P5-012: the switch as it stands.'
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql

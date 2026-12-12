@@ -50,7 +50,13 @@ export interface OrderCreated {
   ownedPhotoOverlap: string[];
   supersededOrderIds: string[];
 }
-export interface CheckoutResult { orderId: string; state: OrderState; paymentUrl?: string | null }
+export interface CheckoutResult {
+  orderId: string;
+  state: OrderState;
+  paymentUrl?: string | null;
+  /** P5-012: when present, the browser must POST exactly these fields to paymentUrl. */
+  paymentFields?: Record<string, string> | null;
+}
 // P5-003: what the runner owns and short-lived download links.
 export interface Entitlement {
   id: string;
@@ -96,16 +102,73 @@ export function safeDownloadUrl(link: DownloadLink): string | null {
   }
 }
 
-/** A provider payment page, followed only over https (a real gateway after the demo).
- * With the free test adapter there is none and checkout goes to the test payment page. */
+/** A provider payment page that is opened by a plain link, followed only over https.
+ * With the free test adapter there is none and checkout goes to the test payment page; a
+ * gateway that needs a form post (PayFast) goes through that page too, see paymentForm. */
 export function safePaymentUrl(result: CheckoutResult): string | null {
-  if (!result.paymentUrl) return null;
+  if (!result.paymentUrl || result.paymentFields) return null;
   try {
     const url = new URL(result.paymentUrl);
     return url.protocol === "https:" ? url.toString() : null;
   } catch {
     return null;
   }
+}
+
+/** P5-012: the form the runner's browser posts to open the gateway's payment page. */
+export interface PaymentForm { action: string; fields: Array<[string, string]> }
+
+const PAYMENT_FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** An API address the website can relay the simulation's forms to: https, or plain http on
+ * this computer. Null otherwise, so the page never shows a form that cannot work. */
+export function paymentApiOrigin(apiBaseUrl: string | null): string | null {
+  if (!apiBaseUrl) return null;
+  try {
+    const api = new URL(apiBaseUrl);
+    const usable =
+      (api.protocol === "https:" || (api.protocol === "http:" && LOCAL_HOSTS.has(api.hostname))) && !api.username && !api.password;
+    return usable ? api.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+const SIMULATOR_PAGE = /^\/v1\/payment-simulator\/[A-Za-z]+(?:\/[A-Za-z]+)*$/;
+
+/** Where a payment form may be posted: the PayFast simulation's page (a path without a host,
+ * posted to this site, which relays it to the API: src/lib/payment-simulator-relay.ts; the
+ * site needs a usable API address for that) or an https page elsewhere (a real gateway). */
+function paymentAddress(value: string, apiBaseUrl: string | null): string | null {
+  try {
+    if (value.startsWith("/")) {
+      return paymentApiOrigin(apiBaseUrl) && SIMULATOR_PAGE.test(value) ? value : null;
+    }
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * P5-012: PayFast's payment page is opened by a form post from the runner's browser, not by
+ * a link. The API supplies the address and every field; this only checks their shape, and
+ * keeps the simulation's page on this site (which relays it to the API). Null when checkout gave no form, or one that cannot
+ * be used: the caller then shows the order instead of posting anything.
+ */
+export function paymentForm(result: CheckoutResult, apiBaseUrl: string | null): PaymentForm | null {
+  const fields = result.paymentFields;
+  if (result.state !== "awaiting_payment" || !result.paymentUrl || !fields || typeof fields !== "object") return null;
+  const entries = Object.entries(fields);
+  if (entries.length === 0 || entries.length > 64) return null;
+  for (const [name, value] of entries) {
+    if (!PAYMENT_FIELD_NAME.test(name) || typeof value !== "string" || value.length > 4096) return null;
+  }
+  const action = paymentAddress(result.paymentUrl, apiBaseUrl);
+  return action ? { action, fields: entries as Array<[string, string]> } : null;
 }
 
 export type TestPaymentOutcome = "succeeded" | "cancelled";
