@@ -181,7 +181,8 @@ export async function downloadPhoto(formData: FormData): Promise<void> {
   redirect(url);
 }
 
-/** P4-011: "This isn't me" on a photo the runner's face found. The photo leaves the gallery;
+/** P4-011: "This isn't me" on a photo shown without staff approval (found by face, or since
+ * P4-012 by a bib read on a person). The photo leaves the gallery;
  * staff can put it back in match review. The result shows on the gallery. */
 export async function hidePhoto(formData: FormData): Promise<void> {
   const page = await resultPage(formData);

@@ -337,7 +337,7 @@ export interface OrdersClient {
   checkout(orderId: string): Promise<CheckoutResult>;
   entitlements(): Promise<EntitlementList>;
   download(photoId: string): Promise<DownloadLink>;
-  /** P4-011: "This isn't me" - hide a photo the runner's face found. */
+  /** P4-011: "This isn't me" - hide a photo shown without staff approval (face or P4-012 bib). */
   notMe(photoId: string): Promise<void>;
   /** Test stacks only: finish the pretend payment on the test payment page. */
   testPayment(orderId: string, outcome: TestPaymentOutcome): Promise<TestPaymentResult>;

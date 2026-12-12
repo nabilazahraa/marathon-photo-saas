@@ -24,7 +24,7 @@ export interface ShopPhoto {
   photoId: string;
   previewUrl: string;
   thumbnailUrl: string;
-  /** P4-011: found by the runner's face (not confirmed by staff). */
+  /** P4-011: shown without staff approval (found by face, or P4-012 by a bib read on the runner). */
   foundByFace?: boolean;
 }
 
@@ -45,7 +45,7 @@ export interface GalleryShopViewProps {
   startCheckout: FormAction;
   getFreeAccess: FormAction;
   downloadPhoto: FormAction;
-  /** P4-011: "This isn't me" on a photo the runner's face found. */
+  /** P4-011: "This isn't me" on a photo shown without staff approval (face, or P4-012 bib on a person). */
   hidePhoto?: FormAction;
   /** P5-013: "Apply" for a coupon code in the buy bar. */
   checkCoupon?: (code: string) => Promise<CouponCheck>;
