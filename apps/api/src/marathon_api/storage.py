@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 from uuid import UUID, uuid4
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 
 if TYPE_CHECKING:
     from marathon_api.settings import Settings
@@ -107,6 +107,31 @@ def _validate_key(key: str, organization_id: UUID | None, event_id: UUID | None)
     return namespace
 
 
+_ORIENTATION = {
+    2: (Image.Transpose.FLIP_LEFT_RIGHT,),
+    3: (Image.Transpose.ROTATE_180,),
+    4: (Image.Transpose.FLIP_TOP_BOTTOM,),
+    5: (Image.Transpose.TRANSPOSE,),
+    6: (Image.Transpose.ROTATE_270,),
+    7: (Image.Transpose.TRANSVERSE,),
+    8: (Image.Transpose.ROTATE_90,),
+}
+
+
+def _upright(image: Image.Image) -> Image.Image:
+    """Apply only the EXIF orientation value. Unlike ImageOps.exif_transpose this never
+    re-serialises the EXIF block, which raises on malformed EXIF; anything unreadable or
+    unknown means no rotation."""
+    try:
+        orientation = image.getexif().get(0x0112)
+    except Exception:
+        return image
+    result = image
+    for step in _ORIENTATION.get(orientation, ()) if isinstance(orientation, int) else ():
+        result = result.transpose(step)
+    return result
+
+
 def reencode_branding(content_type: str, data: bytes) -> bytes:
     """Decode the complete image, enforce limits, discard metadata and trailing payloads."""
     if content_type not in FORMATS or not 0 < len(data) <= MAX_BRANDING_BYTES:
@@ -130,7 +155,7 @@ def reencode_branding(content_type: str, data: bytes) -> bytes:
                     image.seek(0)
                 image.load()
                 # Apply the EXIF rotation before metadata is discarded (phone photos).
-                upright = ImageOps.exif_transpose(image)
+                upright = _upright(image)
                 mode = "RGB" if content_type == "image/jpeg" else "RGBA"
                 clean = Image.new(mode, upright.size)
                 clean.paste(upright.convert(mode))
