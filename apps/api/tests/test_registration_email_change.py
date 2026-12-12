@@ -187,6 +187,26 @@ def test_a_deleted_registration_is_not_given_an_email_again(roster_case):
     ]
 
 
+def test_an_email_another_runner_has_is_refused(roster_case):
+    # P4-010: one email, one runner; runners sign in with their email alone.
+    client, _ = roster_case
+    other = uuid4()
+    sql(
+        "INSERT INTO marathon.registrations(id, organization_id, event_id, bib_number, "
+        "email_normalized) VALUES (%s, %s, %s, 'P4010', %s)",
+        (other, ORG_A, EVENT_A, CORRECTED),
+    )
+    try:
+        response = client.put(url(), json={"email": CORRECTED.upper()}, headers=bearer())
+        assert response.status_code == 409
+        assert "example.invalid" not in response.text
+        # A privacy-deleted runner does not hold its email.
+        sql("UPDATE marathon.registrations SET status='deleted' WHERE id=%s", (other,))
+        assert client.put(url(), json={"email": CORRECTED}, headers=bearer()).status_code == 200
+    finally:
+        sql("DELETE FROM marathon.registrations WHERE id=%s", (other,))
+
+
 def test_malformed_requests_change_nothing(roster_case):
     client, _ = roster_case
     owner = bearer()

@@ -23,7 +23,8 @@ describe("public page accessibility (P4-002, NFR-UX-02)", () => {
 
   it("gives the skip link a target on every page that uses the public header", () => {
     const users = sources(join(WEB, "src")).filter((path) => /<PublicHeader\s*\/>/.test(readFileSync(path, "utf8")));
-    assert.ok(users.length >= 7, `expected the public pages, found ${users.length}`);
+    // P4-010 folded the runner sign-in, gallery and selfie pages into the event page.
+    assert.ok(users.length >= 6, `expected the public pages, found ${users.length}`);
     for (const path of users) {
       const source = readFileSync(path, "utf8");
       // A page whose main element lives in a child view (OrdersView) also counts.

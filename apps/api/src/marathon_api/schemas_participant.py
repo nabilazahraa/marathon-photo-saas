@@ -10,9 +10,9 @@ from marathon_api.schemas import ResponseModel
 class CodeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
     event_id: UUID = Field(alias="eventId")
-    bib_number: str = Field(
-        alias="bibNumber", strict=True, min_length=1, max_length=64, pattern=r"^\S(?:.*\S)?$"
-    )
+    # P4-010: sign-in is by email only. Still accepted so a web build from before the
+    # change keeps working during a release; the value is ignored.
+    bib_number: str | None = Field(default=None, alias="bibNumber", max_length=64, deprecated=True)
     registered_email: str = Field(alias="registeredEmail", min_length=3, max_length=320)
 
 

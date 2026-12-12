@@ -24,6 +24,7 @@ SQLSTATE_STATUS = {
     "23503": 404,  # foreign_key_violation: referenced row absent or in another tenant/event
     "22023": 409,  # invalid_parameter_value: forbidden transition, contract not a draft
     "23505": 409,  # unique_violation: duplicate id, slug, code, bib or membership
+    "23P01": 409,  # exclusion_violation: (P4-010) an email another runner of the event has
     "23514": 422,  # check_violation
     "22001": 422,  # string_data_right_truncation
 }

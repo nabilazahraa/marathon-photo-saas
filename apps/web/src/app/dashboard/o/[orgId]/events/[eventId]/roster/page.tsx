@@ -63,7 +63,9 @@ export default async function RosterPage({
         <code>display_name</code>, <code>race_category</code>). Up to 5 MB and 20,000 rows. The
         whole file is checked first; nothing is imported until you confirm. A bib already on the
         roster updates that runner: email and status come from the file, and a blank name or race
-        keeps the current value.
+        keeps the current value. Runners sign in with their email alone, so each runner needs their
+        own email: an email used twice in the file, or held by another runner on the roster, is
+        refused.
       </p>
       <form className="field-row" action={importRoster} style={{ maxWidth: 640 }}>
         {ids}

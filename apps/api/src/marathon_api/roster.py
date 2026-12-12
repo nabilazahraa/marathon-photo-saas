@@ -12,6 +12,7 @@ by the same rules (check_entry).
 import csv
 import io
 import re
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass, field
 from uuid import UUID
 
@@ -118,12 +119,17 @@ def parse(data: bytes, event_id: UUID) -> Parsed:
         rows.append(row)
 
     seen: set[str] = set()
+    emails: set[str] = set()
     for row in rows:
-        if row.bib_number is None:
-            continue
-        if row.bib_number in seen:
-            row.errors.append("bib_number.duplicate_in_file")
-        seen.add(row.bib_number)
+        if row.bib_number is not None:
+            if row.bib_number in seen:
+                row.errors.append("bib_number.duplicate_in_file")
+            seen.add(row.bib_number)
+        # P4-010: one email, one runner. Runners sign in with their email alone.
+        if row.email is not None:
+            if row.email in emails:
+                row.errors.append("email.duplicate_in_file")
+            emails.add(row.email)
     return Parsed(rows, [])
 
 
@@ -173,14 +179,22 @@ def check_entry(
     return row
 
 
-def apply_event_rules(rows: list[Row], deleted_bibs: set[str], race_codes: set[str]) -> None:
+def apply_event_rules(
+    rows: list[Row],
+    deleted_bibs: set[str],
+    race_codes: set[str],
+    taken_emails: AbstractSet[str] = frozenset(),
+) -> None:
     """Checks that need the event's current roster and races.
 
     A bib already on the roster is an update (P4-009), but a privacy-deleted registration
-    is never given personal data again, so its bib cannot be imported."""
+    is never given personal data again, so its bib cannot be imported. taken_emails
+    (P4-010): emails that another runner of the event keeps after this file is applied."""
     for row in rows:
         if row.bib_number is not None and row.bib_number in deleted_bibs:
             row.errors.append("bib_number.deleted_in_event")
+        if row.email is not None and row.email in taken_emails:
+            row.errors.append("email.exists_in_event")
         if race_codes and row.race_category is not None:
             code = row.race_category.lower()
             if code in race_codes:

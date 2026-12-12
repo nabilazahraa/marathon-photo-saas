@@ -468,30 +468,10 @@ details.inline-edit > summary { cursor: pointer; color: var(--muted, inherit); m
 details.inline-edit form { margin-top: 8px; align-items: end; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-/* P4-003 selfie page: one guided path (agree, selfie, your photos). */
-.face-page { max-width: 760px; }
-.face-lead { color: var(--muted); font-size: 15px; margin: -12px 0 26px; }
-.face-steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0 0 24px; }
-.face-steps li { flex: 1 1 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: #5f6b63; font-size: 13px; font-weight: 600; min-width: 0; }
-.face-step-mark { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #cbd4c7; font-size: 12px; flex-shrink: 0; }
-.face-steps li.is-current { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 1px var(--accent); }
-.face-steps li.is-current .face-step-mark { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.face-steps li.is-done { background: var(--ok-bg); border-color: #d8e5c3; color: var(--ok-text); }
-.face-steps li.is-done .face-step-mark { background: var(--ok-text); border-color: var(--ok-text); color: #fff; }
-.face-card { background: var(--surface); border: 1px solid #e3e8dc; border-radius: 16px; padding: 28px; margin: 0 0 18px; box-shadow: 0 1px 2px #173d330a, 0 4px 16px #173d3308; }
-.face-card h2 { margin: 0 0 10px; }
-.face-card-lead { color: #5f6b63; font-size: 14px; margin: 0 0 20px; }
-.consent-panel { display: grid; gap: 14px; }
-.consent-option { border: 1px solid #d6ded0; border-radius: 12px; padding: 18px 20px; background: #fbfcf8; transition: border-color .15s, background-color .15s; }
-.consent-option h3 { font-size: 16px; margin: 0 0 8px; }
-.consent-option p { font-size: 14px; line-height: 1.55; margin: 0 0 14px; color: #33463d; }
-.consent-option.is-agreed { border-color: var(--accent); background: var(--ok-bg); }
+/* P4-003 selfie form, used by the P4-010 selfie panel on the event page. */
 label.consent-tick { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; margin: 0 -4px; border-radius: 9px; background: var(--surface); border: 1px solid #cbd4c7; font-size: 14px; font-weight: 600; color: var(--text); cursor: pointer; }
 label.consent-tick:hover { border-color: #9caf9d; }
 label.consent-tick input { width: 22px; height: 22px; }
-.consent-option.is-agreed label.consent-tick { border-color: var(--accent); }
-.consent-submit { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 6px; }
-.consent-hint { margin: 0; font-size: 13px; color: #5f6b63; }
 .selfie-form { display: grid; gap: 14px; justify-items: start; }
 .selfie-stage { position: relative; width: min(100%, 420px); aspect-ratio: 4 / 5; border-radius: 16px; overflow: hidden; background: #12332a; display: grid; place-items: center; }
 .selfie-stage video, .selfie-stage img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -505,15 +485,53 @@ label.consent-tick input { width: 22px; height: 22px; }
 .selfie-file { display: grid; gap: 7px; max-width: 100%; }
 .selfie-file[hidden] { display: none; }
 .selfie-form .flash { margin: 0; }
-.face-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
 .face-manage { margin-top: 26px; }
 .face-manage .disclosure-body > p { margin: 0; font-size: 14px; color: #5f6b63; }
 .face-manage-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .face-manage-row p { margin: 0; display: grid; gap: 3px; font-size: 14px; }
 .face-manage-row p span { color: #5f6b63; font-size: 13px; }
 @media (max-width: 550px) {
-  .face-card { padding: 20px; }
-  .face-steps li { flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px 10px; font-size: 12px; }
-  .consent-submit button, .face-actions .button, .face-actions button, .face-actions form, .selfie-controls, .selfie-submit { width: 100%; }
+  .selfie-controls, .selfie-submit { width: 100%; }
   .selfie-controls button { flex: 1 1 130px; }
 }
+
+/* P4-010: find your photos on the event page (email, code, gallery and selfie in place). */
+.find-photos { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(220px, 1fr); gap: 20px; margin-top: 25px; align-items: start; }
+.find-card { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 30px; }
+.find-card .eyebrow { margin-bottom: 12px; }
+.find-card h2 { margin: 0 0 8px; }
+.find-card > p { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+.find-card form { display: grid; gap: 14px; justify-items: start; max-width: 420px; margin: 0 0 16px; border: 0; padding: 0; background: none; }
+.find-card form label { display: grid; gap: 6px; width: 100%; }
+.find-aside { display: grid; gap: 14px; }
+.find-benefits { background: var(--lime); border-radius: 13px; padding: 22px 24px; }
+.find-benefits h2 { font-size: 17px; margin: 0 0 10px; }
+.find-benefits ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.find-terms { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 18px 20px; font-size: 13px; margin: 0; }
+.signed-in-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 20px; padding: 10px 16px; border-radius: 10px; background: var(--ok-bg); color: var(--ok-text); border: 1px solid #d8e5c3; }
+.signed-in-strip p { margin: 0; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.signed-in-strip > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.signed-in-strip form { margin: 0 !important; border: 0; padding: 0; background: none; }
+details.selfie-panel { border: 1px solid #d6e3b4; border-radius: 13px; background: #f8fbe9; margin: 0 0 18px; scroll-margin-top: 28px; }
+details.selfie-panel > summary { cursor: pointer; padding: 16px 20px; display: grid; gap: 2px; list-style: none; position: relative; padding-right: 86px; }
+details.selfie-panel > summary::-webkit-details-marker { display: none; }
+details.selfie-panel > summary span { font-size: 13px; color: var(--muted); }
+details.selfie-panel > summary::after { content: "Show"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); padding: 6px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 600; }
+details.selfie-panel[open] > summary::after { content: "Hide"; }
+.selfie-panel-body { padding: 0 20px 20px; display: grid; gap: 14px; }
+.selfie-panel-body .flash, .selfie-panel-body p { margin: 0; }
+.selfie-panel-body .face-manage { margin-top: 0; }
+.selfie-panel-body .face-result { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.selfie-form.has-consent { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); column-gap: 24px; justify-items: stretch; align-items: start; }
+.selfie-form.has-consent > .flash, .selfie-form.has-consent > .selfie-submit { grid-column: 1 / -1; justify-self: start; }
+.selfie-capture { display: grid; gap: 14px; justify-items: start; }
+.selfie-form:not(.has-consent) .selfie-capture { display: contents; }
+.selfie-consents { border: 0; margin: 0; padding: 0; display: grid; gap: 14px; min-width: 0; }
+.selfie-consents legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+.selfie-consent p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #33463d; }
+@media (max-width: 760px) {
+  .find-photos { grid-template-columns: 1fr; }
+  .find-card { padding: 22px; }
+  .selfie-form.has-consent { grid-template-columns: 1fr; row-gap: 16px; }
+}
+.gallery-notice h3 { margin: 0 0 7px; font-size: 21px; }

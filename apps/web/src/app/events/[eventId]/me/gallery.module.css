@@ -7,7 +7,8 @@
   margin: 18px 0 12px;
 }
 
-.summary h1 {
+.summary h1,
+.summary h2 {
   margin: 0;
   font-size: clamp(1.4rem, 4vw, 2rem);
 }
@@ -72,18 +73,7 @@
   }
 }
 
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0 0 18px;
-}
 
-.links a {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
 
 /* P5-011: buying and downloading in the gallery. */
 .offer {

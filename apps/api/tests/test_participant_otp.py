@@ -60,7 +60,7 @@ def otp_world(seeded):
                  (%s, %s, %s, '0001', %s), (%s, %s, %s, '0001', %s),
                  (%s, %s, %s, '0002', 'second@example.invalid'),
                  (%s, %s, %s, '0001', %s)
-               ON CONFLICT DO NOTHING""",
+               ON CONFLICT (id) DO NOTHING""",
             (
                 REG_B,
                 ORG_B,
@@ -147,10 +147,10 @@ def otp_client(settings, otp_world, outbox, monkeypatch):
         yield c
 
 
-def ask(client, event_id=EVENT_A, bib="0001", email=EMAIL):
+def ask(client, event_id=EVENT_A, email=EMAIL):
     return client.post(
         "/v1/participant/auth/challenges",
-        json={"eventId": str(event_id), "bibNumber": bib, "registeredEmail": email},
+        json={"eventId": str(event_id), "registeredEmail": email},
     )
 
 
@@ -174,7 +174,6 @@ def test_matched_and_unmatched_requests_look_the_same(otp_client, outbox):
     assert outbox[0].to == EMAIL and len(outbox[0].code) == 6 and outbox[0].code.isdigit()
     for kwargs in (
         {"email": "other@example.invalid"},
-        {"bib": "9999"},
         {"event_id": uuid4()},
         {"event_id": EVENT_DRAFT},
     ):
@@ -268,32 +267,66 @@ def test_a_code_works_only_for_the_email_it_was_sent_to(otp_client, outbox):
 def test_a_correction_between_the_two_reads_sends_no_code(otp_client, outbox, monkeypatch):
     # The email changes after the unlocked check but before the lock: the locked read must
     # see the new email (no code, generic answer), not the cached one (a trigger error).
-    original = service.ParticipantAuth._email_verifier
+    original = service.ParticipantAuth.encode_handle
     calls = []
 
-    def verifier(self, kid, email_normalized):
-        # Call 0 hashes the submitted email; call 1 checks the unlocked read.
-        if len(calls) == 1:
-            with owner() as conn:
-                conn.execute(
-                    "UPDATE marathon.registrations SET email_normalized='moved@example.invalid' "
-                    "WHERE id=%s",
-                    (REG_A,),
-                )
-        calls.append(email_normalized)
-        return original(self, kid, email_normalized)
+    def encode(self, handle):
+        # Called once, between the unlocked read and the locked one.
+        with owner() as conn:
+            conn.execute(
+                "UPDATE marathon.registrations SET email_normalized='moved@example.invalid' "
+                "WHERE id=%s",
+                (REG_A,),
+            )
+        calls.append(handle)
+        return original(self, handle)
 
-    monkeypatch.setattr(service.ParticipantAuth, "_email_verifier", verifier)
+    monkeypatch.setattr(service.ParticipantAuth, "encode_handle", encode)
     try:
         response = ask(otp_client)
         assert response.status_code == 202
         assert outbox == []
-        assert "moved@example.invalid" in calls
+        assert len(calls) == 1
     finally:
         with owner() as conn:
             conn.execute(
                 "UPDATE marathon.registrations SET email_normalized=%s WHERE id=%s", (EMAIL, REG_A)
             )
+
+
+def test_a_privacy_deleted_runner_with_the_same_email_does_not_count(otp_client, outbox):
+    # P4-010: one email, one runner (migration 0030 keeps a second active, withdrawn or
+    # disputed runner from having it). A privacy-deleted registration is never signed in.
+    with owner() as conn:
+        conn.execute(
+            "UPDATE marathon.registrations SET email_normalized=%s, status='deleted' WHERE id=%s",
+            (EMAIL, REG_A2),
+        )
+    try:
+        handle, code = sign_in(otp_client, outbox)
+        assert submit(otp_client, handle, code).status_code == 204
+        assert otp_client.get("/v1/participant/me").json()["registrationId"] == str(REG_A)
+    finally:
+        with owner() as conn:
+            conn.execute(
+                "UPDATE marathon.registrations SET email_normalized='second@example.invalid', "
+                "status='active' WHERE id=%s",
+                (REG_A2,),
+            )
+
+
+def test_the_email_alone_finds_the_runner_and_a_sent_bib_is_ignored(otp_client, outbox):
+    # The second runner of the event signs in with only their own address.
+    handle, code = sign_in(otp_client, outbox, email="second@example.invalid")
+    assert submit(otp_client, handle, code).status_code == 204
+    assert otp_client.get("/v1/participant/me").json()["registrationId"] == str(REG_A2)
+    # A web build from before P4-010 still sends a bib; it changes nothing.
+    sent = len(outbox)
+    response = otp_client.post(
+        "/v1/participant/auth/challenges",
+        json={"eventId": str(EVENT_A), "bibNumber": "9999", "registeredEmail": EMAIL},
+    )
+    assert response.status_code == 202 and len(outbox) == sent + 1 and outbox[-1].to == EMAIL
 
 
 def test_expired_code_is_refused(otp_client, outbox):
@@ -723,7 +756,7 @@ def test_unmatched_request_takes_no_registration_lock(otp_client, outbox):
     with owner() as conn, conn.transaction():
         conn.execute("SELECT 1 FROM marathon.registrations WHERE id = %s FOR UPDATE", (REG_A,))
         started = time.monotonic()
-        # Right bib, wrong email: answered without waiting on the locked row.
+        # An email on no registration: answered without waiting on the locked row.
         assert ask(otp_client, email="other@example.invalid").status_code == 202
         assert time.monotonic() - started < 2.0
     assert outbox == []
