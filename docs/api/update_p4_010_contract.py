@@ -58,7 +58,7 @@ def build(base: int) -> dict[str, Any]:
         "a usable address is refused with 503. 503 when no email sender is configured."
     )
     rule = (
-        " P4-010: one email, one runner per event (migration 0030; a privacy-deleted "
+        " P4-010: one email, one runner per event (checked by the API; a privacy-deleted "
         "registration does not hold its email)."
     )
     roster = "/organizer/events/{eventId}/registrations"
