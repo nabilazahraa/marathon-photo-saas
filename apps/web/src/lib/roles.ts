@@ -52,32 +52,61 @@ export interface NavItem {
   label: string;
 }
 
+export interface NavGroup {
+  /** Null for the ungrouped first entry (an event's Overview). */
+  label: string | null;
+  items: NavItem[];
+}
+
 export function organizationNav(role: MembershipRole, orgBase: string): NavItem[] {
   const items: NavItem[] = [
     { href: orgBase, label: role === "photographer" ? "Assigned events" : "Events" },
   ];
-  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Staff" });
+  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Staff and invitations" });
   if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts" });
   return items;
 }
 
+/** P6-008: the event sidebar, grouped as set up, photos, selling and privacy. Empty groups are left out. */
+export function eventNavGroups(role: MembershipRole, eventBase: string): NavGroup[] {
+  const can = (capability: Capability) => roleAllows(role, capability);
+  const pick = (entries: [Capability, string, string][]): NavItem[] =>
+    entries.filter(([capability]) => can(capability)).map(([, path, label]) => ({ href: `${eventBase}/${path}`, label }));
+  const groups: NavGroup[] = [
+    { label: null, items: [{ href: eventBase, label: "Overview" }] },
+    {
+      label: "Set up",
+      items: pick([
+        ["manage", "details", "Details and branding"],
+        ["manage", "races", "Races and checkpoints"],
+        ["roster", "roster", "Roster"],
+        ["staff", "staff", "Staff"],
+      ]),
+    },
+    {
+      label: "Photos",
+      items: pick([
+        ["upload", "upload", "Upload"],
+        ["review", "photos", "Photo library"],
+        ["review", "review", "Bib match review"],
+      ]),
+    },
+    {
+      label: "Selling",
+      items: pick([
+        ["billing", "pricing", "Prices and usage"],
+        ["billing", "gallery-mode", "Gallery mode"],
+        ["billing", "sales", "Sales and refunds"],
+        ["billing", "coupons", "Coupons"],
+      ]),
+    },
+    { label: "Privacy", items: pick([["manage", "face-search", "Face search"]]) },
+  ];
+  return groups.filter((group) => group.items.length > 0);
+}
+
 export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {
-  const items: NavItem[] = [{ href: eventBase, label: "Overview" }];
-  if (roleAllows(role, "upload")) items.push({ href: `${eventBase}/upload`, label: "Upload" });
-  if (roleAllows(role, "review")) {
-    items.push({ href: `${eventBase}/photos`, label: "Photos" });
-    items.push({ href: `${eventBase}/review`, label: "Match review" });
-  }
-  if (roleAllows(role, "roster")) items.push({ href: `${eventBase}/roster`, label: "Roster" });
-  if (roleAllows(role, "staff")) items.push({ href: `${eventBase}/staff`, label: "Event staff" });
-  if (roleAllows(role, "manage")) items.push({ href: `${eventBase}/face-search`, label: "Face search" });
-  if (roleAllows(role, "billing")) {
-    items.push({ href: `${eventBase}/pricing`, label: "Pricing and usage" });
-    items.push({ href: `${eventBase}/gallery-mode`, label: "Gallery mode" });
-    items.push({ href: `${eventBase}/sales`, label: "Sales" });
-    items.push({ href: `${eventBase}/coupons`, label: "Coupons" });
-  }
-  return items;
+  return eventNavGroups(role, eventBase).flatMap((group) => group.items);
 }
 
 /** Owners invite anyone; admins cannot grant owner or admin (API rule, P2-008). */
