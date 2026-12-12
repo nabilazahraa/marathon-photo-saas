@@ -38,6 +38,15 @@ export function roleAllows(role: MembershipRole, capability: Capability): boolea
   }
 }
 
+/** P4-009: the upload page's window control, shown only to roles that may change it. */
+export function uploadWindowControl(
+  role: MembershipRole,
+  open: boolean,
+): { intent: "open" | "close"; label: string } | null {
+  if (!roleAllows(role, "manage")) return null;
+  return open ? { intent: "close", label: "Close upload window" } : { intent: "open", label: "Open upload window" };
+}
+
 export interface NavItem {
   href: string;
   label: string;

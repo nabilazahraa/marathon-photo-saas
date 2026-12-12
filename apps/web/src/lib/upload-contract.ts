@@ -82,7 +82,7 @@ export function validationMessage(code: ValidationCode | null): string {
     invalid_image: "The image could not be decoded as a valid JPEG.",
     unsupported_format: "The original is not a supported JPEG.",
     image_too_large: "The image exceeds the permitted size or dimensions.",
-    authority_revoked: "Photographer upload authority was withdrawn.",
+    authority_revoked: "Upload authority was withdrawn.",
     missing_original: "The uploaded original is unavailable.",
     object_changed: "The stored original changed during validation.",
     duplicate: "This image already exists in this event; no new original was accepted.",

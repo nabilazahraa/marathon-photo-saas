@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { decideAccess } from "../src/lib/access.ts";
-import { eventNav, invitableRoles, organizationNav, roleAllows, MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
+import { eventNav, invitableRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
 import { landingPath, type Viewer } from "../src/lib/viewer.ts";
 
 const ORG_A = "10000000-0000-4000-8000-00000000000a";
@@ -33,6 +33,17 @@ describe("capabilities mirror the API", () => {
     assert.ok(roleAllows("billing", "billing"));
     assert.equal(roleAllows("billing", "roster"), false);
     assert.equal(roleAllows("viewer", "billing"), false);
+  });
+
+  it("only owners and admins get the upload window control (P4-009)", () => {
+    for (const role of ["owner", "admin"] as const) {
+      assert.deepEqual(uploadWindowControl(role, true), { intent: "close", label: "Close upload window" });
+      assert.deepEqual(uploadWindowControl(role, false), { intent: "open", label: "Open upload window" });
+    }
+    for (const role of ["photographer", "billing", "viewer"] as const) {
+      assert.equal(uploadWindowControl(role, true), null);
+      assert.equal(uploadWindowControl(role, false), null);
+    }
   });
 
   it("billing members and viewers never upload", () => {

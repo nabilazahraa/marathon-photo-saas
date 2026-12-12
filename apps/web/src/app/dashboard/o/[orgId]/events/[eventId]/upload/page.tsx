@@ -1,6 +1,6 @@
 import { requireEvent, uploadOwnerScope } from "../../../../../../../server/staff.ts";
 import { ApiError } from "../../../../../../../lib/api-client.ts";
-import { roleAllows } from "../../../../../../../lib/roles.ts";
+import { uploadWindowControl } from "../../../../../../../lib/roles.ts";
 import type { UploadWindow } from "../../../../../../../lib/upload-contract.ts";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import UploadPanel from "../../../../../../../components/UploadPanel.tsx";
@@ -22,10 +22,11 @@ export default async function UploadPage({
     return <section className="card"><h2>Photo upload unavailable</h2><p>{error instanceof ApiError && error.status === 401 ? "Your session has ended. Sign in again." : "Upload access could not be verified. Refresh the page or contact your event organizer."}</p></section>;
   }
   const open = window.eventId === event.id && window.isOpen === true;
+  const control = uploadWindowControl(org.role, open);
   return (
     <>
       <Flash params={await searchParams} />
-      {roleAllows(org.role, "manage") && (
+      {control && (
         // Owners and admins only; the API refuses everyone else (P3-006 window rules).
         <section className="card" aria-labelledby="upload-window-heading">
           <h2 id="upload-window-heading" style={{ marginTop: 0 }}>Upload window</h2>
@@ -37,9 +38,9 @@ export default async function UploadPage({
           <form action={changeUploadWindow}>
             <input type="hidden" name="organizationId" value={org.id} />
             <input type="hidden" name="eventId" value={event.id} />
-            <input type="hidden" name="intent" value={open ? "close" : "open"} />
+            <input type="hidden" name="intent" value={control.intent} />
             <button type="submit" className={open ? "secondary" : undefined}>
-              {open ? "Close upload window" : "Open upload window"}
+              {control.label}
             </button>
           </form>
         </section>

@@ -9,7 +9,7 @@ export default function OrganizersPage() {
       <h2>How it works</h2>
       <ol>
         <li>Create your event, import your runner list and invite your photographers.</li>
-        <li>Photographers upload originals; we make watermarked previews and read bib numbers.</li>
+        <li>Your photographers or your own team upload originals; we make watermarked previews and read bib numbers.</li>
         <li>Your team reviews bib matches and publishes photos.</li>
         <li>Runners sign in with their bib number and registered email and see only their own photos.</li>
       </ol>
