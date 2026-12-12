@@ -69,6 +69,20 @@ TASK = "arn:aws:ecs:us-east-1:089296488629:task-definition/marathon-photo-dev-ap
 STORAGE_PARAMETERS = {"ApprovedDevAccount": "089296488629", "UploadOrigin": "http://localhost:3000"}
 
 
+CORS = {
+    "Evaluation": "Static",
+    "ChangeSource": "ParameterReference",
+    "CausingEntity": "UploadOrigin",
+    "Target": {"Attribute": "Properties", "Name": "CorsConfiguration"},
+}
+ARN = {
+    "Evaluation": "Dynamic",
+    "ChangeSource": "ResourceAttribute",
+    "CausingEntity": "Originals63BA965B.Arn",
+    "Target": {"Attribute": "Properties", "Name": "PolicyDocument"},
+}
+
+
 class FakeCloudFormation:
     """Release stacks plus Storage; one change set at a time with the given changes."""
 
@@ -99,6 +113,10 @@ class FakeCloudFormation:
         self.request: dict[str, Any] = {}
         self.calls: list[str] = []
         self.delete_fails = False
+        self.details: dict[str, list[dict[str, Any]]] = {
+            deploy.STORAGE_BUCKET: [CORS],
+            deploy.STORAGE_POLICY: [ARN],
+        }
 
     def describe_stacks(self, StackName: str) -> dict[str, Any]:
         return {
@@ -137,7 +155,14 @@ class FakeCloudFormation:
             "ExecutionStatus": "AVAILABLE",
             "Parameters": [{"ParameterKey": k, "ParameterValue": v} for k, v in values.items()],
             "Changes": [
-                {"ResourceChange": {"LogicalResourceId": k, "Action": a, "Replacement": r}}
+                {
+                    "ResourceChange": {
+                        "LogicalResourceId": k,
+                        "Action": a,
+                        "Replacement": r,
+                        "Details": self.details.get(k, []),
+                    }
+                }
                 for k, (a, r) in self.changes.items()
             ],
         }
@@ -307,6 +332,34 @@ class UploadOrigin(unittest.TestCase):
         cf = FakeCloudFormation({"Originals63BA965B": ("Modify", "True")})
         with self.assertRaises(deploy.Refused):
             deploy.ACTIONS["upload-origin"](Session(cf))
+        cf = FakeCloudFormation({deploy.STORAGE_POLICY: ("Modify", "False")})
+        with self.assertRaises(deploy.Refused):
+            deploy.ACTIONS["upload-origin"](Session(cf))
+
+    def test_the_policy_may_only_re_read_the_bucket_arn(self) -> None:
+        bucket_only = {deploy.STORAGE_BUCKET: deploy.STORAGE_ALLOWED[deploy.STORAGE_BUCKET]}
+        cf = FakeCloudFormation(bucket_only)
+        self.assertEqual(deploy.ACTIONS["upload-origin-plan"](Session(cf))["result"], "plan_ok")
+        for name, details, label in (
+            (
+                deploy.STORAGE_POLICY,
+                [dict(ARN, Evaluation="Static")],
+                "policy_change_not_dynamic_arn",
+            ),
+            (deploy.STORAGE_POLICY, [ARN, CORS], "policy_change_not_dynamic_arn"),
+            (
+                deploy.STORAGE_BUCKET,
+                [CORS, dict(CORS, Target={"Name": "BucketName"})],
+                "bucket_change_not_cors",
+            ),
+            (deploy.STORAGE_BUCKET, [], "bucket_change_not_cors"),
+        ):
+            cf = FakeCloudFormation(deploy.STORAGE_ALLOWED)
+            cf.details[name] = details
+            with self.assertRaises(deploy.Refused) as raised:
+                deploy.ACTIONS["upload-origin"](Session(cf))
+            self.assertEqual(str(raised.exception), "refused: " + label)
+            self.assertEqual(cf.calls, ["create", "delete"])
 
 
 if __name__ == "__main__":

@@ -73,3 +73,13 @@ test('adding hosted CORS changes only the existing Gateway API and originals COR
   }
   for (const invalid of ['https://*.amplify.app', 'https://x.amplify.app/', 'http://x.amplify.app', 'https://x.example.invalid']) assert.throws(() => gen3Origin(invalid));
 });
+
+test('P6-010/P6-012: the website accepts only the known web and API origins', () => {
+  const params = Template.fromStack(new HostedWebSessionsStack(new App(), { gen3: true })).toJSON().Parameters;
+  const accepts = (name: string, value: string) => new RegExp(params[name].AllowedPattern).test(value);
+  for (const ok of ['https://api.fotosho.co', 'https://avz7w6ob2i.execute-api.us-east-1.amazonaws.com']) assert.ok(accepts('ApiOrigin', ok), ok);
+  for (const bad of ['http://api.fotosho.co', 'https://api.fotosho.co/', 'https://api.fotosho.co.invalid',
+    'https://xapi.fotosho.co', 'https://fotosho.co', 'https://api.fotosho.com']) assert.equal(accepts('ApiOrigin', bad), false, bad);
+  for (const ok of ['https://fotosho.co', 'https://marathon-photo-dev-web.amplify.app', '']) assert.ok(accepts('HostedOrigin', ok), ok);
+  assert.equal(accepts('HostedOrigin', 'https://api.fotosho.co'), false);
+});

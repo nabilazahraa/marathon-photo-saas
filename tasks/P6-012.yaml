@@ -1,0 +1,40 @@
+id: P6-012
+phase: P6
+title: The website calls the API at api.fotosho.co; P6-010 and P6-011 record fixes
+status: implemented_pending_review
+human_owner: nabilazahraa
+assignee: Claude
+risk: protected
+depends_on: [P6-010, P6-011]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "nabilazahraa, active conversation, 13 Dec 2026: 'yes move the website to api.fotosho.co and record the fixes'"
+owner_decisions:
+  - date: '2026-12-13'
+    source: "nabilazahraa, active conversation"
+    decisions:
+      - "The website calls the API at https://api.fotosho.co"
+      - "Record the open P6-010 and P6-011 fixes in the same change"
+acceptance:
+  - "HostedWebSessions accepts ApiOrigin=https://api.fotosho.co (and the execute-api form), nothing looser"
+  - "deploy.py checks health through https://api.fotosho.co and https://fotosho.co"
+  - "P6-010 operator tool: upload-origin accepts the originals bucket policy only as a dynamic re-evaluation of the bucket's Arn, optional, and the bucket change only as CORS"
+  - "Hosted, after merge on a recorded production_aws decision: Gen3 MARATHON_API_BASE_URL=https://api.fotosho.co, the run's website deployment reads it, its health checks pass; a runner signs in with a code and opens a gallery, staff sign in, a test-mode purchase reaches the payment page"
+  - "Records: P6-010 switch and smoke tests, P6-011 decisions, merge, deploy and acceptance, round-2 nits"
+implementation:
+  branch: task/P6-012-api-domain-website
+  changes:
+    - "infra/lib/hosted-web-sessions.ts: ApiOrigin pattern also accepts https://api.fotosho.co; infra/test/gen3.test.ts pattern test"
+    - "infra/operations/p6-002/deploy.py: API_URL https://api.fotosho.co, WEB_URL https://fotosho.co"
+    - "infra/operations/p6-010/domain_deploy.py: optional originals policy entry with change-detail checks (storage_details); test_domain_tooling.py"
+    - "docs/runbooks/p6-011-email-and-api-domain.md (switch, rollback, same-site reasoning, round-2 nits), p6-010-domain.md (DMARC line), hosted-dev-operations.md (health addresses)"
+    - "tasks/P6-010.yaml, P6-011.yaml"
+verification:
+  local:
+    - "infra npm test: 1297 pass (new gen3 pattern test)"
+    - "p6-010: ruff, format, test_domain_tooling 16 OK"
+    - "p6-002 test_deploy: all pass except MigrationPlan's 7 temporary-repository tests, which error on Windows only (as on main); hosted CI runs them on Linux"
+    - "scripts/check_repo.py OK"
+  review: "pending: fresh Claude subagent security review and QA at the final head (protected: production stack and edge)"
+known_gaps:
+  - "HostedWebSessions drifts from its stack parameters for both MARATHON_WEB_ORIGIN and MARATHON_API_BASE_URL; a later update of that stack must pass both values explicitly"

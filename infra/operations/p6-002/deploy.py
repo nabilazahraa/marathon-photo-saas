@@ -98,8 +98,10 @@ ROLE_SESSION = re.compile(
     rf"arn:aws:sts::{ACCOUNT}:assumed-role/MarathonPhotoDev-GitHubDeploy/[A-Za-z0-9_+=,.@-]+"
 )
 APP = "marathon-photo-dev-web"
-API_URL = "https://avz7w6ob2i.execute-api.us-east-1.amazonaws.com"
-WEB_URL = "https://marathon-photo-dev-web.amplify.app"
+# P6-012: the API's custom domain, the address the website calls (the execute-api address of
+# the same stage also still answers).
+API_URL = "https://api.fotosho.co"
+WEB_URL = "https://fotosho.co"  # P6-010 public address (the Gen3 address also serves pages)
 API_HEALTH = (f"{API_URL}/health/live", f"{API_URL}/health/ready")
 HEALTH = (*API_HEALTH, f"{WEB_URL}/")
 # A stack update can run for this long; the run starts a step only if the step and a full

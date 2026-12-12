@@ -13,9 +13,11 @@ ACTION:
 Every move keeps every other parameter's value, requires the other release stacks on their
 release templates, and may change only the listed resources: HostedRuntime ApiTask (replaced:
 one environment value) and ApiService (moves to it; so Phase4ActivateApi must be true), or the
-Storage originals bucket (CORS only, not replaced). A change set that would do anything else is
-deleted before it runs; a plan deletes its change set too. After a HostedRuntime move the
-template is read back and the API service must finish its rollout on the new task definition.
+Storage originals bucket (CORS only, not replaced) and, when CloudFormation lists it, the
+originals bucket policy (only as a dynamic re-evaluation of the bucket's Arn). A change set
+that would do anything else is deleted before it runs; a plan deletes its change set too.
+After a HostedRuntime move the template is read back and the API service must finish its
+rollout on the new task definition.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ import json
 import secrets
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +44,11 @@ PUBLIC_WEB_ORIGIN = "https://fotosho.co"
 STORAGE_STACK = "MarathonPhotoDevStorage"
 UPLOAD_ORIGIN = "UploadOrigin"
 ALLOWED = {"ApiTask": ("Modify", "True"), "ApiService": ("Modify", "False")}
-STORAGE_ALLOWED = {"Originals63BA965B": ("Modify", "False")}
+STORAGE_BUCKET = "Originals63BA965B"
+STORAGE_POLICY = "OriginalsPolicyF3AD4964"
+STORAGE_ALLOWED = {STORAGE_BUCKET: ("Modify", "False"), STORAGE_POLICY: ("Modify", "False")}
+# CloudFormation may list the policy because it names the bucket's Arn (12 Dec 2026 it did).
+STORAGE_OPTIONAL = frozenset({STORAGE_POLICY})
 STABLE = {"CREATE_COMPLETE", "UPDATE_COMPLETE", "UPDATE_ROLLBACK_COMPLETE"}
 STACK_WAIT = 1200
 SERVICE_WAIT = 900
@@ -142,6 +149,8 @@ def run_change_set(
     definitions: dict[str, Any],
     execute: bool,
     template_sha: str | None = None,
+    optional: frozenset[str] = frozenset(),
+    check: Callable[[dict[str, Any]], None] | None = None,
 ) -> dict[str, Any]:
     """Create, check, then delete (plan or refusal) or execute and wait for the stack."""
     name = f"p6-010-{secrets.token_hex(4)}"
@@ -150,7 +159,13 @@ def run_change_set(
         change, found = changes(cf, stack, name)
         require(change["Status"] == "CREATE_COMPLETE", "change_set_failed")
         require(change["ExecutionStatus"] == "AVAILABLE", "change_set_not_executable")
-        require(found == allowed, "change_set_not_as_expected")
+        require(
+            set(allowed) - optional <= set(found)
+            and all(allowed.get(k) == v for k, v in found.items()),
+            "change_set_not_as_expected",
+        )
+        if check:
+            check(change)
         if template_sha:
             require(digest(cf, stack, name) == template_sha, "change_set_template")
         values = {p["ParameterKey"]: p.get("ParameterValue") for p in change.get("Parameters", [])}
@@ -231,6 +246,29 @@ def move_runtime(session: Any, target: str, execute: bool) -> dict[str, Any]:
     return result
 
 
+def storage_details(change: dict[str, Any]) -> None:
+    """The bucket changes only its CORS; the policy only re-reads the bucket's Arn."""
+    for entry in change.get("Changes", []):
+        resource = entry["ResourceChange"]
+        details = [
+            (
+                d.get("Evaluation"),
+                d.get("ChangeSource"),
+                d.get("CausingEntity"),
+                d.get("Target", {}).get("Name"),
+            )
+            for d in resource.get("Details", [])
+        ]
+        if resource["LogicalResourceId"] == STORAGE_POLICY:
+            dynamic = ("Dynamic", "ResourceAttribute", f"{STORAGE_BUCKET}.Arn", "PolicyDocument")
+            require(details == [dynamic], "policy_change_not_dynamic_arn")
+        elif resource["LogicalResourceId"] == STORAGE_BUCKET:
+            require(
+                bool(details) and {d[3] for d in details} == {"CorsConfiguration"},
+                "bucket_change_not_cors",
+            )
+
+
 def move_upload_origin(session: Any, execute: bool) -> dict[str, Any]:
     cf = session.client("cloudformation")
     previous = parameters(cf, STORAGE_STACK)
@@ -252,7 +290,15 @@ def move_upload_origin(session: Any, execute: bool) -> dict[str, Any]:
         "Description": "P6-010 fotosho.co upload origin",
     }
     return run_change_set(
-        cf, STORAGE_STACK, request, STORAGE_ALLOWED, expected, definitions, execute
+        cf,
+        STORAGE_STACK,
+        request,
+        STORAGE_ALLOWED,
+        expected,
+        definitions,
+        execute,
+        optional=STORAGE_OPTIONAL,
+        check=storage_details,
     )
 
 

@@ -25,8 +25,9 @@ us-east-1. The guarded steps use the operator tool:
   zone by the operator. `--dns-type route53` failed: the Amplify service role has no Route 53
   rights, and this task grants none.
 - Mail hardening while the domain sends no mail: `v=spf1 -all`, `_dmarc` `p=reject` (strict
-  alignment), null MX (`0 .`), CAA allowing only Amazon issuers. When SES sends from the domain,
-  replace the SPF and DMARC records and keep CAA.
+  alignment), null MX (`0 .`), CAA allowing only Amazon issuers. P6-011 replaced the SPF and null MX for Zoho
+  Mail and SES and kept DMARC `p=reject` with strict alignment (SES passes by DKIM) and CAA; see
+  `p6-011-email-and-api-domain.md`.
 - Cognito app client `Marathon Photo Staff Dashboard` (pool `us-east-1_EDbCcjuDb`, no stack owns
   it): `https://fotosho.co/auth/callback` added to the callback URLs and `https://fotosho.co/login`
   to the sign-out URLs, existing ones kept. Method, for any later change: describe into a file

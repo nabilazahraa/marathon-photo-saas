@@ -33,8 +33,8 @@ printf 'user = "%s:%s"\nheader = "x-amz-security-token: %s"\n' \
 ## Health
 
 ```bash
-API=https://avz7w6ob2i.execute-api.us-east-1.amazonaws.com
-WEB=https://marathon-photo-dev-web.amplify.app
+API=https://api.fotosho.co   # P6-012; the execute-api address of the same stage also answers
+WEB=https://fotosho.co
 for u in $API/health/live $API/health/ready $WEB/; do
   curl -s -o /dev/null -w "%{http_code} $u\n" --max-time 20 "$u"; done
 ```
