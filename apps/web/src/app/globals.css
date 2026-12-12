@@ -699,3 +699,34 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
 .photo-overlay .badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .photo-time { flex-shrink: 0; }
 .card > .card-title, .card > form + .card-title { margin-bottom: 14px; }
+
+/* Scrollbars: thin and see-through, instead of the OS default grey bar. */
+html {
+  scrollbar-color: rgba(23, 61, 51, 0.28) transparent;
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 61, 51, 0.28);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(23, 61, 51, 0.5);
+}
+
+/* Organizer events list as cards (reuses the public directory card). */
+.organizer-event-grid { margin-top: 18px; }
+.organizer-event-grid .event-card-art { min-height: 150px; }
+.organizer-event-grid .event-art-name { font-size: 24px; }
+.organizer-event-grid .status-archived .event-card-art { filter: grayscale(.6); opacity: .8; }
+.organizer-event-grid .next-step-link { font-weight: 600; }
