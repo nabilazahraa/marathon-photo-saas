@@ -9,11 +9,11 @@ process: docs/exec-plans/p4-p6-fast-track.md
 requested_by: "nabilazahraa, active conversation, 12 Dec 2026: the api-and-database check on PRs takes too long; she chose options 1, 2 and 4 of those proposed, on branch chore/ci-speed. After the first hosted run (11m13s, slowest-tests list in PR #152) she asked, same day, to add option 3, the 4-way pytest split, to the same PR."
 why: "On main's last green run before this change (Actions run 48898227568) the job took about 14 minutes, 13.5 of them in scripts/db.py test (baseline SQL suites, db/tests SQL, then all of pytest, one after another against one PostgreSQL). Setup, lint, mypy and pip-audit together took about 1 minute."
 assignee: "claude (nabilazahraa's sessions). .github/ is Track D's (Codex) path in the fast-track plan; the owner asked for this change in a Claude session, so Track D should be told about it."
-allowed_paths: [.github/workflows/checks.yml, scripts/db.py, apps/api/tests/conftest.py, tasks/P6-007.yaml]
+allowed_paths: [.github/workflows/checks.yml, apps/api/tests/conftest.py, tasks/P6-007.yaml]
 acceptance:
   - "The CI PostgreSQL 17 runs with fsync, synchronous_commit and full_page_writes off. It is disposable and dropped after each run; local and hosted databases are unchanged"
   - "A newer push to the same PR cancels that PR's running checks; pushes to main always finish"
-  - "pytest prints its 25 slowest tests (--durations=25) so the next speed-up is chosen from measured times"
+  - "The slowest tests are measured once (temporary --durations=25, removed before merge) to choose the next speed-up"
   - "api-and-database runs as four matrix jobs, each with its own disposable PostgreSQL and test database; pytest runs each test file in exactly one shard, whole files only, so the order of tests within a file is unchanged; static checks and pip-audit run once, in shard 1; the baseline and db/tests SQL suites run in every shard"
   - "The checks gate still needs api-and-database (all four shards), web, secrets and infra; only checks is a required status on main, so the renamed matrix jobs do not block merging"
   - "Without MARATHON_TEST_SHARD, local runs are unchanged; an invalid value stops pytest with a usage error"
@@ -27,7 +27,7 @@ implementation:
   base: 0787308
   changes:
     - ".github/workflows/checks.yml: the postgres service container is replaced by a step that starts postgres:17 with the three settings (service containers cannot pass server flags), followed by a step that waits up to 60 seconds for pg_isready and prints the container log if it never becomes ready; a workflow concurrency group, cancel-in-progress only for pull_request events"
-    - "scripts/db.py: --durations=25 added to the pytest call"
+    - "scripts/db.py: --durations=25 was added for the first hosted run, then removed before merge at the owner's request (12 Dec 2026); the file is unchanged from main. That run showed 2 slow tests (82 s and 38 s) and about 0.2 s for each of the rest"
     - "apps/api/tests/conftest.py: pytest_collection_modifyitems reads MARATHON_TEST_SHARD=i/n and keeps shard i; files go largest first to the shard with the fewest tests, so every shard computes the same split"
     - ".github/workflows/checks.yml: api-and-database is a matrix over shards 1-4 (fail-fast off), named api-and-database (i/4)"
   local_verification: "12 Dec 2026, macOS, local only: ruff format --check and ruff check on scripts/, scripts/check_repo.py OK, workflow YAML parses. The database tests were not run locally; the new PostgreSQL start runs only on hosted CI."

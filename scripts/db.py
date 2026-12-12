@@ -135,7 +135,6 @@ def main() -> int:
                 "-m",
                 "pytest",
                 "-q",
-                "--durations=25",
                 "tests",
                 str(ROOT / "docs/api/tests"),
                 env=env,
