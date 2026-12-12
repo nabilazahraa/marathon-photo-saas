@@ -21,7 +21,7 @@ import { load, requireOrg } from "../../../../../server/staff.ts";
 const CURSOR = /^[0-9a-f-]{36}$/i;
 const GALLERY_LABEL: Record<string, string> = { free: "Free", prepaid: "Prepaid", paid: "Paid" };
 
-/** Dark or light text for a #RRGGBB brand colour, by relative luminance. */
+/** Dark or light text for a #RRGGBB brand colour, whichever has the higher contrast. */
 function textOn(hex: string): string {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
   if (!m?.[1]) return "#fff";
@@ -30,7 +30,11 @@ function textOn(hex: string): string {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
   const [r = 0, g = 0, b = 0] = channels;
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#173d33" : "#fff";
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Pick whichever of white (L = 1) or the dark theme text (L ~ 0.037) contrasts more.
+  const onWhite = 1.05 / (luminance + 0.05);
+  const onDark = (luminance + 0.05) / (0.037 + 0.05);
+  return onDark > onWhite ? "#173d33" : "#fff";
 }
 
 function shortDate(iso: string | null, timeZone: string): string {
