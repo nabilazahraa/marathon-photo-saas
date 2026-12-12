@@ -14,6 +14,8 @@ export interface GalleryPhoto {
   capturedAt?: string | null;
   thumbnailUrl: string;
   thumbnailExpiresAt: string;
+  /** P4-010: shown because the runner's face found it, so "This isn't me" applies. */
+  foundByFace?: boolean;
 }
 
 export interface GalleryPage {
@@ -59,6 +61,7 @@ export function cleanPage(body: unknown): GalleryPage {
         capturedAt: typeof item.capturedAt === "string" ? item.capturedAt : null,
         thumbnailUrl: item.thumbnailUrl,
         thumbnailExpiresAt: item.thumbnailExpiresAt,
+        foundByFace: item.foundByFace === true,
       });
     }
   }

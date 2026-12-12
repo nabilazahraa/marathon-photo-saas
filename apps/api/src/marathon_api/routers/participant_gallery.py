@@ -7,6 +7,12 @@ a current match to the session's registration that checkout accepts: approved by
 (P4-003 step 3). A staff rejection hides the photo. Only watermarked derivatives are returned, as
 short-lived signed links; originals and object keys never leave the server.
 
+P4-010: the runner can hide a photo their face found but that is not them ("This isn't me").
+It records a rejection of that one match, as staff would in match review, so the photo leaves
+the gallery and checkout and a later selfie does not bring it back; staff can undo it in match
+review. Only a photo shown because of face evidence (a candidate match, not a staff-approved
+one), not bought on its own and not in a payment already started.
+
 Registered in main.py by the P4-P6 shared contract; this task edits only this module.
 """
 
@@ -17,11 +23,22 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy import text
 
+from marathon_api.audit import record_audit
+from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep
+from marathon_api.entitlements_routes import LIVE_ENTITLEMENT
 from marathon_api.errors import denied, unavailable
+from marathon_api.orders_routes import (
+    Refused,
+    lock_registration,
+    open_items,
+    participant_scope,
+    refusal,
+    refused,
+)
 from marathon_api.participant import live_session
 from marathon_api.routers.participant import participant_token
 from marathon_api.schemas_participant_gallery import PhotoPage, PhotoPreview
@@ -77,8 +94,17 @@ def _variant_columns(kind: str, prefix: str) -> str:
     )
 
 
+# Shown because of face evidence rather than a staff approval: the one current match of the
+# photo and registration (0012: one row per pair) is still a candidate. Eligibility already
+# requires active face evidence for a candidate.
+_FOUND_BY_FACE = """EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches f
+        WHERE (f.organization_id,f.event_id,f.photo_id)=(p.organization_id,p.event_id,p.id)
+          AND f.registration_id=:registration AND f.decision='candidate') AS found_by_face"""
+
 _SELECT = (
     "SELECT p.id,p.captured_at,p.created_at,"
+    + _FOUND_BY_FACE
+    + ","
     + _variant_columns("thumbnail", "thumb")
     + ","
     + _variant_columns("watermarked_preview", "preview")
@@ -181,6 +207,7 @@ def list_my_photos(
                     capturedAt=row["captured_at"],
                     thumbnailUrl=thumbnail,
                     thumbnailExpiresAt=expires,
+                    foundByFace=bool(row["found_by_face"]),
                 )
             )
     next_cursor = None
@@ -188,3 +215,95 @@ def list_my_photos(
         last = page[-1]
         next_cursor = _encode_cursor(last["created_at"], last["id"])
     return PhotoPage(items=items, nextCursor=next_cursor, totalCount=total)
+
+
+# Same advisory key as 0012's lock_bib_event and match review (routers/matches.py): a
+# rejection serializes with recognition writes and staff review of the event's matches.
+_BIB_EVENT_LOCK = text("""SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
+    'bib-event:'||CAST(:o AS text)||':'||CAST(:e AS text),0))""")
+# The registration's current match of the photo, shown because of face evidence: a candidate
+# with active face evidence at its revision, on a photo the runner may still buy. Locked for
+# the update.
+_FACE_MATCH = text("""SELECT m.id FROM marathon.photo_registration_matches m
+    JOIN marathon.bib_rematch_state s USING (organization_id, event_id)
+    WHERE m.organization_id=:o AND m.event_id=:e AND m.registration_id=:r AND m.photo_id=:p
+      AND m.is_active AND m.evaluated_revision=s.revision AND m.decision='candidate'
+      AND EXISTS (SELECT 1 FROM marathon.photo_match_evidence x
+        WHERE (x.organization_id,x.event_id,x.match_id)=(m.organization_id,m.event_id,m.id)
+          AND x.source_kind='face' AND x.is_active AND x.evaluated_revision=m.evaluated_revision)
+      AND marathon.photo_purchasable(:o, :e, :r, :p)
+    FOR UPDATE OF m""")
+# Fixed text in the match's review history; staff see it in match review.
+NOT_ME_REASON = "The runner said this photo is not them"
+
+
+@router.post(
+    "/photos/{photo_id}/not-me",
+    status_code=204,
+    responses={
+        404: {"description": "Not a photo the runner's face found"},
+        409: {"description": "Refused (already_owned, in_open_order); the body has the reason"},
+    },
+)
+def not_me(photo_id: UUID, request: Request, context: ContextDep) -> Response:
+    """Hide a photo the runner's face found but that is not them.
+
+    Records a rejection of that one match, without a staff reviewer: the photo leaves the
+    gallery and checkout, and a later selfie keeps it hidden. Staff can undo it in match
+    review. Repeating it after the photo is hidden answers 404.
+    """
+    try:
+        _not_me(photo_id, request, context)
+    except Refused as exc:
+        return refusal(request, exc)
+    return Response(status_code=204)
+
+
+def _not_me(photo_id: UUID, request: Request, context: AppContext) -> None:
+    with participant_scope(request, context, mutation=True) as (session, scope):
+        params = {
+            "o": scope.organization_id,
+            "e": scope.event_id,
+            "r": scope.registration_id,
+            "p": photo_id,
+        }
+        # Lock order: the runner's order lock (checkout and payments start under it), then
+        # the event's match lock, then the match row, as match review takes them.
+        lock_registration(session, scope)
+        session.execute(_BIB_EVENT_LOCK, params)
+        if session.scalar(text("SELECT current_setting('transaction_isolation')")) != (
+            "read committed"
+        ):
+            raise unavailable()
+        match_id = session.scalar(_FACE_MATCH, params)
+        if match_id is None:
+            raise denied(404)
+        # A photo bought on its own stays downloadable; one in a payment already started
+        # must stay downloadable once paid. All-photos access and orders not yet at payment
+        # do not stop it (checkout re-checks each photo).
+        if session.scalar(
+            text(
+                f"""SELECT EXISTS (SELECT 1 FROM marathon.download_entitlements e
+                    WHERE {LIVE_ENTITLEMENT} AND e.access_kind='photo' AND e.photo_id=:p)"""
+            ),
+            params,
+        ):
+            raise refused("already_owned")
+        if photo_id in open_items(session, scope)[1]:
+            raise refused("in_open_order")
+        session.execute(
+            text("""UPDATE marathon.photo_registration_matches SET decision='rejected',
+                review_reason=:reason
+                WHERE organization_id=:o AND event_id=:e AND id=:id"""),
+            {**params, "id": match_id, "reason": NOT_ME_REASON},
+        )
+        record_audit(
+            session,
+            organization_id=scope.organization_id,
+            actor_user_id=None,
+            action="match.rejected_by_participant",
+            resource_type="photo_match",
+            resource_id=match_id,
+            event_id=scope.event_id,
+            metadata={"registrationId": scope.registration_id},
+        )

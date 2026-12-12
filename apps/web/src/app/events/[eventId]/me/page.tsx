@@ -12,7 +12,7 @@ import { galleryCursor, galleryLinks, loadGallery } from "../../../../lib/partic
 import { currentParticipant, participantApi } from "../../../../server/participant.ts";
 import { faceSearchAvailable } from "../../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../../server/participant-orders.ts";
-import { buyNow, buyPackage, downloadPhoto, startCheckout } from "../../../participant/orders/actions.ts";
+import { buyNow, buyPackage, downloadPhoto, hidePhoto, startCheckout } from "../../../participant/orders/actions.ts";
 import { signOut } from "../sign-in/actions.ts";
 import { GallerySignOut, GalleryShopView } from "./GalleryShopView.tsx";
 import styles from "./gallery.module.css";
@@ -93,7 +93,7 @@ export default async function ParticipantGalleryPage({
               // a buy attempt, after which the browser has reset the form). Ticks are restored
               // from this tab's storage, so paging keeps them.
               key={orderId}
-              photos={page.items.map(({ photoId, previewUrl, thumbnailUrl }) => ({ photoId, previewUrl, thumbnailUrl }))}
+              photos={page.items.map(({ photoId, previewUrl, thumbnailUrl, foundByFace }) => ({ photoId, previewUrl, thumbnailUrl, foundByFace }))}
               shop={shop}
               eventId={eventId}
               morePages={cursor !== undefined || page.nextCursor !== null}
@@ -104,6 +104,7 @@ export default async function ParticipantGalleryPage({
               startCheckout={startCheckout}
               getFreeAccess={buyPackage}
               downloadPhoto={downloadPhoto}
+              hidePhoto={hidePhoto}
               classes={styles}
             />
             <p className={styles.note}>

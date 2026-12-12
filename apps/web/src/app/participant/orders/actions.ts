@@ -177,3 +177,23 @@ export async function downloadPhoto(formData: FormData): Promise<void> {
   if (!url) failed("failed", await resultPage(formData));
   redirect(url);
 }
+
+/** P4-010: "This isn't me" on a photo the runner's face found. The photo leaves the gallery;
+ * staff can put it back in match review. The result shows on the gallery. */
+export async function hidePhoto(formData: FormData): Promise<void> {
+  const page = await resultPage(formData);
+  const photoId = parseUuidValue(formData.get("photoId"));
+  if (!photoId) failed("invalid", page);
+  const orders = await client();
+  try {
+    await orders.notMe(photoId);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (error instanceof OrderApiError && error.status === 409) {
+      failed(error.reason === "already_owned" ? "hide_owned" : "hide_paying", page);
+    }
+    if (error instanceof OrderApiError && error.status === 404) failed("hide_gone", page);
+    failed(failureFor(error), page);
+  }
+  done("photo_hidden", page);
+}

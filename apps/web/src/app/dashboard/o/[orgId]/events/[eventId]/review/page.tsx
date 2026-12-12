@@ -217,6 +217,10 @@ export default async function ReviewPage({
                       </span>
                     ) : null}
                     <span className={`badge ${statusTone(match.decision)}`}>{decisionLabel(match.decision)}</span>
+                    {match.decision === "rejected" && !match.reviewedAt ? (
+                      // P4-010: a rejection without a staff reviewer is the runner's "This isn't me".
+                      <span className="badge off">Runner said not them</span>
+                    ) : null}
                     <span className="badge off">{sourceLabel(match.sourceKind)}</span>
                     <span className={`badge ${match.currentEligibility ? "ok" : "off"}`}>
                       {match.currentEligibility ? "Eligible for buyers" : "Not eligible"}
