@@ -21,6 +21,18 @@ import { load, requireOrg } from "../../../../../server/staff.ts";
 const CURSOR = /^[0-9a-f-]{36}$/i;
 const GALLERY_LABEL: Record<string, string> = { free: "Free", prepaid: "Prepaid", paid: "Paid" };
 
+/** Dark or light text for a #RRGGBB brand colour, by relative luminance. */
+function textOn(hex: string): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m?.[1]) return "#fff";
+  const channels = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1]!.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const [r = 0, g = 0, b = 0] = channels;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#173d33" : "#fff";
+}
+
 function shortDate(iso: string | null, timeZone: string): string {
   if (!iso) return "Date not set";
   try {
@@ -167,7 +179,7 @@ export default async function EventsPage({
                       href={eventHref}
                       tabIndex={-1}
                       aria-hidden="true"
-                      style={event.brandPrimaryColor ? { background: event.brandPrimaryColor, color: "#fff" } : undefined}
+                      style={event.brandPrimaryColor ? { background: event.brandPrimaryColor, color: textOn(event.brandPrimaryColor) } : undefined}
                     >
                       <div className="mini-track"><span /><span /><span /><span /></div>
                       <span className="event-art-label">{live ? "LIVE" : statusLabel(event.status).toUpperCase()}</span>
@@ -188,7 +200,7 @@ export default async function EventsPage({
                         <Link className="next-step-link" href={step.path ? `${eventHref}/${step.path}` : eventHref}>
                           {step.label}
                         </Link>
-                        <Link href={eventHref} aria-label={`Open ${event.name}`}><Icon name="arrow" size={18} /></Link>
+                        <Link href={eventHref} tabIndex={-1} aria-hidden="true"><Icon name="arrow" size={18} /></Link>
                       </div>
                     </div>
                   </article>
