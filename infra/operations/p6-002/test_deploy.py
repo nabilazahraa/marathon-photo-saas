@@ -358,16 +358,16 @@ class Plan(Base):
             self.assertIsNone(deploy.IMAGE_TAG.fullmatch(tag), tag)
 
 
-# HostedRuntime's previous template (P6-002 part 2) and the current release (P6-009).
+# HostedRuntime's previous template (P6-009) and the current release (P6-010).
 PREVIOUS_RUNTIME = json.loads(
-    (deploy.HERE / "release/HostedRuntime.release.template.json").read_bytes()
+    (deploy.HERE.parent / "p6-009/release/HostedRuntime.release.template.json").read_bytes()
 )
 RELEASE_RUNTIME = json.loads((deploy.RELEASE / "HostedRuntime.release.template.json").read_bytes())
 
 
 class TemplateRide(Base):
     """HostedRuntime's release template rides with the next API change (P6-002 part 2; now the
-    P6-009 template, with the staff invitation environment, over the P6-002 one)."""
+    P6-010 template, with the fotosho.co allowed origin, over the P6-009 one)."""
 
     def on_previous(self) -> Session:
         session = Session()
@@ -429,33 +429,34 @@ class TemplateRide(Base):
         session.cf.templates["Application"]["Resources"]["Extra"] = {"Type": "AWS::SQS::Queue"}
         with self.assertRaisesRegex(ValueError, "^base_template_application$"):
             deploy.plan(session, None, SOURCE, False)
-        # An Application stack on its previous (P6-002) template, the manifest's baseSha256, is
-        # refused: the operator applies the P6-009 one before the pipeline deploys.
+        # An Application stack on any other template (here P6-002's) is refused: the
+        # operator applies the release one before the pipeline deploys.
         binding = deploy.base.base_manifest()["stacks"]["Application"]
         real = deploy.base.live_digest
+        older = json.loads((deploy.HERE / "release/release.json").read_bytes())
+        self.assertNotEqual(
+            older["stacks"]["Application"]["releaseSha256"], binding["releaseSha256"]
+        )
 
         def digest(cf: Any, stack: str, *rest: Any) -> str:
             if stack == binding["id"] and not rest:
-                return str(binding["baseSha256"])
+                return str(older["stacks"]["Application"]["releaseSha256"])
             return str(real(cf, stack, *rest))
 
         with mock.patch.object(deploy.base, "live_digest", digest):
             with self.assertRaisesRegex(ValueError, "^base_template_application$"):
                 deploy.plan(Session(), None, SOURCE, False)
 
-    def test_the_release_template_adds_only_the_staff_environment(self) -> None:
+    def test_the_release_template_changes_only_the_allowed_origin(self) -> None:
         def environment(template: dict[str, Any]) -> list[Any]:
             task = template["Resources"]["ApiTask"]["Properties"]
             return list(task["ContainerDefinitions"][0]["Environment"])
 
         added = [e for e in environment(RELEASE_RUNTIME) if e not in environment(PREVIOUS_RUNTIME)]
         self.assertEqual(
-            added,
-            [
-                {"Name": "MARATHON_STAFF_PROVISIONING", "Value": "cognito"},
-                {"Name": "MARATHON_STAFF_INVITE_EMAIL", "Value": "cognito"},
-            ],
+            added, [{"Name": "MARATHON_ALLOWED_ORIGIN", "Value": "https://fotosho.co"}]
         )
+        self.assertEqual(len(environment(RELEASE_RUNTIME)), len(environment(PREVIOUS_RUNTIME)))
         self.assertEqual(RELEASE_RUNTIME["Parameters"], PREVIOUS_RUNTIME["Parameters"])
 
     def test_the_template_is_read_back_after_the_update(self) -> None:

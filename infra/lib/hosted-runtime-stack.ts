@@ -9,7 +9,7 @@ import {
 import { Construct } from 'constructs';
 import { importValue, RestrictedDevelopmentSynthesizer } from './stack-contracts';
 import { gen3Origin, LOCAL_DASHBOARD_ORIGIN, type HostingStage } from './runtime-origin';
-import { PARTICIPANT_WEB_ORIGIN, PREVIOUS_API_TASK_PATTERN, SES_SETTINGS_KEY_ARN, SES_SETTINGS_KEYS, SES_SETTINGS_SECRET_ARN, STAFF_PROVISIONING_ENVIRONMENT } from './p6-001-release';
+import { PARTICIPANT_WEB_ORIGIN, PREVIOUS_API_TASK_PATTERN, PUBLIC_WEB_ORIGIN, SES_SETTINGS_KEY_ARN, SES_SETTINGS_KEYS, SES_SETTINGS_SECRET_ARN, STAFF_PROVISIONING_ENVIRONMENT } from './p6-001-release';
 
 export interface HostedRuntimeProps extends StackProps {
   readonly frontendStage?: HostingStage;
@@ -127,9 +127,10 @@ export class HostedRuntimeStack extends Stack {
     });
     // P6-001 live: the service keeps the previous revision until the migrated database is
     // confirmed (Phase4ActivateApi=true); the API image is the sealed release digest.
-    const participantOrigin = live ? new CfnParameter(this, 'ParticipantWebOrigin', {
+    // P6-010: kept so the pipeline's parameter set is unchanged; no longer read (PUBLIC_WEB_ORIGIN).
+    if (live) new CfnParameter(this, 'ParticipantWebOrigin', {
       type: 'String', allowedValues: [PARTICIPANT_WEB_ORIGIN], description: 'Exact existing approved Gen3 origin; no additional origin',
-    }) : undefined;
+    });
     const paymentTestMode = live ? new CfnParameter(this, 'PaymentTestMode', {
       type: 'String', default: 'false', allowedValues: ['false', 'true'],
       description: 'P5-002 free test-mode payment adapter; development stack only.',
@@ -168,7 +169,8 @@ export class HostedRuntimeStack extends Stack {
       ['MARATHON_UPLOAD_ROLE_ARN', roleArn('Upload')],
       // P5-007: entitled original downloads (unset: downloads answer 503).
       ...(live ? [['MARATHON_DOWNLOAD_ROLE_ARN', roleArn('Download')]] : []),
-      ['MARATHON_ALLOWED_ORIGIN', live ? participantOrigin!.valueAsString : dashboard.valueAsString],
+      // P6-010: the live API accepts only the product's public web address (p6-001-release.ts).
+      ['MARATHON_ALLOWED_ORIGIN', live ? PUBLIC_WEB_ORIGIN : dashboard.valueAsString],
       ['MARATHON_COGNITO_ISSUER', issuer.valueAsString], ['MARATHON_COGNITO_CLIENT_ID', clientId.valueAsString],
       ['MARATHON_LOCATOR_SECRET_ARN', locator.secretArn], ['MARATHON_BIOMETRICS_ENABLED', 'false'],
       ...['app', 'identity', 'public'].map(component => ['MARATHON_' + component.toUpperCase() + '_SECRET_ARN', secretArns[component]!]),
