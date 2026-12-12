@@ -72,42 +72,29 @@ export default async function PhotosPage({
     const text = q.toString();
     return text ? `${base}?${text}` : base;
   };
-  const stats: [string, number, boolean?][] = [
-    ["Uploaded", progress.uploadedCount],
-    ["Accepted", progress.acceptedPhotoCount],
-    ["Validating", progress.validationPendingCount],
-    ["Processing", progress.processingCount],
-    ["Published", progress.publishedCount],
-    ["Rejected", progress.rejectedCount],
-    ["Duplicates", progress.duplicateCount],
-    ["Failed", progress.failedCount, progress.failedCount > 0],
-  ];
   const nextCursor = parseUuid(page.nextCursor);
   return (
     <>
       <Flash params={query} />
-      <h2 style={{ marginTop: 0 }}>Upload and processing progress</h2>
       {warning ? <p className="flash warning" role="status">{warning}</p> : null}
-      <ul className="stats">
-        {stats.map(([label, value, alert]) => (
-          <li key={label} className={alert ? "alert" : undefined}>{label} <strong>{value}</strong></li>
-        ))}
-      </ul>
-      <p className="section-note" style={{ marginTop: 0 }}>Counts update when you reload this page.</p>
-
-      <h2>Photos</h2>
       <nav aria-label="Filter photos by status">
-        <ul className="pills">
+        <ul className="underline-tabs">
           <li><Link href={filterHref(null)} aria-current={filter === null ? "page" : undefined}>All</Link></li>
           {PUBLICATION_STATUSES.map((status) => (
             <li key={status}>
               <Link href={filterHref(status)} aria-current={filter === status ? "page" : undefined}>
                 {publicationLabel(status)}
+                {status === "published" ? <span className="tab-count">{progress.publishedCount.toLocaleString("en-GB")}</span> : null}
               </Link>
             </li>
           ))}
         </ul>
       </nav>
+      <p className="section-note library-summary">
+        {progress.processingCount.toLocaleString("en-GB")} processing · {progress.validationPendingCount.toLocaleString("en-GB")} validating
+        {progress.failedCount > 0 ? <> · <span className="text-bad">{progress.failedCount.toLocaleString("en-GB")} failed</span></> : null}
+        {" "}· counts update when you reload.
+      </p>
       {page.items.length === 0 ? (
         <div className="empty-state compact">
           <h3>{after ? "No more photos" : filter ? `No ${publicationLabel(filter).toLowerCase()} photos` : "No photos yet"}</h3>
@@ -123,21 +110,22 @@ export default async function PhotosPage({
         <form action={changePublication}>
           <input type="hidden" name="organizationId" value={org.id} />
           <input type="hidden" name="eventId" value={event.id} />
-          <div className="action-bar">
+          <div className="selection-bar">
             <SelectAll key={page.items.map((photo) => photo.id).join()} name="photoId" noun="photos" />
             <div className="actions">
-              <button type="submit" name="publicationStatus" value="published">Publish</button>
-              <button type="submit" name="publicationStatus" value="review" className="secondary">Move to review</button>
-              <button type="submit" name="publicationStatus" value="hidden" className="secondary">Hide</button>
+              <button type="submit" name="publicationStatus" value="published" className="lime">Publish</button>
+              <button type="submit" name="publicationStatus" value="review" className="ghost">Move to review</button>
+              <button type="submit" name="publicationStatus" value="hidden" className="ghost">Hide</button>
             </div>
           </div>
-          <ul className="photo-grid">
+          <ul className="photo-grid tiles-grid">
             {page.items.map((photo) => {
               const url = urls.get(photo.id);
+              const captured = photo.capturedAt ? photo.capturedAt.slice(0, 16).replace("T", " ") : null;
               return (
-                <li className="photo-card" key={photo.id}>
+                <li className="photo-card photo-tile" key={photo.id}>
                   <label>
-                    <input type="checkbox" name="photoId" value={photo.id} aria-label={`Select photo ${photo.id}`} />
+                    <input type="checkbox" name="photoId" value={photo.id} aria-label={`Select photo${captured ? ` taken ${captured}` : ""}`} />
                     <span className="photo-thumb">
                       {url ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -146,21 +134,15 @@ export default async function PhotosPage({
                         "No preview yet"
                       )}
                     </span>
+                    <span className="photo-overlay">
+                      {photo.processingStatus === "failed" ? (
+                        <span className="badge bad" title={publicationLabel(photo.publicationStatus)}>{processingLabel(photo.processingStatus)}</span>
+                      ) : (
+                        <span className={`badge ${statusTone(photo.publicationStatus)}`}>{publicationLabel(photo.publicationStatus)}</span>
+                      )}
+                      <span className="photo-time" title={captured ?? undefined}>{captured ? captured.slice(11) : "—"}</span>
+                    </span>
                   </label>
-                  <div className="photo-meta">
-                    <div className="badges">
-                      <span className={`badge ${statusTone(photo.publicationStatus)}`}>{publicationLabel(photo.publicationStatus)}</span>
-                      <span className="badge off">{processingLabel(photo.processingStatus)}</span>
-                    </div>
-                    <dl>
-                      <dt>Captured</dt>
-                      <dd>{photo.capturedAt ? photo.capturedAt.slice(0, 16).replace("T", " ") : "Unknown"}</dd>
-                      <dt>Photographer</dt>
-                      <dd><code title={photo.photographerMembershipId}>{photo.photographerMembershipId.slice(0, 8)}…</code></dd>
-                      <dt>Checksum</dt>
-                      <dd><code title={`SHA-256 ${photo.checksumSha256}`}>{photo.checksumSha256.slice(0, 12)}…</code></dd>
-                    </dl>
-                  </div>
                 </li>
               );
             })}
@@ -187,7 +169,7 @@ export default async function PhotosPage({
         </form>
       )}
       {after || nextCursor ? (
-        <p className="pager">
+        <p className="pager pager-center">
           {after ? <Link className="button button-outline" href={filterHref(filter)}>First page</Link> : null}
           {nextCursor ? <Link className="button button-outline" href={filterHref(filter, nextCursor)}>Next page</Link> : null}
         </p>

@@ -1,10 +1,10 @@
-import ConfirmButton from "../../../../../components/ConfirmButton.tsx";
-import { Flash, type SearchParams } from "../../../../../components/Flash.tsx";
-import { statusLabel, statusTone } from "../../../../../components/format.ts";
-import { OrgHeader } from "../../../../../components/OrgHeader.tsx";
-import { invitableRoles, isMembershipRole, roleLabel } from "../../../../../lib/roles.ts";
-import type { Member, Page } from "../../../../../lib/types.ts";
-import { load, requireOrg } from "../../../../../server/staff.ts";
+import ConfirmButton from "../../../../../../components/ConfirmButton.tsx";
+import { Flash, type SearchParams } from "../../../../../../components/Flash.tsx";
+import { statusLabel, statusTone } from "../../../../../../components/format.ts";
+import { OrgHeader } from "../../../../../../components/OrgHeader.tsx";
+import { invitableRoles, isMembershipRole, roleLabel } from "../../../../../../lib/roles.ts";
+import type { Member, Page } from "../../../../../../lib/types.ts";
+import { load, requireOrg } from "../../../../../../server/staff.ts";
 import { inviteStaff, updateMember } from "../actions.ts";
 
 export default async function MembersPage({
@@ -21,7 +21,7 @@ export default async function MembersPage({
   const roles = invitableRoles(org.role);
   return (
     <>
-      <OrgHeader org={org} />
+      <OrgHeader org={org} title="Staff and invitations" />
       <Flash params={await searchParams} />
       <h2 style={{ marginTop: 0 }}>Invite staff</h2>
       <p className="section-note">

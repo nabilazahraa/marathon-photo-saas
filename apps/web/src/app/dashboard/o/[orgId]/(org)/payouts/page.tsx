@@ -1,8 +1,8 @@
-import { Flash, type SearchParams } from "../../../../../components/Flash.tsx";
-import { formatMinor } from "../../../../../components/format.ts";
-import { OrgHeader } from "../../../../../components/OrgHeader.tsx";
-import { formatSignedMinor, type OrganizerPayouts } from "../../../../../lib/payouts.ts";
-import { load, requireOrg } from "../../../../../server/staff.ts";
+import { Flash, type SearchParams } from "../../../../../../components/Flash.tsx";
+import { formatMinor } from "../../../../../../components/format.ts";
+import { OrgHeader } from "../../../../../../components/OrgHeader.tsx";
+import { formatSignedMinor, type OrganizerPayouts } from "../../../../../../lib/payouts.ts";
+import { load, requireOrg } from "../../../../../../server/staff.ts";
 
 /** P5-005: what Marathon Photo owes the organization and the payouts it has made. Owners,
  * admins and billing members only. */
@@ -17,7 +17,7 @@ export default async function PayoutsPage({
   const data = await load(client.get<OrganizerPayouts>(`/v1/organizer/organizations/${org.id}/payouts`));
   return (
     <>
-      <OrgHeader org={org} />
+      <OrgHeader org={org} title="Payouts" />
       <Flash params={await searchParams} />
       <h2 style={{ marginTop: 0 }}>Balance</h2>
       <p className="section-note">

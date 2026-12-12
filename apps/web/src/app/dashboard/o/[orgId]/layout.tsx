@@ -10,5 +10,6 @@ export default async function OrganizationLayout({
 }) {
   // Refuses anyone without a resolved membership before any page below renders.
   await requireOrg((await params).orgId);
-  return <main id="main-content">{children}</main>;
+  // P6-008: the (org) group and the event layout each add their sidebar and <main>.
+  return <div className="app-shell">{children}</div>;
 }
