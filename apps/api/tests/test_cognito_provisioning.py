@@ -286,6 +286,11 @@ def test_dev_stack_flag_is_never_read_from_the_environment_or_dotenv(monkeypatch
     monkeypatch.delenv("MARATHON_STAFF_PROVISIONING_DEV_STACK")
     with pytest.raises(ValidationError):
         Settings(_env_file=dotenv, **values)
+    secrets = tmp_path / "secrets"
+    secrets.mkdir()
+    (secrets / "marathon_staff_provisioning_dev_stack").write_text("true")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, _secrets_dir=secrets, **values)
     # Only code (the hosted runtime) can set it; the environment still supplies the rest.
     hosted = Settings(_env_file=None, staff_provisioning_dev_stack=True, **values)
     assert (hosted.staff_provisioning, hosted.staff_invite_email) == ("cognito", "cognito")

@@ -80,8 +80,9 @@ class Settings(BaseSettings):
     staff_provisioning: Literal["disabled", "cognito"] = "disabled"
     # Owner decision 12 December 2026: the hosted development stack may provision invited
     # staff in its Cognito pool. Only code can set it (the hosted runtime passes it as an
-    # argument); environment variables and .env files are ignored for it (see below), so a
-    # local run cannot reach the real pool. Never allowed in test.
+    # argument); environment variables, .env and secret files are ignored for it (see
+    # below), so no configuration file can enable development provisioning. Production
+    # still allows provisioning as before. Never allowed in test.
     staff_provisioning_dev_stack: bool = False
     # "cognito" lets Cognito email the invitee a temporary password (an outbound message);
     # "suppress" creates the user silently, so someone must set a password for them.

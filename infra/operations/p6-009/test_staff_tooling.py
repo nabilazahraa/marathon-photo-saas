@@ -105,7 +105,7 @@ class FakeCloudFormation:
         self.change_entries: dict[str, tuple[str, str]] = {}
         self.change_template: dict[str, Any] | None = None
         self.executed: list[str] = []
-        self.role_override: str | None = None
+        self.role_after_execute: str | None = None
         self.status: dict[str, str] = {}
         self.stack_roles: dict[str, str] = {}
         self.change_parameters: dict[str, str] | None = None
@@ -142,6 +142,8 @@ class FakeCloudFormation:
         self.executed.append(ChangeSetName)
         assert self.change_template is not None
         self.templates[self.ids[StackName]] = self.after_execute or self.change_template
+        if self.role_after_execute:
+            self.stack_roles[self.ids[StackName]] = self.role_after_execute
 
 
 class FakeIam:
@@ -193,7 +195,6 @@ def changes(cf: FakeCloudFormation, stack: str, change: str) -> tuple[Any, Any, 
         "Status": "CREATE_COMPLETE",
         "ExecutionStatus": "AVAILABLE",
         "Description": cf.requests[-1]["Description"],
-        "RoleARN": cf.requests[-1].get("RoleARN", cf.role_override),
         "Parameters": [
             {"ParameterKey": k, "ParameterValue": v}
             for k, v in (
@@ -266,11 +267,6 @@ class Steps(unittest.TestCase):
             deploy.execute(
                 session, None, "SecurityFoundation", planned["changeSetName"], "P6-009-OTHER-REF"
             )
-        # A change set under another execution role (SecurityFoundation has none) is refused.
-        session.cf.role_override = "arn:aws:iam::089296488629:role/other"
-        with self.assertRaisesRegex(ValueError, "^change_set_role$"):
-            deploy.execute(session, None, "SecurityFoundation", planned["changeSetName"], REFERENCE)
-        session.cf.role_override = None
         with self.assertRaisesRegex(ValueError, "^change_set_name_binding$"):
             deploy.execute(session, None, "SecurityFoundation", "p6-009-application-0", REFERENCE)
         self.assertEqual(session.cf.executed, [])
@@ -359,6 +355,12 @@ class Steps(unittest.TestCase):
         session.cf.after_execute = base("SecurityFoundation")
         with self.assertRaisesRegex(ValueError, "^release_template_readback$"):
             deploy.execute(session, None, "SecurityFoundation", name, REFERENCE)
+        # A stack left under another execution role (DescribeChangeSet does not report one).
+        session = Session({**BASE_STATES, "SecurityFoundation": "release"})
+        name = deploy.changeset(session, None, "Application", REFERENCE)["changeSetName"]
+        session.cf.role_after_execute = "arn:aws:iam::089296488629:role/other"
+        with self.assertRaisesRegex(ValueError, "^stack_role_readback$"):
+            deploy.execute(session, None, "Application", name, REFERENCE)
         session = Session({**BASE_STATES, "SecurityFoundation": "release"})
         session.cf.status["SecurityFoundation"] = "UPDATE_ROLLBACK_COMPLETE"
         with self.assertRaisesRegex(ValueError, "^stack_update_failed_inspect_without_retry$"):

@@ -260,6 +260,9 @@ def wait_for_stack(session: Any, config: Any, step: str) -> dict[str, Any]:
             raise ValueError("still_in_progress_refresh_credentials_then_run_wait")
         time.sleep(10)
     require(status == "UPDATE_COMPLETE", "stack_update_failed_inspect_without_retry")
+    # DescribeChangeSet does not report the execution role, so it is read back on the stack.
+    stack = cf.describe_stacks(StackName=binding["id"])["Stacks"][0]
+    require(stack.get("RoleARN") == binding["roleArn"], "stack_role_readback")
     require(live_digest(cf, binding["id"]) == binding["releaseSha256"], "release_template_readback")
     if step == "SecurityFoundation":
         _, _, document = boundary_document(session.client("iam", config=config))
@@ -288,7 +291,6 @@ def execute(
     verdict = classify(changes, step)
     require(not verdict["unexpected"] and not verdict["missing"], "change_set_not_as_expected")
     require(change.get("Description") == reference, "change_set_reference")
-    require(change.get("RoleARN") == binding["roleArn"], "change_set_role")
     require(
         live_digest(cf, binding["id"], change_name) == binding["releaseSha256"],
         "change_set_template",
