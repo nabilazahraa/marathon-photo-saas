@@ -25,8 +25,8 @@ us-east-1. The guarded steps use the operator tool:
   zone by the operator. `--dns-type route53` failed: the Amplify service role has no Route 53
   rights, and this task grants none.
 - Mail hardening while the domain sends no mail: `v=spf1 -all`, `_dmarc` `p=reject` (strict
-  alignment), null MX (`0 .`), CAA allowing only Amazon issuers. P6-011 replaced the SPF and null MX for Zoho
-  Mail and SES and kept DMARC `p=reject` with strict alignment (SES passes by DKIM) and CAA; see
+  alignment), null MX (`0 .`), CAA allowing only Amazon issuers. P6-011 replaced the apex SPF (Zoho only; SES's
+  SPF is on `bounce.fotosho.co`) and the null MX for Zoho Mail, and kept DMARC `p=reject` with strict alignment (SES passes by DKIM) and CAA; see
   `p6-011-email-and-api-domain.md`.
 - Cognito app client `Marathon Photo Staff Dashboard` (pool `us-east-1_EDbCcjuDb`, no stack owns
   it): `https://fotosho.co/auth/callback` added to the callback URLs and `https://fotosho.co/login`
@@ -46,7 +46,9 @@ us-east-1. The guarded steps use the operator tool:
    environment returns exactly one alias of type ENVIRONMENT (deploy.py `web_routes`). If not,
    stop: every pipeline run would refuse (`web_alias_binding`).
 4. `domain_deploy.py upload-origin-plan`, then `upload-origin`: the Storage stack's `UploadOrigin`
-   becomes `https://fotosho.co` (template unchanged, only the originals bucket's CORS changes).
+   becomes `https://fotosho.co` (template unchanged, only the originals bucket's CORS changes; CloudFormation may also list
+   the bucket policy as a dynamic re-evaluation of the bucket's Arn, which the tool accepts and
+   checks).
    The bucket then allows browser part uploads from fotosho.co and the Gen3 address (a template
    literal), no longer from localhost:3000.
 5. `domain_deploy.py plan` must answer `plan_ok` with `ApiService` and `ApiTask`.
@@ -67,7 +69,9 @@ participant purchases, face actions and sign-in posts answer 403; keep the gap s
 3. `aws amplifygen3 var set MARATHON_WEB_ORIGIN https://fotosho.co --env production --app marathon-photo-dev-web`.
    This drifts the HostedWebSessions stack's Gen3App variable; any later update of that stack
    must pass `HostedOrigin=https://fotosho.co` explicitly (UsePreviousValue would restore the Gen3
-   address and every change would answer 403). Its CDK accepts the value.
+   address and every change would answer 403). Main's CDK accepts the value, but the live stack
+   runs the frozen P6-001 candidate template, whose pattern refuses it: see
+   `p6-011-email-and-api-domain.md` (P6-012) before any update of that stack.
 4. Approve the waiting run: its website step publishes a deployment that reads the new variable.
 
 Merge nothing to main from step 1 until step 4 finishes: the waiting run then refuses

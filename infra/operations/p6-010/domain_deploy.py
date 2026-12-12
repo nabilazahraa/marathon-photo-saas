@@ -130,6 +130,8 @@ def changes(cf: Any, stack: str, name: str) -> tuple[dict[str, Any], dict[str, t
             break
         require(time.monotonic() < deadline, "change_set_deadline")
         time.sleep(3)
+    # A paged list could hide a change behind an optional entry: refuse rather than page.
+    require(not change.get("NextToken"), "change_set_paged")
     found = {
         c["ResourceChange"]["LogicalResourceId"]: (
             c["ResourceChange"]["Action"],
@@ -255,16 +257,18 @@ def storage_details(change: dict[str, Any]) -> None:
                 d.get("Evaluation"),
                 d.get("ChangeSource"),
                 d.get("CausingEntity"),
+                d.get("Target", {}).get("Attribute"),
                 d.get("Target", {}).get("Name"),
             )
             for d in resource.get("Details", [])
         ]
         if resource["LogicalResourceId"] == STORAGE_POLICY:
-            dynamic = ("Dynamic", "ResourceAttribute", f"{STORAGE_BUCKET}.Arn", "PolicyDocument")
+            arn = f"{STORAGE_BUCKET}.Arn"
+            dynamic = ("Dynamic", "ResourceAttribute", arn, "Properties", "PolicyDocument")
             require(details == [dynamic], "policy_change_not_dynamic_arn")
         elif resource["LogicalResourceId"] == STORAGE_BUCKET:
             require(
-                bool(details) and {d[3] for d in details} == {"CorsConfiguration"},
+                bool(details) and {d[3:] for d in details} == {("Properties", "CorsConfiguration")},
                 "bucket_change_not_cors",
             )
 

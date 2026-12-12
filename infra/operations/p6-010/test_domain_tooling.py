@@ -113,6 +113,7 @@ class FakeCloudFormation:
         self.request: dict[str, Any] = {}
         self.calls: list[str] = []
         self.delete_fails = False
+        self.next_token: str | None = None
         self.details: dict[str, list[dict[str, Any]]] = {
             deploy.STORAGE_BUCKET: [CORS],
             deploy.STORAGE_POLICY: [ARN],
@@ -150,7 +151,9 @@ class FakeCloudFormation:
                 values[p["ParameterKey"]] = p["ParameterValue"]
         if self.change_parameters is not None:
             values = self.change_parameters
+        paging = {"NextToken": self.next_token} if self.next_token else {}
         return {
+            **paging,
             "Status": self.change_status,
             "ExecutionStatus": "AVAILABLE",
             "Parameters": [{"ParameterKey": k, "ParameterValue": v} for k, v in values.items()],
@@ -325,16 +328,24 @@ class UploadOrigin(unittest.TestCase):
         self.assertEqual(again["result"], "already_applied")
 
     def test_any_other_change_is_refused(self) -> None:
-        cf = FakeCloudFormation({**deploy.STORAGE_ALLOWED, "Previews": ("Modify", "False")})
-        with self.assertRaises(deploy.Refused):
+        for changes in (
+            {**deploy.STORAGE_ALLOWED, "Previews": ("Modify", "False")},
+            {"Originals63BA965B": ("Modify", "True")},
+            {deploy.STORAGE_POLICY: ("Modify", "False")},
+        ):
+            cf = FakeCloudFormation(changes)
+            with self.assertRaises(deploy.Refused) as raised:
+                deploy.ACTIONS["upload-origin"](Session(cf))
+            self.assertEqual(str(raised.exception), "refused: change_set_not_as_expected")
+            self.assertEqual(cf.calls, ["create", "delete"])
+
+    def test_a_paged_change_list_is_refused(self) -> None:
+        cf = FakeCloudFormation({deploy.STORAGE_BUCKET: ("Modify", "False")})
+        cf.next_token = "more"
+        with self.assertRaises(deploy.Refused) as raised:
             deploy.ACTIONS["upload-origin"](Session(cf))
+        self.assertEqual(str(raised.exception), "refused: change_set_paged")
         self.assertEqual(cf.calls, ["create", "delete"])
-        cf = FakeCloudFormation({"Originals63BA965B": ("Modify", "True")})
-        with self.assertRaises(deploy.Refused):
-            deploy.ACTIONS["upload-origin"](Session(cf))
-        cf = FakeCloudFormation({deploy.STORAGE_POLICY: ("Modify", "False")})
-        with self.assertRaises(deploy.Refused):
-            deploy.ACTIONS["upload-origin"](Session(cf))
 
     def test_the_policy_may_only_re_read_the_bucket_arn(self) -> None:
         bucket_only = {deploy.STORAGE_BUCKET: deploy.STORAGE_ALLOWED[deploy.STORAGE_BUCKET]}
@@ -347,6 +358,21 @@ class UploadOrigin(unittest.TestCase):
                 "policy_change_not_dynamic_arn",
             ),
             (deploy.STORAGE_POLICY, [ARN, CORS], "policy_change_not_dynamic_arn"),
+            (
+                deploy.STORAGE_POLICY,
+                [dict(ARN, CausingEntity="Previews1A2B3C4D.Arn")],
+                "policy_change_not_dynamic_arn",
+            ),
+            (
+                deploy.STORAGE_POLICY,
+                [dict(ARN, ChangeSource="ParameterReference")],
+                "policy_change_not_dynamic_arn",
+            ),
+            (
+                deploy.STORAGE_POLICY,
+                [dict(ARN, Target={"Attribute": "Tags", "Name": "PolicyDocument"})],
+                "policy_change_not_dynamic_arn",
+            ),
             (
                 deploy.STORAGE_BUCKET,
                 [CORS, dict(CORS, Target={"Name": "BucketName"})],

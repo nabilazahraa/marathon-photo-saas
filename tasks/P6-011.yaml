@@ -43,7 +43,8 @@ verification:
     - "The Zoho MX, SPF, DKIM and verification records, done at the owner's direction while she set up Zoho: confirmed by nabilazahraa ('confirm zoho', active conversation, 13 Dec 2026)"
     - "Deploy of main 4e63476 (the display name): approved by nabilazahraa ('yes approve the deploy', 13 Dec 2026), recorded in the hosted-dev approval of run 49038391717"
   merged: "PR #163 by merge commit 4e63476 (not squashed): 66fe38b, with the sender address, is in main's history; nabilazahraa accepted this ('accept it', 13 Dec 2026)"
-  deployed: "Run 49038391717 succeeded 12 Dec 2026 23:15 UTC; api.fotosho.co and fotosho.co 200"
+  deployed: "Run 49038391717 succeeded 12 Dec 2026 23:15 UTC (13 Dec, Pakistan time); api.fotosho.co and fotosho.co 200"
+  dates: "Dates in this record are Pakistan time (UTC+5) unless they say UTC"
   hosted_acceptance: "Owner received codes showing the sender name Fotosho (screenshot, 13 Dec 2026)"
 known_gaps:
   - "SES production access requested 12 Dec 2026 (under review); until granted only the one sandbox recipient receives codes"
