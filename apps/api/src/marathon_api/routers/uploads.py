@@ -97,7 +97,7 @@ UploadOrg = Annotated[UUID, Depends(_scope)]
 def _uploader(session: Session, member: Membership, event: UUID, *, lock: bool = True) -> None:
     # P4-009 (owner decision, 12 Dec 2026): owners and admins upload to any event of their
     # organization (event_scope already bound the event to it); photographers need an
-    # active photographer assignment. 0031 applies the same rule before validation.
+    # active photographer assignment. 0032 applies the same rule before validation.
     if member.role in {"owner", "admin"}:
         return
     if member.role != "photographer":

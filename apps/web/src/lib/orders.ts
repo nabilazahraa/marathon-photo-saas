@@ -293,6 +293,8 @@ export interface OrdersClient {
   checkout(orderId: string): Promise<CheckoutResult>;
   entitlements(): Promise<EntitlementList>;
   download(photoId: string): Promise<DownloadLink>;
+  /** P4-011: "This isn't me" - hide a photo the runner's face found. */
+  notMe(photoId: string): Promise<void>;
   /** Test stacks only: finish the pretend payment on the test payment page. */
   testPayment(orderId: string, outcome: TestPaymentOutcome): Promise<TestPaymentResult>;
 }
@@ -323,6 +325,7 @@ export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
       throw new OrderApiError(503, null);
     }
     if (!response.ok) throw new OrderApiError(response.status, await readReason(response));
+    if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
   }
 
@@ -346,6 +349,11 @@ export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
       const id = parseUuidValue(photoId);
       if (!id) throw new OrderApiError(404, null);
       return call<DownloadLink>("POST", `photos/${id}/download`);
+    },
+    notMe: async (photoId) => {
+      const id = parseUuidValue(photoId);
+      if (!id) throw new OrderApiError(404, null);
+      await call<void>("POST", `photos/${id}/not-me`);
     },
     testPayment: async (orderId, outcome) =>
       call<TestPaymentResult>("POST", `${orderPath(orderId)}/test-payment`, { outcome }),
@@ -379,9 +387,21 @@ const NOTICES = {
   paid: "Payment received. Your photos are ready to download.",
   payment_cancelled: "Payment cancelled. Nothing was charged.",
   payment_not_completed: "The payment did not complete, so nothing was unlocked.",
+  // P4-011: shown on the runner's gallery.
+  photo_hidden: "Photo removed from your gallery. If that was a mistake, ask the organizer to put it back.",
 } as const;
 export type OrderNotice = keyof typeof NOTICES;
-const FAILURES = ["unauthenticated", "not_found", "invalid", "failed", "nothing_selected", "wrong_event"] as const;
+const FAILURES = [
+  "unauthenticated",
+  "not_found",
+  "invalid",
+  "failed",
+  "nothing_selected",
+  "wrong_event",
+  "hide_owned",
+  "hide_paying",
+  "hide_gone",
+] as const;
 export type OrderFailure = Reason | (typeof FAILURES)[number];
 
 export function failureFor(error: unknown): OrderFailure {
@@ -408,6 +428,9 @@ export function readOrderFlash(params: Record<string, string | string[] | undefi
   else if (e === "invalid") error = describeOrderError(new OrderApiError(422, null));
   else if (e === "failed") error = describeOrderError(null);
   else if (e === "nothing_selected") error = "Tick at least one photo first.";
+  else if (e === "hide_owned") error = "You bought this photo, so it stays in your gallery. If it is not you, contact the organizer.";
+  else if (e === "hide_paying") error = "This photo is in a payment you started. Finish or cancel that payment first, then remove it.";
+  else if (e === "hide_gone") error = "That photo is no longer in your gallery, or the organizer has confirmed it, so it cannot be removed here.";
   else if (e === "wrong_event") error = "You were signed in to a different event when you pressed that, so nothing was ordered. Choose your photos here.";
   return { notice, error };
 }

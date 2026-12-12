@@ -29,7 +29,7 @@ describe("participant gallery", () => {
   it("sends only the session cookie and a validated cursor", async () => {
     const { calls, config } = api(() => new Response(JSON.stringify({ items: [item], nextCursor: "abc_-1", totalCount: 30 }), { status: 200 }));
     const page = await loadGallery(config, SESSION, "Zm9v");
-    assert.deepEqual(page, { items: [item], nextCursor: "abc_-1", totalCount: 30 });
+    assert.deepEqual(page, { items: [{ ...item, foundByFace: false }], nextCursor: "abc_-1", totalCount: 30 });
     const call = calls[0]!;
     assert.equal(call.url, "http://api.internal/v1/participant/photos?cursor=Zm9v");
     assert.equal(new Headers(call.init.headers).get("cookie"), `participant_session=${SESSION}`);

@@ -1,5 +1,5 @@
--- 0031 P4-009: organization owners and admins may upload photos. Forward only; frozen v0.2
--- and migrations 0001-0030 are unchanged.
+-- 0032 P4-009: organization owners and admins may upload photos. Forward only; frozen v0.2
+-- and migrations 0001-0031 are unchanged.
 --
 -- Owner decision (nabilazahraa, 12 December 2026): owners and admins upload to any event of
 -- their organization without an event assignment; photographers keep needing an active

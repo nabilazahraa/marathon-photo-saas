@@ -795,7 +795,7 @@ def test_dlq_exhausts_budgeted_validation_when_publication_cannot_replay(
 
 @pytest.mark.parametrize("actor", ["owner", "admin"])
 def test_validation_pipeline_accepts_owner_admin_upload(pipeline_case, actor):
-    # P4-009: 0031 lets lock_validation_scope accept an owner or admin uploader with no
+    # P4-009: 0032 lets lock_validation_scope accept an owner or admin uploader with no
     # event assignment; the photo is attributed to that membership's batch.
     w = pipeline_case
     bid, uid = upload(w, actor=actor)

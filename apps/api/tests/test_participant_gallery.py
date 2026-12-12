@@ -96,7 +96,9 @@ def test_runner_sees_approved_published_photo_as_watermarked_links_only(gallery_
         "capturedAt",
         "thumbnailUrl",
         "thumbnailExpiresAt",
+        "foundByFace",  # P4-011
     }
+    assert item["foundByFace"] is False  # a staff-approved match
     assert item["photoId"] == str(w["photo"])
     assert item["previewUrl"].startswith("https://") and item["thumbnailUrl"].startswith("https://")
     assert item["previewUrl"] != item["thumbnailUrl"]

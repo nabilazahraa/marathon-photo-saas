@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { formatMinor } from "../../../../components/format.ts";
 import {
+  canHide,
   forgetSelection,
   keepEnterFromBuying,
   MAX_SELECTION,
@@ -21,6 +22,8 @@ export interface ShopPhoto {
   photoId: string;
   previewUrl: string;
   thumbnailUrl: string;
+  /** P4-011: found by the runner's face (not confirmed by staff). */
+  foundByFace?: boolean;
 }
 
 export interface GalleryShopViewProps {
@@ -40,6 +43,8 @@ export interface GalleryShopViewProps {
   startCheckout: FormAction;
   getFreeAccess: FormAction;
   downloadPhoto: FormAction;
+  /** P4-011: "This isn't me" on a photo the runner's face found. */
+  hidePhoto?: FormAction;
   /** Class names from the page's stylesheet. */
   classes: Record<string, string>;
 }
@@ -227,6 +232,22 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                 </form>
               ) : null}
               {state === "paying" ? <p className={classes.pickNote}>Payment started</p> : null}
+              {props.hidePhoto && canHide(shop, photo) ? (
+                <form action={props.hidePhoto} className={classes.pick}>
+                  <input type="hidden" name="from" value="gallery" />
+                  <input type="hidden" name="photoId" value={photo.photoId} />
+                  <button
+                    type="submit"
+                    className="secondary"
+                    aria-label={`This isn't me: remove photo ${position} from your gallery`}
+                    onClick={(event) => {
+                      if (!window.confirm("Remove this photo from your gallery? Only the organizer can put it back.")) event.preventDefault();
+                    }}
+                  >
+                    This isn&apos;t me
+                  </button>
+                </form>
+              ) : null}
             </li>
           );
         })}

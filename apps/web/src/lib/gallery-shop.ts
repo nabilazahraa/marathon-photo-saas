@@ -319,3 +319,14 @@ export function buyOutcome(created: OrderCreated, checkout: CheckoutResult | nul
   }
   return checkout.state === "paid" ? { go: "notice", notice: "paid" } : { go: "failure" };
 }
+
+/**
+ * P4-011: "This isn't me" shows on photos the runner's face found, except one bought on its
+ * own or in a payment already started (the API refuses those too).
+ */
+export function canHide(
+  shop: Pick<GalleryShop, "owned" | "paying">,
+  photo: { photoId: string; foundByFace?: boolean },
+): boolean {
+  return photo.foundByFace === true && !shop.owned.includes(photo.photoId) && !shop.paying.includes(photo.photoId);
+}
