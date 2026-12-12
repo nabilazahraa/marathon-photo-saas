@@ -163,6 +163,12 @@ def preflight(session: Any, config: Any) -> dict[str, Any]:
         require(size + boundary_growth() <= MANAGED_POLICY_LIMIT, "runtime_boundary_quota")
     else:
         require(boundary_has_staff(document), "runtime_boundary_release")
+    # The API derives its pool from the HostedRuntime issuer; IAM names the pool literally.
+    issuer = parameter_values(cf, "HostedRuntime").get("CognitoIssuer")
+    require(
+        issuer == "https://cognito-idp.us-east-1.amazonaws.com/" + templates.USER_POOL_ID,
+        "issuer_pool_mismatch",
+    )
     pool = session.client("cognito-idp", config=config).describe_user_pool(
         UserPoolId=templates.USER_POOL_ID
     )["UserPool"]
@@ -282,6 +288,7 @@ def execute(
     verdict = classify(changes, step)
     require(not verdict["unexpected"] and not verdict["missing"], "change_set_not_as_expected")
     require(change.get("Description") == reference, "change_set_reference")
+    require(change.get("RoleARN") == binding["roleArn"], "change_set_role")
     require(
         live_digest(cf, binding["id"], change_name) == binding["releaseSha256"],
         "change_set_template",

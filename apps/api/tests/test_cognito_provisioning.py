@@ -260,3 +260,75 @@ def test_hosted_runtime_reads_staff_provisioning_switches(environ, expected):
     from marathon_api.hosted_runtime import staff_provisioning_parameters
 
     assert staff_provisioning_parameters(environ) == expected
+
+
+def test_dev_stack_flag_is_never_read_from_the_environment_or_dotenv(monkeypatch, tmp_path):
+    from marathon_api.settings import Settings
+
+    for name, value in {
+        "MARATHON_STAFF_PROVISIONING": "cognito",
+        "MARATHON_STAFF_PROVISIONING_DEV_STACK": "true",
+        "MARATHON_STAFF_INVITE_EMAIL": "cognito",
+        "MARATHON_COGNITO_ISSUER": ISSUER,
+    }.items():
+        monkeypatch.setenv(name, value)
+    values = dict(
+        environment="development",
+        app_dsn="postgresql://scoped_app@localhost/marathon_photo_test_unit",
+        identity_dsn="postgresql://scoped_identity@localhost/marathon_photo_test_unit",
+        locator_keys={"current": "x" * 48},
+        locator_active_kid="current",
+    )
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **values)
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("MARATHON_STAFF_PROVISIONING_DEV_STACK=true\n")
+    monkeypatch.delenv("MARATHON_STAFF_PROVISIONING_DEV_STACK")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=dotenv, **values)
+    # Only code (the hosted runtime) can set it; the environment still supplies the rest.
+    hosted = Settings(_env_file=None, staff_provisioning_dev_stack=True, **values)
+    assert (hosted.staff_provisioning, hosted.staff_invite_email) == ("cognito", "cognito")
+    monkeypatch.delenv("MARATHON_STAFF_PROVISIONING")
+    monkeypatch.delenv("MARATHON_STAFF_INVITE_EMAIL")
+    assert Settings(_env_file=None, **values).staff_provisioning_dev_stack is False
+
+
+def test_development_needs_the_dev_stack_flag_even_with_a_valid_issuer():
+    with pytest.raises(ValidationError):
+        config(environment="development", staff_provisioning="cognito", cognito_issuer=ISSUER)
+
+
+def test_hosted_app_wires_the_staff_switches_from_its_environment(monkeypatch):
+    import marathon_api.hosted_runtime as hosted
+    import marathon_api.main as main
+
+    captured = []
+    monkeypatch.setattr(hosted, "aws_client", lambda service: object())
+    monkeypatch.setattr(hosted, "login_secret", lambda client, arn, component: {"c": component})
+    monkeypatch.setattr(hosted, "secret_value", lambda client, arn: {"key": "k" * 48})
+    monkeypatch.setattr(
+        hosted,
+        "database_url",
+        lambda secret, host, ca: f"postgresql://scoped_{secret['c']}@db.invalid/marathon_photo_dev",
+    )
+    monkeypatch.setattr(main, "create_app", lambda settings: captured.append(settings) or "app")
+    for name in ("MARATHON_DB_HOST", "MARATHON_DB_SSLROOTCERT", "MARATHON_LOCATOR_SECRET_ARN"):
+        monkeypatch.setenv(name, "synthetic")
+    for component in ("APP", "IDENTITY", "PUBLIC"):
+        monkeypatch.setenv(f"MARATHON_{component}_SECRET_ARN", "synthetic")
+    monkeypatch.setenv("MARATHON_COGNITO_ISSUER", ISSUER)
+    monkeypatch.setenv("MARATHON_ORIGINALS_BUCKET", "synthetic-originals")
+    monkeypatch.setenv("MARATHON_PREVIEWS_BUCKET", "synthetic-previews")
+    monkeypatch.setenv("MARATHON_STAFF_PROVISIONING", "cognito")
+    monkeypatch.setenv("MARATHON_STAFF_INVITE_EMAIL", "cognito")
+    assert hosted.create_hosted_app() == "app"
+    settings = captured[-1]
+    assert settings.environment == "development"
+    assert (settings.staff_provisioning, settings.staff_invite_email) == ("cognito", "cognito")
+    monkeypatch.delenv("MARATHON_STAFF_PROVISIONING")
+    hosted.create_hosted_app()
+    assert (captured[-1].staff_provisioning, captured[-1].staff_invite_email) == (
+        "disabled",
+        "suppress",
+    )

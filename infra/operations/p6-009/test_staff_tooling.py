@@ -12,6 +12,7 @@ import staff_deploy as deploy
 import staff_templates as templates
 
 REFERENCE = "P6-009-20261212-TEST"
+ISSUER = f"https://cognito-idp.us-east-1.amazonaws.com/{templates.USER_POOL_ID}"
 POOL_ARN = f"arn:aws:cognito-idp:us-east-1:{deploy.ACCOUNT}:userpool/{templates.USER_POOL_ID}"
 
 
@@ -99,18 +100,24 @@ class FakeCloudFormation:
             name: {key: "value-" + key for key in t.get("Parameters", {})}
             for name, t in self.templates.items()
         }
+        self.parameters["HostedRuntime"]["CognitoIssuer"] = ISSUER
         self.requests: list[dict[str, Any]] = []
         self.change_entries: dict[str, tuple[str, str]] = {}
         self.change_template: dict[str, Any] | None = None
         self.executed: list[str] = []
+        self.role_override: str | None = None
+        self.status: dict[str, str] = {}
+        self.stack_roles: dict[str, str] = {}
+        self.change_parameters: dict[str, str] | None = None
+        self.after_execute: dict[str, Any] | None = None
 
     def describe_stacks(self, StackName: str) -> dict[str, Any]:
         name = self.ids[StackName]
         return {
             "Stacks": [
                 {
-                    "StackStatus": "UPDATE_COMPLETE",
-                    "RoleARN": self.manifest["stacks"][name]["roleArn"],
+                    "StackStatus": self.status.get(name, "UPDATE_COMPLETE"),
+                    "RoleARN": self.stack_roles.get(name, self.manifest["stacks"][name]["roleArn"]),
                     "Parameters": [
                         {"ParameterKey": k, "ParameterValue": v}
                         for k, v in self.parameters[name].items()
@@ -134,7 +141,7 @@ class FakeCloudFormation:
     def execute_change_set(self, StackName: str, ChangeSetName: str) -> None:
         self.executed.append(ChangeSetName)
         assert self.change_template is not None
-        self.templates[self.ids[StackName]] = self.change_template
+        self.templates[self.ids[StackName]] = self.after_execute or self.change_template
 
 
 class FakeIam:
@@ -186,9 +193,14 @@ def changes(cf: FakeCloudFormation, stack: str, change: str) -> tuple[Any, Any, 
         "Status": "CREATE_COMPLETE",
         "ExecutionStatus": "AVAILABLE",
         "Description": cf.requests[-1]["Description"],
+        "RoleARN": cf.requests[-1].get("RoleARN", cf.role_override),
         "Parameters": [
             {"ParameterKey": k, "ParameterValue": v}
-            for k, v in cf.parameters[cf.ids[stack]].items()
+            for k, v in (
+                cf.change_parameters
+                if cf.change_parameters is not None
+                else cf.parameters[cf.ids[stack]]
+            ).items()
         ],
     }
     return status, cf.change_entries, None
@@ -254,9 +266,103 @@ class Steps(unittest.TestCase):
             deploy.execute(
                 session, None, "SecurityFoundation", planned["changeSetName"], "P6-009-OTHER-REF"
             )
+        # A change set under another execution role (SecurityFoundation has none) is refused.
+        session.cf.role_override = "arn:aws:iam::089296488629:role/other"
+        with self.assertRaisesRegex(ValueError, "^change_set_role$"):
+            deploy.execute(session, None, "SecurityFoundation", planned["changeSetName"], REFERENCE)
+        session.cf.role_override = None
         with self.assertRaisesRegex(ValueError, "^change_set_name_binding$"):
             deploy.execute(session, None, "SecurityFoundation", "p6-009-application-0", REFERENCE)
         self.assertEqual(session.cf.executed, [])
+
+    def test_preflight_refuses_quota_role_and_boundary_mismatches(self) -> None:
+        with mock.patch.object(deploy, "MANAGED_POLICY_LIMIT", 100):
+            with self.assertRaisesRegex(ValueError, "^runtime_boundary_quota$"):
+                deploy.preflight(Session(BASE_STATES), None)
+        session = Session(BASE_STATES)
+        session.cf.stack_roles["Application"] = "arn:aws:iam::089296488629:role/other"
+        with self.assertRaisesRegex(ValueError, "^stack_execution_role_changed$"):
+            deploy.preflight(session, None)
+        session = Session(BASE_STATES)
+        session.cf.status["HostedRuntime"] = "UPDATE_ROLLBACK_COMPLETE"
+        with self.assertRaisesRegex(ValueError, "^stack_not_stable$"):
+            deploy.preflight(session, None)
+        session = Session(BASE_STATES)
+        session.cf.parameters["HostedRuntime"]["CognitoIssuer"] = ISSUER[:-1] + "x"
+        with self.assertRaisesRegex(ValueError, "^issuer_pool_mismatch$"):
+            deploy.preflight(session, None)
+        # Base stacks with the statement already in the boundary, or released without it.
+        with self.assertRaisesRegex(ValueError, "^runtime_boundary_base$"):
+            deploy.preflight(Session(BASE_STATES, FakeIam(True)), None)
+        released = {**BASE_STATES, "SecurityFoundation": "release"}
+        with self.assertRaisesRegex(ValueError, "^runtime_boundary_release$"):
+            deploy.preflight(Session(released, FakeIam(False)), None)
+
+    def test_the_request_lists_exactly_the_template_parameters(self) -> None:
+        for step in deploy.ORDER:
+            ready = {"SecurityFoundation": "release"} if step == "Application" else {}
+            session = Session({**BASE_STATES, **ready})
+            deploy.changeset(session, None, step, REFERENCE)
+            request = session.cf.requests[-1]
+            _, template = deploy.release_template(step)
+            self.assertEqual(
+                [p["ParameterKey"] for p in request["Parameters"]],
+                sorted(template.get("Parameters", {})),
+            )
+            self.assertEqual(request["Capabilities"], ["CAPABILITY_NAMED_IAM"])
+            self.assertEqual(request["Description"], REFERENCE)
+        session = Session(BASE_STATES)
+        session.cf.parameters["SecurityFoundation"]["Extra"] = "x"
+        with self.assertRaisesRegex(ValueError, "^parameter_set_changed$"):
+            deploy.changeset(session, None, "SecurityFoundation", REFERENCE)
+
+    def test_execute_rechecks_template_parameters_and_readiness(self) -> None:
+        # Application: the stack with parameters (the NoEcho sender and recipient included).
+        def planned() -> tuple[Session, str]:
+            session = Session({**BASE_STATES, "SecurityFoundation": "release"})
+            return session, deploy.changeset(session, None, "Application", REFERENCE)[
+                "changeSetName"
+            ]
+
+        session, name = planned()
+        session.cf.change_template = {"Resources": {}}
+        with self.assertRaisesRegex(ValueError, "^change_set_template$"):
+            deploy.execute(session, None, "Application", name, REFERENCE)
+        session, name = planned()
+        values = dict(session.cf.parameters["Application"])
+        plain = next(
+            k
+            for k, d in deploy.release_template("Application")[1]["Parameters"].items()
+            if not d.get("NoEcho")
+        )
+        session.cf.change_parameters = {**values, plain: "changed"}
+        with self.assertRaisesRegex(ValueError, "^change_set_parameter_value$"):
+            deploy.execute(session, None, "Application", name, REFERENCE)
+        session, name = planned()
+        session.cf.change_parameters = {k: v for k, v in values.items() if k != plain}
+        with self.assertRaisesRegex(ValueError, "^change_set_parameters$"):
+            deploy.execute(session, None, "Application", name, REFERENCE)
+        session, name = planned()
+        session.cf.templates["SecurityFoundation"] = base("SecurityFoundation")
+        with self.assertRaisesRegex(ValueError, "^earlier_step_first$"):
+            deploy.execute(session, None, "Application", name, REFERENCE)
+        self.assertEqual(session.cf.executed, [])
+
+    def test_wait_reads_back_status_template_and_boundary(self) -> None:
+        session = Session(BASE_STATES)
+        name = deploy.changeset(session, None, "SecurityFoundation", REFERENCE)["changeSetName"]
+        # The boundary did not gain the statement (IAM read-back).
+        with self.assertRaisesRegex(ValueError, "^runtime_boundary_readback$"):
+            deploy.execute(session, None, "SecurityFoundation", name, REFERENCE)
+        session = Session(BASE_STATES)
+        name = deploy.changeset(session, None, "SecurityFoundation", REFERENCE)["changeSetName"]
+        session.cf.after_execute = base("SecurityFoundation")
+        with self.assertRaisesRegex(ValueError, "^release_template_readback$"):
+            deploy.execute(session, None, "SecurityFoundation", name, REFERENCE)
+        session = Session({**BASE_STATES, "SecurityFoundation": "release"})
+        session.cf.status["SecurityFoundation"] = "UPDATE_ROLLBACK_COMPLETE"
+        with self.assertRaisesRegex(ValueError, "^stack_update_failed_inspect_without_retry$"):
+            deploy.wait_for_stack(session, None, "SecurityFoundation")
 
     def test_a_wider_boundary_statement_is_refused(self) -> None:
         iam = FakeIam(True)

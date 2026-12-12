@@ -1,7 +1,8 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { decideAccess } from "../src/lib/access.ts";
-import { eventNav, invitableRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
+import { eventNav, GRANTABLE_ROLES, invitableRoles, managedRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
 import { landingPath, type Viewer } from "../src/lib/viewer.ts";
 
 const ORG_A = "10000000-0000-4000-8000-00000000000a";
@@ -76,6 +77,19 @@ describe("navigation", () => {
   it("admins cannot invite owners or admins", () => {
     assert.deepEqual(invitableRoles("admin"), ["photographer"]);
     assert.deepEqual(invitableRoles("photographer"), []);
+  });
+
+  it("the dashboard sends only grantable roles, and existing billing or viewer members stay manageable", () => {
+    assert.deepEqual(GRANTABLE_ROLES, ["owner", "admin", "photographer"]);
+    assert.deepEqual(managedRoles("owner"), [...MEMBERSHIP_ROLES]);
+    assert.deepEqual(managedRoles("admin"), ["billing", "photographer", "viewer"]);
+    assert.deepEqual(managedRoles("photographer"), []);
+    const actions = readFileSync(new URL("../src/app/dashboard/o/[orgId]/(org)/actions.ts", import.meta.url), "utf8");
+    assert.equal(actions.match(/oneOf\(form, "role", GRANTABLE_ROLES\)/g)?.length, 2);
+    assert.doesNotMatch(actions, /MEMBERSHIP_ROLES/);
+    const page = readFileSync(new URL("../src/app/dashboard/o/[orgId]/(org)/members/page.tsx", import.meta.url), "utf8");
+    assert.match(page, /managed\.includes\(member\.role\)/);
+    assert.match(page, /<select name="role" required /);
   });
 
   it("billing and viewer are not offered for now", () => {

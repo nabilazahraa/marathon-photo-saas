@@ -64,7 +64,7 @@ export default async function MembersPage({
                         <form className="inline" action={updateMember}>
                           <input type="hidden" name="organizationId" value={org.id} />
                           <input type="hidden" name="membershipId" value={member.membershipId} />
-                          <select name="role" defaultValue={(roles as readonly string[]).includes(member.role) ? member.role : ""} aria-label="Role">
+                          <select name="role" required defaultValue={(roles as readonly string[]).includes(member.role) ? member.role : ""} aria-label="Role">
                             {isMembershipRole(member.role) && isPausedRole(member.role) ? (
                               <option value="" disabled>{roleLabel(member.role)} (no longer offered)</option>
                             ) : null}

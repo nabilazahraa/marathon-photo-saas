@@ -23,12 +23,16 @@ API itself sends nothing, and SES is not involved, so the SES sandbox does not a
 The invitee signs in on the dashboard, sets a new password (Cognito's managed login asks), then
 accepts the invitation under Invitations.
 
+The same adapter serves platform-admin organization creation (`admin.py`): a new
+organization owner who is not yet in the pool also gets Cognito's temporary-password email.
+
 Limits to know:
 - Cognito's own sender allows about 50 emails a day per account. Enough for staff; for
   production, configure the pool to send through SES from our domain with a custom message.
 - The temporary password expires after 7 days (`UnusedAccountValidityDays`). Inviting the
   person again does not resend it (the user already exists). Until a resend is built, an
-  operator can resend with `aws cognito-idp admin-create-user --message-action RESEND`.
+  operator can resend with `aws cognito-idp admin-create-user --user-pool-id us-east-1_EDbCcjuDb
+  --username <their email> --message-action RESEND` (type the address; never put it in a file).
 - Invitations can only email addresses an owner or admin types in, capped by the daily limit.
 - The dashboard offers only Owner, Admin and Photographer for new invitations and role changes
   for now; Billing and Viewer are paused (owner decision, 12 December 2026). Members who already
@@ -55,22 +59,31 @@ the image (plan shows `hostedRuntimeTemplate: previous_moves_with_next_api`).
 
 ## Order
 
+The pipeline refuses every deploy while the live stacks and main disagree, in either
+direction: after merge, until SecurityFoundation and Application run their P6-009 templates;
+and if those are applied before merge, main's deploys (still checking P6-002) stop until this
+PR merges. Both fail closed, before any change. Keep the gap short: apply step 3 right before
+merging, then approve the deploy.
+
 1. PR reviewed (security review and QA: deploy roles), hosted CI green, exact-head approval.
 2. Record the `production_aws` decision for this release (nabilazahraa or Shaheer Tariq), with
    a reference `P6-009-YYYYMMDD-XXXX`.
-3. Apply SecurityFoundation, then Application, with your own identity (from the approved head
-   or main after merge; the templates are the same bytes):
+3. Apply SecurityFoundation, then Application, with your own identity, from the approved head
+   (the same bytes main will have), right before merging:
 
    ```bash
    eval "$(aws configure export-credentials --profile marathon-dev --format env)"
    cd infra/operations/p6-009
-   python staff_deploy.py --reference P6-009-... preflight
-   python staff_deploy.py --reference P6-009-... changeset SecurityFoundation
+   uv run --project ../../../apps/api python staff_deploy.py --reference P6-009-... preflight
+   uv run --project ../../../apps/api python staff_deploy.py --reference P6-009-... changeset SecurityFoundation
    # read the change set: RuntimeBoundary Modify only
-   python staff_deploy.py --reference P6-009-... execute SecurityFoundation p6-009-securityfoundation-xxxxxxxx
-   python staff_deploy.py --reference P6-009-... changeset Application
-   python staff_deploy.py --reference P6-009-... execute Application p6-009-application-xxxxxxxx
+   uv run --project ../../../apps/api python staff_deploy.py --reference P6-009-... execute SecurityFoundation p6-009-securityfoundation-xxxxxxxx
+   uv run --project ../../../apps/api python staff_deploy.py --reference P6-009-... changeset Application
+   uv run --project ../../../apps/api python staff_deploy.py --reference P6-009-... execute Application p6-009-application-xxxxxxxx
    ```
+
+   If your credentials run out while a step waits, CloudFormation carries on; refresh them and
+   run `... staff_deploy.py --reference P6-009-... wait STEP` to finish the read-back.
 
    Preflight refuses if RuntimeBoundary already has five versions (IAM keeps at most five;
    delete the oldest non-default one first) or the change would exceed the 6,144-character
@@ -84,11 +97,15 @@ the image (plan shows `hostedRuntimeTemplate: previous_moves_with_next_api`).
 
 ## Switching it off
 
-- Quick: set the HostedRuntime environment back by deploying a template without the two
-  variables (a reviewed release), or remove the DemoApi `StaffProvisioning` statement. Without
-  the permission, invitations answer 503 and nothing is created.
-- Emails only: set `MARATHON_STAFF_INVITE_EMAIL` to anything but `cognito` (users are then
-  created silently and someone must set their password in the Cognito console).
+- Every switch-off is a reviewed HostedRuntime or Application template change (a new
+  release); none is a console toggle:
+  - Invitations off: remove the DemoApi `StaffProvisioning` statement, or drop the two
+    variables from the API task. Without the permission, invitations answer 503 and nothing is
+    created.
+  - Emails only: set `MARATHON_STAFF_INVITE_EMAIL` to anything but `cognito`. Users are then
+    created silently, and someone must set their password in the Cognito console.
+- Fastest in an emergency: the pipeline's manual run of an older main commit (allow_older)
+  puts back an image without hosted provisioning (it ignores the variables).
 
 ## Rollback
 
