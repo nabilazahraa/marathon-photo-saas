@@ -35,7 +35,15 @@ export interface Order {
   createdAt: string;
   paidAt: string | null;
   items: OrderItem[];
+  /** P5-013: the line total before the coupon, the coupon's discount and the coupon. */
+  subtotalMinor?: string;
+  discountMinor?: string;
+  coupon?: OrderCoupon | null;
 }
+export interface OrderCoupon { name: string; percentOff: number }
+export type CouponAppliesTo = "single_photo" | "all_event_photos" | "any";
+/** P5-013: what a coupon gives; the API prices it again when the order is placed. */
+export interface CouponQuote { name: string; percentOff: number; appliesTo: CouponAppliesTo }
 export interface OrderList {
   galleryMode: GalleryMode;
   paymentsReady: boolean;
@@ -184,6 +192,14 @@ export const REASONS = [
   "order_id_reused",
   "gallery_mode_changed",
   "item_unavailable",
+  // P5-013 coupons
+  "coupon_invalid",
+  "coupon_expired",
+  "coupon_used_up",
+  "coupon_already_used",
+  "coupon_not_applicable",
+  "coupon_rate_limited",
+  "coupon_hold_expired",
 ] as const;
 export type Reason = (typeof REASONS)[number];
 
@@ -197,6 +213,13 @@ const REASON_MESSAGES: Record<Reason, string> = {
   order_id_reused: "That order was already placed with different items. Reload the page.",
   gallery_mode_changed: "The organizer changed how this gallery is sold. Reload the page.",
   item_unavailable: "A photo in this order is no longer available to you. Start a new order.",
+  coupon_invalid: "That coupon code is not valid for this event. Check it and try again.",
+  coupon_expired: "That coupon has expired.",
+  coupon_used_up: "That coupon has been used up.",
+  coupon_already_used: "You have already used this coupon.",
+  coupon_not_applicable: "That coupon does not apply to what you chose.",
+  coupon_rate_limited: "Too many wrong coupon codes. Try again in an hour.",
+  coupon_hold_expired: "This order's coupon was held for 30 minutes and has lapsed. Buy the photos again with the coupon.",
 };
 
 export function isReason(value: unknown): value is Reason {
@@ -231,6 +254,21 @@ export function priceFor(list: OrderList, kind: ProductKind): CatalogPrice | nul
 
 /** The participant API session from the value of P4-001's session cookie, or null when the
  * cookie is missing or malformed (a malformed value never reaches a Cookie header). */
+/** P5-013: a typed coupon code with spaces and hyphens dropped and letters upper-cased, or
+ * null when nothing usable was typed. The API applies the same rule and checks the code. */
+export function parseCouponCode(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const code = value.replace(/[\s-]+/g, "").toUpperCase();
+  return /^[A-Z0-9]{4,32}$/.test(code) ? code : null;
+}
+
+/** P5-013: what a quoted coupon takes off `total` for the chosen product, in minor units. */
+export function couponDiscount(quote: CouponQuote | null, productKind: ProductKind, totalMinor: string | null): string | null {
+  if (!quote || totalMinor === null || !/^\d{1,18}$/.test(totalMinor)) return null;
+  if (quote.appliesTo !== "any" && quote.appliesTo !== productKind) return null;
+  return ((BigInt(totalMinor) * BigInt(quote.percentOff)) / 100n).toString();
+}
+
 export function participantTokenFrom(cookieValue: string | undefined | null): string | null {
   // Same rule as isOpaque in participant-auth.ts (server-only, so not imported by this
   // module, which client views also load); a test keeps the two in step.
@@ -289,7 +327,13 @@ export interface OrdersClientOptions {
 export interface OrdersClient {
   list(): Promise<OrderList>;
   get(orderId: string): Promise<Order>;
-  create(orderId: string, items: Array<{ productKind: ProductKind; photoId?: string }>): Promise<OrderCreated>;
+  create(
+    orderId: string,
+    items: Array<{ productKind: ProductKind; photoId?: string }>,
+    couponCode?: unknown,
+  ): Promise<OrderCreated>;
+  /** P5-013: what a coupon code gives this runner. */
+  checkCoupon(code: string): Promise<CouponQuote>;
   checkout(orderId: string): Promise<CheckoutResult>;
   entitlements(): Promise<EntitlementList>;
   download(photoId: string): Promise<DownloadLink>;
@@ -338,10 +382,16 @@ export function createOrdersClient(options: OrdersClientOptions): OrdersClient {
   return {
     list: async () => call<OrderList>("GET", "orders"),
     get: async (orderId) => call<Order>("GET", orderPath(orderId)),
-    create: async (orderId, items) => {
+    create: async (orderId, items, couponCode) => {
       const id = parseOrderId(orderId);
       if (!id) throw new OrderApiError(422, null);
-      return call<OrderCreated>("POST", "orders", { orderId: id, items });
+      const code = parseCouponCode(couponCode);
+      return call<OrderCreated>("POST", "orders", code ? { orderId: id, items, couponCode: code } : { orderId: id, items });
+    },
+    checkCoupon: async (code) => {
+      const value = parseCouponCode(code);
+      if (!value) throw new OrderApiError(409, "coupon_invalid");
+      return call<CouponQuote>("POST", "coupons/check", { code: value });
     },
     checkout: async (orderId) => call<CheckoutResult>("POST", `${orderPath(orderId)}/checkout`),
     entitlements: async () => call<EntitlementList>("GET", "entitlements"),
@@ -387,6 +437,8 @@ const NOTICES = {
   paid: "Payment received. Your photos are ready to download.",
   payment_cancelled: "Payment cancelled. Nothing was charged.",
   payment_not_completed: "The payment did not complete, so nothing was unlocked.",
+  // P5-013: a coupon covered the whole order.
+  coupon_paid: "Coupon applied. Your photos are unlocked and ready to download.",
   // P4-011: shown on the runner's gallery.
   photo_hidden: "Photo removed from your gallery. If that was a mistake, ask the organizer to put it back.",
 } as const;

@@ -75,6 +75,7 @@ export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {
     items.push({ href: `${eventBase}/pricing`, label: "Pricing and usage" });
     items.push({ href: `${eventBase}/gallery-mode`, label: "Gallery mode" });
     items.push({ href: `${eventBase}/sales`, label: "Sales" });
+    items.push({ href: `${eventBase}/coupons`, label: "Coupons" });
   }
   return items;
 }

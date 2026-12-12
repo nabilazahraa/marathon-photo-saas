@@ -1,0 +1,41 @@
+id: P5-013
+phase: P5
+title: Organizer coupons - percentage codes (10-100%), shared or single-use, with a 100% coupon unlocking photos at once
+status: in_progress
+human_owner: nabilazahraa
+assignee: Claude
+risk: protected
+depends_on: [P5-001, P5-002, P5-003, P5-005, P5-011, P5-012]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 12 December 2026: organizers generate coupon codes for 10, 20, ... 100 percent off. The SRS lists discount campaigns as out of scope for v1; this request is the owner's product_scope decision to add them."
+decisions:
+  - "Owner choices in the same conversation (all the recommended options): both kinds of code (one shared code, or a batch of single-use codes); the organizer picks per coupon whether it covers single photos, the all-photos package or both; optional expiry, optional use cap, each runner uses a coupon once, plus an on/off switch and a usage count; a 100% coupon unlocks the photos at once with no payment page, recorded as a paid order of zero (no platform fee on it)."
+  - "Who manages coupons: the billing capability on the event (owners, admins and assigned billing members), as for prices."
+  - "Money: order lines keep the list price; orders.total_minor is the line total minus the coupon discount (rounded down, so the runner pays the rest). The verified payment is for that amount, and sales, balances and refunds use it. A coupon order is refunded in full only, for what was paid. A refund does not give the coupon use back."
+  - "Holding a use: an order holds its coupon use until it fails or is cancelled (including P5-012 payment expiry and superseding). An order that never starts checkout stops holding after 30 minutes and can no longer start checkout (409 coupon_hold_expired); ordering again with the coupon replaces it."
+  - "Codes: letters and digits, case-insensitive (spaces and hyphens dropped), unique per event; generated codes avoid 0/O and 1/I. Codes are shown to the organizer (single-use batches as a CSV download) and never written to audit records or logs. Wrong codes are limited to 10 an hour per runner; the tried code is not stored."
+acceptance:
+  - "Organizer creates shared and single-use coupons, lists them with used and reserved counts, turns them off and on, and downloads single-use codes as CSV; photographers and unassigned billing members are refused"
+  - "Runner checks a code in the gallery buy bar and sees the reduced total; the order carries subtotal, discount and coupon; the payment is for the reduced amount and only the verified webhook unlocks it"
+  - "A 100% coupon order is paid at once with purchase entitlements and no payment attempt; the database allows a paid order without a payment only for a zero total covered by a live coupon redemption"
+  - "Applies-to, once per runner, single-use codes, use caps, on/off and expiry are enforced by the API with fixed reasons and again by the database under the coupon's row lock"
+  - "A use is released when its order fails or is cancelled; a stale unstarted order frees its use; a coupon order is refunded in full only"
+implementation:
+  branch: task/P5-013-coupons
+  base: 1a94e89 (main, merge of PR #154)
+  changes:
+    - "db/migrations/0033_coupons.sql (+ versions/0033, parent 0032) and specs/0033.json (four new tables, no roles or definers); initialize_hosted.EXPECTED_HEAD 0033. Replaces validate_order_snapshot and validate_order_checkout (0021) and the frozen v0.2 validate_payment_attempt and validate_order_transition bodies, each unchanged apart from the coupon rule"
+    - "apps/api: coupons.py (code rules, use checks, wrong-code limit), coupons_routes.py (organizer coupon routes, runner coupon check; included by routers/orders.py), orders_routes.py (couponCode on orders, 100% unlock, stale-hold refusal, coupon on order views), entitlements_routes.py (full refunds only for coupon orders, coupon on sales), schemas_coupons.py, schemas_orders.py, schemas_entitlements.py"
+    - "apps/web: gallery buy bar coupon box (GalleryShopView, checkCoupon action), couponCode on buyNow, coupon messages and notice, coupon on the orders page, organizer Coupons page (create, list, on/off, CSV of codes), Coupons tab, coupon and full-refund-only on the Sales page"
+    - "docs/api/update_p5_013_contract.py and marathon_photo_openapi_v0_33.yaml; tests/test_contract_v0_4.py reads v0_33; migration row 0033 in docs/exec-plans/p4-p6-shared-contract.md"
+  verification:
+    - "apps/api/tests/test_coupons_p5_013.py: 10 passed on real PostgreSQL with restricted LOGINs"
+    - "Commerce, contract, gallery and hosted initializer/release suites with 0033: 155 passed, 1 skipped (coupons, orders, entitlements, payment webhooks, PayFast simulation, test checkout, payouts, hosted initializer and release, contract v0_4, p4_002 and p4_p6 contracts, participant gallery)"
+    - "Every db/tests SQL suite, including 330_coupons.sql, passed on a fresh database with all migrations"
+    - "ruff check and format, mypy --strict clean; apps/web tsc clean, npm test 561 passed"
+review: []
+remaining:
+  - "Independent security review and QA by fresh Claude subagents at the final head"
+  - "Hosted CI at the final head; exact-head human approval by nabilazahraa or Shaheer Tariq"
+  - "production_aws decision before deploying to the hosted development stack"

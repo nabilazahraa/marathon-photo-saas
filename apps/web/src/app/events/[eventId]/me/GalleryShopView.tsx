@@ -15,6 +15,8 @@ import {
   toggleSelection,
   type GalleryShop,
 } from "../../../../lib/gallery-shop.ts";
+import { couponDiscount, type CouponQuote } from "../../../../lib/orders.ts";
+import type { CouponCheck } from "../../../participant/orders/actions.ts";
 
 type FormAction = string | ((formData: FormData) => void | Promise<void>);
 
@@ -45,6 +47,8 @@ export interface GalleryShopViewProps {
   downloadPhoto: FormAction;
   /** P4-011: "This isn't me" on a photo the runner's face found. */
   hidePhoto?: FormAction;
+  /** P5-013: "Apply" for a coupon code in the buy bar. */
+  checkCoupon?: (code: string) => Promise<CouponCheck>;
   /** Class names from the page's stylesheet. */
   classes: Record<string, string>;
 }
@@ -86,6 +90,10 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const [orderId, setOrderId] = useState(props.newOrderId);
   const [packageOrderId, setPackageOrderId] = useState(props.packageOrderId);
   const [ready, setReady] = useState(false);
+  const [couponText, setCouponText] = useState("");
+  const [quote, setQuote] = useState<CouponQuote | null>(null);
+  const [couponNote, setCouponNote] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
 
   // Restore this tab's ticks, plus any box ticked before the scripts loaded. A photo on this
   // page that can no longer be bought (now owned or being paid for) is dropped.
@@ -126,11 +134,37 @@ export function GalleryShopView(props: GalleryShopViewProps) {
     setOrderId(freshOrderId(props.newOrderId));
   }
 
+  function typeCoupon(value: string) {
+    setCouponText(value);
+    setQuote(null);
+    setCouponNote(null);
+    // Another coupon is another order; the same photos and coupon twice replay one order.
+    setOrderId(freshOrderId(props.newOrderId));
+    setPackageOrderId(freshOrderId(props.packageOrderId));
+  }
+
+  async function applyCoupon() {
+    if (!props.checkCoupon || couponText.trim() === "" || checking) return;
+    setChecking(true);
+    try {
+      const result = await props.checkCoupon(couponText);
+      setQuote(result.ok ? result.quote : null);
+      setCouponNote(result.ok ? couponLabel(result.quote) : result.message);
+    } catch {
+      setQuote(null);
+      setCouponNote("Something went wrong. Try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
   const count = selected.length;
   const elsewhere = selected.filter((id) => !onPage.has(id));
   const full = count >= MAX_SELECTION;
   const single = shop.single;
   const total = selectionTotal(single, count);
+  const singlesOff = couponDiscount(quote, "single_photo", total);
+  const packageOff = shop.package ? couponDiscount(quote, "all_event_photos", shop.package.priceMinor) : null;
   const beats = packageBeatsSelection(shop, count);
   // Nothing to tick here and nothing ticked elsewhere: do not ask the runner to tick.
   const showSingles = shop.canTick && single !== null && (buyable.size > 0 || count > 0 || props.morePages === true);
@@ -275,7 +309,9 @@ export function GalleryShopView(props: GalleryShopViewProps) {
               <p aria-live="polite">
                 {count === 0 || total === null
                   ? `Tick the photos you want. ${formatMinor(single.priceMinor, single.currency)} each.`
-                  : `${photosText(count)} selected · ${formatMinor(total, single.currency)}`}
+                  : singlesOff !== null && count > 0
+                    ? `${photosText(count)} selected · ${formatMinor(total, single.currency)} − ${formatMinor(singlesOff, single.currency)} coupon = ${formatMinor(minus(total, singlesOff), single.currency)}`
+                    : `${photosText(count)} selected · ${formatMinor(total, single.currency)}`}
                 {elsewhere.length > 0 ? ` (${elsewhere.length} on other pages)` : null}
               </p>
               <div className={classes.barButtons}>
@@ -292,12 +328,44 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                 {beats ? "Costs less: all your photos for " : showSingles ? "Or all your photos for " : "All your photos for "}
                 {formatMinor(shop.package.priceMinor, shop.package.currency)}
                 {showSingles ? null : ", including any added later"}
+                {packageOff !== null
+                  ? ` · with your coupon ${formatMinor(minus(shop.package.priceMinor, packageOff), shop.package.currency)}`
+                  : null}
               </p>
               <div className={classes.barButtons}>
                 <button type="submit" name="buy" value="package" className={showSingles && !beats ? "secondary" : undefined}>
                   Buy all my photos
                 </button>
               </div>
+            </div>
+          ) : null}
+          {props.checkCoupon ? (
+            <div className={classes.barRow}>
+              <label>
+                Coupon code{" "}
+                <input
+                  name="couponCode"
+                  value={couponText}
+                  maxLength={64}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  onChange={(event) => typeCoupon(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    // Enter checks the code; it never buys.
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void applyCoupon();
+                    }
+                  }}
+                />
+              </label>
+              <div className={classes.barButtons}>
+                <button type="button" className="secondary" onClick={() => void applyCoupon()} disabled={checking || couponText.trim() === ""}>
+                  {checking ? "Checking…" : "Apply"}
+                </button>
+              </div>
+              {couponNote ? <p aria-live="polite">{couponNote}</p> : null}
             </div>
           ) : null}
           {full ? (
@@ -315,6 +383,17 @@ export function GalleryShopView(props: GalleryShopViewProps) {
       ) : null}
     </>
   );
+}
+
+function minus(total: string, off: string): string {
+  return (BigInt(total) - BigInt(off)).toString();
+}
+
+/** "20% off single photos" and the like, for an applied coupon. */
+function couponLabel(quote: CouponQuote): string {
+  const what =
+    quote.appliesTo === "single_photo" ? "single photos" : quote.appliesTo === "all_event_photos" ? "all your photos" : "your order";
+  return quote.percentOff === 100 ? `Coupon applied: ${what} free.` : `Coupon applied: ${quote.percentOff}% off ${what}.`;
 }
 
 /** Sign out from the gallery, forgetting this tab's ticked photos first. */
