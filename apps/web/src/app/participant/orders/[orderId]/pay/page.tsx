@@ -64,7 +64,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ orderI
     }
   }
   const eventId = await signedInEventId().catch(() => null);
-  const galleryHref = eventId ? `/events/${eventId}/me` : null;
+  const galleryHref = eventId ? `/events/${eventId}` : null;
   const stuck = cannotContinue(order?.state === "awaiting_payment", form !== null, process.env.MARATHON_ENVIRONMENT);
   const thumbnails = form || stuck ? {} : await thumbnailsFor(order);
   return (

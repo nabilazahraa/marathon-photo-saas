@@ -184,6 +184,19 @@ export function parseAgreedKinds(values: readonly unknown[]): ConsentKind[] | nu
   return CONSENT_KINDS.filter((kind) => values.includes(kind));
 }
 
+/**
+ * P4-010: the consents to record before a selfie is enrolled. A selfie is enrolled only when
+ * both consents are granted afterwards, so every consent still missing must be among the
+ * boxes the runner ticked. Returns the missing kinds in ledger order (empty when both are
+ * already granted), or null when one is missing and not ticked or a ticked value is unknown.
+ */
+export function consentsBeforeSelfie(view: ConsentsView, ticked: readonly unknown[]): ConsentKind[] | null {
+  const kinds = ticked.length > 0 ? parseAgreedKinds(ticked) : [];
+  if (!kinds) return null;
+  const missing = CONSENT_KINDS.filter((kind) => !consentGranted(view, kind));
+  return missing.every((kind) => kinds.includes(kind)) ? missing : null;
+}
+
 /** Flash codes carried in the page URL after a form action. Fixed values only. */
 export const NOTICES = ["consent_saved", "consent_withdrawn", "enrolled", "searched"] as const;
 export type Notice = (typeof NOTICES)[number];

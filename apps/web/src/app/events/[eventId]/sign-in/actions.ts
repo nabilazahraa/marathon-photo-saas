@@ -20,7 +20,8 @@ import { participantApi } from "../../../../server/participant.ts";
 
 function signInPath(eventId: string, query: Record<string, string> = {}): string {
   const search = new URLSearchParams(query).toString();
-  return `/events/${eventId}/sign-in${search ? `?${search}` : ""}`;
+  // P4-010: sign-in happens on the event page itself.
+  return `/events/${eventId}${search ? `?${search}` : ""}`;
 }
 
 function eventFrom(value: string): string {
@@ -33,16 +34,14 @@ export async function requestCode(rawEventId: string, form: FormData): Promise<n
   const eventId = eventFrom(rawEventId);
   const api = await participantApi();
   if (!api) redirect(signInPath(eventId, { error: "unavailable" }));
-  let bibNumber: string;
   let email: string;
   try {
-    bibNumber = text(form, "bibNumber", 64);
     email = text(form, "email", 320);
   } catch (error) {
     if (!(error instanceof FormError)) throw error;
     redirect(signInPath(eventId, { error: "invalid" }));
   }
-  const outcome = await requestSignInCode(api, { eventId, bibNumber, email });
+  const outcome = await requestSignInCode(api, { eventId, email });
   if (!outcome.ok) redirect(signInPath(eventId, { error: outcome.reason }));
   const policy = participantCookiePolicy();
   (await cookies()).set(policy.challengeName, packChallenge(eventId, outcome.handle), {
@@ -67,7 +66,7 @@ export async function verifyCode(rawEventId: string, form: FormData): Promise<ne
   if (!outcome.ok) redirect(signInPath(eventId, { step: "code", error: outcome.reason }));
   jar.set(policy.challengeName, "", { ...policy.options, maxAge: 0 });
   jar.set(policy.sessionName, outcome.session, { ...policy.options, maxAge: outcome.maxAgeSeconds });
-  redirect(`/events/${eventId}/me`);
+  redirect(`/events/${eventId}`);
 }
 
 export async function signOut(rawEventId: string): Promise<never> {

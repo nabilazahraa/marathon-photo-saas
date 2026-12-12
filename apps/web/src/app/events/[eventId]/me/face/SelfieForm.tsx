@@ -23,7 +23,22 @@ async function shrink(source: ImageBitmapSource): Promise<File> {
   throw new Error("too large");
 }
 
-export function SelfieForm({ action }: { action: (formData: FormData) => Promise<void> }) {
+/** P4-010: consents ticked in the same form as the selfie and sent with it. */
+export interface SelfieConsent {
+  policyVersion: string;
+  items: { kind: string; title: string; body: string; agree: string }[];
+}
+
+export function SelfieForm({
+  action,
+  consent,
+  submitLabel = "Use this selfie",
+}: {
+  action: (formData: FormData) => Promise<void>;
+  consent?: SelfieConsent;
+  submitLabel?: string;
+}) {
+  const [ticked, setTicked] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -142,6 +157,16 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
     try {
       const data = new FormData();
       data.set("selfie", captured ?? (await shrink(chosen as File)));
+      if (consent) {
+        // Only boxes the runner ticked are sent; the server grants nothing else.
+        if (ticked.length < consent.items.length) {
+          setProblem("Tick each box first.");
+          setBusy(false);
+          return;
+        }
+        data.set("policyVersion", consent.policyVersion);
+        for (const kind of ticked) data.append("consent", kind);
+      }
       await action(data);
     } catch (error) {
       // A redirect from the server action is not a failure.
@@ -152,8 +177,10 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
   }
 
   const picked = Boolean(captured) || hasChosen;
+  const agreed = !consent || ticked.length === consent.items.length;
   return (
-    <form onSubmit={submit} className="selfie-form">
+    <form onSubmit={submit} className={consent ? "selfie-form has-consent" : "selfie-form"} autoComplete="off">
+      <div className="selfie-capture">
       <div className={cameraOn ? "selfie-stage is-live" : "selfie-stage"}>
         <video
           ref={video}
@@ -200,10 +227,38 @@ export function SelfieForm({ action }: { action: (formData: FormData) => Promise
         <label htmlFor="selfie">{canUseCamera ? "Or choose a photo instead" : "Choose a photo"}</label>
         <input ref={input} id="selfie" name="selfie" type="file" accept="image/jpeg,image/png" capture="user" onChange={chooseFile} />
       </div>
+      </div>
+      {consent ? (
+        <fieldset className="selfie-consents">
+          <legend>Before we search</legend>
+          {consent.items.map((item) => (
+            <div key={item.kind} className="selfie-consent">
+              <label className="consent-tick">
+                <input
+                  type="checkbox"
+                  value={item.kind}
+                  autoComplete="off"
+                  checked={ticked.includes(item.kind)}
+                  onChange={(event) =>
+                    setTicked((now) => (event.target.checked ? [...now, item.kind] : now.filter((kind) => kind !== item.kind)))
+                  }
+                  aria-describedby={`selfie-consent-${item.kind}`}
+                />
+                <span>{item.agree}</span>
+              </label>
+              <p id={`selfie-consent-${item.kind}`}>{item.body}</p>
+            </div>
+          ))}
+        </fieldset>
+      ) : null}
       {problem ? <p className="flash error" role="alert">{problem}</p> : null}
-      {picked && !cameraOn ? (
+      {consent ? (
+        <button type="submit" className="button-primary selfie-submit" disabled={busy || cameraOn || !picked || !agreed}>
+          {busy ? "Enrolling and searching…" : submitLabel}
+        </button>
+      ) : picked && !cameraOn ? (
         <button type="submit" className="button-primary selfie-submit" disabled={busy}>
-          {busy ? "Enrolling and searching…" : "Use this selfie"}
+          {busy ? "Enrolling and searching…" : submitLabel}
         </button>
       ) : null}
     </form>

@@ -1,7 +1,9 @@
 """Participant sign-in with an emailed one-time code (P4-001, owner decision 7 Dec 2026).
 
-A participant names an event, a bib and an email. When they match an active registration
-of a published event, a 6-digit code is created and queued for that registration's email.
+A participant names an event and an email (P4-010, owner decision 11 Dec 2026: no bib is
+asked for; one email belongs to one bib). When the email is the address of exactly one
+active registration of a published event, a 6-digit code is created and queued for that
+registration's email. An email on more than one active registration gets no code.
 The caller always receives a signed challenge handle, so a matched and an unmatched
 request look the same from outside; the code is then submitted with that handle only.
 
@@ -133,9 +135,6 @@ class ParticipantAuth:
             for kid in sorted(self.credentials.keys)
         ]
 
-    def _email_verifier(self, kid: str, email_normalized: str) -> bytes:
-        return hmac.digest(self._key(kid, b"email"), email_normalized.encode(), "sha256")
-
     def _code_hash(self, handle: Handle, code: str) -> bytes:
         message = handle.challenge_id.bytes + handle.secret + code.encode()
         return hmac.digest(self._key(handle.kid, b"code"), message, "sha256")
@@ -261,11 +260,8 @@ class ParticipantAuth:
         return found if isinstance(found, UUID) else None
 
     # Request a code ---------------------------------------------------------------------
-    def request_code(
-        self, event_id: UUID, bib_number: str, registered_email: str, source: str
-    ) -> CodeRequestResult:
+    def request_code(self, event_id: UUID, registered_email: str, source: str) -> CodeRequestResult:
         email = normalize_email(registered_email)
-        bib = bib_number.strip()
         # Both counters are kept for every request, matched or not, so a 429 reveals
         # nothing about whether a registration exists.
         source_ok = self._hit(
@@ -275,44 +271,40 @@ class ParticipantAuth:
         if not (source_ok and email_ok):
             raise denied(429)
 
-        kid = self.credentials.kid
-        supplied = self._email_verifier(kid, email)
         handle = self._new_handle(event_id)
         organization_id = self._event_organization(event_id)
         if organization_id is None:
             return CodeRequestResult(self.encode_handle(handle), None)
 
         with self.db.tenant(organization_id) as session:
-            by_bib = select(Registration).where(
-                Registration.organization_id == organization_id,
-                Registration.event_id == event_id,
-                Registration.bib_number == bib,
-                Registration.status == "active",
+            by_email = (
+                select(Registration)
+                .where(
+                    Registration.organization_id == organization_id,
+                    Registration.event_id == event_id,
+                    Registration.email_normalized == email,
+                    Registration.status == "active",
+                )
+                .order_by(Registration.id)
+                .limit(2)
             )
-            registration = session.scalar(by_bib)
-            # Compare keyed verifiers in constant time; an absent registration is compared
-            # against a random value so both paths do the same work.
-            stored = (
-                self._email_verifier(kid, registration.email_normalized)
-                if registration is not None
-                else secrets.token_bytes(32)
-            )
-            matched = hmac.compare_digest(supplied, stored) and registration is not None
+            found = session.scalars(by_email).all()
             now = datetime.now(UTC)
             handle_text = self.encode_handle(handle)
-            if not matched or registration is None:
+            # The roster rule is one email, one bib. An email on several active
+            # registrations cannot name a runner, so it gets no code (and no session).
+            if len(found) != 1:
                 return CodeRequestResult(handle_text, None)
-            # Only a matching request locks the registration (so a bib alone cannot cause
-            # lock contention); the row is read again under the lock.
-            # populate_existing: the identity map holds the unlocked read; refresh it so a
-            # concurrent email correction is seen here, not only by the database trigger.
-            registration = session.scalar(
-                by_bib.with_for_update().execution_options(populate_existing=True)
-            )
-            if registration is None or not hmac.compare_digest(
-                supplied, self._email_verifier(kid, registration.email_normalized)
-            ):
+            # Only a matching request locks registrations; the rows are read again under
+            # the lock. populate_existing: the identity map holds the unlocked read;
+            # refresh it so a concurrent email correction is seen here, not only by the
+            # database trigger.
+            found = session.scalars(
+                by_email.with_for_update().execution_options(populate_existing=True)
+            ).all()
+            if len(found) != 1:
                 return CodeRequestResult(handle_text, None)
+            registration = found[0]
             if self._registration_locked(session, organization_id, event_id, registration.id, now):
                 # Silent: a 429 here would reveal that the registration exists.
                 return CodeRequestResult(handle_text, None)

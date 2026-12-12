@@ -1,7 +1,7 @@
 """Participant sign-in and session routes (P4-001, owner decision 7 December 2026).
 
-Sign-in is an emailed 6-digit code: `/auth/challenges` takes event, bib and email and
-always answers with a challenge handle; `/auth/consume` takes that handle and the code
+Sign-in is an emailed 6-digit code: `/auth/challenges` takes event and email (P4-010:
+no bib) and always answers with a challenge handle; `/auth/consume` takes that handle and the code
 and sets the session cookie. No route creates a session from client identity fields; the
 synthetic challenge adapter in marathon_api.participant stays test-only and has no route.
 """
@@ -153,7 +153,6 @@ async def request_code(
         result = await run_in_threadpool(
             ParticipantAuth(context.db, context.credentials).request_code,
             body.event_id,
-            body.bib_number,
             body.registered_email,
             source,
         )

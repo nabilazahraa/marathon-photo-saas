@@ -961,7 +961,7 @@ class MigrationPlan(unittest.TestCase):
             deploy.migration_plan(self.live, source)
 
     def test_a_spec_without_its_module_is_refused(self) -> None:
-        (self.root / "db/migrations/specs").mkdir()
+        (self.root / "db/migrations/specs").mkdir(exist_ok=True)
         (self.root / "db/migrations/specs/0091.json").write_text(json.dumps(self.spec("0091")))
         source = self.add("0090", self.spec("0090"))
         with self.assertRaisesRegex(ValueError, "^migration_spec_missing$"):
