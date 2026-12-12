@@ -75,7 +75,8 @@ Any change to these stacks must update both the CDK and, through a reviewed rele
 templates. SecurityFoundation is not a CDK stack: its template is the source.
 
 **P5-007 download role (11 December 2026; Application superseded by P4-007 branding and
-HostedRuntime by P6-002 part 2, below).** The default synth of Application and
+HostedRuntime by P6-002 part 2, see
+[the operations runbook](../docs/runbooks/operations.md)).** The default synth of Application and
 HostedRuntime now produces the P5-007 release templates,
 `infra/operations/p5-007/release/*.release.template.json` (the P6-001 templates plus the
 API role's permission to assume `MarathonPhotoDev-Download` and the API task's
