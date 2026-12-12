@@ -120,13 +120,13 @@ async function post(api: ParticipantApi, path: string, init: { body?: unknown; s
 
 export async function requestSignInCode(
   api: ParticipantApi,
-  input: { eventId: string; bibNumber: string; email: string },
+  input: { eventId: string; email: string },
 ): Promise<RequestOutcome> {
   if (!UUID.test(input.eventId)) return { ok: false, reason: "invalid" };
   let response: Response;
   try {
     response = await post(api, "/v1/participant/auth/challenges", {
-      body: { eventId: input.eventId, bibNumber: input.bibNumber, registeredEmail: input.email },
+      body: { eventId: input.eventId, registeredEmail: input.email },
     });
   } catch {
     return { ok: false, reason: "unavailable" };

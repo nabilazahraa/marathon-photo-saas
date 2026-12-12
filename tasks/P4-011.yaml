@@ -27,13 +27,14 @@ implementation:
     - "db/migrations/0031_face_match_corrections.sql (+ versions/0031, parent 0030, the head on main) and db/migrations/specs/0031.json (pipeline spec: existing definer marathon_bib_matching, no new role, table or definer function); apps/api/src/marathon_api/initialize_hosted.py EXPECTED_HEAD 0031"
     - "apps/api/src/marathon_api/routers/participant_gallery.py: foundByFace on gallery items; POST photos/{photo_id}/not-me (runner order lock, then the event's match lock, then the match row, as match review)"
     - "apps/api/src/marathon_api/schemas_participant_gallery.py: PhotoPreview.found_by_face"
-    - "apps/web: gallery button and confirmation (GalleryShopView, page), hidePhoto action, orders client notMe, result messages, canHide (lib/gallery-shop.ts), foundByFace in lib/participant-gallery.ts, match review label"
+    - "apps/web: gallery button and confirmation (GalleryShopView, rendered by the event page since PR #150), hidePhoto action, orders client notMe, result messages, canHide (lib/gallery-shop.ts), foundByFace in lib/participant-gallery.ts, match review label"
     - "docs/api/update_p4_011_contract.py and marathon_photo_openapi_v0_32.yaml; tests/test_contract_v0_4.py reads v0_32"
   verification:
     - "apps/api/tests/test_face_match_corrections_p4_011.py: 14 passed on real PostgreSQL; with 0031 removed, test_photos_of_a_face_staff_cleared_survive_the_next_rematch fails"
     - "db/tests/310_face_match_corrections.sql (definer owner, pinned search path, callers, read-only clearance grants)"
     - "apps/web: tsc clean; npm test 546 passed"
     - "Full harness (scripts/db.py test, all SQL suites including 300, at b003154): SQL suites passed; pytest 2094 passed, 4 skipped, 12 failed: 9 Windows-only tests/test_bib_benchmark.py (os.O_NONBLOCK, unrelated), and 3 contract/gallery tests that the run read before they were updated. After the fixes: those 3 plus every contract test and the face, gallery and match review suites, 176 passed"
+    - "After renumbering and merging main (PR #150): check_repo OK (one head, 0031); ruff, format, mypy clean; web tsc clean, npm test 551 passed; on real PostgreSQL every contract, face, gallery, match review, privacy staff, roster and hosted initializer/release suite passed (one skip); gallery performance p95 47 ms (20,000 photos)"
     - "PhotoPreview.foundByFace in OpenAPI v0_32 matches the live schema exactly (test_p4_002_contract)"
 review:
   first_round: "AI security review and QA by a fresh Claude subagent at b003154: no blockers. Should-fix 1: a face revoked when the runner left the roster (or by an earlier withdrawal) is also stamped by a later staff clear (0028 stamps every uncleared out-of-service face), so its photos would come back; fixed: only a face the clear itself revoked (revoked within the minute before the clearance) keeps its photos, tested. Should-fix 2: a runner's rejection of a match staff had reset kept the staff reviewer in the history; fixed: the rejection clears the reviewer, and staff-created (manual) rows are not the runner's to hide, tested."

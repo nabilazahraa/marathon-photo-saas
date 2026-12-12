@@ -106,6 +106,8 @@ describe("participant orders client", () => {
   it("only shows fixed flash messages", () => {
     assert.deepEqual(readOrderFlash({ n: "created" }).notice, "Order created. Continue to payment when you are ready.");
     assert.equal(readOrderFlash({ e: "prepaid_gallery" }).error, "Photos for this event are prepaid. Access comes with your race voucher.");
+    // P4-010: inherited property names from the URL are not notices.
+    for (const n of ["constructor", "toString", "__proto__", "hasOwnProperty"]) assert.equal(readOrderFlash({ n }).notice, null);
     assert.match(readOrderFlash({ n: "created_replaced" }).notice ?? "", /replaces an earlier unpaid order/);
     assert.deepEqual(readOrderFlash({ n: "<b>hi</b>", e: "anything" }), { notice: null, error: null });
     assert.equal(readOrderFlash({ n: "paid" }).notice, "Payment received. Your photos are ready to download.");
@@ -170,7 +172,7 @@ describe("purchase page view", () => {
   });
 
   it("links back to the runner's gallery, where photos are bought (P5-011)", () => {
-    const href = "/events/10000000-0000-4000-8000-000000000001/me";
+    const href = "/events/10000000-0000-4000-8000-000000000001";
     const html = render(base, { galleryHref: href });
     assert.match(html, new RegExp(`<a class="button button-outline" href="${href}">← Back to your photos</a>`));
     assert.match(html, new RegExp(`<a class="button" href="${href}">Choose photos in your gallery</a>`));

@@ -41,7 +41,7 @@ export default async function PaymentReturnPage({ params, searchParams }: { para
   let galleryHref: string | null = null;
   if (!("show" in step) || step.show !== "bounce") {
     const eventId = await signedInEventId().catch(() => null);
-    galleryHref = eventId ? `/events/${eventId}/me` : null;
+    galleryHref = eventId ? `/events/${eventId}` : null;
   }
   if ("go" in step) {
     const page = galleryHref ?? "/participant/orders";

@@ -104,6 +104,19 @@ def change_registration_email(
             raise HTTPException(status.HTTP_409_CONFLICT, "Registration is deleted")
         if registration.email_normalized == email:
             return _view(registration)
+        # P4-010: one email, one runner; runners sign in with their email alone.
+        if session.scalar(
+            select(Registration.id)
+            .where(
+                Registration.organization_id == org,
+                Registration.event_id == event_id,
+                Registration.email_normalized == email,
+                Registration.status != "deleted",
+                Registration.id != registration_id,
+            )
+            .limit(1)
+        ):
+            raise denied(409)
         registration.email_normalized = email
         registration.updated_at = datetime.now(UTC)
         apply_email_change(session, org, event_id, registration_id, actor.user_id)

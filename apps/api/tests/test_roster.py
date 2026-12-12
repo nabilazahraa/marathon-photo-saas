@@ -302,6 +302,78 @@ def test_deleted_registration_never_reimported(roster_client):
     assert staged_personal_values(staged["id"]) == 0
 
 
+def test_one_email_per_runner(roster_client):
+    """P4-010: an email names one runner of the event, at upload, at commit, when adding by
+    hand and in the database. Emails may move between runners within one file."""
+    first = upload(
+        roster_client,
+        csv(
+            "bib,email,status", "6001,a@example.invalid,active", "6002,b@example.invalid,withdrawn"
+        ),
+    ).json()
+    assert commit(roster_client, first).status_code == 200
+
+    # Another runner's email, even a withdrawn runner's (an import can reactivate them).
+    for email in ("A@example.invalid", "b@example.invalid"):
+        refused = upload(roster_client, csv("bib,email,status", f"6003,{email},active")).json()
+        assert refused["status"] == "failed"
+        assert refused["errors"] == [{"rowNumber": 2, "codes": ["email.exists_in_event"]}]
+        assert staged_personal_values(refused["id"]) == 0
+
+    # The email moves when its runner gets another one in the same file.
+    moved = upload(
+        roster_client,
+        csv("bib,email,status", "6001,c@example.invalid,active", "6003,a@example.invalid,active"),
+    ).json()
+    assert moved["status"] == "uploaded", moved["errors"]
+    assert commit(roster_client, moved).status_code == 200
+    # Two runners swap emails in one file (one UPDATE; the database checks the result).
+    swapped = upload(
+        roster_client,
+        csv("bib,email,status", "6001,b@example.invalid,active", "6002,c@example.invalid,active"),
+    ).json()
+    assert swapped["status"] == "uploaded", swapped["errors"]
+    assert commit(roster_client, swapped).status_code == 200
+    emails = {r["bibNumber"]: r["email"] for r in roster(roster_client)}
+    assert emails == {
+        "6001": "b@example.invalid",
+        "6002": "c@example.invalid",
+        "6003": "a@example.invalid",
+    }
+
+    # Given to another runner between the check and the commit: the batch fails.
+    staged = upload(roster_client, csv("bib,email,status", "6004,d@example.invalid,active")).json()
+    assert staged["status"] == "uploaded"
+    sql(
+        "UPDATE marathon.registrations SET email_normalized='d@example.invalid' "
+        "WHERE bib_number='6003'"
+    )
+    assert commit(roster_client, staged).status_code == 409
+    report = roster_client.get(f"{IMPORTS}/{staged['id']}", headers=headers()).json()
+    assert report["status"] == "failed"
+    assert report["errors"] == [{"rowNumber": 2, "codes": ["email.exists_in_event"]}]
+    assert "6004" not in {r["bibNumber"] for r in roster(roster_client)}
+
+    # By hand: refused while another runner has it; a privacy-deleted runner does not.
+    assert add(roster_client, bibNumber="6005", email="D@example.invalid").status_code == 409
+    sql("UPDATE marathon.registrations SET status='deleted' WHERE bib_number='6003'")
+    assert add(roster_client, bibNumber="6005", email="d@example.invalid").status_code == 201
+
+    # The database refuses a second runner with the same email, whatever wrote it.
+    with pytest.raises(psycopg.errors.ExclusionViolation):
+        sql(
+            "INSERT INTO marathon.registrations(organization_id, event_id, bib_number, "
+            "email_normalized) VALUES (%s, %s, '6006', 'b@example.invalid')",
+            (ORG_A, EVENT_OTHER),
+        )
+    # Another event of the organization may have the same runner.
+    sql(
+        "INSERT INTO marathon.registrations(organization_id, event_id, bib_number, "
+        "email_normalized) VALUES (%s, %s, '6006', 'b@example.invalid')",
+        (ORG_A, EVENT_A),
+    )
+
+
 def test_manual_add(roster_client):
     created = add(
         roster_client,

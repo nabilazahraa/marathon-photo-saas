@@ -34,9 +34,9 @@ function api(responder: (url: string) => Response | Promise<Response>) {
 const header = (call: Call, name: string) => new Headers(call.init.headers).get(name);
 
 describe("participant code request", () => {
-  it("posts event, bib and email with the web Origin and keeps the handle", async () => {
+  it("posts event and email (no bib, P4-010) with the web Origin and keeps the handle", async () => {
     const { calls, config } = api(() => new Response(JSON.stringify({ challenge: HANDLE, message: "m" }), { status: 202 }));
-    const outcome = await requestSignInCode(config, { eventId: EVENT, bibNumber: "0001", email: "runner@example.invalid" });
+    const outcome = await requestSignInCode(config, { eventId: EVENT, email: "runner@example.invalid" });
     assert.deepEqual(outcome, { ok: true, handle: HANDLE });
     const call = calls[0]!;
     assert.equal(call.url, "http://api.internal/v1/participant/auth/challenges");
@@ -47,7 +47,6 @@ describe("participant code request", () => {
     assert.equal(call.init.cache, "no-store");
     assert.deepEqual(JSON.parse(String(call.init.body)), {
       eventId: EVENT,
-      bibNumber: "0001",
       registeredEmail: "runner@example.invalid",
     });
   });
@@ -55,15 +54,15 @@ describe("participant code request", () => {
   it("maps failures to fixed outcomes and never calls with a malformed event", async () => {
     for (const [status, reason] of [[429, "rate_limited"], [422, "invalid"], [503, "unavailable"], [403, "unavailable"]] as const) {
       const { config } = api(() => new Response("{}", { status }));
-      assert.deepEqual(await requestSignInCode(config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" }), { ok: false, reason });
+      assert.deepEqual(await requestSignInCode(config, { eventId: EVENT, email: "a@b.invalid" }), { ok: false, reason });
     }
     const { calls, config } = api(() => new Response("{}", { status: 202 }));
-    assert.deepEqual(await requestSignInCode(config, { eventId: "../x", bibNumber: "1", email: "a@b.invalid" }), { ok: false, reason: "invalid" });
+    assert.deepEqual(await requestSignInCode(config, { eventId: "../x", email: "a@b.invalid" }), { ok: false, reason: "invalid" });
     assert.equal(calls.length, 0);
     const odd = api(() => new Response(JSON.stringify({ challenge: "has spaces; and=more" }), { status: 202 }));
-    assert.deepEqual(await requestSignInCode(odd.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" }), { ok: false, reason: "unavailable" });
+    assert.deepEqual(await requestSignInCode(odd.config, { eventId: EVENT, email: "a@b.invalid" }), { ok: false, reason: "unavailable" });
     const down = api(() => { throw new Error("connection refused to http://api.internal"); });
-    assert.deepEqual(await requestSignInCode(down.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" }), { ok: false, reason: "unavailable" });
+    assert.deepEqual(await requestSignInCode(down.config, { eventId: EVENT, email: "a@b.invalid" }), { ok: false, reason: "unavailable" });
   });
 });
 
@@ -159,18 +158,18 @@ describe("participant source forwarding", () => {
     const withSecret = api(() => new Response(JSON.stringify({ challenge: HANDLE }), { status: 202 }));
     withSecret.config.proxySecret = "p".repeat(40);
     withSecret.config.clientSource = "198.51.100.7";
-    await requestSignInCode(withSecret.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" });
+    await requestSignInCode(withSecret.config, { eventId: EVENT, email: "a@b.invalid" });
     assert.equal(header(withSecret.calls[0]!, "x-marathon-proxy-secret"), "p".repeat(40));
     assert.equal(header(withSecret.calls[0]!, "x-marathon-client-source"), "198.51.100.7");
     const noSecret = api(() => new Response(JSON.stringify({ challenge: HANDLE }), { status: 202 }));
     noSecret.config.clientSource = "198.51.100.7";
-    await requestSignInCode(noSecret.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" });
+    await requestSignInCode(noSecret.config, { eventId: EVENT, email: "a@b.invalid" });
     assert.equal(header(noSecret.calls[0]!, "x-marathon-client-source"), null);
     assert.equal(header(noSecret.calls[0]!, "x-marathon-proxy-secret"), null);
     const badSource = api(() => new Response(JSON.stringify({ challenge: HANDLE }), { status: 202 }));
     badSource.config.proxySecret = "p".repeat(40);
     badSource.config.clientSource = "1.2.3.4\r\nX: y";
-    await requestSignInCode(badSource.config, { eventId: EVENT, bibNumber: "1", email: "a@b.invalid" });
+    await requestSignInCode(badSource.config, { eventId: EVENT, email: "a@b.invalid" });
     // The secret still goes, without a source, so the API refuses loudly (503).
     assert.equal(header(badSource.calls[0]!, "x-marathon-proxy-secret"), "p".repeat(40));
     assert.equal(header(badSource.calls[0]!, "x-marathon-client-source"), null);

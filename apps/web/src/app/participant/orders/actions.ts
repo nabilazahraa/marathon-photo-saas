@@ -40,7 +40,7 @@ async function resultPage(formData: FormData | null): Promise<string> {
   } catch {
     // The participant service did not answer: fall back to the orders page.
   }
-  return eventId ? `/events/${eventId}/me` : PAGE;
+  return eventId ? `/events/${eventId}` : PAGE;
 }
 
 /**
@@ -58,7 +58,7 @@ async function requireSameEvent(formData: FormData): Promise<void> {
     failed("failed");
   }
   if (!eventId) failed("unauthenticated");
-  if (!sameEvent(formData.get("event"), eventId)) failed("wrong_event", `/events/${eventId}/me`);
+  if (!sameEvent(formData.get("event"), eventId)) failed("wrong_event", `/events/${eventId}`);
 }
 
 /** The id rendered into the form, so a double submit replays one order. */

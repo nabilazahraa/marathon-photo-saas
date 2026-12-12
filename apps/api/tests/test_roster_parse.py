@@ -57,6 +57,20 @@ def test_file_level_errors():
     assert parse(many.encode(), EVENT).file_errors == ["file.too_many_rows"]
 
 
+def test_an_email_used_twice_in_a_file_is_refused():
+    # P4-010: one email, one runner. Case and spaces do not make two emails.
+    parsed = parse(
+        csv(
+            "bib,email,status",
+            "1,one@example.invalid,active",
+            "2, One@Example.INVALID ,withdrawn",
+            "3,two@example.invalid,active",
+        ),
+        EVENT,
+    )
+    assert codes(parsed) == {3: ["email.duplicate_in_file"]}
+
+
 def test_row_errors_use_codes_only():
     parsed = parse(
         csv(
