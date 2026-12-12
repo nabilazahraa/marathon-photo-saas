@@ -40,15 +40,9 @@ def build() -> tuple[int, dict[str, Any]]:
         "photos found by a face staff cleared on the runner's request."
     )
     preview = spec["components"]["schemas"]["PhotoPreview"]["properties"]
-    preview["foundByFace"] = {
-        "type": "boolean",
-        "title": "Foundbyface",
-        "default": False,
-        "description": (
-            "P4-010: shown because the runner's face found it (no staff approval), so the "
-            "runner may hide it with POST .../not-me."
-        ),
-    }
+    # Exactly as the live schema renders it (test_p4_002_contract compares them); the
+    # meaning is in the gallery operation's description.
+    preview["foundByFace"] = {"type": "boolean", "title": "Foundbyface", "default": False}
     paths = spec["paths"]
     add(
         paths["/participant/photos"]["get"],

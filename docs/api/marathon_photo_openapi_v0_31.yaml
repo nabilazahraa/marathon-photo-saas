@@ -6292,8 +6292,6 @@ components:
           type: boolean
           title: Foundbyface
           default: false
-          description: 'P4-010: shown because the runner''s face found it (no staff approval), so the
-            runner may hide it with POST .../not-me.'
       additionalProperties: false
       type: object
       required:
