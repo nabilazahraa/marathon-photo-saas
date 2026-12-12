@@ -120,6 +120,20 @@ def test_ses_sender_sends_one_plain_text_message_without_leaking():
     assert "runner@" not in str(raised.value) and "123456" not in str(raised.value)
 
 
+def test_ses_sender_display_name_keeps_the_address_and_fails_generically():
+    message = EmailMessage(to="runner@example.invalid", subject="Code", text_body="123456")
+    plus = config(environment="development", email_sender_address="login+codes@example.invalid")
+    client = _FakeSes()
+    SesEmailSender(plus, client).send(message)
+    assert client.requests[0]["FromEmailAddress"] == "Fotosho <login+codes@example.invalid>"
+    accented = config(environment="development", email_sender_address="l\u00f6gin@example.invalid")
+    unused = _FakeSes()
+    with pytest.raises(EmailDeliveryError) as raised:
+        SesEmailSender(accented, unused).send(message)
+    assert raised.value.__cause__ is None and raised.value.__suppress_context__
+    assert unused.requests == []
+
+
 def test_fake_sender_is_test_only_and_records():
     with pytest.raises(RuntimeError):
         InMemoryEmailSender(config(environment="development"))

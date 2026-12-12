@@ -79,19 +79,21 @@ class SesEmailSender:
         self._client = client
 
     def send(self, message: EmailMessage) -> None:
-        request: dict[str, Any] = {
-            "FromEmailAddress": formataddr((SENDER_DISPLAY_NAME, self.sender_address)),
-            "Destination": {"ToAddresses": [message.to]},
-            "Content": {
-                "Simple": {
-                    "Subject": {"Data": message.subject, "Charset": "UTF-8"},
-                    "Body": {"Text": {"Data": message.text_body, "Charset": "UTF-8"}},
-                }
-            },
-        }
-        if self.configuration_set:
-            request["ConfigurationSetName"] = self.configuration_set
         try:
+            # Inside the try: formataddr rejects a non-ASCII address, and every
+            # failure must surface as the generic delivery error.
+            request: dict[str, Any] = {
+                "FromEmailAddress": formataddr((SENDER_DISPLAY_NAME, self.sender_address)),
+                "Destination": {"ToAddresses": [message.to]},
+                "Content": {
+                    "Simple": {
+                        "Subject": {"Data": message.subject, "Charset": "UTF-8"},
+                        "Body": {"Text": {"Data": message.text_body, "Charset": "UTF-8"}},
+                    }
+                },
+            }
+            if self.configuration_set:
+                request["ConfigurationSetName"] = self.configuration_set
             client = self._client if self._client is not None else _ses_client(self.region)
             client.send_email(**request)
         except Exception:  # noqa: BLE001 - botocore errors can echo request fields
