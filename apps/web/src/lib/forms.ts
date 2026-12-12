@@ -1,9 +1,14 @@
+import type { ErrorCode } from "./notices.ts";
+
 /** Form parsing for server actions. Values are re-validated by the API. */
 
 export class FormError extends Error {
-  constructor(message: string) {
+  /** Optional fixed error code (a key of ERRORS in notices.ts); unset means "invalid". */
+  readonly code: ErrorCode | undefined;
+  constructor(message: string, code?: ErrorCode) {
     super(message);
     this.name = "FormError";
+    this.code = code;
   }
 }
 

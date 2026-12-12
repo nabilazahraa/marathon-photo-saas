@@ -722,3 +722,9 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
 .organizer-event-grid .event-art-name { font-size: 24px; }
 .organizer-event-grid .status-archived .event-card-art { filter: grayscale(.6); opacity: .8; }
 .organizer-event-grid .next-step-link { font-weight: 600; }
+
+/* Upload submit button with a spinner while the form's action runs (UploadSubmitButton). */
+.upload-submit { display: inline-flex; align-items: center; gap: 10px; }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd4c7; border-top-color: var(--text); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { border-top-color: #cbd4c7; border-right-color: var(--text); } }

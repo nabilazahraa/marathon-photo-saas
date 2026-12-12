@@ -188,6 +188,95 @@ def test_pixel_limit_and_animation(monkeypatch):
     assert not image_matches("image/webp", output.getvalue())
 
 
+def mpo_bytes() -> bytes:
+    """A synthetic two-picture JPEG (MPO), as phones and cameras write."""
+    output = BytesIO()
+    Image.new("RGB", (8, 6), "red").save(
+        output, format="MPO", save_all=True, append_images=[Image.new("RGB", (4, 3), "blue")]
+    )
+    return output.getvalue()
+
+
+def test_multi_picture_jpeg_keeps_only_the_primary_picture():
+    data = mpo_bytes()
+    with Image.open(BytesIO(data)) as source:
+        assert source.format == "MPO" and source.n_frames == 2
+    encoded = reencode_branding("image/jpeg", data)
+    with Image.open(BytesIO(encoded)) as image:
+        assert image.format == "JPEG" and image.size == (8, 6)
+        assert getattr(image, "n_frames", 1) == 1
+        assert image.getpixel((4, 3))[0] > 200  # the red primary, not the blue second picture
+
+
+def test_branding_applies_exif_rotation_then_drops_it():
+    exif = Image.Exif()
+    exif[0x0112] = 6  # Orientation: rotate 90 degrees clockwise to display
+    output = BytesIO()
+    Image.new("RGB", (8, 6), "red").save(output, format="JPEG", exif=exif.tobytes())
+    encoded = reencode_branding("image/jpeg", output.getvalue())
+    with Image.open(BytesIO(encoded)) as image:
+        assert image.size == (6, 8)
+        assert not image.info.get("exif")
+
+
+@pytest.mark.parametrize(
+    "orientation,size",
+    [
+        (1, (8, 6)),
+        (2, (8, 6)),
+        (3, (8, 6)),
+        (4, (8, 6)),
+        (5, (6, 8)),
+        (6, (6, 8)),
+        (7, (6, 8)),
+        (8, (6, 8)),
+        (0, (8, 6)),
+        (9, (8, 6)),
+        (65535, (8, 6)),
+    ],
+)
+def test_branding_orientation_values(orientation, size):
+    exif = Image.Exif()
+    exif[0x0112] = orientation
+    output = BytesIO()
+    Image.new("RGB", (8, 6), "red").save(output, format="JPEG", exif=exif.tobytes())
+    with Image.open(BytesIO(reencode_branding("image/jpeg", output.getvalue()))) as image:
+        assert image.size == size
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_branding_malformed_exif_never_crashes():
+    """Corrupted EXIF either uploads (without rotation if unreadable) or is refused; never a 500."""
+    import random
+
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    exif[0x010F] = "synthetic camera"
+    exif[0x011A] = 72.0
+    output = BytesIO()
+    Image.new("RGB", (8, 6), "red").save(output, format="JPEG", exif=exif.tobytes())
+    base = output.getvalue()
+    start = base.index(b"Exif\x00\x00")
+    end = start + int.from_bytes(base[start - 2 : start], "big") - 2
+    rng = random.Random(20261212)
+    for _ in range(2000):
+        data = bytearray(base)
+        for _ in range(rng.randint(1, 4)):
+            data[rng.randrange(start + 6, end)] = rng.randrange(256)
+        try:
+            reencode_branding("image/jpeg", bytes(data))
+        except InvalidStorageInput:
+            pass
+
+
+def test_multi_picture_jpeg_only_as_jpeg(monkeypatch):
+    data = mpo_bytes()
+    for content_type in ("image/png", "image/webp"):
+        assert not image_matches(content_type, data)
+    monkeypatch.setattr("marathon_api.storage.MAX_BRANDING_PIXELS", 1)
+    assert not image_matches("image/jpeg", data)
+
+
 @pytest.mark.parametrize(
     "unsafe",
     [

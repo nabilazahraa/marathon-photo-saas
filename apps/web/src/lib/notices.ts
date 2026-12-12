@@ -65,6 +65,10 @@ export const ERRORS = {
   transition: "That status change is not allowed from the current status.",
   too_large: "The file is too large.",
   unsupported: "That file type is not supported.",
+  image_too_large: "That image is over 2 MB. Choose a smaller image, or save it at a smaller size and try again.",
+  image_type: "Choose a PNG, JPEG or WebP image.",
+  image_unreadable:
+    "That image could not be read. It may be damaged, animated or over 16 megapixels. Save it again as a PNG, JPEG or WebP and try again.",
   unavailable: "This feature is not available right now.",
   failed: "Something went wrong. Try again.",
   stale: "That item changed since the page loaded, or is not ready. Refresh and try again.",
@@ -85,7 +89,7 @@ export type NoticeCode = keyof typeof NOTICES;
 export type ErrorCode = keyof typeof ERRORS;
 
 export function errorCodeFor(error: unknown, conflict: ErrorCode = "conflict"): ErrorCode {
-  if (error instanceof FormError) return "invalid";
+  if (error instanceof FormError) return error.code !== undefined && Object.hasOwn(ERRORS, error.code) ? (error.code as ErrorCode) : "invalid";
   if (!(error instanceof ApiError)) return "failed";
   switch (error.status) {
     case 400:

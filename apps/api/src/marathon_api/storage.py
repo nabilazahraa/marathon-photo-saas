@@ -107,6 +107,31 @@ def _validate_key(key: str, organization_id: UUID | None, event_id: UUID | None)
     return namespace
 
 
+_ORIENTATION = {
+    2: (Image.Transpose.FLIP_LEFT_RIGHT,),
+    3: (Image.Transpose.ROTATE_180,),
+    4: (Image.Transpose.FLIP_TOP_BOTTOM,),
+    5: (Image.Transpose.TRANSPOSE,),
+    6: (Image.Transpose.ROTATE_270,),
+    7: (Image.Transpose.TRANSVERSE,),
+    8: (Image.Transpose.ROTATE_90,),
+}
+
+
+def _upright(image: Image.Image) -> Image.Image:
+    """Apply only the EXIF orientation value. Unlike ImageOps.exif_transpose this never
+    re-serialises the EXIF block, which raises on malformed EXIF; anything unreadable or
+    unknown means no rotation."""
+    try:
+        orientation = image.getexif().get(0x0112)
+    except Exception:
+        return image
+    result = image
+    for step in _ORIENTATION.get(orientation, ()) if isinstance(orientation, int) else ():
+        result = result.transpose(step)
+    return result
+
+
 def reencode_branding(content_type: str, data: bytes) -> bytes:
     """Decode the complete image, enforce limits, discard metadata and trailing payloads."""
     if content_type not in FORMATS or not 0 < len(data) <= MAX_BRANDING_BYTES:
@@ -116,16 +141,24 @@ def reencode_branding(content_type: str, data: bytes) -> bytes:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(BytesIO(data)) as image:
+                # Phone and camera JPEGs often carry a second picture (depth or HDR gain map)
+                # and decode as MPO: keep only the primary picture, which is the JPEG itself.
+                # Every other multi-frame image (animated WebP or PNG) is still refused.
+                multi_picture_jpeg = content_type == "image/jpeg" and image.format == "MPO"
                 if (
-                    image.format != FORMATS[content_type]
+                    (image.format != FORMATS[content_type] and not multi_picture_jpeg)
                     or image.width * image.height > MAX_BRANDING_PIXELS
-                    or getattr(image, "n_frames", 1) != 1
+                    or (getattr(image, "n_frames", 1) != 1 and not multi_picture_jpeg)
                 ):
                     raise InvalidStorageInput()
+                if multi_picture_jpeg:
+                    image.seek(0)
                 image.load()
+                # Apply the EXIF rotation before metadata is discarded (phone photos).
+                upright = _upright(image)
                 mode = "RGB" if content_type == "image/jpeg" else "RGBA"
-                clean = Image.new(mode, image.size)
-                clean.paste(image.convert(mode))
+                clean = Image.new(mode, upright.size)
+                clean.paste(upright.convert(mode))
                 output = BytesIO()
                 clean.save(output, format=FORMATS[content_type])
                 encoded = output.getvalue()

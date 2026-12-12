@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { BrandingFileInput } from "../../../../../../../components/BrandingFileInput.tsx";
+import { UploadSubmitButton } from "../../../../../../../components/UploadSubmitButton.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { toLocalInput } from "../../../../../../../lib/forms.ts";
 import { requireEvent } from "../../../../../../../server/staff.ts";
@@ -91,10 +93,10 @@ export default async function EventDetailsPage({
               </label>
               <label>
                 File
-                <input type="file" name="file" accept="image/png,image/jpeg,image/webp" required />
-                <span className="hint">PNG, JPEG or WebP, up to 2 MB. Uploading replaces the current image.</span>
+                <BrandingFileInput />
+                <span className="hint">PNG, JPEG or WebP. Large photos are made smaller in your browser to fit the 2 MB limit. Uploading replaces the current image.</span>
               </label>
-              <div><button type="submit" className="secondary">Upload</button></div>
+              <div><UploadSubmitButton /></div>
             </form>
           </section>
           <section className="card" aria-labelledby="gallery-title">
