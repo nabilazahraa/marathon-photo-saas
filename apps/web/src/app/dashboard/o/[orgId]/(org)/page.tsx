@@ -63,6 +63,13 @@ export default async function EventsPage({
     const text = params.toString();
     return text ? `${base}?${text}` : base;
   };
+  // The next page keeps the status filter and search.
+  const moreHref = (next: string) => {
+    const params = new URLSearchParams({ cursor: next });
+    if (status) params.set("status", status);
+    if (term) params.set("q", term);
+    return `${base}?${params.toString()}`;
+  };
   const none = events.items.length === 0;
 
   return (
@@ -201,7 +208,7 @@ export default async function EventsPage({
         <p className="pager">
           {cursor ? <Link className="button button-outline" href={base}>First page</Link> : null}
           {events.nextCursor ? (
-            <Link className="button button-outline" href={`${base}?cursor=${encodeURIComponent(events.nextCursor)}`}>More events</Link>
+            <Link className="button button-outline" href={moreHref(events.nextCursor)}>More events</Link>
           ) : null}
         </p>
       ) : null}

@@ -189,18 +189,6 @@ export function pipelineSegments(progress: PipelineCounts): PipelineSegment[] {
   }));
 }
 
-/**
- * Matches still waiting for a staff decision on the first page of the match list (which
- * also returns decided matches). With more pages the figure is a floor, shown as "N+".
- */
-export function pendingReviewCount(
-  items: { decision: string; isActive: boolean }[],
-  more: boolean,
-): { pending: number; label: string } {
-  const pending = items.filter((match) => match.decision === "candidate" && match.isActive).length;
-  return { pending, label: more ? `${pending}+` : String(pending) };
-}
-
 /** A money total for a tile: "PKR 923,000" (pence/paisa shown only when not zero). */
 export function formatMoneyShort(minor: string, currency: string): string {
   const value = BigInt(minor);

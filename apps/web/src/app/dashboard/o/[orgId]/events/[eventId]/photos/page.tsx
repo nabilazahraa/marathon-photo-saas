@@ -140,7 +140,7 @@ export default async function PhotosPage({
                       ) : (
                         <span className={`badge ${statusTone(photo.publicationStatus)}`}>{publicationLabel(photo.publicationStatus)}</span>
                       )}
-                      <span className="photo-time" title={captured ?? undefined}>{captured ? captured.slice(11) : "—"}</span>
+                      <span className="photo-time" title={captured ?? undefined}>{captured ? captured.slice(5) : "—"}</span>
                     </span>
                   </label>
                 </li>

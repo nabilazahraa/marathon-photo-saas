@@ -26,11 +26,12 @@ acceptance:
   - "Event sidebar: back to events, event card (status, name, date, location), navigation grouped Set up / Photos / Selling / Privacy, showing only links the role's capabilities allow (same rules as before: roleAllows mirrors the API)"
   - "Events list: page heading with + New event (owners and admins), tiles (live and draft counts, next event, archived, total), All / Live / Drafts / Archived filter, search, table with gallery mode and a next step. Counts and search cover the page of up to 100 events the API returns"
   - "Creating an event moves to its own page (/dashboard/o/{org}/events/new); the form and action are unchanged except the error return path"
-  - "Event overview: draft checklist for owners and admins (details, races and checkpoints, roster, photographers, prices or free gallery, branding), tiles (photos published, matches to review, runners on roster, net sales) by capability, photo pipeline bar, needs attention, races and checkpoints line. A figure that fails to load shows '—' instead of failing the page; an expired session still goes to sign-in"
+  - "Event overview: draft checklist for owners and admins (details, races and checkpoints, roster, photographers, prices or free gallery, branding), tiles (photos published, photos processing, runners on roster, net sales) by capability, photo pipeline bar, needs attention, races and checkpoints line. A figure that fails to load shows '—' instead of failing the page; an expired session still goes to sign-in"
   - "Event details and branding, and races and checkpoints, move from the overview's folded sections to their own pages; their form actions return to those pages"
   - "Photo library: status tabs, a dark selection bar (select all with count, Publish, Move to review, Hide), photo tiles with status and capture time; both delete flows keep their confirmation checkbox or typed phrase"
   - "No API request is added that the role could not already make on an existing page"
 out_of_scope:
+  - "A matches-to-review count on the overview: the match list is a locking staff transaction (event row FOR SHARE and the bib-event advisory lock) and returns decided and face matches, so a count waits for the summary endpoint (review finding 1, 2 and 5, 12 Dec 2026)"
   - "Per-event and org-wide photo, review and sales totals on the events list (needs an API summary endpoint, later task)"
   - "Checkpoint and photographer filters in the photo library (the library API has no such filters)"
   - "An Organization settings page (none exists yet)"
@@ -38,15 +39,17 @@ out_of_scope:
 implementation:
   - "Route group apps/web/src/app/dashboard/o/[orgId]/(org)/ for the events list, staff and payouts (URLs unchanged) so org pages and event pages each render their own sidebar"
   - "lib/roles.ts: eventNavGroups (eventNav is now its flattened list); organizationNav says 'Staff and invitations'"
-  - "lib/organizer-dashboard.ts: list filters and counts, next step, setup checklist, pipeline shares, pending match count (decision candidate and active only, as a floor 'N+' when the match list has more pages)"
+  - "lib/organizer-dashboard.ts: list filters and counts, next step, setup checklist, pipeline shares, money for tiles"
   - "components: Sidebar (with WorkspaceSwitcher), StaffTopbar, PageTitle (event page heading from the active sidebar entry), OrgHeader (heading only)"
   - "tests/organizer-dashboard.test.ts; tests/roles.test.ts labels updated"
 verification:
   - "npx tsc --noEmit: clean"
-  - "npm test: 566 web tests pass (organizer-dashboard and roles tests included)"
+  - "npm test: 565 web tests pass (organizer-dashboard and roles tests included)"
   - "npm run build: passes; routes include /events/new, /details and /races"
   - "Static preview: the real layouts and pages (events list, draft and live overview, photo library, details) rendered in Node with a stubbed API returning synthetic data and screenshotted in headless Chrome; fixes from it: grouped money on tiles, time-only photo labels, badges kept on one line, failed photos show only Failed"
   - "scripts/check_repo.py not run locally (no Python 3.13 with yaml on this machine); hosted CI runs it"
+review:
+  - "/code-review by a fresh Claude subagent at f39803f, 12 Dec 2026: no security or authorization findings. Fixed: matches count (counted face and decided matches, '0+' on large events, locking call) removed from the overview; 'photos failed processing' now uses processingFailedCount; event page heading no longer falls back to Overview on unlisted pages; More events keeps filter and search; members page text; photo tile shows date and time. Accepted: /orders payload read for totals until the summary endpoint; read-only event facts (timezone, slug, cover) no longer on the overview for non-managers, to confirm with the owner"
 remaining:
   - "Visual check signed in as an owner on the local or hosted development stack (not done: no owner account available to the implementing session)"
   - "/code-review by a fresh Claude subagent at the final head, hosted CI, exact-head human approval"

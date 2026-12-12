@@ -7,8 +7,9 @@ import type { NavItem } from "../lib/roles.ts";
 export function PageTitle({ items, fallback }: { items: NavItem[]; fallback: string }) {
   const pathname = usePathname();
   let best: NavItem | null = null;
-  for (const item of items) {
-    const match = pathname === item.href || pathname.startsWith(`${item.href}/`);
+  for (const [index, item] of items.entries()) {
+    // The first item (Overview) is the section root: exact match only, as in the sidebar.
+    const match = pathname === item.href || (index > 0 && pathname.startsWith(`${item.href}/`));
     if (match && (!best || item.href.length > best.href.length)) best = item;
   }
   return <h1>{best?.label ?? fallback}</h1>;

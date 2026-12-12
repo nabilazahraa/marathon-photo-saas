@@ -26,7 +26,7 @@ export default async function MembersPage({
       <h2 style={{ marginTop: 0 }}>Invite staff</h2>
       <p className="section-note">
         The person signs in with this email address and accepts the invitation under Invitations before getting
-        access. Photographers also need to be assigned to an event (Event staff tab inside the event).
+        access. Photographers also need to be assigned to an event (the Staff page inside the event).
       </p>
       <form className="field-row" action={inviteStaff} style={{ maxWidth: 640, marginBottom: 8 }}>
         <input type="hidden" name="organizationId" value={org.id} />

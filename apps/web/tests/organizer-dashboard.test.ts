@@ -8,7 +8,6 @@ import {
   nextUpcoming,
   pipelineSegments,
   formatMoneyShort,
-  pendingReviewCount,
   searchTerm,
   setupChecklist,
   type ChecklistInput,
@@ -101,22 +100,11 @@ describe("setup checklist", () => {
   });
 });
 
-describe("pipeline and queue", () => {
+describe("pipeline", () => {
   it("splits the pipeline bar into shares", () => {
     const segments = pipelineSegments({ publishedCount: 3, processingCount: 1, validationPendingCount: 0, failedCount: 0 });
     assert.deepEqual(segments.map((s) => s.percent), [75, 25, 0, 0]);
     assert.ok(pipelineSegments({ publishedCount: 0, processingCount: 0, validationPendingCount: 0, failedCount: 0 }).every((s) => s.percent === 0));
-  });
-
-  it("counts only active undecided matches, as a floor when there are more pages", () => {
-    const items = [
-      { decision: "candidate", isActive: true },
-      { decision: "candidate", isActive: false },
-      { decision: "approved", isActive: true },
-      { decision: "rejected", isActive: true },
-    ];
-    assert.deepEqual(pendingReviewCount(items, false), { pending: 1, label: "1" });
-    assert.deepEqual(pendingReviewCount(items, true), { pending: 1, label: "1+" });
   });
 });
 

@@ -6,10 +6,9 @@ import { ApiError } from "../../../../../../lib/api-client.ts";
 import {
   formatMoneyShort,
   pipelineSegments,
-  pendingReviewCount,
   setupChecklist,
 } from "../../../../../../lib/organizer-dashboard.ts";
-import { matchesPath, type MatchPage, type PipelineProgress } from "../../../../../../lib/photo-library.ts";
+import type { PipelineProgress } from "../../../../../../lib/photo-library.ts";
 import { roleAllows } from "../../../../../../lib/roles.ts";
 import type { Page, Price, Race, StaffAssignment, Usage } from "../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../server/staff.ts";
@@ -78,10 +77,9 @@ export default async function EventOverview({
     upload: roleAllows(org.role, "upload"),
   };
   const skip = Promise.resolve(null);
-  const [races, progress, matches, usage, sales, prices, staff, face] = await Promise.all([
+  const [races, progress, usage, sales, prices, staff, face] = await Promise.all([
     load(client.get<Page<Race>>(`${api}/races`)),
     can.review ? optional(client.get<PipelineProgress>(`${api}/pipeline-progress`)) : skip,
-    can.review ? optional(client.get<MatchPage>(matchesPath(event.id), { limit: 100 })) : skip,
     can.billing ? optional(client.get<Usage>(`${api}/usage`)) : skip,
     can.billing ? optional(client.get<SalesTotals>(`${api}/orders`)) : skip,
     can.billing && can.manage ? optional(client.get<Page<Price>>(`${api}/pricing`)) : skip,
@@ -91,8 +89,6 @@ export default async function EventOverview({
   const base = `/dashboard/o/${org.id}/events/${event.id}`;
   const transitions = can.manage ? (NEXT_STATUS[event.status] ?? []) : [];
   const activeRaces = races.items.filter((race) => race.status === "active");
-  const review = matches ? pendingReviewCount(matches.items, matches.nextCursor !== null) : null;
-  const reviewCount = review?.label ?? null;
   const netSales = sales
     ? sales.totals.length === 0
       ? "None yet"
@@ -116,11 +112,9 @@ export default async function EventOverview({
       : [];
   const done = steps.filter((step) => step.done).length;
   const segments = progress ? pipelineSegments(progress) : [];
-  const failed = progress?.failedCount ?? 0;
+  // Photos whose processing failed; failed uploads and validation are in the pipeline bar only.
+  const failed = progress?.processingFailedCount ?? 0;
   const attention: { tone: "warn" | "off"; text: string; href: string; action: string }[] = [];
-  if (review && (review.pending > 0 || matches?.nextCursor)) {
-    attention.push({ tone: "warn", text: `${reviewCount} matches waiting for review`, href: `${base}/review`, action: "Start reviewing" });
-  }
   if (failed > 0) {
     attention.push({ tone: "warn", text: `${count(failed)} photos failed processing`, href: `${base}/photos`, action: "Open the photo library" });
   }
@@ -130,7 +124,9 @@ export default async function EventOverview({
   const tiles: { label: string; value: string; href?: string; action?: string }[] = [];
   if (can.review) {
     tiles.push({ label: "Photos published", value: count(progress?.publishedCount), href: `${base}/photos`, action: "Photo library" });
-    tiles.push({ label: "Matches to review", value: reviewCount ?? "—", href: `${base}/review`, action: "Start reviewing" });
+    // No "matches to review" count: the match list is a locking staff transaction and also
+    // returns decided and face matches. That figure waits for the planned summary endpoint.
+    tiles.push({ label: "Photos processing", value: count(progress?.processingCount), href: `${base}/review`, action: "Bib match review" });
   }
   if (can.billing) {
     tiles.push({
