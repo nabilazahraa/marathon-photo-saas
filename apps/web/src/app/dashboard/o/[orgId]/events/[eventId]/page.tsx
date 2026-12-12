@@ -126,7 +126,7 @@ export default async function EventOverview({
     tiles.push({ label: "Photos published", value: count(progress?.publishedCount), href: `${base}/photos`, action: "Photo library" });
     // No "matches to review" count: the match list is a locking staff transaction and also
     // returns decided and face matches. That figure waits for the planned summary endpoint.
-    tiles.push({ label: "Photos processing", value: count(progress?.processingCount), href: `${base}/review`, action: "Bib match review" });
+    tiles.push({ label: "Photos processing", value: count(progress?.processingCount), href: `${base}/photos`, action: "Photo library" });
   }
   if (can.billing) {
     tiles.push({
