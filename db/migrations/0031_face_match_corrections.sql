@@ -1,5 +1,5 @@
--- 0030 P4-010: photos found by a face that staff cleared on the runner's request stay found.
--- Forward only; frozen v0.2 and migrations 0001-0029 are unchanged (parent: 0024, the head on main).
+-- 0031 P4-011: photos found by a face that staff cleared on the runner's request stay found.
+-- Forward only; frozen v0.2 and migrations 0001-0030 are unchanged (parent: 0030, the head on main).
 --
 -- Owner decision (nabilazahraa, 8 Dec 2026, P4-004 part 3): staff clearing an enrolled face
 -- on the runner's request removes only the face; the runner keeps face consent and the
@@ -55,7 +55,7 @@ BEGIN
       AND (EXISTS(SELECT 1 FROM marathon.face_enrollments fe
         WHERE fe.event_id=p_event AND fe.registration_id=g.id AND fe.id=x.face_enrollment_id
           AND fe.status='active' AND fe.revoked_at IS NULL)
-        -- 0030: a face staff cleared on the runner's request keeps the photos it found,
+        -- 0031: a face staff cleared on the runner's request keeps the photos it found,
         -- unless the runner withdrew a face consent after enrolling it.
         OR EXISTS(SELECT 1 FROM marathon.face_enrollment_clearances k
           JOIN marathon.face_enrollments fe ON fe.event_id=k.event_id

@@ -22,7 +22,7 @@ export interface ShopPhoto {
   photoId: string;
   previewUrl: string;
   thumbnailUrl: string;
-  /** P4-010: found by the runner's face (not confirmed by staff). */
+  /** P4-011: found by the runner's face (not confirmed by staff). */
   foundByFace?: boolean;
 }
 
@@ -43,7 +43,7 @@ export interface GalleryShopViewProps {
   startCheckout: FormAction;
   getFreeAccess: FormAction;
   downloadPhoto: FormAction;
-  /** P4-010: "This isn't me" on a photo the runner's face found. */
+  /** P4-011: "This isn't me" on a photo the runner's face found. */
   hidePhoto?: FormAction;
   /** Class names from the page's stylesheet. */
   classes: Record<string, string>;

@@ -4,7 +4,7 @@ import { canHide, galleryShop } from "../src/lib/gallery-shop.ts";
 import { createOrdersClient, OrderApiError, readOrderFlash, type FetchLike } from "../src/lib/orders.ts";
 import { cleanPage } from "../src/lib/participant-gallery.ts";
 
-// P4-010: "This isn't me" on photos the runner's face found.
+// P4-011: "This isn't me" on photos the runner's face found.
 const PHOTO = "40000000-0000-4000-8000-000000000001";
 const OTHER = "40000000-0000-4000-8000-000000000002";
 

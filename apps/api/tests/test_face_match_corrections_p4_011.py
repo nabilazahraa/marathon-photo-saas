@@ -1,9 +1,9 @@
-"""P4-010: face match corrections, on real PostgreSQL.
+"""P4-011: face match corrections, on real PostgreSQL.
 
 1. "This isn't me": the runner hides one photo their face found. It records a rejection of
    that match without a staff reviewer, so the photo leaves the gallery and checkout and a
    later selfie keeps it hidden; staff can undo it.
-2. Migration 0030: photos found by a face that staff cleared on the runner's request stay
+2. Migration 0031: photos found by a face that staff cleared on the runner's request stay
    found after the event's next match revision, unless the runner withdrew a face consent,
    the clearance came from an email correction, or the face was never cleared.
 
@@ -203,7 +203,7 @@ def test_not_me_refuses_a_photo_in_a_payment_already_started(fixed, monkeypatch)
 
 
 # ---------------------------------------------------------------------------------------
-# Migration 0030: a face staff cleared keeps the photos it found
+# Migration 0031: a face staff cleared keeps the photos it found
 
 
 def clear_face(w, case, reason="staff_request"):

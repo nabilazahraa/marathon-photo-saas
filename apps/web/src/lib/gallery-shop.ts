@@ -321,7 +321,7 @@ export function buyOutcome(created: OrderCreated, checkout: CheckoutResult | nul
 }
 
 /**
- * P4-010: "This isn't me" shows on photos the runner's face found, except one bought on its
+ * P4-011: "This isn't me" shows on photos the runner's face found, except one bought on its
  * own or in a payment already started (the API refuses those too).
  */
 export function canHide(

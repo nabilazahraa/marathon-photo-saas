@@ -14,7 +14,7 @@ export interface GalleryPhoto {
   capturedAt?: string | null;
   thumbnailUrl: string;
   thumbnailExpiresAt: string;
-  /** P4-010: shown because the runner's face found it, so "This isn't me" applies. */
+  /** P4-011: shown because the runner's face found it, so "This isn't me" applies. */
   foundByFace?: boolean;
 }
 

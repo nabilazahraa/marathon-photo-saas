@@ -293,7 +293,7 @@ export interface OrdersClient {
   checkout(orderId: string): Promise<CheckoutResult>;
   entitlements(): Promise<EntitlementList>;
   download(photoId: string): Promise<DownloadLink>;
-  /** P4-010: "This isn't me" - hide a photo the runner's face found. */
+  /** P4-011: "This isn't me" - hide a photo the runner's face found. */
   notMe(photoId: string): Promise<void>;
   /** Test stacks only: finish the pretend payment on the test payment page. */
   testPayment(orderId: string, outcome: TestPaymentOutcome): Promise<TestPaymentResult>;
@@ -387,7 +387,7 @@ const NOTICES = {
   paid: "Payment received. Your photos are ready to download.",
   payment_cancelled: "Payment cancelled. Nothing was charged.",
   payment_not_completed: "The payment did not complete, so nothing was unlocked.",
-  // P4-010: shown on the runner's gallery.
+  // P4-011: shown on the runner's gallery.
   photo_hidden: "Photo removed from your gallery. If that was a mistake, ask the organizer to put it back.",
 } as const;
 export type OrderNotice = keyof typeof NOTICES;

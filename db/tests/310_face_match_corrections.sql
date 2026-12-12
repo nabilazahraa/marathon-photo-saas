@@ -1,6 +1,6 @@
--- 0030 face match corrections: the rematch definer keeps its owner, pinned search path and
+-- 0031 face match corrections: the rematch definer keeps its owner, pinned search path and
 -- callers, and reads clearances only (no writes). Behaviour is tested in
--- apps/api/tests/test_face_match_corrections_p4_010.py.
+-- apps/api/tests/test_face_match_corrections_p4_011.py.
 BEGIN;
 DO $test$
 DECLARE f regprocedure; t regclass;
@@ -10,7 +10,7 @@ BEGIN
   -- Probe the feature, not the version: migrations merge out of number order.
   IF f IS NULL OR t IS NULL
     OR position('face_enrollment_clearances' IN (SELECT prosrc FROM pg_proc WHERE oid = f)) = 0 THEN
-    RAISE EXCEPTION 'face match corrections require migration 0030';
+    RAISE EXCEPTION 'face match corrections require migration 0031';
   END IF;
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = f)
     OR (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = f) <> 'marathon_bib_matching'

@@ -1,9 +1,9 @@
-"""Generate the next OpenAPI version for P4-010 face match corrections.
+"""Generate the next OpenAPI version for P4-011 face match corrections.
 
 Reads the highest existing marathon_photo_openapi_v0_N.yaml and writes v0_(N+1):
 - PhotoPreview gains foundByFace;
 - POST /participant/photos/{photoId}/not-me ("This isn't me");
-- the match review and gallery descriptions say what P4-010 changed.
+- the match review and gallery descriptions say what P4-011 changed.
 """
 
 import copy
@@ -36,7 +36,7 @@ def build() -> tuple[int, dict[str, Any]]:
     spec = yaml.safe_load(source.read_text(encoding="utf-8"))
     spec["info"]["version"] = f"0.{number + 1}.0"
     spec["info"]["description"] += (
-        " P4-010 lets a runner hide a photo their face found that is not them, and keeps the "
+        " P4-011 lets a runner hide a photo their face found that is not them, and keeps the "
         "photos found by a face staff cleared on the runner's request."
     )
     preview = spec["components"]["schemas"]["PhotoPreview"]["properties"]
@@ -46,7 +46,7 @@ def build() -> tuple[int, dict[str, Any]]:
     paths = spec["paths"]
     add(
         paths["/participant/photos"]["get"],
-        "P4-010: foundByFace marks photos shown because of face evidence. A photo the runner "
+        "P4-011: foundByFace marks photos shown because of face evidence. A photo the runner "
         "hid with not-me, like one staff rejected, is not listed. Photos found by a face staff "
         "cleared on the runner's request stay listed while the runner's face consents stand.",
     )
@@ -59,7 +59,7 @@ def build() -> tuple[int, dict[str, Any]]:
             "operationId": "rejectFaceMatchAsParticipant",
             "security": [{"ParticipantSession": []}],
             "description": (
-                'P4-010 "This isn\'t me". Rechecks the live session and the site Origin. The '
+                'P4-011 "This isn\'t me". Rechecks the live session and the site Origin. The '
                 "photo must be in the runner's gallery because of face evidence (a current "
                 "candidate match with active face evidence, not a staff approval). Records a "
                 "rejection of that one match without a staff reviewer (review history and audit "
@@ -85,7 +85,7 @@ def build() -> tuple[int, dict[str, Any]]:
         if path.startswith("/organizer/events/{eventId}/matches/{matchId}/reject"):
             add(
                 item["post"],
-                "P4-010: also used for face matches (strong face matches are shown without "
+                "P4-011: also used for face matches (strong face matches are shown without "
                 "staff review; rejecting one hides that photo for good, even after a new "
                 "selfie). A rejection with no reviewer was made by the runner (not-me).",
             )

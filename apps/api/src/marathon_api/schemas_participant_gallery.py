@@ -20,7 +20,7 @@ class PhotoPreview(_View):
     captured_at: datetime | None = Field(default=None, alias="capturedAt")
     thumbnail_url: str = Field(alias="thumbnailUrl", json_schema_extra={"format": "uri"})
     thumbnail_expires_at: datetime = Field(alias="thumbnailExpiresAt")
-    # P4-010: shown because the runner's face found it (no staff approval), so the runner
+    # P4-011: shown because the runner's face found it (no staff approval), so the runner
     # may hide it with "This isn't me".
     found_by_face: bool = Field(default=False, alias="foundByFace")
 

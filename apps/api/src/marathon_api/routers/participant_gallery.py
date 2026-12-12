@@ -7,7 +7,7 @@ a current match to the session's registration that checkout accepts: approved by
 (P4-003 step 3). A staff rejection hides the photo. Only watermarked derivatives are returned, as
 short-lived signed links; originals and object keys never leave the server.
 
-P4-010: the runner can hide a photo their face found but that is not them ("This isn't me").
+P4-011: the runner can hide a photo their face found but that is not them ("This isn't me").
 It records a rejection of that one match, as staff would in match review, so the photo leaves
 the gallery and checkout and a later selfie does not bring it back; staff can undo it in match
 review. Only a photo shown because of face evidence (a candidate match, not a staff-approved

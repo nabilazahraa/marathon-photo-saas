@@ -1,4 +1,4 @@
-id: P4-010
+id: P4-011
 phase: P4
 title: Face match corrections - "This isn't me" for runners, and photos of a face staff cleared stay found
 status: in_progress
@@ -7,37 +7,38 @@ risk: protected
 depends_on: [P4-003, P4-004]
 approvals_required: [production_aws]
 process: docs/exec-plans/p4-p6-fast-track.md
+renumbered: "Built and reviewed as P4-010 with migration 0030 and OpenAPI v0_31 (heads b003154 and cbe490d in the review record). PR #150 merged first under the same task id, migration number and contract version, so on 12 December 2026 this task became P4-011, migration 0031 (parent 0030), spec 0031.json, db test 310 and OpenAPI v0_32; the PR branch keeps its name task/P4-010-face-match-corrections."
 requested_by: "Project owner, active conversation, 12 December 2026, after a hosted test: clearing an enrolled face left the runner's photos in match review. Agreed in the same conversation: keep the clear button as it is (a runner wanting a better selfie keeps the photos already found), let staff reject a single face match, and add a 'This isn't me' button for runners."
 why: "Strong face matches are shown without staff review (owner decision, 7 Dec 2026), so a wrong match had no remedy short of withdrawing face consent, which hides every face-found photo. Separately, the 8 Dec 2026 decision that a staff clear keeps the photos already found held only until the event's next match revision (any roster change, bib correction or face consent withdrawal in the event): the rematch re-judged the face evidence, found the enrollment revoked, and hid those photos."
 decisions:
   - "Staff rejection of a face match already worked (API and match review page show Reject for face matches; a rejected decision hides the photo in the gallery and checkout and survives new evidence, 0012 contribute_photo_match keeps the row's decision). No change there besides a label."
   - "Runner 'This isn't me': POST /v1/participant/photos/{photo_id}/not-me records decision='rejected' on that one match with no staff reviewer and a fixed reason. Only for a photo shown because of face evidence (a current candidate match with active face evidence), not a staff-approved one. Refused 409 already_owned when bought on its own (it would stop the paid download) and 409 in_open_order when in a single-photo payment already started; all-photos access or a started package payment does not stop it. Staff undo it in match review (Undo decision)."
-  - "Migration 0030: face evidence of an enrollment with a 'staff_request' clearance stays valid while the registration is active, the event's face features are on and its face data not due for deletion, the current face_search consent is granted, and the runner has not withdrawn a face consent since granting the one the enrollment was made under. An email-change clearance, any later withdrawal (even if re-granted) or leaving the roster still hides the photos."
+  - "Migration 0031: face evidence of an enrollment with a 'staff_request' clearance stays valid while the registration is active, the event's face features are on and its face data not due for deletion, the current face_search consent is granted, and the runner has not withdrawn a face consent since granting the one the enrollment was made under. An email-change clearance, any later withdrawal (even if re-granted) or leaving the roster still hides the photos."
 acceptance:
   - "A runner hides a face-found photo; it leaves the gallery and photo_purchasable; the review history shows candidate->rejected with no actor; an audit entry match.rejected_by_participant without participant values; a repeat answers 404"
   - "A new selfie search keeps a hidden photo hidden; staff undo shows it again"
   - "Origin and live session required (403/401); other runners' photos, unmatched photos and staff-approved matches answer 404; refusals for photos bought alone or in a started payment"
-  - "Photos of a face staff cleared survive the next rematch; without the clearance, with an email-change clearance, or after a later withdrawal they are hidden (the survive test fails without 0030)"
+  - "Photos of a face staff cleared survive the next rematch; without the clearance, with an email-change clearance, or after a later withdrawal they are hidden (the survive test fails without 0031)"
   - "Gallery: 'This isn't me' on face-found photos not bought alone or being paid for, with a confirmation; fixed result messages. Match review labels a runner's rejection"
 implementation:
-  branch: task/P4-010-face-match-corrections
+  branch: task/P4-011-face-match-corrections
   base: 078730826bfc296e431be7551b320c02b63c2b71
   changes:
-    - "db/migrations/0030_face_match_corrections.sql (+ versions/0030, parent 0024, the head on main) and db/migrations/specs/0030.json (pipeline spec: existing definer marathon_bib_matching, no new role, table or definer function); apps/api/src/marathon_api/initialize_hosted.py EXPECTED_HEAD 0030"
+    - "db/migrations/0031_face_match_corrections.sql (+ versions/0031, parent 0030, the head on main) and db/migrations/specs/0031.json (pipeline spec: existing definer marathon_bib_matching, no new role, table or definer function); apps/api/src/marathon_api/initialize_hosted.py EXPECTED_HEAD 0031"
     - "apps/api/src/marathon_api/routers/participant_gallery.py: foundByFace on gallery items; POST photos/{photo_id}/not-me (runner order lock, then the event's match lock, then the match row, as match review)"
     - "apps/api/src/marathon_api/schemas_participant_gallery.py: PhotoPreview.found_by_face"
     - "apps/web: gallery button and confirmation (GalleryShopView, page), hidePhoto action, orders client notMe, result messages, canHide (lib/gallery-shop.ts), foundByFace in lib/participant-gallery.ts, match review label"
-    - "docs/api/update_p4_010_contract.py and marathon_photo_openapi_v0_31.yaml; tests/test_contract_v0_4.py reads v0_31"
+    - "docs/api/update_p4_011_contract.py and marathon_photo_openapi_v0_32.yaml; tests/test_contract_v0_4.py reads v0_32"
   verification:
-    - "apps/api/tests/test_face_match_corrections_p4_010.py: 14 passed on real PostgreSQL; with 0030 removed, test_photos_of_a_face_staff_cleared_survive_the_next_rematch fails"
-    - "db/tests/300_face_match_corrections.sql (definer owner, pinned search path, callers, read-only clearance grants)"
+    - "apps/api/tests/test_face_match_corrections_p4_011.py: 14 passed on real PostgreSQL; with 0031 removed, test_photos_of_a_face_staff_cleared_survive_the_next_rematch fails"
+    - "db/tests/310_face_match_corrections.sql (definer owner, pinned search path, callers, read-only clearance grants)"
     - "apps/web: tsc clean; npm test 546 passed"
     - "Full harness (scripts/db.py test, all SQL suites including 300, at b003154): SQL suites passed; pytest 2094 passed, 4 skipped, 12 failed: 9 Windows-only tests/test_bib_benchmark.py (os.O_NONBLOCK, unrelated), and 3 contract/gallery tests that the run read before they were updated. After the fixes: those 3 plus every contract test and the face, gallery and match review suites, 176 passed"
-    - "PhotoPreview.foundByFace in OpenAPI v0_31 matches the live schema exactly (test_p4_002_contract)"
+    - "PhotoPreview.foundByFace in OpenAPI v0_32 matches the live schema exactly (test_p4_002_contract)"
 review:
   first_round: "AI security review and QA by a fresh Claude subagent at b003154: no blockers. Should-fix 1: a face revoked when the runner left the roster (or by an earlier withdrawal) is also stamped by a later staff clear (0028 stamps every uncleared out-of-service face), so its photos would come back; fixed: only a face the clear itself revoked (revoked within the minute before the clearance) keeps its photos, tested. Should-fix 2: a runner's rejection of a match staff had reset kept the staff reviewer in the history; fixed: the rejection clears the reviewer, and staff-created (manual) rows are not the runner's to hide, tested."
   recorded_not_fixed: "Minor: no session recheck after the locks (an email change or deactivation bumps the revision in the same transaction, so the match is no longer current and the route answers 404); withdrawal ordering by transaction timestamps; not-me rejects the whole match row, so bib evidence on the same row waiting for review is hidden too (staff can undo); an abandoned started payment blocks not-me until the runner's orders are next read (the gallery load does that); the 0030 deployment is the first pipeline migration with an existing definer and needs the bootstrap's ADMIN capability on marathon_bib_matching (fails closed otherwise)."
   delta_round: "AI delta review by a fresh Claude subagent of b003154..cbe490d (final head cbe490d5acd66061391b6314c5826a474971c1a4): no blockers, nothing to fix. Recorded minor: a runner suspended, restored and cleared within the same minute would get the old face's photos back (low harm: an active runner, consent standing, their own face; an exact link would need a schema change); the window is pinned by tests that copy the staff clear's SQL, not by a rematch through the real route; 0030 changed after its first local draft (no persistent or hosted database ran that draft)."
-infra_change: "infra/operations/p6-002/test_deploy.py:964 mkdir(exist_ok=True): the test copied the repository and created db/migrations/specs, which 0030's spec (the first one) now provides, so CI's checks job failed with FileExistsError. Track D (Codex) path, edited in this PR with the project owner's permission (nabilazahraa, active conversation, 12 December 2026: 'yes fix it in the PR')."
+infra_change: "infra/operations/p6-002/test_deploy.py:964 mkdir(exist_ok=True): the test copied the repository and created db/migrations/specs, which this task's spec (then the first one) provided, so CI's checks job failed with FileExistsError. Track D (Codex) path, edited in this PR with the project owner's permission (nabilazahraa, active conversation, 12 December 2026: 'yes fix it in the PR')."
 out_of_scope:
   - "Hosted deployment: after merge, on its own production_aws decision; this is the first migration through the P6-002 pipeline spec path"

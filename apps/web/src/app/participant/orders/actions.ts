@@ -178,7 +178,7 @@ export async function downloadPhoto(formData: FormData): Promise<void> {
   redirect(url);
 }
 
-/** P4-010: "This isn't me" on a photo the runner's face found. The photo leaves the gallery;
+/** P4-011: "This isn't me" on a photo the runner's face found. The photo leaves the gallery;
  * staff can put it back in match review. The result shows on the gallery. */
 export async function hidePhoto(formData: FormData): Promise<void> {
   const page = await resultPage(formData);
