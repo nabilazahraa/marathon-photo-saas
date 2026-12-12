@@ -5,8 +5,9 @@ Runs only in the `deploy` job of .github/workflows/deploy.yml, as the GitHub dep
 (OIDC, no stored keys), after a reviewer approved the job in the protected `hosted-dev`
 environment. That approval is the production_aws decision for this deployment (owner
 decision, nabilazahraa, 11 Dec 2026). The infrastructure is not changed: every stack must
-still run its reviewed P5-007 release template, and the API update reuses the live
-HostedRuntime template and changes one parameter, Phase4ApiImageDigest.
+still run its reviewed release template (now P6-009, infra/operations/p6-009/release), and
+the API update reuses the live HostedRuntime template and changes one parameter,
+Phase4ApiImageDigest.
 
     python deploy.py plan --source-sha SHA [--allow-older]
     python deploy.py run  --source-sha SHA --api-artifacts DIR --web-artifacts DIR [--allow-older]
@@ -53,18 +54,19 @@ import api_release as base  # noqa: E402  (P5-010: reviewed HostedRuntime image-
 import frontend_release  # noqa: E402  (P5-008: sealed website build)
 from release_deploy import change_set_changes  # noqa: E402
 
-# The P6-002 part 2 release templates (pipeline_templates.py): the P5-007 templates with
-# Phase4PreviousApiTaskArn open to any API revision. The reviewed P5-010 helpers read their
-# manifest and HostedRuntime parameters from here. CloudFormation will not apply a template
-# whose only change is a parameter constraint ("didn't contain changes"), so HostedRuntime may
-# still run the P5-007 template (the manifest's baseSha256): the next API change set then sends
-# this reviewed template with the image change (TemplateBody), and later ones reuse it.
-RELEASE = HERE / "release"
+# The latest release templates: P6-009 (infra/operations/p6-009/staff_templates.py), the
+# P6-002 part 2 templates plus staff invitations. The reviewed P5-010 helpers read their
+# manifest and HostedRuntime parameters from here. SecurityFoundation and Application must run
+# their P6-009 templates (the operator applies them first: p6-009/staff_deploy.py).
+# HostedRuntime may still run its P6-002 template (the manifest's baseSha256): the next API
+# change set then sends the P6-009 template with the image change (TemplateBody), and later
+# ones reuse it. The two HostedRuntime templates have the same parameters.
+RELEASE = HERE.parent / "p6-009" / "release"
 base.BASE_MANIFEST_PATH = RELEASE / "release.json"
 
 
 def runtime_template() -> bytes:
-    """The committed P6-002 HostedRuntime template, checked against its release manifest."""
+    """The committed release HostedRuntime template, checked against its manifest."""
     raw = (RELEASE / "HostedRuntime.release.template.json").read_bytes()
     require(
         base.sha(base.canonical(json.loads(raw)))
@@ -273,7 +275,7 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
         "liveImageDigest": current,
         "apiChanged": changed(live, source_sha, API_INPUTS),
         "migrations": migrations,
-        "hostedRuntimeTemplate": "p6-002" if runtime_current else "p5-007_moves_with_next_api",
+        "hostedRuntimeTemplate": "release" if runtime_current else "previous_moves_with_next_api",
     }
 
 
@@ -330,7 +332,7 @@ def migration_module() -> Any:
 
 def require_infrastructure(cf: Any) -> bool:
     """Every stack runs its reviewed release template; True when HostedRuntime already runs
-    the P6-002 one, False when it still runs the P5-007 one it replaces (nothing else is
+    the current release one, False when it still runs the previous one (nothing else is
     accepted). Unlike the P5-010 tool, a stack back on its template after a failed update
     (UPDATE_ROLLBACK_COMPLETE) is stable."""
     current = True
@@ -389,8 +391,8 @@ def update_api(
     """One HostedRuntime change set that moves the API parameters from `before` to `after`.
 
     The same checks as the reviewed P5-010 tool: base infrastructure on its release templates,
-    the live template reused (or, while HostedRuntime still runs the P5-007 template, the
-    committed P6-002 template sent instead; it differs only in a parameter constraint),
+    the live template reused (or, while HostedRuntime still runs the previous template, the
+    committed release template sent instead; the two have the same parameters),
     every other parameter unchanged and exactly the expected
     ApiTask/ApiService changes. Moves: a new image (active to active); a dormant step (new
     image registered, the service stays on its task definition, for a migration); activation
@@ -447,7 +449,7 @@ def update_api(
         state["apiExecuted"] = True
     cf.execute_change_set(StackName=binding["id"], ChangeSetName=name)
     result = wait_for_api(session, config, after, service["taskDefinition"], name)
-    result["template"] = "reused" if runtime_current else "p6-002_applied"
+    result["template"] = "reused" if runtime_current else "release_applied"
     return result
 
 

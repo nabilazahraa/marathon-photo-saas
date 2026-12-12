@@ -1,7 +1,7 @@
 import { ArnFormat, CfnCondition, CfnOutput, CfnParameter, CfnRule, Fn, Duration, StackProps, Token, aws_iam as iam, aws_s3 as s3, aws_secretsmanager as secretsmanager, aws_sqs as sqs } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 import { DevelopmentStack, faceCollectionsArn, importValue } from './stack-contracts';
-import { DOWNLOAD_ROLE_NAME, LOGIN_CONFIGURATION_SET, SANDBOX_RECIPIENT_PARAMETER, SENDER_ADDRESS_PARAMETER, sesArn } from './p6-001-release';
+import { DOWNLOAD_ROLE_NAME, LOGIN_CONFIGURATION_SET, SANDBOX_RECIPIENT_PARAMETER, SENDER_ADDRESS_PARAMETER, STAFF_PROVISIONING_ACTIONS, STAFF_USER_POOL_ID, sesArn } from './p6-001-release';
 
 /** Existing access scaffold only; no API compute and no Network imports. */
 export interface ApplicationStackProps extends StackProps {
@@ -119,6 +119,12 @@ export class ApplicationStack extends DevelopmentStack {
         actions: ['ses:SendRawEmail', 'ses:SendTemplatedEmail', 'ses:SendBulkTemplatedEmail', 'ses:SendBulkEmail', 'ses:SendCustomVerificationEmail'],
       }));
       demoApiRole.addToPolicy(faceStatement());
+      // P6-009: look up and create invited staff in the one dashboard pool; nothing else.
+      demoApiRole.addToPolicy(new iam.PolicyStatement({
+        sid: 'StaffProvisioning', actions: STAFF_PROVISIONING_ACTIONS,
+        resources: [this.formatArn({ service: 'cognito-idp', resource: 'userpool', resourceName: STAFF_USER_POOL_ID,
+          arnFormat: ArnFormat.SLASH_RESOURCE_NAME })],
+      }));
     }
 
     new CfnOutput(this, 'DemoApiRoleArn', { value: demoApiRole.roleArn });

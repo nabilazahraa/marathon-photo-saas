@@ -1,4 +1,7 @@
-"""Server-side Cognito provisioning. Disabled in development; never sends messages.
+"""Server-side Cognito provisioning. Disabled unless configured.
+
+Sends no message unless the invitation email is enabled (owner decision, 12 December 2026):
+then Cognito itself emails a new invitee a temporary password. The API sends nothing.
 
 Only supports the approved email-sign-in pool. AdminGetUser resolves the provider's
 immutable sub; an email is a provider lookup input, never an application identity.
@@ -22,9 +25,10 @@ class CognitoClient(Protocol):
 
 
 class CognitoProvisioner:
-    def __init__(self, client: CognitoClient, pool_id: str):
+    def __init__(self, client: CognitoClient, pool_id: str, *, send_invitation: bool = False):
         self.client = client
         self.pool_id = pool_id
+        self.send_invitation = send_invitation
 
     def ensure_user(self, email_normalized: str) -> str:
         try:
@@ -36,12 +40,20 @@ class CognitoProvisioner:
                 if exc.response["Error"]["Code"] != "UserNotFoundException":
                     raise
                 try:
+                    attributes = [{"Name": "email", "Value": email_normalized}]
+                    if self.send_invitation:
+                        # Cognito emails a temporary password; signing in with it proves
+                        # the address, which later password resets rely on.
+                        attributes.append({"Name": "email_verified", "Value": "true"})
+                        delivery: dict[str, Any] = {"DesiredDeliveryMediums": ["EMAIL"]}
+                    else:
+                        delivery = {"MessageAction": "SUPPRESS"}
                     created = self.client.admin_create_user(
                         UserPoolId=self.pool_id,
                         Username=email_normalized,
-                        UserAttributes=[{"Name": "email", "Value": email_normalized}],
-                        MessageAction="SUPPRESS",
+                        UserAttributes=attributes,
                         ForceAliasCreation=False,
+                        **delivery,
                     )
                     # Read the canonical provider username, not an application email match.
                     username = created["User"]["Username"]
@@ -90,4 +102,4 @@ def configured_provisioner(config: Settings) -> IdentityProvisioner | None:
             config=Config(connect_timeout=3, read_timeout=5, retries={"max_attempts": 2}),
         ),
     )
-    return CognitoProvisioner(client, pool)
+    return CognitoProvisioner(client, pool, send_invitation=config.staff_invite_email == "cognito")

@@ -2,7 +2,7 @@
 
 import { FormError, localDateTime, oneOf, optionalText, slug, text } from "../../../../../lib/forms.ts";
 import { parseUuid } from "../../../../../lib/ids.ts";
-import { MEMBERSHIP_ROLES } from "../../../../../lib/roles.ts";
+import { GRANTABLE_ROLES } from "../../../../../lib/roles.ts";
 import type { OrganizerEvent } from "../../../../../lib/types.ts";
 import { act, staffClient } from "../../../../../server/staff.ts";
 
@@ -36,7 +36,7 @@ export async function inviteStaff(form: FormData) {
   const orgId = parseUuid(form.get("organizationId")) ?? "";
   await act(`/dashboard/o/${orgId}/members`, async () => {
     const organizationId = orgFrom(form);
-    const body = { email: text(form, "email", 320), role: oneOf(form, "role", MEMBERSHIP_ROLES) };
+    const body = { email: text(form, "email", 320), role: oneOf(form, "role", GRANTABLE_ROLES) };
     await (await staffClient()).send("POST", `/v1/organizer/organizations/${organizationId}/invitations`, { body });
     return "invited";
   });
@@ -51,7 +51,7 @@ export async function updateMember(form: FormData) {
     const body =
       form.get("intent") === "revoke"
         ? { status: "revoked" }
-        : { role: oneOf(form, "role", MEMBERSHIP_ROLES) };
+        : { role: oneOf(form, "role", GRANTABLE_ROLES) };
     await (await staffClient()).send(
       "PATCH",
       `/v1/organizer/organizations/${organizationId}/members/${membershipId}`,
