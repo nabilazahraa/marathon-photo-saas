@@ -58,6 +58,8 @@ every AWS deployment still need their own owner decisions (`payment_provider`,
   P4-012 or whose person detection failed. No OCR confidence floor. Runners may hide any
   photo shown without staff approval with "This isn't me", bib-found ones included. This
   revises decision #10 and D-03 for those bib matches; staff may still reject any match.
+  A staff correction of a misread bib read on a person shows the photo to the runner the
+  corrected number names at once (same conversation, after QA).
 - 7 December 2026, owner override as `biometric_policy` authority: the items in the
   biometric document's "Unresolved" list that her decisions do not settle (jurisdiction
   and lawful basis for indexing, provider deletion proof, external deletion SLAs, legal

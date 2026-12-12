@@ -140,15 +140,17 @@ def text_box(detection: Detection) -> Box:
 
 def _person(instance: Any) -> Box | None:
     box = _box(instance["BoundingBox"])
-    low, high = -EDGE_TOLERANCE, 1 + EDGE_TOLERANCE
-    if not (low <= box.left and low <= box.top and box.right <= high and box.bottom <= high):
-        raise ValueError
-    if box.width == 0 or box.height == 0:
-        return None
     confidence = instance.get("Confidence")
     if type(confidence) not in (int, float) or not math.isfinite(confidence):
         raise ValueError
-    return box if confidence >= MIN_PERSON_CONFIDENCE else None
+    # An unconfident instance is ignored before the bounds check, so one odd low-confidence
+    # box cannot refuse the photo's whole person detection (delta review I1).
+    if confidence < MIN_PERSON_CONFIDENCE or box.width == 0 or box.height == 0:
+        return None
+    low, high = -EDGE_TOLERANCE, 1 + EDGE_TOLERANCE
+    if not (low <= box.left and low <= box.top and box.right <= high and box.bottom <= high):
+        raise ValueError
+    return box
 
 
 def parse_people(response: Any) -> tuple[Box, ...]:

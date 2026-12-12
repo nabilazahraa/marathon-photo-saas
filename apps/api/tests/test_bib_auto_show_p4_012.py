@@ -160,6 +160,11 @@ def test_text_is_on_a_person_only_when_worn_on_their_torso():
 def test_unconfident_people_are_ignored():
     assert parse_people(labels(RUNNER, confidence=79.9)) == ()
     assert parse_people(labels(RUNNER, confidence=80.0)) == (Box(0.0, 0.0, 0.5, 0.9),)
+    # An odd box below the floor is ignored rather than refusing the whole response.
+    odd = dict(Left=-5.0, Top=0.0, Width=20.0, Height=1.0)
+    response = labels(RUNNER)
+    response["Labels"][0]["Instances"].append(dict(BoundingBox=odd, Confidence=50.0))
+    assert parse_people(response) == (Box(0.0, 0.0, 0.5, 0.9),)
 
 
 # ---------------------------------------------------------------------------------------
@@ -206,6 +211,63 @@ def test_runners_own_read_outranks_a_more_confident_banner_read(auto_case):
         (match[3],),
     )
     assert on is True and purchasable(w, registration)
+
+
+def test_anomalous_person_box_waits_for_staff(auto_case):
+    """A confident person box far outside the image is refused: no placements, so the
+    photo's bib matches wait for staff."""
+    w = auto_case
+    w["ocr_sdk"].labels = labels(RUNNER, dict(Left=-5.0, Top=0.0, Width=20.0, Height=1.0))
+    registration = runner(w)
+    assert process(w).state == "completed"
+    assert placements(w) == [] and not purchasable(w, registration)
+
+
+def correct(w, bib):
+    sql(
+        """UPDATE marathon.detected_bibs SET corrected_bib_number=%s,
+        corrected_by_membership_id=%s, corrected_at=now(), correction_reason='synthetic'
+        WHERE photo_id=%s""",
+        (bib, w["members"]["owner"], w["photo"]),
+    )
+
+
+def rematched(w, version=2):
+    from marathon_api.worker.bib_ocr import rematch_photo
+
+    with w["db"].tenant(w["org"]) as session:
+        message = rematch_photo(
+            session,
+            organization_id=w["org"],
+            event_id=w["event"],
+            photo_id=w["photo"],
+            processing_version=version,
+        )
+    assert process(w, message).state == "completed"
+
+
+def test_corrected_bib_on_a_person_shows_to_the_corrected_runner_at_once(auto_case):
+    """Owner decision 12 Dec 2026: staff correcting a misread bib that was on a person show
+    the photo to the runner it now names, without a separate approval; the first runner
+    no longer sees it."""
+    w = auto_case
+    first, second = runner(w, "0001"), runner(w, "0002")
+    assert process(w).state == "completed"
+    assert purchasable(w, first) and not purchasable(w, second)
+    correct(w, "0002")
+    rematched(w)
+    assert not purchasable(w, first) and purchasable(w, second)
+
+
+def test_corrected_banner_read_still_waits_for_staff(auto_case):
+    w = auto_case
+    w["ocr_sdk"].labels = labels(ELSEWHERE)
+    runner(w, "0001")
+    second = runner(w, "0002")
+    assert process(w).state == "completed"
+    correct(w, "0002")
+    rematched(w)
+    assert not purchasable(w, second)
 
 
 def test_photo_with_no_person_waits_for_staff(auto_case):
