@@ -83,6 +83,18 @@ itself is in the SecurityFoundation P5-007 template. Until P5-007 is deployed, m
 ahead of the live Application, HostedRuntime and SecurityFoundation stacks. See
 [the P5-007 runbook](../docs/runbooks/p5-007-download-role.md).
 
+**P4-007 branding objects (12 December 2026).** The default synth of Application now
+produces `infra/operations/p4-007-branding/release/Application.release.template.json`: the
+P6-002 template plus `BrandingObjects`, the API role's `s3:GetObject` and `s3:PutObject` on
+`branding/*` in the originals bucket (event logos and covers). The SecurityFoundation
+template in the same release adds the matching `BrandingObjects` allowance to
+RuntimeBoundary; HostedRuntime is unchanged. Generate and check them with
+`branding_templates.py [--check]`. Until this release is deployed (SecurityFoundation first,
+then Application, each on its own production_aws decision) main is ahead of the live
+Application and SecurityFoundation stacks, and branding uploads on the hosted stack answer
+503. The P6-002 pipeline manifest (`operations/p6-002/release/release.json`) must move to
+these templates with that deployment, or the pipeline refuses the next API deploy.
+
 The historical definitions below remain for their contract tests: context
 `p6001LiveRelease=false` gives the **disabled infrastructure shell**, which raises the
 generic `WORKER_NOT_INSTALLED` error if explicitly invoked, has reserved concurrency zero
