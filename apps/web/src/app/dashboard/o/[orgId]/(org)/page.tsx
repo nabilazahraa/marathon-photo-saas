@@ -21,6 +21,22 @@ import { load, requireOrg } from "../../../../../server/staff.ts";
 const CURSOR = /^[0-9a-f-]{36}$/i;
 const GALLERY_LABEL: Record<string, string> = { free: "Free", prepaid: "Prepaid", paid: "Paid" };
 
+/** Dark or light text for a #RRGGBB brand colour, whichever has the higher contrast. */
+function textOn(hex: string): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m?.[1]) return "#fff";
+  const channels = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1]!.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const [r = 0, g = 0, b = 0] = channels;
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Pick whichever of white (L = 1) or the dark theme text (L ~ 0.037) contrasts more.
+  const onWhite = 1.05 / (luminance + 0.05);
+  const onDark = (luminance + 0.05) / (0.037 + 0.05);
+  return onDark > onWhite ? "#173d33" : "#fff";
+}
+
 function shortDate(iso: string | null, timeZone: string): string {
   if (!iso) return "Date not set";
   try {
@@ -155,51 +171,45 @@ export default async function EventsPage({
               </p>
             </div>
           ) : (
-            <div className="table-wrap event-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Event</th>
-                    <th scope="col">Gallery</th>
-                    <th scope="col">Next step</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.map((event, index) => {
-                    const step = eventNextStep(event, canManage);
-                    const eventHref = `${base}/events/${event.id}`;
-                    return (
-                      <tr key={event.id}>
-                        <td>
-                          <div className="event-cell">
-                            <span
-                              className={`event-swatch art-variant-${index % 3}`}
-                              style={event.brandPrimaryColor ? { background: event.brandPrimaryColor } : undefined}
-                              aria-hidden="true"
-                            />
-                            <span>
-                              <Link className="event-cell-name" href={eventHref}>{event.name}</Link>{" "}
-                              <span className={`badge ${statusTone(event.status)}`}>
-                                {event.status === "published" ? "Live" : statusLabel(event.status)}
-                              </span>
-                              <span className="event-cell-meta">
-                                {shortDate(event.startsAt, event.timezoneName)}
-                                {event.locationLabel ? ` · ${event.locationLabel}` : ""}
-                              </span>
-                            </span>
-                          </div>
-                        </td>
-                        <td>{GALLERY_LABEL[event.galleryMode] ?? "Paid"}</td>
-                        <td>
-                          <Link className="next-step-link" href={step.path ? `${eventHref}/${step.path}` : eventHref}>
-                            {step.label} →
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="event-grid organizer-event-grid">
+              {shown.map((event, index) => {
+                const step = eventNextStep(event, canManage);
+                const eventHref = `${base}/events/${event.id}`;
+                const live = event.status === "published";
+                return (
+                  <article className={`event-card status-${event.status}`} key={event.id}>
+                    <Link
+                      className={`event-card-art art-variant-${index % 3}`}
+                      href={eventHref}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      style={event.brandPrimaryColor ? { background: event.brandPrimaryColor, color: textOn(event.brandPrimaryColor) } : undefined}
+                    >
+                      <div className="mini-track"><span /><span /><span /><span /></div>
+                      <span className="event-art-label">{live ? "LIVE" : statusLabel(event.status).toUpperCase()}</span>
+                      <span className="event-art-name">{event.name}</span>
+                      <span className="event-art-arrow"><Icon name="arrow" size={22} /></span>
+                    </Link>
+                    <div className="event-card-body">
+                      <div className="event-card-meta">
+                        <span className={`badge ${statusTone(event.status)}`}>
+                          {live ? <span className="status-dot" /> : null} {live ? "Live" : statusLabel(event.status)}
+                        </span>
+                        <span>{GALLERY_LABEL[event.galleryMode] ?? "Paid"} gallery</span>
+                      </div>
+                      <h3><Link href={eventHref}>{event.name}</Link></h3>
+                      <p><Icon name="calendar" size={16} />{shortDate(event.startsAt, event.timezoneName)}</p>
+                      {event.locationLabel ? <p><Icon name="pin" size={16} />{event.locationLabel}</p> : null}
+                      <div className="event-organizer">
+                        <Link className="next-step-link" href={step.path ? `${eventHref}/${step.path}` : eventHref}>
+                          {step.label}
+                        </Link>
+                        <Link href={eventHref} tabIndex={-1} aria-hidden="true"><Icon name="arrow" size={18} /></Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </>

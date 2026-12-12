@@ -598,13 +598,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .segmented a:hover { background: #ffffff99; }
 .segmented a[aria-current="page"] { background: var(--surface); box-shadow: 0 1px 3px #173d331f; }
 .list-search input { width: 240px; min-height: 38px; padding: 8px 12px; }
-.event-table table { width: 100%; }
-.event-table td { vertical-align: middle; }
-.event-cell { display: flex; align-items: center; gap: 12px; }
-.event-swatch { width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px; background: #254f41; }
-.event-cell-name { font-weight: 650; text-decoration: none; color: var(--text); }
-.event-cell-name:hover { text-decoration: underline; }
-.event-cell-meta { display: block; font-size: 12px; color: var(--muted); }
 .next-step-link { font-size: 13px; font-weight: 600; text-decoration: none; }
 .next-step-link:hover { text-decoration: underline; }
 .narrow-card { max-width: 640px; }
@@ -694,8 +687,38 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
   .race-lines > li { grid-template-columns: 1fr; gap: 8px; }
   .list-search, .list-search input { width: 100%; }
 }
-.event-swatch.art-variant-1 { background: #dee8ca; }
-.event-swatch.art-variant-2 { background: #e7d6bd; }
 .photo-overlay .badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .photo-time { flex-shrink: 0; }
 .card > .card-title, .card > form + .card-title { margin-bottom: 14px; }
+
+/* Scrollbars: thin and see-through, instead of the OS default grey bar. */
+/* Chrome, Edge and Firefox use these standard properties; Safari uses the ::-webkit rules below. */
+* {
+  scrollbar-color: rgba(23, 61, 51, 0.28) transparent;
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(23, 61, 51, 0.28);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(23, 61, 51, 0.5);
+}
+
+/* Organizer events list as cards (reuses the public directory card). */
+.organizer-event-grid { margin-top: 18px; }
+.organizer-event-grid .event-card-art { min-height: 150px; }
+.organizer-event-grid .event-art-name { font-size: 24px; }
+.organizer-event-grid .status-archived .event-card-art { filter: grayscale(.6); opacity: .8; }
+.organizer-event-grid .next-step-link { font-weight: 600; }
