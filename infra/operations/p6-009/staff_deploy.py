@@ -12,6 +12,10 @@ Steps, in order (docs/runbooks/p6-009-staff-invitations.md):
     changeset STEP, then execute STEP NAME   (STEP: SecurityFoundation, then Application)
     wait STEP                                 (only if credentials ran out while waiting)
 
+Applying the SecurityFoundation and Application templates also applies the undeployed P4-012
+(PersonLabels) and P4-007 branding (BrandingObjects) deltas they build on, in the same
+resources; a stack already on one of those releases is accepted as the starting point.
+
 HostedRuntime is not a step here: the P6-002 pipeline sends its P6-009 template with the next
 API image (deploy.py), once both earlier stacks run their P6-009 templates. Every stack
 parameter keeps its previous value (the NoEcho sender and sandbox recipient included). No
@@ -95,8 +99,9 @@ def stack_states(cf: Any) -> dict[str, str]:
         require(current["StackStatus"] in STABLE, "stack_not_stable")
         require(current.get("RoleARN") == binding["roleArn"], "stack_execution_role_changed")
         digest = live_digest(cf, binding["id"])
-        require(digest in {binding["baseSha256"], binding["releaseSha256"]}, "stack_template_drift")
-        states[name] = "base" if digest == binding["baseSha256"] else "release"
+        before = {binding["baseSha256"], *binding.get("supersededSha256", [])}
+        require(digest in before | {binding["releaseSha256"]}, "stack_template_drift")
+        states[name] = "release" if digest == binding["releaseSha256"] else "base"
     flags = [states[name] == "release" for name in STACKS]
     require(flags == sorted(flags, reverse=True), "release_order")
     return states
@@ -111,13 +116,45 @@ def boundary_characters(document: dict[str, Any]) -> int:
     return len(re.sub(r"\s", "", json.dumps(document, separators=(",", ":"))))
 
 
-def boundary_growth() -> int:
-    """Characters the release adds to the resolved RuntimeBoundary document."""
-    resolved = dict(templates.BOUNDARY_STATEMENT)
-    resolved["Resource"] = (
-        f"arn:aws:cognito-idp:us-east-1:{ACCOUNT}:userpool/{templates.USER_POOL_ID}"
-    )
-    return boundary_characters(resolved) + 1  # and one separating comma
+PSEUDO = {"AWS::Partition": "aws", "AWS::AccountId": ACCOUNT, "AWS::Region": "us-east-1"}
+NO_VALUE = object()
+
+
+def resolve(value: Any) -> Any:
+    """Resolve the intrinsics RuntimeBoundary uses, as IAM stores them. Parameters become fixed
+    placeholders: both templates hold the same SES statements, so they cancel in a difference.
+    Conditions take their true branch (the sandbox recipient is set)."""
+    if isinstance(value, list):
+        return [r for r in (resolve(v) for v in value) if r is not NO_VALUE]
+    if not isinstance(value, dict):
+        return value
+    if set(value) == {"Ref"}:
+        name = value["Ref"]
+        if name == "AWS::NoValue":
+            return NO_VALUE
+        return PSEUDO.get(name, f"<{name}>")
+    if set(value) == {"Fn::Sub"}:
+        return re.sub(r"\$\{([^}]+)\}", lambda m: PSEUDO[m.group(1)], value["Fn::Sub"])
+    if set(value) == {"Fn::Join"}:
+        separator, parts = value["Fn::Join"]
+        return separator.join(str(resolve(p)) for p in parts)
+    if set(value) == {"Fn::If"}:
+        return resolve(value["Fn::If"][1])
+    require(not any(k.startswith("Fn::") for k in value), "unsupported_intrinsic")
+    return {k: resolve(v) for k, v in value.items()}
+
+
+def template_boundary_characters(template: dict[str, Any]) -> int:
+    policy = template["Resources"]["RuntimeBoundary"]["Properties"]["PolicyDocument"]
+    resolved: dict[str, Any] = resolve(policy)
+    return boundary_characters(resolved)
+
+
+def boundary_growth(current_template: dict[str, Any]) -> int:
+    """Characters the release template adds to RuntimeBoundary over the one the stack runs
+    (the live P6-002 template, or a superseded release applied first)."""
+    _, release = release_template("SecurityFoundation")
+    return template_boundary_characters(release) - template_boundary_characters(current_template)
 
 
 def boundary_document(iam: Any) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
@@ -156,11 +193,16 @@ def preflight(session: Any, config: Any) -> dict[str, Any]:
     states = stack_states(cf)
     versions, default, document = boundary_document(iam)
     size = boundary_characters(document)
+    growth = 0
     if states["SecurityFoundation"] == "base":
         # One more version on update (IAM keeps at most five) and the size quota.
         require(len(versions) <= 4, "runtime_boundary_version_limit")
         require(not boundary_has_staff(document), "runtime_boundary_base")
-        require(size + boundary_growth() <= MANAGED_POLICY_LIMIT, "runtime_boundary_quota")
+        body = cf.get_template(
+            StackName=manifest()["stacks"]["SecurityFoundation"]["id"], TemplateStage="Original"
+        )["TemplateBody"]
+        growth = boundary_growth(json.loads(body) if isinstance(body, str) else body)
+        require(size + growth <= MANAGED_POLICY_LIMIT, "runtime_boundary_quota")
     else:
         require(boundary_has_staff(document), "runtime_boundary_release")
     # The API derives its pool from the HostedRuntime issuer; IAM names the pool literally.
@@ -179,8 +221,7 @@ def preflight(session: Any, config: Any) -> dict[str, Any]:
             "versions": len(versions),
             "defaultVersion": default,
             "characters": size,
-            "charactersAfterRelease": size
-            + (boundary_growth() if states["SecurityFoundation"] == "base" else 0),
+            "charactersAfterRelease": size + growth,
             "limit": MANAGED_POLICY_LIMIT,
         },
         # What invitees will experience; no addresses or message text are read.

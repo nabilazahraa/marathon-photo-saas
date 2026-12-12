@@ -41,6 +41,11 @@ def roster_case(client, settings):
     # Published, so the sessions below are live whichever P4 session rules are on main.
     saved = sql("SELECT status, published_at FROM marathon.events WHERE id=%s", (EVENT_A,))[0]
     sql("UPDATE marathon.events SET status='published', published_at=now() WHERE id=%s", (EVENT_A,))
+    # Start from no sessions or codes for REG_A: other files sharing the database (for example
+    # test_foundation.py, in the same CI shard when the file split changes) leave some behind,
+    # and the audit counts below must count only this test's.
+    for table in ("participant_sessions", "participant_auth_challenges"):
+        sql(f"DELETE FROM marathon.{table} WHERE registration_id=%s", (REG_A,))
     adapter = SyntheticChallengeAdapter(client.app.state.db, settings)
     yield client, adapter
     client.cookies.clear()

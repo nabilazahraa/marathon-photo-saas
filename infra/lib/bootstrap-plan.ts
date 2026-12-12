@@ -208,6 +208,9 @@ export function securityPolicies(options: { hostedRuntime?: boolean } = {}): Rec
       sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
     allow('HostedLocatorKey', ['secretsmanager:GetSecretValue'],
       arn('secretsmanager', 'secret:marathon-photo/dev/locator-*')),
+    // P4-007 branding: API logo/cover objects in the originals bucket (hosted API only).
+    allow('BrandingObjects', ['s3:GetObject', 's3:PutObject'],
+      sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/branding/*'), ownBuckets),
     allow('OriginalMetadata', ['s3:ListBucket'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*'),
       { StringEquals: ownBuckets.StringEquals, StringLike: { 's3:prefix': 'originals/*' }, NumericLessThanEquals: { 's3:max-keys': '1' } }),
     ] : []),
@@ -222,6 +225,8 @@ export function securityPolicies(options: { hostedRuntime?: boolean } = {}): Rec
     // P4-008: ceiling for worker and API face calls; per-event marathon-* collections only.
     allow('FaceCollections', ['rekognition:CreateCollection', 'rekognition:IndexFaces', 'rekognition:SearchFaces',
       'rekognition:DeleteFaces', 'rekognition:DeleteCollection'], sub('arn:${AWS::Partition}:rekognition:us-east-1:${AWS::AccountId}:collection/marathon-*')),
+    // P4-012: ceiling for the worker's person detection (bib on a runner); us-east-1 only.
+    allow('PersonLabels', ['rekognition:DetectLabels'], '*', region),
     allow('OnlyUploadAssumption', ['sts:AssumeRole'], [runtimeRoles[2]]),
     deny('NoIdentityAdministration', ['iam:*', 'organizations:*', 'account:*'], '*'),
   ]);

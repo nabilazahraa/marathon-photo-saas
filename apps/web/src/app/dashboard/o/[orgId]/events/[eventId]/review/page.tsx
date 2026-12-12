@@ -160,9 +160,10 @@ export default async function ReviewPage({
       <Flash params={query} />
       <h2 style={{ marginTop: 0 }}>Match review</h2>
       <p className="section-note">
-        Each card pairs a photo with the runner whose bib was read in it. Approve the match if the bib is right,
-        reject it if not, or correct a misread bib. Every decision is recorded in the match history. Face matching is
-        disabled.
+        Each card pairs a photo with the runner whose bib was read in it. A bib read on a runner is already shown to
+        them; reject it if it is wrong. A number read off a person, such as on a banner or sign, waits for you: approve
+        it if the bib is right, reject it if not, or correct a misread bib. Every decision is recorded in the match
+        history.
       </p>
       <form method="get" action={base} className="search-bar" role="search">
         <label>

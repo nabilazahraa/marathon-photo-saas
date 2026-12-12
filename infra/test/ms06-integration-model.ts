@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { acceptP3021, foundationWithoutP3021, P3021_SCHEDULE, P3021_WORKER_POLICY, withoutP3021 } from './p3-021-accepted';
 import { acceptP4008, foundationWithoutP4008, P4008_SCHEDULE, P4008_WORKER_POLICY, withoutP4008 } from './p4-008-accepted';
+import { acceptP4012, foundationWithoutP4012, P4012_WORKER_POLICY, withoutP4012 } from './p4-012-accepted';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -115,7 +116,7 @@ export function reconcile(templates: Doc): Doc {
       delete expected.Properties.ScalingConfig;
       allowances.push('Remove incompatible SQS maximum concurrency from disabled zero-concurrency worker');
     }
-    const p3021=acceptP3021(id,expected);allowances.push(...p3021);const p4008=acceptP4008(id,expected);allowances.push(...p4008);
+    const p3021=acceptP3021(id,expected);allowances.push(...p3021);const p4008=acceptP4008(id,expected);allowances.push(...p4008);const p4012=acceptP4012(id,expected);allowances.push(...p4012);
     assert.deepEqual(expand(stripPath(r),ex),expected,'complete semantic mismatch '+id);
     const prior=accepted.mapping.find((x:Doc)=>x.baseline_logical_id===id);assert.ok(prior);
     // Exact accepted complete-template hashes below bind the complete MS05 resource objects.
@@ -244,6 +245,7 @@ export function verify(directory?:string):Doc {
   assert.equal(Object.hasOwn(historicalMapping,'ScalingConfig'),false);
   historicalMapping.ScalingConfig={MaximumConcurrency:2};
   // Remove exactly the accepted P3-021 additions for the same frozen comparison.
+  withoutP4012(P4012_WORKER_POLICY,historicalT.Processing.Resources[P4012_WORKER_POLICY]);
   for(const id of [P4008_WORKER_POLICY,P4008_SCHEDULE])withoutP4008(id,historicalT.Processing.Resources[id]);
   for(const id of [P3021_WORKER_POLICY,P3021_SCHEDULE])withoutP3021(id,historicalT.Processing.Resources[id]);
   const historicalHashes=Object.fromEntries(Object.entries(historicalT).map(([n,t])=>[prefix+n,digest({...t,Rules:{...t.Rules,MS04TransitionalDeploymentProhibited:historicalGuard}})]));
@@ -251,7 +253,7 @@ export function verify(directory?:string):Doc {
   for(const t of Object.values(T) as Doc[]){assert.equal(Object.hasOwn(t.Rules,'MS04TransitionalDeploymentProhibited'),false);assert.deepEqual(t.Rules.DevelopmentDeploymentOnly,read(join(root,'infra/test/fixtures/ms04-baseline.json')).Rules.DevelopmentDeploymentOnly);}
   for(const id of ['Worker11F36D0F','UploadCleanup938E33F2'])assert.equal(T.Processing.Resources[id].Properties.ReservedConcurrentExecutions,0);
   assert.equal(T.Processing.Resources.WorkerSqsEventSourceMarathonPhotoDevProcessingE03DEBBDB78E8661.Properties.Enabled,false);assert.equal(T.Processing.Resources.UploadCleanupSchedule66CEE25C.Properties.State,'DISABLED');
-  const plan=bootstrapPlan();assert.equal(digest(foundationWithoutP3021(foundationWithoutP4008(plan.foundation))),'45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae');assert.equal(digest(plan.bootstrap),'ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6');
+  const plan=bootstrapPlan();assert.equal(digest(foundationWithoutP3021(foundationWithoutP4008(foundationWithoutP4012(plan.foundation)))),'45401afe75d7a9d341b8b53833336e9a6ebea70734f19a792b0de794787584ae');assert.equal(digest(plan.bootstrap),'ef4b3029ca680ad302f3b44d85994093351bf7a9ab3c9a2a99a9c85a6d8552e6');
   const auth=authorizationMatrix(T,plan.foundation,plan.bootstrap);
   return {resource:r,contracts:c,template_sha256:hashes,authorization:auth.matrix,quotas:auth.quotas,C1:auth.C1,version_scenarios:versionScenarios(T),stateful_scenarios:statefulScenarios(T)};
 }

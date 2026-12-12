@@ -1,11 +1,17 @@
 """P6-009 staff invitations: the release templates. This module makes no AWS calls.
 
-Input: the P6-002 part 2 release templates, which every hosted development stack runs
-(hash-pinned by the P6-002 release.json). Each output is its input plus only these deltas:
+Inputs (hash-pinned): the P4-007 branding release templates, the newest line on main. Its
+SecurityFoundation is P4-012's (P6-002 plus PersonLabels) plus BrandingObjects, its Application
+is P6-002's plus BrandingObjects, and its HostedRuntime is P6-002's unchanged. Neither release
+was deployed when this was built (the live stacks ran P6-002), so applying these templates also
+applies those reviewed deltas, in the same resources. Each output is its input plus only:
 
 - SecurityFoundation: RuntimeBoundary allows cognito-idp:AdminGetUser and AdminCreateUser on
   the one dashboard user pool (statement StaffProvisioning). The boundary is a ceiling: the
-  worker and upload roles gain nothing.
+  worker and upload roles gain nothing. To fit IAM's 6,144-character managed policy quota,
+  OriginalReads and VariantReads (both s3:GetObject under the same region and account
+  condition) become one statement, ObjectReads, with both statements' resources: the same
+  permissions in fewer characters (owner decision, 12 December 2026).
 - Application: the API role is granted those two actions on that pool (StaffProvisioning).
 - HostedRuntime: the API task sets MARATHON_STAFF_PROVISIONING=cognito and
   MARATHON_STAFF_INVITE_EMAIL=cognito, so invited staff are created in the pool and Cognito
@@ -30,7 +36,25 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-BASE = HERE.parent / "p6-002" / "release"
+BASE = HERE.parent / "p4-007-branding" / "release"
+# The live stacks' release (stack ids, roles, API service): P6-002 part 2.
+LIVE = HERE.parent / "p6-002" / "release"
+# Canonical sha256 of each input (the P4-007 branding release templates).
+BASES = {
+    "SecurityFoundation": "c7678e9fa3b245a7f9b14c347feccbb70f6105c370c16465e19a23317191fcc8",
+    "Application": "ed084e60212709f8aac2e66dec33b7e2285c56a8d0abca0106f74330461c8281",
+    "HostedRuntime": "69ccbad0970af95059ca17bd5537eb8ad6587cdbeed30addaa48fd2a1affbd09",
+}
+# Templates a stack may run before this release besides the live P6-002 one (manifest
+# baseSha256): the undeployed P4-012 and P4-007 branding releases, if applied first.
+SUPERSEDED = {
+    "SecurityFoundation": [
+        "207fa38b06eca462963fc5e7b98045752ef3129c4bfdc46df6fee924fa2ca34c",
+        BASES["SecurityFoundation"],
+    ],
+    "Application": [BASES["Application"]],
+    "HostedRuntime": [],
+}
 OUT = HERE / "release"
 STACKS = ("SecurityFoundation", "Application", "HostedRuntime")
 USER_POOL_ID = "us-east-1_EDbCcjuDb"
@@ -96,11 +120,46 @@ def statements(resource: dict[str, Any]) -> list[dict[str, Any]]:
     return result
 
 
+ACCOUNT_CONDITIONS = [
+    {"StringEquals": {"aws:RequestedRegion": "us-east-1", "s3:ResourceAccount": account}}
+    for account in ({"Fn::Sub": "${AWS::AccountId}"}, "089296488629")
+]
+
+
+def merge_reads(boundary: list[dict[str, Any]]) -> None:
+    """OriginalReads and VariantReads into one ObjectReads statement, in OriginalReads' place.
+    Both allow exactly s3:GetObject under the same condition (the account written two ways),
+    so the merged statement allows exactly the union of their resources."""
+    found = {s.get("Sid"): s for s in boundary if s.get("Sid") in {"OriginalReads", "VariantReads"}}
+    require(set(found) == {"OriginalReads", "VariantReads"}, "read_statements")
+    for statement in found.values():
+        require(
+            set(statement) == {"Sid", "Effect", "Action", "Resource", "Condition"}
+            and statement["Effect"] == "Allow"
+            and statement["Action"] == ["s3:GetObject"]
+            and statement["Condition"] in ACCOUNT_CONDITIONS,
+            "read_statement_shape",
+        )
+    originals, variants = found["OriginalReads"], found["VariantReads"]
+    resources = [originals["Resource"]] + list(variants["Resource"])
+    require(len(resources) == 3, "read_resources")
+    merged = {
+        "Sid": "ObjectReads",
+        "Effect": "Allow",
+        "Action": ["s3:GetObject"],
+        "Resource": resources,
+        "Condition": copy.deepcopy(originals["Condition"]),
+    }
+    boundary[boundary.index(originals)] = merged
+    boundary.remove(variants)
+
+
 def prepare(bases: dict[str, Any]) -> dict[str, Any]:
     out = copy.deepcopy(bases)
 
     boundary = statements(out["SecurityFoundation"]["Resources"]["RuntimeBoundary"])
     require(not any("cognito-idp" in json.dumps(s) for s in boundary), "boundary_already_cognito")
+    merge_reads(boundary)
     sids = [s.get("Sid") for s in boundary]
     # Before the closing deny, beside the other runtime allowances.
     boundary.insert(sids.index("NoIdentityAdministration"), copy.deepcopy(BOUNDARY_STATEMENT))
@@ -134,17 +193,22 @@ def verify(bases: dict[str, Any], outputs: dict[str, Any]) -> None:
 
 
 def build() -> dict[str, bytes]:
-    manifest = json.loads((BASE / "release.json").read_bytes())
-    bases = {}
+    manifest = json.loads((LIVE / "release.json").read_bytes())
+    bases, live = {}, {}
     for name in STACKS:
         document = json.loads((BASE / f"{name}.release.template.json").read_bytes())
-        require(
-            sha256(canonical(document)) == manifest["stacks"][name]["releaseSha256"],
-            "base_hash_mismatch:" + name,
-        )
+        require(sha256(canonical(document)) == BASES[name], "base_hash_mismatch:" + name)
         bases[name] = document
+        previous = json.loads((LIVE / f"{name}.release.template.json").read_bytes())
+        require(
+            sha256(canonical(previous)) == manifest["stacks"][name]["releaseSha256"],
+            "live_hash_mismatch:" + name,
+        )
+        live[name] = previous
     outputs = prepare(bases)
     verify(bases, outputs)
+    # Against the live P6-002 templates too, the change sets touch only the same resources.
+    verify(live, outputs)
     files = {f"{name}.release.template.json": canonical(doc) for name, doc in outputs.items()}
     require(all(len(data) <= 51_200 for data in files.values()), "template_body_limit")
     release = copy.deepcopy(manifest)
@@ -152,6 +216,7 @@ def build() -> dict[str, bytes]:
     for name in STACKS:
         stack = release["stacks"][name]
         stack["baseSha256"] = stack["releaseSha256"]
+        stack["supersededSha256"] = list(SUPERSEDED[name])
         stack["releaseSha256"] = sha256(files[f"{name}.release.template.json"])
     files["release.json"] = canonical(release)
     return files

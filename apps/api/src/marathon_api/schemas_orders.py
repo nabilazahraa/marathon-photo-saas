@@ -45,6 +45,9 @@ class OrderCreate(RequestModel):
 
     order_id: UUID4
     items: list[OrderItemInput] = Field(min_length=1, max_length=MAX_ORDER_ITEMS)
+    # P5-013: an organizer's coupon code (case-insensitive). The discount is worked out
+    # here from the coupon and the order's lines; a 100% coupon unlocks the photos at once.
+    coupon_code: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class GalleryModeUpdate(RequestModel):
@@ -70,15 +73,27 @@ class OrderItemView(ResponseModel):
     currency: str
 
 
+class OrderCoupon(ResponseModel):
+    """P5-013: the coupon an order used. The code is not repeated."""
+
+    name: str
+    percent_off: int
+
+
 class OrderView(ResponseModel):
     id: UUID
     order_reference: str
     state: OrderState
     currency: str
+    # What the runner pays: the line total minus any coupon discount.
     total_minor: ExactMinor
     created_at: datetime
     paid_at: datetime | None
     items: list[OrderItemView]
+    # P5-013: the line total before the coupon, and the coupon's discount.
+    subtotal_minor: ExactMinor = 0
+    discount_minor: ExactMinor = 0
+    coupon: OrderCoupon | None = None
 
 
 class OrderList(ResponseModel):

@@ -74,7 +74,9 @@ on), worker code from the `WorkerPackageKey` parameter, the NoEcho `SenderAddres
 Any change to these stacks must update both the CDK and, through a reviewed release, the
 templates. SecurityFoundation is not a CDK stack: its template is the source.
 
-**P5-007 download role (11 December 2026).** The default synth of Application and
+**P5-007 download role (11 December 2026; Application superseded by P4-007 branding and
+HostedRuntime by P6-002 part 2, see
+[the operations runbook](../docs/runbooks/operations.md)).** The default synth of Application and
 HostedRuntime now produces the P5-007 release templates,
 `infra/operations/p5-007/release/*.release.template.json` (the P6-001 templates plus the
 API role's permission to assume `MarathonPhotoDev-Download` and the API task's
@@ -82,6 +84,25 @@ API role's permission to assume `MarathonPhotoDev-Download` and the API task's
 itself is in the SecurityFoundation P5-007 template. Until P5-007 is deployed, main is
 ahead of the live Application, HostedRuntime and SecurityFoundation stacks. See
 [the P5-007 runbook](../docs/runbooks/p5-007-download-role.md).
+
+**P4-007 branding objects (12 December 2026).** The default synth of Application now
+produces `infra/operations/p4-007-branding/release/Application.release.template.json`: the
+P6-002 template plus `BrandingObjects`, the API role's `s3:GetObject` and `s3:PutObject` on
+`branding/*` in the originals bucket (event logos and covers). The SecurityFoundation
+template in the same release is the P4-012 one (P6-002 plus `PersonLabels`) plus the
+matching `BrandingObjects` allowance on RuntimeBoundary, so it supersedes the P4-012
+SecurityFoundation template and deploying it applies both; HostedRuntime is unchanged.
+Generate and check them with `branding_templates.py [--check]`. Until this release is
+deployed (SecurityFoundation first, then Application, each on its own production_aws
+decision) main is ahead of the live Application and SecurityFoundation stacks, and branding
+uploads on the hosted stack answer 503. The P6-002 pipeline manifest
+(`operations/p6-002/release/release.json`) must move to these templates with that
+deployment, or the pipeline refuses the next API deploy. RuntimeBoundary is now 5,950 of
+IAM's 6,144 managed-policy characters before the NoEcho addresses (`SenderAddress` appears
+4 times, `SandboxRecipientAddress` twice): 194 characters are left for them, and the
+generator reserves a 30-character sender and a 35-character recipient. Check a new sender
+or recipient against that before deploying, and expect the next boundary statement to need
+room made first.
 
 The historical definitions below remain for their contract tests: context
 `p6001LiveRelease=false` gives the **disabled infrastructure shell**, which raises the

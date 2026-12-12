@@ -66,7 +66,7 @@ class Templates(unittest.TestCase):
             self.assertNotIn("*", json.dumps(statement["Resource"]))
 
     def test_manifest_moves_each_stack_from_p6_002_to_p6_009(self) -> None:
-        previous = json.loads((templates.BASE / "release.json").read_bytes())
+        previous = json.loads((templates.LIVE / "release.json").read_bytes())
         release = deploy.manifest()
         for name in templates.STACKS:
             self.assertEqual(
@@ -74,8 +74,46 @@ class Templates(unittest.TestCase):
             )
             body, _ = deploy.release_template(name)
             self.assertEqual(release["stacks"][name]["releaseSha256"], deploy.sha(body))
+            self.assertEqual(
+                release["stacks"][name]["supersededSha256"], templates.SUPERSEDED[name]
+            )
             for key in ("id", "roleArn"):
                 self.assertEqual(release["stacks"][name][key], previous["stacks"][name][key])
+
+    def test_the_merged_read_statement_allows_exactly_the_two_it_replaces(self) -> None:
+        def reads(template: dict[str, Any]) -> list[dict[str, Any]]:
+            boundary = template["Resources"]["RuntimeBoundary"]["Properties"]["PolicyDocument"]
+            return [s for s in boundary["Statement"] if s["Action"] == ["s3:GetObject"]]
+
+        before = {s["Sid"]: s for s in reads(base("SecurityFoundation"))}
+        after = reads(committed("SecurityFoundation"))
+        self.assertEqual(set(before), {"OriginalReads", "VariantReads"})
+        self.assertEqual([s["Sid"] for s in after], ["ObjectReads"])
+        resources = [before["OriginalReads"]["Resource"], *before["VariantReads"]["Resource"]]
+        self.assertEqual(after[0]["Resource"], resources)
+        self.assertEqual(after[0]["Condition"], before["OriginalReads"]["Condition"])
+        self.assertEqual(after[0]["Effect"], "Allow")
+
+        # Every other boundary statement is unchanged apart from the new StaffProvisioning.
+        def others(template: dict[str, Any]) -> list[dict[str, Any]]:
+            boundary = template["Resources"]["RuntimeBoundary"]["Properties"]["PolicyDocument"]
+            return [
+                s
+                for s in boundary["Statement"]
+                if s.get("Sid")
+                not in {"OriginalReads", "VariantReads", "ObjectReads", templates.SID}
+            ]
+
+        self.assertEqual(
+            others(base("SecurityFoundation")), others(committed("SecurityFoundation"))
+        )
+
+    def test_the_release_fits_the_boundary_quota_from_the_live_template(self) -> None:
+        live = json.loads(
+            (templates.LIVE / "SecurityFoundation.release.template.json").read_bytes()
+        )
+        # Live RuntimeBoundary measured 12 Dec 2026: 5,680 characters (v10).
+        self.assertLessEqual(5680 + deploy.boundary_growth(live), deploy.MANAGED_POLICY_LIMIT)
 
     def test_a_changed_base_is_refused(self) -> None:
         bases = {name: base(name) for name in templates.STACKS}
@@ -220,6 +258,21 @@ class Steps(unittest.TestCase):
         self.assertEqual(result["next"], "changeset SecurityFoundation")
         self.assertGreater(result["runtimeBoundary"]["charactersAfterRelease"], 0)
         self.assertEqual(result["userPool"]["emailSendingAccount"], "COGNITO_DEFAULT")
+
+    def test_preflight_accepts_the_live_p6_002_templates_as_the_base(self) -> None:
+        session = Session(BASE_STATES)
+        for name in ("SecurityFoundation", "Application", "HostedRuntime"):
+            session.cf.templates[name] = json.loads(
+                (templates.LIVE / f"{name}.release.template.json").read_bytes()
+            )
+        session.cf.parameters["HostedRuntime"]["CognitoIssuer"] = ISSUER
+        result = deploy.preflight(session, None)
+        self.assertEqual(result["stacks"], BASE_STATES)
+        live = session.cf.templates["SecurityFoundation"]
+        self.assertEqual(
+            result["runtimeBoundary"]["charactersAfterRelease"],
+            result["runtimeBoundary"]["characters"] + deploy.boundary_growth(live),
+        )
 
     def test_preflight_refuses_a_full_version_list(self) -> None:
         with self.assertRaisesRegex(ValueError, "^runtime_boundary_version_limit$"):

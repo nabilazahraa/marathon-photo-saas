@@ -66,11 +66,11 @@ describe("navigation", () => {
   it("owners see the full workspace", () => {
     assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff and invitations", "Payouts"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Details and branding", "Races and checkpoints", "Roster", "Staff", "Upload", "Photo library", "Bib match review", "Prices and usage", "Gallery mode", "Sales and refunds", "Face search"]);
+      ["Overview", "Details and branding", "Races and checkpoints", "Roster", "Staff", "Upload", "Photo library", "Bib match review", "Prices and usage", "Gallery mode", "Sales and refunds", "Coupons", "Face search"]);
   });
 
   it("billing members see commerce pages only", () => {
-    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Prices and usage", "Gallery mode", "Sales and refunds"]);
+    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Prices and usage", "Gallery mode", "Sales and refunds", "Coupons"]);
     assert.deepEqual(labels(organizationNav("billing", "/o")), ["Events", "Payouts"]);
   });
 

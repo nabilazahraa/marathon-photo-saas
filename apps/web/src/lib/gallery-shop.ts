@@ -302,7 +302,7 @@ export function purchaseFrom(buy: unknown, photoIds: readonly unknown[]): Purcha
 export type BuyOutcome =
   /** Go and pay: a real gateway's https page, or the site's own payment page. */
   | { go: "payment"; url: string }
-  | { go: "notice"; notice: "granted" | "paid" }
+  | { go: "notice"; notice: "granted" | "paid" | "coupon_paid" }
   | { go: "failure" };
 
 /**
@@ -313,6 +313,8 @@ export type BuyOutcome =
  */
 export function buyOutcome(created: OrderCreated, checkout: CheckoutResult | null): BuyOutcome {
   if (!created.order) return created.accessGranted ? { go: "notice", notice: "granted" } : { go: "failure" };
+  // P5-013: a coupon that covered the whole order unlocked it with no payment.
+  if (created.accessGranted && created.order.state === "paid") return { go: "notice", notice: "coupon_paid" };
   if (!checkout) return { go: "failure" };
   if (checkout.state === "awaiting_payment") {
     return { go: "payment", url: safePaymentUrl(checkout) ?? `/participant/orders/${created.order.id}/pay` };
@@ -321,8 +323,9 @@ export function buyOutcome(created: OrderCreated, checkout: CheckoutResult | nul
 }
 
 /**
- * P4-011: "This isn't me" shows on photos the runner's face found, except one bought on its
- * own or in a payment already started (the API refuses those too).
+ * P4-011: "This isn't me" shows on photos shown without staff approval (found by face, or
+ * since P4-012 by a bib read on a person), except one bought on its own or in a payment already
+ * started (the API refuses those too).
  */
 export function canHide(
   shop: Pick<GalleryShop, "owned" | "paying">,

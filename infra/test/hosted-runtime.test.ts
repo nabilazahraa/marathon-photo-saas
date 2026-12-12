@@ -22,13 +22,25 @@ test('API and upload roles prohibit original reads, permit scoped metadata and d
   assert.deepEqual(listing.Condition, {
     StringLike: { 's3:prefix': 'originals/*' }, NumericLessThanEquals: { 's3:max-keys': '1' },
   });
-  const reads = statements.filter(s => s.Effect === 'Allow' && actions(s).includes('s3:GetObject'));
+  const reads = statements.filter(s => s.Effect === 'Allow' && actions(s).includes('s3:GetObject') && s.Sid !== 'BrandingObjects');
   assert.equal(reads.length, 1);
   assert.match(JSON.stringify(reads[0]), /previews|thumbnails/);
   assert.doesNotMatch(JSON.stringify(reads[0]), /originals\//);
+  // P4-007: logo and cover objects only, never originals/* (the read deny above stays).
+  const branding = statements.filter(s => s.Sid === 'BrandingObjects');
+  assert.equal(branding.length, 1);
+  assert.equal(branding[0].Effect, 'Allow');
+  assert.deepEqual(actions(branding[0]).sort(), ['s3:GetObject', 's3:PutObject']);
+  assert.match(JSON.stringify(branding[0].Resource), /OriginalsBucketArn.*\/branding\/\*/);
+  assert.doesNotMatch(JSON.stringify(branding[0].Resource), /originals\//);
   const ceiling = securityPolicies({ hostedRuntime: true }).RuntimeBoundary!;
   assert.ok(ceiling.Statement.some((s: any) => s.Sid === 'OriginalMetadata'));
   assert.ok(ceiling.Statement.some((s: any) => s.Sid === 'VariantReads'));
+  const ceilingBranding = ceiling.Statement.filter((s: any) => s.Sid === 'BrandingObjects');
+  assert.equal(ceilingBranding.length, 1);
+  assert.deepEqual(ceilingBranding[0].Action, ['s3:GetObject', 's3:PutObject']);
+  assert.match(JSON.stringify(ceilingBranding[0].Resource), /marathonphotodev-originals\*\/branding\/\*/);
+  assert.ok(!securityPolicies({ hostedRuntime: false }).RuntimeBoundary!.Statement.some((s: any) => s.Sid === 'BrandingObjects'));
 });
 
 test('hosted tasks share existing RDS, remain private and default to no running API tasks', () => {

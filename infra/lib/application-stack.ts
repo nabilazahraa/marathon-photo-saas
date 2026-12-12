@@ -54,6 +54,12 @@ export class ApplicationStack extends DevelopmentStack {
       effect: iam.Effect.DENY, actions: ['s3:GetObject', 's3:GetObjectVersion'],
       resources: [originals.arnForObjects('originals/*')],
       }));
+      // P4-007 branding: the API re-encodes and stores event logos and covers under
+      // branding/<org>/<event>/ in the originals bucket and streams them back to staff.
+      demoApiRole.addToPolicy(new iam.PolicyStatement({
+      sid: 'BrandingObjects', actions: ['s3:GetObject', 's3:PutObject'],
+      resources: [originals.arnForObjects('branding/*')],
+      }));
     }
     // P4-008: selfie enrollment, search and withdrawal (P4-003 step 2); never collection lifecycle.
     const faceStatement = () => new iam.PolicyStatement({

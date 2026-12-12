@@ -42,14 +42,33 @@ Limits to know:
 
 | Step | Stack | Change set must show exactly | How |
 | --- | --- | --- | --- |
-| SecurityFoundation | `MarathonPhotoDevSecurityFoundation` | `RuntimeBoundary` Modify | operator, `staff_deploy.py` |
+| SecurityFoundation | `MarathonPhotoDevSecurityFoundation` | `RuntimeBoundary` Modify (new default version) | operator, `staff_deploy.py` |
 | Application | `MarathonPhotoDevApplication` | `DemoApiRoleDefaultPolicy5BF8A044` Modify | operator, `staff_deploy.py` |
 | HostedRuntime | `MarathonPhotoDevHostedRuntime` | `ApiTask` replaced, `ApiService` Modify | the P6-002 pipeline, with the new API image |
 
-The templates are the P6-002 part 2 release templates plus only these changes
-(`staff_templates.py --check`; main's CDK synthesizes Application and HostedRuntime to them,
-`infra/test/p6-001-release.test.ts`). No parameter changes; every existing value is kept,
-including the NoEcho sender and sandbox recipient. No migration, no Processing change.
+The templates are the P4-007 branding release templates (the newest on main) plus only the
+staff changes (`staff_templates.py --check`; main's CDK synthesizes Application and HostedRuntime
+to them, `infra/test/p6-001-release.test.ts`). No parameter changes; every existing value is
+kept, including the NoEcho sender and sandbox recipient. No migration, no Processing change.
+
+**This release also deploys two merged but undeployed permission changes**, because the live
+stacks still run P6-002 and the templates are one cumulative line (the same resources change):
+
+| Release | Stack | Adds |
+| --- | --- | --- |
+| P4-012 | SecurityFoundation | RuntimeBoundary `PersonLabels`: `rekognition:DetectLabels` (worker person detection) |
+| P4-007 branding | SecurityFoundation, Application | `BrandingObjects`: `s3:GetObject` and `s3:PutObject` on `branding/*` in the originals bucket |
+
+The `production_aws` decision for this release covers them; the P4-012 and branding
+SecurityFoundation and Application templates are then superseded (the tool also accepts a stack
+already on one of them). P4-012's Processing template is separate and unaffected.
+
+**Boundary size.** IAM limits a managed policy to 6,144 characters. The live RuntimeBoundary is
+5,680; P4-012, branding and staff together add 606, which would not fit. So `OriginalReads` and
+`VariantReads`, both `s3:GetObject` under the same region and account condition, become one
+statement, `ObjectReads`, with both resource lists: identical permissions, 180 fewer characters.
+After the release: 6,106 of 6,144 (owner decision, 12 December 2026). There is no room left for
+another boundary statement: the next one needs a separate boundary for the API role.
 
 After this PR merges, the deploy pipeline (`infra/operations/p6-002/deploy.py`) checks the live
 stacks against the P6-009 release. SecurityFoundation and Application must already run their
