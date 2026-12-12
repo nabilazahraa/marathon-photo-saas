@@ -223,11 +223,12 @@ _BIB_EVENT_LOCK = text("""SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.has
     'bib-event:'||CAST(:o AS text)||':'||CAST(:e AS text),0))""")
 # The registration's current match of the photo, shown because of face evidence: a candidate
 # with active face evidence at its revision, on a photo the runner may still buy. Locked for
-# the update.
+# the update. A staff-created (manual) row is staff's: it must keep its reviewer (v0.2 CHECK).
 _FACE_MATCH = text("""SELECT m.id FROM marathon.photo_registration_matches m
     JOIN marathon.bib_rematch_state s USING (organization_id, event_id)
     WHERE m.organization_id=:o AND m.event_id=:e AND m.registration_id=:r AND m.photo_id=:p
       AND m.is_active AND m.evaluated_revision=s.revision AND m.decision='candidate'
+      AND m.source_kind<>'manual'
       AND EXISTS (SELECT 1 FROM marathon.photo_match_evidence x
         WHERE (x.organization_id,x.event_id,x.match_id)=(m.organization_id,m.event_id,m.id)
           AND x.source_kind='face' AND x.is_active AND x.evaluated_revision=m.evaluated_revision)
@@ -292,8 +293,9 @@ def _not_me(photo_id: UUID, request: Request, context: AppContext) -> None:
         if photo_id in open_items(session, scope)[1]:
             raise refused("in_open_order")
         session.execute(
+            # No reviewer: the history must not name a staff member who once reset it.
             text("""UPDATE marathon.photo_registration_matches SET decision='rejected',
-                review_reason=:reason
+                reviewed_by_membership_id=NULL, reviewed_at=NULL, review_reason=:reason
                 WHERE organization_id=:o AND event_id=:e AND id=:id"""),
             {**params, "id": match_id, "reason": NOT_ME_REASON},
         )

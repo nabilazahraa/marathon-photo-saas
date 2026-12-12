@@ -296,3 +296,62 @@ def test_a_rejection_of_a_cleared_face_match_still_hides_the_photo(fixed):
     clear_face(w, c)
     rematch(w, c)
     assert photos(w, token) == [] == purchasable_photos(w, c)
+
+
+def test_a_runner_rejection_after_a_staff_reset_names_no_staff_member(fixed):
+    w = fixed
+    c = w.cases[0]
+    token, _ = matched(w, c)
+    [(membership,)] = admin(
+        "SELECT id FROM marathon.organization_memberships WHERE organization_id=%s LIMIT 1",
+        (c.organization,),
+    )
+    # Staff rejected the match, then undid it: the candidate row keeps that reviewer.
+    admin(
+        "UPDATE marathon.photo_registration_matches SET decision='candidate', "
+        "reviewed_by_membership_id=%s, reviewed_at=now(), review_reason='undo' "
+        "WHERE registration_id=%s",
+        (membership, w.registrations[c]),
+    )
+    assert not_me(w, token, c.photo).status_code == 204
+    [(match_id, decision, reviewer, reviewed_at, _)] = match_row(w, c)
+    assert (decision, reviewer, reviewed_at) == ("rejected", None, None)
+    [last] = admin(
+        """SELECT actor_membership_id FROM marathon.photo_match_reviews WHERE match_id=%s
+        ORDER BY recorded_at DESC, to_decision='rejected' DESC LIMIT 1""",
+        (match_id,),
+    )
+    assert last == (None,)
+
+
+def test_a_face_revoked_when_the_runner_left_the_roster_stays_hidden_after_a_clear(fixed):
+    w = fixed
+    c = w.cases[0]
+    token, _ = matched(w, c)
+    reg = w.registrations[c]
+    # Leaving the roster revokes the face (0012); coming back does not restore it.
+    admin("UPDATE marathon.registrations SET status='withdrawn' WHERE id=%s", (reg,))
+    admin("UPDATE marathon.registrations SET status='active' WHERE id=%s", (reg,))
+    # Staff clear later (here: ten minutes later); the clear stamps the face revoked earlier.
+    admin(
+        """INSERT INTO marathon.face_enrollment_clearances
+        (organization_id,event_id,registration_id,face_enrollment_id,reason,cleared_by_user_id,
+         cleared_at)
+        SELECT organization_id,event_id,registration_id,id,'staff_request',%s,
+          clock_timestamp()+interval '10 minutes'
+        FROM marathon.face_enrollments WHERE registration_id=%s""",
+        (w.user, reg),
+    )
+    rematch(w, c)
+    assert photos(w, w.session(c)) == [] == purchasable_photos(w, c)
+
+
+def test_withdraw_regrant_then_clear_keeps_the_photos_hidden(fixed):
+    w = fixed
+    c = w.cases[0]
+    token, _ = matched(w, c)
+    assert w.consent(token, "face_search", action="withdrawn").status_code == 201
+    assert w.consent(token, "face_search").status_code == 201
+    clear_face(w, c)
+    rematch(w, c)
+    assert photos(w, token) == [] == purchasable_photos(w, c)

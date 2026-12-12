@@ -9,8 +9,12 @@
 -- accepts only evidence from an active enrollment, so the cleared face's photos disappeared.
 --
 -- This replaces that function with one change to the face clause. Face evidence also stays
--- valid when its enrollment has a 'staff_request' clearance (0028) and the runner has not
--- withdrawn a face consent since granting the consent that enrollment was made under. Every
+-- valid when its enrollment has a 'staff_request' clearance (0028), the clear itself took the
+-- face out of service (revoked within the minute before the clearance was recorded: the staff
+-- clear revokes and records in one transaction, whereas 0028 also stamps faces revoked
+-- earlier, by a withdrawal or by the runner leaving the roster, which must stay hidden), and
+-- the runner has not withdrawn a face consent since granting the consent that enrollment was
+-- made under. Every
 -- other condition is unchanged and still applies to it: the registration is active, the
 -- event's face indexing and search are on and its face data is not due for deletion, and the
 -- runner's current face_search consent is granted. So a withdrawal (by the runner, or by a
@@ -23,7 +27,7 @@
 -- (contribute_photo_match keeps the existing row's decision, 0012).
 
 -- Read access the definer needs for the new clause, under the tenant policies.
-GRANT SELECT (event_id, registration_id, face_enrollment_id, reason)
+GRANT SELECT (event_id, registration_id, face_enrollment_id, reason, cleared_at)
   ON marathon.face_enrollment_clearances TO marathon_bib_matching;
 GRANT SELECT (consent_event_id) ON marathon.face_enrollments TO marathon_bib_matching;
 GRANT SELECT (id, recorded_at) ON marathon.participant_consent_events TO marathon_bib_matching;
@@ -60,6 +64,7 @@ BEGIN
             AND gc.registration_id=fe.registration_id AND gc.id=fe.consent_event_id
           WHERE k.event_id=p_event AND k.registration_id=g.id
             AND k.face_enrollment_id=x.face_enrollment_id AND k.reason='staff_request'
+            AND fe.revoked_at<=k.cleared_at AND fe.revoked_at>k.cleared_at-interval '1 minute'
             AND NOT EXISTS(SELECT 1 FROM marathon.participant_consent_events w
               WHERE w.event_id=p_event AND w.registration_id=g.id
                 AND w.consent_kind IN ('face_enrollment','face_search') AND w.action='withdrawn'

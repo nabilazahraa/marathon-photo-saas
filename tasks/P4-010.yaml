@@ -32,6 +32,9 @@ implementation:
     - "apps/api/tests/test_face_match_corrections_p4_010.py: 14 passed on real PostgreSQL; with 0030 removed, test_photos_of_a_face_staff_cleared_survive_the_next_rematch fails"
     - "db/tests/300_face_match_corrections.sql (definer owner, pinned search path, callers, read-only clearance grants)"
     - "apps/web: tsc clean; npm test 546 passed"
-review: "Pending: security review and QA by a fresh Claude subagent at the final head (protected slice: face matches, migration)."
+review:
+  first_round: "AI security review and QA by a fresh Claude subagent at b003154: no blockers. Should-fix 1: a face revoked when the runner left the roster (or by an earlier withdrawal) is also stamped by a later staff clear (0028 stamps every uncleared out-of-service face), so its photos would come back; fixed: only a face the clear itself revoked (revoked within the minute before the clearance) keeps its photos, tested. Should-fix 2: a runner's rejection of a match staff had reset kept the staff reviewer in the history; fixed: the rejection clears the reviewer, and staff-created (manual) rows are not the runner's to hide, tested."
+  recorded_not_fixed: "Minor: no session recheck after the locks (an email change or deactivation bumps the revision in the same transaction, so the match is no longer current and the route answers 404); withdrawal ordering by transaction timestamps; not-me rejects the whole match row, so bib evidence on the same row waiting for review is hidden too (staff can undo); an abandoned started payment blocks not-me until the runner's orders are next read (the gallery load does that); the 0030 deployment is the first pipeline migration with an existing definer and needs the bootstrap's ADMIN capability on marathon_bib_matching (fails closed otherwise)."
+  delta_round: "Pending"
 out_of_scope:
   - "Hosted deployment: after merge, on its own production_aws decision; this is the first migration through the P6-002 pipeline spec path"
