@@ -208,6 +208,9 @@ export function securityPolicies(options: { hostedRuntime?: boolean } = {}): Rec
       sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
     allow('HostedLocatorKey', ['secretsmanager:GetSecretValue'],
       arn('secretsmanager', 'secret:marathon-photo/dev/locator-*')),
+    // P4-007 branding: API logo/cover objects in the originals bucket (hosted API only).
+    allow('BrandingObjects', ['s3:GetObject', 's3:PutObject'],
+      sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/branding/*'), ownBuckets),
     allow('OriginalMetadata', ['s3:ListBucket'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*'),
       { StringEquals: ownBuckets.StringEquals, StringLike: { 's3:prefix': 'originals/*' }, NumericLessThanEquals: { 's3:max-keys': '1' } }),
     ] : []),
