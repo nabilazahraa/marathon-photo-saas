@@ -18,7 +18,7 @@ import { PARTICIPANT_WEB_ORIGIN } from '../lib/p6-001-release';
 // live stacks between a merge and its deployment; each deployment needs its own production_aws decision.
 const infra = resolve(__dirname, '../..');
 const latest: Record<string, string> = {
-  Application: 'operations/p6-009/release', HostedRuntime: 'operations/p6-009/release', Processing: 'operations/p4-012/release',
+  Application: 'operations/p6-010/release', HostedRuntime: 'operations/p6-010/release', Processing: 'operations/p4-012/release',
 };
 
 function synth(app: string, context: Record<string, unknown> = {}): Record<string, any> {

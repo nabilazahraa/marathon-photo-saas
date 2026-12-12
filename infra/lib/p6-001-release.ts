@@ -11,6 +11,13 @@ import { Fn } from 'aws-cdk-lib';
 export const LIVE_ACCOUNT = '089296488629';
 export const PARTICIPANT_WEB_ORIGIN = 'https://marathon-photo-dev-web.amplify.app';
 /**
+ * P6-010: the product's public web address (owner decision, 13 December 2026). The API task's
+ * MARATHON_ALLOWED_ORIGIN is this exact value: the web server sends it as Origin and the API
+ * builds payment return links from it. ParticipantWebOrigin stays a parameter, pinned to the
+ * generated Gen3 address, so the pipeline's parameter set is unchanged; it is no longer read.
+ */
+export const PUBLIC_WEB_ORIGIN = 'https://fotosho.co';
+/**
  * Task definition the service keeps while Phase4ActivateApi=false. P5-007 allowed only revision 5;
  * P6-002 part 2 allows any API revision, because the pipeline's dormant step sets it to the
  * revision the service runs (infra/operations/p6-002/pipeline_templates.py).

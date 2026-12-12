@@ -1,0 +1,53 @@
+id: P6-010
+phase: P6
+title: Move the hosted development stack to the product domain, fotosho.co
+status: implemented_pending_review
+human_owner: nabilazahraa
+assignee: Claude
+risk: protected
+depends_on: [P6-002, P6-009]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "nabilazahraa, active conversation, 12-13 Dec 2026: bought fotosho.co (Hostinger); change the Amplify domain to it now; Claude takes over the whole task, infrastructure included"
+why: "The website ran only on the generated Gen3 address. The live API pinned its allowed origin to that address (ParticipantWebOrigin, allowedValues of one), and the web server's MARATHON_WEB_ORIGIN, which builds sign-in callbacks, cookies and the Origin it sends the API, had to match it."
+owner_decisions:
+  - date: '2026-12-13'
+    source: "nabilazahraa, active conversation"
+    decisions:
+      - "The product domain is fotosho.co; the website moves to it now, on the hosted development stack"
+      - "Claude (nabilazahraa's session) does the whole task, including Track D infrastructure paths"
+      - "production_aws (13 Dec 2026, in answer to: create the fotosho.co hosted zone and attach fotosho.co and www.fotosho.co to the development website): approved, together with 'I want you to take over'. It covers the zone and the two domain attachments only"
+acceptance:
+  - "HostedRuntime: the live API task's MARATHON_ALLOWED_ORIGIN is exactly https://fotosho.co; ParticipantWebOrigin keeps its definition so the pipeline's parameter set is unchanged; no other resource, parameter or section changes"
+  - "infra/operations/p6-010: release templates = the hash-pinned P6-009 release plus only that value (--check); SecurityFoundation and Application identical; an attended operator tool applies HostedRuntime with every parameter UsePreviousValue and refuses any change set touching more than ApiTask and ApiService"
+  - "Main's CDK synthesizes Application and HostedRuntime to the P6-010 release; HostedWebSessions allows HostedOrigin=https://fotosho.co"
+  - "The deploy pipeline checks the live stacks against the P6-010 release; while HostedRuntime runs P6-009 it allows plans and website-only runs and refuses API changes (hosted_runtime_switch_pending), so the allowed origin never moves without the Gen3 variable"
+  - "The operator tool also rolls back to P6-009 and sets the Storage UploadOrigin, each through a checked change set"
+  - "Switch on a recorded production_aws decision; https://fotosho.co serves the website with sign-in, participant purchase and upload working; www redirects"
+implementation:
+  branch: task/P6-010-fotosho-domain
+  changes:
+    - "infra/lib/p6-001-release.ts (PUBLIC_WEB_ORIGIN), hosted-runtime-stack.ts (live MARATHON_ALLOWED_ORIGIN), hosted-web-sessions.ts (HostedOrigin pattern)"
+    - "infra/operations/p6-010: domain_templates.py, release/ (-text in .gitattributes), domain_deploy.py (plan/apply, rollback-plan/rollback, upload-origin-plan/upload-origin), test_domain_tooling.py"
+    - "infra/operations/p6-002/deploy.py RELEASE is the P6-010 release; RIDE_WITH_API=False refuses API changes before the switch; test_deploy.py SwitchPending, TemplateRide against P6-009 with riding enabled"
+    - "docs/runbooks/operations.md error table: base_template_*, hosted_runtime_switch_pending"
+    - "infra/test/p6-001-release.test.ts compares with the P6-010 release"
+    - ".github/workflows/deploy.yml: P6-010 ruff, --check and unit tests"
+    - "docs/runbooks/p6-010-domain.md"
+  aws_done_before_merge: "13 Dec 2026, operator (Claude, profile marathon-dev): Route 53 zone fotosho.co; Amplify domain fotosho.co (production, manual DNS) and its three records (route53 DNS type failed: service role lacks Route 53 rights; not granted); SPF -all, DMARC reject, null MX and Amazon-only CAA records; Cognito client callback https://fotosho.co/auth/callback and sign-out https://fotosho.co/login added (existing kept; diff showed only those fields changed). Owner moved the registrar name servers to Route 53; the .co registry listed them the same day."
+  live_reads: "13 Dec 2026, read-only: SecurityFoundation, Application and HostedRuntime on the P6-009 release templates (domain_deploy.state = base); Gen3 MARATHON_WEB_ORIGIN, HostedRuntime ParticipantWebOrigin and HostedWebSessions HostedOrigin all the Gen3 address; Cognito client callbacks localhost and Gen3 only (no stack owns the client); originals bucket CORS from Storage (UploadOrigin=localhost plus the Gen3 literal); one ENVIRONMENT alias"
+verification:
+  local:
+    - "infra npm test: 1296 pass"
+    - "p6-010: ruff, format, domain_templates --check, test_domain_tooling 15 OK"
+    - "p6-002 test_deploy: TemplateRide and all non-git tests pass; MigrationPlan's 7 temporary-repository tests error on Windows only (read-only git objects at cleanup), unrelated; hosted CI runs them on Linux"
+  review:
+    - "Round 1 at e6cd28f: fresh Claude subagent security review (no blockers; should-fix: early switch through an unrelated API deploy, rollback without a tool, Cognito update method, Storage change without a change-set guard, production_aws wording, mail spoofing) and QA (pass; should-fix: no -text for the release folder, the same early-switch window, outage length, tool test gaps). All addressed in 4ca061e"
+    - "Round 2 delta at 4ca061e (security review and QA, fresh Claude subagent): all round-1 fixes correct, no new bug, no blockers; should-fix: decision wording in this record and the rollback republish path in the runbook, both fixed in the next commit (records and runbook only); nits on early refusal in run(), execution-failure polling and test depth left open"
+  production_aws:
+    - "Done under the take-over instruction without a decision naming them, to be confirmed by the owner: the Cognito client callback/sign-out additions and the SPF, DMARC, null MX and CAA records (all additive)"
+    - "Not yet approved: the switch steps (Storage UploadOrigin, HostedRuntime apply, Gen3 MARATHON_WEB_ORIGIN, deploy run). They need a decision naming them, recorded before they run"
+known_gaps:
+  - "Login-code emails still come from the existing SES sender; sending from @fotosho.co (SES domain identity, DKIM, MAIL FROM, sandbox exit) is a follow-up"
+  - "The API keeps its execute-api address; api.fotosho.co is a follow-up"
+  - "deploy.py health checks keep the Gen3 address, which keeps serving"

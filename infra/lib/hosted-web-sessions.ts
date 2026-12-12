@@ -67,7 +67,7 @@ export class HostedWebSessionsStack extends Stack {
     // Provision the empty app before its generated hostname is known. Gen3 does
     // not accept empty environment values; omit origin until the alias is bound.
     // Missing origin fails readCognitoConfig closed; source deploy requires it.
-    const origin = new CfnParameter(this, 'HostedOrigin', { type: 'String', default: '', allowedPattern: '^$|^https://[a-z0-9][a-z0-9-]{0,62}\\.amplify\\.app$' });
+    const origin = new CfnParameter(this, 'HostedOrigin', { type: 'String', default: '', allowedPattern: '^$|^https://[a-z0-9][a-z0-9-]{0,62}\\.amplify\\.app$|^https://fotosho\\.co$' });
     const hasOrigin = new CfnCondition(this, 'HasHostedOrigin', { expression: Fn.conditionNot(Fn.conditionEquals(origin.valueAsString, '')) });
     const inputs = {
       MARATHON_WEB_ORIGIN: origin.valueAsString,
