@@ -166,7 +166,7 @@ input[type="file"] { max-width: 100%; padding: 7px; }
 input[type="file"]::file-selector-button { background: #e9efdf; color: var(--text); border: 0; border-radius: 4px; padding: 6px 10px; margin-right: 10px; cursor: pointer; }
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 5px; border: 1px solid #dce5ce; background: #edf3e3; color: #536843; font-size: 12px; font-weight: 600; line-height: 1.5; vertical-align: middle; letter-spacing: 0; }
 .swatch { display: inline-block; width: 13px; height: 13px; border-radius: 4px; vertical-align: middle; margin-right: 7px; border: 1px solid var(--border); }
-/* Photographer bulk upload, scoped to this panel. */
+/* Bulk upload, scoped to this panel. */
 .upload-intro { display: flex; justify-content: space-between; align-items: start; gap: 20px; }
 .upload-intro .eyebrow { margin-bottom: 10px; }.upload-intro h2 { margin: 0 0 10px; }.upload-intro p:last-child { margin-bottom: 0; }
 .upload-notice { min-height: 26px; font-size: 13px; }

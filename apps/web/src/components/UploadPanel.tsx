@@ -61,10 +61,10 @@ export default function UploadPanel({ ownerScope, orgId, eventId, eventName, ini
   const open = engine?.windowOpen ?? initialWindowOpen;
   return <section aria-labelledby="upload-heading">
     <div className="card upload-intro">
-      <div><p className="eyebrow">PHOTOGRAPHER WORKSPACE</p><h2 id="upload-heading">Upload originals</h2><p className="muted">{eventName} · JPEG or MPO originals · up to 50 MiB each · 2,000 files per batch</p></div>
+      <div><p className="eyebrow">UPLOAD WORKSPACE</p><h2 id="upload-heading">Upload originals</h2><p className="muted">{eventName} · JPEG or MPO originals · up to 50 MiB each · 2,000 files per batch</p></div>
       <span className={`badge ${open ? "ok" : "warn"}`}>Upload window {open ? "open" : "closed"}</span>
     </div>
-    {!open && <p className="flash error">The organizer has closed this event’s upload window. New sessions, part signing and completion are unavailable. You can refresh results or cancel an existing upload. The event may remain published.</p>}
+    {!open && <p className="flash error">This event’s upload window is closed. New sessions, part signing and completion are unavailable. You can refresh results or cancel an existing upload. The event may remain published.</p>}
     {initError && <p className="flash error" role="alert">{initError}</p>}
     <p role="status" aria-live="polite" aria-atomic="true" className="upload-notice">{engine?.message || "Preparing secure upload recovery…"}</p>
     {engine && !engine.ready && <div className="upload-toolbar"><button disabled={busy} onClick={() => void action(() => engine.restore())}>Retry saved-batch verification</button><button className="secondary" disabled={busy} onClick={() => engine.forgetSavedPlan()}>Forget local recovery metadata</button></div>}

@@ -42,6 +42,8 @@ export const NOTICES = {
   face_cleared:
     "Enrolled face cleared. It no longer works for face search, the cleanup job deletes the stored face, and the runner can enrol a new selfie. Their consent and photos already found stay.",
   face_search_off: "Face search is off. This event's face data is being deleted.",
+  upload_window_opened: "Upload window opened. Uploads can start now.",
+  upload_window_closed: "Upload window closed. Nobody can start or finish an upload until it is opened again.",
   bib_corrected: "Bib corrected. Matches are being re-evaluated.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
   retry_unchanged: "That job was already pending; nothing changed.",

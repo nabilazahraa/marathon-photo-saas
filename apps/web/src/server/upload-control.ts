@@ -1,6 +1,7 @@
 import "server-only";
 import { ApiError, type ApiClient } from "../lib/api-client.ts";
 import { parseUuid } from "../lib/ids.ts";
+import { isMembershipRole, roleAllows } from "../lib/roles.ts";
 import type { OrganizerEvent, OrganizationMembership } from "../lib/types.ts";
 import { ETAG, MAX_FILES, MAX_FILE_BYTES, PART_BYTES, SHA256_BASE64, VALIDATION_CODES, type UploadBatch, type UploadCommand, type UploadSession, type UploadWindow, type SignedPart } from "../lib/upload-contract.ts";
 
@@ -84,9 +85,9 @@ export interface UploadScope { orgId: string; eventId: string }
 export async function authorizeUploadScope(client: ApiClient, scope: UploadScope): Promise<void> {
   identifier(scope.orgId); identifier(scope.eventId);
   const memberships = await client.get<{ items: OrganizationMembership[] }>("/v1/organizer/organizations");
-  if (!memberships.items.some(m => m.organizationId === scope.orgId && m.role === "photographer")) throw new ApiError(403, "permission");
-  // The API checks active identity, tenant and assignment. Staff provisioning only pairs
-  // photographer membership with photographer assignments; each upload route rechecks it.
+  if (!memberships.items.some(m => m.organizationId === scope.orgId && isMembershipRole(m.role) && roleAllows(m.role, "upload"))) throw new ApiError(403, "permission");
+  // The API checks active identity, tenant and, for photographers, the photographer
+  // assignment; owners and admins upload to any event of their organization (P4-009).
   const event = await client.get<OrganizerEvent>(`/v1/organizer/events/${scope.eventId}`);
   if (event.id !== scope.eventId || event.organizationId !== scope.orgId) throw new ApiError(404, "permission");
 }

@@ -116,7 +116,7 @@ export default async function PhotosPage({
               ? "You have reached the end of the list."
               : filter
                 ? "Try another status above."
-                : "Photos appear here after an assigned photographer uploads them and they pass validation."}
+                : "Photos appear here after they are uploaded and pass validation."}
           </p>
         </div>
       ) : (

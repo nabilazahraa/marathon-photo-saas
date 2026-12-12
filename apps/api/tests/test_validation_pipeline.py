@@ -75,8 +75,8 @@ def pipeline_case(request):
             )
 
 
-def upload(w, *, filename="synthetic.jpg", bid=None, finish=True):
-    bid = bid or batch(w)
+def upload(w, *, filename="synthetic.jpg", bid=None, finish=True, actor="photo"):
+    bid = bid or batch(w, actor)
     uid = str(uuid4())
     w["stub"].add_response(
         "create_multipart_upload",
@@ -93,12 +93,13 @@ def upload(w, *, filename="synthetic.jpg", bid=None, finish=True):
         w,
         "POST",
         f"upload-batches/{bid}/sessions",
+        actor=actor,
         body={"uploadId": uid, "sourceFilename": filename},
     )
     assert response.status_code == 201, response.text
     if not finish:
         return bid, uid
-    response = completion(w, uid)
+    response = completion(w, uid, actor=actor)
     assert response.status_code == 200, response.text
     assert response.json()["validationStatus"] == "pending"
     return bid, uid
@@ -790,3 +791,40 @@ def test_dlq_exhausts_budgeted_validation_when_publication_cannot_replay(
     assert job_state(w, uid)[2] == 0
     assert w["worker"].reconcile_dead_letter(msg).state == "completed"
     assert job_state(w, uid)[:2] == ("dead_letter", "transport_exhausted")
+
+
+@pytest.mark.parametrize("actor", ["owner", "admin"])
+def test_validation_pipeline_accepts_owner_admin_upload(pipeline_case, actor):
+    # P4-009: 0032 lets lock_validation_scope accept an owner or admin uploader with no
+    # event assignment; the photo is attributed to that membership's batch.
+    w = pipeline_case
+    bid, uid = upload(w, actor=actor)
+    stored(w, uid, image_bytes())
+    assert consume(w)[0] == {"batchItemFailures": []}
+    result = call(w, "GET", f"uploads/{uid}", actor=actor)
+    assert result.json()["validationStatus"] == "accepted", result.text
+    assert sql(
+        "SELECT b.uploader_membership_id FROM marathon.photos p JOIN "
+        "marathon.photo_upload_batches b ON b.id=p.upload_batch_id WHERE p.id=%s",
+        (result.json()["photoId"],),
+    ) == [(w["members"][actor],)]
+    assert sql("SELECT original_count FROM marathon.photo_upload_batches WHERE id=%s", (bid,)) == [
+        (1,)
+    ]
+
+
+@pytest.mark.parametrize("change", ["billing", "viewer", "photographer", "revoked"])
+def test_validation_pipeline_rejects_demoted_owner_admin_upload(pipeline_case, change):
+    # A demoted admin (including to an unassigned photographer) or a revoked membership
+    # loses the upload before the original is read.
+    w = pipeline_case
+    _, uid = upload(w, actor="admin")
+    statement = (
+        "UPDATE marathon.organization_memberships SET status='revoked' WHERE id=%s"
+        if change == "revoked"
+        else "UPDATE marathon.organization_memberships SET role=%s WHERE id=%s"
+    )
+    params = (w["members"]["admin"],) if change == "revoked" else (change, w["members"]["admin"])
+    sql(statement, params)
+    assert w["worker"].process(message(w, uid)).state == "completed"
+    assert job_state(w, uid)[:2] == ("rejected", "authority_revoked")

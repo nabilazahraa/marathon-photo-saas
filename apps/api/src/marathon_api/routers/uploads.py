@@ -87,14 +87,19 @@ def _scope(event_id: UUID, actor: StaffDep, context: ContextDep) -> UUID:
     org, _ = event_scope(context, actor, event_id, "metadata")
     with context.db.tenant(org) as session:
         member = membership(session, actor, org)
-        _photographer(session, member, event_id, lock=False)
+        _uploader(session, member, event_id, lock=False)
     return org
 
 
 UploadOrg = Annotated[UUID, Depends(_scope)]
 
 
-def _photographer(session: Session, member: Membership, event: UUID, *, lock: bool = True) -> None:
+def _uploader(session: Session, member: Membership, event: UUID, *, lock: bool = True) -> None:
+    # P4-009 (owner decision, 12 Dec 2026): owners and admins upload to any event of their
+    # organization (event_scope already bound the event to it); photographers need an
+    # active photographer assignment. 0032 applies the same rule before validation.
+    if member.role in {"owner", "admin"}:
+        return
     if member.role != "photographer":
         raise denied()
     query = select(Assignment).where(
@@ -142,7 +147,7 @@ def _transaction(
         session.refresh(member, with_for_update={"read": True})
         if member.status != "active":
             raise denied()
-        _photographer(session, member, event)
+        _uploader(session, member, event)
         resource = session.scalar(select(Event).where(Event.id == event).with_for_update(read=True))
         if resource is None:
             raise denied(404)

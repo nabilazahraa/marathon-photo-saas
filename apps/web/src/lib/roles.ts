@@ -22,7 +22,8 @@ export function isMembershipRole(value: unknown): value is MembershipRole {
  * requires an active event assignment; that check stays server-side.
  */
 export function roleAllows(role: MembershipRole, capability: Capability): boolean {
-  if (capability === "upload") return role === "photographer";
+  // P4-009: owners and admins upload to any event; photographers only to assigned events.
+  if (capability === "upload") return role === "owner" || role === "admin" || role === "photographer";
   if (role === "owner" || role === "admin") return true;
   switch (capability) {
     case "metadata":
@@ -35,6 +36,15 @@ export function roleAllows(role: MembershipRole, capability: Capability): boolea
     case "review":
       return false;
   }
+}
+
+/** P4-009: the upload page's window control, shown only to roles that may change it. */
+export function uploadWindowControl(
+  role: MembershipRole,
+  open: boolean,
+): { intent: "open" | "close"; label: string } | null {
+  if (!roleAllows(role, "manage")) return null;
+  return open ? { intent: "close", label: "Close upload window" } : { intent: "open", label: "Open upload window" };
 }
 
 export interface NavItem {
