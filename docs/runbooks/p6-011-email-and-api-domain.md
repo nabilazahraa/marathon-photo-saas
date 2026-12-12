@@ -105,6 +105,7 @@ gap:
 Rollback: set the variable back to `https://avz7w6ob2i.execute-api.us-east-1.amazonaws.com` and
 run a website deployment: a manual deploy run with `source_sha` set to the commit the live API
 image was built from (deploy.py `plan` reports it as `liveApiSource`) and `allow_older` on, so no
-newer API change ships, approved like any deployment. If api.fotosho.co itself is down, every
+newer API change ships, approved like any deployment. That run also rebuilds the website from
+that commit, so website changes merged since then are rolled back too until the next run. If api.fotosho.co itself is down, every
 run fails its health checks through `API_URL` and rolls back; moving `API_URL` back is then a
 reviewed code change.

@@ -378,6 +378,11 @@ class UploadOrigin(unittest.TestCase):
                 [CORS, dict(CORS, Target={"Name": "BucketName"})],
                 "bucket_change_not_cors",
             ),
+            (
+                deploy.STORAGE_BUCKET,
+                [dict(CORS, Target={"Attribute": "Tags", "Name": "CorsConfiguration"})],
+                "bucket_change_not_cors",
+            ),
             (deploy.STORAGE_BUCKET, [], "bucket_change_not_cors"),
         ):
             cf = FakeCloudFormation(deploy.STORAGE_ALLOWED)

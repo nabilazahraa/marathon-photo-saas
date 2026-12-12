@@ -28,7 +28,7 @@ implementation:
     - "infra/lib/hosted-web-sessions.ts: ApiOrigin pattern also accepts https://api.fotosho.co; infra/test/gen3.test.ts pattern test"
     - "infra/operations/p6-002/deploy.py: API_URL https://api.fotosho.co, WEB_URL https://fotosho.co"
     - "infra/operations/p6-010/domain_deploy.py: optional originals policy entry with change-detail checks (storage_details), refusal of a paged change list; test_domain_tooling.py"
-    - "docs/runbooks/p6-011-email-and-api-domain.md (switch, rollback, same-site reasoning, round-2 nits), p6-010-domain.md (DMARC line), hosted-dev-operations.md (health addresses)"
+    - "docs/runbooks/p6-011-email-and-api-domain.md (switch, rollback, same-site reasoning, round-2 nits), p6-010-domain.md (SPF and DMARC line, upload-origin bucket policy note, HostedWebSessions live-template warning), hosted-dev-operations.md (health addresses)"
     - "tasks/P6-010.yaml, P6-011.yaml"
 verification:
   local:
@@ -36,8 +36,9 @@ verification:
     - "p6-010: ruff, format, test_domain_tooling 17 OK"
     - "p6-002 test_deploy: all pass except MigrationPlan's 7 temporary-repository tests, which error on Windows only (as on main); hosted CI runs them on Linux"
     - "scripts/check_repo.py OK"
-  hosted_ci: "12/12 at dd52e3e"
+  hosted_ci: "12/12 at dd52e3e and at 69246dc"
   review:
-    - "Round 1 at dd52e3e: fresh Claude subagent security review (pass, no blockers; should-fix: the docs said CDK accepts the value, but the live stack runs the frozen P6-001 candidate template, whose patterns refuse both new values; nits: paged change lists, Target.Attribute, time zones, the 12 Dec wrapper wording) and QA (pass, no blockers; 1297 infra tests, regex probe 27 cases, 7 of 9 tool mutations killed; should-fix: record the Track D permission, the unconfirmed P6-010 items under status done, tests for the policy's cause and source; nits: rollback source, API_URL outage, P6-010 runbook CORS and SPF lines). All addressed in the next commit; delta review pending"
+    - "Round 1 at dd52e3e: fresh Claude subagent security review (pass, no blockers; should-fix: the docs said CDK accepts the value, but the live stack runs the frozen P6-001 candidate template, whose patterns refuse both new values; nits: paged change lists, Target.Attribute, time zones, the 12 Dec wrapper wording) and QA (pass, no blockers; 1297 infra tests, regex probe 27 cases, 7 of 9 tool mutations killed; should-fix: record the Track D permission, the unconfirmed P6-010 items under status done, tests for the policy's cause and source; nits: rollback source, API_URL outage, P6-010 runbook CORS and SPF lines). All addressed in 69246dc"
+    - "Round 2 delta at 69246dc, fresh Claude subagent security review (pass, no blockers or should-fix) and QA (pass; should-fix: the P6-010 switch approval date under the Pakistan-time rule; nits: P6-011 dates, this implementation list, a bucket Target.Attribute test, the rollback also rolls back the website). All addressed in the next commit; its delta check is recorded in the PR"
 known_gaps:
   - "HostedWebSessions drifts from its stack parameters for both MARATHON_WEB_ORIGIN and MARATHON_API_BASE_URL, and its live template (the P6-001 candidate) refuses both values: any update needs a new reviewed template derived from the candidate"
