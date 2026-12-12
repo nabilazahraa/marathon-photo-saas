@@ -188,6 +188,34 @@ def test_pixel_limit_and_animation(monkeypatch):
     assert not image_matches("image/webp", output.getvalue())
 
 
+def mpo_bytes() -> bytes:
+    """A synthetic two-picture JPEG (MPO), as phones and cameras write."""
+    output = BytesIO()
+    Image.new("RGB", (8, 6), "red").save(
+        output, format="MPO", save_all=True, append_images=[Image.new("RGB", (4, 3), "blue")]
+    )
+    return output.getvalue()
+
+
+def test_multi_picture_jpeg_keeps_only_the_primary_picture():
+    data = mpo_bytes()
+    with Image.open(BytesIO(data)) as source:
+        assert source.format == "MPO" and source.n_frames == 2
+    encoded = reencode_branding("image/jpeg", data)
+    with Image.open(BytesIO(encoded)) as image:
+        assert image.format == "JPEG" and image.size == (8, 6)
+        assert getattr(image, "n_frames", 1) == 1
+        assert image.getpixel((4, 3))[0] > 200  # the red primary, not the blue second picture
+
+
+def test_multi_picture_jpeg_only_as_jpeg(monkeypatch):
+    data = mpo_bytes()
+    for content_type in ("image/png", "image/webp"):
+        assert not image_matches(content_type, data)
+    monkeypatch.setattr("marathon_api.storage.MAX_BRANDING_PIXELS", 1)
+    assert not image_matches("image/jpeg", data)
+
+
 @pytest.mark.parametrize(
     "unsafe",
     [

@@ -116,12 +116,18 @@ def reencode_branding(content_type: str, data: bytes) -> bytes:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(BytesIO(data)) as image:
+                # Phone and camera JPEGs often carry a second picture (depth or HDR gain map)
+                # and decode as MPO: keep only the primary picture, which is the JPEG itself.
+                # Every other multi-frame image (animated WebP or PNG) is still refused.
+                multi_picture_jpeg = content_type == "image/jpeg" and image.format == "MPO"
                 if (
-                    image.format != FORMATS[content_type]
+                    (image.format != FORMATS[content_type] and not multi_picture_jpeg)
                     or image.width * image.height > MAX_BRANDING_PIXELS
-                    or getattr(image, "n_frames", 1) != 1
+                    or (getattr(image, "n_frames", 1) != 1 and not multi_picture_jpeg)
                 ):
                     raise InvalidStorageInput()
+                if multi_picture_jpeg:
+                    image.seek(0)
                 image.load()
                 mode = "RGB" if content_type == "image/jpeg" else "RGBA"
                 clean = Image.new(mode, image.size)

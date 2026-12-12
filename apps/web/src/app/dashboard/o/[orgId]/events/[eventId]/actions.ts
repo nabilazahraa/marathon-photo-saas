@@ -12,6 +12,7 @@ import {
   slug,
   text,
 } from "../../../../../../lib/forms.ts";
+import { ApiError } from "../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../lib/ids.ts";
 import { EVENT_ROLES } from "../../../../../../lib/roles.ts";
 import { impactToken, importDecision, rosterPath } from "../../../../../../lib/roster.ts";
@@ -81,11 +82,19 @@ export async function uploadBranding(form: FormData) {
     const kind = oneOf(form, "kind", ["logo", "cover"] as const);
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) throw new FormError("file is required");
-    if (file.size > MAX_IMAGE_BYTES) throw new FormError("file is too large");
-    if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) throw new FormError("file type");
-    await (await staffClient()).send("PUT", `${s.api}/branding/${kind}`, {
-      raw: { data: await file.arrayBuffer(), contentType: file.type },
-    });
+    if (file.size > MAX_IMAGE_BYTES) throw new FormError("file is too large", "image_too_large");
+    if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) throw new FormError("file type", "image_type");
+    try {
+      await (await staffClient()).send("PUT", `${s.api}/branding/${kind}`, {
+        raw: { data: await file.arrayBuffer(), contentType: file.type },
+      });
+    } catch (error) {
+      // The API decodes and re-encodes the image; 422 means it could not be read or is over its limits.
+      if (error instanceof ApiError && error.status === 422) throw new FormError("image", "image_unreadable");
+      if (error instanceof ApiError && error.status === 413) throw new FormError("image", "image_too_large");
+      if (error instanceof ApiError && error.status === 415) throw new FormError("image", "image_type");
+      throw error;
+    }
     return "uploaded";
   });
 }
