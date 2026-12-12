@@ -1,0 +1,57 @@
+id: P6-009
+phase: P6
+title: Staff invitations on the hosted development stack (Cognito provisioning); pause Billing and Viewer roles
+status: implemented_pending_review
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-002]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "nabilazahraa, active conversation, 12 Dec 2026: enable the invite staff feature; disable Billing and Viewer for now; Claude builds the infrastructure part too"
+why: "The dashboard's Invite staff form existed (P2-008/P2-019), but on the hosted stack every invitation answered 503: the hosted runtime hard-coded staff_provisioning=disabled, settings refused Cognito provisioning outside production, and the API role had no Cognito permission (RuntimeBoundary allowed none). Also the provisioner created invitees with MessageAction=SUPPRESS in a password-only, admin-create-only pool, so an invitee never received a password and could not sign in."
+owner_decisions:
+  - date: '2026-12-12'
+    source: "nabilazahraa, active conversation"
+    decisions:
+      - "Enable staff invitations on the hosted development stack"
+      - "Pause the Billing and Viewer roles in the dashboard for now (not offered for invitations or role changes; existing members keep them)"
+      - "Invitees get a temporary password emailed by Cognito's own sender (the pool's COGNITO_DEFAULT email; no SES, so the SES sandbox does not apply). For production later: the pool sends through SES from our domain with a custom message"
+      - "Claude (nabilazahraa's session) builds the infrastructure part (Track D paths) in this task"
+acceptance:
+  - "Web: invitation and role-change menus offer Owner, Admin, Photographer (owners) and Photographer (admins); server actions refuse billing and viewer; members who already have billing or viewer stay editable and removable"
+  - "API: Cognito provisioning allowed in production (unchanged) or in development only with staff_provisioning_dev_stack (set only by the hosted runtime); still refused in test; staff_invite_email=cognito requires Cognito provisioning; in that mode AdminCreateUser omits MessageAction (Cognito emails a temporary password, DesiredDeliveryMediums EMAIL) and sets email_verified=true; suppress mode unchanged"
+  - "Hosted runtime: provisioning on only when MARATHON_STAFF_PROVISIONING is exactly 'cognito'; invitation email only when MARATHON_STAFF_INVITE_EMAIL is exactly 'cognito'"
+  - "Infrastructure: P6-009 release templates = the hash-pinned P6-002 release plus only RuntimeBoundary StaffProvisioning (SecurityFoundation), DemoApi StaffProvisioning (Application) and the two API task variables (HostedRuntime); both statements allow only cognito-idp:AdminGetUser and AdminCreateUser on pool us-east-1_EDbCcjuDb; no parameter changes; main's CDK synthesizes Application and HostedRuntime to them"
+  - "The deploy pipeline checks the live stacks against the P6-009 release; HostedRuntime may still be on its P6-002 template and then rides with the next API image"
+  - "Attended operator tool for SecurityFoundation and Application (preflight with boundary version count and 6,144-character quota, change set, execute with full recheck, read-back)"
+  - "Deployed on a recorded production_aws decision; smoke check with an inbox the operator owns, no participant data"
+implementation:
+  branch: chore/enable-staff-invites
+  base: 97b836bd9d7a6bd8a0b21e2ac3be6c4d07ebbb62
+  changes:
+    - "apps/web/src/lib/roles.ts (PAUSED_ROLES, managedRoles, GRANTABLE_ROLES), members page and org actions; apps/web/tests/roles.test.ts"
+    - "apps/api: settings.py (staff_provisioning_dev_stack, staff_invite_email, validator), cognito_provisioner.py (send_invitation), hosted_runtime.py (staff_provisioning_parameters); tests/test_cognito_provisioning.py"
+    - "infra/lib: p6-001-release.ts (pool id, actions, environment), application-stack.ts and hosted-runtime-stack.ts (live only); infra/test/p6-001-release.test.ts compares Application and HostedRuntime with the P6-009 release"
+    - "infra/operations/p6-009: staff_templates.py and release/ (hash-pinned base, --check), staff_deploy.py, test_staff_tooling.py"
+    - "infra/operations/p6-002/deploy.py: RELEASE is the P6-009 release; plan/report labels 'release', 'previous_moves_with_next_api', 'release_applied'; test_deploy.py updated"
+    - ".github/workflows/deploy.yml: P6-009 ruff, --check and unit tests in the deploy tooling checks"
+    - "docs/runbooks/p6-009-staff-invitations.md; docs/runbooks/operations.md error table"
+  live_reads: "12 Dec 2026, read-only: all three stacks UPDATE_COMPLETE on the P6-002 release templates; RuntimeBoundary default v10, 2 versions, 5,680 characters, 5,878 after this release (limit 6,144); user pool password-only first factor, admin-create-only, 7-day temporary passwords, COGNITO_DEFAULT email"
+  known_gaps:
+    - "Re-inviting someone whose temporary password expired (7 days) does not resend it (the Cognito user exists); operator workaround in the runbook; a RESEND path is follow-up"
+    - "The API still accepts billing and viewer roles; the pause is in the dashboard only, so it is easy to undo"
+    - "Cognito's own sender is limited to about 50 emails a day"
+main_merge_2026_12_12: "Merged main after PR #156-#158 (P5-013 coupons, P4-012 bib auto-show, P4-007 branding grants). P6-009 now builds on the P4-007 branding release templates (hash-pinned; its SecurityFoundation includes P4-012 PersonLabels), so applying P6-009 also deploys the undeployed PersonLabels and BrandingObjects deltas (same resources; live stacks still on P6-002, read 12 Dec). The manifest keeps P6-002 as baseSha256 (live) and lists the P4-012 and branding templates as supersededSha256, which staff_deploy accepts as a starting point. Boundary quota: 5,680 live + 606 would exceed 6,144, so OriginalReads and VariantReads (identical action and condition) merge into ObjectReads with both resource lists (owner decision, nabilazahraa, 12 Dec 2026, active conversation): 6,106 after the release. Preflight now measures the full growth from the template the stack runs. Follow-up: a separate permission boundary for the API role before any further boundary statement."
+release_gates: [independent_review, qa, hosted_ci, human_merge_approval]
+assignee: "claude (nabilazahraa's sessions); 12 Dec 2026, active conversation. Review and QA by a fresh Claude subagent (fast-track rule)."
+allowed_paths: [apps/web/, apps/api/, infra/, .github/workflows/deploy.yml, docs/runbooks/, tasks/P6-009.yaml]
+review:
+  pr: "https://github.com/nabilazahraa/marathon-photo-saas/pull/159"
+  first_head: dddf63d5a5df495c71319781d7f91e536d3c328d
+  security_review: "AI security review by a fresh Claude subagent that did not write the change (fast-track rule), read-only, at dddf63d. Prompt: review the full diff against AGENTS.md invariants (IAM scope and boundary widening, provisioning reachable in test/local, sub-not-email identity binding, email_verified, invite abuse and authorization, paused roles via server actions, release/pipeline integrity, committed secrets). Verdict: approve with fixes, nothing blocking. Should-fix S1: MARATHON_STAFF_PROVISIONING_DEV_STACK from the environment or .env could enable real provisioning in a local development run. Nits: execute did not recheck the change set role (N1); no app-level invitation rate limit (N2, owner decision, runbook); Cognito user created before the membership write (N3, harmless); pipeline blocked in either direction while live and main disagree (N4). Found fine: IAM (two actions, one pool, boundary widens only DemoApi), identity binding, email_verified in an admin-create-only pool, error mapping, authorization, web role handling, template deltas, no secrets."
+  qa: "AI QA by a separate fresh Claude subagent at dddf63d, in clean scratch worktrees: pass with fixes, nothing blocking. All checks passed (api ruff/mypy/pytest, web 566, infra 1295, p6-009 12, p6-002 70, p5-010 37, check_repo). Mutations: template, CDK, API validator, web pause and pipeline mutations caught; survived: development without the dev-stack flag (with an issuer), create_hosted_app wiring, web GRANTABLE_ROLES/managedRoles/actions/editable, the live guard on the staff environment, and most staff_deploy refusal and read-back paths. Nits: Save role for paused-role members gave a vague error; issuer and IAM pool not cross-checked; runbook bare python, missing wait step, incomplete RESEND command, switch-off needs a release; platform-admin owner creation also emails."
+  fixes: "One follow-up commit. S1: Settings drops code-only fields (staff_provisioning_dev_stack) from environment, .env and secret sources, so only the hosted runtime's code sets it; test (fails with the protection removed). N1: execute required the change set RoleARN to equal the binding (replaced in the next commit, see delta_fixes). N4 and runbook nits: order section, uv run commands, wait step, full RESEND command, switch-off wording, platform-admin note. QA gaps: tests for development without the flag, create_hosted_app wiring, GRANTABLE_ROLES/managedRoles and source checks of the actions and page, non-live CDK stacks without the grant or switches (infra/test/p6-009-staff-invitations.test.ts), and staff_deploy quota, stack role and status, boundary base/release, issuer, request parameter set, change set template/parameter set/values, readiness at execute, wait status, template and boundary read-back. Save role needs a chosen role (select required). Preflight checks the HostedRuntime CognitoIssuer names the granted pool. Not changed: N2 (owner decision; per-organization limit before production), N3 (harmless)."
+  fix_head: 2b3c7a055f464934e31296453d521255e7f5efdd
+  delta_review: "AI delta review (security and QA) by a fresh Claude subagent of dddf63d..2b3c7a0, read-only with scratch-worktree mutations: request changes. Blocking B1: the N1 check compared DescribeChangeSet RoleARN, a field CloudFormation never returns (botocore model), so execute Application would always refuse and the SecurityFoundation check was vacuous; the fake echoed the field. Nits: settings comment overstated (production still provisions); secrets-dir wrapping untested; web source-regex tests are brittle; runbook emergency path not tested end to end. S1 confirmed empirically (env, .env, secrets, casing; all other fields load identically; precedence unchanged); 16 staff_deploy refusal mutations caught."
+  delta_fixes: "B1: the change-set role check and its fake field removed; wait_for_stack reads the stack's RoleARN back after the update and requires the binding (stack_role_readback, tested); preflight already checks it before (stack_execution_role_changed). Settings comment corrected; the dotenv test also covers a secrets-dir file. Not changed: source-regex web tests (accepted), emergency path (documented as is)."
+deployment: "pending: production_aws decision, then staff_deploy.py SecurityFoundation and Application, then the pipeline deploy after merge"

@@ -265,6 +265,8 @@ def event_sales(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventSa
                 text(
                     """SELECT o.id, o.order_reference, g.bib_number, o.status, o.currency,
                           o.total_minor, o.created_at, o.paid_at,
+                          cp.name AS coupon_name, cr.percent_off AS coupon_percent_off,
+                          coalesce(cr.discount_minor, 0) AS discount_minor,
                           (SELECT count(*) FROM marathon.order_items i
                             WHERE i.organization_id=o.organization_id AND i.event_id=o.event_id
                               AND i.order_id=o.id) AS item_count,
@@ -275,6 +277,12 @@ def event_sales(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventSa
                    JOIN marathon.registrations g
                      ON g.organization_id=o.organization_id AND g.event_id=o.event_id
                     AND g.id=o.registration_id
+                   LEFT JOIN marathon.coupon_redemptions cr
+                     ON cr.organization_id=o.organization_id AND cr.event_id=o.event_id
+                    AND cr.order_id=o.id
+                   LEFT JOIN marathon.coupons cp
+                     ON cp.organization_id=cr.organization_id AND cp.event_id=cr.event_id
+                    AND cp.id=cr.coupon_id
                    WHERE o.organization_id=:o AND o.event_id=:e
                    ORDER BY o.created_at DESC LIMIT :limit"""
                 ),
@@ -417,7 +425,11 @@ def _create_refund(
         order = (
             session.execute(
                 text(
-                    """SELECT o.id, o.status, o.registration_id, o.currency,
+                    """SELECT o.id, o.status, o.registration_id, o.currency, o.total_minor,
+                              EXISTS (SELECT 1 FROM marathon.coupon_redemptions cr
+                                      WHERE cr.organization_id=o.organization_id
+                                        AND cr.event_id=o.event_id AND cr.order_id=o.id)
+                                AS has_coupon,
                               p.id AS attempt_id, p.provider, p.merchant_account_id,
                               p.provider_payment_reference,
                               (SELECT m.provider_merchant_reference
@@ -472,6 +484,12 @@ def _create_refund(
             # Another order's line, or one already refunded.
             raise refused("nothing_to_refund")
         amount = sum(available[item] for item in wanted)
+        if order["has_coupon"]:
+            # P5-013: lines carry list prices, not what the coupon order cost, so a coupon
+            # order is refunded whole, for what was paid (also enforced by 0033).
+            if set(wanted) != set(available) or order["status"] != "paid":
+                raise refused("coupon_full_refund_only")
+            amount = int(order["total_minor"])
         if amount <= 0:
             raise refused("nothing_to_refund")
         refund_id = uuid4()

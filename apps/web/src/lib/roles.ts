@@ -97,6 +97,7 @@ export function eventNavGroups(role: MembershipRole, eventBase: string): NavGrou
         ["billing", "pricing", "Prices and usage"],
         ["billing", "gallery-mode", "Gallery mode"],
         ["billing", "sales", "Sales and refunds"],
+        ["billing", "coupons", "Coupons"],
       ]),
     },
     { label: "Privacy", items: pick([["manage", "face-search", "Face search"]]) },
@@ -108,12 +109,30 @@ export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {
   return eventNavGroups(role, eventBase).flatMap((group) => group.items);
 }
 
-/** Owners invite anyone; admins cannot grant owner or admin (API rule, P2-008). */
-export function invitableRoles(actor: MembershipRole): MembershipRole[] {
+/**
+ * Roles the dashboard does not offer for new invitations or role changes for now (owner
+ * decision, 12 December 2026). Existing members keep these roles; the API still accepts them.
+ */
+export const PAUSED_ROLES: readonly MembershipRole[] = ["billing", "viewer"];
+
+export function isPausedRole(role: MembershipRole): boolean {
+  return PAUSED_ROLES.includes(role);
+}
+
+/** Owners manage anyone; admins cannot grant or change owner or admin (API rule, P2-008). */
+export function managedRoles(actor: MembershipRole): MembershipRole[] {
   if (actor === "owner") return [...MEMBERSHIP_ROLES];
   if (actor === "admin") return ["billing", "photographer", "viewer"];
   return [];
 }
+
+/** Roles the actor may grant now: managed roles without the paused ones. */
+export function invitableRoles(actor: MembershipRole): MembershipRole[] {
+  return managedRoles(actor).filter((role) => !isPausedRole(role));
+}
+
+/** Roles the dashboard sends when inviting or changing a role. */
+export const GRANTABLE_ROLES = MEMBERSHIP_ROLES.filter((role) => !PAUSED_ROLES.includes(role));
 
 export function roleLabel(role: MembershipRole): string {
   return {

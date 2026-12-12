@@ -3,15 +3,17 @@
 Scope comes only from the server session (event and registration); no bib, registration
 or event supplied by the browser is read. A photo appears when it is published and has
 a current match to the session's registration that checkout accepts: approved by staff
-(bib, face or manual), or a strong face match, shown at once without staff review
-(P4-003 step 3). A staff rejection hides the photo. Only watermarked derivatives are returned, as
-short-lived signed links; originals and object keys never leave the server.
+(bib, face or manual), or a strong face match (P4-003 step 3) or a bib read on a person in
+the photo (P4-012), both shown at once without staff review. A staff rejection hides the
+photo. Only watermarked derivatives are returned, as short-lived signed links; originals and
+object keys never leave the server.
 
 P4-011: the runner can hide a photo their face found but that is not them ("This isn't me").
 It records a rejection of that one match, as staff would in match review, so the photo leaves
 the gallery and checkout and a later selfie does not bring it back; staff can undo it in match
-review. Only a photo shown because of face evidence (a candidate match, not a staff-approved
-one), not bought on its own and not in a payment already started.
+review. Only a photo shown without staff approval (a candidate match found by face, or since
+P4-012 by a bib read on a person; not a staff-approved one), not bought on its own and not in
+a payment already started.
 
 Registered in main.py by the P4-P6 shared contract; this task edits only this module.
 """
@@ -53,14 +55,15 @@ MAX_PAGE_SIZE = 48
 MAX_CURSOR_LENGTH = 200
 
 # Published photos the registration may buy (the rule of marathon.photo_purchasable,
-# migration 0021): a staff-approved current match, or a candidate match backed by active
-# face evidence at its current revision (strong face matches need no staff review; owner
-# decision 7 Dec 2026, P4-003), and no rejected current match. Bib candidates still wait
-# for staff. Each photo is one row however many sources matched it. Also a completed
-# preview job and both derivatives at the current watermark version, so totalCount counts
-# exactly the photos that can be shown. Restrictive RLS hides deleted photos from the API
-# role. Inlined rather than calling photo_purchasable per row; test_face_gallery_p4_003
-# checks the two agree.
+# migrations 0021 and 0034): a staff-approved current match, or a candidate match backed by
+# active evidence at its current revision that needs no staff review - face evidence (owner
+# decision 7 Dec 2026, P4-003) or bib evidence from a number read on a person (owner decision
+# 12 Dec 2026, P4-012) - and no rejected current match. Bib candidates read off a person (a
+# banner, sign or other background) still wait for staff. Each photo is one row however
+# many sources matched it. Also a completed preview job and both derivatives at the current
+# watermark version, so totalCount counts exactly the photos that can be shown. Restrictive
+# RLS hides deleted photos from the API role. Inlined rather than calling photo_purchasable
+# per row; test_face_gallery_p4_003 and test_bib_auto_show_p4_012 check the two agree.
 _ELIGIBLE = """FROM marathon.photos p
     WHERE p.organization_id=:org AND p.event_id=:event AND p.publication_status='published'
       AND EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches c
@@ -69,8 +72,12 @@ _ELIGIBLE = """FROM marathon.photos p
           AND (c.decision='approved' OR (c.decision='candidate' AND EXISTS (
             SELECT 1 FROM marathon.photo_match_evidence e
             WHERE (e.organization_id,e.event_id,e.match_id)=(c.organization_id,c.event_id,c.id)
-              AND e.source_kind='face' AND e.is_active
-              AND e.evaluated_revision=c.evaluated_revision))))
+              AND e.is_active AND e.evaluated_revision=c.evaluated_revision
+              AND (e.source_kind='face' OR (e.source_kind='bib' AND EXISTS (
+                SELECT 1 FROM marathon.detected_bib_placements b
+                WHERE (b.organization_id,b.event_id,b.photo_id,b.detected_bib_id)
+                  =(e.organization_id,e.event_id,e.photo_id,e.detected_bib_id)
+                  AND b.on_person)))))))
       AND NOT EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches r
         WHERE (r.organization_id,r.event_id,r.photo_id)=(p.organization_id,p.event_id,p.id)
           AND r.registration_id=:registration AND r.decision='rejected')
@@ -94,9 +101,10 @@ def _variant_columns(kind: str, prefix: str) -> str:
     )
 
 
-# Shown because of face evidence rather than a staff approval: the one current match of the
-# photo and registration (0012: one row per pair) is still a candidate. Eligibility already
-# requires active face evidence for a candidate.
+# Shown without a staff approval (face evidence, or since P4-012 a bib read on a person): the
+# one current match of the photo and registration (0012: one row per pair) is still a
+# candidate. Eligibility already requires such evidence for a candidate. The wire name
+# foundByFace predates P4-012 and is kept; it marks every photo the runner may hide.
 _FOUND_BY_FACE = """EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches f
         WHERE (f.organization_id,f.event_id,f.photo_id)=(p.organization_id,p.event_id,p.id)
           AND f.registration_id=:registration AND f.decision='candidate') AS found_by_face"""
@@ -221,17 +229,15 @@ def list_my_photos(
 # rejection serializes with recognition writes and staff review of the event's matches.
 _BIB_EVENT_LOCK = text("""SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(
     'bib-event:'||CAST(:o AS text)||':'||CAST(:e AS text),0))""")
-# The registration's current match of the photo, shown because of face evidence: a candidate
-# with active face evidence at its revision, on a photo the runner may still buy. Locked for
+# The registration's current match of the photo, shown without staff approval: a candidate
+# (so shown because of face evidence or a bib read on a person, P4-012) on a photo the runner
+# may still buy, which photo_purchasable checks. Locked for
 # the update. A staff-created (manual) row is staff's: it must keep its reviewer (v0.2 CHECK).
-_FACE_MATCH = text("""SELECT m.id FROM marathon.photo_registration_matches m
+_UNREVIEWED_MATCH = text("""SELECT m.id FROM marathon.photo_registration_matches m
     JOIN marathon.bib_rematch_state s USING (organization_id, event_id)
     WHERE m.organization_id=:o AND m.event_id=:e AND m.registration_id=:r AND m.photo_id=:p
       AND m.is_active AND m.evaluated_revision=s.revision AND m.decision='candidate'
       AND m.source_kind<>'manual'
-      AND EXISTS (SELECT 1 FROM marathon.photo_match_evidence x
-        WHERE (x.organization_id,x.event_id,x.match_id)=(m.organization_id,m.event_id,m.id)
-          AND x.source_kind='face' AND x.is_active AND x.evaluated_revision=m.evaluated_revision)
       AND marathon.photo_purchasable(:o, :e, :r, :p)
     FOR UPDATE OF m""")
 # Fixed text in the match's review history; staff see it in match review.
@@ -242,15 +248,15 @@ NOT_ME_REASON = "The runner said this photo is not them"
     "/photos/{photo_id}/not-me",
     status_code=204,
     responses={
-        404: {"description": "Not a photo the runner's face found"},
+        404: {"description": "Not a photo shown to the runner without staff approval"},
         409: {"description": "Refused (already_owned, in_open_order); the body has the reason"},
     },
 )
 def not_me(photo_id: UUID, request: Request, context: ContextDep) -> Response:
-    """Hide a photo the runner's face found but that is not them.
+    """Hide a photo found by the runner's face or bib, without staff approval, that is not them.
 
     Records a rejection of that one match, without a staff reviewer: the photo leaves the
-    gallery and checkout, and a later selfie keeps it hidden. Staff can undo it in match
+    gallery and checkout, and a later selfie or bib read keeps it hidden. Staff can undo it in match
     review. Repeating it after the photo is hidden answers 404.
     """
     try:
@@ -276,7 +282,7 @@ def _not_me(photo_id: UUID, request: Request, context: AppContext) -> None:
             "read committed"
         ):
             raise unavailable()
-        match_id = session.scalar(_FACE_MATCH, params)
+        match_id = session.scalar(_UNREVIEWED_MATCH, params)
         if match_id is None:
             raise denied(404)
         # A photo bought on its own stays downloadable; one in a payment already started

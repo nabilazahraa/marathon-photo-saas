@@ -58,7 +58,7 @@ expect and its `checks`, `api` and `web` jobs are green.
 | `source_not_on_main` | Not a commit on main's first-parent history | Deploy a merge commit on main |
 | `live_api_source_unknown` | The running image has no tag that names its commit | Ask the owner; the image came from outside the release tools |
 | `stack_not_stable` | A stack is mid-update or failed outside a clean rollback | Wait, or inspect it in the console; `UPDATE_ROLLBACK_COMPLETE` after a failed deploy is fine |
-| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed release template (`infra/operations/p6-002/release`: the P5-007 templates, HostedRuntime with the P6-002 parameter change) | An infrastructure change happened; update the release in a reviewed PR first. HostedRuntime may still run the P5-007 template (plan output `hostedRuntimeTemplate: p5-007_moves_with_next_api`): that is accepted, and the next API change set applies the P6-002 one |
+| `base_template_*`, `live_parameters` | A stack no longer runs its reviewed release template (`infra/operations/p6-009/release`: the P6-002 templates plus staff invitations) | An infrastructure change happened, or the P6-009 SecurityFoundation and Application steps were not applied yet ([p6-009-staff-invitations.md](p6-009-staff-invitations.md)); update the release in a reviewed PR, or apply those steps, first. HostedRuntime may still run the P6-002 template (plan output `hostedRuntimeTemplate: previous_moves_with_next_api`): that is accepted, and the next API change set applies the P6-009 one |
 | `api_not_active` | `Phase4ActivateApi` is false: a run stopped between its dormant and activation steps (section 3, "Stuck dormant") | Recover as in section 3 before any new run |
 | `migration_needs_new_image` | The commit adds migrations but builds the image that is already running | Ask the owner; the build is not reproducible from this commit |
 | `change_set_not_as_expected` | The image update would change more than the API task and service (or, for a dormant step, would move the service) | Inspect the change set in the console; do not execute it |
@@ -313,7 +313,7 @@ before this pipeline merges and before the role exists.
       `marathon-photo-dev-api` revision is), and CloudFormation refuses a change set with no
       resource changes ("didn't contain changes", seen 11 December 2026). The first approved
       deploy run that changes the API sends the reviewed template with the image change (run
-      report `template: p6-002_applied`; on a migration run, in the `dormant` step); later
+      report `template: p6-002_applied`, now `release_applied`; on a migration run, in the `dormant` step); later
       change sets reuse it. The change is one-way: an API rollback restores the parameters
       and keeps the P6-002 template.
    b. **Migration starter** (`production_aws` decision), before the first run that carries a

@@ -17,6 +17,10 @@ interface SalesOrder {
   createdAt: string;
   refunds: Refund[];
   lines: Array<{ id: string; productKind: "single_photo" | "all_event_photos"; unitPriceMinor: string; refunded: boolean }>;
+  /** P5-013: the coupon used; totalMinor is what was paid. */
+  couponName?: string | null;
+  couponPercentOff?: number | null;
+  discountMinor?: string;
 }
 interface Sales {
   totals: Array<{ currency: string; paidOrders: number; grossMinor: string; refundedMinor: string; netMinor: string }>;
@@ -116,7 +120,9 @@ export default async function SalesPage({
           <p className="muted">Showing the {sales.orders.length} most recent orders. Totals above include every order.</p>
         ) : null}
         {sales.orders.map((order) => {
-          const refundable = order.status === "paid" || order.status === "partially_refunded";
+          // P5-013: a coupon order is refunded whole, and one a coupon made free took no payment.
+          const coupon = Boolean(order.couponName);
+          const refundable = (order.status === "paid" || order.status === "partially_refunded") && !(coupon && order.totalMinor === "0");
           return (
             <article key={order.id} className="card">
               <h4 style={{ margin: 0, overflowWrap: "anywhere" }}>
@@ -126,6 +132,7 @@ export default async function SalesPage({
                 {STATUS[order.status] ?? order.status}: {formatMinor(order.totalMinor, order.currency)}
                 {order.refundedMinor !== "0" ? ` (refunded ${formatMinor(order.refundedMinor, order.currency)})` : ""}
                 {` · ${order.itemCount} ${order.itemCount === 1 ? "line" : "lines"}`}
+                {coupon ? ` · coupon ${order.couponName} (${order.couponPercentOff}% off, ${formatMinor(order.discountMinor ?? "0", order.currency)} discount)` : ""}
               </p>
               {order.refunds.length > 0 ? (
                 <ul>
@@ -136,7 +143,17 @@ export default async function SalesPage({
                   ))}
                 </ul>
               ) : null}
-              {refundable ? (
+              {refundable && coupon ? (
+                <form action={requestRefund}>
+                  <input type="hidden" name="organizationId" value={org.id} />
+                  <input type="hidden" name="eventId" value={event.id} />
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <p className="hint">Orders that used a coupon are refunded in full, for the amount paid.</p>
+                  <button type="submit" name="scope" value="all" className="secondary" aria-label={`Refund order ${order.orderReference} in full`}>
+                    Refund in full ({formatMinor(order.totalMinor, order.currency)})
+                  </button>
+                </form>
+              ) : refundable ? (
                 <form action={requestRefund}>
                   <input type="hidden" name="organizationId" value={org.id} />
                   <input type="hidden" name="eventId" value={event.id} />

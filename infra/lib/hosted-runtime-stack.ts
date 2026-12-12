@@ -9,7 +9,7 @@ import {
 import { Construct } from 'constructs';
 import { importValue, RestrictedDevelopmentSynthesizer } from './stack-contracts';
 import { gen3Origin, LOCAL_DASHBOARD_ORIGIN, type HostingStage } from './runtime-origin';
-import { PARTICIPANT_WEB_ORIGIN, PREVIOUS_API_TASK_PATTERN, SES_SETTINGS_KEY_ARN, SES_SETTINGS_KEYS, SES_SETTINGS_SECRET_ARN } from './p6-001-release';
+import { PARTICIPANT_WEB_ORIGIN, PREVIOUS_API_TASK_PATTERN, SES_SETTINGS_KEY_ARN, SES_SETTINGS_KEYS, SES_SETTINGS_SECRET_ARN, STAFF_PROVISIONING_ENVIRONMENT } from './p6-001-release';
 
 export interface HostedRuntimeProps extends StackProps {
   readonly frontendStage?: HostingStage;
@@ -173,6 +173,8 @@ export class HostedRuntimeStack extends Stack {
       ['MARATHON_LOCATOR_SECRET_ARN', locator.secretArn], ['MARATHON_BIOMETRICS_ENABLED', 'false'],
       ...['app', 'identity', 'public'].map(component => ['MARATHON_' + component.toUpperCase() + '_SECRET_ARN', secretArns[component]!]),
       ['MARATHON_FACE_PROVIDER', faceProvider.valueAsString],
+      // P6-009: staff invitations through the dashboard's Cognito pool (live release only).
+      ...(live ? STAFF_PROVISIONING_ENVIRONMENT : []),
     ].map(([name, value]) => ({ name: name!, value: value! }));
     // Raw intrinsic: CDK does not rename keys inside Fn::If, so use CloudFormation's Name/Value.
     const apiEnvironment = [...environment, Fn.conditionIf(hasFaceThreshold.logicalId,

@@ -3,6 +3,7 @@
 import { redirect, unstable_rethrow } from "next/navigation";
 import { buyOutcome, overlapsOpenPayment, purchaseFrom, sameEvent, type BuyOutcome } from "../../../lib/gallery-shop.ts";
 import {
+  describeOrderError,
   failureFor,
   newOrderId,
   OrderApiError,
@@ -10,6 +11,7 @@ import {
   parseUuidValue,
   safeDownloadUrl,
   safePaymentUrl,
+  type CouponQuote,
   type OrderFailure,
   type OrderNotice,
 } from "../../../lib/orders.ts";
@@ -108,7 +110,8 @@ export async function buyNow(formData: FormData): Promise<void> {
     // This submit's own order is left out, so a double click replays it instead of being
     // refused as overlapping itself.
     if (overlapsOpenPayment((await orders.list()).orders, purchase.items, orderId)) throw new OrderApiError(409, "in_open_order");
-    const created = await orders.create(orderId, purchase.items);
+    // P5-013: the coupon typed in the buy bar, if any. The API checks and prices it.
+    const created = await orders.create(orderId, purchase.items, formData.get("couponCode"));
     outcome = buyOutcome(created, created.order ? await orders.checkout(created.order.id) : null);
   } catch (error) {
     unstable_rethrow(error);
@@ -178,7 +181,8 @@ export async function downloadPhoto(formData: FormData): Promise<void> {
   redirect(url);
 }
 
-/** P4-011: "This isn't me" on a photo the runner's face found. The photo leaves the gallery;
+/** P4-011: "This isn't me" on a photo shown without staff approval (found by face, or since
+ * P4-012 by a bib read on a person). The photo leaves the gallery;
  * staff can put it back in match review. The result shows on the gallery. */
 export async function hidePhoto(formData: FormData): Promise<void> {
   const page = await resultPage(formData);
@@ -196,4 +200,20 @@ export async function hidePhoto(formData: FormData): Promise<void> {
     failed(failureFor(error), page);
   }
   done("photo_hidden", page);
+}
+
+export type CouponCheck = { ok: true; quote: CouponQuote } | { ok: false; message: string };
+
+/** P5-013: "Apply" in the gallery's buy bar. Says what the coupon gives so the bar can show
+ * the reduced total; nothing is reserved, and buying prices the coupon again. Only fixed
+ * messages come back, never anything from the API's response body. */
+export async function checkCoupon(code: string): Promise<CouponCheck> {
+  const orders = await participantOrdersClient();
+  if (!orders) return { ok: false, message: describeOrderError(new OrderApiError(401, null)) };
+  try {
+    return { ok: true, quote: await orders.checkCoupon(code) };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, message: describeOrderError(error) };
+  }
 }

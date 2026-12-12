@@ -69,10 +69,12 @@ jobs:
         working-directory: infra/operations/p6-002
         run: |
           mkdir -p ../../.tools
-          uv run --project ../../../apps/api ruff check . ../p5-010 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
-          uv run --project ../../../apps/api ruff format --check . ../p5-010 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
+          uv run --project ../../../apps/api ruff check . ../p5-010 ../p6-009 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
+          uv run --project ../../../apps/api ruff format --check . ../p5-010 ../p6-009 ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
           uv run --project ../../../apps/api python -m unittest test_deploy test_database_backup test_pipeline_task -v
           uv run --project ../../../apps/api python pipeline_templates.py --check
+          (cd ../p6-009 && uv run --project ../../../apps/api python staff_templates.py --check \
+            && uv run --project ../../../apps/api python -m unittest test_staff_tooling -v)
           cd ../p5-010 && uv run --project ../../../apps/api python -m unittest test_api_release
       - name: Pipeline migration runner on disposable PostgreSQL 17
         working-directory: infra/operations/p6-002
