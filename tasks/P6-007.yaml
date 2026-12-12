@@ -1,0 +1,40 @@
+id: P6-007
+phase: P6
+title: Faster api-and-database PR check
+status: implemented
+human_owner: nabilazahraa
+risk: routine
+depends_on: []
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "nabilazahraa, active conversation, 12 Dec 2026: the api-and-database check on PRs takes too long; she chose options 1, 2 and 4 of those proposed, on branch chore/ci-speed. After the first hosted run (11m13s, slowest-tests list in PR #152) she asked, same day, to add option 3, the 4-way pytest split, to the same PR."
+why: "On main's last green run before this change (Actions run 48898227568) the job took about 14 minutes, 13.5 of them in scripts/db.py test (baseline SQL suites, db/tests SQL, then all of pytest, one after another against one PostgreSQL). Setup, lint, mypy and pip-audit together took about 1 minute."
+assignee: "claude (nabilazahraa's sessions). .github/ is Track D's (Codex) path in the fast-track plan; the owner asked for this change in a Claude session, so Track D should be told about it."
+allowed_paths: [.github/workflows/checks.yml, scripts/db.py, apps/api/tests/conftest.py, tasks/P6-007.yaml]
+acceptance:
+  - "The CI PostgreSQL 17 runs with fsync, synchronous_commit and full_page_writes off. It is disposable and dropped after each run; local and hosted databases are unchanged"
+  - "A newer push to the same PR cancels that PR's running checks; pushes to main always finish"
+  - "pytest prints its 25 slowest tests (--durations=25) so the next speed-up is chosen from measured times"
+  - "api-and-database runs as four matrix jobs, each with its own disposable PostgreSQL and test database; pytest runs each test file in exactly one shard, whole files only, so the order of tests within a file is unchanged; static checks and pip-audit run once, in shard 1; the baseline and db/tests SQL suites run in every shard"
+  - "The checks gate still needs api-and-database (all four shards), web, secrets and infra; only checks is a required status on main, so the renamed matrix jobs do not block merging"
+  - "Without MARATHON_TEST_SHARD, local runs are unchanged; an invalid value stops pytest with a usage error"
+  - "No test body, schema, migration or application change"
+  - "Hosted CI passes and the api-and-database time is recorded against the 13.5-minute test step above"
+out_of_scope:
+  - "Speeding up individual slow tests, for example building migration-test databases from a template"
+  - "Skipping the API job on web-only or infra-only PRs"
+implementation:
+  branch: chore/ci-speed
+  base: 0787308
+  changes:
+    - ".github/workflows/checks.yml: the postgres service container is replaced by a step that starts postgres:17 with the three settings (service containers cannot pass server flags), followed by a step that waits up to 60 seconds for pg_isready and prints the container log if it never becomes ready; a workflow concurrency group, cancel-in-progress only for pull_request events"
+    - "scripts/db.py: --durations=25 added to the pytest call"
+    - "apps/api/tests/conftest.py: pytest_collection_modifyitems reads MARATHON_TEST_SHARD=i/n and keeps shard i; files go largest first to the shard with the fewest tests, so every shard computes the same split"
+    - ".github/workflows/checks.yml: api-and-database is a matrix over shards 1-4 (fail-fast off), named api-and-database (i/4)"
+  local_verification: "12 Dec 2026, macOS, local only: ruff format --check and ruff check on scripts/, scripts/check_repo.py OK, workflow YAML parses. The database tests were not run locally; the new PostgreSQL start runs only on hosted CI."
+  local_verification_split: "12 Dec 2026, macOS, local only, no database: collection of tests and docs/api/tests gives 2104 tests; the four shards hold 526 each, together the same tests with no file in two shards (compared with parameter ids removed, because one test file puts random UUIDs in its ids); the two slow files are in different shards; shard 2/4 ran with 199 passed and the database tests skipped; 5/4 is refused; ruff format and check pass on apps/api, scripts and db/migrations."
+remaining:
+  - "Hosted CI on the PR with the split, with the shard times recorded in the PR description (the first run, before the split, is recorded there: 11m13s)"
+  - "/code-review at the final head"
+  - "Exact-head approval by nabilazahraa or Shaheer Tariq"
+  - "Tell Track D (Codex) about the change to .github/workflows/checks.yml"
+release_gates: [hosted_ci, human_merge_approval]
