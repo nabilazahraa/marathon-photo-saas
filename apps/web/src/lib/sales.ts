@@ -195,7 +195,8 @@ export function parseSalesFilters(params: Params): SalesFilters {
   if (from && to && from > to) [from, to] = [to, from];
   const rawStatus = first(params, "status");
   const status = SALES_STATUSES.includes(rawStatus as SalesStatus) ? (rawStatus as SalesStatus) : "all";
-  const q = (first(params, "q") ?? "").trim().slice(0, SEARCH_MAX);
+  // The API refuses control characters (422); a pasted tab or line break becomes a space.
+  const q = (first(params, "q") ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, SEARCH_MAX);
   const page = Number.parseInt(first(params, "page") ?? "1", 10);
   return { from, to, status, q, page: Number.isFinite(page) && page >= 1 ? Math.min(page, MAX_ORDER_PAGE) : 1 };
 }
@@ -276,6 +277,13 @@ const WEEK_LIMIT = 366;
 const BUCKET_LIMIT = 1300;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A real calendar date written YYYY-MM-DD (any year the chart can step through). */
+function realDay(day: string): boolean {
+  if (!DAY_PATTERN.test(day)) return false;
+  const date = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+
 function monthStart(day: string): string {
   return `${day.slice(0, 7)}-01`;
 }
@@ -305,7 +313,7 @@ export function bucketSales(days: SalesDay[], from: string | null, to: string | 
   const sorted = [...days].sort((a, b) => a.day.localeCompare(b.day));
   const start = from ?? sorted[0]?.day;
   const end = to ?? sorted.at(-1)?.day;
-  if (!start || !end || start > end || !DAY_PATTERN.test(start) || !DAY_PATTERN.test(end)) return { size: "day", buckets: [] };
+  if (!start || !end || start > end || !realDay(start) || !realDay(end)) return { size: "day", buckets: [] };
   const span = daysBetween(start, end) + 1;
   const size: BucketSize = span <= DAY_LIMIT ? "day" : span <= WEEK_LIMIT ? "week" : "month";
   const keyOf = (day: string) => (size === "day" ? day : size === "week" ? weekStart(day) : monthStart(day));
@@ -319,6 +327,7 @@ export function bucketSales(days: SalesDay[], from: string | null, to: string | 
     key = addDays(last, 1);
   }
   for (const day of sorted) {
+    if (!realDay(day.day)) continue;
     const bucket = index.get(keyOf(day.day));
     if (!bucket) continue;
     bucket.orders += day.orders;

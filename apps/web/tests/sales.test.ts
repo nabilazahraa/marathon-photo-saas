@@ -80,6 +80,9 @@ describe("sales filters", () => {
     assert.deepEqual([odd.from, odd.to, odd.status, odd.q.length, odd.page], ["2026-12-01", "2026-12-13", "all", 100, 1]);
     assert.equal(parseSalesFilters({ page: "999999" }).page, MAX_ORDER_PAGE);
     assert.equal(parseSalesFilters({ status: ["paid", "unpaid"] }).status, "paid");
+    // Pasted spreadsheet cells carry tabs; the API refuses control characters.
+    assert.equal(parseSalesFilters({ q: "Ayesha\tKhan\r\n" }).q, "Ayesha Khan");
+    assert.equal(parseSalesFilters({ q: "a\u0000b\u007f" }).q, "a b");
   });
 
   it("builds API queries and page links without empty values", () => {
@@ -126,6 +129,10 @@ describe("sales over time", () => {
     assert.equal(bucketSales([], "9999-12-01", "9999-12-31").buckets.length, 31);
     assert.ok(bucketSales([], "0001-01-01", "9999-12-31").buckets.length <= 1300);
     assert.deepEqual(bucketSales([], "+010000-01", "+010000-02").buckets, []);
+    for (const [from, to] of [["2026-13-45", "2026-14-01"], ["2026-00-00", "2026-12-31"], ["0000-00-00", "9999-99-99"]]) {
+      assert.deepEqual(bucketSales([], from!, to!).buckets, [], `${from}..${to}`);
+    }
+    assert.equal(bucketSales([{ day: "2026-99-99", orders: 1, salesMinor: "5" }], "2026-12-01", "2026-12-02").buckets[0]!.orders, 0);
   });
 
   it("groups long ranges by week (from Monday) or month", () => {
