@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { createApiClient } from "../src/lib/api-client.ts";
+import { thumbnailPath } from "../src/lib/photo-library.ts";
 import {
   MAX_ORDER_PAGE,
   axisAmount,
@@ -123,20 +124,54 @@ describe("sales filters", () => {
 
   it("never builds a sales API path with its own query string", () => {
     // Guards the call sites themselves: a path like `.../sales/orders${ordersQuery(...)}` passes
-    // type checks but the API client refuses it at runtime.
+    // type checks but the API client refuses it at runtime. Every .get/.send/.getBinary call in
+    // the sales pages is found; one the test cannot check fails rather than being skipped.
     const root = fileURLToPath(new URL("../src/app/dashboard/o/[orgId]/events/[eventId]/sales/", import.meta.url));
     const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f));
     assert.ok(files.length >= 4);
-    const calls: string[] = [];
+    // Receivers that are not the API client (FormData, Maps).
+    const notApi = new Set(["form", "thumbs", "statusCounts"]);
+    // Path helpers from shared libraries, checked against the client's path rule below.
+    const helpers = new Set(["thumbnailPath"]);
+    const paths: string[] = [];
     for (const file of files) {
       const source = readFileSync(join(root, file), "utf8");
-      for (const match of source.matchAll(/client\.(?:get|send|getBinary)(?:<[^>]*>)?\(\s*(?:"[A-Z]+",\s*)?(`[^`]*`|"[^"]*")/g)) {
-        calls.push(match[1]!);
-        // No literal "?" and no helper call inside the path: only ids are interpolated.
-        assert.ok(!match[1]!.includes("?") && !/\$\{[^}]*\(/.test(match[1]!), `${file}: ${match[1]}`);
+      for (const match of source.matchAll(/([A-Za-z_$][\w$]*\(\)\)|[A-Za-z_$][\w$]*)\s*\.\s*(get|send|getBinary)\b\s*(?=[<(])/g)) {
+        const receiver = match[1]!;
+        const where = `${file}: ${receiver}.${match[2]}`;
+        if (notApi.has(receiver)) continue;
+        assert.ok(receiver === "client" || receiver === "staffClient())", `unknown receiver, ${where}`);
+        // Skip generic type arguments, nested ones included.
+        let i = match.index! + match[0].length;
+        if (source[i] === "<") {
+          for (let depth = 0; i < source.length; i++) {
+            if (source[i] === "<") depth++;
+            else if (source[i] === ">" && --depth === 0) break;
+          }
+          i++;
+        }
+        assert.equal(source[i], "(", where);
+        let rest = source.slice(i + 1).trimStart();
+        if (match[2] === "send") {
+          const method = /^"[A-Z]+",\s*/.exec(rest);
+          assert.ok(method, `send without a literal method, ${where}`);
+          rest = rest.slice(method[0].length);
+        }
+        const literal = /^(`[^`]*`|"[^"]*")/.exec(rest);
+        const helper = /^([A-Za-z_$][\w$]*)\(/.exec(rest);
+        if (literal) {
+          // No literal "?" and no helper call inside the path: only ids are interpolated.
+          assert.ok(!literal[1]!.includes("?") && !/\$\{[^}]*\(/.test(literal[1]!), `${where} ${literal[1]}`);
+          paths.push(literal[1]!);
+        } else {
+          assert.ok(helper && helpers.has(helper[1]!), `path is neither a literal nor a known helper, ${where}`);
+        }
       }
     }
-    assert.ok(calls.some((path) => path.includes("/sales/orders")));
+    assert.ok(paths.some((path) => path.includes("/sales/orders")));
+    assert.ok(paths.some((path) => path.includes("/refunds")));
+    const id = "00000000-0000-4000-8000-000000000001";
+    assert.match(thumbnailPath(id, id), /^\/v1\/[A-Za-z0-9_\-/]+$/);
   });
 
   it("works out today and quick ranges in the event's time zone", () => {
