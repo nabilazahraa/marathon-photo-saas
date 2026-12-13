@@ -71,7 +71,8 @@ export class HostedWebSessionsStack extends Stack {
     const hasOrigin = new CfnCondition(this, 'HasHostedOrigin', { expression: Fn.conditionNot(Fn.conditionEquals(origin.valueAsString, '')) });
     const inputs = {
       MARATHON_WEB_ORIGIN: origin.valueAsString,
-      MARATHON_API_BASE_URL: new CfnParameter(this, 'ApiOrigin', { type: 'String', allowedPattern: '^https://[a-z0-9]{10}\\.execute-api\\.us-east-1\\.amazonaws\\.com$' }).valueAsString,
+      // P6-012: the API's custom domain (an API Gateway regional domain mapped to the same stage).
+      MARATHON_API_BASE_URL: new CfnParameter(this, 'ApiOrigin', { type: 'String', allowedPattern: '^https://[a-z0-9]{10}\\.execute-api\\.us-east-1\\.amazonaws\\.com$|^https://api\\.fotosho\\.co$' }).valueAsString,
       MARATHON_COGNITO_ISSUER: new CfnParameter(this, 'CognitoIssuer', { type: 'String', allowedPattern: '^https://cognito-idp\\.us-east-1\\.amazonaws\\.com/us-east-1_[A-Za-z0-9]+$' }).valueAsString,
       MARATHON_COGNITO_CLIENT_ID: new CfnParameter(this, 'CognitoClientId', { type: 'String', allowedPattern: '[a-z0-9]+' }).valueAsString,
       MARATHON_COGNITO_DOMAIN: new CfnParameter(this, 'CognitoDomain', { type: 'String', allowedPattern: '^https://[a-z0-9-]+\\.auth\\.us-east-1\\.amazoncognito\\.com$' }).valueAsString,

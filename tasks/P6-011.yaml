@@ -1,7 +1,7 @@
 id: P6-011
 phase: P6
 title: Login emails from the fotosho.co sender with the Fotosho display name; api.fotosho.co
-status: implemented_pending_review
+status: done
 human_owner: nabilazahraa
 assignee: Claude
 risk: protected
@@ -35,13 +35,19 @@ verification:
   local:
     - "apps/api: ruff check, ruff format, mypy --strict (101 files); test_p4_p6_contract, test_participant_otp, test_registration_email_change: 30 passed, 54 database tests skipped (run in hosted CI)"
     - "scripts/check_repo.py OK"
-  hosted_ci: "12/12 at 66fe38b"
+  hosted_ci: "12/12 at 66fe38b and at the final head 8ab630e"
   review:
-    - "Round 1 at 66fe38b: fresh Claude subagent security review (no blockers; should-fix: sender address and staff inboxes committed against p4-006-ses.md, post-deploy check not explicit; nits: formataddr outside the try, MAIL FROM inheritance, post-production-access recipients, same-site api host) and QA (pass; should-fix: production_aws labels, post-deploy check; nits: formataddr outside the try, key name, local evidence, plus-address test). All addressed in the next commit; delta review pending"
+    - "Round 1 at 66fe38b: fresh Claude subagent security review (no blockers; should-fix: sender address and staff inboxes committed against p4-006-ses.md, post-deploy check not explicit; nits: formataddr outside the try, MAIL FROM inheritance, post-production-access recipients, same-site api host) and QA (pass; should-fix: production_aws labels, post-deploy check; nits: formataddr outside the try, key name, local evidence, plus-address test). All addressed in 8ab630e"
+    - "Round 2 delta at 8ab630e (final head), fresh Claude subagent security review and QA: both pass, no blockers. Security: 66fe38b keeps the sender address in branch history (squash-merge or owner acceptance). Nits fixed in P6-012: rollback approval wording, DMARC/CAA rows from P6-010, the P6-010 runbook's DMARC line, this hosted_ci entry"
   production_aws:
-    - "Done at the owner's direction while she set up Zoho, without a decision naming them, to be confirmed by the owner: the Zoho MX, SPF, DKIM and verification records"
+    - "The Zoho MX, SPF, DKIM and verification records, done at the owner's direction while she set up Zoho: confirmed by nabilazahraa ('confirm zoho', active conversation, 13 Dec 2026)"
+    - "Deploy of main 4e63476 (the display name): approved by nabilazahraa ('yes approve the deploy', 13 Dec 2026), recorded in the hosted-dev approval of run 49038391717"
+  merged: "PR #163 by merge commit 4e63476 (not squashed): 66fe38b, with the sender address, is in main's history; nabilazahraa accepted this ('accept it', 13 Dec 2026)"
+  deployed: "Run 49038391717 succeeded 12 Dec 2026 23:15 UTC (13 Dec, Pakistan time); api.fotosho.co and fotosho.co 200"
+  dates: "The P6-011 work ran in one session, from about 21:00 to 23:30 UTC on 12 Dec 2026 (02:00-04:30 on 13 Dec, Pakistan time); '12 Dec' and '13 Dec' in this record both refer to that session"
+  hosted_acceptance: "Owner received codes showing the sender name Fotosho (screenshot, 13 Dec 2026)"
 known_gaps:
   - "SES production access requested 12 Dec 2026 (under review); until granted only the one sandbox recipient receives codes"
-  - "The website still calls the execute-api address; moving MARATHON_API_BASE_URL to api.fotosho.co is a later reviewed change"
+  - "The website calling api.fotosho.co: P6-012"
   - "The SES stack's execution role cannot tag identities, so its new-domain mode cannot run; the domain identity is outside the stack"
-  - "P6-010 operator tool: STORAGE_ALLOWED should accept the originals policy's dynamic re-evaluation (applied on 12 Dec with that one extra entry, checked by hand)"
+  - "P6-010 operator tool's originals policy entry: fixed in P6-012"
