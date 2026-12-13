@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { createApiClient } from "../src/lib/api-client.ts";
@@ -117,6 +119,24 @@ describe("sales filters", () => {
       `https://api.example.invalid/v1/organizer/events/${event}/sales/orders?q=50%25+%26+co&status=refunded&from=2026-12-01&limit=25&offset=25`,
       `https://api.example.invalid/v1/organizer/events/${event}/sales/summary`,
     ]);
+  });
+
+  it("never builds a sales API path with its own query string", () => {
+    // Guards the call sites themselves: a path like `.../sales/orders${ordersQuery(...)}` passes
+    // type checks but the API client refuses it at runtime.
+    const root = fileURLToPath(new URL("../src/app/dashboard/o/[orgId]/events/[eventId]/sales/", import.meta.url));
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f));
+    assert.ok(files.length >= 4);
+    const calls: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(join(root, file), "utf8");
+      for (const match of source.matchAll(/client\.(?:get|send|getBinary)(?:<[^>]*>)?\(\s*(?:"[A-Z]+",\s*)?(`[^`]*`|"[^"]*")/g)) {
+        calls.push(match[1]!);
+        // No literal "?" and no helper call inside the path: only ids are interpolated.
+        assert.ok(!match[1]!.includes("?") && !/\$\{[^}]*\(/.test(match[1]!), `${file}: ${match[1]}`);
+      }
+    }
+    assert.ok(calls.some((path) => path.includes("/sales/orders")));
   });
 
   it("works out today and quick ranges in the event's time zone", () => {
