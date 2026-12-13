@@ -14,7 +14,8 @@ import { requireEvent } from "../../../../../../../../server/staff.ts";
 export const dynamic = "force-dynamic";
 
 const EXPORT_PAGE = 100;
-/** The API stops at offset 100,000; the file stops there too and says so. */
+/** The API stops at offset 100,000, so the file holds at most 100,100 orders. Orders placed
+ * while the file is built can shift a page by a row; download again for an exact copy. */
 const EXPORT_MAX = 100_000;
 
 /**
@@ -30,7 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ orgI
   const showEmail = org.role === "owner" || org.role === "admin";
   const lines = [ordersCsvHeader(showEmail)];
   try {
-    for (let offset = 0; offset < EXPORT_MAX; offset += EXPORT_PAGE) {
+    for (let offset = 0; offset <= EXPORT_MAX; offset += EXPORT_PAGE) {
       const page = await client.get<SalesOrderPage>(
         `/v1/organizer/events/${event.id}/sales/orders${ordersQuery(filters, EXPORT_PAGE, offset)}`,
       );

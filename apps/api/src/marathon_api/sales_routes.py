@@ -54,6 +54,10 @@ STATUS_GROUPS: dict[str, tuple[str, ...]] = {
     "unpaid": ("pending", "failed", "cancelled"),
 }
 EMAIL_ROLES = {"owner", "admin"}
+# Dates outside this window are refused: no event sells photos there, and it keeps every
+# range small enough to chart.
+DATE_MIN = date(2000, 1, 1)
+DATE_MAX = date(2100, 12, 31)
 
 DateFrom = Annotated[date | None, Query(alias="from")]
 DateTo = Annotated[date | None, Query(alias="to")]
@@ -98,6 +102,9 @@ def _zone(name: str | None) -> str:
 
 
 def _range(date_from: date | None, date_to: date | None) -> None:
+    for day in (date_from, date_to):
+        if day is not None and not DATE_MIN <= day <= DATE_MAX:
+            raise denied(422)
     if date_from and date_to and date_from > date_to:
         raise denied(422)
 
@@ -184,7 +191,8 @@ def sales_summary(
                     refunded_minor=refunded,
                     net_minor=sales - refunded,
                     discount_minor=int(row["discount"]),
-                    average_order_minor=sales // orders if orders else 0,
+                    # Rounded half up to the minor unit.
+                    average_order_minor=(2 * sales + orders) // (2 * orders) if orders else 0,
                     photos_sold=photo["sold"],
                     packages_sold=package["sold"],
                     photo_list_minor=photo["list_minor"],
@@ -315,6 +323,8 @@ def sales_orders(
     with mapped_db_errors(), context.db.tenant(org) as session:
         tz, show_email = _authorize(session, actor, org, event_id)
         search = (q or "").strip()
+        if any(ord(c) < 32 or ord(c) == 127 for c in search):
+            raise denied(422)
         where = [f"o.organization_id=:o AND o.event_id=:e AND {_PLACED_IN_RANGE}"]
         params: dict[str, Any] = {
             "o": org,

@@ -76,7 +76,7 @@ export const ERRORS = {
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
   coupon_code_taken: "That code is already used by another coupon for this event. Choose another code.",
   refund_refused:
-    "That refund could not be requested. The lines may already be refunded, or a coupon order can only be refunded in full. Refresh the order and try again.",
+    "That refund could not be requested. The order may have changed (lines already refunded or a refund still waiting), a coupon order can only be refunded in full, or payments are not available right now. Refresh the order and try again.",
   selling_refused:
     "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency.",
   bib_taken:

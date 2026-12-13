@@ -129,6 +129,9 @@ def test_summary_counts_sales_refunds_and_every_status(sales_case):
     assert around["currencies"][0]["paidOrders"] == 1
     assert sales(w, "summary", **{"from": today, "to": old}).status_code == 422
     assert sales(w, "summary", **{"from": "yesterday"}).status_code == 422
+    for far in ("1999-12-31", "2101-01-01", "9999-12-31"):
+        assert sales(w, "summary", to=far).status_code == 422, far
+        assert sales(w, "orders", **{"from": far}).status_code == 422, far
     assert pending["id"] != view["id"]
 
 
@@ -203,7 +206,15 @@ def test_order_list_searches_filters_pages_and_hides_email_from_billing(sales_ca
     assert ids(status="paid") == []
     second_page = sales(w, "orders", limit=1, offset=1).json()
     assert second_page["total"] == 2 and [o["id"] for o in second_page["orders"]] == [view["id"]]
-    for bad in ({"limit": 0}, {"limit": 101}, {"offset": -1}, {"status": "lost"}, {"q": "x" * 101}):
+    for bad in (
+        {"q": "%00"},
+        {"q": "a%0Ab"},
+        {"limit": 0},
+        {"limit": 101},
+        {"offset": -1},
+        {"status": "lost"},
+        {"q": "x" * 101},
+    ):
         assert sales(w, "orders", **bad).status_code == 422, bad
     # Billing members see names and bibs, never emails, and cannot search by email.
     assert sales(w, "orders", actor="billing").status_code == 403

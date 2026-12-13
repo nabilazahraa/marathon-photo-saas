@@ -158,7 +158,9 @@ export default async function OrderPage({
             <input type="hidden" name="eventId" value={event.id} />
             <input type="hidden" name="orderId" value={order.id} />
             <input type="hidden" name="scope" value={plan.kind} />
-            {plan.kind === "selected" ? plan.lineIds.map((id) => <input key={id} type="hidden" name="orderItemId" value={id} />) : null}
+            {plan.lineIds.map((id) => (
+              <input key={id} type="hidden" name="orderItemId" value={id} />
+            ))}
             <button type="submit" className="danger">
               Refund {formatMinor(plan.amountMinor, order.currency)}
             </button>

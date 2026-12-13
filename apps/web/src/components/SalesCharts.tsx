@@ -32,7 +32,8 @@ export function SalesOverTime({
           {PERIOD_TITLE[size]} <span className="muted">({summary.currency})</span>
         </h3>
         <p className="hint">
-          What runners paid, by the day each order was paid ({timeZone} time). Refunds are not taken off here.
+          What runners paid, by the day each order was paid ({timeZone} time). Refunds are not taken off here. Hover a
+          column for its value, or open the table.
           {best ? ` Best ${size}: ${bucketLabel(best, size)}, ${formatMinor(best.salesMinor.toString(), summary.currency)}.` : ""}
         </p>
       </figcaption>
@@ -42,7 +43,7 @@ export function SalesOverTime({
         <div className="sales-chart-scroll">
           <svg
             viewBox={`0 0 ${chart.width} ${chart.height}`}
-            role="group"
+            role="img"
             aria-label={`${PERIOD_TITLE[size]} in ${summary.currency}, ${buckets.length} periods. The table below lists every value.`}
             className="sales-svg"
           >
@@ -59,7 +60,7 @@ export function SalesOverTime({
               const value = formatMinor(bar.bucket.salesMinor.toString(), summary.currency);
               const orders = `${bar.bucket.orders} paid ${bar.bucket.orders === 1 ? "order" : "orders"}`;
               return (
-                <g key={bar.bucket.start} className="sales-bar" tabIndex={0} aria-label={`${bar.label}: ${value}, ${orders}`}>
+                <g key={bar.bucket.start} className="sales-bar">
                   <title>{`${bar.label}: ${value} · ${orders}`}</title>
                   {/* The hit area is the whole column band, not only the painted bar. */}
                   <rect x={chart.plot.left + i * band} y={chart.plot.top} width={band} height={chart.plot.bottom - chart.plot.top} fill="transparent" />

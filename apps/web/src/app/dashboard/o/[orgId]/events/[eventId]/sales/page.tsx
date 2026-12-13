@@ -4,6 +4,7 @@ import { formatDateTime, formatMinor } from "../../../../../../../components/for
 import { ProductSplit, SalesOverTime } from "../../../../../../../components/SalesCharts.tsx";
 import type { EventPayments } from "../../../../../../../lib/payouts.ts";
 import {
+  MAX_ORDER_PAGE,
   ORDER_PAGE_SIZE,
   STATUS_FILTER_LABELS,
   SALES_STATUSES,
@@ -125,8 +126,8 @@ export default async function SalesPage({
         })}
       </nav>
       <p className="section-note">
-        Showing {rangeText}, in the event&apos;s time zone ({timeZone}). Sales count on the day an order was paid; refunds
-        count once the payment provider confirms them.
+        Showing {rangeText}, in the event&apos;s time zone ({timeZone}). Sales count on the day an order was paid. Refunds
+        count once the payment provider confirms them, against the day the refunded order was paid.
       </p>
 
       {summary.currencies.length === 0 ? (
@@ -210,7 +211,10 @@ export default async function SalesPage({
             <strong style={{ fontSize: 24 }}>{summary.buyers}</strong> of {summary.registeredRunners} registered runners
             {conversion !== null ? ` (${conversion}%)` : ""} bought photos in this range.
           </p>
-          <p className="hint">Registered runners counts everyone active on the roster today.</p>
+          <p className="hint">
+            Counts runners with a paid order, including orders a coupon made free and orders later refunded. Registered
+            runners counts everyone active on the roster today.
+          </p>
         </section>
         <section className="card" aria-labelledby="checkouts-title">
           <h3 id="checkouts-title" style={{ marginTop: 0 }}>Checkouts</h3>
@@ -277,7 +281,13 @@ export default async function SalesPage({
           Orders placed {rangeText === "all time" ? "at any time" : `from ${rangeText}`}, newest first. Open an order to see
           its photos, payments and refunds.
         </p>
-        {page.orders.length === 0 ? (
+        {page.orders.length === 0 && page.total > 0 ? (
+          <div className="empty-state compact">
+            <p>
+              This page is past the last order. <Link href={salesHref(base, filters, { page: 1 })}>Go to the newest orders</Link>
+            </p>
+          </div>
+        ) : page.orders.length === 0 ? (
           <div className="empty-state compact">
             <p>{filters.q || filters.status !== "all" ? "No orders match this search." : "No orders yet."}</p>
           </div>
@@ -289,7 +299,7 @@ export default async function SalesPage({
                   <th scope="col">Order</th>
                   <th scope="col">Runner</th>
                   <th scope="col">Items</th>
-                  <th scope="col" className="num">Paid</th>
+                  <th scope="col" className="num">Amount</th>
                   <th scope="col">Status</th>
                   <th scope="col">Placed</th>
                 </tr>
@@ -329,14 +339,14 @@ export default async function SalesPage({
             </table>
           </div>
         )}
-        {page.total > 0 ? (
+        {page.orders.length > 0 ? (
           <nav className="pager" aria-label="Order pages">
             <span>
               Showing {firstShown}–{lastShown} of {page.total}
             </span>
             <span style={{ display: "flex", gap: 16 }}>
               {filters.page > 1 ? <Link href={salesHref(base, filters, { page: filters.page - 1 })}>← Newer</Link> : null}
-              {page.offset + ORDER_PAGE_SIZE < page.total ? (
+              {page.offset + ORDER_PAGE_SIZE < page.total && filters.page < MAX_ORDER_PAGE ? (
                 <Link href={salesHref(base, filters, { page: filters.page + 1 })}>Older →</Link>
               ) : null}
             </span>

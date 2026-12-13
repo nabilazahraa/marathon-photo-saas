@@ -19,7 +19,9 @@ export async function requestRefund(form: FormData) {
     const items = form.getAll("orderItemId").map(parseUuid);
     if (items.some((id) => id === null) || items.length > 100) throw new FormError("lines are invalid");
     let body: { orderItemIds?: (string | null)[] };
-    if (scope === "all") body = {};
+    // P5-014: the confirmation step sends the lines it showed, for "all" too, so a refund
+    // that failed meanwhile cannot widen this one.
+    if (scope === "all") body = items.length > 0 ? { orderItemIds: items } : {};
     else if (scope === "selected" && items.length > 0) body = { orderItemIds: items };
     else throw new FormError("tick at least one line to refund");
     await (await staffClient()).send("POST", `/v1/organizer/events/${eventId}/orders/${orderId}/refunds`, { body });

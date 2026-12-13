@@ -64,6 +64,11 @@ describe("sales filters", () => {
     assert.equal(parseDay("2026-02-29"), null);
     assert.equal(parseDay("2028-02-29"), "2028-02-29");
     assert.equal(parseDay("13/12/2026"), null);
+    // The API refuses dates outside 2000-2100; far dates once looped the chart forever.
+    assert.equal(parseDay("9999-12-31"), null);
+    assert.equal(parseDay("1999-12-31"), null);
+    assert.equal(parseDay("2100-12-31"), "2100-12-31");
+    assert.equal(parseSalesFilters({ to: "9999-12-31" }).to, null);
     assert.deepEqual(parseSalesFilters({ from: "2026-12-01", to: "2026-12-13", status: "unpaid", q: "  ayesha ", page: "3" }), {
       from: "2026-12-01",
       to: "2026-12-13",
@@ -117,6 +122,10 @@ describe("sales over time", () => {
       ],
     );
     assert.deepEqual(bucketSales([], null, null).buckets, []);
+    // Whatever reaches it, the chart stops: no endless loop past year 9999.
+    assert.equal(bucketSales([], "9999-12-01", "9999-12-31").buckets.length, 31);
+    assert.ok(bucketSales([], "0001-01-01", "9999-12-31").buckets.length <= 1300);
+    assert.deepEqual(bucketSales([], "+010000-01", "+010000-02").buckets, []);
   });
 
   it("groups long ranges by week (from Monday) or month", () => {
@@ -151,6 +160,10 @@ describe("sales over time", () => {
     const chart = salesChart(buckets, "day");
     const [bar] = chart.bars;
     assert.ok(bar && bar.width <= 24);
+    const tiny = salesChart(bucketSales([{ day: "2026-12-01", orders: 1, salesMinor: "1" }, { day: "2026-12-02", orders: 1, salesMinor: "100000000" }], null, null).buckets, "day");
+    assert.equal(tiny.bars[0]!.height, 2);
+    const dense = salesChart(bucketSales([], "2000-01-01", "2100-12-31").buckets, "month");
+    assert.ok(dense.bars.at(-1)!.x + dense.bars.at(-1)!.width <= dense.plot.right + 0.01);
     assert.ok(Math.abs(bar.y + bar.height - chart.plot.bottom) < 0.01);
     assert.match(bar.path, /^M[\d.]+ [\d.]+V[\d.]+Q/);
     assert.equal(columnPath(0, 10, 10, 0), "");
@@ -169,7 +182,8 @@ describe("orders CSV", () => {
   it("quotes every cell and keeps formulas as text", () => {
     assert.equal(csvCell('say "hi"'), '"say ""hi"""');
     assert.equal(csvCell("=HYPERLINK(1)"), `"'=HYPERLINK(1)"`);
-    for (const start of ["+", "-", "@", "\t", "\r"]) assert.equal(csvCell(`${start}x`).startsWith(`"'`), true);
+    for (const start of ["+", "-", "@", "\t", "\r", "|", " =", "\uFF1D"]) assert.equal(csvCell(`${start}x`).startsWith(`"'`), true);
+    assert.equal(csvCell("Ayesha"), '"Ayesha"');
     assert.equal(csvCell(null), '""');
     assert.equal(csvCell(3), '"3"');
     assert.equal(minorToDecimal("5"), "0.05");
@@ -182,6 +196,7 @@ describe("orders CSV", () => {
     const owner = ordersCsvLine(ROW, true);
     assert.match(owner, /"runner@example\.invalid"/);
     assert.match(owner, /"30\.00","0\.00","0\.00",""$/);
+    assert.match(ordersCsvLine({ ...ROW, createdAt: "2026-12-13T15:00:00+05:00" }, false), /"2026-12-13T10:00:00\.000Z"/);
     assert.doesNotMatch(ordersCsvLine(ROW, false), /example\.invalid/);
     assert.equal(ordersCsvHeader(false).split(",").length, ordersCsvLine(ROW, false).split(",").length);
     const hostile = ordersCsvLine({ ...ROW, runner: { ...ROW.runner, displayName: "=cmd|' /C calc'!A0" } }, false);
@@ -258,8 +273,9 @@ describe("sales charts", () => {
   it("labels every column and repeats every value in the table view", () => {
     const html = renderCharts(MONEY);
     assert.match(html, /Sales per day/);
-    assert.match(html, /aria-label="3 Dec: USD 35\.00, 2 paid orders"/);
-    assert.match(html, /aria-label="2 Dec: USD 0\.00, 0 paid orders"/);
+    assert.match(html, /<title>3 Dec: USD 35\.00 · 2 paid orders<\/title>/);
+    assert.match(html, /<title>2 Dec: USD 0\.00 · 0 paid orders<\/title>/);
+    assert.match(html, /role="img" aria-label="Sales per day in USD, 3 periods/);
     assert.match(html, /Best day: 3 Dec, USD 35\.00/);
     assert.match(html, /<td>1 Dec<\/td><td class="num">1<\/td><td class="num">USD 5\.00<\/td>/);
     assert.equal((html.match(/class="sales-bar"/g) ?? []).length, 3);

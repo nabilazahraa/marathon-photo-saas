@@ -749,9 +749,7 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
 .sales-baseline { stroke: #c9d1c3; }
 .sales-axis text, .sales-date { fill: #66715f; font-size: 11px; font-variant-numeric: tabular-nums; }
 .sales-bar path { fill: #2f7d4f; transition: fill .15s ease; }
-.sales-bar:hover path, .sales-bar:focus path { fill: #3f9862; }
-.sales-bar:focus { outline: none; }
-.sales-bar:focus-visible rect { stroke: #648c41; stroke-width: 2; }
+.sales-bar:hover path { fill: #3f9862; }
 .segbar { display: flex; gap: 2px; height: 28px; margin: 6px 0 12px; }
 .segbar span { display: flex; align-items: center; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 600; min-width: 4px; overflow: hidden; white-space: nowrap; }
 .seg-photo { background: #2f7d4f; color: #fff; }

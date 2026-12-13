@@ -5262,10 +5262,11 @@ paths:
       - StaffJwt: []
       description: 'Billing capability on the event (owners, admins, assigned billing members). Read only
         and not audited, like the roster list. Per currency: paid orders, sales (what runners paid), confirmed
-        refunds, net, coupon discounts, average order, photos and packages sold with their list prices,
-        and sales per day. Sales count by the day an order was paid, in the event''s time zone. Also buyers
-        (distinct runners with a paid order) against active registered runners, sales by coupon, and every
-        order placed in the range by status, which shows unpaid checkouts.'
+        refunds of those orders (counted on the order''s paid day), net, coupon discounts, average order,
+        photos and packages sold with their list prices, and sales per day. Sales count by the day an
+        order was paid, in the event''s time zone. Also buyers (distinct runners with a paid order) against
+        active registered runners, sales by coupon, and every order placed in the range by status, which
+        shows unpaid checkouts.'
       parameters:
       - &id015
         $ref: '#/components/parameters/EventId'
@@ -5276,7 +5277,7 @@ paths:
         schema:
           type: string
           format: date
-        description: First day included, in the event's time zone.
+        description: First day included, in the event's time zone (2000-01-01 to 2100-12-31).
       - &id017
         name: to
         in: query
@@ -5284,7 +5285,8 @@ paths:
         schema:
           type: string
           format: date
-        description: Last day included, in the event's time zone; 422 when before from.
+        description: Last day included, in the event's time zone; 422 when before from or outside 2000-01-01
+          to 2100-12-31.
       responses:
         '200':
           description: Sales summary.
@@ -5320,9 +5322,10 @@ paths:
       description: 'Billing capability on the event (owners, admins, assigned billing members). Read only
         and not audited, like the roster list. Runner name and bib for every billing member; the runner''s
         email only for owners and admins (null for billing members). q matches the start of the order
-        number or bib, any part of the runner''s name, or (owners and admins only) the start of the email;
-        wildcards are matched literally. status groups orders: paid, refunded (partly or fully) or unpaid
-        (pending, failed or cancelled). Dates filter by when the order was placed. Newest first.'
+        number or bib, any part of the runner''s name, or (owners and admins only) any part of the email;
+        wildcards are matched literally and control characters are refused (422). status groups orders:
+        paid, refunded (partly or fully) or unpaid (pending, failed or cancelled). Dates filter by when
+        the order was placed. Newest first.'
       parameters:
       - *id015
       - name: q

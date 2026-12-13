@@ -177,9 +177,13 @@ function first(params: Params, name: string): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-/** A real calendar date written YYYY-MM-DD, or null. */
+/** The API refuses dates outside this window; so does the page. */
+export const DAY_MIN = "2000-01-01";
+export const DAY_MAX = "2100-12-31";
+
+/** A real calendar date written YYYY-MM-DD between DAY_MIN and DAY_MAX, or null. */
 export function parseDay(value: string | undefined | null): string | null {
-  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value < DAY_MIN || value > DAY_MAX) return null;
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
 }
@@ -268,6 +272,9 @@ export type BucketSize = "day" | "week" | "month";
 
 const DAY_LIMIT = 62;
 const WEEK_LIMIT = 366;
+/** A hard stop for the chart, whatever the range: 101 years of months is 1,212. */
+const BUCKET_LIMIT = 1300;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function monthStart(day: string): string {
   return `${day.slice(0, 7)}-01`;
@@ -298,13 +305,13 @@ export function bucketSales(days: SalesDay[], from: string | null, to: string | 
   const sorted = [...days].sort((a, b) => a.day.localeCompare(b.day));
   const start = from ?? sorted[0]?.day;
   const end = to ?? sorted.at(-1)?.day;
-  if (!start || !end || start > end) return { size: "day", buckets: [] };
+  if (!start || !end || start > end || !DAY_PATTERN.test(start) || !DAY_PATTERN.test(end)) return { size: "day", buckets: [] };
   const span = daysBetween(start, end) + 1;
   const size: BucketSize = span <= DAY_LIMIT ? "day" : span <= WEEK_LIMIT ? "week" : "month";
   const keyOf = (day: string) => (size === "day" ? day : size === "week" ? weekStart(day) : monthStart(day));
   const buckets: Bucket[] = [];
   const index = new Map<string, Bucket>();
-  for (let key = keyOf(start); key <= end; ) {
+  for (let key = keyOf(start); key <= end && DAY_PATTERN.test(key) && buckets.length < BUCKET_LIMIT; ) {
     const last = size === "day" ? key : size === "week" ? addDays(key, 6) : monthEnd(key);
     const bucket = { start: key, end: last, orders: 0, salesMinor: 0n };
     buckets.push(bucket);
@@ -394,11 +401,14 @@ export function salesChart(buckets: Bucket[], size: BucketSize, width = 720, hei
   const plotHeight = plot.bottom - plot.top;
   const yOf = (value: bigint) => plot.bottom - (Number(value) / Number(top)) * plotHeight;
   const band = buckets.length > 0 ? (plot.right - plot.left) / buckets.length : 0;
-  const barWidth = Math.max(2, Math.min(24, band - 2));
+  // At most 24px, with a 2px gap between columns; very dense charts use most of the band.
+  const barWidth = band >= 4 ? Math.min(24, band - 2) : band * 0.8;
   const bars = buckets.map((bucket, i) => {
     const x = plot.left + i * band + (band - barWidth) / 2;
-    const y = yOf(bucket.salesMinor);
-    const barHeight = plot.bottom - y;
+    // A sale is never drawn thinner than 2px, so small days stay visible.
+    const raw = plot.bottom - yOf(bucket.salesMinor);
+    const barHeight = bucket.salesMinor > 0n ? Math.max(2, raw) : 0;
+    const y = plot.bottom - barHeight;
     return { x, y, width: barWidth, height: barHeight, path: columnPath(x, y, barWidth, barHeight), bucket, label: bucketLabel(bucket, size) };
   });
   // About six date labels fit under the axis; always include the last one.
@@ -435,12 +445,19 @@ export function minorToDecimal(minor: string): string {
  */
 export function csvCell(value: string | number | null | undefined): string {
   let text = value === null || value === undefined ? "" : String(value);
-  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  // Also full-width signs, and signs after leading spaces, which some spreadsheets accept.
+  if (typeof value === "string" && (/^[\t\r]/.test(text) || /^[=+\-@|\uFF1D\uFF0B\uFF0D\uFF20]/.test(text.trimStart()))) text = `'${text}`;
   return `"${text.replace(/"/g, '""')}"`;
 }
 
 export function csvRow(values: Array<string | number | null | undefined>): string {
   return values.map(csvCell).join(",");
+}
+
+/** An API timestamp as ISO 8601 in UTC; unparseable values pass through. */
+function utc(value: string): string {
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? value : new Date(time).toISOString();
 }
 
 /** The export's header row; the email column only for those who may see it. */
@@ -466,8 +483,8 @@ export function ordersCsvHeader(showEmail: boolean): string {
 export function ordersCsvLine(order: SalesOrderRow, showEmail: boolean): string {
   return csvRow([
     order.orderReference,
-    order.createdAt,
-    order.paidAt,
+    utc(order.createdAt),
+    order.paidAt ? utc(order.paidAt) : null,
     orderStatusLabel(order.status),
     order.runner.bibNumber,
     order.runner.displayName,
@@ -496,6 +513,7 @@ export function canRefund(order: Pick<SalesOrderRow, "status" | "couponName" | "
   return !(order.couponName && order.totalMinor === "0");
 }
 
+/** The confirmed lines are always sent, so a refund never covers more than was shown. */
 export type RefundPlan =
   | { kind: "all"; lineIds: string[]; amountMinor: string }
   | { kind: "selected"; lineIds: string[]; amountMinor: string };

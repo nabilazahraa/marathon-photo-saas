@@ -103,8 +103,12 @@ def _date(name: str, description: str) -> dict[str, Any]:
 
 
 RANGE = [
-    _date("from", "First day included, in the event's time zone."),
-    _date("to", "Last day included, in the event's time zone; 422 when before from."),
+    _date("from", "First day included, in the event's time zone (2000-01-01 to 2100-12-31)."),
+    _date(
+        "to",
+        "Last day included, in the event's time zone; 422 when before from or outside "
+        "2000-01-01 to 2100-12-31.",
+    ),
 ]
 
 
@@ -130,7 +134,8 @@ def build() -> tuple[int, dict[str, Any]]:
         "get": _staff(
             "Sales insights for the event",
             "getEventSalesSummary",
-            "Per currency: paid orders, sales (what runners paid), confirmed refunds, net, "
+            "Per currency: paid orders, sales (what runners paid), confirmed refunds of those "
+            "orders (counted on the order's paid day), net, "
             "coupon discounts, average order, photos and packages sold with their list "
             "prices, and sales per day. Sales count by the day an order was paid, in the "
             "event's time zone. Also buyers (distinct runners with a paid order) against "
@@ -145,8 +150,9 @@ def build() -> tuple[int, dict[str, Any]]:
             "Search the event's orders",
             "listEventSalesOrders",
             EMAIL_RULE + "q matches the start of the order number or bib, any part of the "
-            "runner's name, or (owners and admins only) the start of the email; wildcards "
-            "are matched literally. status groups orders: paid, refunded (partly or fully) or "
+            "runner's name, or (owners and admins only) any part of the email; wildcards "
+            "are matched literally and control characters are refused (422). status groups "
+            "orders: paid, refunded (partly or fully) or "
             "unpaid (pending, failed or cancelled). Dates filter by when the order was "
             "placed. Newest first.",
             {"200": _json("A page of orders.", "SalesOrderPage")},
