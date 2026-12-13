@@ -6,7 +6,10 @@ import { describe, it } from "node:test";
 import { createApiClient } from "../src/lib/api-client.ts";
 import {
   MAX_RUNNER_PAGE,
+  MAX_RUNNER_PHOTO_PAGE,
+  RUNNER_MATCH_BATCH,
   RUNNER_PAGE_SIZE,
+  RUNNER_PHOTO_PAGE_SIZE,
   matchRunnersPath,
   matchState,
   parsePage,
@@ -35,6 +38,7 @@ const match = (overrides: Partial<Parameters<typeof matchState>[0]> = {}) => ({
   isActive: true,
   outdated: false,
   shownWithoutReview: false,
+  hiddenByRunner: false,
   sourceKind: "bib" as const,
   ...overrides,
 });
@@ -55,6 +59,9 @@ describe("runner list URL", () => {
     assert.deepEqual(runnerListQuery("waiting", 1), { waiting: "true", limit: String(RUNNER_PAGE_SIZE), offset: "0" });
     assert.deepEqual(runnerListQuery("all", 3), { limit: String(RUNNER_PAGE_SIZE), offset: String(2 * RUNNER_PAGE_SIZE) });
     assert.ok((MAX_RUNNER_PAGE - 1) * RUNNER_PAGE_SIZE <= 100_000);
+    // The runner page's grid pages cover one batch of matches (the API's limit maximum is 100).
+    assert.ok(RUNNER_MATCH_BATCH <= 100 && MAX_RUNNER_PHOTO_PAGE * RUNNER_PHOTO_PAGE_SIZE >= RUNNER_MATCH_BATCH);
+    assert.equal(runnerHref(base, RUNNER, { page: 2 }), `${base}/runners/${RUNNER}?page=2`);
     assert.equal(runnerListHref(base, "waiting"), base);
     assert.equal(runnerListHref(base, "all", 2), `${base}?view=all&page=2`);
     assert.equal(runnerHref(base, RUNNER), `${base}/runners/${RUNNER}`);
@@ -70,6 +77,15 @@ describe("runner list URL", () => {
       `${base}/runners/${RUNNER}?view=all&cursor=${CURSOR}#match-${MATCH}`,
     );
     assert.equal(runnerReturnPath(ORG, EVENT, { runner: RUNNER, cursor: null, matchId: null, view: null }), `${base}/runners/${RUNNER}`);
+    assert.equal(
+      runnerReturnPath(ORG, EVENT, { runner: RUNNER, cursor: null, matchId: MATCH, view: null, page: "3" }),
+      `${base}/runners/${RUNNER}?page=3#match-${MATCH}`,
+    );
+    assert.equal(
+      runnerReturnPath(ORG, EVENT, { runner: RUNNER, cursor: null, matchId: null, view: null, page: "999" }),
+      `${base}/runners/${RUNNER}?page=${MAX_RUNNER_PHOTO_PAGE}`,
+    );
+    assert.equal(runnerReturnPath(ORG, EVENT, { runner: RUNNER, cursor: null, matchId: null, view: null, page: "x" }), `${base}/runners/${RUNNER}`);
     assert.equal(runnerReturnPath(ORG, EVENT, { runner: null, cursor: CURSOR, matchId: MATCH, view: "all" }), `${base}?view=all`);
     // Nothing that is not a UUID reaches the redirect.
     assert.equal(
@@ -88,10 +104,19 @@ describe("match state in plain words", () => {
     assert.equal(matchState(match()).key, "waiting");
     assert.equal(matchState(match()).label, "Waiting for you");
     assert.equal(matchState(match({ shownWithoutReview: true })).label, "Shown to runner");
-    assert.match(matchState(match({ shownWithoutReview: true, sourceKind: "face" })).hint, /face/);
     assert.equal(matchState(match({ decision: "approved", reviewedAt: "2026-12-14T10:00:00Z" })).label, "Approved");
     assert.equal(matchState(match({ decision: "rejected", reviewedAt: "2026-12-14T10:00:00Z" })).label, "Rejected");
-    assert.equal(matchState(match({ decision: "rejected", reviewedAt: null })).label, "Hidden by runner");
+    assert.equal(matchState(match({ decision: "rejected", reviewedAt: null, hiddenByRunner: true })).label, "Hidden by runner");
+    // Unreviewed rejections that are not the runner's are automatic (consent withdrawn, withdrawn runner).
+    assert.equal(matchState(match({ decision: "rejected", reviewedAt: null })).label, "Removed automatically");
+    // An approval that went out of date is not shown to the runner.
+    const stale = matchState(match({ decision: "approved", reviewedAt: "t", outdated: true }));
+    assert.equal(stale.key, "outdated");
+    assert.match(stale.hint, /doesn't see it/);
+    assert.equal(matchState(match({ decision: "approved", reviewedAt: "t", isActive: false })).key, "outdated");
+    assert.equal(matchState(match({ shownWithoutReview: true, outdated: true })).key, "outdated");
+    // A face candidate that waits cannot be approved (the API refuses it); its hint says so.
+    assert.match(matchState(match({ sourceKind: "face" })).hint, /Reject/);
     assert.equal(matchState(match({ outdated: true })).key, "outdated");
     assert.equal(matchState(match({ isActive: false })).key, "outdated");
     // An outdated match is never "waiting": only current candidates wait for staff.
@@ -131,11 +156,11 @@ describe("match review API calls", () => {
     });
     await client.get(matchRunnersPath(EVENT), runnerListQuery("waiting", 2));
     await client.get(matchRunnersPath(EVENT), { registrationId: RUNNER, limit: "1" });
-    await client.get(matchesPath(EVENT), { registrationId: RUNNER, limit: 12, cursor: null });
+    await client.get(matchesPath(EVENT), { registrationId: RUNNER, limit: RUNNER_MATCH_BATCH, cursor: null });
     assert.deepEqual(seen, [
       `https://api.example.invalid/v1/organizer/events/${EVENT}/match-runners?waiting=true&limit=12&offset=12`,
       `https://api.example.invalid/v1/organizer/events/${EVENT}/match-runners?registrationId=${RUNNER}&limit=1`,
-      `https://api.example.invalid/v1/organizer/events/${EVENT}/matches?registrationId=${RUNNER}&limit=12`,
+      `https://api.example.invalid/v1/organizer/events/${EVENT}/matches?registrationId=${RUNNER}&limit=100`,
     ]);
   });
 

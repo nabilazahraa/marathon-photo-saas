@@ -16,6 +16,9 @@ decisions:
   - "Implementation default: MatchView.currentEligibility now follows marathon.photo_purchasable, so a candidate shown without review (P4-012) reads as visible to the runner; before, only approved matches counted, which labelled shown photos 'Not eligible'. New MatchView.shownWithoutReview."
   - "Implementation default: thumbnails keep the existing per-photo preview route (no new URL signing); the runner list shows 12 runners per page with up to three thumbnails each, a runner page 12 photos."
   - "No database change; no change to who may review (owners and admins, review capability)."
+  - "Implementation default (after review round 1): 'Hidden by runner' means the runner's own 'This isn't me' (rejected, unreviewed, the participant gallery's reason); other unreviewed rejections (consent withdrawn, registration inactive) read 'Removed automatically' and count as rejected. Staff get no buttons on a runner-hidden photo."
+  - "Implementation default (after review round 1): an approval or shown candidate whose bib revision is out of date reads 'Out of date' and counts separately, so a runner's counts add up; the list warns while matches are being re-checked instead of saying 'all caught up'."
+  - "Implementation default (after review round 1): the runner page loads up to 100 of the runner's matches, puts waiting ones first across all of them and shows 12 per page; Approve shows only for waiting bib matches of an active runner. Thumbnails stay serial: only two staff admission slots exist, so parallel fetches would meet 503s."
 acceptance:
   - "Runner list: one row per runner with matches, bib order as above; name, bib, photo count, waiting/shown/rejected/hidden-by-runner counts and up to three thumbnails; 'Waiting for you' (default) and 'All runners' views with counts; paging; a bib search opens that runner's page."
   - "Runner page: every matched photo as a grid, waiting ones first on the page; each with its state in plain words (Waiting for you, Shown to runner, Approved, Rejected, Hidden by runner, Out of date), how it was found, the reading for waiting photos, and Approve/Reject/Undo/Fix bib; review actions return to the same runner page and photo."
@@ -33,9 +36,12 @@ implementation:
     - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/page.tsx: runner list; review/runners/[registrationId]/page.tsx (new): runner photo grid; review/actions.ts returns to the runner page"
     - "apps/web/src/lib/photo-library.ts: ReviewMatch.shownWithoutReview; reviewReturnPath removed (replaced by runnerReturnPath)"
     - "apps/web/src/app/globals.css: P4-013 styles; apps/web/tests/match-review.test.ts (new), photo-library.test.ts drops reviewReturnPath tests"
+    - "Review round 1 fixes: MatchView.hiddenByRunner and MatchRunner.outdated; one event-wide query with window totals and no bib-event advisory lock for reads (_read); bib search prefers the active registration; safe ?correct= load; page kept through review actions; focus ring inside photo tiles"
+reviews:
+  - "Round 1 at 68ef12f, fresh Claude subagents (security review and QA, prompts in the PR): no blockers. Should-fix items: system rejections shown as runner hides, stale approvals shown as visible, repeated aggregation under the advisory lock, waiting photos on later pages, 'caught up' during a re-check, counts not adding up, Undo on runner-hidden photos, clipped focus ring; plus nits. All fixed in the next head except concurrent thumbnails (kept serial, see decisions)."
 verification:
-  - "API: ruff format/check and mypy --strict clean; test_match_runners_p4_013 11 passed; test_match_review, test_photo_publication, test_bib_auto_show_p4_012, test_bib_auto_show_gallery_p4_012, test_face_match_corrections_p4_011 passed; test_contract_v0_4 and test_tenant_matrix passed (local PostgreSQL 17)."
-  - "Web: tsc clean; match-review and photo-library tests pass (37); the call-site guard fails on a path carrying a query string."
+  - "API (after round 1 fixes): ruff format/check and mypy --strict clean; test_match_runners_p4_013 13 passed; test_match_review, test_photo_publication, test_bib_auto_show_p4_012, test_bib_auto_show_gallery_p4_012, test_face_match_corrections_p4_011 passed; test_contract_v0_4 and test_tenant_matrix passed (local PostgreSQL 17)."
+  - "Web (after round 1 fixes): tsc clean; all 605 web tests pass; next build succeeds; the call-site guard fails on a path carrying a query string. check_repo OK."
   - "Visual check: the runner list (desktop and phone) and the runner page rendered with the real stylesheet and sample data in headless Edge."
 merge_and_deploy: "nabilazahraa, active conversation, 14 December 2026, before the final head existed: 'after opening the pr, merge it and then deploy.' Claude merges this PR and approves its hosted development deployment on that instruction once review and hosted CI pass at the final head; no human approval names the exact head SHA."
 remaining:

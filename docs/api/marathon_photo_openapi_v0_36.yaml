@@ -8333,6 +8333,9 @@ components:
         shownWithoutReview:
           type: boolean
           title: Shownwithoutreview
+        hiddenByRunner:
+          type: boolean
+          title: Hiddenbyrunner
         reviewedAt:
           title: Reviewedat
           nullable: true
@@ -8356,6 +8359,7 @@ components:
       - revalidationRequired
       - currentEligibility
       - shownWithoutReview
+      - hiddenByRunner
       - reviewedAt
       - reviewToken
       title: MatchView
@@ -10608,6 +10612,9 @@ components:
         hiddenByRunner:
           type: integer
           title: Hiddenbyrunner
+        outdated:
+          type: integer
+          title: Outdated
         samplePhotoIds:
           items:
             type: string
@@ -10625,6 +10632,7 @@ components:
       - shown
       - rejected
       - hiddenByRunner
+      - outdated
       - samplePhotoIds
       title: MatchRunner
       description: 'P4-013: one runner with photo matches, for match review grouped by runner.'
@@ -10653,6 +10661,9 @@ components:
         waitingMatches:
           type: integer
           title: Waitingmatches
+        outdatedMatches:
+          type: integer
+          title: Outdatedmatches
       type: object
       required:
       - items
@@ -10662,6 +10673,7 @@ components:
       - runnersWithMatches
       - waitingRunners
       - waitingMatches
+      - outdatedMatches
       title: MatchRunnerPage
 security: []
 x-source-of-truth:

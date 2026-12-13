@@ -15,6 +15,7 @@ import {
   runnerName,
   type MatchRunnerPage,
 } from "../../../../../../../lib/match-review.ts";
+import { parseUuid } from "../../../../../../../lib/ids.ts";
 import { busyRetrier, parseBibSearch, registrationByBibPath } from "../../../../../../../lib/photo-library.ts";
 import { reviewThumbnails } from "../../../../../../../server/review-thumbs.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
@@ -46,10 +47,14 @@ export default async function ReviewPage({
   const bib = parseBibSearch(rawBib);
   if (bib) {
     const found = await load(
-      retryBusy(() => client.get<{ items: { id: string }[] }>(registrationByBibPath(event.id), { bibNumber: bib })),
+      retryBusy(() =>
+        client.get<{ items: { id: string; status: string }[] }>(registrationByBibPath(event.id), { bibNumber: bib }),
+      ),
     );
-    const runner = found.items[0];
-    if (runner) redirect(runnerHref(base, runner.id, { view }));
+    // Prefer the active registration if a withdrawn one shares the bib.
+    const runner = found.items.find((r) => r.status === "active") ?? found.items[0];
+    const runnerId = parseUuid(runner?.id);
+    if (runnerId) redirect(runnerHref(base, runnerId, { view }));
   }
 
   const list = await load(retryBusy(() => client.get<MatchRunnerPage>(matchRunnersPath(event.id), runnerListQuery(view, page))));
@@ -91,11 +96,15 @@ export default async function ReviewPage({
       <nav className="review-tabs" aria-label="Which runners">
         <Link href={runnerListHref(base, "waiting")} aria-current={view === "waiting" ? "page" : undefined}>
           Waiting for you
-          <span className={`tab-count${list.waitingMatches > 0 ? " attention" : ""}`}>{list.waitingMatches}</span>
+          <span className={`tab-count${list.waitingRunners > 0 ? " attention" : ""}`} aria-label={plural(list.waitingRunners, "runner")}>
+            {list.waitingRunners}
+          </span>
         </Link>
         <Link href={runnerListHref(base, "all")} aria-current={view === "all" ? "page" : undefined}>
           All runners
-          <span className="tab-count">{list.runnersWithMatches}</span>
+          <span className="tab-count" aria-label={plural(list.runnersWithMatches, "runner")}>
+            {list.runnersWithMatches}
+          </span>
         </Link>
       </nav>
       <p className="review-tab-note">
@@ -106,6 +115,13 @@ export default async function ReviewPage({
           : `${plural(list.runnersWithMatches, "runner")} with matched photos, in bib order.`}
       </p>
 
+      {list.outdatedMatches > 0 ? (
+        <p className="flash notice" role="status">
+          Some matches are being re-checked after a roster or bib change, so they show as out of date. Counts update in a few
+          minutes; refresh to see them.
+        </p>
+      ) : null}
+
       {list.items.length === 0 ? (
         list.total > 0 ? (
           <div className="empty-state compact">
@@ -113,6 +129,12 @@ export default async function ReviewPage({
             <p>
               This page is past the end of the list. <Link href={runnerListHref(base, view)}>Back to the first page</Link>
             </p>
+          </div>
+        ) : view === "waiting" && list.runnersWithMatches > 0 && list.outdatedMatches > 0 ? (
+          <div className="empty-state compact">
+            <h3>Re-checking matches</h3>
+            <p>Nothing is waiting for you right now, but some matches are still being re-checked. Refresh in a few minutes.</p>
+            <Link className="button button-outline" href={runnerListHref(base, "all")}>Browse all runners</Link>
           </div>
         ) : view === "waiting" && list.runnersWithMatches > 0 ? (
           <div className="empty-state compact">
@@ -134,8 +156,9 @@ export default async function ReviewPage({
             return (
               <li key={runner.registrationId}>
                 <Link className="runner-row" href={runnerHref(base, runner.registrationId, { view })}>
-                  <span className="runner-bib" aria-label={`Bib ${runner.bibNumber}`}>
+                  <span className="runner-bib">
                     <small>Bib</small>
+                    <span className="visually-hidden"> </span>
                     {runner.bibNumber}
                   </span>
                   <span className="runner-main">
@@ -149,6 +172,7 @@ export default async function ReviewPage({
                       {runner.shown > 0 ? <span className="count-quiet">{runner.shown} shown</span> : null}
                       {runner.rejected > 0 ? <span className="count-quiet">{runner.rejected} rejected</span> : null}
                       {runner.hiddenByRunner > 0 ? <span className="count-quiet">{runner.hiddenByRunner} hidden by runner</span> : null}
+                      {runner.outdated > 0 ? <span className="count-quiet">{runner.outdated} out of date</span> : null}
                     </span>
                   </span>
                   <span className="thumb-strip" aria-hidden="true">

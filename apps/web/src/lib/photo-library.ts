@@ -68,6 +68,8 @@ export interface ReviewMatch {
   currentEligibility: boolean;
   /** P4-013: a current candidate shown to the runner without staff review (face, or a bib on the runner). */
   shownWithoutReview: boolean;
+  /** P4-013: rejected by the runner ("This isn't me"); other unreviewed rejections are automatic. */
+  hiddenByRunner: boolean;
   reviewedAt: string | null;
   reviewToken: string;
 }

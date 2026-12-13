@@ -17,6 +17,7 @@ function scope(form: FormData) {
           cursor: form.get("cursor"),
           matchId: form.get("returnMatchId"),
           view: form.get("view"),
+          page: form.get("page"),
         })
       : "/dashboard";
   return { eventId, path };

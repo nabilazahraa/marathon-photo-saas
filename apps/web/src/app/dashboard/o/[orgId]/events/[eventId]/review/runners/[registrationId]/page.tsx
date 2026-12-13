@@ -4,10 +4,13 @@ import { Flash, type SearchParams } from "../../../../../../../../../components/
 import PhotoLightbox from "../../../../../../../../../components/PhotoLightbox.tsx";
 import { parseUuid } from "../../../../../../../../../lib/ids.ts";
 import {
+  MAX_RUNNER_PHOTO_PAGE,
+  RUNNER_MATCH_BATCH,
   RUNNER_PHOTO_PAGE_SIZE,
   foundByLabel,
   matchRunnersPath,
   matchState,
+  parsePage,
   parseRunnerView,
   plural,
   registrationNote,
@@ -16,6 +19,7 @@ import {
   runnerName,
   waitingFirst,
   type MatchRunnerPage,
+  type MatchState,
   type RunnerView,
 } from "../../../../../../../../../lib/match-review.ts";
 import {
@@ -34,28 +38,47 @@ function Hidden({ name, value }: { name: string; value: string | null | undefine
   return value ? <input type="hidden" name={name} value={value} /> : null;
 }
 
-function ReviewButtons({
-  match,
-  state,
-  orgId,
-  eventId,
-  runnerId,
-  cursor,
-  view,
-  correctHref,
-}: {
-  match: ReviewMatch;
-  state: ReturnType<typeof matchState>;
+interface Place {
   orgId: string;
   eventId: string;
   runnerId: string;
   cursor: string | null;
+  page: number;
   view: RunnerView;
+}
+
+/** Where a review action returns: this runner, the same photos and page. */
+function PlaceFields({ place }: { place: Place }) {
+  return (
+    <>
+      <Hidden name="organizationId" value={place.orgId} />
+      <Hidden name="eventId" value={place.eventId} />
+      <Hidden name="runner" value={place.runnerId} />
+      <Hidden name="cursor" value={place.cursor} />
+      <Hidden name="page" value={place.page > 1 ? String(place.page) : null} />
+      <Hidden name="view" value={place.view === "all" ? "all" : null} />
+    </>
+  );
+}
+
+function ReviewButtons({
+  match,
+  state,
+  place,
+  runnerActive,
+  correctHref,
+}: {
+  match: ReviewMatch;
+  state: MatchState;
+  place: Place;
+  runnerActive: boolean;
   correctHref: string | null;
 }) {
+  // Staff never override the runner's own "This isn't me" from here.
+  if (state.key === "hidden") return null;
   const actions: { action: string; label: string; primary?: boolean }[] =
     match.decision === "candidate"
-      ? state.key === "waiting" && match.sourceKind !== "face"
+      ? state.key === "waiting" && match.sourceKind !== "face" && runnerActive
         ? [
             { action: "approve", label: "Approve", primary: true },
             { action: "reject", label: "Reject" },
@@ -64,13 +87,9 @@ function ReviewButtons({
       : [{ action: "reset", label: "Undo" }];
   return (
     <form className="tile-actions" action={reviewMatch}>
-      <Hidden name="organizationId" value={orgId} />
-      <Hidden name="eventId" value={eventId} />
+      <PlaceFields place={place} />
       <Hidden name="matchId" value={match.id} />
       <Hidden name="returnMatchId" value={match.id} />
-      <Hidden name="runner" value={runnerId} />
-      <Hidden name="cursor" value={cursor} />
-      <Hidden name="view" value={view === "all" ? "all" : null} />
       <Hidden name="expectedDecision" value={match.decision} />
       <Hidden name="reviewToken" value={match.reviewToken} />
       <div className="tile-buttons">
@@ -95,8 +114,9 @@ function ReviewButtons({
 
 /**
  * P4-013: one runner's matched photos as a grid, waiting ones first, each with its state in
- * plain words and the review buttons (approve, reject, undo, fix a misread bib). Owner and admin
- * only, like the rest of match review.
+ * plain words and the review buttons (approve, reject, undo, fix a misread bib). The runner's
+ * matches load up to 100 at a time so waiting photos always come first; the grid shows 12 per
+ * page. Owner and admin only, like the rest of match review.
  */
 export default async function RunnerReviewPage({
   params,
@@ -112,24 +132,31 @@ export default async function RunnerReviewPage({
   const query = await searchParams;
   const view = parseRunnerView(query);
   const cursor = parseUuid(query.cursor);
+  const page = parsePage(query, MAX_RUNNER_PHOTO_PAGE);
   const correctId = parseUuid(query.correct);
   const base = `/dashboard/o/${org.id}/events/${event.id}/review`;
   const back = runnerListHref(base, view);
   const retryBusy = busyRetrier();
 
-  const [summary, page, detection] = await Promise.all([
+  const [summary, batch] = await Promise.all([
     load(retryBusy(() => client.get<MatchRunnerPage>(matchRunnersPath(event.id), { registrationId: runnerId, limit: "1" }))),
     load(
-      retryBusy(() =>
-        client.get<MatchPage>(matchesPath(event.id), { registrationId: runnerId, limit: RUNNER_PHOTO_PAGE_SIZE, cursor }),
-      ),
+      retryBusy(() => client.get<MatchPage>(matchesPath(event.id), { registrationId: runnerId, limit: RUNNER_MATCH_BATCH, cursor })),
     ),
-    correctId ? load(retryBusy(() => client.get<BibDetection>(`/v1/organizer/events/${event.id}/detected-bibs/${correctId}`))) : null,
   ]);
+  // A correction link can outlive its detection: show the page without the form then.
+  let detection: BibDetection | null = null;
+  if (correctId) {
+    try {
+      detection = await retryBusy(() => client.get<BibDetection>(`/v1/organizer/events/${event.id}/detected-bibs/${correctId}`));
+    } catch {
+      detection = null;
+    }
+  }
   const runner = summary.items[0];
   // Defence in depth: only this runner's matches, whatever the API returned.
-  const matches = waitingFirst(page.items.filter((m) => m.registrationId === runnerId));
-  if (!runner && matches.length === 0 && !cursor) {
+  const all = waitingFirst(batch.items.filter((m) => m.registrationId === runnerId));
+  if (!runner && all.length === 0 && !cursor) {
     return (
       <>
         <Link className="back-link" href={back}>← All runners</Link>
@@ -140,6 +167,8 @@ export default async function RunnerReviewPage({
       </>
     );
   }
+  const pages = Math.max(1, Math.ceil(all.length / RUNNER_PHOTO_PAGE_SIZE));
+  const matches = all.slice((page - 1) * RUNNER_PHOTO_PAGE_SIZE, page * RUNNER_PHOTO_PAGE_SIZE);
   const thumbs = await reviewThumbnails(client, event.id, matches.map((m) => m.photoId), retryBusy);
   // What was read in the photo, for the photos waiting for you (the reading is what to check).
   const reads = new Map<string, BibDetection>();
@@ -155,21 +184,25 @@ export default async function RunnerReviewPage({
       // Reading unavailable; the tile still shows the match.
     }
   }
-  if (detection) reads.set(detection.id, detection);
-  const correctionMatch = detection ? matches.find((m) => m.detectedBibId === detection.id) : undefined;
-  const here = (extra: { correct?: string | null; anchor?: string | null } = {}) =>
-    runnerHref(base, runnerId, { view, cursor, ...extra });
-  const nextCursor = parseUuid(page.nextCursor);
+  const correction = detection;
+  if (correction) reads.set(correction.id, correction);
+  const correctionMatch = correction ? matches.find((m) => m.detectedBibId === correction.id) : undefined;
+  const place: Place = { orgId: org.id, eventId: event.id, runnerId, cursor, page, view };
+  const here = (extra: { correct?: string | null; anchor?: string | null; page?: number } = {}) =>
+    runnerHref(base, runnerId, { view, cursor, page, ...extra });
+  const nextCursor = parseUuid(batch.nextCursor);
   const note = runner ? registrationNote(runner.registrationStatus) : null;
+  const runnerActive = !runner || runner.registrationStatus === "active";
 
   return (
     <>
       <Flash params={query} />
       <Link className="back-link" href={back}>← {view === "all" ? "All runners" : "Waiting for you"}</Link>
       <header className="runner-header">
-        <span className="runner-bib large" aria-label={`Bib ${runner?.bibNumber ?? ""}`}>
+        <span className="runner-bib large">
           <small>Bib</small>
-          {runner?.bibNumber ?? "—"}
+          <span className="visually-hidden"> </span>
+          {runner?.bibNumber ?? "?"}
         </span>
         <div>
           <h2 style={{ margin: 0 }}>
@@ -182,14 +215,20 @@ export default async function RunnerReviewPage({
               {runner.shown > 0 ? <span className="count-quiet">{runner.shown} shown</span> : null}
               {runner.rejected > 0 ? <span className="count-quiet">{runner.rejected} rejected</span> : null}
               {runner.hiddenByRunner > 0 ? <span className="count-quiet">{runner.hiddenByRunner} hidden by runner</span> : null}
+              {runner.outdated > 0 ? <span className="count-quiet">{runner.outdated} out of date</span> : null}
             </p>
           ) : null}
         </div>
       </header>
-
-      {detection && !correctionMatch ? (
+      {note ? (
         <p className="flash warning" role="status">
-          That photo is not on this page. <Link href={here()}>Close</Link>
+          This runner is {note.toLowerCase()} on the roster, so their photos can&apos;t be approved.
+        </p>
+      ) : null}
+
+      {correctId && !correctionMatch ? (
+        <p className="flash warning" role="status">
+          That photo is not on this page any more. <Link href={here({ correct: null })}>Close</Link>
         </p>
       ) : null}
 
@@ -205,7 +244,7 @@ export default async function RunnerReviewPage({
           {matches.map((match) => {
             const state = matchState(match);
             const read = match.detectedBibId ? reads.get(match.detectedBibId) : undefined;
-            const correcting = detection && correctionMatch?.id === match.id;
+            const editing = correctionMatch?.id === match.id ? correction : null;
             return (
               <li key={match.id} id={`match-${match.id}`} className={`photo-tile ${state.key}`}>
                 <div className="tile-photo">
@@ -215,7 +254,7 @@ export default async function RunnerReviewPage({
                       largeHref={reviewPhotoHref(org.id, event.id, match.photoId, "watermarked_preview")}
                     />
                   ) : (
-                    <span className="muted">Preview not ready</span>
+                    <span className="muted">No preview to show</span>
                   )}
                 </div>
                 <div className="tile-body">
@@ -233,19 +272,15 @@ export default async function RunnerReviewPage({
                   {(state.key === "shown" || state.key === "approved") && !match.currentEligibility ? (
                     <p className="tile-hint">The runner can&apos;t see it yet: the photo isn&apos;t published.</p>
                   ) : null}
-                  {correcting ? (
+                  {editing ? (
                     <form className="tile-actions" action={correctBib}>
-                      <Hidden name="organizationId" value={org.id} />
-                      <Hidden name="eventId" value={event.id} />
-                      <Hidden name="detectedBibId" value={detection.id} />
-                      <Hidden name="runner" value={runnerId} />
-                      <Hidden name="cursor" value={cursor} />
-                      <Hidden name="view" value={view === "all" ? "all" : null} />
+                      <PlaceFields place={place} />
+                      <Hidden name="detectedBibId" value={editing.id} />
                       <Hidden name="returnMatchId" value={match.id} />
-                      <Hidden name="correctionToken" value={detection.correctionToken} />
-                      <input type="hidden" name="expectedCorrectedBibNumber" value={detection.correctedBibNumber ?? ""} />
+                      <Hidden name="correctionToken" value={editing.correctionToken} />
+                      <input type="hidden" name="expectedCorrectedBibNumber" value={editing.correctedBibNumber ?? ""} />
                       <p className="tile-hint" style={{ margin: 0 }}>
-                        Read from the photo as <code>{detection.bibCandidate}</code>. Type the bib the photo really shows; the
+                        Read from the photo as <code>{editing.bibCandidate}</code>. Type the bib the photo really shows; the
                         photo moves to that runner.
                       </p>
                       <label>
@@ -255,20 +290,17 @@ export default async function RunnerReviewPage({
                       <input name="reason" maxLength={500} placeholder="Note (optional)" aria-label="Note for the match history" />
                       <div className="tile-buttons">
                         <button type="submit">Save</button>
-                        <Link className="button button-outline" href={here({ anchor: `match-${match.id}` })}>Cancel</Link>
+                        <Link className="button button-outline" href={here({ correct: null, anchor: `match-${match.id}` })}>Cancel</Link>
                       </div>
                     </form>
                   ) : (
                     <ReviewButtons
                       match={match}
                       state={state}
-                      orgId={org.id}
-                      eventId={event.id}
-                      runnerId={runnerId}
-                      cursor={cursor}
-                      view={view}
+                      place={place}
+                      runnerActive={runnerActive}
                       correctHref={
-                        match.sourceKind === "bib" && match.detectedBibId && state.key !== "hidden"
+                        match.sourceKind === "bib" && match.detectedBibId && state.key !== "hidden" && state.key !== "removed"
                           ? here({ correct: match.detectedBibId, anchor: `match-${match.id}` })
                           : null
                       }
@@ -289,12 +321,24 @@ export default async function RunnerReviewPage({
         </ul>
       )}
 
-      {cursor || nextCursor ? (
+      {pages > 1 || cursor || nextCursor ? (
         <nav className="pager" aria-label="Photo pages">
-          {cursor ? <Link className="button button-outline" href={runnerHref(base, runnerId, { view })}>First photos</Link> : null}
-          {nextCursor ? (
-            <Link className="button button-outline" href={runnerHref(base, runnerId, { view, cursor: nextCursor })}>More photos</Link>
+          {all.length > 0 ? (
+            <span className="muted">
+              Photos {(page - 1) * RUNNER_PHOTO_PAGE_SIZE + 1}–{Math.min(page * RUNNER_PHOTO_PAGE_SIZE, all.length)} of {all.length}
+              {nextCursor || cursor ? " in this batch" : ""}
+            </span>
           ) : null}
+          <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {page > 1 ? <Link className="button button-outline" href={here({ page: page - 1 })}>Previous</Link> : null}
+            {page < pages ? <Link className="button button-outline" href={here({ page: page + 1 })}>Next</Link> : null}
+            {cursor ? <Link className="button button-outline" href={runnerHref(base, runnerId, { view })}>First batch</Link> : null}
+            {nextCursor && page >= pages ? (
+              <Link className="button button-outline" href={runnerHref(base, runnerId, { view, cursor: nextCursor })}>
+                Next {RUNNER_MATCH_BATCH} matches
+              </Link>
+            ) : null}
+          </span>
         </nav>
       ) : null}
     </>

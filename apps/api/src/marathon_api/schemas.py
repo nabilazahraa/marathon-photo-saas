@@ -144,6 +144,8 @@ class MatchView(ResponseModel):
     # bib read on a person); staff may still reject it. A current candidate without such
     # evidence is waiting for staff.
     shown_without_review: bool
+    # P4-013: rejected by the runner ("This isn't me"); other unreviewed rejections are automatic.
+    hidden_by_runner: bool
     reviewed_at: datetime | None
     review_token: str
 
@@ -178,10 +180,13 @@ class MatchRunner(ResponseModel):
     waiting: int
     # Current matches the runner sees: approved, or candidates shown without review.
     shown: int
-    # Rejected by staff.
+    # Rejected by staff, or automatically (face consent withdrawn, registration not active).
     rejected: int
-    # Rejected by the runner ("This isn't me"): no staff reviewer.
+    # Rejected by the runner ("This isn't me").
     hidden_by_runner: int
+    # Not rejected and not current: the roster or bib reading changed since it was matched
+    # (or a re-check after such a change is still running).
+    outdated: int
     # Up to three photos for thumbnails, waiting ones first.
     sample_photo_ids: list[UUID]
 
@@ -195,6 +200,8 @@ class MatchRunnerPage(ResponseModel):
     runners_with_matches: int
     waiting_runners: int
     waiting_matches: int
+    # Matches not current in the whole event; above zero while a re-check is running.
+    outdated_matches: int
 
 
 class MatchHistoryView(ResponseModel):

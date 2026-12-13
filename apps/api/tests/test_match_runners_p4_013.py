@@ -22,6 +22,7 @@ from test_bib_ocr import (  # noqa: F401
 )
 from test_upload_workflow import call, sql
 
+from marathon_api.routers.participant_gallery import NOT_ME_REASON
 from marathon_api.worker.recognition import RekognitionRecognition
 
 
@@ -66,7 +67,15 @@ def runners(w, actor="owner", **query):
 
 def summary(page):
     return [
-        (r["bibNumber"], r["photos"], r["waiting"], r["shown"], r["rejected"], r["hiddenByRunner"])
+        (
+            r["bibNumber"],
+            r["photos"],
+            r["waiting"],
+            r["shown"],
+            r["rejected"],
+            r["hiddenByRunner"],
+            r["outdated"],
+        )
         for r in page["items"]
     ]
 
@@ -95,11 +104,11 @@ def test_runners_in_bib_number_order_with_what_waits_for_staff(runners_case):
     page = response.json()
     # 7 before 0010 before 12: by number, leading zeros ignored. 0005 has no matches.
     assert summary(page) == [
-        ("7", 1, 1, 0, 0, 0),
-        ("0010", 1, 1, 0, 0, 0),
-        ("12", 1, 0, 1, 0, 0),
+        ("7", 1, 1, 0, 0, 0, 0),
+        ("0010", 1, 1, 0, 0, 0, 0),
+        ("12", 1, 0, 1, 0, 0, 0),
     ]
-    assert (page["total"], page["runnersWithMatches"]) == (3, 3)
+    assert (page["total"], page["runnersWithMatches"], page["outdatedMatches"]) == (3, 3, 0)
     assert (page["waitingRunners"], page["waitingMatches"]) == (2, 2)
     assert all(r["samplePhotoIds"] == [str(w["photo"])] for r in page["items"])
     assert {r["registrationStatus"] for r in page["items"]} == {"active"}
@@ -111,7 +120,11 @@ def test_runners_in_bib_number_order_with_what_waits_for_staff(runners_case):
     assert waiting["total"] == 2 and waiting["waitingMatches"] == 2
 
     one = runners(w, registrationId=w["r12"]).json()
-    assert summary(one) == [("12", 1, 0, 1, 0, 0)] and one["total"] == 1
+    assert summary(one) == [("12", 1, 0, 1, 0, 0, 0)] and one["total"] == 1
+    # The event-wide totals do not depend on the filter.
+    assert (one["runnersWithMatches"], one["waitingMatches"]) == (3, 2)
+    both = runners(w, waiting="true", registrationId=w["r12"]).json()
+    assert both["items"] == [] and both["total"] == 0 and both["waitingMatches"] == 2
     assert runners(w, registrationId=w["unmatched"]).json()["items"] == []
 
 
@@ -132,24 +145,58 @@ def test_decisions_move_runners_between_counts(runners_case):
     w = runners_case
     decide(w, w["r7"], "approve")
     decide(w, w["r12"], "reject")
-    # The runner's own "This isn't me" (P4-011): a rejection with no staff reviewer.
+    # The runner's own "This isn't me" (P4-011), as the participant route records it.
     sql(
         """UPDATE marathon.photo_registration_matches SET decision='rejected',
-        reviewed_by_membership_id=NULL, reviewed_at=NULL WHERE id=%s""",
-        (w["matches"][w["r10"]],),
+        reviewed_by_membership_id=NULL, reviewed_at=NULL, review_reason=%s WHERE id=%s""",
+        (NOT_ME_REASON, w["matches"][w["r10"]]),
     )
     page = runners(w).json()
     assert summary(page) == [
-        ("7", 1, 0, 1, 0, 0),
-        ("0010", 1, 0, 0, 0, 1),
-        ("12", 1, 0, 0, 1, 0),
+        ("7", 1, 0, 1, 0, 0, 0),
+        ("0010", 1, 0, 0, 0, 1, 0),
+        ("12", 1, 0, 0, 1, 0, 0),
     ]
+    assert listing(w)[str(w["r10"])]["hiddenByRunner"]
+    assert not listing(w)[str(w["r12"])]["hiddenByRunner"]
     assert (page["waitingRunners"], page["waitingMatches"]) == (0, 0)
     assert runners(w, waiting="true").json()["items"] == []
     items = listing(w)
     assert items[str(w["r7"])]["currentEligibility"]
     assert not items[str(w["r7"])]["shownWithoutReview"]  # approved, not a candidate
     assert not items[str(w["r12"])]["shownWithoutReview"]
+
+
+def test_automatic_rejection_is_not_the_runners(runners_case):
+    """Schema v0.2 triggers reject without a reviewer when face consent is withdrawn or the
+    registration stops being active; those count as rejected, not hidden by the runner."""
+    w = runners_case
+    sql(
+        """UPDATE marathon.photo_registration_matches SET decision='rejected',
+        reviewed_by_membership_id=NULL, reviewed_at=NULL,
+        review_reason='face consent withdrawn' WHERE id=%s""",
+        (w["matches"][w["r12"]],),
+    )
+    items = {r["bibNumber"]: r for r in runners(w).json()["items"]}
+    assert (items["12"]["rejected"], items["12"]["hiddenByRunner"]) == (1, 0)
+    assert not listing(w)[str(w["r12"])]["hiddenByRunner"]
+
+
+def test_roster_change_marks_matches_out_of_date_until_rechecked(runners_case):
+    """A roster edit bumps the event's bib revision: until the worker re-checks, every match is
+    out of date, nothing counts as waiting and the page can say a re-check is running."""
+    w = runners_case
+    sql("UPDATE marathon.registrations SET bib_number='0099' WHERE id=%s", (w["unmatched"],))
+    page = runners(w).json()
+    assert summary(page) == [
+        ("7", 1, 0, 0, 0, 0, 1),
+        ("0010", 1, 0, 0, 0, 0, 1),
+        ("12", 1, 0, 0, 0, 0, 1),
+    ]
+    assert (page["waitingMatches"], page["outdatedMatches"]) == (0, 3)
+    items = listing(w)
+    assert all(item["outdated"] for item in items.values())
+    assert not any(item["shownWithoutReview"] for item in items.values())
 
 
 def test_paging_reports_the_size_of_the_view(runners_case):
@@ -159,6 +206,7 @@ def test_paging_reports_the_size_of_the_view(runners_case):
     assert (second["total"], second["limit"], second["offset"]) == (3, 1, 1)
     past = runners(w, limit=2, offset=5).json()
     assert past["items"] == [] and past["total"] == 3
+    assert (past["runnersWithMatches"], past["waitingMatches"]) == (3, 2)
     past_waiting = runners(w, waiting="true", offset=5).json()
     assert past_waiting["items"] == [] and past_waiting["total"] == 2
     for bad in ({"limit": 0}, {"limit": 51}, {"offset": -1}, {"offset": 100001}):
