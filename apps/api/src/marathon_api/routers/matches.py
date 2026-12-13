@@ -55,7 +55,7 @@ _CURRENT = "(m.is_active AND m.evaluated_revision=s.revision)"
 # participant route's reason. Other unreviewed rejections are automatic (face consent withdrawn,
 # registration no longer active: schema v0.2 triggers). The reason is a module constant.
 _HIDDEN_BY_RUNNER = (
-    "(m.decision='rejected' AND m.reviewed_at IS NULL AND m.review_reason='"
+    "(m.decision='rejected' AND m.reviewed_at IS NULL AND m.review_reason IS NOT DISTINCT FROM '"
     + NOT_ME_REASON.replace("'", "''")
     + "')"
 )

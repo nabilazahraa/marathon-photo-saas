@@ -17,8 +17,9 @@ export interface MatchRunner {
   shown: number;
   rejected: number;
   hiddenByRunner: number;
-  /** Not current: the roster or bib reading changed, or a re-check is still running. */
+  /** A re-check after a roster or bib change is still pending. */
   outdated: number;
+  /** The re-check is done and the match no longer applies. */
   noLongerMatching: number;
   samplePhotoIds: string[];
 }
