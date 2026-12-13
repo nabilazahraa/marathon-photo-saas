@@ -1,7 +1,7 @@
 id: P6-012
 phase: P6
 title: The website calls the API at api.fotosho.co; P6-010 and P6-011 record fixes
-status: implemented_pending_review
+status: done
 human_owner: nabilazahraa
 assignee: Claude
 risk: protected
@@ -40,5 +40,9 @@ verification:
   review:
     - "Round 1 at dd52e3e: fresh Claude subagent security review (pass, no blockers; should-fix: the docs said CDK accepts the value, but the live stack runs the frozen P6-001 candidate template, whose patterns refuse both new values; nits: paged change lists, Target.Attribute, time zones, the 12 Dec wrapper wording) and QA (pass, no blockers; 1297 infra tests, regex probe 27 cases, 7 of 9 tool mutations killed; should-fix: record the Track D permission, the unconfirmed P6-010 items under status done, tests for the policy's cause and source; nits: rollback source, API_URL outage, P6-010 runbook CORS and SPF lines). All addressed in 69246dc"
     - "Round 2 delta at 69246dc, fresh Claude subagent security review (pass, no blockers or should-fix) and QA (pass; should-fix: the P6-010 switch approval date under the Pakistan-time rule; nits: P6-011 dates, this implementation list, a bucket Target.Attribute test, the rollback also rolls back the website). All addressed in the next commit; its delta check is recorded in the PR"
+  final: "PR #164 final head 90ed449: final delta security review and QA by a fresh Claude subagent passed (no blockers or should-fix); hosted CI 12/12. Merged as 3df6d06"
+  production_aws: "Switch and deploy approved by nabilazahraa after merging ('merged, yes approve the switch and deploy, confirm both', active conversation, 13 Dec 2026), recorded in the hosted-dev approval of run 49043719302"
+  switch: "13 Dec 2026, about 00:00-00:09 UTC: Gen3 production MARATHON_API_BASE_URL set to https://api.fotosho.co while the run waited at the gate (the other 11 variables unchanged, checked by fingerprint); run 49043719302 approved, succeeded 00:08:59 UTC; api.fotosho.co ready, fotosho.co and /login 200"
+  hosted_acceptance: "nabilazahraa, 13 Dec 2026: a runner signed in with an emailed code and opened the gallery; staff signed in to the dashboard; a test-mode purchase reached the payment page (all pass)"
 known_gaps:
   - "HostedWebSessions drifts from its stack parameters for both MARATHON_WEB_ORIGIN and MARATHON_API_BASE_URL, and its live template (the P6-001 candidate) refuses both values: any update needs a new reviewed template derived from the candidate"
