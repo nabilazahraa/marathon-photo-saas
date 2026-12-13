@@ -48,8 +48,8 @@ export default async function SalesPage({
   const filters = parseSalesFilters(query);
   const base = `/dashboard/o/${org.id}/events/${event.id}/sales`;
   const [summary, page, selling] = await Promise.all([
-    load(client.get<SalesSummary>(`/v1/organizer/events/${event.id}/sales/summary${summaryQuery(filters)}`)),
-    load(client.get<SalesOrderPage>(`/v1/organizer/events/${event.id}/sales/orders${ordersQuery(filters)}`)),
+    load(client.get<SalesSummary>(`/v1/organizer/events/${event.id}/sales/summary`, summaryQuery(filters))),
+    load(client.get<SalesOrderPage>(`/v1/organizer/events/${event.id}/sales/orders`, ordersQuery(filters))),
     load(client.get<EventPayments>(`/v1/organizer/events/${event.id}/payments`)),
   ]);
   const timeZone = summary.timezone;

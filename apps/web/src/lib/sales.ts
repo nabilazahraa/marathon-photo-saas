@@ -201,25 +201,27 @@ export function parseSalesFilters(params: Params): SalesFilters {
   return { from, to, status, q, page: Number.isFinite(page) && page >= 1 ? Math.min(page, MAX_ORDER_PAGE) : 1 };
 }
 
-/** Query string for the summary endpoint: the date range only. */
-export function summaryQuery(filters: Pick<SalesFilters, "from" | "to">): string {
-  const query = new URLSearchParams();
-  if (filters.from) query.set("from", filters.from);
-  if (filters.to) query.set("to", filters.to);
-  const text = query.toString();
-  return text ? `?${text}` : "";
+/**
+ * Query values for the summary endpoint: the date range only. Passed to the API client as its
+ * query argument; the client refuses a path that carries its own query string.
+ */
+export function summaryQuery(filters: Pick<SalesFilters, "from" | "to">): Record<string, string> {
+  const query: Record<string, string> = {};
+  if (filters.from) query.from = filters.from;
+  if (filters.to) query.to = filters.to;
+  return query;
 }
 
-/** Query string for the order list endpoint. */
-export function ordersQuery(filters: SalesFilters, limit = ORDER_PAGE_SIZE, offset?: number): string {
-  const query = new URLSearchParams();
-  if (filters.q) query.set("q", filters.q);
-  if (filters.status !== "all") query.set("status", filters.status);
-  if (filters.from) query.set("from", filters.from);
-  if (filters.to) query.set("to", filters.to);
-  query.set("limit", String(limit));
-  query.set("offset", String(offset ?? (filters.page - 1) * ORDER_PAGE_SIZE));
-  return `?${query.toString()}`;
+/** Query values for the order list endpoint, passed to the API client as its query argument. */
+export function ordersQuery(filters: SalesFilters, limit = ORDER_PAGE_SIZE, offset?: number): Record<string, string> {
+  const query: Record<string, string> = {};
+  if (filters.q) query.q = filters.q;
+  if (filters.status !== "all") query.status = filters.status;
+  if (filters.from) query.from = filters.from;
+  if (filters.to) query.to = filters.to;
+  query.limit = String(limit);
+  query.offset = String(offset ?? (filters.page - 1) * ORDER_PAGE_SIZE);
+  return query;
 }
 
 /** A link back to the sales page with these filters, changed by `changes`. */

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { createApiClient } from "../src/lib/api-client.ts";
 import {
   MAX_ORDER_PAGE,
   axisAmount,
@@ -87,12 +88,35 @@ describe("sales filters", () => {
 
   it("builds API queries and page links without empty values", () => {
     const filters = parseSalesFilters({ from: "2026-12-01", q: "50% & co", status: "refunded", page: "2" });
-    assert.equal(summaryQuery(filters), "?from=2026-12-01");
-    assert.equal(summaryQuery(parseSalesFilters({})), "");
-    assert.equal(ordersQuery(filters), "?q=50%25+%26+co&status=refunded&from=2026-12-01&limit=25&offset=25");
-    assert.equal(ordersQuery(filters, 100, 200).endsWith("limit=100&offset=200"), true);
+    assert.deepEqual(summaryQuery(filters), { from: "2026-12-01" });
+    assert.deepEqual(summaryQuery(parseSalesFilters({})), {});
+    assert.deepEqual(ordersQuery(filters), { q: "50% & co", status: "refunded", from: "2026-12-01", limit: "25", offset: "25" });
+    assert.deepEqual(ordersQuery(filters, 100, 200), { q: "50% & co", status: "refunded", from: "2026-12-01", limit: "100", offset: "200" });
     assert.equal(salesHref("/s", filters, { page: 1 }), "/s?from=2026-12-01&status=refunded&q=50%25+%26+co");
     assert.equal(salesHref("/s", parseSalesFilters({})), "/s");
+  });
+
+  it("calls the sales endpoints through the real API client", async () => {
+    // The client refuses a path that carries its own query string (the bug that broke the page
+    // on hosted dev): the queries must go in as the client's query argument.
+    const seen: string[] = [];
+    const client = createApiClient({
+      baseUrl: "https://api.example.invalid",
+      fetchImpl: async (input) => {
+        seen.push(input);
+        return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+      },
+    });
+    const filters = parseSalesFilters({ from: "2026-12-01", q: "50% & co", status: "refunded", page: "2" });
+    const event = "00000000-0000-4000-8000-000000000001";
+    await client.get(`/v1/organizer/events/${event}/sales/summary`, summaryQuery(filters));
+    await client.get(`/v1/organizer/events/${event}/sales/orders`, ordersQuery(filters));
+    await client.get(`/v1/organizer/events/${event}/sales/summary`, summaryQuery(parseSalesFilters({})));
+    assert.deepEqual(seen, [
+      `https://api.example.invalid/v1/organizer/events/${event}/sales/summary?from=2026-12-01`,
+      `https://api.example.invalid/v1/organizer/events/${event}/sales/orders?q=50%25+%26+co&status=refunded&from=2026-12-01&limit=25&offset=25`,
+      `https://api.example.invalid/v1/organizer/events/${event}/sales/summary`,
+    ]);
   });
 
   it("works out today and quick ranges in the event's time zone", () => {

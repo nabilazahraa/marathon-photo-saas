@@ -33,7 +33,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ orgI
   try {
     for (let offset = 0; offset <= EXPORT_MAX; offset += EXPORT_PAGE) {
       const page = await client.get<SalesOrderPage>(
-        `/v1/organizer/events/${event.id}/sales/orders${ordersQuery(filters, EXPORT_PAGE, offset)}`,
+        `/v1/organizer/events/${event.id}/sales/orders`,
+        ordersQuery(filters, EXPORT_PAGE, offset),
       );
       for (const order of page.orders) lines.push(ordersCsvLine(order, showEmail));
       if (page.orders.length < EXPORT_PAGE || offset + EXPORT_PAGE >= page.total) break;
