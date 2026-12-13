@@ -434,6 +434,10 @@ def attacks(victim: Tenant):
             404,
         ),
         ("GET", et + "/coupons/{coupon_id}/codes", f"{e}/coupons/{uuid4()}/codes", {}, 404),
+        # Sales insights and orders (P5-014).
+        ("GET", f"{et}/sales/summary", f"{e}/sales/summary", {}, 404),
+        ("GET", f"{et}/sales/orders", f"{e}/sales/orders", {}, 404),
+        ("GET", et + "/sales/orders/{order_id}", f"{e}/sales/orders/{uuid4()}", {}, 404),
         # Face settings (P4-004 part 2): attestation and face flags.
         ("GET", f"{et}/face-settings", f"{e}/face-settings", {}, 404),
         (
