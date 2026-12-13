@@ -1,0 +1,43 @@
+id: P4-013
+phase: P4
+title: Match review grouped by runner - runners in bib order with photo counts and thumbnails, a "Waiting for you" view and plain-language states
+status: in_progress
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P4-011, P4-012]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 14 December 2026: the Bib match review page is disorganized; show several pictures or the number of pictures under each runner, with bibs in ascending order so organizers can find a runner's photos, or propose a better layout. Then: 'make the ui very clean and very user friendly. Then after opening the pr, merge it and then deploy.'"
+decisions:
+  - "Owner choices (14 December 2026, active conversation): a runner list plus a page per runner; 'Waiting for you' shown first; plain-language labels. Not chosen: reject-all for a runner, a match-type filter, runners with no photos."
+  - "Implementation default: numeric bibs sort by number with leading zeros ignored (7, 0010, 12, 101), then other bibs in text order."
+  - "Implementation default: 'waiting for you' is a current candidate (active, current bib revision) without evidence that skips review (face, or a bib read on a person, as marathon.photo_purchasable judges it). Outdated candidates are shown as 'Out of date', not waiting."
+  - "Implementation default: MatchView.currentEligibility now follows marathon.photo_purchasable, so a candidate shown without review (P4-012) reads as visible to the runner; before, only approved matches counted, which labelled shown photos 'Not eligible'. New MatchView.shownWithoutReview."
+  - "Implementation default: thumbnails keep the existing per-photo preview route (no new URL signing); the runner list shows 12 runners per page with up to three thumbnails each, a runner page 12 photos."
+  - "No database change; no change to who may review (owners and admins, review capability)."
+acceptance:
+  - "Runner list: one row per runner with matches, bib order as above; name, bib, photo count, waiting/shown/rejected/hidden-by-runner counts and up to three thumbnails; 'Waiting for you' (default) and 'All runners' views with counts; paging; a bib search opens that runner's page."
+  - "Runner page: every matched photo as a grid, waiting ones first on the page; each with its state in plain words (Waiting for you, Shown to runner, Approved, Rejected, Hidden by runner, Out of date), how it was found, the reading for waiting photos, and Approve/Reject/Undo/Fix bib; review actions return to the same runner page and photo."
+  - "API GET /v1/organizer/events/{eventId}/match-runners: owner/admin only, tenant-isolated, bounded limit/offset, registrationId filter."
+implementation:
+  branch: task/P4-013-match-review-by-runner
+  base: c41b7ca
+  changes:
+    - "apps/api/src/marathon_api/routers/matches.py: list_match_runners (GET /events/{event_id}/match-runners); PROJECTION currentEligibility via photo_purchasable and shown_without_review. Subqueries rather than a CTE (guarded staff transactions refuse WITH)."
+    - "apps/api/src/marathon_api/schemas.py: MatchView.shown_without_review; MatchRunner, MatchRunnerPage"
+    - "apps/api/tests/test_match_runners_p4_013.py (new); tests/test_tenant_matrix.py adds the route; tests/test_contract_v0_4.py reads v0_36"
+    - "docs/api/update_p4_013_contract.py and marathon_photo_openapi_v0_36.yaml (generated from v0_35)"
+    - "apps/web/src/lib/match-review.ts (new): shapes, URL parsing, links, return path, plain-language states"
+    - "apps/web/src/server/review-thumbs.ts (new): thumbnails one at a time through the existing preview route"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/page.tsx: runner list; review/runners/[registrationId]/page.tsx (new): runner photo grid; review/actions.ts returns to the runner page"
+    - "apps/web/src/lib/photo-library.ts: ReviewMatch.shownWithoutReview; reviewReturnPath removed (replaced by runnerReturnPath)"
+    - "apps/web/src/app/globals.css: P4-013 styles; apps/web/tests/match-review.test.ts (new), photo-library.test.ts drops reviewReturnPath tests"
+verification:
+  - "API: ruff format/check and mypy --strict clean; test_match_runners_p4_013 11 passed; test_match_review, test_photo_publication, test_bib_auto_show_p4_012, test_bib_auto_show_gallery_p4_012, test_face_match_corrections_p4_011 passed; test_contract_v0_4 and test_tenant_matrix passed (local PostgreSQL 17)."
+  - "Web: tsc clean; match-review and photo-library tests pass (37); the call-site guard fails on a path carrying a query string."
+  - "Visual check: the runner list (desktop and phone) and the runner page rendered with the real stylesheet and sample data in headless Edge."
+merge_and_deploy: "nabilazahraa, active conversation, 14 December 2026, before the final head existed: 'after opening the pr, merge it and then deploy.' Claude merges this PR and approves its hosted development deployment on that instruction once review and hosted CI pass at the final head; no human approval names the exact head SHA."
+remaining:
+  - "Independent review and QA at the final head; hosted CI"
+  - "Merge and hosted development deployment on the owner's instruction above; owner smoke test of Bib match review"

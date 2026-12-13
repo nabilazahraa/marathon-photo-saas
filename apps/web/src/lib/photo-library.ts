@@ -64,7 +64,10 @@ export interface ReviewMatch {
   isActive: boolean;
   outdated: boolean;
   revalidationRequired: boolean;
+  /** The runner can see and buy the photo now. */
   currentEligibility: boolean;
+  /** P4-013: a current candidate shown to the runner without staff review (face, or a bib on the runner). */
+  shownWithoutReview: boolean;
   reviewedAt: string | null;
   reviewToken: string;
 }
@@ -360,26 +363,6 @@ export function busyRetrier(
       }
     }
   };
-}
-
-/**
- * Where a review action returns: the same review page (cursor) scrolled to the reviewed
- * match. Only validated UUIDs are used, so no caller text reaches the redirect.
- */
-export function reviewReturnPath(
-  orgId: string,
-  eventId: string,
-  cursor: unknown,
-  matchId: unknown,
-  bib?: unknown,
-): string {
-  const page = parseUuid(cursor);
-  const match = parseUuid(matchId);
-  const search = parseBibSearch(bib);
-  const params = new URLSearchParams({ ...(search ? { bib: search } : {}), ...(page ? { cursor: page } : {}) });
-  const query = params.toString();
-  const base = `/dashboard/o/${orgId}/events/${eventId}/review`;
-  return `${base}${query ? `?${query}` : ""}${match ? `#match-${match}` : ""}`;
 }
 
 /** A review bib search term, exactly as the roster stores bibs (leading zeros kept), or null. */

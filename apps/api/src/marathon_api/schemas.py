@@ -138,7 +138,12 @@ class MatchView(ResponseModel):
     validity_reason: str
     outdated: bool
     revalidation_required: bool
+    # The runner can see and buy the photo now (marathon.photo_purchasable).
     current_eligibility: bool
+    # P4-013: a current candidate shown to the runner without staff review (face evidence or a
+    # bib read on a person); staff may still reject it. A current candidate without such
+    # evidence is waiting for staff.
+    shown_without_review: bool
     reviewed_at: datetime | None
     review_token: str
 
@@ -158,6 +163,38 @@ class BibDetectionView(ResponseModel):
 class MatchList(ResponseModel):
     items: list[MatchView]
     next_cursor: str | None
+
+
+class MatchRunner(ResponseModel):
+    """P4-013: one runner with photo matches, for match review grouped by runner."""
+
+    registration_id: UUID
+    bib_number: str
+    display_name: str | None
+    registration_status: str
+    # Photos matched to the runner (one match per photo and runner).
+    photos: int
+    # Current candidates without evidence that skips review: these wait for staff.
+    waiting: int
+    # Current matches the runner sees: approved, or candidates shown without review.
+    shown: int
+    # Rejected by staff.
+    rejected: int
+    # Rejected by the runner ("This isn't me"): no staff reviewer.
+    hidden_by_runner: int
+    # Up to three photos for thumbnails, waiting ones first.
+    sample_photo_ids: list[UUID]
+
+
+class MatchRunnerPage(ResponseModel):
+    items: list[MatchRunner]
+    # Runners in this view (all runners with matches, or only those waiting for staff).
+    total: int
+    offset: int
+    limit: int
+    runners_with_matches: int
+    waiting_runners: int
+    waiting_matches: int
 
 
 class MatchHistoryView(ResponseModel):
