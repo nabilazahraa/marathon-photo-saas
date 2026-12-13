@@ -47,7 +47,7 @@ verification:
   dates: "The P6-011 work ran in one session, from about 21:00 to 23:30 UTC on 12 Dec 2026 (02:00-04:30 on 13 Dec, Pakistan time); '12 Dec' and '13 Dec' in this record both refer to that session"
   hosted_acceptance: "Owner received codes showing the sender name Fotosho (screenshot, 13 Dec 2026)"
 known_gaps:
-  - "SES production access requested 12 Dec 2026 (under review); until granted only the one sandbox recipient receives codes"
+  - "SES production access: granted 13 Dec 2026 (AWS case 179711423900481; 50,000 messages a day, 14 a second); the owner then received a code at a second roster address. The IAM recipient entry (SandboxRecipientAddress) stays; SES checks it only in the sandbox"
   - "The website calling api.fotosho.co: P6-012"
   - "The SES stack's execution role cannot tag identities, so its new-domain mode cannot run; the domain identity is outside the stack"
   - "P6-010 operator tool's originals policy entry: fixed in P6-012"
