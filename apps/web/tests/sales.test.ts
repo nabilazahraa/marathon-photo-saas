@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { createApiClient } from "../src/lib/api-client.ts";
+import { thumbnailPath } from "../src/lib/photo-library.ts";
 import {
   MAX_ORDER_PAGE,
   axisAmount,
@@ -87,12 +91,102 @@ describe("sales filters", () => {
 
   it("builds API queries and page links without empty values", () => {
     const filters = parseSalesFilters({ from: "2026-12-01", q: "50% & co", status: "refunded", page: "2" });
-    assert.equal(summaryQuery(filters), "?from=2026-12-01");
-    assert.equal(summaryQuery(parseSalesFilters({})), "");
-    assert.equal(ordersQuery(filters), "?q=50%25+%26+co&status=refunded&from=2026-12-01&limit=25&offset=25");
-    assert.equal(ordersQuery(filters, 100, 200).endsWith("limit=100&offset=200"), true);
+    assert.deepEqual(summaryQuery(filters), { from: "2026-12-01" });
+    assert.deepEqual(summaryQuery(parseSalesFilters({})), {});
+    assert.deepEqual(ordersQuery(filters), { q: "50% & co", status: "refunded", from: "2026-12-01", limit: "25", offset: "25" });
+    assert.deepEqual(ordersQuery(filters, 100, 200), { q: "50% & co", status: "refunded", from: "2026-12-01", limit: "100", offset: "200" });
     assert.equal(salesHref("/s", filters, { page: 1 }), "/s?from=2026-12-01&status=refunded&q=50%25+%26+co");
     assert.equal(salesHref("/s", parseSalesFilters({})), "/s");
+  });
+
+  it("calls the sales endpoints through the real API client", async () => {
+    // The client refuses a path that carries its own query string (the bug that broke the page
+    // on hosted dev): the queries must go in as the client's query argument.
+    const seen: string[] = [];
+    const client = createApiClient({
+      baseUrl: "https://api.example.invalid",
+      fetchImpl: async (input) => {
+        seen.push(input);
+        return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
+      },
+    });
+    const filters = parseSalesFilters({ from: "2026-12-01", q: "50% & co", status: "refunded", page: "2" });
+    const event = "00000000-0000-4000-8000-000000000001";
+    await client.get(`/v1/organizer/events/${event}/sales/summary`, summaryQuery(filters));
+    await client.get(`/v1/organizer/events/${event}/sales/orders`, ordersQuery(filters));
+    await client.get(`/v1/organizer/events/${event}/sales/summary`, summaryQuery(parseSalesFilters({})));
+    assert.deepEqual(seen, [
+      `https://api.example.invalid/v1/organizer/events/${event}/sales/summary?from=2026-12-01`,
+      `https://api.example.invalid/v1/organizer/events/${event}/sales/orders?q=50%25+%26+co&status=refunded&from=2026-12-01&limit=25&offset=25`,
+      `https://api.example.invalid/v1/organizer/events/${event}/sales/summary`,
+    ]);
+  });
+
+  it("never builds a sales API path with its own query string", () => {
+    // Guards the call sites themselves: a path like `.../sales/orders${ordersQuery(...)}` passes
+    // type checks but the API client refuses it at runtime. Every .get/.send/.getBinary call in
+    // the sales pages is found; one the test cannot check fails rather than being skipped.
+    const root = fileURLToPath(new URL("../src/app/dashboard/o/[orgId]/events/[eventId]/sales/", import.meta.url));
+    const files = readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f));
+    assert.ok(files.length >= 4);
+    // Receivers that are not the API client (FormData, Maps).
+    const notApi = new Set(["form", "thumbs", "statusCounts"]);
+    // Path helpers from shared libraries, checked against the client's path rule below.
+    const helpers = new Set(["thumbnailPath"]);
+    const paths: string[] = [];
+    for (const file of files) {
+      const source = readFileSync(join(root, file), "utf8");
+      for (const match of source.matchAll(/([A-Za-z_$][\w$]*\(\)\)|[A-Za-z_$][\w$]*)\s*[?!]?\.\s*(get|send|getBinary)\b\s*(?=[<(])/g)) {
+        const receiver = match[1]!;
+        const where = `${file}: ${receiver}.${match[2]}`;
+        if (notApi.has(receiver)) continue;
+        assert.ok(receiver === "client" || receiver === "staffClient())", `unknown receiver, ${where}`);
+        // Skip generic type arguments, nested ones included.
+        let i = match.index! + match[0].length;
+        if (source[i] === "<") {
+          for (let depth = 0; i < source.length; i++) {
+            if (source[i] === "<") depth++;
+            else if (source[i] === ">" && --depth === 0) break;
+          }
+          i++;
+        }
+        assert.equal(source[i], "(", where);
+        let rest = source.slice(i + 1).trimStart();
+        if (match[2] === "send") {
+          const method = /^"[A-Z]+",\s*/.exec(rest);
+          assert.ok(method, `send without a literal method, ${where}`);
+          rest = rest.slice(method[0].length);
+        }
+        const literal = /^(`[^`]*`|"[^"]*")/.exec(rest);
+        const helper = /^([A-Za-z_$][\w$]*)\(/.exec(rest);
+        let after: string;
+        if (literal) {
+          // No literal "?", and only ids are interpolated (`${eventId}`, `${event.id}`): a value
+          // such as `${qs}` or `${ordersQuery(...)}` could carry a query string.
+          assert.ok(!literal[1]!.includes("?"), `${where} ${literal[1]}`);
+          for (const part of literal[1]!.matchAll(/\$\{([^}]*)\}/g)) {
+            assert.match(part[1]!.trim(), /^(?:[a-z][A-Za-z]*Id|[a-z][A-Za-z]*\.id)$/, `${where} ${literal[1]}`);
+          }
+          paths.push(literal[1]!);
+          after = rest.slice(literal[0].length);
+        } else {
+          assert.ok(helper && helpers.has(helper[1]!), `path is neither a literal nor a known helper, ${where}`);
+          // Skip the helper's own arguments.
+          let j = helper[0].length;
+          for (let depth = 1; j < rest.length && depth > 0; j++) {
+            if (rest[j] === "(") depth++;
+            else if (rest[j] === ")") depth--;
+          }
+          after = rest.slice(j);
+        }
+        // Nothing may be joined onto the path (`...` + qs): the path argument ends here.
+        assert.match(after, /^\s*[,)]/, `path argument continues, ${where}`);
+      }
+    }
+    assert.ok(paths.some((path) => path.includes("/sales/orders")));
+    assert.ok(paths.some((path) => path.includes("/refunds")));
+    const id = "00000000-0000-4000-8000-000000000001";
+    assert.match(thumbnailPath(id, id), /^\/v1\/[A-Za-z0-9_\-/]+$/);
   });
 
   it("works out today and quick ranges in the event's time zone", () => {
