@@ -5,12 +5,14 @@ import { parseUuid } from "../../../../../../../lib/ids.ts";
 import { act, staffClient } from "../../../../../../../server/staff.ts";
 
 /** P5-003: request a full or partial refund. The order changes only once the payment
- * provider confirms the refund. */
+ * provider confirms the refund. P5-014: sent from the order page's confirmation step, and
+ * returns to that order. */
 export async function requestRefund(form: FormData) {
   const orgId = parseUuid(form.get("organizationId"));
   const eventId = parseUuid(form.get("eventId"));
   const orderId = parseUuid(form.get("orderId"));
-  const base = orgId && eventId ? `/dashboard/o/${orgId}/events/${eventId}/sales` : "/dashboard";
+  const sales = orgId && eventId ? `/dashboard/o/${orgId}/events/${eventId}/sales` : "/dashboard";
+  const base = orgId && eventId && orderId ? `${sales}/orders/${orderId}` : sales;
   await act(base, async () => {
     if (!orgId || !eventId || !orderId) throw new FormError("order is invalid");
     const scope = form.get("scope");
@@ -21,8 +23,8 @@ export async function requestRefund(form: FormData) {
     else if (scope === "selected" && items.length > 0) body = { orderItemIds: items };
     else throw new FormError("tick at least one line to refund");
     await (await staffClient()).send("POST", `/v1/organizer/events/${eventId}/orders/${orderId}/refunds`, { body });
-    return "saved";
-  });
+    return "refund_requested";
+  }, "refund_refused");
 }
 
 /** P5-005: turn selling on or off. Payments are collected in the platform's account and

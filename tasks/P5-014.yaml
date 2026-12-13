@@ -1,0 +1,41 @@
+id: P5-014
+phase: P5
+title: Organizer sales insights and orders - who bought what, sales charts for a date range, order search, CSV export and a clearer refund screen
+status: in_progress
+human_owner: nabilazahraa
+assignee: Claude
+risk: protected
+depends_on: [P5-003, P5-005, P5-013]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 13 December 2026: on the organizer's Sales and refunds page it is hard to tell which customer bought what and what is in each order; add BI insights (total sales and other key figures, in charts or another clear form). Planned with the owner before building."
+decisions:
+  - "Owner choices in the same conversation (13 December 2026): runner name and bib for everyone with billing access, the runner's email for owners and admins only (the recommended option); insights per event only; extras: CSV export of orders, a date range filter and unpaid checkouts (top-selling photos not chosen); refunds keep the same rules on a clearer screen with a confirmation step and no database change (the recommended option)."
+  - "Access: the billing capability on the event (owners, admins, assigned billing members), as for the existing sales list. The API returns null for the email to billing members and does not search by email for them. Reads are not audited, like the roster list."
+  - "Figures: sales are what runners paid (after coupon discounts, before refunds) by the day the order was paid, in the event's time zone; refunds count once the provider confirms them; net = sales - refunds; buyers are distinct runners with a paid order, against active registered runners today; checkouts count every order placed in the range by status. The order list filters by when the order was placed."
+  - "Provider payment and refund references never leave the server. Photo thumbnails on the order page need review capability (owners and admins) as in the photo library; billing members see the lines without pictures."
+  - "Refunds still go through the P5-003 route: the order page shows the chosen lines and amount for confirmation before the request is sent, then returns to the order. The old GET /organizer/events/{id}/orders stays unchanged for other callers."
+acceptance:
+  - "Owners, admins and assigned billing members see per-currency sales, refunds, net, average order, coupon discounts, sales per day (week or month for long ranges), single photos against packages, coupons used, buyers against registered runners and checkouts by status, for any date range"
+  - "The order list shows each order's runner (name, bib; email for owners and admins), items, amount, refund and status; it can be searched by name, bib, order number or (owners and admins) email, filtered by paid, refunded or not paid, and paged"
+  - "Each order opens on its own page with its lines (thumbnails for owners and admins), payments and refunds; a refund is confirmed with its amount before it is requested"
+  - "The orders download as CSV with the same filters; email only for owners and admins; spreadsheet formulas are written as text"
+  - "Photographers, viewers, unassigned billing members and other tenants get nothing"
+implementation:
+  branch: task/P5-014-sales-insights
+  base: c0d201f (main, merge of PR #166)
+  changes:
+    - "apps/api: sales_routes.py (GET /organizer/events/{eventId}/sales/summary, /sales/orders, /sales/orders/{orderId}; included by routers/entitlements.py), schemas_sales.py. No migration"
+    - "apps/web: rebuilt Sales and refunds page (date range and quick ranges, figures, sales-over-time chart with a table view, what sold, coupons, buyers, checkouts, searchable paged order table); new order page with the confirmation step; CSV export route; lib/sales.ts; components/SalesCharts.tsx; requestRefund returns to the order page with its own notice and refusal message"
+    - "docs/api/update_p5_014_contract.py and marathon_photo_openapi_v0_35.yaml; tests/test_contract_v0_4.py reads v0_35"
+  verification:
+    - "apps/api/tests/test_sales_p5_014.py: 4 passed (summary figures and range, coupon summary, search/filter/paging/email rules, order details and scope); a mutation letting billing members see emails fails the email test"
+    - "With test_contract_v0_4, test_entitlements and test_coupons_p5_013: all passed"
+    - "ruff check and format, mypy --strict clean"
+    - "apps/web: tsc clean; npm test 598 passed (tests/sales.test.ts 16); next build OK"
+    - "Chart colours (#2f7d4f, #d9a400) checked with the dataviz palette validator on the white card: lightness, chroma, colour-blind and normal-vision separation pass; the gold is below 3:1 contrast, so its values are always printed and in the table"
+review: []
+remaining:
+  - "Independent security review and QA by fresh Claude subagents at the final head"
+  - "Hosted CI at the final head; exact-head human approval by nabilazahraa or Shaheer Tariq"
+  - "production_aws decision before deploying to the hosted development stack"

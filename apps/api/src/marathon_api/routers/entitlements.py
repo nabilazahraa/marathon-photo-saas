@@ -7,5 +7,9 @@ that module the contract allows.
 """
 
 from marathon_api.entitlements_routes import router
+from marathon_api.sales_routes import router as sales_router
+
+# P5-014 sales insights, searchable orders and order details (read only).
+router.include_router(sales_router)
 
 __all__ = ["router"]
