@@ -136,7 +136,7 @@ describe("sales filters", () => {
     const paths: string[] = [];
     for (const file of files) {
       const source = readFileSync(join(root, file), "utf8");
-      for (const match of source.matchAll(/([A-Za-z_$][\w$]*\(\)\)|[A-Za-z_$][\w$]*)\s*\??\.\s*(get|send|getBinary)\b\s*(?=[<(])/g)) {
+      for (const match of source.matchAll(/([A-Za-z_$][\w$]*\(\)\)|[A-Za-z_$][\w$]*)\s*[?!]?\.\s*(get|send|getBinary)\b\s*(?=[<(])/g)) {
         const receiver = match[1]!;
         const where = `${file}: ${receiver}.${match[2]}`;
         if (notApi.has(receiver)) continue;
@@ -159,6 +159,7 @@ describe("sales filters", () => {
         }
         const literal = /^(`[^`]*`|"[^"]*")/.exec(rest);
         const helper = /^([A-Za-z_$][\w$]*)\(/.exec(rest);
+        let after: string;
         if (literal) {
           // No literal "?", and only ids are interpolated (`${eventId}`, `${event.id}`): a value
           // such as `${qs}` or `${ordersQuery(...)}` could carry a query string.
@@ -167,9 +168,19 @@ describe("sales filters", () => {
             assert.match(part[1]!.trim(), /^(?:[a-z][A-Za-z]*Id|[a-z][A-Za-z]*\.id)$/, `${where} ${literal[1]}`);
           }
           paths.push(literal[1]!);
+          after = rest.slice(literal[0].length);
         } else {
           assert.ok(helper && helpers.has(helper[1]!), `path is neither a literal nor a known helper, ${where}`);
+          // Skip the helper's own arguments.
+          let j = helper[0].length;
+          for (let depth = 1; j < rest.length && depth > 0; j++) {
+            if (rest[j] === "(") depth++;
+            else if (rest[j] === ")") depth--;
+          }
+          after = rest.slice(j);
         }
+        // Nothing may be joined onto the path (`...` + qs): the path argument ends here.
+        assert.match(after, /^\s*[,)]/, `path argument continues, ${where}`);
       }
     }
     assert.ok(paths.some((path) => path.includes("/sales/orders")));
