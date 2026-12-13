@@ -19,6 +19,7 @@ export interface MatchRunner {
   hiddenByRunner: number;
   /** Not current: the roster or bib reading changed, or a re-check is still running. */
   outdated: number;
+  noLongerMatching: number;
   samplePhotoIds: string[];
 }
 
@@ -129,7 +130,7 @@ export function runnerReturnPath(
 export type MatchTone = "ok" | "warn" | "off" | "bad";
 
 export interface MatchState {
-  key: "waiting" | "shown" | "approved" | "rejected" | "hidden" | "removed" | "outdated";
+  key: "waiting" | "shown" | "approved" | "rejected" | "hidden" | "removed" | "outdated" | "gone";
   label: string;
   tone: MatchTone;
   /** One short sentence for the organizer. */
@@ -156,15 +157,23 @@ export function matchState(
           hint: "Removed because the runner withdrew face search consent or is no longer active on the roster.",
         };
   }
-  if (!match.isActive || match.outdated) {
+  if (match.outdated) {
     return {
       key: "outdated",
       label: "Out of date",
       tone: "off",
+      hint: "The roster or a bib reading changed, and this match is being re-checked. The runner doesn't see it until then.",
+    };
+  }
+  if (!match.isActive) {
+    return {
+      key: "gone",
+      label: "No longer matches",
+      tone: "off",
       hint:
         match.decision === "approved"
-          ? "Approved earlier, but the roster or bib reading has changed since, so the runner doesn't see it now."
-          : "The roster or bib reading changed, so this match no longer applies (or is being re-checked).",
+          ? "Approved earlier, but after a roster or bib change the photo no longer points to this runner, so they don't see it."
+          : "After a roster or bib change, the photo no longer points to this runner, so they don't see it.",
     };
   }
   if (match.decision === "approved") {

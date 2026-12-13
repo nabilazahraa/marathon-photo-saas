@@ -10615,6 +10615,9 @@ components:
         outdated:
           type: integer
           title: Outdated
+        noLongerMatching:
+          type: integer
+          title: Nolongermatching
         samplePhotoIds:
           items:
             type: string
@@ -10633,6 +10636,7 @@ components:
       - rejected
       - hiddenByRunner
       - outdated
+      - noLongerMatching
       - samplePhotoIds
       title: MatchRunner
       description: 'P4-013: one runner with photo matches, for match review grouped by runner.'

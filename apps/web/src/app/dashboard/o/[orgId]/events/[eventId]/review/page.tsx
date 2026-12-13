@@ -96,14 +96,16 @@ export default async function ReviewPage({
       <nav className="review-tabs" aria-label="Which runners">
         <Link href={runnerListHref(base, "waiting")} aria-current={view === "waiting" ? "page" : undefined}>
           Waiting for you
-          <span className={`tab-count${list.waitingRunners > 0 ? " attention" : ""}`} aria-label={plural(list.waitingRunners, "runner")}>
+          <span className={`tab-count${list.waitingRunners > 0 ? " attention" : ""}`}>
             {list.waitingRunners}
+            <span className="visually-hidden"> {list.waitingRunners === 1 ? "runner" : "runners"}</span>
           </span>
         </Link>
         <Link href={runnerListHref(base, "all")} aria-current={view === "all" ? "page" : undefined}>
           All runners
-          <span className="tab-count" aria-label={plural(list.runnersWithMatches, "runner")}>
+          <span className="tab-count">
             {list.runnersWithMatches}
+            <span className="visually-hidden"> {list.runnersWithMatches === 1 ? "runner" : "runners"}</span>
           </span>
         </Link>
       </nav>
@@ -173,6 +175,9 @@ export default async function ReviewPage({
                       {runner.rejected > 0 ? <span className="count-quiet">{runner.rejected} rejected</span> : null}
                       {runner.hiddenByRunner > 0 ? <span className="count-quiet">{runner.hiddenByRunner} hidden by runner</span> : null}
                       {runner.outdated > 0 ? <span className="count-quiet">{runner.outdated} out of date</span> : null}
+                      {runner.noLongerMatching > 0 ? (
+                        <span className="count-quiet">{runner.noLongerMatching} no longer {runner.noLongerMatching === 1 ? "matches" : "match"}</span>
+                      ) : null}
                     </span>
                   </span>
                   <span className="thumb-strip" aria-hidden="true">

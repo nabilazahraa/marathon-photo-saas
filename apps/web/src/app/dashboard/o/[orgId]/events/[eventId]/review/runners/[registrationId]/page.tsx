@@ -74,8 +74,9 @@ function ReviewButtons({
   runnerActive: boolean;
   correctHref: string | null;
 }) {
-  // Staff never override the runner's own "This isn't me" from here.
-  if (state.key === "hidden") return null;
+  // Staff never override the runner's own "This isn't me", nor an automatic removal (consent
+  // withdrawn, runner no longer active), from here.
+  if (state.key === "hidden" || state.key === "removed") return null;
   const actions: { action: string; label: string; primary?: boolean }[] =
     match.decision === "candidate"
       ? state.key === "waiting" && match.sourceKind !== "face" && runnerActive
@@ -173,7 +174,10 @@ export default async function RunnerReviewPage({
   // What was read in the photo, for the photos waiting for you (the reading is what to check).
   const reads = new Map<string, BibDetection>();
   for (const detectionId of new Set(
-    matches.filter((m) => m.detectedBibId && matchState(m).key === "waiting").map((m) => m.detectedBibId!),
+    matches.flatMap((m) => {
+      const id = matchState(m).key === "waiting" ? parseUuid(m.detectedBibId) : null;
+      return id ? [id] : [];
+    }),
   )) {
     try {
       reads.set(
@@ -216,6 +220,9 @@ export default async function RunnerReviewPage({
               {runner.rejected > 0 ? <span className="count-quiet">{runner.rejected} rejected</span> : null}
               {runner.hiddenByRunner > 0 ? <span className="count-quiet">{runner.hiddenByRunner} hidden by runner</span> : null}
               {runner.outdated > 0 ? <span className="count-quiet">{runner.outdated} out of date</span> : null}
+              {runner.noLongerMatching > 0 ? (
+                <span className="count-quiet">{runner.noLongerMatching} no longer {runner.noLongerMatching === 1 ? "matches" : "match"}</span>
+              ) : null}
             </p>
           ) : null}
         </div>
@@ -270,7 +277,7 @@ export default async function RunnerReviewPage({
                     </p>
                   ) : null}
                   {(state.key === "shown" || state.key === "approved") && !match.currentEligibility ? (
-                    <p className="tile-hint">The runner can&apos;t see it yet: the photo isn&apos;t published.</p>
+                    <p className="tile-hint">The runner can&apos;t see this photo right now (for example, it isn&apos;t published yet).</p>
                   ) : null}
                   {editing ? (
                     <form className="tile-actions" action={correctBib}>

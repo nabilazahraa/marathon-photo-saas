@@ -317,6 +317,9 @@ def list_matches(
 # P4-013: runners with matches, one row each, for review grouped by runner. Numeric bibs come
 # first in number order (leading zeros ignored, so 7 before 0012 before 101), then the rest
 # in text order. Rejections without a staff reviewer are the runner's "This isn't me".
+# Each count is of matches, and there is at most one match per photo and runner (0012,
+# logical_photo_registration_match: face and bib evidence share it), so they are photos too
+# and add up to the photo count.
 # Subqueries, not a CTE: guarded staff transactions refuse WITH (mutation_sql).
 _RUNNERS = (
     """(SELECT registration_id, count(DISTINCT photo_id) AS photos,
@@ -324,7 +327,9 @@ _RUNNERS = (
       count(*) FILTER (WHERE shown) AS shown,
       count(*) FILTER (WHERE decision='rejected' AND NOT hidden_by_runner) AS rejected,
       count(*) FILTER (WHERE hidden_by_runner) AS hidden_by_runner,
-      count(*) FILTER (WHERE decision<>'rejected' AND NOT current) AS outdated,
+      count(*) FILTER (WHERE decision<>'rejected' AND pending) AS outdated,
+      count(*) FILTER (WHERE decision<>'rejected' AND NOT pending AND NOT current)
+        AS no_longer_matching,
       (array_agg(photo_id ORDER BY waiting DESC, id))[1:3] AS sample_photo_ids
     FROM (SELECT m.id,m.registration_id,m.photo_id,m.decision,m.reviewed_at,
       (m.decision='candidate' AND """
@@ -340,6 +345,7 @@ _RUNNERS = (
       """
     + _CURRENT
     + """ AS current,
+      m.evaluated_revision<>s.revision AS pending,
       """
     + _HIDDEN_BY_RUNNER
     + """ AS hidden_by_runner
@@ -423,6 +429,7 @@ def list_match_runners(
                 rejected=row["rejected"],
                 hidden_by_runner=row["hidden_by_runner"],
                 outdated=row["outdated"],
+                no_longer_matching=row["no_longer_matching"],
                 sample_photo_ids=list(row["sample_photo_ids"] or []),
             )
             for row in rows

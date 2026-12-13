@@ -20,6 +20,9 @@ from test_bib_ocr import (  # noqa: F401
     results,
     runner,
 )
+from test_bib_ocr import ocr_case as _ocr_case  # noqa: F401
+from test_bib_rematching import drain
+from test_bib_rematching import rematch_case as _rematch_case  # noqa: F401
 from test_upload_workflow import call, sql
 
 from marathon_api.routers.participant_gallery import NOT_ME_REASON
@@ -36,7 +39,7 @@ def read(value, identifier, left, top):
 
 @pytest.fixture
 def runners_case(request):
-    w = request.getfixturevalue("ocr_case")
+    w = request.getfixturevalue("_rematch_case")
     # "12" is worn by the runner in RUNNER (Left 0-0.5); "7" and "0010" are elsewhere.
     sdk = PeopleRekognition(
         [read("12", 1, 0.15, 0.3), read("7", 2, 0.7, 0.2), read("0010", 3, 0.7, 0.6)],
@@ -75,6 +78,7 @@ def summary(page):
             r["rejected"],
             r["hiddenByRunner"],
             r["outdated"],
+            r["noLongerMatching"],
         )
         for r in page["items"]
     ]
@@ -104,9 +108,9 @@ def test_runners_in_bib_number_order_with_what_waits_for_staff(runners_case):
     page = response.json()
     # 7 before 0010 before 12: by number, leading zeros ignored. 0005 has no matches.
     assert summary(page) == [
-        ("7", 1, 1, 0, 0, 0, 0),
-        ("0010", 1, 1, 0, 0, 0, 0),
-        ("12", 1, 0, 1, 0, 0, 0),
+        ("7", 1, 1, 0, 0, 0, 0, 0),
+        ("0010", 1, 1, 0, 0, 0, 0, 0),
+        ("12", 1, 0, 1, 0, 0, 0, 0),
     ]
     assert (page["total"], page["runnersWithMatches"], page["outdatedMatches"]) == (3, 3, 0)
     assert (page["waitingRunners"], page["waitingMatches"]) == (2, 2)
@@ -120,7 +124,7 @@ def test_runners_in_bib_number_order_with_what_waits_for_staff(runners_case):
     assert waiting["total"] == 2 and waiting["waitingMatches"] == 2
 
     one = runners(w, registrationId=w["r12"]).json()
-    assert summary(one) == [("12", 1, 0, 1, 0, 0, 0)] and one["total"] == 1
+    assert summary(one) == [("12", 1, 0, 1, 0, 0, 0, 0)] and one["total"] == 1
     # The event-wide totals do not depend on the filter.
     assert (one["runnersWithMatches"], one["waitingMatches"]) == (3, 2)
     both = runners(w, waiting="true", registrationId=w["r12"]).json()
@@ -153,9 +157,9 @@ def test_decisions_move_runners_between_counts(runners_case):
     )
     page = runners(w).json()
     assert summary(page) == [
-        ("7", 1, 0, 1, 0, 0, 0),
-        ("0010", 1, 0, 0, 0, 1, 0),
-        ("12", 1, 0, 0, 1, 0, 0),
+        ("7", 1, 0, 1, 0, 0, 0, 0),
+        ("0010", 1, 0, 0, 0, 1, 0, 0),
+        ("12", 1, 0, 0, 1, 0, 0, 0),
     ]
     assert listing(w)[str(w["r10"])]["hiddenByRunner"]
     assert not listing(w)[str(w["r12"])]["hiddenByRunner"]
@@ -189,14 +193,31 @@ def test_roster_change_marks_matches_out_of_date_until_rechecked(runners_case):
     sql("UPDATE marathon.registrations SET bib_number='0099' WHERE id=%s", (w["unmatched"],))
     page = runners(w).json()
     assert summary(page) == [
-        ("7", 1, 0, 0, 0, 0, 1),
-        ("0010", 1, 0, 0, 0, 0, 1),
-        ("12", 1, 0, 0, 0, 0, 1),
+        ("7", 1, 0, 0, 0, 0, 1, 0),
+        ("0010", 1, 0, 0, 0, 0, 1, 0),
+        ("12", 1, 0, 0, 0, 0, 1, 0),
     ]
     assert (page["waitingMatches"], page["outdatedMatches"]) == (0, 3)
     items = listing(w)
     assert all(item["outdated"] for item in items.values())
     assert not any(item["shownWithoutReview"] for item in items.values())
+
+
+def test_finished_recheck_says_no_longer_matching_and_clears_the_banner(runners_case):
+    """After the re-check, a match whose bib left the photo stays inactive at the current
+    revision: it counts as no longer matching, not as a re-check still running."""
+    w = runners_case
+    sql("UPDATE marathon.registrations SET bib_number='0077' WHERE id=%s", (w["r7"],))
+    drain(w)
+    page = runners(w).json()
+    assert summary(page) == [
+        ("0010", 1, 1, 0, 0, 0, 0, 0),
+        ("12", 1, 0, 1, 0, 0, 0, 0),
+        ("0077", 1, 0, 0, 0, 0, 0, 1),
+    ]
+    assert (page["outdatedMatches"], page["waitingMatches"]) == (0, 1)
+    moved = listing(w)[str(w["r7"])]
+    assert not moved["isActive"] and not moved["outdated"]
 
 
 def test_paging_reports_the_size_of_the_view(runners_case):

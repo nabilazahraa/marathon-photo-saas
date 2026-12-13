@@ -113,12 +113,16 @@ describe("match state in plain words", () => {
     const stale = matchState(match({ decision: "approved", reviewedAt: "t", outdated: true }));
     assert.equal(stale.key, "outdated");
     assert.match(stale.hint, /doesn't see it/);
-    assert.equal(matchState(match({ decision: "approved", reviewedAt: "t", isActive: false })).key, "outdated");
+    // Inactive at the current revision: the re-check is done and the match no longer applies.
+    const gone = matchState(match({ decision: "approved", reviewedAt: "t", isActive: false }));
+    assert.equal(gone.label, "No longer matches");
+    assert.match(gone.hint, /Approved earlier/);
     assert.equal(matchState(match({ shownWithoutReview: true, outdated: true })).key, "outdated");
     // A face candidate that waits cannot be approved (the API refuses it); its hint says so.
     assert.match(matchState(match({ sourceKind: "face" })).hint, /Reject/);
     assert.equal(matchState(match({ outdated: true })).key, "outdated");
-    assert.equal(matchState(match({ isActive: false })).key, "outdated");
+    assert.equal(matchState(match({ isActive: false })).key, "gone");
+    assert.equal(matchState(match({ isActive: false, outdated: true })).key, "outdated");
     // An outdated match is never "waiting": only current candidates wait for staff.
     assert.notEqual(matchState(match({ outdated: true })).key, "waiting");
   });

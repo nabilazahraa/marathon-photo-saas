@@ -174,7 +174,8 @@ class MatchRunner(ResponseModel):
     bib_number: str
     display_name: str | None
     registration_status: str
-    # Photos matched to the runner (one match per photo and runner).
+    # Photos matched to the runner. There is at most one match per photo and runner, so each
+    # count below is of photos too, and they add up to photos.
     photos: int
     # Current candidates without evidence that skips review: these wait for staff.
     waiting: int
@@ -184,9 +185,10 @@ class MatchRunner(ResponseModel):
     rejected: int
     # Rejected by the runner ("This isn't me").
     hidden_by_runner: int
-    # Not rejected and not current: the roster or bib reading changed since it was matched
-    # (or a re-check after such a change is still running).
+    # Not rejected, and a re-check after a roster or bib change is still pending.
     outdated: int
+    # Not rejected, and the re-check found the match no longer applies.
+    no_longer_matching: int
     # Up to three photos for thumbnails, waiting ones first.
     sample_photo_ids: list[UUID]
 
@@ -200,7 +202,7 @@ class MatchRunnerPage(ResponseModel):
     runners_with_matches: int
     waiting_runners: int
     waiting_matches: int
-    # Matches not current in the whole event; above zero while a re-check is running.
+    # Matches in the whole event whose re-check is pending; above zero while it runs.
     outdated_matches: int
 
 
