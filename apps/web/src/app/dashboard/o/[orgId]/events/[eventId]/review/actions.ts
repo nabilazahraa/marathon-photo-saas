@@ -2,19 +2,24 @@
 
 import { FormError } from "../../../../../../../lib/forms.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
-import {
-  parseCorrectionForm,
-  parseReviewForm,
-  registrationByBibPath,
-  reviewReturnPath,
-} from "../../../../../../../lib/photo-library.ts";
+import { runnerReturnPath } from "../../../../../../../lib/match-review.ts";
+import { parseCorrectionForm, parseReviewForm, registrationByBibPath } from "../../../../../../../lib/photo-library.ts";
 import { act, staffClient } from "../../../../../../../server/staff.ts";
 
 function scope(form: FormData) {
   const orgId = parseUuid(form.get("organizationId"));
   const eventId = parseUuid(form.get("eventId"));
-  // Return to the same page of matches, scrolled to the one just reviewed.
-  const path = orgId && eventId ? reviewReturnPath(orgId, eventId, form.get("cursor"), form.get("returnMatchId"), form.get("bib")) : "/dashboard";
+  // Return to the runner's photos (same page, scrolled to the one just reviewed), or the list.
+  const path =
+    orgId && eventId
+      ? runnerReturnPath(orgId, eventId, {
+          runner: form.get("runner"),
+          cursor: form.get("cursor"),
+          matchId: form.get("returnMatchId"),
+          view: form.get("view"),
+          page: form.get("page"),
+        })
+      : "/dashboard";
   return { eventId, path };
 }
 

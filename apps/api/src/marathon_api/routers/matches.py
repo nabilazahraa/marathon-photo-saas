@@ -19,6 +19,7 @@ from marathon_api.deps import ContextDep, StaffDep, event_scope
 from marathon_api.errors import denied, unavailable
 from marathon_api.models import Event, Membership
 from marathon_api.onboarding import staff_transaction
+from marathon_api.routers.participant_gallery import NOT_ME_REASON
 from marathon_api.schemas import (
     BibCorrectionRequest,
     BibCorrectionView,
@@ -29,13 +30,37 @@ from marathon_api.schemas import (
     MatchHistoryView,
     MatchList,
     MatchReviewRequest,
+    MatchRunner,
+    MatchRunnerPage,
     MatchView,
 )
 from marathon_api.worker.bib_ocr import BibRules
 
 router = APIRouter(prefix="/events/{event_id}", tags=["Match review"])
 SCOPE = "organization_id=:org AND event_id=:event"
-PROJECTION = """SELECT m.id,m.event_id,m.photo_id,m.registration_id,m.source_kind,m.detected_bib_id,
+# P4-013: evidence that shows a candidate without staff review, as marathon.photo_purchasable
+# (0034) judges it: active face evidence, or active bib evidence from a number read on a
+# person, at the match's current revision.
+_NO_REVIEW_EVIDENCE = """EXISTS (SELECT 1 FROM marathon.photo_match_evidence e
+      WHERE (e.organization_id,e.event_id,e.match_id)=(m.organization_id,m.event_id,m.id)
+        AND e.is_active AND e.evaluated_revision=m.evaluated_revision
+        AND (e.source_kind='face' OR (e.source_kind='bib' AND EXISTS (
+          SELECT 1 FROM marathon.detected_bib_placements b
+          WHERE (b.organization_id,b.event_id,b.photo_id,b.detected_bib_id)
+            =(e.organization_id,e.event_id,e.photo_id,e.detected_bib_id)
+            AND b.on_person))))"""
+# The match is current: active at the event's bib revision.
+_CURRENT = "(m.is_active AND m.evaluated_revision=s.revision)"
+# The runner's own "This isn't me" (P4-011/P4-012): a rejection with no staff reviewer and the
+# participant route's reason. Other unreviewed rejections are automatic (face consent withdrawn,
+# registration no longer active: schema v0.2 triggers). The reason is a module constant.
+_HIDDEN_BY_RUNNER = (
+    "(m.decision='rejected' AND m.reviewed_at IS NULL AND m.review_reason IS NOT DISTINCT FROM '"
+    + NOT_ME_REASON.replace("'", "''")
+    + "')"
+)
+PROJECTION = (
+    """SELECT m.id,m.event_id,m.photo_id,m.registration_id,m.source_kind,m.detected_bib_id,
     m.decision,m.is_active,m.validity_reason,m.reviewed_at,
     m.evaluated_revision,s.revision AS event_revision,
     (SELECT count(*) FROM marathon.photo_match_reviews h
@@ -44,15 +69,22 @@ PROJECTION = """SELECT m.id,m.event_id,m.photo_id,m.registration_id,m.source_kin
     m.evaluated_revision<>s.revision AS outdated,
     (m.decision='approved' AND (NOT m.is_active OR m.evaluated_revision<>s.revision))
       AS revalidation_required,
-    (p.publication_status='published' AND EXISTS(
-      SELECT 1 FROM marathon.current_photo_registration_matches c
-      WHERE (c.organization_id,c.event_id,c.id)=(m.organization_id,m.event_id,m.id)
-        AND c.decision='approved')) AS current_eligibility
+    marathon.photo_purchasable(m.organization_id,m.event_id,m.registration_id,m.photo_id)
+      AS current_eligibility,
+    (m.decision='candidate' AND """
+    + _CURRENT
+    + " AND "
+    + _NO_REVIEW_EVIDENCE
+    + """) AS shown_without_review,
+    """
+    + _HIDDEN_BY_RUNNER
+    + """ AS hidden_by_runner
     FROM marathon.photo_registration_matches m
     JOIN marathon.bib_rematch_state s USING(organization_id,event_id)
     JOIN marathon.photos p ON (p.organization_id,p.event_id,p.id)=
       (m.organization_id,m.event_id,m.photo_id)
     WHERE m.organization_id=:org AND m.event_id=:event"""
+)
 
 
 @contextmanager
@@ -81,6 +113,26 @@ def _transaction(
         ):
             raise unavailable()
         yield session, member, dict(org=org, event=event_id)
+
+
+@contextmanager
+def _read(
+    context: AppContext, actor: Staff, event_id: UUID
+) -> Iterator[tuple[Session, dict[str, Any]]]:
+    """P4-013: the same authorization as _transaction for a read that issues no review token.
+
+    It skips the bib-event advisory lock: an event-wide count must not hold up the recognition
+    writer, and nothing here is later checked against a token.
+    """
+    org, _ = event_scope(context, actor, event_id, "review")
+    with staff_transaction(context.db, actor, org) as (session, member):
+        session.scalar(
+            select(Event)
+            .where(Event.organization_id == org, Event.id == event_id)
+            .with_for_update(read=True)
+        )
+        authorize_event(session, member, event_id, "review")
+        yield session, dict(org=org, event=event_id)
 
 
 def _token(values: RowMapping) -> str:
@@ -260,6 +312,136 @@ def list_matches(
             items=[_match_view(row) for row in rows[:limit]],
             next_cursor=str(rows[limit - 1]["id"]) if len(rows) > limit else None,
         )
+
+
+# P4-013: runners with matches, one row each, for review grouped by runner. Numeric bibs come
+# first in number order (leading zeros ignored, so 7 before 0012 before 101), then the rest
+# in text order. Rejections without a staff reviewer are the runner's "This isn't me".
+# Each count is of matches, and there is at most one match per photo and runner (0012,
+# logical_photo_registration_match: face and bib evidence share it), so they are photos too
+# and add up to the photo count.
+# Subqueries, not a CTE: guarded staff transactions refuse WITH (mutation_sql).
+_RUNNERS = (
+    """(SELECT registration_id, count(DISTINCT photo_id) AS photos,
+      count(*) FILTER (WHERE waiting) AS waiting,
+      count(*) FILTER (WHERE shown) AS shown,
+      count(*) FILTER (WHERE decision='rejected' AND NOT hidden_by_runner) AS rejected,
+      count(*) FILTER (WHERE hidden_by_runner) AS hidden_by_runner,
+      count(*) FILTER (WHERE decision<>'rejected' AND pending) AS outdated,
+      count(*) FILTER (WHERE decision<>'rejected' AND NOT pending AND NOT current)
+        AS no_longer_matching,
+      (array_agg(photo_id ORDER BY waiting DESC, id))[1:3] AS sample_photo_ids
+    FROM (SELECT m.id,m.registration_id,m.photo_id,m.decision,m.reviewed_at,
+      (m.decision='candidate' AND """
+    + _CURRENT
+    + " AND NOT "
+    + _NO_REVIEW_EVIDENCE
+    + """) AS waiting,
+      ("""
+    + _CURRENT
+    + " AND (m.decision='approved' OR (m.decision='candidate' AND "
+    + _NO_REVIEW_EVIDENCE
+    + """))) AS shown,
+      """
+    + _CURRENT
+    + """ AS current,
+      m.evaluated_revision<>s.revision AS pending,
+      """
+    + _HIDDEN_BY_RUNNER
+    + """ AS hidden_by_runner
+    FROM marathon.photo_registration_matches m
+    JOIN marathon.bib_rematch_state s USING(organization_id,event_id)
+    JOIN marathon.photos p ON (p.organization_id,p.event_id,p.id)=
+      (m.organization_id,m.event_id,m.photo_id)
+    WHERE m.organization_id=:org AND m.event_id=:event) m
+    GROUP BY registration_id) r
+    JOIN marathon.registrations g
+      ON g.organization_id=:org AND g.event_id=:event AND g.id=r.registration_id"""
+)
+_BIB_ORDER = """(x.bib_number ~ '^[0-9]+$') DESC,
+    CASE WHEN x.bib_number ~ '^[0-9]+$' THEN length(ltrim(x.bib_number,'0')) END,
+    CASE WHEN x.bib_number ~ '^[0-9]+$' THEN ltrim(x.bib_number,'0') END,
+    x.bib_number, x.registration_id"""
+
+
+@router.get("/match-runners", response_model=MatchRunnerPage)
+def list_match_runners(
+    event_id: UUID,
+    actor: StaffDep,
+    context: ContextDep,
+    waiting: bool = False,
+    registration_id: Annotated[UUID | None, Query(alias="registrationId")] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 12,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> MatchRunnerPage:
+    # One aggregation of the event's matches per request: the page, the size of this view and
+    # the event-wide totals come from window functions over the same rows.
+    view = ["TRUE"]
+    if waiting:
+        view.append("r.waiting > 0")
+    if registration_id is not None:
+        view.append("r.registration_id = :registration")
+
+    def statement(conditions: list[str]) -> Any:
+        in_view = "(" + " AND ".join(conditions) + ")"
+        return text(
+            """SELECT x.* FROM (SELECT r.*, g.bib_number, g.display_name,
+          g.status AS registration_status, """
+            + in_view
+            + """ AS in_view,
+          count(*) FILTER (WHERE """
+            + in_view
+            + """) OVER () AS total,
+          count(*) OVER () AS runners,
+          count(*) FILTER (WHERE r.waiting > 0) OVER () AS waiting_runners,
+          coalesce(sum(r.waiting) OVER (), 0) AS waiting_matches,
+          coalesce(sum(r.outdated) OVER (), 0) AS outdated_matches
+        FROM """
+            + _RUNNERS
+            + """) x WHERE x.in_view ORDER BY """
+            + _BIB_ORDER
+            + " LIMIT :limit OFFSET :offset"
+        )
+
+    with _read(context, actor, event_id) as (session, params):
+        values = {**params, "registration": registration_id, "limit": limit, "offset": offset}
+        rows = list(session.execute(statement(view), values).mappings())
+        first = rows[0] if rows else None
+        total = int(first["total"]) if first else 0
+        if first is None:
+            # An empty page (past the end, or nobody in this view): the view's size and the
+            # event-wide totals come from the first row of the view, else of all runners.
+            again = {**values, "offset": 0, "limit": 1}
+            first = session.execute(statement(view), again).mappings().first()
+            total = int(first["total"]) if first else 0
+            if first is None:
+                first = session.execute(statement(["TRUE"]), again).mappings().first()
+    return MatchRunnerPage(
+        items=[
+            MatchRunner(
+                registration_id=row["registration_id"],
+                bib_number=row["bib_number"],
+                display_name=row["display_name"],
+                registration_status=row["registration_status"],
+                photos=row["photos"],
+                waiting=row["waiting"],
+                shown=row["shown"],
+                rejected=row["rejected"],
+                hidden_by_runner=row["hidden_by_runner"],
+                outdated=row["outdated"],
+                no_longer_matching=row["no_longer_matching"],
+                sample_photo_ids=list(row["sample_photo_ids"] or []),
+            )
+            for row in rows
+        ],
+        total=total,
+        offset=offset,
+        limit=limit,
+        runners_with_matches=int(first["runners"]) if first else 0,
+        waiting_runners=int(first["waiting_runners"]) if first else 0,
+        waiting_matches=int(first["waiting_matches"]) if first else 0,
+        outdated_matches=int(first["outdated_matches"]) if first else 0,
+    )
 
 
 @router.get("/matches/{match_id}/history", response_model=MatchHistoryList)

@@ -240,7 +240,9 @@ _UNREVIEWED_MATCH = text("""SELECT m.id FROM marathon.photo_registration_matches
       AND m.source_kind<>'manual'
       AND marathon.photo_purchasable(:o, :e, :r, :p)
     FOR UPDATE OF m""")
-# Fixed text in the match's review history; staff see it in match review.
+# Fixed text in the match's review history; staff see it in match review. Match review
+# (routers/matches.py, P4-013) recognises the runner's own hides by this exact text, so a
+# reword leaves older hides reading "Removed automatically" there.
 NOT_ME_REASON = "The runner said this photo is not them"
 
 
