@@ -272,8 +272,8 @@ def test_one_admission_slot_for_the_whole_batch(case, monkeypatch):
 
 
 def test_contract_documents_the_new_routes_and_keeps_the_old_ones():
-    spec = yaml.safe_load((DOCS / "marathon_photo_openapi_v0_37.yaml").read_text())
-    previous = yaml.safe_load((DOCS / "marathon_photo_openapi_v0_36.yaml").read_text())
+    spec = yaml.safe_load((DOCS / "marathon_photo_openapi_v0_38.yaml").read_text())
+    previous = yaml.safe_load((DOCS / "marathon_photo_openapi_v0_37.yaml").read_text())
     OAS30Validator.check_schema(spec)
     assert all(spec["paths"][path] == value for path, value in previous["paths"].items())
     assert set(spec["paths"]) - set(previous["paths"]) == {

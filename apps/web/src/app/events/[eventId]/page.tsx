@@ -15,10 +15,11 @@ import {
 } from "../../../lib/participant-auth.ts";
 import { galleryCursor, loadGallery } from "../../../lib/participant-gallery.ts";
 import type { PublicEvent } from "../../../lib/types.ts";
-import { formatDateTime } from "../../../components/format.ts";
 import { Icon } from "../../../components/Icon.tsx";
+import { EventHero, EventStrip } from "../../../components/EventHeader.tsx";
+import { brandStyle } from "../../../lib/brand-color.ts";
+import type { CSSProperties } from "react";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
-import { galleryModeLabel } from "../../../lib/gallery-mode-label.ts";
 import { currentParticipant, participantApi } from "../../../server/participant.ts";
 import { faceState } from "../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
@@ -95,28 +96,9 @@ export default async function PublicEventPage({
   return (
     <>
       <PublicHeader />
-      <main className="directory-main event-detail" id="main-content">
+      <main className="directory-main event-detail branded" id="main-content" style={brandStyle(event.brandPrimaryColor) as CSSProperties}>
         <Link className="breadcrumb" href="/#events">← All events</Link>
-        <section className="event-detail-hero" aria-labelledby="event-title">
-          <div className="mini-track" aria-hidden="true"><span /><span /><span /><span /></div>
-          <div>
-            <p className="eyebrow"><span className="status-dot" /> {galleryModeLabel(event.galleryMode).toUpperCase()}</p>
-            <h1 id="event-title">{event.name}</h1>
-            <p>Organized by {event.organizerName}</p>
-          </div>
-          <div className="event-facts">
-            <div className="event-fact">
-              <Icon name="calendar" size={18} />
-              <div><span>Date and time</span><p>{formatDateTime(event.startsAt, event.timezoneName)} ({event.timezoneName})</p></div>
-            </div>
-            {event.locationLabel ? (
-              <div className="event-fact">
-                <Icon name="pin" size={18} />
-                <div><span>Location</span><p>{event.locationLabel}</p></div>
-              </div>
-            ) : null}
-          </div>
-        </section>
+        {participant && api ? <EventStrip event={event} /> : <EventHero event={event} />}
         {/* Only published events are public, and a published event's gallery is open
             (owner decision 7 Dec 2026, P4-002); unpublished events are not found. */}
         {participant && api ? (

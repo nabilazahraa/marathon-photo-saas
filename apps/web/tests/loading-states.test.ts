@@ -24,6 +24,7 @@ const BOUNDARIES: Record<string, string> = {
   "o/[orgId]": "ShellSkeleton",
   "o/[orgId]/(org)": "OrgPageSkeleton",
   "o/[orgId]/events/[eventId]": "EventPageSkeleton",
+  "o/[orgId]/events/[eventId]/details": "EventPageSkeleton",
   "o/[orgId]/events/[eventId]/review": "EventPageSkeleton",
   "o/[orgId]/events/[eventId]/sales": "EventPageSkeleton",
 };

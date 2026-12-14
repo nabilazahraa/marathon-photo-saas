@@ -13,7 +13,7 @@ from botocore.exceptions import ClientError
 from conftest import EVENT_A, ORG_A, TestVerifier
 from fastapi.testclient import TestClient
 from PIL import Image
-from test_events import PNG, headers
+from test_events import JPEG, PNG, headers
 
 from marathon_api import aws_clients
 from marathon_api.main import create_app
@@ -26,6 +26,8 @@ class MemoryS3:
         self.objects: dict[tuple[str, str], bytes] = {}
         self.fail = fail
         self.fail_reads = False
+        self.deny_deletes = False
+        self.deleted: list[tuple[str, str]] = []
 
     def put_object(self, *, Bucket: str, Key: str, Body: bytes, **_: object) -> dict:
         if self.fail:
@@ -39,6 +41,13 @@ class MemoryS3:
         if (Bucket, Key) not in self.objects:
             raise ClientError({"Error": {"Code": "NoSuchKey"}}, "GetObject")
         return {"Body": BytesIO(self.objects[(Bucket, Key)])}
+
+    def delete_object(self, *, Bucket: str, Key: str) -> dict:
+        if self.deny_deletes:
+            raise ClientError({"Error": {"Code": "AccessDenied", "Message": Key}}, "DeleteObject")
+        self.deleted.append((Bucket, Key))
+        self.objects.pop((Bucket, Key), None)
+        return {}
 
 
 @pytest.fixture
@@ -118,3 +127,42 @@ def test_branding_purpose_uses_ambient_credentials_only():
     assert aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="branding") is not None
     with pytest.raises(StorageError):
         aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="anything-else")
+    # One client per region for the process, not one per request.
+    again = aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="branding")
+    assert again is aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="preview")
+
+
+def test_hosted_replace_and_remove_delete_the_old_object(s3_settings, seeded, monkeypatch):
+    s3, calls = MemoryS3(), []
+    cover = f"/v1/organizer/events/{EVENT_A}/branding/cover"
+    jpeg = {**headers(), "Content-Type": "image/jpeg"}
+    with hosted_client(s3_settings, monkeypatch, s3, calls) as client:
+        assert client.put(cover, content=JPEG, headers=jpeg).status_code == 200
+        ((_, first),) = s3.objects
+        assert client.put(cover, content=JPEG, headers=jpeg).status_code == 200
+        ((_, second),) = s3.objects  # the first cover is gone, only the new one is left
+        assert second != first and ("synthetic-originals", first) in s3.deleted
+        assert client.get(cover, headers=headers()).status_code == 200
+        assert client.delete(cover, headers=headers()).status_code == 200
+    assert s3.objects == {}
+    assert ("synthetic-originals", second) in s3.deleted
+    assert all(key.startswith(f"branding/{ORG_A}/{EVENT_A}/cover-") for _, key in s3.deleted)
+
+
+def test_hosted_cleanup_failure_never_fails_the_request(s3_settings, seeded, monkeypatch, caplog):
+    """Until the API role may delete branding objects, S3 refuses: the change still saves,
+    the old file stays, and the log names neither the key nor the S3 error."""
+    s3, calls = MemoryS3(), []
+    logo = f"/v1/organizer/events/{EVENT_A}/branding/logo"
+    png = {**headers(), "Content-Type": "image/png"}
+    with hosted_client(s3_settings, monkeypatch, s3, calls) as client:
+        assert client.put(logo, content=PNG, headers=png).status_code == 200
+        s3.deny_deletes = True
+        caplog.clear()
+        replaced = client.put(logo, content=PNG, headers=png)
+        assert replaced.status_code == 200, replaced.text
+        removed = client.delete(logo, headers=headers())
+        assert removed.status_code == 200 and removed.json()["hasLogo"] is False
+    assert len(s3.objects) == 2  # both files remain, unreferenced
+    assert "event branding object cleanup failed" in caplog.text
+    assert "branding/" not in caplog.text and "AccessDenied" not in caplog.text

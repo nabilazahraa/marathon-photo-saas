@@ -5,7 +5,8 @@ Runs only in the `deploy` job of .github/workflows/deploy.yml, as the GitHub dep
 (OIDC, no stored keys), after a reviewer approved the job in the protected `hosted-dev`
 environment. That approval is the production_aws decision for this deployment (owner
 decision, nabilazahraa, 11 Dec 2026). The infrastructure is not changed: every stack must
-still run its reviewed release template (now P6-010, infra/operations/p6-010/release), and
+still run its reviewed release template (now branding cleanup,
+infra/operations/branding-cleanup/release), and
 the API update reuses the live HostedRuntime template and changes one parameter,
 Phase4ApiImageDigest.
 
@@ -54,22 +55,23 @@ import api_release as base  # noqa: E402  (P5-010: reviewed HostedRuntime image-
 import frontend_release  # noqa: E402  (P5-008: sealed website build)
 from release_deploy import change_set_changes  # noqa: E402
 
-# The latest release templates: P6-010 (infra/operations/p6-010/domain_templates.py), the
-# P6-009 templates with the API's allowed origin set to https://fotosho.co; the operator
-# applies its HostedRuntime (p6-010/domain_deploy.py) when the domain is switched. P6-009
-# (infra/operations/p6-009/staff_templates.py) is the P6-002 part 2 templates plus staff
-# invitations. The reviewed P5-010 helpers read their manifest and HostedRuntime parameters
-# from here. SecurityFoundation and Application run the same templates in both releases.
-# HostedRuntime may still run its P6-009 template (the manifest's baseSha256); the operator
-# applies the P6-010 one with domain_deploy.py, and an API change set before that would send
-# it with the image change (TemplateBody). The two HostedRuntime templates have the same
-# parameters.
-RELEASE = HERE.parent / "p6-010" / "release"
+# The latest release templates: branding cleanup (infra/operations/branding-cleanup/
+# cleanup_templates.py), the P6-010 templates with the API role allowed to delete replaced
+# event logos and covers (SecurityFoundation RuntimeBoundary and Application DemoApi policy;
+# the operator applies both with cleanup_deploy.py). P6-010 (p6-010/domain_templates.py) is the
+# P6-009 templates with the API's allowed origin set to https://fotosho.co; P6-009 is the
+# P6-002 part 2 templates plus staff invitations. The reviewed P5-010 helpers read their
+# manifest and HostedRuntime parameters from here. HostedRuntime is the P6-010 template in this
+# release (base equals release), so a stack still on the P6-009 one is refused
+# (base_template_hostedruntime); the switch and ride mechanics below stay for a release that
+# changes it.
+RELEASE = HERE.parent / "branding-cleanup" / "release"
 base.BASE_MANIFEST_PATH = RELEASE / "release.json"
 # Whether HostedRuntime's release template may ride with an API change while the stack still
-# runs the previous one. False for P6-010: its allowed origin must move together with the Gen3
-# app's MARATHON_WEB_ORIGIN, so only the operator applies it (p6-010/domain_deploy.py) and an
-# API change before that is refused (hosted_runtime_switch_pending).
+# runs the previous one. False since P6-010, whose allowed origin had to move together with the
+# Gen3 app's MARATHON_WEB_ORIGIN (only the operator applied it, p6-010/domain_deploy.py); an API
+# change before that is refused (hosted_runtime_switch_pending). The branding cleanup release
+# has no previous HostedRuntime template, so this has no effect until a release adds one.
 RIDE_WITH_API = False
 
 

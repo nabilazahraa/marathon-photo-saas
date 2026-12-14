@@ -8,22 +8,38 @@ Gallery mode (P4-002 follow-up): v0.2 stores prepaid as a paid event plus a prep
 (P5-001). Migration 0029's marathon.public_event_prepaid returns which of the listed
 published events are prepaid, and P5-006's gallery_modes.derive gives the same free,
 prepaid or paid value the staff views show.
+
+Event branding (migration 0035): marathon.public_event_branding says whether each listed
+event has a logo or cover and gives a short version per image (a digest, never the key).
+GET /v1/events/{id}/branding/{kind} streams a published event's image without
+authentication; a draft, archived or unknown event, an unknown kind and a missing image
+all answer the same 404. The object key stays inside this module.
 """
 
 import base64
 import binascii
+import hashlib
 import json
+import threading
+from collections import OrderedDict
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy import Connection, Engine, text
 
 from marathon_api.deps import ContextDep
 from marathon_api.errors import denied, unavailable
 from marathon_api.gallery_modes import derive
+from marathon_api.routers.events import branding_storage
 from marathon_api.schemas import PublicEventPage, PublicEventView
+from marathon_api.storage import (
+    CONTENT_TYPES,
+    InvalidStorageInput,
+    StorageError,
+    StorageNotFound,
+)
 
 router = APIRouter(prefix="/v1")
 PAGE_SIZE = 50
@@ -47,7 +63,92 @@ def _prepaid(conn: Connection, rows: list[Any]) -> set[UUID]:
     )
 
 
-def _view(row: Any, prepaid: set[UUID]) -> PublicEventView:
+Versions = dict[UUID, tuple[str | None, str | None]]
+# A versioned URL never changes content (a new upload gives a new version), so a browser may
+# keep it for a year. Shared caches keep it a day at most, so a removed image, or an event taken
+# back to draft, stops being served from a CDN within a day (nothing purges it sooner).
+# Without the current version the answer may change at any upload.
+IMMUTABLE = "public, max-age=31536000, s-maxage=86400, immutable"
+SHORT = "public, max-age=300"
+BRANDING_KINDS = frozenset({"logo", "cover"})
+
+
+class ImageCache:
+    """Recently served public images, by object key, bounded by total bytes (LRU).
+
+    A key names one upload forever (a new upload gets a new key), so a cached copy is never
+    stale. The database lookup still runs on every request, so a removed image or an event
+    taken back to draft is refused before this cache is consulted. It keeps unversioned or
+    cache-busting requests (a random `v`) from turning into one storage read each."""
+
+    def __init__(self, max_bytes: int) -> None:
+        self.max_bytes = max_bytes
+        self._items: OrderedDict[str, bytes] = OrderedDict()
+        self._size = 0
+        self._lock = threading.Lock()
+
+    def get(self, key: str) -> bytes | None:
+        with self._lock:
+            data = self._items.get(key)
+            if data is not None:
+                self._items.move_to_end(key)
+            return data
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self._size = 0
+
+    def put(self, key: str, data: bytes) -> None:
+        if len(data) > self.max_bytes:
+            return
+        with self._lock:
+            if key in self._items:
+                return
+            self._items[key] = data
+            self._size += len(data)
+            while self._size > self.max_bytes:
+                _, dropped = self._items.popitem(last=False)
+                self._size -= len(dropped)
+
+
+def servable_extension(key: str, org: UUID, event_id: UUID, kind: str) -> str | None:
+    """The file extension when `key` is this event's image of this kind, else None.
+
+    Whatever the row holds, only a file directly under branding/{org}/{event}/ named for the
+    requested kind, with a known image extension, is streamed to the public: never a key
+    outside branding/ (a preview, say), of another kind, or deeper in the tree."""
+    folder = f"branding/{org}/{event_id}/"
+    name = key.removeprefix(folder)
+    extension = name.rsplit(".", 1)[-1]
+    if (
+        not key.startswith(folder)
+        or not name.startswith(f"{kind}-")
+        or "/" in name
+        or "." not in name
+        or extension not in CONTENT_TYPES
+    ):
+        return None
+    return extension
+
+
+# 32 MiB: at least 16 of the largest images (2 MiB), typically far more.
+PUBLIC_IMAGES = ImageCache(32 * 1024 * 1024)
+
+
+def _branding(conn: Connection, rows: list[Any]) -> Versions:
+    """Logo and cover versions of these published events (one query)."""
+    if not rows:
+        return {}
+    found = conn.execute(
+        text("SELECT * FROM marathon.public_event_branding(:ids)"),
+        {"ids": [row.id for row in rows]},
+    )
+    return {row.event_id: (row.logo_version, row.cover_version) for row in found}
+
+
+def _view(row: Any, prepaid: set[UUID], versions: Versions) -> PublicEventView:
+    logo, cover = versions.get(row.id, (None, None))
     return PublicEventView(
         id=row.id,
         slug=row.slug,
@@ -60,6 +161,10 @@ def _view(row: Any, prepaid: set[UUID]) -> PublicEventView:
         brand_primary_color=row.brand_primary_color,
         organizer_name=row.organization_name,
         organizer_slug=row.organization_slug,
+        has_logo=logo is not None,
+        has_cover=cover is not None,
+        logo_version=logo,
+        cover_version=cover,
     )
 
 
@@ -110,10 +215,13 @@ def list_public_events(
         )
         page = rows[:limit]
         prepaid = _prepaid(conn, page)
+        versions = _branding(conn, page)
     next_cursor = (
         encode_cursor(page[-1].starts_at, page[-1].id) if len(rows) > limit and page else None
     )
-    return PublicEventPage(items=[_view(row, prepaid) for row in page], next_cursor=next_cursor)
+    return PublicEventPage(
+        items=[_view(row, prepaid, versions) for row in page], next_cursor=next_cursor
+    )
 
 
 @router.get("/events/{event_id}", response_model=PublicEventView)
@@ -125,4 +233,52 @@ def get_public_event(event_id: UUID, context: ContextDep) -> PublicEventView:
         if row is None:
             raise denied(404)
         prepaid = _prepaid(conn, [row])
-    return _view(row, prepaid)
+        versions = _branding(conn, [row])
+    return _view(row, prepaid, versions)
+
+
+@router.get("/events/{event_id}/branding/{kind}")
+def get_public_event_branding(
+    event_id: UUID,
+    kind: str,
+    request: Request,
+    context: ContextDep,
+    v: Annotated[str | None, Query(max_length=32)] = None,
+) -> Response:
+    """A published event's logo or cover. `v` is the version from the event view.
+
+    An unknown kind is a 404 like a missing image, not a validation error."""
+    if kind not in BRANDING_KINDS:
+        raise denied(404)
+    with _engine(context).connect() as conn:
+        found = conn.execute(
+            text("SELECT * FROM marathon.public_event_branding_object(:id, :kind)"),
+            {"id": event_id, "kind": kind},
+        ).first()
+    if found is None:
+        raise denied(404)
+    key: str = found.object_key
+    extension = servable_extension(key, found.organization_id, event_id, kind)
+    if extension is None:
+        raise denied(404)
+    data = PUBLIC_IMAGES.get(key)
+    if data is None:
+        storage = branding_storage(context, found.organization_id, event_id)
+        try:
+            data = storage.get(key)
+        except (FileNotFoundError, StorageNotFound, InvalidStorageInput):
+            raise denied(404) from None
+        except StorageError:
+            raise unavailable() from None
+        PUBLIC_IMAGES.put(key, data)
+    request.state.public_cacheable = True
+    current = hashlib.md5(key.encode(), usedforsecurity=False).hexdigest()[:16]
+    return Response(
+        content=data,
+        media_type=CONTENT_TYPES[extension],
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": "inline",
+            "Cache-Control": IMMUTABLE if v == current else SHORT,
+        },
+    )

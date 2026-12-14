@@ -81,8 +81,9 @@ info:
     bib, order number or (owners and admins) email, with each order''s lines, payments and refunds. P4-013
     adds match review grouped by runner: the runners with photo matches in bib number order, with what
     waits for staff, what the runner sees and what was rejected; each match says whether it is shown without
-    staff review. P6-014 adds the staff viewer (memberships and platform-admin status in one call) and
-    signed thumbnail URLs for up to 48 photos of an event in one request.'
+    staff review. Event branding for runners (migration 0035): public events say whether a logo or cover
+    exists with a short cache-busting version, an unauthenticated route streams a published event''s images,
+    and organizers can remove an image.'
 servers:
 - url: https://api.example.com/v1
   description: Placeholder domain; production hostname is not approved.
@@ -1618,7 +1619,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: &id001
+      x-required-roles: &id011
         organization:
         - owner
         - admin
@@ -2530,13 +2531,13 @@ paths:
         assignment; selectors never grant permission.
     put:
       x-runtime-status: implemented
-      tags:
+      tags: &id001
       - Organizer
       summary: Upload an event logo or cover image
       operationId: putEventBranding
-      security:
+      security: &id002
       - StaffJwt: []
-      parameters:
+      parameters: &id003
       - $ref: '#/components/parameters/EventId'
       - $ref: '#/components/parameters/BrandingKind'
       requestBody:
@@ -2560,32 +2561,55 @@ paths:
       responses:
         '200':
           description: Event with hasLogo/hasCover updated. The object key is never returned.
-          content:
+          content: &id004
             application/json:
               schema:
                 $ref: '#/components/schemas/OrganizerEvent'
-        '401':
+        '401': &id005
           $ref: '#/components/responses/Unauthorized'
-        '403':
+        '403': &id006
           $ref: '#/components/responses/Forbidden'
-        '404':
+        '404': &id007
           $ref: '#/components/responses/NotFound'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
-        '422':
+        '422': &id008
           $ref: '#/components/responses/Unprocessable'
-        '503':
+        '503': &id009
           $ref: '#/components/responses/FeatureUnavailable'
       description: Implemented in P2-009. The declared type must match the file signature (422 otherwise).
         Up to 2 MB. Returns 503 when branding storage is not configured. Replaced images are retained
         under the retention/deletion gate (S10). Audited.
-      x-required-roles:
+      x-required-roles: &id010
         organization:
         - owner
         - admin
         event: []
+      x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
+        assignment; selectors never grant permission.
+    delete:
+      x-runtime-status: implemented
+      tags: *id001
+      summary: Remove an event logo or cover image
+      operationId: deleteEventBranding
+      security: *id002
+      description: 'The event no longer shows the image; removing one that is not set changes nothing.
+        Audited as event.branding_removed. After the change commits the stored file is deleted (best effort:
+        a failed delete leaves an unreferenced file and never fails the request). Replacing an image deletes
+        the old file the same way.'
+      parameters: *id003
+      responses:
+        '200':
+          description: Event with hasLogo/hasCover updated.
+          content: *id004
+        '401': *id005
+        '403': *id006
+        '404': *id007
+        '422': *id008
+        '503': *id009
+      x-required-roles: *id010
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/races:
@@ -4631,7 +4655,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id001
+      x-required-roles: *id011
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/registrations/{registrationId}/face-enrollment/clear:
@@ -4700,7 +4724,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: &id002
+      x-required-roles: &id012
         organization:
         - owner
         - admin
@@ -4747,7 +4771,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id002
+      x-required-roles: *id012
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/organizations/{organizationId}/payouts:
@@ -4908,7 +4932,7 @@ paths:
         No session or Origin is involved; the signed TOKEN is the only authority, names one payment and
         stops working when its payment window ends. The page asks for no card, wallet or bank details.
         Body limit 16 KiB.'
-      requestBody: &id005
+      requestBody: &id015
         required: true
         content:
           application/x-www-form-urlencoded:
@@ -4917,21 +4941,21 @@ paths:
       responses:
         '200':
           description: An HTML page of the pretend PayFast (no script, strict content security policy).
-          content: &id004
-            text/html: &id003
+          content: &id014
+            text/html: &id013
               schema:
                 type: string
         '400':
           description: The form does not open a payment (HTML page), or a problem document when the body
             is malformed or repeats a field.
           content:
-            text/html: *id003
-            application/problem+json: &id006
+            text/html: *id013
+            application/problem+json: &id016
               schema:
                 $ref: '#/components/schemas/Problem'
         '410':
           description: The payment window has ended (HTML page).
-          content: *id004
+          content: *id014
         '404':
           $ref: '#/components/responses/NotFound'
         '413':
@@ -4951,7 +4975,7 @@ paths:
         shop (normal, late, twice, held, wrong_amount), or resend. A payment is decided once, and has
         at most one notification on its way. The browser is sent back to the checkout''s return address;
         the order changes only when the notification passes the verified webhook path.'
-      requestBody: *id005
+      requestBody: *id015
       responses:
         '303':
           description: Back to the shop's return address, with PayFast's result fields appended to its
@@ -4959,19 +4983,19 @@ paths:
             as PayFast does. The website reads none of them.
         '200':
           description: 'The payment page again: after a resend, or when the payment was already decided.'
-          content: *id004
+          content: *id014
         '400':
           description: The form does not name a payment (HTML page), or a problem document when the body
             is malformed or repeats a field.
           content:
-            text/html: *id003
-            application/problem+json: *id006
+            text/html: *id013
+            application/problem+json: *id016
         '410':
           description: The payment window has ended (HTML page).
-          content: *id004
+          content: *id014
         '503':
           description: The simulation's delivery queue is full (HTML page).
-          content: *id004
+          content: *id014
         '404':
           $ref: '#/components/responses/NotFound'
         '413':
@@ -4990,17 +5014,17 @@ paths:
       description: Only while the PayFast simulation is the payment adapter (a development stack with
         MARATHON_PAYMENT_TEST_MODE, or tests; never production; 404 otherwise). No money moves.
       responses:
-        '200': &id007
+        '200': &id017
           description: The switch.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/NextRefundView'
-        '401': &id008
+        '401': &id018
           $ref: '#/components/responses/Unauthorized'
-        '403': &id009
+        '403': &id019
           $ref: '#/components/responses/Forbidden'
-        '404': &id010
+        '404': &id020
           $ref: '#/components/responses/NotFound'
       x-scope-source: Platform admin only, checked by the database; not tenant scoped.
     put:
@@ -5021,10 +5045,10 @@ paths:
             schema:
               $ref: '#/components/schemas/NextRefund'
       responses:
-        '200': *id007
-        '401': *id008
-        '403': *id009
-        '404': *id010
+        '200': *id017
+        '401': *id018
+        '403': *id019
+        '404': *id020
         '422':
           $ref: '#/components/responses/Unprocessable'
       x-scope-source: Platform admin only, checked by the database; not tenant scoped.
@@ -5075,8 +5099,8 @@ paths:
       description: Billing capability on the event (owners, admins, assigned billing members). Newest
         first, at most 200. A shared coupon shows its code; used counts orders paid (or later refunded)
         with it, reserved counts unpaid orders still holding a use.
-      parameters: &id011
-      - &id013
+      parameters: &id021
+      - &id023
         $ref: '#/components/parameters/EventId'
       responses:
         '200':
@@ -5097,7 +5121,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: &id012
+      x-required-roles: &id022
       - owner
       - admin
       - billing
@@ -5116,7 +5140,7 @@ paths:
         a single-use coupon is a batch of count generated codes (1 to 1000), each usable once. Codes are
         case-insensitive (spaces and hyphens are dropped) and unique in the event; 409 when a typed code
         is taken. Codes are never written to audit records.
-      parameters: *id011
+      parameters: *id021
       requestBody:
         required: true
         content:
@@ -5142,7 +5166,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id012
+      x-required-roles: *id022
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/coupons/{couponId}:
@@ -5156,8 +5180,8 @@ paths:
       - StaffJwt: []
       description: Billing capability on the event (owners, admins, assigned billing members). Only the
         on/off switch changes after creation. Orders already placed keep their discount.
-      parameters: &id014
-      - *id013
+      parameters: &id024
+      - *id023
       - $ref: '#/components/parameters/CouponId'
       requestBody:
         required: true
@@ -5184,7 +5208,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id012
+      x-required-roles: *id022
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/coupons/{couponId}/codes:
@@ -5198,7 +5222,7 @@ paths:
       - StaffJwt: []
       description: 'Billing capability on the event (owners, admins, assigned billing members). Each code
         with its status: unused, reserved (an unpaid order holds it) or used.'
-      parameters: *id014
+      parameters: *id024
       responses:
         '200':
           description: Codes.
@@ -5218,7 +5242,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id012
+      x-required-roles: *id022
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /participant/coupons/check:
@@ -5276,9 +5300,9 @@ paths:
         active registered runners, sales by coupon, and every order placed in the range by status, which
         shows unpaid checkouts.'
       parameters:
-      - &id015
+      - &id025
         $ref: '#/components/parameters/EventId'
-      - &id016
+      - &id026
         name: from
         in: query
         required: false
@@ -5286,7 +5310,7 @@ paths:
           type: string
           format: date
         description: First day included, in the event's time zone (2000-01-01 to 2100-12-31).
-      - &id017
+      - &id027
         name: to
         in: query
         required: false
@@ -5312,7 +5336,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: &id018
+      x-required-roles: &id028
       - owner
       - admin
       - billing
@@ -5335,7 +5359,7 @@ paths:
         paid, refunded (partly or fully) or unpaid (pending, failed or cancelled). Dates filter by when
         the order was placed. Newest first.'
       parameters:
-      - *id015
+      - *id025
       - name: q
         in: query
         required: false
@@ -5353,8 +5377,8 @@ paths:
           - refunded
           - unpaid
           default: all
-      - *id016
-      - *id017
+      - *id026
+      - *id027
       - name: limit
         in: query
         required: false
@@ -5388,7 +5412,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id018
+      x-required-roles: *id028
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/sales/orders/{orderId}:
@@ -5407,7 +5431,7 @@ paths:
         references stay on the server) and refunds. Refunds are still requested through the existing refund
         route.
       parameters:
-      - *id015
+      - *id025
       - $ref: '#/components/parameters/OrderId'
       responses:
         '200':
@@ -5426,7 +5450,7 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-required-roles: *id018
+      x-required-roles: *id028
       x-scope-source: Verified Cognito subject -> active server membership/organization -> required same-event
         assignment; selectors never grant permission.
   /organizer/events/{eventId}/match-runners:
@@ -5502,88 +5526,51 @@ paths:
         event: []
       x-scope-source: Verified Cognito subject, active app user, organization and owner/admin membership,
         event scoped under FORCE RLS. Live authorization locks last through tenant commit.
-  /organizer/viewer:
+  /events/{eventId}/branding/{kind}:
     get:
-      tags:
-      - Organizer
-      summary: Who the signed-in staff member is
-      operationId: getStaffViewer
-      security:
-      - StaffJwt: []
-      description: 'The dashboard''s navigation context in one call: the actor''s active memberships (each
-        rechecked under tenant RLS, as GET /organizer/organizations) and whether the actor is an active
-        platform admin (the database gate of the admin routes). Neither grants anything: every later request
-        is authorized again. A staff user with neither gets platformAdmin false and no organizations.'
-      responses:
-        '200':
-          description: The staff viewer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StaffViewer'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '503':
-          $ref: '#/components/responses/FeatureUnavailable'
       x-runtime-status: implemented
-      x-required-roles:
-        organization:
-        - owner
-        - admin
-        - billing
-        - photographer
-        - viewer
-        event: []
-      x-scope-source: Verified Cognito subject -> active app user -> server-resolved memberships, each
-        rechecked under tenant RLS; platform-admin status from the platform-admin database function. No
-        client selector.
-  /organizer/events/{eventId}/photos/thumbnail-urls:
-    post:
       tags:
-      - Previews
-      summary: Get authorized thumbnail URLs for several photos
-      operationId: listOrganizerThumbnailURLs
-      security:
-      - StaffJwt: []
+      - Public
+      summary: Read a published event's logo or cover
+      operationId: getPublicEventBranding
+      description: No authentication; served through the public LOGIN principal (503 when not configured).
+        Published events of active organizations only. A draft, archived or unknown event, an unknown
+        kind and a missing image all answer the same 404 (a malformed event id or an over-long v is 422).
+        With v equal to the current version a browser may cache the response for a year (immutable) and
+        a shared cache for a day; otherwise for five minutes. The object key is never returned.
       parameters:
       - $ref: '#/components/parameters/EventId'
-      requestBody:
+      - name: kind
+        in: path
         required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ThumbnailURLRequest'
-      description: 'The checks of getOrganizerVariantURL once for the whole request: verified Cognito
-        subject, active user/organization/membership and owner/admin event review permission, rechecked
-        under tenant RLS with the live authorization locks held while signing. 1 to 48 photo ids; repeats
-        are answered once. Returns thumbnails only, each persisted with a completed preview job, in the
-        order of photoIds. A photo without one, of another event or tenant, or with an invalid variant
-        reference is left out. URLs expire after 120 seconds (temporary credentials may shorten it). Response
-        and S3 content use no-store. Never returns originals or object keys.'
+        schema:
+          type: string
+        description: logo or cover; anything else is a 404.
+      - name: v
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 32
+        description: logoVersion or coverVersion from the public event.
       responses:
         '200':
-          description: Signed thumbnail URLs.
+          description: The image, with nosniff and a public Cache-Control.
           content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ThumbnailURLList'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
+            image/png:
+              schema: &id029
+                type: string
+                format: binary
+            image/jpeg:
+              schema: *id029
+            image/webp:
+              schema: *id029
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/Unprocessable'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
-      x-runtime-status: implemented
-      x-required-roles:
-        organization:
-        - owner
-        - admin
 components:
   securitySchemes:
     StaffJwt:
@@ -6790,6 +6777,21 @@ components:
           description: S4. Never accompanied by the organization id, staff data or roster data.
         organizerSlug:
           $ref: '#/components/schemas/Slug'
+        hasLogo:
+          type: boolean
+        hasCover:
+          type: boolean
+        logoVersion:
+          type: string
+          nullable: true
+          pattern: ^[0-9a-f]{16}$
+          description: Changes with each logo upload; null without a logo. A digest, never the object
+            key. Pass it as v to the branding image route.
+        coverVersion:
+          type: string
+          nullable: true
+          pattern: ^[0-9a-f]{16}$
+          description: As logoVersion, for the cover.
     EventPage:
       type: object
       required:
@@ -9970,9 +9972,9 @@ components:
     NextRefund:
       type: object
       additionalProperties: false
-      required: &id019
+      required: &id030
       - outcome
-      properties: &id020
+      properties: &id031
         outcome:
           type: string
           enum:
@@ -9982,8 +9984,8 @@ components:
     NextRefundView:
       type: object
       additionalProperties: false
-      required: *id019
-      properties: *id020
+      required: *id030
+      properties: *id031
       description: 'P5-012: the switch as it stands.'
     CouponCreate:
       properties:
@@ -10762,47 +10764,6 @@ components:
       - waitingMatches
       - outdatedMatches
       title: MatchRunnerPage
-    ThumbnailURLRequest:
-      properties:
-        photoIds:
-          items:
-            type: string
-            format: uuid
-          type: array
-          maxItems: 48
-          minItems: 1
-          title: Photoids
-      additionalProperties: false
-      type: object
-      required:
-      - photoIds
-      title: ThumbnailURLRequest
-    ThumbnailURLList:
-      properties:
-        items:
-          items:
-            $ref: '#/components/schemas/PreviewURLView'
-          type: array
-          title: Items
-      additionalProperties: false
-      type: object
-      required:
-      - items
-      title: ThumbnailURLList
-    StaffViewer:
-      type: object
-      required:
-      - platformAdmin
-      - organizations
-      properties:
-        platformAdmin:
-          type: boolean
-          description: The actor is an active platform admin (navigation only).
-        organizations:
-          type: array
-          items:
-            $ref: '#/components/schemas/OrganizationMembership'
-          description: The same memberships as GET /organizer/organizations.
 security: []
 x-source-of-truth:
 - ../database/marathon_photo_schema_v0_2.sql
