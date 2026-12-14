@@ -14,7 +14,7 @@ import { LeavingView } from "./LeavingView.tsx";
 import { PaymentView } from "./PaymentView.tsx";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Payment · Marathon Photo", robots: { index: false } };
+export const metadata = { title: "Payment · Fotosho", robots: { index: false } };
 
 /** Watermarked thumbnails for the order's photos; none when the gallery cannot be read
  * (the page then lists the photos by number). */

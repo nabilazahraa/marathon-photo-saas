@@ -73,8 +73,8 @@ export default async function SalesPage({
         <h2 id="selling-title" style={{ marginTop: 0 }}>Selling</h2>
         <p>
           {selling.enabled
-            ? `Selling is on (${selling.currency}). Runners pay Marathon Photo, and every sale is added to your balance; we pay you out by bank transfer.`
-            : "Selling is off. Turn it on to let runners buy photos. Payments are collected by Marathon Photo and paid out to you."}
+            ? `Selling is on (${selling.currency}). Runners pay Fotosho, and every sale is added to your balance; we pay you out by bank transfer.`
+            : "Selling is off. Turn it on to let runners buy photos. Payments are collected by Fotosho and paid out to you."}
         </p>
         {!selling.providerReady ? (
           <p className="muted">Payments are not set up on this server yet, so selling cannot be turned on.</p>

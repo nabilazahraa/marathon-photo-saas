@@ -9,7 +9,7 @@ import { load, staffClient } from "../../server/staff.ts";
 import { acceptInvitation } from "./actions.ts";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Organization invitations · Marathon Photo", robots: { index: false } };
+export const metadata = { title: "Organization invitations · Fotosho", robots: { index: false } };
 
 export default async function InvitationsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const client = await staffClient();

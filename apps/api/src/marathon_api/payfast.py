@@ -224,8 +224,8 @@ class PayFastAdapter:
                 "CUSTOMER_EMAIL_ADDRESS": "",
                 # "A random string value" in the guide, not a cryptographic signature.
                 "SIGNATURE": secrets.token_hex(16),
-                "VERSION": "MARATHON-PHOTO-1",
-                "TXNDESC": "Marathon Photo order",
+                "VERSION": "FOTOSHO-1",
+                "TXNDESC": "Fotosho order",
                 "SUCCESS_URL": start.success_url,
                 "FAILURE_URL": start.failure_url,
                 "BASKET_ID": basket,
@@ -439,7 +439,7 @@ class PayFastSimulator:
         self, merchant_account_id: UUID, merchant_reference: str
     ) -> MerchantCredentials:
         key = hmac.digest(self._root, f"key|{merchant_account_id}".encode(), "sha256").hex()
-        return MerchantCredentials(merchant_reference, key, "Marathon Photo")
+        return MerchantCredentials(merchant_reference, key, "Fotosho")
 
     # -- tokens ---------------------------------------------------------------------
 

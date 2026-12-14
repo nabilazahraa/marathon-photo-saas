@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { PolicyPage } from "../../components/PolicyPage.tsx";
 
-export const metadata = { title: "For organizers · Marathon Photo" };
+export const metadata = { title: "For organizers · Fotosho" };
 
 export default function OrganizersPage() {
   return (
-    <PolicyPage title="Marathon Photo for organizers" eyebrow="FOR ORGANIZERS">
+    <PolicyPage title="Fotosho for organizers" eyebrow="FOR ORGANIZERS">
       <h2>How it works</h2>
       <ol>
         <li>Create your event, import your runner list and invite your photographers.</li>

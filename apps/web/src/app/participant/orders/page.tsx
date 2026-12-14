@@ -20,7 +20,7 @@ import { buyPackage, downloadPhoto, startCheckout } from "./actions.ts";
 import { OrdersView } from "./OrdersView.tsx";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Your photo orders · Marathon Photo", robots: { index: false } };
+export const metadata = { title: "Your photo orders · Fotosho", robots: { index: false } };
 
 /** The runner's gallery photos (for thumbnails and "all my photos"), or null on failure. */
 async function galleryPhotos(): Promise<AllGalleryPhotos | null> {
