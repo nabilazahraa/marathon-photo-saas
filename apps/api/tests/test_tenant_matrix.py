@@ -67,8 +67,10 @@ WRITABLE = [
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
 # P5-012: the payment simulation's next-refund switch is platform-admin only and names no
 # organization (tests/test_payfast_simulation.py covers who may use it).
+# P6-014: the staff viewer answers only about the caller (tests/test_staff_viewer_p6_014.py).
 NOT_TENANT_SCOPED = {
     ("GET", "/v1/organizer/organizations"),
+    ("GET", "/v1/organizer/viewer"),
     ("GET", "/v1/admin/payment-simulator/next-refund"),
     ("PUT", "/v1/admin/payment-simulator/next-refund"),
 }
@@ -191,6 +193,7 @@ def attacks(victim: Tenant):
         ("POST", f"{et}/status", f"{e}/status", {"json": {"status": "archived"}}, 404),
         ("PUT", f"{et}/branding/{{kind}}", f"{e}/branding/logo", png, 404),
         ("GET", f"{et}/branding/{{kind}}", f"{e}/branding/logo", {}, 404),
+        ("DELETE", f"{et}/branding/{{kind}}", f"{e}/branding/logo", {}, 404),
         ("GET", f"{et}/races", f"{e}/races", {}, 404),
         ("POST", f"{et}/races", f"{e}/races", {"json": {"code": "hijack", "name": "H"}}, 404),
         (
@@ -353,6 +356,14 @@ def attacks(victim: Tenant):
             f"{et}/photos/{{photo_id}}/variants/{{variant_kind}}/url",
             f"{e}/photos/{victim.batch}/variants/watermarked_preview/url",
             {},
+            404,
+        ),
+        # P6-014 batched thumbnail URLs: the same foreign event scope refusal before signing.
+        (
+            "POST",
+            f"{et}/photos/thumbnail-urls",
+            f"{e}/photos/thumbnail-urls",
+            {"json": {"photoIds": [victim.batch]}},
             404,
         ),
         # Roster (P2-010).

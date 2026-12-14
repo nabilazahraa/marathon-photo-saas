@@ -12,6 +12,7 @@ export const NOTICES = {
   invitation_accepted: "Invitation accepted.",
   status_changed: "Status updated.",
   uploaded: "Uploaded.",
+  branding_removed: "Removed. Runners no longer see it.",
   import_validated: "File validated. Review the preview, then commit or discard.",
   import_failed: "The file has errors. Nothing was imported; see the report below.",
   committed: "Roster imported. New runners were added and runners already on the roster were updated.",

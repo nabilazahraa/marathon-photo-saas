@@ -27,11 +27,11 @@ import {
   busyRetrier,
   matchesPath,
   reviewPhotoHref,
+  thumbnailUrls,
   type BibDetection,
   type MatchPage,
   type ReviewMatch,
 } from "../../../../../../../../../lib/photo-library.ts";
-import { reviewThumbnails } from "../../../../../../../../../server/review-thumbs.ts";
 import { load, requireEvent } from "../../../../../../../../../server/staff.ts";
 import { correctBib, reviewMatch } from "../../actions.ts";
 
@@ -172,7 +172,7 @@ export default async function RunnerReviewPage({
   }
   const pages = Math.max(1, Math.ceil(all.length / RUNNER_PHOTO_PAGE_SIZE));
   const matches = all.slice((page - 1) * RUNNER_PHOTO_PAGE_SIZE, page * RUNNER_PHOTO_PAGE_SIZE);
-  const thumbs = await reviewThumbnails(client, event.id, matches.map((m) => m.photoId), retryBusy);
+  const thumbs = await thumbnailUrls(client, event.id, matches.map((m) => m.photoId), retryBusy);
   // What was read in the photo, for the photos waiting for you (the reading is what to check).
   const reads = new Map<string, BibDetection>();
   for (const detectionId of new Set(

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { ApiError, createApiClient } from "../src/lib/api-client.ts";
 import { parseUuid } from "../src/lib/ids.ts";
 import {
@@ -21,7 +24,9 @@ import {
   parseBibSearch,
   safeImageUrl,
   shouldRequestThumbnail,
-  thumbnailPath,
+  THUMBNAIL_BATCH_LIMIT,
+  thumbnailUrls,
+  thumbnailUrlsPath,
   variantUrlPath,
 } from "../src/lib/photo-library.ts";
 import { eventNav, roleAllows } from "../src/lib/roles.ts";
@@ -190,7 +195,7 @@ describe("review photo previews", () => {
   });
 
   it("builds the API variant path and the same-origin review link", () => {
-    assert.equal(thumbnailPath(EVENT, PHOTO), `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/thumbnail/url`);
+    assert.equal(variantUrlPath(EVENT, PHOTO, "thumbnail"), `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/thumbnail/url`);
     assert.equal(
       variantUrlPath(EVENT, PHOTO, "watermarked_preview"),
       `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/watermarked_preview/url`,
@@ -200,6 +205,119 @@ describe("review photo previews", () => {
       reviewPhotoHref(ORG, EVENT, PHOTO, "thumbnail"),
       `/dashboard/o/${ORG}/events/${EVENT}/review/photo/${PHOTO}/thumbnail`,
     );
+  });
+});
+
+describe("batched thumbnail URLs (P6-014)", () => {
+  const id = (i: number) => `30000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
+  const signed = (photoId: string) => `https://bucket.s3.us-east-1.amazonaws.com/thumbnail/${photoId}?X-Amz-Signature=abc`;
+  const noRetry = <T,>(call: () => Promise<T>) => call();
+
+  function fakeApi(answer?: (photoIds: string[], round: number) => unknown) {
+    const requests: { method: string; path: string; body: unknown }[] = [];
+    const client = {
+      async send<T>(method: string, path: string, opts?: { body?: unknown }) {
+        requests.push({ method, path, body: opts?.body });
+        const photoIds = (opts!.body as { photoIds: string[] }).photoIds;
+        const result = answer
+          ? answer(photoIds, requests.length)
+          : { items: photoIds.map((photoId) => ({ photoId, variantKind: "thumbnail", url: signed(photoId) })) };
+        if (result instanceof Error) throw result;
+        return result as T;
+      },
+    };
+    return { client, requests };
+  }
+
+  it("posts the photo ids to the event's batch path, which passes the client's path rule", () => {
+    assert.equal(thumbnailUrlsPath(EVENT), `/v1/organizer/events/${EVENT}/photos/thumbnail-urls`);
+    assert.match(thumbnailUrlsPath(EVENT), /^\/v1\/[A-Za-z0-9_\-/]+$/);
+    assert.equal(THUMBNAIL_BATCH_LIMIT, 48);
+  });
+
+  it("asks once per 48 photos, each photo once, and only for valid ids", async () => {
+    const { client, requests } = fakeApi();
+    const ids = Array.from({ length: 100 }, (_, i) => id(i));
+    const urls = await thumbnailUrls(client, EVENT, [...ids, id(0), id(1).toUpperCase(), "not-a-uuid", "../x", ""], noRetry);
+    assert.deepEqual(requests.map((r) => (r.body as { photoIds: string[] }).photoIds.length), [48, 48, 4]);
+    for (const request of requests) {
+      assert.equal(request.method, "POST");
+      assert.equal(request.path, thumbnailUrlsPath(EVENT));
+      assert.deepEqual(Object.keys(request.body as object), ["photoIds"]);
+    }
+    assert.deepEqual(requests.flatMap((r) => (r.body as { photoIds: string[] }).photoIds), ids);
+    assert.equal(urls.size, 100);
+    assert.equal(urls.get(id(7)), signed(id(7)));
+  });
+
+  it("sends nothing when there is no valid photo id", async () => {
+    const { client, requests } = fakeApi();
+    assert.equal((await thumbnailUrls(client, EVENT, ["", "x", "../a"], noRetry)).size, 0);
+    assert.equal(requests.length, 0);
+  });
+
+  it("keeps only https thumbnail URLs for photos it asked for", async () => {
+    const { client } = fakeApi((photoIds) => ({
+      items: [
+        { photoId: photoIds[0], variantKind: "thumbnail", url: signed(photoIds[0]!) },
+        { photoId: id(99), variantKind: "thumbnail", url: signed(id(99)) },
+        { photoId: photoIds[1], variantKind: "thumbnail", url: `http://bucket.invalid/${photoIds[1]}` },
+        { photoId: photoIds[2], variantKind: "thumbnail", url: `https://user:secret@bucket.invalid/${photoIds[2]}` },
+        { photoId: photoIds[3], variantKind: "watermarked_preview", url: signed(photoIds[3]!) },
+        { photoId: "not-a-uuid", variantKind: "thumbnail", url: signed("x") },
+        null,
+      ],
+    }));
+    const urls = await thumbnailUrls(client, EVENT, [id(1), id(2), id(3), id(4)], noRetry);
+    assert.deepEqual([...urls.keys()], [id(1)]);
+  });
+
+  it("treats a malformed answer as no thumbnails", async () => {
+    for (const answer of [null, {}, { items: "x" }, { items: [{ photoId: id(1) }] }]) {
+      const { client } = fakeApi(() => answer);
+      assert.equal((await thumbnailUrls(client, EVENT, [id(1)], noRetry)).size, 0);
+    }
+  });
+
+  it("leaves only a failed batch's photos as placeholders", async () => {
+    const { client, requests } = fakeApi((photoIds, round) =>
+      round === 1
+        ? new ApiError(404, "not_found")
+        : { items: photoIds.map((photoId) => ({ photoId, variantKind: "thumbnail", url: signed(photoId) })) },
+    );
+    const ids = Array.from({ length: 50 }, (_, i) => id(i));
+    const urls = await thumbnailUrls(client, EVENT, ids, noRetry);
+    assert.equal(requests.length, 2);
+    assert.deepEqual([...urls.keys()], [id(48), id(49)]);
+  });
+
+  it("staff dashboard images load eagerly, since their signed URLs expire two minutes after the render", () => {
+    const dashboard = fileURLToPath(new URL("../src/app/dashboard/", import.meta.url));
+    const files = readdirSync(dashboard, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".tsx"))
+      .map((file) => join(dashboard, file));
+    files.push(fileURLToPath(new URL("../src/components/PhotoLightbox.tsx", import.meta.url)));
+    let images = 0;
+    for (const file of files) {
+      // Whole tags up to their self-closing "/>", so an arrow function (`=>`) in an attribute does
+      // not end the tag early; any loading attribute other than a literal eager fails, in either quote.
+      for (const tag of readFileSync(file, "utf8").matchAll(/<img\b[\s\S]*?\/>/g)) {
+        images += 1;
+        assert.doesNotMatch(tag[0], /\bloading\s*=\s*(?!"eager"|'eager')/, file);
+      }
+    }
+    assert.ok(images >= 4);
+  });
+
+  it("retries a busy API through the retrier it is given", async () => {
+    const { client, requests } = fakeApi((photoIds, round) =>
+      round === 1
+        ? new ApiError(503, "unavailable")
+        : { items: photoIds.map((photoId) => ({ photoId, variantKind: "thumbnail", url: signed(photoId) })) },
+    );
+    const urls = await thumbnailUrls(client, EVENT, [id(1)], busyRetrier(5000, [0], async () => {}));
+    assert.equal(requests.length, 2);
+    assert.equal(urls.get(id(1)), signed(id(1)));
   });
 });
 

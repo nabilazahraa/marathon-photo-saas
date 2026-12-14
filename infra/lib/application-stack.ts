@@ -56,8 +56,9 @@ export class ApplicationStack extends DevelopmentStack {
       }));
       // P4-007 branding: the API re-encodes and stores event logos and covers under
       // branding/<org>/<event>/ in the originals bucket and streams them back to staff.
+      // Branding cleanup: it deletes a replaced or removed logo or cover file.
       demoApiRole.addToPolicy(new iam.PolicyStatement({
-      sid: 'BrandingObjects', actions: ['s3:GetObject', 's3:PutObject'],
+      sid: 'BrandingObjects', actions: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
       resources: [originals.arnForObjects('branding/*')],
       }));
     }

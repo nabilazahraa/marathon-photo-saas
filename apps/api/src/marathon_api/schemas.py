@@ -381,6 +381,16 @@ class OrganizationList(BaseModel):
     items: list[OrganizationView]
 
 
+class StaffViewer(ResponseModel):
+    """P6-014: the signed-in staff member's memberships and platform-admin status in one call.
+
+    Dashboard navigation only: neither grants anything, every later request is checked again.
+    """
+
+    platform_admin: bool
+    organizations: list[OrganizationView]
+
+
 class EventList(ResponseModel):
     items: list[EventView]
     next_cursor: str | None = None
@@ -816,6 +826,12 @@ class PublicEventView(ResponseModel):
     brand_primary_color: str | None
     organizer_name: str
     organizer_slug: str
+    # Event branding for runners: whether a logo or cover exists, and a short version that
+    # changes with each upload, for cache-busting image URLs. Never the object key.
+    has_logo: bool = False
+    has_cover: bool = False
+    logo_version: str | None = None
+    cover_version: str | None = None
 
 
 class PublicEventPage(ResponseModel):

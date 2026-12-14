@@ -17,8 +17,7 @@ import {
   type MatchRunnerPage,
 } from "../../../../../../../lib/match-review.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
-import { busyRetrier, parseBibSearch, registrationByBibPath } from "../../../../../../../lib/photo-library.ts";
-import { reviewThumbnails } from "../../../../../../../server/review-thumbs.ts";
+import { busyRetrier, parseBibSearch, registrationByBibPath, thumbnailUrls } from "../../../../../../../lib/photo-library.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
 
 /**
@@ -59,7 +58,7 @@ export default async function ReviewPage({
   }
 
   const list = await load(retryBusy(() => client.get<MatchRunnerPage>(matchRunnersPath(event.id), runnerListQuery(view, page))));
-  const thumbs = await reviewThumbnails(
+  const thumbs = await thumbnailUrls(
     client,
     event.id,
     list.items.flatMap((runner) => runner.samplePhotoIds),

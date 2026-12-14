@@ -104,8 +104,16 @@ export function shouldRequestThumbnail(photo: Pick<LibraryPhoto, "processingStat
   return photo.processingStatus !== "failed";
 }
 
-export function thumbnailPath(eventId: string, photoId: string): string {
-  return variantUrlPath(eventId, photoId, "thumbnail");
+/** P6-014: the most photo ids one thumbnail batch request may carry (the API refuses more). */
+export const THUMBNAIL_BATCH_LIMIT = 48;
+
+export interface PreviewUrlList {
+  items: PreviewUrl[];
+}
+
+/** P6-014: POST {photoIds} here for up to THUMBNAIL_BATCH_LIMIT signed thumbnail URLs at once. */
+export function thumbnailUrlsPath(eventId: string): string {
+  return `/v1/organizer/events/${eventId}/photos/thumbnail-urls`;
 }
 
 export type PreviewVariant = PreviewUrl["variantKind"];
@@ -365,6 +373,42 @@ export function busyRetrier(
       }
     }
   };
+}
+
+/**
+ * P6-014: signed thumbnail URLs for a page of photos, THUMBNAIL_BATCH_LIMIT per API request.
+ * The batch route holds one staff admission slot per request, where the single-photo route held
+ * one per photo, so pages no longer mint thumbnails one at a time. The API leaves out photos
+ * whose thumbnail is not ready; a failed request (busy, unreachable or refused) leaves its photos
+ * as placeholders. Only https URLs for photos that were asked for are kept. URLs expire two
+ * minutes after this render, so pages must load them eagerly (loading="eager" or no loading
+ * attribute), never lazily.
+ */
+export async function thumbnailUrls(
+  client: Pick<ApiClient, "send">,
+  eventId: string,
+  photoIds: Iterable<string>,
+  retryBusy: <T>(call: () => Promise<T>) => Promise<T> = busyRetrier(),
+): Promise<Map<string, string>> {
+  const wanted = [...new Set([...photoIds].flatMap((id) => parseUuid(id) ?? []))];
+  const urls = new Map<string, string>();
+  for (let start = 0; start < wanted.length; start += THUMBNAIL_BATCH_LIMIT) {
+    const batch = wanted.slice(start, start + THUMBNAIL_BATCH_LIMIT);
+    const asked = new Set(batch);
+    try {
+      const list = await retryBusy(() =>
+        client.send<PreviewUrlList>("POST", thumbnailUrlsPath(eventId), { body: { photoIds: batch } }),
+      );
+      for (const item of Array.isArray(list?.items) ? list.items : []) {
+        const photoId = parseUuid(item?.photoId);
+        const url = safeImageUrl(item?.url);
+        if (photoId && url && asked.has(photoId) && item.variantKind === "thumbnail") urls.set(photoId, url);
+      }
+    } catch {
+      // Not available right now: these photos show placeholders; the API remains the authority.
+    }
+  }
+  return urls;
 }
 
 /** A review bib search term, exactly as the roster stores bibs (leading zeros kept), or null. */

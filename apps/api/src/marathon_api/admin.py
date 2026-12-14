@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from typing import Any
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -30,6 +31,22 @@ def _require_admin(session: Session, actor: UUID) -> None:
     session.execute(
         text("SELECT 1 FROM marathon.admin_list_organizations(:actor) LIMIT 1"), {"actor": actor}
     )
+
+
+def is_platform_admin(db: Database, actor: UUID) -> bool:
+    """P6-014: whether the actor is an active platform admin, for dashboard navigation only.
+
+    Uses the same database gate as the admin routes (42501 from the function, mapped to 403).
+    It grants nothing: every admin route still checks through its own database function.
+    """
+    try:
+        with admin_session(db) as session:
+            _require_admin(session, actor)
+    except HTTPException as exc:
+        if exc.status_code == 403:
+            return False
+        raise
+    return True
 
 
 def list_organizations(db: Database, actor: UUID) -> list[Any]:

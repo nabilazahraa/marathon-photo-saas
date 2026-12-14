@@ -4,7 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Query
 from sqlalchemy import select, text
 
-from marathon_api.auth import membership
+from marathon_api import admin as platform_admin
+from marathon_api.auth import Staff, membership
+from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
 from marathon_api.gallery_modes import event_views
 from marathon_api.models import Assignment, Event
@@ -17,13 +19,18 @@ from marathon_api.routers import (
     publication,
     uploads,
 )
-from marathon_api.schemas import EventList, EventView, OrganizationList, OrganizationView
+from marathon_api.schemas import (
+    EventList,
+    EventView,
+    OrganizationList,
+    OrganizationView,
+    StaffViewer,
+)
 
 router = APIRouter(prefix="/v1/organizer")
 
 
-@router.get("/organizations", response_model=OrganizationList)
-def organizations(actor: StaffDep, context: ContextDep) -> OrganizationList:
+def _organization_views(actor: Staff, context: AppContext) -> list[OrganizationView]:
     items = []
     for organization_id in sorted(actor.organizations):
         with context.db.tenant(organization_id) as session:
@@ -39,7 +46,22 @@ def organizations(actor: StaffDep, context: ContextDep) -> OrganizationList:
                     role=member.role,
                 )
             )
-    return OrganizationList(items=items)
+    return items
+
+
+@router.get("/organizations", response_model=OrganizationList)
+def organizations(actor: StaffDep, context: ContextDep) -> OrganizationList:
+    return OrganizationList(items=_organization_views(actor, context))
+
+
+@router.get("/viewer", response_model=StaffViewer)
+def viewer(actor: StaffDep, context: ContextDep) -> StaffViewer:
+    """P6-014: the dashboard's navigation context in one call instead of two (the membership
+    list and a platform-admin probe). The memberships are the same as /organizations."""
+    return StaffViewer(
+        platform_admin=platform_admin.is_platform_admin(context.db, actor.user_id),
+        organizations=_organization_views(actor, context),
+    )
 
 
 @router.get("/events", response_model=EventList)
@@ -76,6 +98,7 @@ def event(event_id: UUID, actor: StaffDep, context: ContextDep) -> EventView:
 router.include_router(uploads.router)
 
 router.include_router(previews.router)
+router.include_router(previews.batch_router)  # P6-014
 router.include_router(matches.router)
 
 router.include_router(publication.router)

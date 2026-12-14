@@ -37,8 +37,8 @@ export interface SendOptions {
 
 export interface ApiClient {
   get<T>(path: string, query?: Query): Promise<T>;
-  send<T>(method: "POST" | "PUT" | "PATCH", path: string, options?: SendOptions): Promise<T>;
-  getBinary(path: string): Promise<Response>;
+  send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, options?: SendOptions): Promise<T>;
+  getBinary(path: string, query?: Query): Promise<Response>;
 }
 
 // Underscore is needed for enum path segments such as variants/watermarked_preview.
@@ -90,7 +90,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     async get<T>(path: string, query?: Query) {
       return json<T>(await call(path, { method: "GET", headers: { Accept: "application/json" } }, query));
     },
-    async send<T>(method: "POST" | "PUT" | "PATCH", path: string, opts: SendOptions = {}) {
+    async send<T>(method: "POST" | "PUT" | "PATCH" | "DELETE", path: string, opts: SendOptions = {}) {
       const headers: Record<string, string> = { Accept: "application/json" };
       let body: BodyInit | undefined;
       if (opts.raw) {
@@ -102,8 +102,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }
       return json<T>(await call(path, { method, headers, body }, opts.query));
     },
-    async getBinary(path: string) {
-      return call(path, { method: "GET" });
+    async getBinary(path: string, query?: Query) {
+      return call(path, { method: "GET" }, query);
     },
   };
 }
