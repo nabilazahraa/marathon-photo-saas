@@ -12,6 +12,8 @@ export function PublicHeader() {
           <Brand />
           <nav aria-label="Main navigation">
             <Link className="explore-link" href="/#events">Explore events</Link>
+            <Link className="explore-link header-extra" href="/organizers">For organizers</Link>
+            <Link className="explore-link header-extra" href="/about">About</Link>
             <Link className="button button-outline" href="/login">Staff workspace <Icon name="arrow" size={16} /></Link>
           </nav>
         </div>
@@ -26,10 +28,12 @@ export function PublicFooter() {
       <Brand />
       <p>For the miles. For the memories.</p>
       <nav aria-label="Policies and help" className="footer-links">
+        <Link href="/about">About</Link>
+        <Link href="/organizers">For organizers</Link>
+        <Link href="/photo-discovery">Photo discovery</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
         <Link href="/contact">Contact</Link>
-        <Link href="/organizers">For organizers</Link>
       </nav>
       <span className="footer-caption">Made for race day.</span>
     </footer>
