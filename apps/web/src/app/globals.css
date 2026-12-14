@@ -723,7 +723,7 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
 .organizer-event-grid .status-archived .event-card-art { filter: grayscale(.6); opacity: .8; }
 .organizer-event-grid .next-step-link { font-weight: 600; }
 
-/* Upload submit button with a spinner while the form's action runs (CoverEditor, BrandingFileInput). */
+/* Upload submit button with a spinner while the form's action runs (BrandingFramer). */
 .upload-submit { display: inline-flex; align-items: center; gap: 10px; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd4c7; border-top-color: var(--text); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -905,15 +905,19 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 .phone-crop span { position: absolute; top: 6px; left: 8px; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 1px 4px #0008; }
 .branding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 8px; }
 .branding-buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-/* Cover framing (CoverEditor): drag the picture inside the 12:5 frame; only the frame is saved. */
-.cover-frame { position: relative; aspect-ratio: 12 / 5; overflow: hidden; border-radius: 10px; background: #1d2420; cursor: grab; touch-action: none; user-select: none; }
-.cover-frame:active { cursor: grabbing; }
-.cover-frame:focus-visible { outline: 3px solid #648c41; outline-offset: 4px; }
-.cover-frame > img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
-.cover-zoom { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-.cover-zoom input[type="range"] { width: 180px; accent-color: var(--accent); }
+/* Picture framing (BrandingFramer): drag and zoom inside the frame; only the frame is saved. */
+.picture-frame { position: relative; overflow: hidden; border-radius: 10px; background: #1d2420; cursor: grab; touch-action: none; user-select: none; }
+.picture-frame-cover { aspect-ratio: 12 / 5; }
+/* The logo frame is a white tile, as runners see it; transparent areas stay white here. */
+.picture-frame-logo { width: min(100%, 260px); aspect-ratio: 1; background: #fff; border: 1px solid var(--border); border-radius: 18px; }
+.picture-frame:active { cursor: grabbing; }
+.picture-frame:focus-visible { outline: 3px solid #648c41; outline-offset: 4px; }
+.picture-frame > img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.frame-zoom { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.frame-zoom input[type="range"] { width: 180px; accent-color: var(--accent); }
+.branding-failed { padding: 14px 16px; border-radius: 10px; background: var(--err-bg); color: var(--err-text); }
+.branding-failed p { margin: 0 0 10px; }
 .branding-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; background: none; }
-.branding-upload input[type="file"] { max-width: 230px; font-size: 13px; }
 .branding-remove { margin: 0; padding: 0; border: 0; background: none; }
 button.link-danger { min-height: 44px; padding: 8px 6px; background: none; border: 0; box-shadow: none; color: var(--err-text); font-weight: 600; }
 button.link-danger:hover { background: var(--err-bg); }
