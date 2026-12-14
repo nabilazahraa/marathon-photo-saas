@@ -113,3 +113,23 @@ test("the branding page frames both pictures in the browser and has no phone-cro
   const error = readFileSync(new URL("../src/app/dashboard/error.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(error, /images must be under 2 MB/);
 });
+
+test("a failed save stays in its card, but Next's redirect after every save passes through", async () => {
+  const { saveFailure } = await import("../src/lib/save-failure.ts");
+  // Next's real control-flow errors (the modules next/navigation re-exports).
+  const { redirect } = await import("next/dist/client/components/redirect.js");
+  const { notFound } = await import("next/dist/client/components/not-found.js");
+  for (const control of [() => redirect("/dashboard?notice=uploaded"), () => notFound()]) {
+    let thrown: unknown;
+    try {
+      control();
+    } catch (error) {
+      thrown = error;
+    }
+    assert.ok(thrown, "Next throws to navigate");
+    assert.throws(() => saveFailure(thrown), (error) => error === thrown);
+  }
+  assert.deepEqual(saveFailure(new Error("An unexpected response was received from the server.")), { failed: true });
+  const editor = readFileSync(new URL("../src/components/BrandingFramer.tsx", import.meta.url), "utf8");
+  assert.match(editor, /getDerivedStateFromError\(error: unknown\)[\s\S]{0,300}?return saveFailure\(error\);/);
+});

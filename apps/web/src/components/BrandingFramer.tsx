@@ -11,6 +11,7 @@ import {
   dragPosition,
   drawRect,
   frameBox,
+  frameScale,
   KEY_STEP,
   LOGO_FRAME,
   MAX_ZOOM,
@@ -19,6 +20,7 @@ import {
   type FramePosition,
   type FrameSpec,
 } from "../lib/cover-crop.ts";
+import { saveFailure } from "../lib/save-failure.ts";
 
 type Action = (form: FormData) => Promise<void>;
 export type BrandingKind = "cover" | "logo";
@@ -43,6 +45,7 @@ const TEXT = {
     frameLabel: "Cover position: drag the picture, or use the arrow keys, to choose what shows",
     editing: "Drag to move the picture and zoom to fill the frame. Keep faces and text inside the phone guide.",
     idle: "A wide photo of your race or city, any size: JPEG, PNG or WebP. You can position it after choosing.",
+    none: "A wide photo of your race or city, any size: JPEG, PNG or WebP. You can position it after choosing.",
     loadFailed: "The saved cover could not be loaded. Reload the page and try again.",
   },
   logo: {
@@ -54,6 +57,7 @@ const TEXT = {
     frameLabel: "Logo position: drag the logo, or use the arrow keys, and zoom to choose how it fills the tile",
     editing: "Drag to move the logo and zoom to fill the tile. Transparent areas stay transparent.",
     idle: "Shown on a white tile, so it reads on any photo. Any size: PNG, JPEG or WebP; transparent PNG works best.",
+    none: "No logo yet: runners see the event’s initials. Any size: PNG, JPEG or WebP; transparent PNG works best.",
     loadFailed: "The saved logo could not be loaded. Reload the page and try again.",
   },
 } as const;
@@ -86,6 +90,8 @@ async function screenCopy(bitmap: ImageBitmap): Promise<string> {
   // PNG keeps a logo's transparency on screen.
   return URL.createObjectURL(await toBlob(canvas, "image/png"));
 }
+
+const PNG_TARGET_BYTES = 1_000_000;
 
 /** Encodings to try: covers as JPEG; logos as WebP, else PNG, to keep transparency. */
 const ENCODINGS: Record<BrandingKind, { type: "image/jpeg" | "image/webp" | "image/png"; qualities: readonly (number | undefined)[] }[]> = {
@@ -123,7 +129,9 @@ async function framedFile(bitmap: ImageBitmap, position: FramePosition, kind: Br
           supported = false;
           break;
         }
-        if (blob.size <= BRANDING_TARGET_BYTES) {
+        // The API re-encodes PNG without optimising it, so a PNG needs more headroom.
+        const limit = encoding.type === "image/png" ? PNG_TARGET_BYTES : BRANDING_TARGET_BYTES;
+        if (blob.size <= limit) {
           const extension = encoding.type === "image/jpeg" ? "jpg" : encoding.type === "image/webp" ? "webp" : "png";
           return new File([blob], `branding.${extension}`, { type: encoding.type });
         }
@@ -303,7 +311,11 @@ function Framer({
     const image = { width: picture.bitmap.width, height: picture.bitmap.height };
     setPosition((now) => {
       const can = movable(image, now.zoom, spec);
-      return clampPosition({ ...now, x: can.x ? now.x + dx : now.x, y: can.y ? now.y + dy : now.y });
+      // A picture smaller than the frame moves the other way for the same change of x or y.
+      const scale = frameScale(image, now.zoom, spec);
+      const sx = scale.width < 1 ? -1 : 1;
+      const sy = scale.height < 1 ? -1 : 1;
+      return clampPosition({ ...now, x: can.x ? now.x + sx * dx : now.x, y: can.y ? now.y + sy * dy : now.y });
     });
   }
 
@@ -394,7 +406,7 @@ function Framer({
         onChange={(event) => void chooseFile(event.currentTarget)}
       />
       <p className="hint" role="status" aria-live="polite">
-        {message || (picture ? text.editing : text.idle)}
+        {message || (picture ? text.editing : src ? text.idle : text.none)}
       </p>
     </>
   );
@@ -439,8 +451,10 @@ function CancelButton({ busy, onCancel }: { busy: boolean; onCancel: () => void 
 class SaveBoundary extends Component<{ children: ReactNode; onReset: () => void }, { failed: boolean }> {
   override state = { failed: false };
 
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): { failed: boolean } {
+    // Every save and remove ends in Next's redirect, which reaches here as an error: pass it
+    // (and Next's other control flow) on, or a successful save would read as failed.
+    return saveFailure(error);
   }
 
   override render() {

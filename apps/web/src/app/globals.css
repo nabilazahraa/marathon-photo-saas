@@ -918,7 +918,6 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 .branding-failed { padding: 14px 16px; border-radius: 10px; background: var(--err-bg); color: var(--err-text); }
 .branding-failed p { margin: 0 0 10px; }
 .branding-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; background: none; }
-.branding-upload input[type="file"] { max-width: 230px; font-size: 13px; }
 .branding-remove { margin: 0; padding: 0; border: 0; background: none; }
 button.link-danger { min-height: 44px; padding: 8px 6px; background: none; border: 0; box-shadow: none; color: var(--err-text); font-weight: 600; }
 button.link-danger:hover { background: var(--err-bg); }
