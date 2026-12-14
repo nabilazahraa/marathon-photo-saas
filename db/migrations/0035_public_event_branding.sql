@@ -8,7 +8,7 @@
 -- marathon.public_event_branding gives, for listed published events of active
 -- organizations, a short version for the logo and cover: the first 16 hex digits of the
 -- md5 of the object key, or NULL when there is none. The key changes on every upload, so
--- the version busts caches; a digest of a key that holds 128 random bits reveals nothing
+-- the version busts caches; a digest of a key that holds 122 random bits (uuid4) reveals nothing
 -- of the key.
 --
 -- marathon.public_event_branding_object gives the API the organization and object key of

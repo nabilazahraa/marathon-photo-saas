@@ -18,6 +18,12 @@ stay. This release lets it delete them. Tooling: `infra/operations/branding-clea
 The API also refuses, in code, to delete any key outside `branding/{organization}/{event}/` of
 the event being changed. The buckets are not versioned, so a delete is permanent.
 
+Deleting the file does not purge caches. A versioned image address is sent as
+`public, max-age=31536000, s-maxage=86400, immutable`: a shared cache (CDN) drops it within a
+day; a browser that already fetched it keeps its own copy. Runner pages stop linking to it as
+soon as it is replaced or removed. An image that must disappear sooner (uploaded by mistake)
+needs a CDN invalidation of `/events/{eventId}/branding/*`.
+
 Why a wildcard in the boundary: the boundary is close to IAM's 6,144-character managed policy
 limit (6,106 live after P6-009). `s3:*Object` is 17 characters shorter than the two actions it
 replaces, giving 6,089. The boundary is only a ceiling: the API role's own policy names the

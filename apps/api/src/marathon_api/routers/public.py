@@ -32,7 +32,12 @@ from marathon_api.errors import denied, unavailable
 from marathon_api.gallery_modes import derive
 from marathon_api.routers.events import branding_storage
 from marathon_api.schemas import PublicEventPage, PublicEventView
-from marathon_api.storage import CONTENT_TYPES, StorageError, StorageNotFound
+from marathon_api.storage import (
+    CONTENT_TYPES,
+    InvalidStorageInput,
+    StorageError,
+    StorageNotFound,
+)
 
 router = APIRouter(prefix="/v1")
 PAGE_SIZE = 50
@@ -57,9 +62,11 @@ def _prepaid(conn: Connection, rows: list[Any]) -> set[UUID]:
 
 
 Versions = dict[UUID, tuple[str | None, str | None]]
-# A versioned URL never changes content (a new upload gives a new version), so a CDN may keep
-# it for a year. Without the current version the answer may change at any upload.
-IMMUTABLE = "public, max-age=31536000, immutable"
+# A versioned URL never changes content (a new upload gives a new version), so a browser may
+# keep it for a year. Shared caches keep it a day at most, so a removed image, or an event taken
+# back to draft, stops being served from a CDN within a day (nothing purges it sooner).
+# Without the current version the answer may change at any upload.
+IMMUTABLE = "public, max-age=31536000, s-maxage=86400, immutable"
 SHORT = "public, max-age=300"
 BRANDING_KINDS = frozenset({"logo", "cover"})
 
@@ -186,10 +193,19 @@ def get_public_event_branding(
     if found is None:
         raise denied(404)
     key: str = found.object_key
+    # Serve only this event's image of this kind, whatever the row holds: a key outside
+    # branding/ (a preview, say) or of another kind is never streamed to the public.
+    extension = key.rsplit(".", 1)[-1]
+    if (
+        not key.startswith(f"branding/{found.organization_id}/{event_id}/{kind}-")
+        or "/" in key.removeprefix(f"branding/{found.organization_id}/{event_id}/")
+        or extension not in CONTENT_TYPES
+    ):
+        raise denied(404)
     storage = branding_storage(context, found.organization_id, event_id)
     try:
         data = storage.get(key)
-    except (FileNotFoundError, StorageNotFound):
+    except (FileNotFoundError, StorageNotFound, InvalidStorageInput):
         raise denied(404) from None
     except StorageError:
         raise unavailable() from None
@@ -197,7 +213,7 @@ def get_public_event_branding(
     current = hashlib.md5(key.encode(), usedforsecurity=False).hexdigest()[:16]
     return Response(
         content=data,
-        media_type=CONTENT_TYPES[key.rsplit(".", 1)[-1]],
+        media_type=CONTENT_TYPES[extension],
         headers={
             "X-Content-Type-Options": "nosniff",
             "Content-Disposition": "inline",

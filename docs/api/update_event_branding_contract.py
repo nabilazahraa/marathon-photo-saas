@@ -68,9 +68,10 @@ def build() -> tuple[int, dict[str, Any]]:
                 "No authentication; served through the public LOGIN principal (503 when not "
                 "configured). Published events of active organizations only. A draft, "
                 "archived or unknown event, an unknown kind and a missing image all answer "
-                "the same 404. With v equal to the current version the response may be "
-                "cached for a year (immutable); otherwise for five minutes. The object key "
-                "is never returned."
+                "the same 404 (a malformed event id or an over-long v is 422). With v equal "
+                "to the current version a browser may cache the response for a year "
+                "(immutable) and a shared cache for a day; otherwise for five minutes. The "
+                "object key is never returned."
             ),
             "parameters": [
                 _ref("parameters", "EventId"),

@@ -124,7 +124,8 @@ def test_published_images_stream_without_authentication(app_client):
     assert logo.status_code == 200
     assert logo.headers["content-type"] == "image/png"
     assert logo.headers["x-content-type-options"] == "nosniff"
-    assert logo.headers["cache-control"] == "public, max-age=31536000, immutable"
+    # A browser keeps it a year; shared caches a day, so a removed image leaves the CDN.
+    assert logo.headers["cache-control"] == "public, max-age=31536000, s-maxage=86400, immutable"
     assert logo.content.startswith(b"\x89PNG")
     assert_no_key(logo, event_id)
     for name, value in logo.headers.items():
@@ -168,6 +169,46 @@ def test_unpublished_missing_and_unknown_all_answer_the_same_404(app_client):
     assert len(bodies) == 1  # nothing tells a draft from a missing event
     for event_id in (draft, archived):
         assert app_client.get(f"/v1/events/{event_id}").status_code == 404
+
+
+def test_only_this_events_image_of_this_kind_is_ever_served(app_client, tmp_path):
+    """Whatever the row holds, the public route streams only a branding file of the requested
+    kind under this event: a preview key, another kind's file or another event's file is the
+    same 404, even when the file exists."""
+    event_id = new_event(app_client)
+    other = new_event(app_client)
+    upload(app_client, event_id, "logo")
+    upload(app_client, event_id, "cover", JPEG, "image/jpeg")
+    upload(app_client, other, "logo")
+    logo_key, cover_key = keys(event_id)
+    org = logo_key.split("/")[1]
+    preview = f"previews/{org}/{event_id}/{uuid4().hex}.jpg"
+    (tmp_path / preview).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / preview).write_bytes(JPEG)
+    expected = app_client.get(f"/v1/events/{uuid4()}/branding/logo").json()
+    expected.pop("requestId")
+    for stored in (preview, cover_key, keys(other)[0], f"branding/{org}/{event_id}/logo-x.gif"):
+        sql("UPDATE marathon.events SET logo_object_key = %s WHERE id = %s", (stored, event_id))
+        response = app_client.get(f"/v1/events/{event_id}/branding/logo")
+        assert response.status_code == 404, stored
+        assert response.headers["cache-control"] == "no-store"
+        body = response.json()
+        body.pop("requestId")
+        assert body == expected
+    sql("UPDATE marathon.events SET logo_object_key = %s WHERE id = %s", (logo_key, event_id))
+    assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 200
+
+
+def test_an_assigned_photographer_cannot_change_branding(app_client):
+    upload(app_client, EVENT_A, "logo")
+    before = keys(EVENT_A)
+    path = f"/v1/organizer/events/{EVENT_A}/branding/logo"
+    assert app_client.delete(path, headers=headers("photographer-a")).status_code == 403
+    replaced = app_client.put(
+        path, content=PNG, headers={**headers("photographer-a"), "Content-Type": "image/png"}
+    )
+    assert replaced.status_code == 403
+    assert keys(EVENT_A) == before
 
 
 def test_other_organizations_published_event_is_served_by_its_own_id(app_client):

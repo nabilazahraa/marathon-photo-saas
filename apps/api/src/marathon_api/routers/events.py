@@ -264,8 +264,11 @@ async def upload_event_branding(
         view, previous = await run_in_threadpool(
             _save_branding, context, actor, org, event_id, kind, key
         )
-    except BaseException:
-        # Nothing points at the new object: remove it, then fail as before.
+    except Exception:
+        # Nothing points at the new object: remove it, then fail as before. Not on
+        # cancellation (BaseException): the save may have committed, and the row would then
+        # point at a deleted file. A commit that succeeds but reports an error leaves the same
+        # broken image (a 404, until re-uploaded); accepted as rare.
         await run_in_threadpool(_delete_branding_object, storage, org, event_id, key)
         raise
     await run_in_threadpool(_delete_branding_object, storage, org, event_id, previous)
