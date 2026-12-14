@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { ApiError } from "../src/lib/api-client.ts";
 import { FormError } from "../src/lib/forms.ts";
 import { savePrices, type PriceApi, type PriceBody } from "../src/lib/price-save.ts";
 
@@ -14,7 +15,11 @@ function body(currency: string, offered = true): PriceBody {
 }
 
 /** Records every call; `fail` names the call (by index among PUTs) that throws. */
-function fakeApi(payments: { enabled: boolean; currency: string | null }, fail: number[] = []) {
+function fakeApi(
+  payments: { enabled: boolean; currency: string | null; providerReady?: boolean },
+  fail: number[] = [],
+  failWith: () => Error = () => new Error("refused"),
+) {
   const calls: string[] = [];
   let puts = 0;
   const api: PriceApi = {
@@ -24,7 +29,7 @@ function fakeApi(payments: { enabled: boolean; currency: string | null }, fail: 
     },
     async send<T>(method: "PUT", path: string, opts: { body: unknown }) {
       calls.push(`${method} ${path} ${JSON.stringify(opts.body)}`);
-      if (fail.includes(puts++)) throw new Error("refused");
+      if (fail.includes(puts++)) throw failWith();
       return {} as T;
     },
   };
@@ -73,10 +78,28 @@ test("prices refused: selling goes back on in the old currency and the error is 
 });
 
 test("prices refused and selling not restored says selling is off", async () => {
-  const { api } = fakeApi({ enabled: true, currency: "PKR" }, [1, 2]);
+  const { api, calls } = fakeApi({ enabled: true, currency: "PKR" }, [1, 2]);
   await assert.rejects(savePrices(api, API, body("USD"), "USD"), (error: unknown) => {
     return error instanceof FormError && error.code === "prices_unsaved_selling_off";
   });
+  assert.deepEqual(calls.slice(1), [off, pricing("USD"), on("PKR")]);
+});
+
+test("without payments set up, the switch does not start", async () => {
+  const { api, calls } = fakeApi({ enabled: true, currency: "PKR", providerReady: false });
+  await assert.rejects(savePrices(api, API, body("USD"), "USD"), (error: unknown) => {
+    return error instanceof FormError && error.code === "currency_switch_unavailable";
+  });
+  assert.deepEqual(calls, [`GET ${API}/payments`]);
+});
+
+test("an expired sign-in during the switch is passed on, not turned into a save message", async () => {
+  for (const fail of [[1, 2], [2]]) {
+    const { api } = fakeApi({ enabled: true, currency: "PKR" }, fail, () => new ApiError(401, "unauthorized"));
+    await assert.rejects(savePrices(api, API, body("USD"), "USD"), (error: unknown) => {
+      return error instanceof ApiError && error.status === 401;
+    });
+  }
 });
 
 test("prices saved but selling not turned back on says so", async () => {

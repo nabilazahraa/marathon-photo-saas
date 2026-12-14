@@ -1,3 +1,4 @@
+import { ApiError } from "./api-client.ts";
 import { FormError } from "./forms.ts";
 import type { EventPayments } from "./payouts.ts";
 
@@ -35,6 +36,9 @@ export async function savePrices(
     return "saved";
   }
 
+  // Selling could not be turned back on, so do not start: nothing changes.
+  if (!payments?.providerReady) throw new FormError("payments not set up", "currency_switch_unavailable");
+
   await client.send("PUT", `${api}/payments`, { body: { enabled: false } });
   try {
     await client.send("PUT", `${api}/pricing`, { body });
@@ -42,15 +46,22 @@ export async function savePrices(
     // Nothing else changed: put selling back as it was before reporting the failure.
     try {
       await client.send("PUT", `${api}/payments`, { body: { enabled: true, currency: from } });
-    } catch {
+    } catch (restore) {
+      expired(restore);
       throw new FormError("prices not saved; selling left off", "prices_unsaved_selling_off");
     }
     throw error;
   }
   try {
     await client.send("PUT", `${api}/payments`, { body: { enabled: true, currency: code } });
-  } catch {
+  } catch (error) {
+    expired(error);
     throw new FormError("prices saved; selling left off", "prices_saved_selling_off");
   }
   return "currency_changed";
+}
+
+/** An expired sign-in keeps its own handling (the sign-in page), not a save message. */
+function expired(error: unknown) {
+  if (error instanceof ApiError && error.status === 401) throw error;
 }

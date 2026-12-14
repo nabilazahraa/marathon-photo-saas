@@ -67,6 +67,8 @@ export const ERRORS = {
   price_too_large: "That price is too large. Prices can be at most 10,000,000.",
   prices_saved_selling_off:
     "Prices were saved in the new currency, but selling could not be turned back on. Turn it on from the Sales page.",
+  currency_switch_unavailable:
+    "Selling can't switch to a new currency on this server because payments are not set up. Turn selling off on the Sales page, then save your prices.",
   prices_unsaved_selling_off:
     "Prices were not saved, and selling could not be turned back on. Turn it on from the Sales page, then try again.",
   forbidden: "You don't have permission to do that.",
