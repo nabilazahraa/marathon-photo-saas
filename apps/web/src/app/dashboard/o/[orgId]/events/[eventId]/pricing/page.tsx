@@ -30,13 +30,11 @@ export default async function PricingPage({
   const [prices, usage, payments] = await Promise.all([
     load(client.get<Page<Price>>(`${api}/pricing`)),
     load(client.get<Usage>(`${api}/usage`)),
-    // Only to fix the currency to the payment account's; the page works without it.
+    // Only to say when saving moves selling to a new currency; the page works without it.
     client.get<EventPayments>(`${api}/payments`).catch(() => null),
   ]);
   const used = [...new Set(prices.items.map((p) => p.currency))];
-  // Locked only while selling is on: checkout then refuses prices in any other currency. With
-  // selling off the organizer may change it (the Sales page then turns selling on in it).
-  const lockedCurrency =
+  const sellingCurrency =
     payments?.enabled && payments.currency && /^[A-Z]{3}$/.test(payments.currency) ? payments.currency : null;
   const current = new Map(prices.items.map((p) => [p.productKind, p]));
   const rows: PriceRow[] = KINDS.map(({ kind, field, label, detail }) => {
@@ -51,8 +49,8 @@ export default async function PricingPage({
         <PricingForm
           organizationId={org.id}
           eventId={event.id}
-          currency={used[0] ?? DEFAULT_CURRENCY}
-          lockedCurrency={lockedCurrency}
+          currency={used[0] ?? sellingCurrency ?? DEFAULT_CURRENCY}
+          sellingCurrency={sellingCurrency}
           savedCurrencies={used}
           rows={rows}
           action={updatePricing}

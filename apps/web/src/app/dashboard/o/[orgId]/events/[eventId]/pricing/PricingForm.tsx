@@ -20,7 +20,7 @@ export function PricingForm({
   organizationId,
   eventId,
   currency,
-  lockedCurrency,
+  sellingCurrency,
   savedCurrencies,
   rows,
   action,
@@ -28,17 +28,19 @@ export function PricingForm({
   organizationId: string;
   eventId: string;
   currency: string;
-  /** The event's payment account currency: checkout refuses prices in any other. */
-  lockedCurrency: string | null;
+  /** The currency selling is on in, or null while selling is off. */
+  sellingCurrency: string | null;
   /** Currencies of the saved prices; older price lists may use more than one. */
   savedCurrencies: string[];
   rows: PriceRow[];
   action: (form: FormData) => Promise<void>;
 }) {
-  const [code, setCode] = useState(lockedCurrency ?? currency);
+  const [code, setCode] = useState(currency);
   const [offered, setOffered] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(rows.map((row) => [row.field, row.amount !== null])),
   );
+  // With nothing for sale the currency does not matter, so neither note applies.
+  const selling = rows.some((row) => offered[row.field]);
   return (
     <form action={action} className="pricing-form">
       <input type="hidden" name="organizationId" value={organizationId} />
@@ -48,27 +50,25 @@ export function PricingForm({
           <h2 className="card-title">Photo prices</h2>
           <p className="muted">What runners pay. You keep all photo sales.</p>
         </div>
-        {lockedCurrency ? (
-          <p className="pricing-currency">
-            <input type="hidden" name="currency" value={lockedCurrency} />
-            Currency <strong>{lockedCurrency}</strong>
-            <span className="muted">set by this event&rsquo;s payments</span>
-          </p>
-        ) : (
-          <label className="pricing-currency">
-            Currency
-            <select name="currency" value={code} onChange={(event) => setCode(event.currentTarget.value)}>
-              {currencyChoices(currency).map((choice) => (
-                <option key={choice} value={choice}>{choice}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        <label className="pricing-currency">
+          Currency
+          <select name="currency" value={code} onChange={(event) => setCode(event.currentTarget.value)}>
+            {currencyChoices(currency).map((choice) => (
+              <option key={choice} value={choice}>{choice}</option>
+            ))}
+          </select>
+        </label>
       </div>
-      {savedCurrencies.some((saved) => saved !== code) ? (
+      {selling && savedCurrencies.some((saved) => saved !== code) ? (
         <p className="notice-warn" role="note">
           Your saved prices are in {savedCurrencies.join(" and ")}. Saving puts every price in {code}: check each
           amount first.
+        </p>
+      ) : null}
+      {selling && sellingCurrency && sellingCurrency !== code ? (
+        <p className="notice-warn" role="note">
+          Runners now pay in {sellingCurrency}. Saving switches selling to {code}: it pauses for a moment, then
+          turns back on.
         </p>
       ) : null}
 
