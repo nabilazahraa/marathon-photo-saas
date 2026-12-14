@@ -32,14 +32,14 @@ export default function OrganizersPage() {
               title: "Fotosho finds each runner",
               body: (
                 <>
-                  Fotosho makes watermarked previews and reads bib numbers. With your permission, runners can also find their
+                  Fotosho makes watermarked previews and reads bib numbers. If you turn it on, runners can also find their
                   photos with a selfie. <Link href="/photo-discovery">Learn more</Link>
                 </>
               ),
             },
             {
-              title: "Runners get their photos",
-              body: "Runners sign in with a code sent to the email on your runner list, and see only their own photos.",
+              title: "Publish, and runners get their photos",
+              body: "Your team publishes the photos. Runners sign in with a code sent to the email on your runner list, and see only their own.",
             },
           ]}
         />
@@ -50,9 +50,9 @@ export default function OrganizersPage() {
           items={[
             { icon: "grid", title: "Runner list", body: "Import runners from a CSV, check the file before it goes in, and correct a runner's details at any time." },
             { icon: "camera", title: "Photographers and uploads", body: "Assign photographers to events, open and close the upload window, and follow every upload as it is processed." },
-            { icon: "search", title: "Bib and selfie matching", body: "Bibs read on a runner reach them right away. Numbers on signs or banners wait for your team to check them." },
+            { icon: "search", title: "Bib and selfie matching", body: "Bibs read on a runner match them with no manual review. Numbers on signs or banners wait for your team to check them." },
             { icon: "pin", title: "Your branding", body: "Your logo, cover picture and colours on the event page and every runner's gallery." },
-            { icon: "lock", title: "Prices and sales", body: "Run a free, prepaid or paid gallery. Set your prices and coupons, follow sales and refunds, and export orders." },
+            { icon: "lock", title: "Prices and sales", body: "Run a free or paid gallery. Set your prices and coupons, follow sales and refunds, and export orders." },
             { icon: "calendar", title: "Payouts", body: "Runners pay Fotosho at checkout. Every sale is added to your balance, and we pay you out by bank transfer." },
           ]}
         />

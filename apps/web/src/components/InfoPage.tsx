@@ -75,7 +75,8 @@ export function InfoCards({ items }: { items: { icon?: IconName; title: string; 
 
 export function InfoSteps({ steps }: { steps: { title: string; body: ReactNode }[] }) {
   return (
-    <ol className="info-steps">
+    // role="list" keeps list semantics in Safari, which drops them with list-style: none.
+    <ol className="info-steps" role="list">
       {steps.map((step) => (
         <li key={step.title}>
           <h3>{step.title}</h3>

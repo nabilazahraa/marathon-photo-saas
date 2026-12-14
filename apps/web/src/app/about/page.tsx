@@ -60,7 +60,7 @@ export default function AboutPage() {
             {
               icon: "camera",
               title: "Previews, not originals",
-              body: "Galleries show watermarked previews. Clean copies are downloaded only by the runner in them, once bought, or when the event's photos are free or prepaid.",
+              body: "Galleries show watermarked previews. Clean copies are downloaded only by the runner in them, once bought, or when the event's photos are free.",
             },
             {
               icon: "lock",
@@ -75,7 +75,7 @@ export default function AboutPage() {
             {
               icon: "calendar",
               title: "Made for race day",
-              body: "Photographers upload whole batches at once, and most photos reach their runners as soon as they are processed.",
+              body: "Photographers upload whole batches at once, and photos reach their runners as soon as the organizer publishes them.",
             },
           ]}
         />

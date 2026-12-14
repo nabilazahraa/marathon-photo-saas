@@ -9,7 +9,7 @@ export default function PhotoDiscoveryPage() {
     <InfoPage
       eyebrow="AI-POWERED PHOTO DISCOVERY"
       title={<>Your photos find <span className="serif-word">you.</span></>}
-      lead="A big race can produce tens of thousands of photos. Fotosho reads bib numbers and, if you choose, recognises your face, so your gallery fills with your photos and nobody else's."
+      lead="A big race can produce tens of thousands of photos. Fotosho reads bib numbers and, where the organizer has turned it on, finds you from a selfie, so your gallery fills with your photos and nobody else's."
       actions={<Link className="button button-primary" href="/#events">Find your event <Icon name="arrow" size={18} /></Link>}
     >
       <InfoSection id="ways" eyebrow="TWO WAYS TO BE FOUND" title={<>Bib number or <span className="serif-word">selfie.</span></>}>
@@ -18,7 +18,7 @@ export default function PhotoDiscoveryPage() {
             {
               icon: "search",
               title: "Bib number reading",
-              body: "When a photo is uploaded, Fotosho reads the race numbers in it. A number read on a runner puts the photo in that runner's gallery right away. A number read on a sign, banner or distance marker waits for the organizer's team to check it.",
+              body: "When a photo is uploaded, Fotosho reads the race numbers in it. A number read on a runner matches the photo to that runner with no manual review, so it shows in their gallery once the organizer publishes it. A number read on a sign, banner or distance marker waits for the organizer's team to check it.",
             },
             {
               icon: "camera",
@@ -39,7 +39,7 @@ export default function PhotoDiscoveryPage() {
             },
             {
               title: "See your photos",
-              body: "Photos matched to your bib appear in your gallery. Where the organizer has turned on selfie search, add a selfie to find more.",
+              body: "Published photos matched to your bib appear in your gallery. Where the organizer has turned on selfie search, add a selfie to find more.",
             },
           ]}
         />
@@ -55,7 +55,7 @@ export default function PhotoDiscoveryPage() {
             {
               icon: "lock",
               title: "Your choice",
-              body: "Selfie search works only when the organizer has turned it on for the event and you agree to it. Bib search works without it.",
+              body: "Selfie search is off until the organizer turns it on for the event, and you search with a selfie only if you agree to it. Bib search works without it.",
             },
             {
               icon: "calendar",
@@ -65,7 +65,7 @@ export default function PhotoDiscoveryPage() {
             {
               icon: "grid",
               title: "Not you? Hide it",
-              body: "If a photo of someone else lands in your gallery, choose “This isn't me” to hide it. The organizer's team can also remove any match.",
+              body: "If a photo of someone else was found automatically and lands in your gallery, choose “This isn't me” to hide it. The organizer's team can also remove any match.",
             },
             {
               icon: "lock",

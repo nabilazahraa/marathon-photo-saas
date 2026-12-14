@@ -35,3 +35,10 @@ test("photo discovery states the owner's retention and review rules as the priva
   assert.match(page, /Enter the email you registered with/);
   assert.doesNotMatch(page, /Enter your bib number/);
 });
+
+test("the pages promise only what works today: no prepaid downloads, photos shown once published", () => {
+  const pages = ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"].map(read).join("\n");
+  assert.doesNotMatch(pages, /prepaid/i);
+  assert.doesNotMatch(pages, /right away/);
+  assert.match(read("app/organizers/page.tsx"), /Your team publishes the photos/);
+});
