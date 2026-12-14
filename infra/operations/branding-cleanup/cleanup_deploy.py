@@ -96,6 +96,10 @@ def stack_states(cf: Any) -> dict[str, str]:
         before = {binding["baseSha256"], *binding.get("supersededSha256", [])}
         require(digest in before | {binding["releaseSha256"]}, "stack_template_drift")
         states[name] = "release" if digest == binding["releaseSha256"] else "base"
+    # The deploy pipeline (p6-002 deploy.py, on this release) refuses HostedRuntime on the
+    # P6-009 template, so applying the two steps then would only stop every deploy. The P6-010
+    # switch comes first (docs/runbooks/p6-010-domain.md).
+    require(states["HostedRuntime"] == "release", "hosted_runtime_switch_first")
     # HostedRuntime's base and release templates are the same, so only the two steps order.
     flags = [states[name] == "release" for name in ORDER]
     require(flags == sorted(flags, reverse=True), "release_order")

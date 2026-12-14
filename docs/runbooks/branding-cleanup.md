@@ -48,26 +48,33 @@ through the pipeline's migration step, not through this tool.
 
 ## The deploy pipeline pointer
 
-`infra/operations/p6-002/deploy.py` checks the live stacks against `RELEASE` (P6-010 today).
-This PR does not move it: the pipeline's tests assume HostedRuntime's base and release templates
-differ, and here they are the same, so the move needs its own small pipeline change. Once
-SecurityFoundation and Application run these templates, the pipeline refuses every deploy
-(`base_template_*`) until `RELEASE` points at `infra/operations/branding-cleanup/release`.
-Keep the gap short: have that reviewed PR ready before step 3 below, and merge it right after.
+`infra/operations/p6-002/deploy.py` checks the live stacks against `RELEASE`. The release PR
+(#172) left it on P6-010; a separate PR moves it to `infra/operations/branding-cleanup/release`
+(branch `chore/branding-cleanup-pipeline`). After that PR merges, the pipeline refuses every
+deploy (`base_template_*`) until SecurityFoundation and Application run these templates, and
+it also refuses a HostedRuntime still on the P6-009 template (this release's HostedRuntime base
+and release are both P6-010). Before the pointer PR merges, main's deploys still check P6-010,
+so they stop once the stacks are applied. Both fail closed, before any change. Keep the gap
+short: apply step 3 right before merging the pointer PR.
 
 ## Order
 
-1. PR reviewed (security review and QA: deploy roles and a migration), hosted CI green,
-   exact-head approval.
-2. Record the `production_aws` decision for this release (nabilazahraa or Shaheer Tariq), with
-   a reference `BRANDING-CLEANUP-YYYYMMDD-XXXX`. Merge, and let the pipeline deploy the API and
-   migration 0035 as usual (it still checks P6-010, which the live stacks run).
-3. Apply SecurityFoundation, then Application, with your own identity, from main:
+1. Release PR #172 merged (done). The pipeline still deploys from main as before: it checks
+   P6-010, which the live stacks run. Migration 0035 and the new API ship through it as usual.
+2. Pointer PR reviewed (security review and QA: deploy pipeline), hosted CI green, exact-head
+   approval.
+3. Record the `production_aws` decision for this release (nabilazahraa or Shaheer Tariq), with
+   a reference `BRANDING-CLEANUP-YYYYMMDD-XXXX`.
+4. Apply SecurityFoundation, then Application, with your own identity, from main, right before
+   merging the pointer PR:
 
    ```bash
    eval "$(aws configure export-credentials --profile marathon-dev --format env)"
    cd infra/operations/branding-cleanup
    uv run --project ../../../apps/api python cleanup_deploy.py --reference BRANDING-CLEANUP-... preflight
+   # preflight refuses (hosted_runtime_switch_first) while HostedRuntime runs the P6-009
+   # template, which the pointer PR's pipeline refuses: do the P6-010 switch first
+   # (p6-010-domain.md).
    uv run --project ../../../apps/api python cleanup_deploy.py --reference BRANDING-CLEANUP-... changeset SecurityFoundation
    # read the change set: RuntimeBoundary Modify only
    uv run --project ../../../apps/api python cleanup_deploy.py --reference BRANDING-CLEANUP-... execute SecurityFoundation branding-cleanup-securityfoundation-xxxxxxxx
@@ -82,8 +89,10 @@ Keep the gap short: have that reviewed PR ready before step 3 below, and merge i
    delete the oldest non-default one first), if the change would exceed the managed policy
    quota, or if any stack differs from the P6-010 templates. The running API is unaffected
    between the steps: until Application is applied it simply cannot delete, as today.
-4. Merge the pipeline pointer PR (above).
-5. Smoke check, on a synthetic event of a synthetic organization: upload a cover, replace it,
+5. Merge the pointer PR. It touches `infra/**`, so it starts a deploy run on main (approve it
+   in `hosted-dev`); that run confirms the pipeline accepts the live stacks. `deploy.py plan`
+   needs the GitHub deploy role, so an operator cannot run it with their own identity.
+6. Smoke check, on a synthetic event of a synthetic organization: upload a cover, replace it,
    then remove it. The page updates each time; in S3, `branding/{org}/{event}/` holds no file
    after the removal. Check the API logs for `event branding object cleanup failed`: there
    should be none.
@@ -93,4 +102,4 @@ Keep the gap short: have that reviewed PR ready before step 3 below, and merge i
 Old files are kept if the permission is taken away (the API logs the failed cleanup and carries
 on), so rollback is never urgent. To remove it, apply the P6-010 SecurityFoundation and
 Application templates (`infra/operations/p6-010/release`) with a change set of those committed
-bytes, and point the pipeline back at that release in a reviewed PR.
+bytes, and point the pipeline back at that release (`deploy.py` `RELEASE`) in a reviewed PR.

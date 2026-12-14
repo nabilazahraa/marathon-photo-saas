@@ -358,15 +358,64 @@ class Plan(Base):
             self.assertIsNone(deploy.IMAGE_TAG.fullmatch(tag), tag)
 
 
-# HostedRuntime's previous template (P6-009) and the current release (P6-010).
+# HostedRuntime's current release template (P6-010, unchanged by the branding cleanup
+# release) and an earlier one (P6-009) to exercise the switch and ride mechanics with.
 PREVIOUS_RUNTIME = json.loads(
     (deploy.HERE.parent / "p6-009/release/HostedRuntime.release.template.json").read_bytes()
 )
 RELEASE_RUNTIME = json.loads((deploy.RELEASE / "HostedRuntime.release.template.json").read_bytes())
 
 
-class SwitchPending(Base):
-    """P6-010: while HostedRuntime runs the P6-009 template, plans pass and API changes are
+def manifest_with_previous_runtime() -> dict[str, Any]:
+    """The release manifest as if HostedRuntime's base were the P6-009 template. The branding
+    cleanup release leaves HostedRuntime as it is (base equals release), so the mechanics for a
+    release that does change it are exercised against this manifest."""
+    manifest: dict[str, Any] = json.loads(deploy.base.BASE_MANIFEST_PATH.read_bytes())
+    manifest["stacks"][deploy.base.STACK]["baseSha256"] = deploy.base.sha(
+        deploy.base.canonical(PREVIOUS_RUNTIME)
+    )
+    return manifest
+
+
+class PreviousRuntime(Base):
+    def setUp(self) -> None:
+        super().setUp()
+        patcher = mock.patch.object(deploy.base, "base_manifest", manifest_with_previous_runtime)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+
+class CurrentRelease(Base):
+    """The branding cleanup release: HostedRuntime's base and release are both the P6-010
+    template, so a stack still on the P6-009 one is refused like any other drift."""
+
+    def test_hostedruntime_base_is_its_release(self) -> None:
+        binding = deploy.base.base_manifest()["stacks"][deploy.base.STACK]
+        self.assertEqual(binding["baseSha256"], binding["releaseSha256"])
+        self.assertEqual(deploy.RELEASE, deploy.HERE.parent / "branding-cleanup" / "release")
+
+    def test_the_p6_009_hostedruntime_is_refused(self) -> None:
+        session = Session()
+        session.ecr.digests.add(NEW)
+        session.cf.templates["HostedRuntime"] = json.loads(json.dumps(PREVIOUS_RUNTIME))
+        with self.assertRaisesRegex(ValueError, "^base_template_hostedruntime$"):
+            deploy.plan(session, None, SOURCE, False)
+        with self.assertRaisesRegex(ValueError, "^base_template_hostedruntime$"):
+            deploy.update_api(session, None, "api", values(OLD), values(NEW), "DEPLOY-RUN-1-1")
+        self.assertEqual(session.cf.requests, [])
+
+    def test_stacks_on_the_p6_010_templates_are_refused(self) -> None:
+        """SecurityFoundation and Application must run the branding cleanup templates."""
+        for name in ("SecurityFoundation", "Application"):
+            session = Session()
+            previous = deploy.HERE.parent / "p6-010/release" / f"{name}.release.template.json"
+            session.cf.templates[name] = json.loads(previous.read_bytes())
+            with self.assertRaisesRegex(ValueError, f"^base_template_{name.lower()}$"):
+                deploy.plan(session, None, SOURCE, False)
+
+
+class SwitchPending(PreviousRuntime):
+    """P6-010: while HostedRuntime runs the previous template, plans pass and API changes are
     refused before any change set (the operator applies the template with the Gen3 variable)."""
 
     def test_plan_reports_the_pending_switch(self) -> None:
@@ -394,7 +443,7 @@ class SwitchPending(Base):
         self.assertEqual(result["template"], "reused")
 
 
-class TemplateRide(Base):
+class TemplateRide(PreviousRuntime):
     """HostedRuntime's release template rides with the next API change when a release allows it
     (RIDE_WITH_API; P6-002 part 2 and P6-009 did). Exercised here with the P6-010 template over
     the P6-009 one."""
