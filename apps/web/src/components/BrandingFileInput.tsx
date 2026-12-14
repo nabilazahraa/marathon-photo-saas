@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
 
 import {
   BRANDING_MESSAGES,
@@ -75,7 +76,16 @@ async function redraw(file: File, type: BrandingType): Promise<File> {
  * The file field of the logo and cover form. It prepares the chosen picture in the browser
  * (see lib/branding-image.ts) and blocks submitting until the picture fits.
  */
-export function BrandingFileInput({ id }: { id?: string } = {}) {
+export function BrandingFileInput({
+  id,
+  buttonLabel,
+  buttonClassName,
+}: {
+  id?: string;
+  /** With a label, the field is a button that uploads the picture as soon as it is ready. */
+  buttonLabel?: string;
+  buttonClassName?: string;
+} = {}) {
   const input = useRef<HTMLInputElement>(null);
   const current = useRef(0);
   const [message, setMessage] = useState("");
@@ -106,6 +116,7 @@ export function BrandingFileInput({ id }: { id?: string } = {}) {
         field.files = transfer.files;
       }
       block("");
+      if (buttonLabel) field.form?.requestSubmit();
     } catch (error) {
       if (run !== current.current) return;
       block(error instanceof TooLarge ? BRANDING_MESSAGES.tooLarge : BRANDING_MESSAGES.unreadable);
@@ -126,13 +137,42 @@ export function BrandingFileInput({ id }: { id?: string } = {}) {
         name="file"
         accept={BRANDING_TYPES.join(",")}
         required
+        className={buttonLabel ? "visually-hidden" : undefined}
+        tabIndex={buttonLabel ? -1 : undefined}
         onChange={(event) => void prepare(event.currentTarget)}
       />
+      {buttonLabel ? (
+        <PickButton label={buttonLabel} className={buttonClassName} preparing={message === BRANDING_MESSAGES.preparing} onPick={() => input.current?.click()} />
+      ) : null}
       {message ? (
         <span className="hint" role="status" aria-live="polite">
           {message}
         </span>
       ) : null}
     </>
+  );
+}
+
+/** The visible picker of a button-style field; it waits while the picture uploads. */
+function PickButton({
+  label,
+  className,
+  preparing,
+  onPick,
+}: {
+  label: string;
+  className?: string;
+  preparing: boolean;
+  onPick: () => void;
+}) {
+  const { pending } = useFormStatus();
+  const working = pending || preparing;
+  return (
+    <span className="upload-submit">
+      <button type="button" className={className} disabled={working} aria-disabled={working} onClick={onPick}>
+        {pending ? "Uploading…" : label}
+      </button>
+      {working ? <span className="spinner" aria-hidden="true" /> : null}
+    </span>
   );
 }

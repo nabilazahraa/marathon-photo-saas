@@ -897,7 +897,7 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 /* Organizer Branding tab */
 .branding-workspace { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
 .branding-forms { display: grid; gap: 20px; }
-.branding-card .card-title { margin: 0; }
+.branding-card .card-title { margin: 0 0 14px; }
 .branding-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
 .branding-card-head .muted { font-size: 13px; }
 .cover-editor { position: relative; }
@@ -906,13 +906,21 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 .cover-editor { overflow: hidden; border-radius: 10px; }
 .phone-crop span { position: absolute; top: 6px; left: 8px; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 1px 4px #0008; }
 .branding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 8px; }
+.branding-buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Cover framing (CoverEditor): drag the picture inside the 12:5 frame; only the frame is saved. */
+.cover-frame { position: relative; aspect-ratio: 12 / 5; overflow: hidden; border-radius: 10px; background: #1d2420; cursor: grab; touch-action: none; user-select: none; }
+.cover-frame:active { cursor: grabbing; }
+.cover-frame:focus-visible { outline: 3px solid #648c41; outline-offset: 4px; }
+.cover-frame > img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.cover-zoom { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cover-zoom input[type="range"] { width: 180px; accent-color: var(--accent); }
 .branding-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; background: none; }
 .branding-upload input[type="file"] { max-width: 230px; font-size: 13px; }
 .branding-remove { margin: 0; padding: 0; border: 0; background: none; }
 button.link-danger { min-height: 44px; padding: 8px 6px; background: none; border: 0; box-shadow: none; color: var(--err-text); font-weight: 600; }
 button.link-danger:hover { background: var(--err-bg); }
 .inline-check { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--muted); }
-.logo-editor { display: grid; grid-template-columns: auto 150px 1fr; align-items: center; gap: 16px; }
+.logo-editor { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 14px; }
 .logo-on-white { display: grid; place-items: center; width: 104px; height: 104px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
 .logo-on-cover { display: grid; place-items: center; border-radius: 12px; }
 .logo-on-cover.event-cover-preview { aspect-ratio: auto; height: 104px; }
