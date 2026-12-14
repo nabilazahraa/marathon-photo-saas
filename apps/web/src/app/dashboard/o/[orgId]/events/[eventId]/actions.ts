@@ -1,5 +1,6 @@
 "use server";
 
+import { parseAmount } from "../../../../../../lib/money.ts";
 import {
   FormError,
   currency,
@@ -290,10 +291,16 @@ export async function updatePricing(form: FormData) {
   const s = scope(form);
   await act(`${s.base}/pricing`, async () => {
     requireIds(s);
+    // One currency for the event's price list; each product is offered when ticked, at an
+    // amount typed in the currency's main unit (500 = PKR 500.00).
+    const code = currency(form, "currency");
     const price = (prefix: string) => {
-      const minor = optionalInteger(form, `${prefix}Minor`, 0, Number.MAX_SAFE_INTEGER);
-      if (minor === null) return null;
-      return { priceMinor: minor, currency: currency(form, `${prefix}Currency`) };
+      if (form.get(`${prefix}Offered`) !== "on") return null;
+      const raw = form.get(`${prefix}Amount`);
+      const minor = parseAmount(typeof raw === "string" ? raw : "");
+      if (minor === null) throw new FormError("price is required", "price_missing");
+      if (minor === "invalid") throw new FormError("price is invalid", "price_format");
+      return { priceMinor: minor, currency: code };
     };
     const body = { singlePhoto: price("singlePhoto"), allEventPhotos: price("allEventPhotos") };
     await (await staffClient()).send("PUT", `${s.api}/pricing`, { body });
