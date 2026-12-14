@@ -22,8 +22,7 @@ function fixture(status = 200) {
     const path = new URL(String(input)).pathname;
     calls.push({ path, init });
     assert.equal(init.cache, "no-store");
-    if (path.startsWith("/v1/admin/")) return Response.json({}, { status: 403 });
-    if (path === "/v1/organizer/organizations") return Response.json({ items: active
+    if (path === "/v1/organizer/viewer") return Response.json({ platformAdmin: false, organizations: active
       ? [{ organizationId, organizationName: "Synthetic", role: "photographer" }] : [] });
     if (path === "/v1/staff/invitations") return Response.json({ items: active ? [] : [invitation] });
     assert.equal(path, `/v1/staff/invitations/${member}/accept`);
@@ -89,6 +88,8 @@ describe("explicit acceptance", async () => {
     assert.equal(canUseDashboard(await loadViewer(client)), true);
     assert.equal(calls.filter((call) => call.init.method === "POST").length, 1);
     assert.deepEqual(await loadInvitations(client), []);
+    // P6-014: the viewer is one call; the admin routes are no longer probed.
+    assert.ok(calls.every((call) => !call.path.startsWith("/v1/admin/")));
   });
   for (const status of [401, 403, 404, 409, 503]) {
     it(`fails safely on API ${status} and does not reload authorized roles`, async () => {

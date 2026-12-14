@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { createApiClient } from "../src/lib/api-client.ts";
-import { thumbnailPath } from "../src/lib/photo-library.ts";
 import {
   MAX_ORDER_PAGE,
   axisAmount,
@@ -131,8 +130,9 @@ describe("sales filters", () => {
     assert.ok(files.length >= 4);
     // Receivers that are not the API client (FormData, Maps).
     const notApi = new Set(["form", "thumbs", "statusCounts"]);
-    // Path helpers from shared libraries, checked against the client's path rule below.
-    const helpers = new Set(["thumbnailPath"]);
+    // Path helpers from shared libraries. None today: thumbnails come through thumbnailUrls
+    // (P6-014), which is not a client call in these pages.
+    const helpers = new Set<string>();
     const paths: string[] = [];
     for (const file of files) {
       const source = readFileSync(join(root, file), "utf8");
@@ -185,8 +185,6 @@ describe("sales filters", () => {
     }
     assert.ok(paths.some((path) => path.includes("/sales/orders")));
     assert.ok(paths.some((path) => path.includes("/refunds")));
-    const id = "00000000-0000-4000-8000-000000000001";
-    assert.match(thumbnailPath(id, id), /^\/v1\/[A-Za-z0-9_\-/]+$/);
   });
 
   it("works out today and quick ranges in the event's time zone", () => {

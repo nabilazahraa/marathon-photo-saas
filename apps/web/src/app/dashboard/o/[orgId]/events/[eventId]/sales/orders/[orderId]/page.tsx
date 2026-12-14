@@ -3,14 +3,12 @@ import { LinkPending } from "../../../../../../../../../components/LinkPending.t
 import { notFound } from "next/navigation";
 import { Flash, type SearchParams } from "../../../../../../../../../components/Flash.tsx";
 import { formatDateTime, formatMinor } from "../../../../../../../../../components/format.ts";
-import { ApiError, type ApiClient } from "../../../../../../../../../lib/api-client.ts";
+import { ApiError } from "../../../../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../../../../lib/ids.ts";
 import {
-  busyRetrier,
+  THUMBNAIL_BATCH_LIMIT,
   reviewPhotoHref,
-  safeImageUrl,
-  thumbnailPath,
-  type PreviewUrl,
+  thumbnailUrls,
 } from "../../../../../../../../../lib/photo-library.ts";
 import {
   PAYMENT_STATUS_LABELS,
@@ -24,23 +22,6 @@ import {
 } from "../../../../../../../../../lib/sales.ts";
 import { renderFailure, requireEvent } from "../../../../../../../../../server/staff.ts";
 import { requestRefund } from "../../actions.ts";
-
-/** Thumbnails are minted one at a time (each holds a staff admission slot); at most this many. */
-const THUMBNAIL_LIMIT = 24;
-
-async function thumbnails(client: ApiClient, eventId: string, photoIds: string[]): Promise<Map<string, string>> {
-  const retryBusy = busyRetrier();
-  const found = new Map<string, string>();
-  for (const photoId of photoIds.slice(0, THUMBNAIL_LIMIT)) {
-    try {
-      const url = safeImageUrl((await retryBusy(() => client.get<PreviewUrl>(thumbnailPath(eventId, photoId)))).url);
-      if (url) found.set(photoId, url);
-    } catch {
-      // Not processed, deleted or unavailable: the line still shows without a picture.
-    }
-  }
-  return found;
-}
 
 function many(params: SearchParams, name: string): string[] {
   const value = params[name];
@@ -78,7 +59,10 @@ export default async function OrderPage({
   const timeZone = event.timezoneName;
   const owner = org.role === "owner" || org.role === "admin";
   const photoIds = order.lines.map((line) => line.photoId).filter((id): id is string => Boolean(id));
-  const thumbs = owner ? await thumbnails(client, event.id, [...new Set(photoIds)]) : new Map<string, string>();
+  // P6-014: one batch request; lines past the first THUMBNAIL_BATCH_LIMIT photos show without a picture.
+  const thumbs = owner
+    ? await thumbnailUrls(client, event.id, [...new Set(photoIds)].slice(0, THUMBNAIL_BATCH_LIMIT))
+    : new Map<string, string>();
   const refundable = canRefund(order) && order.lines.some((line) => !line.refunded);
   const coupon = Boolean(order.couponName);
   const plan = typeof query.refund === "string" ? refundPlan(order, query.refund, many(query, "line")) : null;

@@ -381,6 +381,16 @@ class OrganizationList(BaseModel):
     items: list[OrganizationView]
 
 
+class StaffViewer(ResponseModel):
+    """P6-014: the signed-in staff member's memberships and platform-admin status in one call.
+
+    Dashboard navigation only: neither grants anything, every later request is checked again.
+    """
+
+    platform_admin: bool
+    organizations: list[OrganizationView]
+
+
 class EventList(ResponseModel):
     items: list[EventView]
     next_cursor: str | None = None

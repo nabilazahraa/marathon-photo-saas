@@ -3,7 +3,6 @@ import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { statusTone } from "../../../../../../../components/format.ts";
 import SelectAll from "../../../../../../../components/SelectAll.tsx";
-import type { ApiClient } from "../../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import {
   DELETE_ALL_PHRASE,
@@ -13,37 +12,14 @@ import {
   processingLabel,
   publicationFilter,
   publicationLabel,
-  safeImageUrl,
   shouldRequestThumbnail,
-  thumbnailPath,
+  thumbnailUrls,
   type LibraryPage,
-  type LibraryPhoto,
   type PipelineProgress,
-  type PreviewUrl,
 } from "../../../../../../../lib/photo-library.ts";
 import type { Usage } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
 import { changePublication, deleteAllEventPhotos, deletePhotos } from "./actions.ts";
-
-/**
- * Thumbnail URLs are minted one at a time: the preview-URL route holds a staff write
- * admission slot, so parallel minting could crowd out other staff writes. A missing or
- * not-yet-processed preview simply shows a placeholder.
- */
-async function thumbnails(client: ApiClient, eventId: string, photos: LibraryPhoto[]) {
-  const urls = new Map<string, string>();
-  for (const photo of photos) {
-    if (!shouldRequestThumbnail(photo)) continue;
-    try {
-      const preview = await client.get<PreviewUrl>(thumbnailPath(eventId, photo.id));
-      const url = safeImageUrl(preview.url);
-      if (url) urls.set(photo.id, url);
-    } catch {
-      // Not ready, or not available to this actor; the API remains the authority.
-    }
-  }
-  return urls;
-}
 
 export default async function PhotosPage({
   params,
@@ -63,7 +39,8 @@ export default async function PhotosPage({
     load(client.get<PipelineProgress>(`${api}/pipeline-progress`)),
     load(client.get<Usage>(`${api}/usage`)),
   ]);
-  const urls = await thumbnails(client, event.id, page.items);
+  // P6-014: one batch request for the page's thumbnails; failed photos are not requested.
+  const urls = await thumbnailUrls(client, event.id, page.items.filter(shouldRequestThumbnail).map((photo) => photo.id));
   const base = `/dashboard/o/${org.id}/events/${event.id}/photos`;
   const warning = allowanceLabel(usage.allowanceWarning);
   const filterHref = (status: string | null, cursor?: string) => {
@@ -130,8 +107,10 @@ export default async function PhotosPage({
                     <input type="checkbox" name="photoId" value={photo.id} aria-label={`Select photo${captured ? ` taken ${captured}` : ""}`} />
                     <span className="photo-thumb">
                       {url ? (
+                        // Eager, like the review pages: the signed URL expires two minutes after
+                        // this render, so a lazy image scrolled into view later would fail to load.
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={url} alt="Photo thumbnail" loading="lazy" referrerPolicy="no-referrer" />
+                        <img src={url} alt="Photo thumbnail" loading="eager" referrerPolicy="no-referrer" />
                       ) : (
                         "No preview yet"
                       )}
