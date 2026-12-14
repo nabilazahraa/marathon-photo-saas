@@ -6,7 +6,7 @@ import { signedInEventId } from "../../../../../server/participant.ts";
 import { participantOrdersClient } from "../../../../../server/participant-orders.ts";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Confirming your payment · Marathon Photo", robots: { index: false } };
+export const metadata = { title: "Confirming your payment · Fotosho", robots: { index: false } };
 
 type Query = Record<string, string | string[] | undefined>;
 
