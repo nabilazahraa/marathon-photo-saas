@@ -69,5 +69,7 @@ test("the currency follows the event's payments, and mixed old prices are flagge
   const page = readFileSync(new URL(`${dir}page.tsx`, import.meta.url), "utf8");
   assert.match(page, /\/payments`\)\.catch\(\(\) => null\)/);
   assert.match(form, /type="hidden" name="currency" value=\{lockedCurrency\}/);
-  assert.match(form, /mixedCurrencies \?/);
+  assert.match(form, /savedCurrencies\.some\(\(saved\) => saved !== code\)/);
+  // Locked only while selling is on.
+  assert.match(page, /payments\?\.enabled && payments\.currency/);
 });

@@ -21,7 +21,7 @@ export function PricingForm({
   eventId,
   currency,
   lockedCurrency,
-  mixedCurrencies,
+  savedCurrencies,
   rows,
   action,
 }: {
@@ -30,8 +30,8 @@ export function PricingForm({
   currency: string;
   /** The event's payment account currency: checkout refuses prices in any other. */
   lockedCurrency: string | null;
-  /** Set when the saved prices use different currencies (from before one currency per event). */
-  mixedCurrencies: string[] | null;
+  /** Currencies of the saved prices; older price lists may use more than one. */
+  savedCurrencies: string[];
   rows: PriceRow[];
   action: (form: FormData) => Promise<void>;
 }) {
@@ -65,10 +65,10 @@ export function PricingForm({
           </label>
         )}
       </div>
-      {mixedCurrencies ? (
+      {savedCurrencies.some((saved) => saved !== code) ? (
         <p className="notice-warn" role="note">
-          Your products currently use different currencies ({mixedCurrencies.join(" and ")}). Saving puts both in{" "}
-          {code}: check each amount first.
+          Your saved prices are in {savedCurrencies.join(" and ")}. Saving puts every price in {code}: check each
+          amount first.
         </p>
       ) : null}
 
