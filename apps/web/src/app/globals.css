@@ -186,11 +186,6 @@ input[type="file"]::file-selector-button { background: #e9efdf; color: var(--tex
 input[type="checkbox"], input[type="radio"] { min-height: 0; width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
 label.check { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
 fieldset { border: 1px solid var(--border); border-radius: 9px; padding: 16px 18px; margin: 0; display: grid; gap: 14px; }
-.contact-form { margin-top: 14px; }
-.contact-form textarea { font: inherit; font-size: 14px; padding: 11px 12px; border-radius: 6px; border: 1px solid #d6ded0; background: var(--surface); color: var(--text); resize: vertical; }
-.contact-form p { margin: 0; }
-/* Sending is switched off: the fields look unavailable, not merely empty. */
-.contact-form input:disabled, .contact-form textarea:disabled { background: #eef1ea; border-color: #dde3d6; cursor: not-allowed; }
 legend { padding: 0 6px; font-size: 13px; font-weight: 600; }
 code { font-size: .92em; background: #eef1e7; padding: 1px 5px; border-radius: 4px; }
 small { font-size: 12px; }
@@ -1057,3 +1052,4 @@ p.pricing-currency { margin: 0; font-size: 13px; font-weight: 600; color: #44564
 .info-steps p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
 .info-more { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 18px 0 0; font-weight: 600; }
 @media (max-width: 700px) { .info-hero { padding: 34px 24px; } .info-section { margin-top: 44px; } .info-steps { grid-template-columns: 1fr; } }
+.contact-details { list-style: none; padding: 0; display: grid; gap: 8px; font-size: 16px; }

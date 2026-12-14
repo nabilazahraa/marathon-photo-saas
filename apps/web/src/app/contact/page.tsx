@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PolicyPage } from "../../components/PolicyPage.tsx";
+import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
 
 export const metadata = { title: "Contact · Fotosho" };
 
@@ -15,45 +16,24 @@ export default function ContactPage() {
         <li>No code arrived: check your spam folder, then ask for a new code from the event&apos;s sign-in page.</li>
         <li>Too many attempts: wait a little and try again; sign-in pauses for a while after repeated wrong codes.</li>
       </ul>
-      <h2 id="contact-form-title">Send us a message</h2>
-      <p className="flash warning" role="note" id="contact-form-status">
-        Online messages are not available yet, so this form cannot be sent. For now, contact the organizer of your
-        event.
-      </p>
-      {/*
-        Owner decision (8 Dec 2026): the form is shown but cannot send until a support channel exists. The
-        fieldset is disabled and the form has no action, so nothing typed here can leave the browser.
-      */}
-      <form className="contact-form" aria-labelledby="contact-form-title" aria-describedby="contact-form-status">
-        <fieldset disabled>
-          <label>
-            Your name
-            <input type="text" autoComplete="name" maxLength={200} />
-          </label>
-          <label>
-            Email address
-            <input type="email" autoComplete="email" maxLength={320} />
-          </label>
-          <label>
-            Event name
-            <input type="text" maxLength={200} />
-          </label>
-          <label>
-            Bib number (optional)
-            <input type="text" autoComplete="off" maxLength={64} />
-          </label>
-          <label>
-            Message
-            <textarea rows={5} maxLength={4000} />
-          </label>
-          <p className="muted">Never include your sign-in code.</p>
-          <button type="submit">Send message</button>
-        </fieldset>
-      </form>
+      <h2 id="contact-us">Contact Fotosho</h2>
+      <p>For questions about Fotosho, a partnership or running your event with us, get in touch:</p>
+      <ul className="contact-details">
+        <li>
+          Email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </li>
+        <li>
+          WhatsApp:{" "}
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+            {WHATSAPP_DISPLAY}
+          </a>
+        </li>
+      </ul>
+      <p className="muted">Never send us your sign-in code.</p>
       <h2>Organizers</h2>
       <p>
-        Organizers can reach the Fotosho team through their staff workspace contact. See{" "}
-        <Link href="/organizers">how Fotosho works for organizers</Link>.
+        To run your event with Fotosho, email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or message us on
+        WhatsApp. See <Link href="/organizers">how Fotosho works for organizers</Link>.
       </p>
     </PolicyPage>
   );
