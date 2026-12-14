@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { formatDateTime, formatMinor } from "../../../../../../../components/format.ts";
 import { ProductSplit, SalesOverTime } from "../../../../../../../components/SalesCharts.tsx";
@@ -98,7 +99,7 @@ export default async function SalesPage({
             </>
           )}
         </form>
-        <p className="hint"><a href={`/dashboard/o/${org.id}/payouts`}>See your balance and payouts</a></p>
+        <p className="hint"><Link href={`/dashboard/o/${org.id}/payouts`} prefetch={false}>See your balance and payouts<LinkPending /></Link></p>
       </section>
 
       <h2 style={{ marginTop: 0 }}>Sales insights</h2>
@@ -121,6 +122,7 @@ export default async function SalesPage({
           return (
             <Link key={preset.label} href={salesHref(base, filters, { from: preset.from, to: preset.to, page: 1 })} aria-current={current ? "true" : undefined}>
               {preset.label}
+              <LinkPending />
             </Link>
           );
         })}
@@ -227,7 +229,7 @@ export default async function SalesPage({
                 {unpaid > 0 ? (
                   <>
                     {" "}
-                    (<Link href={salesHref(base, filters, { status: "unpaid", page: 1 })}>see them</Link>)
+                    (<Link href={salesHref(base, filters, { status: "unpaid", page: 1 })}>see them<LinkPending /></Link>)
                   </>
                 ) : null}
                 .
@@ -284,7 +286,7 @@ export default async function SalesPage({
         {page.orders.length === 0 && page.total > 0 ? (
           <div className="empty-state compact">
             <p>
-              This page is past the last order. <Link href={salesHref(base, filters, { page: 1 })}>Go to the newest orders</Link>
+              This page is past the last order. <Link href={salesHref(base, filters, { page: 1 })}>Go to the newest orders<LinkPending /></Link>
             </p>
           </div>
         ) : page.orders.length === 0 ? (
@@ -310,6 +312,7 @@ export default async function SalesPage({
                     <td>
                       <Link className="order-link" href={`${base}/orders/${order.id}`}>
                         {order.orderReference}
+                        <LinkPending />
                       </Link>
                     </td>
                     <td>
@@ -345,9 +348,9 @@ export default async function SalesPage({
               Showing {firstShown}–{lastShown} of {page.total}
             </span>
             <span style={{ display: "flex", gap: 16 }}>
-              {filters.page > 1 ? <Link href={salesHref(base, filters, { page: filters.page - 1 })}>← Newer</Link> : null}
+              {filters.page > 1 ? <Link href={salesHref(base, filters, { page: filters.page - 1 })}>← Newer<LinkPending /></Link> : null}
               {page.offset + ORDER_PAGE_SIZE < page.total && filters.page < MAX_ORDER_PAGE ? (
-                <Link href={salesHref(base, filters, { page: filters.page + 1 })}>Older →</Link>
+                <Link href={salesHref(base, filters, { page: filters.page + 1 })}>Older →<LinkPending /></Link>
               ) : null}
             </span>
           </nav>

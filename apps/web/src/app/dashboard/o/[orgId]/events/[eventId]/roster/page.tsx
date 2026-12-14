@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import ConfirmButton from "../../../../../../../components/ConfirmButton.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { statusLabel, statusTone } from "../../../../../../../components/format.ts";
@@ -177,7 +178,7 @@ export default async function RosterPage({
           <input type="search" name="q" defaultValue={q ?? ""} maxLength={MAX_ROSTER_SEARCH} autoComplete="off" />
         </label>
         <button type="submit">Search</button>
-        {q ? <Link className="button button-outline" href={`${base}/roster`}>Clear search</Link> : null}
+        {q ? <Link className="button button-outline" href={`${base}/roster`}>Clear search<LinkPending /></Link> : null}
       </form>
       {roster.items.length === 0 ? (
         q ? (
@@ -228,9 +229,9 @@ export default async function RosterPage({
       )}
       {cursor || roster.nextCursor ? (
         <p className="pager">
-          {cursor ? <Link className="button button-outline" href={rosterPath(base, { q })}>First page</Link> : null}
+          {cursor ? <Link className="button button-outline" href={rosterPath(base, { q })}>First page<LinkPending /></Link> : null}
           {roster.nextCursor ? (
-            <Link className="button button-outline" href={rosterPath(base, { q, cursor: roster.nextCursor })}>Next page</Link>
+            <Link className="button button-outline" href={rosterPath(base, { q, cursor: roster.nextCursor })}>Next page<LinkPending /></Link>
           ) : null}
         </p>
       ) : null}
