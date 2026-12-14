@@ -61,6 +61,9 @@ export const NOTICES = {
 
 export const ERRORS = {
   invalid: "Some values are invalid. Check the form and try again.",
+  price_missing: "Enter a price for each product you sell, or untick the ones you don't.",
+  price_format: "Enter prices as plain amounts, like 500 or 1250.50.",
+  price_too_large: "That price is too large. Prices can be at most 10,000,000.",
   forbidden: "You don't have permission to do that.",
   not_found: "Not found, or not available to you.",
   conflict: "That conflicts with existing data (for example a duplicate web address name, code or email).",
