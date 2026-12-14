@@ -8,6 +8,7 @@ import {
   CENTRED,
   clampPosition,
   coverBox,
+  coverScale,
   coverOutputSize,
   coverSource,
   dragPosition,
@@ -109,6 +110,9 @@ export function CoverEditor({
   const [position, setPosition] = useState<CoverPosition>(CENTRED);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  // The picture being framed, read after awaits: a cancel or a new picture stops a save.
+  const current = useRef<Picture | null>(null);
+  current.current = picture;
 
   // Free the decoded picture when it is replaced or the page closes.
   useEffect(() => {
@@ -119,7 +123,7 @@ export function CoverEditor({
     };
   }, [picture]);
 
-  async function open(blob: Blob) {
+  async function open(blob: Blob, unreadable: string = BRANDING_MESSAGES.unreadable) {
     setBusy(true);
     setMessage("");
     try {
@@ -132,7 +136,7 @@ export function CoverEditor({
       }
       setPosition(CENTRED);
     } catch {
-      setMessage(BRANDING_MESSAGES.unreadable);
+      setMessage(unreadable);
     } finally {
       setBusy(false);
     }
@@ -150,13 +154,16 @@ export function CoverEditor({
   }
 
   async function adjustSaved() {
-    if (!src) return;
+    if (!src || busy) return;
+    const failed = "The saved cover could not be loaded. Reload the page and try again.";
+    setBusy(true);
     try {
       const response = await fetch(src, { cache: "no-store" });
       if (!response.ok) throw new Error("load");
-      await open(await response.blob());
+      await open(await response.blob(), failed);
     } catch {
-      setMessage("The saved cover could not be loaded. Reload the page and try again.");
+      setMessage(failed);
+      setBusy(false);
     }
   }
 
@@ -166,11 +173,13 @@ export function CoverEditor({
     setMessage("");
     try {
       const file = await framedCover(picture.bitmap, position);
+      if (current.current !== picture) return;
       const transfer = new DataTransfer();
       transfer.items.add(file);
       fileField.current.files = transfer.files;
       form.current.requestSubmit();
     } catch (error) {
+      if (current.current !== picture) return;
       setMessage(error instanceof TooLarge ? BRANDING_MESSAGES.tooLarge : BRANDING_MESSAGES.unreadable);
     } finally {
       setBusy(false);
@@ -184,12 +193,14 @@ export function CoverEditor({
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    // One finger or the main mouse button only: a second finger would make the picture jump.
+    if (!event.isPrimary || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY };
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
+    if (!drag.current || !event.isPrimary) return;
     move(event.clientX - drag.current.x, event.clientY - drag.current.y);
     drag.current = { x: event.clientX, y: event.clientY };
   }
@@ -206,7 +217,13 @@ export function CoverEditor({
     event.preventDefault();
     // Arrow keys move the picture: left shows more of its right side.
     const [dx, dy] = step;
-    setPosition((current) => clampPosition({ ...current, x: current.x + dx, y: current.y + dy }));
+    if (!picture) return;
+    const { width, height } = picture.bitmap;
+    // Like dragging, an axis with no room to move stays where it is.
+    setPosition((now) => {
+      const scale = coverScale(width, height, now.zoom);
+      return clampPosition({ ...now, x: scale.width > 1 ? now.x + dx : now.x, y: scale.height > 1 ? now.y + dy : now.y });
+    });
   }
 
   function close() {
@@ -264,7 +281,7 @@ export function CoverEditor({
             </label>
             <span className="branding-buttons">
               <SaveCover busy={busy} onSave={() => void save()} onDone={close} />
-              <CancelButton onCancel={close} />
+              <CancelButton busy={busy} onCancel={close} />
             </span>
           </>
         ) : (
@@ -323,10 +340,10 @@ function SaveCover({ busy, onSave, onDone }: { busy: boolean; onSave: () => void
   );
 }
 
-function CancelButton({ onCancel }: { onCancel: () => void }) {
+function CancelButton({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
   const { pending } = useFormStatus();
   return (
-    <button type="button" className="secondary" disabled={pending} onClick={onCancel}>
+    <button type="button" className="secondary" disabled={busy || pending} onClick={onCancel}>
       Cancel
     </button>
   );

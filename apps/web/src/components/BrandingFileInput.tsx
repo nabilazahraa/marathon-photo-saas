@@ -139,6 +139,7 @@ export function BrandingFileInput({
         required
         className={buttonLabel ? "visually-hidden" : undefined}
         tabIndex={buttonLabel ? -1 : undefined}
+        aria-label={buttonLabel}
         onChange={(event) => void prepare(event.currentTarget)}
       />
       {buttonLabel ? (
