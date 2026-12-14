@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
 import { ApiError, createApiClient } from "../src/lib/api-client.ts";
 import { parseUuid } from "../src/lib/ids.ts";
 import {
@@ -22,7 +25,6 @@ import {
   safeImageUrl,
   shouldRequestThumbnail,
   THUMBNAIL_BATCH_LIMIT,
-  thumbnailPath,
   thumbnailUrls,
   thumbnailUrlsPath,
   variantUrlPath,
@@ -193,7 +195,7 @@ describe("review photo previews", () => {
   });
 
   it("builds the API variant path and the same-origin review link", () => {
-    assert.equal(thumbnailPath(EVENT, PHOTO), `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/thumbnail/url`);
+    assert.equal(variantUrlPath(EVENT, PHOTO, "thumbnail"), `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/thumbnail/url`);
     assert.equal(
       variantUrlPath(EVENT, PHOTO, "watermarked_preview"),
       `/v1/organizer/events/${EVENT}/photos/${PHOTO}/variants/watermarked_preview/url`,
@@ -287,6 +289,22 @@ describe("batched thumbnail URLs (P6-014)", () => {
     const urls = await thumbnailUrls(client, EVENT, ids, noRetry);
     assert.equal(requests.length, 2);
     assert.deepEqual([...urls.keys()], [id(48), id(49)]);
+  });
+
+  it("staff dashboard images load eagerly, since their signed URLs expire two minutes after the render", () => {
+    const dashboard = fileURLToPath(new URL("../src/app/dashboard/", import.meta.url));
+    const files = readdirSync(dashboard, { recursive: true, encoding: "utf8" })
+      .filter((file) => file.endsWith(".tsx"))
+      .map((file) => join(dashboard, file));
+    files.push(fileURLToPath(new URL("../src/components/PhotoLightbox.tsx", import.meta.url)));
+    let images = 0;
+    for (const file of files) {
+      for (const tag of readFileSync(file, "utf8").matchAll(/<img\b[^>]*>/g)) {
+        images += 1;
+        assert.doesNotMatch(tag[0], /loading=(?:"lazy"|\{)/, file);
+      }
+    }
+    assert.ok(images >= 4);
   });
 
   it("retries a busy API through the retrier it is given", async () => {

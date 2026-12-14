@@ -10,7 +10,10 @@ from uuid import uuid4
 import psycopg
 import pytest
 from conftest import ORG_A, ORG_B
+from sqlalchemy.exc import OperationalError
 from test_admin import platform_admin as _platform_admin  # noqa: F401
+
+from marathon_api import admin
 
 PHOTOGRAPHER_MEMBERSHIP = "12000000-0000-4000-8000-000000000003"
 
@@ -106,6 +109,31 @@ def test_revoked_platform_admin_is_not_an_admin(client, admin_user):
             "UPDATE marathon.platform_admins SET status='active', revoked_at=NULL WHERE user_id=%s",
             (admin_user,),
         )
+
+
+class _DriverError(Exception):
+    """Stands in for the database driver's error; the API reads only its SQLSTATE."""
+
+    def __init__(self, sqlstate):
+        super().__init__("synthetic-database-detail")
+        self.sqlstate = sqlstate
+
+
+@pytest.mark.parametrize("sqlstate", ["57014", "55P03", "XX000"])
+def test_a_failed_admin_check_fails_the_request(client, admin_user, monkeypatch, sqlstate):
+    """Only the admin check's own refusal (42501) reads as "not an admin". A statement timeout, a
+    lock wait or any other database error answers 503, so a real platform admin never loses the
+    Platform admin navigation to a passing fault, and no database detail reaches the response."""
+
+    def failing_check(session, actor):
+        raise OperationalError("SELECT 1", {}, _DriverError(sqlstate))
+
+    monkeypatch.setattr(admin, "_require_admin", failing_check)
+    for token in ("platform-admin", "owner-a"):
+        response = viewer(client, token)
+        assert response.status_code == 503, response.text
+        assert "synthetic-database-detail" not in response.text
+        assert "platformAdmin" not in response.text
 
 
 def test_revoked_membership_is_not_listed(client):

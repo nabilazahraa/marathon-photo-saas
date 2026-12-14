@@ -176,6 +176,42 @@ def test_live_revocation_denies_new_urls(case, table, field, value):
     assert "X-Amz-Signature" not in response.text
 
 
+def test_deleted_photo_is_left_out(case):
+    w = case
+    assert process(w).state == "completed"
+    assert len(batch(w, [w["photo"]]).json()["items"]) == 1
+    try:
+        assert call(w, "DELETE", f"photos/{w['photo']}", actor="owner").status_code == 204
+        response = batch(w, [w["photo"]])
+        assert response.status_code == 200 and response.json() == {"items": []}
+        assert endpoint(w, "thumbnail").status_code == 404  # the single-photo route agrees
+    finally:
+        # The shared fixtures leave deletion rows alone (test_photo_deletion.py cleans its own).
+        for table in ("platform_audit_events", "photo_deletions"):
+            sql(f"DELETE FROM marathon.{table} WHERE organization_id=%s", (w["org"],))
+
+
+def test_thumbnail_without_a_completed_preview_job_is_left_out(case):
+    """A thumbnail row alone is not enough: its photo's preview job must have completed."""
+    w = case
+    key = generate_key(w["org"], w["event"], Namespace.THUMBNAILS)
+    sql(
+        """INSERT INTO marathon.photo_variants (organization_id,event_id,photo_id,variant_kind,
+        private_object_key,width_px,height_px,watermark_version)
+        VALUES (%s,%s,%s,'thumbnail',%s,500,333,1)""",
+        (w["org"], w["event"], w["photo"], key),
+    )
+    assert not sql(
+        "SELECT 1 FROM marathon.photo_processing_jobs WHERE photo_id=%s AND job_kind='preview' "
+        "AND status='completed'",
+        (w["photo"],),
+    )
+    response = batch(w, [w["photo"]])
+    assert response.status_code == 200 and response.json() == {"items": []}
+    assert key not in response.text
+    assert endpoint(w, "thumbnail").status_code == 404  # the single-photo route agrees
+
+
 @pytest.mark.parametrize("bad_key", ["original", "foreign", "wrong_kind"])
 def test_malformed_or_original_variant_reference_is_never_signed(case, bad_key):
     w = case

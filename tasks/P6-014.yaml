@@ -16,6 +16,7 @@ decisions:
   - "Implementation default: watermarked previews stay single-photo (they open on click); the single-photo route is unchanged."
   - "Implementation default: batch limit 48. The largest page fits in one request: the review runner list shows up to 36 thumbnails (12 runners, up to 3 sample photos each), the photo library 24, a runner's photos 12. An order page now shows thumbnails for its first 48 photos (24 before)."
   - "Implementation default: the website calls the new routes only. The deploy tool deploys the API before the website and rolls both back if either fails its health check, so the website never runs against an API without them; there is no fallback to the old calls."
+  - "Implementation default: the photo library's thumbnails load eagerly, like the review pages and the order page (they loaded lazily before): a signed URL expires two minutes after the render, so a lazy image scrolled into view later would fail to load. Participant pages are not part of this task."
   - "Implementation default: the batch route has its own router (previews.batch_router), so the P3-008 contract generator, which reads the single-photo router, still reproduces v0.7. Contract v0.37 is additive (2 paths, 3 schemas); no database change."
 evidence:
   before_this_change:
@@ -40,16 +41,19 @@ implementation:
     - "apps/api/tests/test_staff_viewer_p6_014.py, test_thumbnail_urls_p6_014.py; test_tenant_matrix.py (the batch route is attacked across tenants; the viewer is listed as not tenant scoped); test_contract_v0_4.py (reads v0.37)"
     - "apps/web/src/lib/viewer.ts: loadViewer makes one call"
     - "apps/web/src/lib/photo-library.ts: THUMBNAIL_BATCH_LIMIT, thumbnailUrlsPath, thumbnailUrls (batches of 48, valid ids only, keeps only https thumbnail URLs for photos it asked for, a failed request leaves placeholders, busy retries)"
-    - "apps/web pages: photo library, review runner list, a runner's photos and an order use thumbnailUrls; src/server/review-thumbs.ts removed"
-    - "apps/web/tests: api.test.ts and invitations.test.ts (viewer), cognito.test.ts (sign-in authorization fake), photo-library.test.ts (batched thumbnails)"
+    - "apps/web pages: photo library, review runner list, a runner's photos and an order use thumbnailUrls; the photo library's thumbnails load eagerly; src/server/review-thumbs.ts and the unused thumbnailPath removed"
+    - "apps/web/tests: api.test.ts and invitations.test.ts (viewer), cognito.test.ts (sign-in authorization fake), photo-library.test.ts (batched thumbnails; dashboard images never load lazily), match-review.test.ts and sales.test.ts (path guards without thumbnailPath)"
 verification:
   local:
-    - "apps/api: ruff format --check and ruff check clean; mypy --strict src clean (103 files); new tests 34 pass; related suites (previews, preview contract, tenant matrix, contract, admin) pass against PostgreSQL 17"
+    - "apps/api: ruff format --check and ruff check clean; mypy --strict src clean (103 files); new tests 39 pass; related suites (previews, preview contract, tenant matrix, contract, admin) pass against PostgreSQL 17"
+    - "Full API suite on Windows at 9a865b6: 2223 passed, 4 skipped, 9 failed. All 9 are in tests/test_bib_benchmark.py, which this change does not touch: scripts/bib_benchmark.py uses os.O_NONBLOCK, which Windows lacks. Hosted CI (Linux) runs the whole suite"
     - "Contract: the P6-014 generator reproduces v0.37 byte for byte from v0.36; the P3-008 generator still reproduces v0.7"
-    - "apps/web: tsc --noEmit clean; node test runner 627 pass; next build OK"
+    - "apps/web: tsc --noEmit clean; node test runner 628 pass; next build OK"
+    - "Mutation checks after review round 1, each caught by the new tests: the completed-preview-job condition removed from the variant query; every admin-check error, or every HTTP error from it, read as not an admin; a lazy thumbnail on the photo library"
     - "scripts/check_repo.py OK"
   hosted_ci: "Recorded in the PR"
-  review: "Pending: fresh Claude subagent security review and QA at the PR head"
+  review:
+    - "Round 1 at 9a865b6: fresh Claude subagent security review and QA. Pass, no blockers or should-fix. It checked that the batch route runs the single-photo route's checks once (role, live organization, membership and user, event lock, variant key) and can sign nothing that route cannot; request validation, one admission slot and generic errors; that the viewer's platformAdmin takes no client input and reads false only for the admin check's own refusal; the web URL and id filters and the path guards; that v0.37 is additive; and the deploy order. QA: focused and related API suites, lint and types, web type check and 627 tests, check_repo, contract reproduction, 6 temporary tests, 15 API and 9 web mutations. Nits: (1) no test that a database error in the admin check answers 503 instead of reading as not an admin; (2) no test that a thumbnail without a completed preview job, or of a deleted photo, is left out of the batch (the first gap also existed for the single-photo route); (3) the helper's comment said pages load thumbnails eagerly, but the photo library loaded them lazily, so a thumbnail scrolled into view more than two minutes after the render would fail. Observations: thumbnailPath and the sales guard's thumbnailPath entry were unused; the PR description still had a placeholder for the full-suite result. Addressed in the next commit: tests for (1) and (2), eager loading on the photo library with a source rule against lazy dashboard images, thumbnailPath removed; the PR description was already updated"
 known_gaps:
   - "Each page still makes its other API calls in a chain after the viewer (event, then the page's own reads); the viewer and thumbnails were the repeated ones. Whether step C is needed is decided with measurements after this deploys"
   - "Cold starts after about 6 minutes idle remain"

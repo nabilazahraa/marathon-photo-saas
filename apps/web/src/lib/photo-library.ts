@@ -104,10 +104,6 @@ export function shouldRequestThumbnail(photo: Pick<LibraryPhoto, "processingStat
   return photo.processingStatus !== "failed";
 }
 
-export function thumbnailPath(eventId: string, photoId: string): string {
-  return variantUrlPath(eventId, photoId, "thumbnail");
-}
-
 /** P6-014: the most photo ids one thumbnail batch request may carry (the API refuses more). */
 export const THUMBNAIL_BATCH_LIMIT = 48;
 
@@ -385,7 +381,8 @@ export function busyRetrier(
  * one per photo, so pages no longer mint thumbnails one at a time. The API leaves out photos
  * whose thumbnail is not ready; a failed request (busy, unreachable or refused) leaves its photos
  * as placeholders. Only https URLs for photos that were asked for are kept. URLs expire two
- * minutes after this render, so pages load them eagerly.
+ * minutes after this render, so pages must load them eagerly (loading="eager" or no loading
+ * attribute), never lazily.
  */
 export async function thumbnailUrls(
   client: Pick<ApiClient, "send">,

@@ -183,7 +183,7 @@ describe("match review API calls", () => {
         if (path.startsWith("`")) {
           for (const part of path.matchAll(/\$\{([^}]*)\}/g)) assert.match(part[1]!, /^(?:[a-z][A-Za-z]*Id|[a-z][A-Za-z]*\.(?:id|[a-z][A-Za-z]*Id|action)|api)$/, `${file}: ${path}`);
         } else {
-          assert.match(path, /^(?:matchRunnersPath|matchesPath|registrationByBibPath|thumbnailPath|variantUrlPath)\(/, `${file}: ${path}`);
+          assert.match(path, /^(?:matchRunnersPath|matchesPath|registrationByBibPath|variantUrlPath)\(/, `${file}: ${path}`);
         }
       }
     }

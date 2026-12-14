@@ -107,8 +107,10 @@ export default async function PhotosPage({
                     <input type="checkbox" name="photoId" value={photo.id} aria-label={`Select photo${captured ? ` taken ${captured}` : ""}`} />
                     <span className="photo-thumb">
                       {url ? (
+                        // Eager, like the review pages: the signed URL expires two minutes after
+                        // this render, so a lazy image scrolled into view later would fail to load.
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={url} alt="Photo thumbnail" loading="lazy" referrerPolicy="no-referrer" />
+                        <img src={url} alt="Photo thumbnail" loading="eager" referrerPolicy="no-referrer" />
                       ) : (
                         "No preview yet"
                       )}
