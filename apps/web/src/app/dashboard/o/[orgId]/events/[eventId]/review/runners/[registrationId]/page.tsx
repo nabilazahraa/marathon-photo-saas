@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "../../../../../../../../../components/LinkPending.tsx";
 import { notFound } from "next/navigation";
 import { Flash, type SearchParams } from "../../../../../../../../../components/Flash.tsx";
 import PhotoLightbox from "../../../../../../../../../components/PhotoLightbox.tsx";
@@ -102,6 +103,7 @@ function ReviewButtons({
         {correctHref ? (
           <Link className="button button-outline" href={correctHref}>
             Fix bib
+            <LinkPending />
           </Link>
         ) : null}
       </div>
@@ -297,7 +299,7 @@ export default async function RunnerReviewPage({
                       <input name="reason" maxLength={500} placeholder="Note (optional)" aria-label="Note for the match history" />
                       <div className="tile-buttons">
                         <button type="submit">Save</button>
-                        <Link className="button button-outline" href={here({ correct: null, anchor: `match-${match.id}` })}>Cancel</Link>
+                        <Link className="button button-outline" href={here({ correct: null, anchor: `match-${match.id}` })}>Cancel<LinkPending /></Link>
                       </div>
                     </form>
                   ) : (
@@ -337,12 +339,13 @@ export default async function RunnerReviewPage({
             </span>
           ) : null}
           <span style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {page > 1 ? <Link className="button button-outline" href={here({ page: page - 1 })}>Previous</Link> : null}
-            {page < pages ? <Link className="button button-outline" href={here({ page: page + 1 })}>Next</Link> : null}
-            {cursor ? <Link className="button button-outline" href={runnerHref(base, runnerId, { view })}>First batch</Link> : null}
+            {page > 1 ? <Link className="button button-outline" href={here({ page: page - 1 })}>Previous<LinkPending /></Link> : null}
+            {page < pages ? <Link className="button button-outline" href={here({ page: page + 1 })}>Next<LinkPending /></Link> : null}
+            {cursor ? <Link className="button button-outline" href={runnerHref(base, runnerId, { view })}>First batch<LinkPending /></Link> : null}
             {nextCursor && page >= pages ? (
               <Link className="button button-outline" href={runnerHref(base, runnerId, { view, cursor: nextCursor })}>
                 Next {RUNNER_MATCH_BATCH} matches
+                <LinkPending />
               </Link>
             ) : null}
           </span>

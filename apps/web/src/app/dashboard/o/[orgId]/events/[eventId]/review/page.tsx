@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import { redirect } from "next/navigation";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import {
@@ -100,6 +101,7 @@ export default async function ReviewPage({
             {list.waitingRunners}
             <span className="visually-hidden"> {list.waitingRunners === 1 ? "runner" : "runners"}</span>
           </span>
+          <LinkPending />
         </Link>
         <Link href={runnerListHref(base, "all")} aria-current={view === "all" ? "page" : undefined}>
           All runners
@@ -107,6 +109,7 @@ export default async function ReviewPage({
             {list.runnersWithMatches}
             <span className="visually-hidden"> {list.runnersWithMatches === 1 ? "runner" : "runners"}</span>
           </span>
+          <LinkPending />
         </Link>
       </nav>
       <p className="review-tab-note">
@@ -136,13 +139,13 @@ export default async function ReviewPage({
           <div className="empty-state compact">
             <h3>Re-checking matches</h3>
             <p>Nothing is waiting for you right now, but some matches are still being re-checked. Refresh in a few minutes.</p>
-            <Link className="button button-outline" href={runnerListHref(base, "all")}>Browse all runners</Link>
+            <Link className="button button-outline" href={runnerListHref(base, "all")}>Browse all runners<LinkPending /></Link>
           </div>
         ) : view === "waiting" && list.runnersWithMatches > 0 ? (
           <div className="empty-state compact">
             <h3>You&apos;re all caught up</h3>
             <p>Nothing is waiting for you. Runners already see the photos matched to them.</p>
-            <Link className="button button-outline" href={runnerListHref(base, "all")}>Browse all runners</Link>
+            <Link className="button button-outline" href={runnerListHref(base, "all")}>Browse all runners<LinkPending /></Link>
           </div>
         ) : (
           <div className="empty-state compact">
@@ -157,7 +160,7 @@ export default async function ReviewPage({
             const more = runner.photos - runner.samplePhotoIds.length;
             return (
               <li key={runner.registrationId}>
-                <Link className="runner-row" href={runnerHref(base, runner.registrationId, { view })}>
+                <Link className="runner-row" href={runnerHref(base, runner.registrationId, { view })} prefetch={false}>
                   <span className="runner-bib">
                     <small>Bib</small>
                     <span className="visually-hidden"> </span>
@@ -203,8 +206,8 @@ export default async function ReviewPage({
           <span className="muted">
             Showing {first}–{last} of {list.total}
           </span>
-          {page > 1 ? <Link className="button button-outline" href={runnerListHref(base, view, page - 1)}>Previous</Link> : null}
-          {hasNext ? <Link className="button button-outline" href={runnerListHref(base, view, page + 1)}>Next</Link> : null}
+          {page > 1 ? <Link className="button button-outline" href={runnerListHref(base, view, page - 1)}>Previous<LinkPending /></Link> : null}
+          {hasNext ? <Link className="button button-outline" href={runnerListHref(base, view, page + 1)}>Next<LinkPending /></Link> : null}
         </nav>
       ) : null}
     </>

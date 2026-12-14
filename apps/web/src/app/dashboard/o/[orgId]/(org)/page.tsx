@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Flash, type SearchParams } from "../../../../../components/Flash.tsx";
 import { statusLabel, statusTone } from "../../../../../components/format.ts";
 import { Icon } from "../../../../../components/Icon.tsx";
+import { LinkPending } from "../../../../../components/LinkPending.tsx";
 import { OrgHeader } from "../../../../../components/OrgHeader.tsx";
 import {
   EVENT_FILTERS,
@@ -141,12 +142,14 @@ export default async function EventsPage({
                 <li>
                   <Link href={href({ status: null })} aria-current={status === null ? "page" : undefined}>
                     All <span>{events.items.length}</span>
+                    <LinkPending />
                   </Link>
                 </li>
                 {EVENT_FILTERS.map((filter) => (
                   <li key={filter}>
                     <Link href={href({ status: filter })} aria-current={status === filter ? "page" : undefined}>
                       {EVENT_FILTER_LABEL[filter]} <span>{counts[filter]}</span>
+                      <LinkPending />
                     </Link>
                   </li>
                 ))}
@@ -181,6 +184,7 @@ export default async function EventsPage({
                     <Link
                       className={`event-card-art art-variant-${index % 3}`}
                       href={eventHref}
+                      prefetch={false}
                       tabIndex={-1}
                       aria-hidden="true"
                       style={event.brandPrimaryColor ? { background: event.brandPrimaryColor, color: textOn(event.brandPrimaryColor) } : undefined}
@@ -197,14 +201,14 @@ export default async function EventsPage({
                         </span>
                         <span>{GALLERY_LABEL[event.galleryMode] ?? "Paid"} gallery</span>
                       </div>
-                      <h3><Link href={eventHref}>{event.name}</Link></h3>
+                      <h3><Link href={eventHref} prefetch={false}>{event.name}</Link></h3>
                       <p><Icon name="calendar" size={16} />{shortDate(event.startsAt, event.timezoneName)}</p>
                       {event.locationLabel ? <p><Icon name="pin" size={16} />{event.locationLabel}</p> : null}
                       <div className="event-organizer">
-                        <Link className="next-step-link" href={step.path ? `${eventHref}/${step.path}` : eventHref}>
+                        <Link className="next-step-link" href={step.path ? `${eventHref}/${step.path}` : eventHref} prefetch={false}>
                           {step.label}
                         </Link>
-                        <Link href={eventHref} tabIndex={-1} aria-hidden="true"><Icon name="arrow" size={18} /></Link>
+                        <Link href={eventHref} prefetch={false} tabIndex={-1} aria-hidden="true"><Icon name="arrow" size={18} /></Link>
                       </div>
                     </div>
                   </article>
@@ -216,9 +220,9 @@ export default async function EventsPage({
       )}
       {cursor || events.nextCursor ? (
         <p className="pager">
-          {cursor ? <Link className="button button-outline" href={base}>First page</Link> : null}
+          {cursor ? <Link className="button button-outline" href={base}>First page<LinkPending /></Link> : null}
           {events.nextCursor ? (
-            <Link className="button button-outline" href={moreHref(events.nextCursor)}>More events</Link>
+            <Link className="button button-outline" href={moreHref(events.nextCursor)}>More events<LinkPending /></Link>
           ) : null}
         </p>
       ) : null}
