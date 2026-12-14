@@ -97,30 +97,43 @@ describe("API client", () => {
 });
 
 describe("viewer", () => {
-  const orgs = {
-    items: [
+  const answer = (platformAdmin: unknown) => ({
+    platformAdmin,
+    organizations: [
       { organizationId: "a", organizationName: "Synthetic A", role: "photographer" },
       { organizationId: "b", organizationName: "Synthetic B", role: "unknown-role" },
     ],
-  };
+  });
+  const load = (fetchImpl: FetchLike) => loadViewer(createApiClient({ baseUrl: "http://api.internal", token: "t", fetchImpl }));
 
-  it("treats a 403 from the admin route as not a platform admin", async () => {
-    const { fetchImpl } = stub((url) => url.includes("/admin/") ? problem(403, "insufficient_permission") : json(orgs));
-    const viewer = await loadViewer(createApiClient({ baseUrl: "http://api.internal", token: "t", fetchImpl }));
+  it("loads memberships and platform-admin status in one call (P6-014)", async () => {
+    const { calls, fetchImpl } = stub(() => json(answer(false)));
+    const viewer = await load(fetchImpl);
+    assert.deepEqual(calls.map((call) => [call.init.method, call.url]), [["GET", "http://api.internal/v1/organizer/viewer"]]);
     assert.equal(viewer.platformAdmin, false);
     assert.deepEqual(viewer.organizations, [{ id: "a", name: "Synthetic A", role: "photographer" }]);
   });
 
-  it("propagates a 401 so the session ends", async () => {
-    const { fetchImpl } = stub(() => problem(401, "invalid_identity"));
-    await assert.rejects(loadViewer(createApiClient({ baseUrl: "http://api.internal", token: "t", fetchImpl })),
-      (e: unknown) => e instanceof ApiError && e.status === 401);
+  it("detects platform admins, and treats anything but true as not one", async () => {
+    for (const [value, expected] of [[true, true], [false, false], ["true", false], [1, false], [null, false], [undefined, false]] as const) {
+      const { fetchImpl } = stub(() => json(answer(value)));
+      assert.equal((await load(fetchImpl)).platformAdmin, expected, String(value));
+    }
   });
 
-  it("detects platform admins", async () => {
-    const { fetchImpl } = stub((url) => url.includes("/admin/") ? json({ items: [] }) : json({ items: [] }));
-    const viewer = await loadViewer(createApiClient({ baseUrl: "http://api.internal", token: "t", fetchImpl }));
-    assert.equal(viewer.platformAdmin, true);
+  it("treats a missing membership list as no memberships", async () => {
+    const { fetchImpl } = stub(() => json({ platformAdmin: true }));
+    assert.deepEqual(await load(fetchImpl), { platformAdmin: true, organizations: [] });
+  });
+
+  it("propagates a 401 so the session ends", async () => {
+    const { fetchImpl } = stub(() => problem(401, "invalid_identity"));
+    await assert.rejects(load(fetchImpl), (e: unknown) => e instanceof ApiError && e.status === 401);
+  });
+
+  it("propagates a busy or unavailable API instead of guessing roles", async () => {
+    const { fetchImpl } = stub(() => problem(503, "unavailable"));
+    await assert.rejects(load(fetchImpl), (e: unknown) => e instanceof ApiError && e.status === 503);
   });
 });
 

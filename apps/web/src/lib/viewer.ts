@@ -1,6 +1,6 @@
-import { ApiError, type ApiClient } from "./api-client.ts";
+import type { ApiClient } from "./api-client.ts";
 import { isMembershipRole, type MembershipRole } from "./roles.ts";
-import type { OrganizationMembership, Page } from "./types.ts";
+import type { OrganizationMembership } from "./types.ts";
 
 export interface ViewerOrganization {
   id: string;
@@ -17,32 +17,27 @@ export function canUseDashboard(viewer: Viewer): boolean {
   return viewer.platformAdmin || viewer.organizations.length > 0;
 }
 
+/** P6-014: the API's single "who am I" answer (GET /v1/organizer/viewer). */
+interface StaffViewerResponse {
+  platformAdmin: boolean;
+  organizations: OrganizationMembership[];
+}
+
 /**
- * Builds navigation context from the API. Organization roles come from the server-resolved
- * membership list; platform-admin status is whatever the admin route answers (403 means
- * not an admin). Neither result grants rights on its own: every later call is rechecked.
+ * Builds navigation context from one API call (P6-014; it replaced a membership read plus an
+ * admin-route probe). Organization roles come from the server-resolved membership list and
+ * platform-admin status from the server's own admin check. Neither result grants rights on its
+ * own: every later call is rechecked by the API.
  */
 export async function loadViewer(client: ApiClient): Promise<Viewer> {
-  const [memberships, platformAdmin] = await Promise.all([
-    client.get<{ items: OrganizationMembership[] }>("/v1/organizer/organizations"),
-    probePlatformAdmin(client),
-  ]);
-  const organizations = memberships.items.flatMap((item) =>
+  const viewer = await client.get<StaffViewerResponse>("/v1/organizer/viewer");
+  const memberships = Array.isArray(viewer.organizations) ? viewer.organizations : [];
+  const organizations = memberships.flatMap((item) =>
     isMembershipRole(item.role)
       ? [{ id: item.organizationId, name: item.organizationName, role: item.role }]
       : [],
   );
-  return { platformAdmin, organizations };
-}
-
-async function probePlatformAdmin(client: ApiClient): Promise<boolean> {
-  try {
-    await client.get<Page<unknown>>("/v1/admin/organizations");
-    return true;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 403) return false;
-    throw error;
-  }
+  return { platformAdmin: viewer.platformAdmin === true, organizations };
 }
 
 /** The URL's organization is only a selector; it must match a resolved membership. */

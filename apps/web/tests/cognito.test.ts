@@ -364,13 +364,14 @@ describe("Cognito authorization code adapter", async () => {
 });
 
 describe("database authorization before session creation", async () => {
-  for (const [label, orgStatus, adminStatus, items, allowed] of [
-    ["unknown or disabled identity", 401, 401, [], false],
-    ["no memberships or grant", 200, 403, [], false],
-    ["invited or revoked membership omitted by API", 200, 403, [], false],
-    ["active photographer", 200, 403, [{ organizationId: "org", organizationName: "Synthetic", role: "photographer" }], true],
-    ["database platform admin with no tenant membership", 200, 200, [], true],
-    ["API unavailable", 503, 503, [], false],
+  // P6-014: one viewer call answers memberships and platform-admin status.
+  for (const [label, status, platformAdmin, items, allowed] of [
+    ["unknown or disabled identity", 401, false, [], false],
+    ["no memberships or grant", 200, false, [], false],
+    ["invited or revoked membership omitted by API", 200, false, [], false],
+    ["active photographer", 200, false, [{ organizationId: "org", organizationName: "Synthetic", role: "photographer" }], true],
+    ["database platform admin with no tenant membership", 200, true, [], true],
+    ["API unavailable", 503, false, [], false],
   ] as const) {
     it(label, async () => {
       const f = await fixture();
@@ -382,8 +383,10 @@ describe("database authorization before session creation", async () => {
       const pendingId = begun.pendingId;
       const apiFetch: typeof fetch = async (input, init) => {
         assert.equal(new Headers(init?.headers).get("Authorization"), `Bearer ${f.issued()}`);
-        const status = String(input).includes("/admin/") ? adminStatus : orgStatus;
-        return Response.json({ items }, { status });
+        if (new URL(String(input)).pathname === "/v1/organizer/viewer") {
+          return Response.json({ platformAdmin, organizations: items }, { status });
+        }
+        return Response.json({ items: [] }, { status }); // own invitations: none
       };
       const result = await finishSignIn(f.adapter, pending, sessions, pendingId, query, callbackUrl,
         (tokens) => authorizeStaff(tokens, "http://127.0.0.1:8000", apiFetch));

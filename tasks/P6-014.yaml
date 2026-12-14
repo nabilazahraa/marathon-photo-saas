@@ -1,0 +1,55 @@
+id: P6-014
+phase: P6
+title: Fewer staff API calls per dashboard page - one "who am I" call and batched thumbnail URLs
+status: in_progress
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-013]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 14 December 2026, after step A (P6-013) was deployed: 'its working, open the record pr and start step b'."
+decisions:
+  - "Owner decisions on the speed plan (14 December 2026, active conversation): 0 measure, A loading skeletons and sidebar feedback (P6-013, done), B one 'who am I' API call and batched thumbnail URLs (this task), C right-size the API and database, D a region closer to Pakistan. 'we will not d yet, as its a big infrastructure change'; 'we will decide if we have to do c or not after we are done with b'."
+  - "Implementation default: GET /v1/organizer/viewer answers the signed-in staff member's memberships (the same list as GET /v1/organizer/organizations) and platformAdmin. platformAdmin uses the admin routes' own database check (marathon.admin_list_organizations raises 42501 for anyone but an active platform admin, which reads as false). It is navigation only and grants nothing: every organizer and admin route still runs its own checks. GET /v1/organizer/organizations stays (the upload control still reads it); the admin routes are unchanged."
+  - "Implementation default: POST /v1/organizer/events/{eventId}/photos/thumbnail-urls takes {photoIds} (1 to 48 UUIDs, no other field) and answers {items} of PreviewURLView, thumbnails only, in request order, each photo once. A photo without a ready thumbnail (no completed preview job), of another event or organization, deleted, or with an invalid variant reference is left out instead of failing the request, which matches the pages' placeholders. The checks are those of the single-photo route, run once per request: verified staff identity, owner/admin review capability on the event, live organization, membership and user rechecked under tenant RLS, the event row locked while signing, the variant key checked before signing. Signing failures answer a generic 503. One request holds one staff admission slot and one transaction."
+  - "Implementation default: watermarked previews stay single-photo (they open on click); the single-photo route is unchanged."
+  - "Implementation default: batch limit 48. The largest page fits in one request: the review runner list shows up to 36 thumbnails (12 runners, up to 3 sample photos each), the photo library 24, a runner's photos 12. An order page now shows thumbnails for its first 48 photos (24 before)."
+  - "Implementation default: the website calls the new routes only. The deploy tool deploys the API before the website and rolls both back if either fails its health check, so the website never runs against an API without them; there is no fallback to the old calls."
+  - "Implementation default: the batch route has its own router (previews.batch_router), so the P3-008 contract generator, which reads the single-photo router, still reproduces v0.7. Contract v0.37 is additive (2 paths, 3 schemas); no database change."
+evidence:
+  before_this_change:
+    - "P6-013 measurements (14 December 2026): about 210 ms API round trip from the owner's region; each dashboard page first asked GET /v1/organizer/organizations and probed GET /v1/admin/organizations (403 for non-admins)"
+    - "Thumbnails were minted one request per photo, one after another, because the preview-URL route holds a staff admission slot and only two exist per organization (P4-013 kept them serial for that reason): up to 24 on the photo library, up to 36 on the review runner list, 12 on a runner's photos, up to 24 on an order"
+  after_this_change:
+    - "Viewer: one call per page instead of two"
+    - "Thumbnails: one request per page on the photo library, the review runner list, a runner's photos and an order (each up to 48 photos)"
+acceptance:
+  - "Every dashboard page asks the API once for the viewer; navigation and refusals are as before, for platform admins with and without memberships too"
+  - "The photo library, the review runner list, a runner's photos and an order's photos get their thumbnails in one request each; photos without a ready thumbnail show the placeholder as before"
+  - "The API never signs an original or another photo's key, refuses photographer, billing and viewer members and other organizations as the single-photo route does, and answers a malformed or oversized request with 422"
+implementation:
+  branch: task/P6-014-fewer-staff-api-calls
+  base: c606eb1
+  changes:
+    - "apps/api/src/marathon_api/admin.py: is_platform_admin (the admin routes' database check, for navigation)"
+    - "apps/api/src/marathon_api/routers/organizer.py: GET /viewer; the membership list shared with GET /organizations"
+    - "apps/api/src/marathon_api/routers/previews.py: POST /events/{event_id}/photos/thumbnail-urls on batch_router; the variant query and checks shared with the single-photo route"
+    - "apps/api/src/marathon_api/schemas.py: StaffViewer"
+    - "docs/api/update_p6_014_contract.py, docs/api/marathon_photo_openapi_v0_37.yaml"
+    - "apps/api/tests/test_staff_viewer_p6_014.py, test_thumbnail_urls_p6_014.py; test_tenant_matrix.py (the batch route is attacked across tenants; the viewer is listed as not tenant scoped); test_contract_v0_4.py (reads v0.37)"
+    - "apps/web/src/lib/viewer.ts: loadViewer makes one call"
+    - "apps/web/src/lib/photo-library.ts: THUMBNAIL_BATCH_LIMIT, thumbnailUrlsPath, thumbnailUrls (batches of 48, valid ids only, keeps only https thumbnail URLs for photos it asked for, a failed request leaves placeholders, busy retries)"
+    - "apps/web pages: photo library, review runner list, a runner's photos and an order use thumbnailUrls; src/server/review-thumbs.ts removed"
+    - "apps/web/tests: api.test.ts and invitations.test.ts (viewer), cognito.test.ts (sign-in authorization fake), photo-library.test.ts (batched thumbnails)"
+verification:
+  local:
+    - "apps/api: ruff format --check and ruff check clean; mypy --strict src clean (103 files); new tests 34 pass; related suites (previews, preview contract, tenant matrix, contract, admin) pass against PostgreSQL 17"
+    - "Contract: the P6-014 generator reproduces v0.37 byte for byte from v0.36; the P3-008 generator still reproduces v0.7"
+    - "apps/web: tsc --noEmit clean; node test runner 627 pass; next build OK"
+    - "scripts/check_repo.py OK"
+  hosted_ci: "Recorded in the PR"
+  review: "Pending: fresh Claude subagent security review and QA at the PR head"
+known_gaps:
+  - "Each page still makes its other API calls in a chain after the viewer (event, then the page's own reads); the viewer and thumbnails were the repeated ones. Whether step C is needed is decided with measurements after this deploys"
+  - "Cold starts after about 6 minutes idle remain"
