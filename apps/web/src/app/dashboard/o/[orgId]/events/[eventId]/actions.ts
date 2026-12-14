@@ -47,14 +47,13 @@ export async function updateEvent(form: FormData) {
   await act(`${s.base}/details`, async () => {
     requireIds(s);
     const timezoneName = text(form, "timezoneName", 64);
-    const color = optionalText(form, "brandPrimaryColor", 7);
+    // The brand colour is saved on the Branding tab (saveBrandColor), not here.
     const body = {
       name: text(form, "name"),
       slug: slug(form, "slug"),
       timezoneName,
       startsAt: localDateTime(form, "startsAt", timezoneName),
       locationLabel: optionalText(form, "locationLabel"),
-      brandPrimaryColor: color,
     };
     await (await staffClient()).send("PATCH", s.api, { body });
     return "saved";
@@ -75,9 +74,34 @@ export async function changeEventStatus(form: FormData) {
   );
 }
 
+const BRAND_COLOR = /^#[0-9A-Fa-f]{6}$/;
+
+/** The event's brand colour alone (empty clears it: runner pages then use the site green). */
+export async function saveBrandColor(form: FormData) {
+  const s = scope(form);
+  await act(`${s.base}/details/branding`, async () => {
+    requireIds(s);
+    const color = optionalText(form, "brandPrimaryColor", 7);
+    if (color !== null && !BRAND_COLOR.test(color)) throw new FormError("brand colour is invalid");
+    await (await staffClient()).send("PATCH", s.api, { body: { brandPrimaryColor: color } });
+    return "saved";
+  });
+}
+
+/** Runners stop seeing the logo or cover. */
+export async function removeBranding(form: FormData) {
+  const s = scope(form);
+  await act(`${s.base}/details/branding`, async () => {
+    requireIds(s);
+    const kind = oneOf(form, "kind", ["logo", "cover"] as const);
+    await (await staffClient()).send("DELETE", `${s.api}/branding/${kind}`);
+    return "branding_removed";
+  });
+}
+
 export async function uploadBranding(form: FormData) {
   const s = scope(form);
-  await act(`${s.base}/details`, async () => {
+  await act(`${s.base}/details/branding`, async () => {
     requireIds(s);
     const kind = oneOf(form, "kind", ["logo", "cover"] as const);
     const file = form.get("file");

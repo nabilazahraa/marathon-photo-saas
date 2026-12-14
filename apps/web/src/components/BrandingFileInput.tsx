@@ -75,7 +75,7 @@ async function redraw(file: File, type: BrandingType): Promise<File> {
  * The file field of the logo and cover form. It prepares the chosen picture in the browser
  * (see lib/branding-image.ts) and blocks submitting until the picture fits.
  */
-export function BrandingFileInput() {
+export function BrandingFileInput({ id }: { id?: string } = {}) {
   const input = useRef<HTMLInputElement>(null);
   const current = useRef(0);
   const [message, setMessage] = useState("");
@@ -121,6 +121,7 @@ export function BrandingFileInput() {
     <>
       <input
         ref={input}
+        id={id}
         type="file"
         name="file"
         accept={BRANDING_TYPES.join(",")}

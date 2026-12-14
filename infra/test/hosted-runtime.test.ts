@@ -27,10 +27,11 @@ test('API and upload roles prohibit original reads, permit scoped metadata and d
   assert.match(JSON.stringify(reads[0]), /previews|thumbnails/);
   assert.doesNotMatch(JSON.stringify(reads[0]), /originals\//);
   // P4-007: logo and cover objects only, never originals/* (the read deny above stays).
+  // Branding cleanup: the API also deletes replaced and removed logo and cover files.
   const branding = statements.filter(s => s.Sid === 'BrandingObjects');
   assert.equal(branding.length, 1);
   assert.equal(branding[0].Effect, 'Allow');
-  assert.deepEqual(actions(branding[0]).sort(), ['s3:GetObject', 's3:PutObject']);
+  assert.deepEqual(actions(branding[0]).sort(), ['s3:DeleteObject', 's3:GetObject', 's3:PutObject']);
   assert.match(JSON.stringify(branding[0].Resource), /OriginalsBucketArn.*\/branding\/\*/);
   assert.doesNotMatch(JSON.stringify(branding[0].Resource), /originals\//);
   const ceiling = securityPolicies({ hostedRuntime: true }).RuntimeBoundary!;
@@ -38,7 +39,8 @@ test('API and upload roles prohibit original reads, permit scoped metadata and d
   assert.ok(ceiling.Statement.some((s: any) => s.Sid === 'VariantReads'));
   const ceilingBranding = ceiling.Statement.filter((s: any) => s.Sid === 'BrandingObjects');
   assert.equal(ceilingBranding.length, 1);
-  assert.deepEqual(ceilingBranding[0].Action, ['s3:GetObject', 's3:PutObject']);
+  // The boundary's wildcard ceiling stays on branding/* only (it is near its size limit).
+  assert.deepEqual(ceilingBranding[0].Action, ['s3:*Object']);
   assert.match(JSON.stringify(ceilingBranding[0].Resource), /marathonphotodev-originals\*\/branding\/\*/);
   assert.ok(!securityPolicies({ hostedRuntime: false }).RuntimeBoundary!.Statement.some((s: any) => s.Sid === 'BrandingObjects'));
 });

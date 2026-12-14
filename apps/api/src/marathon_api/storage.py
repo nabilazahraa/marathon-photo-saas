@@ -228,6 +228,8 @@ class ObjectStorage(Protocol):
 
     def abort_multipart(self, upload: MultipartUpload) -> None: ...
 
+    def delete_branding(self, key: str) -> None: ...
+
 
 def _content_type(key: str) -> str:
     return CONTENT_TYPES.get(key.rsplit(".", 1)[-1], "application/octet-stream")
@@ -292,6 +294,17 @@ class LocalDiskStorage:
             return path.read_bytes()
         except FileNotFoundError:
             raise StorageNotFound() from None
+        except OSError:
+            raise StorageError() from None
+
+    def delete_branding(self, key: str) -> None:
+        """Remove a replaced or removed event logo or cover. Only branding keys are
+        accepted, so photos can never be removed here. Absent is done."""
+        if _validate_key(key, self.organization_id, self.event_id) != Namespace.BRANDING:
+            raise InvalidStorageInput()
+        path = self._path(key)
+        try:
+            path.unlink(missing_ok=True)
         except OSError:
             raise StorageError() from None
 
@@ -476,6 +489,19 @@ class S3Storage:
                 body.close()
         except Exception:
             raise StorageError() from None
+
+    def delete_branding(self, key: str) -> None:
+        """Remove a replaced or removed event logo or cover of this organization and event.
+
+        Only branding keys are accepted, so originals and photo variants can never be
+        removed here. Absent is done.
+        """
+        if _validate_key(key, self.organization_id, self.event_id) != Namespace.BRANDING:
+            raise InvalidStorageInput()
+        try:
+            self._call("delete_object", **self._location(key))
+        except StorageNotFound:
+            return
 
     def delete_variant(self, key: str) -> None:
         """P3-021 purge: remove one server-held derivative of a tombstoned photo.

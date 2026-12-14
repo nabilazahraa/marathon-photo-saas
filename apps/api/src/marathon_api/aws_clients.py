@@ -151,22 +151,30 @@ def storage_client(settings: Settings, organization: UUID, event: UUID, *, purpo
             return _download_client(settings, organization, event)
         if purpose not in {"preview", "branding"}:
             raise StorageError()
-        import boto3
-        from botocore.config import Config
-
-        # Ambient ECS task credentials: derivative GET and branding/* GET and PUT only, no
-        # original GET (P4-007). S3Storage still confines every key to this org and event.
-        return boto3.client(
-            "s3",
-            region_name=settings.aws_region,
-            use_ssl=True,
-            config=Config(
-                signature_version="s3v4",
-                connect_timeout=3,
-                read_timeout=10,
-                retries={"max_attempts": 2},
-                ignore_configured_endpoint_urls=True,
-            ),
-        )
+        return _ambient_client(settings.aws_region)
     except Exception:
         raise StorageError() from None
+
+
+@lru_cache(maxsize=4)
+def _ambient_client(region: str) -> Any:
+    """One S3 client per region for the process: boto3 clients are thread-safe, and the
+    public branding route would otherwise build one per request. Ambient ECS task
+    credentials: derivative GET and branding/* GET, PUT and DELETE only, no original GET
+    (P4-007). S3Storage still confines every key to its org and event. Credentials refresh
+    inside the client, so caching it does not pin them."""
+    import boto3
+    from botocore.config import Config
+
+    return boto3.client(
+        "s3",
+        region_name=region,
+        use_ssl=True,
+        config=Config(
+            signature_version="s3v4",
+            connect_timeout=3,
+            read_timeout=10,
+            retries={"max_attempts": 2},
+            ignore_configured_endpoint_urls=True,
+        ),
+    )
