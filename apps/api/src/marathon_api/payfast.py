@@ -224,7 +224,7 @@ class PayFastAdapter:
                 "CUSTOMER_EMAIL_ADDRESS": "",
                 # "A random string value" in the guide, not a cryptographic signature.
                 "SIGNATURE": secrets.token_hex(16),
-                "VERSION": "MARATHON-PHOTO-1",
+                "VERSION": "FOTOSHO-1",
                 "TXNDESC": "Fotosho order",
                 "SUCCESS_URL": start.success_url,
                 "FAILURE_URL": start.failure_url,
