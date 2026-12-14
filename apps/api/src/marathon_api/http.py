@@ -75,7 +75,11 @@ async def request_logging(request: Request, call_next: RequestResponseEndpoint) 
     except Exception:
         response = problem(request, 500)
     response.headers["X-Request-ID"] = request.state.request_id
-    response.headers["Cache-Control"] = "no-store"
+    # Nothing is cached, except a successful answer from a route that marked the request
+    # publicly cacheable and set its own public policy (published event branding images).
+    cacheable = getattr(request.state, "public_cacheable", False) and response.status_code == 200
+    if not (cacheable and response.headers.get("Cache-Control", "").startswith("public, ")):
+        response.headers["Cache-Control"] = "no-store"
     # Deliberately no URL, query, request body, headers, cookies, or exception text.
     log.info(
         json.dumps(

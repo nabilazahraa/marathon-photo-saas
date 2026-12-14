@@ -816,6 +816,12 @@ class PublicEventView(ResponseModel):
     brand_primary_color: str | None
     organizer_name: str
     organizer_slug: str
+    # Event branding for runners: whether a logo or cover exists, and a short version that
+    # changes with each upload, for cache-busting image URLs. Never the object key.
+    has_logo: bool = False
+    has_cover: bool = False
+    logo_version: str | None = None
+    cover_version: str | None = None
 
 
 class PublicEventPage(ResponseModel):

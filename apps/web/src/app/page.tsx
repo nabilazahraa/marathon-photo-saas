@@ -5,6 +5,7 @@ import type { Page, PublicEvent } from "../lib/types.ts";
 import type { SearchParams } from "../components/Flash.tsx";
 import { formatDateTime } from "../components/format.ts";
 import { Icon } from "../components/Icon.tsx";
+import { EventCover, EventLogoTile, publicBrandingSrc } from "../components/EventBranding.tsx";
 import { PublicHeader, PublicFooter } from "../components/PublicChrome.tsx";
 import { RaceArtwork } from "../components/RaceArtwork.tsx";
 import { galleryModeLabel } from "../lib/gallery-mode-label.ts";
@@ -70,13 +71,11 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
             </div>
           ) : (
             <div className="event-grid">
-              {page?.items.map((event, index) => (
+              {page?.items.map((event) => (
                 <article className="event-card" key={event.id}>
-                  <Link className={`event-card-art art-variant-${index % 3}`} href={`/events/${event.id}`} tabIndex={-1} aria-hidden="true">
-                    <div className="mini-track"><span /><span /><span /><span /></div>
-                    <span className="event-art-label">RACE DAY / {String(index + 1).padStart(2, "0")}</span>
-                    <span className="event-art-name">{event.name}</span>
-                    <span className="event-art-arrow"><Icon name="arrow" size={22} /></span>
+                  <Link className="event-card-cover" href={`/events/${event.id}`} tabIndex={-1} aria-hidden="true">
+                    <EventCover src={publicBrandingSrc(event, "cover")} color={event.brandPrimaryColor} variant="card" />
+                    <EventLogoTile className="event-card-logo" src={publicBrandingSrc(event, "logo")} name={event.name} color={event.brandPrimaryColor} size="sm" />
                   </Link>
                   <div className="event-card-body">
                     <div className="event-card-meta"><span className="badge"><span className="status-dot" /> Published</span><span>{galleryModeLabel(event.galleryMode)}</span></div>

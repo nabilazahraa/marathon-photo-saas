@@ -47,7 +47,9 @@ BEGIN
  OR has_any_column_privilege('marathon_public_role','marathon.organizations','SELECT')
  THEN RAISE EXCEPTION 'public role can read organizations directly'; END IF;
  IF has_schema_privilege('marathon_public_directory_resolver','marathon','CREATE')
- OR has_column_privilege('marathon_public_directory_resolver','marathon.events','logo_object_key','SELECT')
+ -- 0035 lets the resolver read the logo and cover keys for its branding functions (350
+ -- checks them fully); no other private event column.
+ OR has_column_privilege('marathon_public_directory_resolver','marathon.events','created_at','SELECT')
  OR has_table_privilege('marathon_public_directory_resolver','marathon.registrations','SELECT')
  OR has_table_privilege('marathon_public_directory_resolver','marathon.photos','SELECT')
  THEN RAISE EXCEPTION 'directory resolver has excess rights'; END IF;

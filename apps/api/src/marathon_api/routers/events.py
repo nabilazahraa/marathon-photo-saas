@@ -4,11 +4,12 @@ Writes need the owner/admin `manage` capability and are audited. Assigned staff 
 event structure (`metadata`). Branding object keys never leave the server.
 """
 
+import logging
 from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -47,6 +48,7 @@ from marathon_api.storage import (
 )
 
 router = APIRouter(prefix="/v1/organizer")
+log = logging.getLogger(__name__)
 TRANSITIONS = {("draft", "published"), ("published", "draft"), ("published", "archived")}
 NOT_NULL_EVENT_FIELDS = {"name", "slug", "timezone_name"}
 BrandingKind = Literal["logo", "cover"]
@@ -169,7 +171,7 @@ def set_event_status(
         return event_view(session, event)
 
 
-def _branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectStorage:
+def branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectStorage:
     """Branding storage for one event: S3 on the hosted stack (P4-007; before this the
     hosted API had no branding storage and answered 503), local disk in development."""
     if context.config.object_storage_backend == "s3":
@@ -185,23 +187,51 @@ def _branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectS
 
 
 def _save_branding(
-    context: AppContext, actor: Staff, org: UUID, event_id: UUID, kind: str, key: str
-) -> EventView:
+    context: AppContext, actor: Staff, org: UUID, event_id: UUID, kind: str, key: str | None
+) -> tuple[EventView, str | None]:
+    """Point the event at a new image, or at none (`key` None). Returns the event and the
+    key it pointed at before, whose object the caller deletes once this has committed."""
     with staff_transaction(context.db, actor, org) as (session, _):
         event = _locked_event(session, org, event_id)
+        previous: str | None = getattr(event, f"{kind}_object_key")
+        if previous is None and key is None:
+            return event_view(session, event), None
         setattr(event, f"{kind}_object_key", key)
         session.flush()
         _audit(
             session,
             org,
             actor,
-            "event.branding_updated",
+            "event.branding_updated" if key else "event.branding_removed",
             "event",
             event_id,
             event_id,
             {"kind": kind},
         )
-        return event_view(session, event)
+        return event_view(session, event), previous
+
+
+def _delete_branding_object(
+    storage: ObjectStorage | None, org: UUID, event_id: UUID, key: str | None
+) -> None:
+    """Best effort, after the database no longer points at the object: a failure leaves an
+    unreferenced file and never fails the request. Neither the key nor the storage error
+    is logged."""
+    if storage is None or key is None or not key.startswith(f"branding/{org}/{event_id}/"):
+        return
+    try:
+        storage.delete_branding(key)
+    except (StorageError, InvalidStorageInput):
+        log.warning("event branding object cleanup failed")
+
+
+def _optional_branding_storage(
+    context: AppContext, org: UUID, event_id: UUID
+) -> ObjectStorage | None:
+    try:
+        return branding_storage(context, org, event_id)
+    except HTTPException:
+        return None
 
 
 @router.put("/events/{event_id}/branding/{kind}", response_model=EventView)
@@ -210,7 +240,7 @@ async def upload_event_branding(
 ) -> EventView:
     org, _ = await run_in_threadpool(event_scope, context, actor, event_id, "manage")
     # Building the S3 client is blocking work, so it stays off the event loop.
-    storage = await run_in_threadpool(_branding_storage, context, org, event_id)
+    storage = await run_in_threadpool(branding_storage, context, org, event_id)
     content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
     if content_type not in EXTENSIONS:
         raise denied(415)
@@ -230,7 +260,31 @@ async def upload_event_branding(
         await run_in_threadpool(storage.put, key, bytes(data))
     except StorageError:
         raise unavailable() from None
-    return await run_in_threadpool(_save_branding, context, actor, org, event_id, kind, key)
+    try:
+        view, previous = await run_in_threadpool(
+            _save_branding, context, actor, org, event_id, kind, key
+        )
+    except BaseException:
+        # Nothing points at the new object: remove it, then fail as before.
+        await run_in_threadpool(_delete_branding_object, storage, org, event_id, key)
+        raise
+    await run_in_threadpool(_delete_branding_object, storage, org, event_id, previous)
+    return view
+
+
+@router.delete("/events/{event_id}/branding/{kind}", response_model=EventView)
+def remove_event_branding(
+    event_id: UUID, kind: BrandingKind, actor: StaffDep, context: ContextDep
+) -> EventView:
+    """Remove the event's logo or cover and delete its file; removing one that is not set
+    changes nothing."""
+    org, _ = event_scope(context, actor, event_id, "manage")
+    view, previous = _save_branding(context, actor, org, event_id, kind, None)
+    if previous is not None:
+        _delete_branding_object(
+            _optional_branding_storage(context, org, event_id), org, event_id, previous
+        )
+    return view
 
 
 @router.get("/events/{event_id}/branding/{kind}")
@@ -238,7 +292,7 @@ def get_event_branding(
     event_id: UUID, kind: BrandingKind, actor: StaffDep, context: ContextDep
 ) -> Response:
     org, _ = event_scope(context, actor, event_id, "metadata")
-    storage = _branding_storage(context, org, event_id)
+    storage = branding_storage(context, org, event_id)
     with context.db.tenant(org) as session:
         # Recheck the assignment in the reading transaction (not only event_scope's).
         event = authorize_event(session, membership(session, actor, org), event_id, "metadata")

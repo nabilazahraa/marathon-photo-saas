@@ -1,0 +1,1 @@
+{"revision": "0035", "newRoles": [], "definers": ["marathon_public_directory_resolver"], "newTables": [], "definerFunctions": {"marathon.public_event_branding(uuid[])": "marathon_public_directory_resolver", "marathon.public_event_branding_object(uuid,text)": "marathon_public_directory_resolver"}}

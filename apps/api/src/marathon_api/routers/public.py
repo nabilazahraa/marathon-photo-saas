@@ -8,22 +8,31 @@ Gallery mode (P4-002 follow-up): v0.2 stores prepaid as a paid event plus a prep
 (P5-001). Migration 0029's marathon.public_event_prepaid returns which of the listed
 published events are prepaid, and P5-006's gallery_modes.derive gives the same free,
 prepaid or paid value the staff views show.
+
+Event branding (migration 0035): marathon.public_event_branding says whether each listed
+event has a logo or cover and gives a short version per image (a digest, never the key).
+GET /v1/events/{id}/branding/{kind} streams a published event's image without
+authentication; a draft, archived or unknown event, an unknown kind and a missing image
+all answer the same 404. The object key stays inside this module.
 """
 
 import base64
 import binascii
+import hashlib
 import json
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy import Connection, Engine, text
 
 from marathon_api.deps import ContextDep
 from marathon_api.errors import denied, unavailable
 from marathon_api.gallery_modes import derive
+from marathon_api.routers.events import branding_storage
 from marathon_api.schemas import PublicEventPage, PublicEventView
+from marathon_api.storage import CONTENT_TYPES, StorageError, StorageNotFound
 
 router = APIRouter(prefix="/v1")
 PAGE_SIZE = 50
@@ -47,7 +56,27 @@ def _prepaid(conn: Connection, rows: list[Any]) -> set[UUID]:
     )
 
 
-def _view(row: Any, prepaid: set[UUID]) -> PublicEventView:
+Versions = dict[UUID, tuple[str | None, str | None]]
+# A versioned URL never changes content (a new upload gives a new version), so a CDN may keep
+# it for a year. Without the current version the answer may change at any upload.
+IMMUTABLE = "public, max-age=31536000, immutable"
+SHORT = "public, max-age=300"
+BRANDING_KINDS = frozenset({"logo", "cover"})
+
+
+def _branding(conn: Connection, rows: list[Any]) -> Versions:
+    """Logo and cover versions of these published events (one query)."""
+    if not rows:
+        return {}
+    found = conn.execute(
+        text("SELECT * FROM marathon.public_event_branding(:ids)"),
+        {"ids": [row.id for row in rows]},
+    )
+    return {row.event_id: (row.logo_version, row.cover_version) for row in found}
+
+
+def _view(row: Any, prepaid: set[UUID], versions: Versions) -> PublicEventView:
+    logo, cover = versions.get(row.id, (None, None))
     return PublicEventView(
         id=row.id,
         slug=row.slug,
@@ -60,6 +89,10 @@ def _view(row: Any, prepaid: set[UUID]) -> PublicEventView:
         brand_primary_color=row.brand_primary_color,
         organizer_name=row.organization_name,
         organizer_slug=row.organization_slug,
+        has_logo=logo is not None,
+        has_cover=cover is not None,
+        logo_version=logo,
+        cover_version=cover,
     )
 
 
@@ -110,10 +143,13 @@ def list_public_events(
         )
         page = rows[:limit]
         prepaid = _prepaid(conn, page)
+        versions = _branding(conn, page)
     next_cursor = (
         encode_cursor(page[-1].starts_at, page[-1].id) if len(rows) > limit and page else None
     )
-    return PublicEventPage(items=[_view(row, prepaid) for row in page], next_cursor=next_cursor)
+    return PublicEventPage(
+        items=[_view(row, prepaid, versions) for row in page], next_cursor=next_cursor
+    )
 
 
 @router.get("/events/{event_id}", response_model=PublicEventView)
@@ -125,4 +161,46 @@ def get_public_event(event_id: UUID, context: ContextDep) -> PublicEventView:
         if row is None:
             raise denied(404)
         prepaid = _prepaid(conn, [row])
-    return _view(row, prepaid)
+        versions = _branding(conn, [row])
+    return _view(row, prepaid, versions)
+
+
+@router.get("/events/{event_id}/branding/{kind}")
+def get_public_event_branding(
+    event_id: UUID,
+    kind: str,
+    request: Request,
+    context: ContextDep,
+    v: Annotated[str | None, Query(max_length=32)] = None,
+) -> Response:
+    """A published event's logo or cover. `v` is the version from the event view.
+
+    An unknown kind is a 404 like a missing image, not a validation error."""
+    if kind not in BRANDING_KINDS:
+        raise denied(404)
+    with _engine(context).connect() as conn:
+        found = conn.execute(
+            text("SELECT * FROM marathon.public_event_branding_object(:id, :kind)"),
+            {"id": event_id, "kind": kind},
+        ).first()
+    if found is None:
+        raise denied(404)
+    key: str = found.object_key
+    storage = branding_storage(context, found.organization_id, event_id)
+    try:
+        data = storage.get(key)
+    except (FileNotFoundError, StorageNotFound):
+        raise denied(404) from None
+    except StorageError:
+        raise unavailable() from None
+    request.state.public_cacheable = True
+    current = hashlib.md5(key.encode(), usedforsecurity=False).hexdigest()[:16]
+    return Response(
+        content=data,
+        media_type=CONTENT_TYPES[key.rsplit(".", 1)[-1]],
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": "inline",
+            "Cache-Control": IMMUTABLE if v == current else SHORT,
+        },
+    )

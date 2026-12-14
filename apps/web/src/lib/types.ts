@@ -176,4 +176,9 @@ export interface PublicEvent {
   brandPrimaryColor: string | null;
   organizerName: string;
   organizerSlug: string;
+  /** Event branding (migration 0035). Versions are digests for cache-busting, never keys. */
+  hasLogo: boolean;
+  hasCover: boolean;
+  logoVersion: string | null;
+  coverVersion: string | null;
 }

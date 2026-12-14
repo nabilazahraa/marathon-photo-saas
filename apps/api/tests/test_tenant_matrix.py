@@ -191,6 +191,7 @@ def attacks(victim: Tenant):
         ("POST", f"{et}/status", f"{e}/status", {"json": {"status": "archived"}}, 404),
         ("PUT", f"{et}/branding/{{kind}}", f"{e}/branding/logo", png, 404),
         ("GET", f"{et}/branding/{{kind}}", f"{e}/branding/logo", {}, 404),
+        ("DELETE", f"{et}/branding/{{kind}}", f"{e}/branding/logo", {}, 404),
         ("GET", f"{et}/races", f"{e}/races", {}, 404),
         ("POST", f"{et}/races", f"{e}/races", {"json": {"code": "hijack", "name": "H"}}, 404),
         (

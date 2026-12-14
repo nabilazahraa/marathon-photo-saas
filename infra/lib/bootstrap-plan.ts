@@ -208,8 +208,11 @@ export function securityPolicies(options: { hostedRuntime?: boolean } = {}): Rec
       sub(`arn:\${AWS::Partition}:s3:::marathonphotodev-previews*/${prefix}/*`)), ownBuckets),
     allow('HostedLocatorKey', ['secretsmanager:GetSecretValue'],
       arn('secretsmanager', 'secret:marathon-photo/dev/locator-*')),
-    // P4-007 branding: API logo/cover objects in the originals bucket (hosted API only).
-    allow('BrandingObjects', ['s3:GetObject', 's3:PutObject'],
+    // P4-007 branding: API logo/cover objects in the originals bucket (hosted API only). The
+    // ceiling is s3:*Object on branding/* only (read, write and delete of replaced files): the
+    // shortest form, as this policy is near IAM's 6,144-character limit. The API role's own
+    // policy names its three actions exactly (application-stack.ts).
+    allow('BrandingObjects', ['s3:*Object'],
       sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*/branding/*'), ownBuckets),
     allow('OriginalMetadata', ['s3:ListBucket'], sub('arn:${AWS::Partition}:s3:::marathonphotodev-originals*'),
       { StringEquals: ownBuckets.StringEquals, StringLike: { 's3:prefix': 'originals/*' }, NumericLessThanEquals: { 's3:max-keys': '1' } }),
