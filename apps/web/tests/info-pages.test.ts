@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+
+test("the About, For organizers and photo discovery pages use the information layout", () => {
+  for (const page of ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"]) {
+    const source = read(page);
+    assert.match(source, /<InfoPage\b/, page);
+    assert.match(source, /export const metadata = \{ title: "[^"]+ · Fotosho" \}/, page);
+  }
+  // The layout gives the skip link its target.
+  assert.match(read("components/InfoPage.tsx"), /<main className="directory-main info-page" id="main-content">/);
+});
+
+test("the footer links every public information page, and the header links the main ones", () => {
+  const chrome = read("components/PublicChrome.tsx");
+  for (const href of ["/about", "/organizers", "/photo-discovery", "/privacy", "/terms", "/contact"]) {
+    assert.match(chrome.slice(chrome.indexOf("export function PublicFooter")), new RegExp(`href="${href}"`), href);
+  }
+  const header = chrome.slice(chrome.indexOf("export function PublicHeader"), chrome.indexOf("export function PublicFooter"));
+  assert.match(header, /href="\/organizers"/);
+  assert.match(header, /href="\/about"/);
+});
+
+test("photo discovery states the owner's retention and review rules as the privacy policy does", () => {
+  const page = read("app/photo-discovery/page.tsx");
+  const privacy = read("app/privacy/page.tsx");
+  for (const rule of ["deleted within 24 hours", "when its gallery closes or 90 days after the event, whichever comes first"]) {
+    assert.ok(page.includes(rule), rule);
+    assert.ok(privacy.includes(rule), rule);
+  }
+  // Runners sign in with their registered email, not their bib number.
+  assert.match(page, /Enter the email you registered with/);
+  assert.doesNotMatch(page, /Enter your bib number/);
+});
+
+test("the pages promise only what works today: no prepaid downloads, photos shown once published", () => {
+  const pages = ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"].map(read).join("\n");
+  assert.doesNotMatch(pages, /prepaid/i);
+  assert.doesNotMatch(pages, /right away/);
+  assert.match(read("app/organizers/page.tsx"), /Your team publishes the photos/);
+});
