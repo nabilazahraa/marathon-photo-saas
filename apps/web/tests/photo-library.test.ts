@@ -299,9 +299,11 @@ describe("batched thumbnail URLs (P6-014)", () => {
     files.push(fileURLToPath(new URL("../src/components/PhotoLightbox.tsx", import.meta.url)));
     let images = 0;
     for (const file of files) {
-      for (const tag of readFileSync(file, "utf8").matchAll(/<img\b[^>]*>/g)) {
+      // Whole tags up to their self-closing "/>", so an arrow function (`=>`) in an attribute does
+      // not end the tag early; any loading attribute other than a literal eager fails, in either quote.
+      for (const tag of readFileSync(file, "utf8").matchAll(/<img\b[\s\S]*?\/>/g)) {
         images += 1;
-        assert.doesNotMatch(tag[0], /loading=(?:"lazy"|\{)/, file);
+        assert.doesNotMatch(tag[0], /\bloading\s*=\s*(?!"eager"|'eager')/, file);
       }
     }
     assert.ok(images >= 4);
