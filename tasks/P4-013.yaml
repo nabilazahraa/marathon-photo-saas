@@ -1,7 +1,7 @@
 id: P4-013
 phase: P4
 title: Match review grouped by runner - runners in bib order with photo counts and thumbnails, a "Waiting for you" view and plain-language states
-status: in_progress
+status: done
 assignee: Claude
 human_owner: nabilazahraa
 risk: substantive
@@ -42,12 +42,13 @@ reviews:
   - "Round 1 at 68ef12f, fresh Claude subagents (security review and QA, prompts in the PR): no blockers. Should-fix items: system rejections shown as runner hides, stale approvals shown as visible, repeated aggregation under the advisory lock, waiting photos on later pages, 'caught up' during a re-check, counts not adding up, Undo on runner-hidden photos, clipped focus ring; plus nits. All fixed in the next head except concurrent thumbnails (kept serial, see decisions)."
   - "Round 2 (delta 68ef12f..3a124c7), fresh Claude subagent: no blockers. Fixed in the next head: the re-check banner counted matches the finished re-check had deactivated, so it never cleared (now only pending re-checks count; such matches read 'No longer matches' and have their own count); the tile hint blamed publication for every invisible photo (now neutral); no buttons on automatic removals; the reason text is commented as read by match review; visually hidden tab-count text instead of aria-label on spans. Not changed: the 'face and bib match on one photo' finding, because 0012's logical_photo_registration_match allows one match per photo and runner, so counts per match are counts per photo."
   - "Round 3 (delta 3a124c7..94cfbb0), fresh Claude subagent: no blockers, no should-fix; confirmed the uniqueness constraint, the six counts partition every match and the fixture wiring. Nits fixed in the next head: the hidden-by-runner check is NULL-safe (IS NOT DISTINCT FROM), so the counts always add up; the web doc comments describe outdated and noLongerMatching. Not changed: a permanently failed re-check leaves the notice up (outside this task; the failed-jobs view shows it)."
+  - "Round 4 (delta 94cfbb0..65a07ac), fresh Claude subagent: no blockers, no should-fix. Remaining nit: the failed-jobs view named in this record is for platform admins only."
 verification:
   - "API (after round 1 fixes): ruff format/check and mypy --strict clean; test_match_runners_p4_013 13 passed; test_match_review, test_photo_publication, test_bib_auto_show_p4_012, test_bib_auto_show_gallery_p4_012, test_face_match_corrections_p4_011 passed; test_contract_v0_4 and test_tenant_matrix passed (local PostgreSQL 17)."
   - "After round 2 fixes: API ruff/mypy clean; test_match_runners_p4_013 (14 tests, including a finished re-check), test_match_review, test_participant_gallery, test_bib_auto_show_gallery_p4_012, test_contract_v0_4 and test_tenant_matrix pass; web tsc clean, 605 tests pass, next build succeeds."
   - "Web (after round 1 fixes): tsc clean; all 605 web tests pass; next build succeeds; the call-site guard fails on a path carrying a query string. check_repo OK."
   - "Visual check: the runner list (desktop and phone) and the runner page rendered with the real stylesheet and sample data in headless Edge."
 merge_and_deploy: "nabilazahraa, active conversation, 14 December 2026, before the final head existed: 'after opening the pr, merge it and then deploy.' Claude merges this PR and approves its hosted development deployment on that instruction once review and hosted CI pass at the final head; no human approval names the exact head SHA."
-remaining:
-  - "Independent review and QA at the final head; hosted CI"
-  - "Merge and hosted development deployment on the owner's instruction above; owner smoke test of Bib match review"
+final: "PR #169 final head 65a07ac: hosted CI 12/12 green; round 4 review passed (above). Merged as 3e9860b on 14 December 2026 (23:39 UTC on 13 December) on the owner's instruction above; no human approval names the exact head SHA."
+merged_and_deployed: "Hosted development deployment run 49180053605 approved on the owner's instruction above ('merge it and then deploy'); it succeeded at 23:45 UTC on 13 December 2026."
+hosted_acceptance: "nabilazahraa, active conversation, 14 December 2026, after the deployment: 'its working'."
