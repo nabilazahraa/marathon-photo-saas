@@ -846,9 +846,9 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 .skel-lines { display: grid; gap: 7px; flex: 1; min-width: 0; }
 .skel-nav { display: grid; gap: 12px; padding: 4px 10px; }
 .link-pending { display: none; }
-a:has(> .link-pending.is-pending) { cursor: progress; animation: link-pending-dim .15s ease .12s forwards; }
+a:has(> .link-pending.is-pending) { animation: link-pending-dim .15s ease .12s forwards; }
 body:has(.link-pending.is-pending)::before { content: ""; position: fixed; z-index: 200; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(#3f8f5a, #3f8f5a) no-repeat; background-size: 40% 100%; opacity: 0; pointer-events: none; animation: link-pending-bar-in .15s ease .12s forwards, link-pending-bar 1.2s ease-in-out .12s infinite; }
-@keyframes link-pending-dim { to { opacity: .6; } }
+@keyframes link-pending-dim { to { opacity: .6; cursor: progress; } }
 @keyframes link-pending-bar-in { to { opacity: 1; } }
 @keyframes link-pending-bar { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 @keyframes link-pending-spinner { to { opacity: .75; } }

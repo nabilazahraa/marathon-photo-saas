@@ -91,13 +91,28 @@ function render(): Rendered {
 function declarations(scope: string, selector: string): Record<string, string> {
   const start = scope.indexOf(`${selector} {`);
   assert.ok(start >= 0, `no rule for ${selector}`);
-  const body = scope.slice(scope.indexOf("{", start) + 1, scope.indexOf("}", start));
+  const body = scope.slice(scope.indexOf("{", start + selector.length) + 1, scope.indexOf("}", start));
   return Object.fromEntries(
     body.split(";").map((declaration) => declaration.trim()).filter(Boolean).map((declaration) => {
       const colon = declaration.indexOf(":");
       return [declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim()];
     }),
   );
+}
+
+/** A CSS text without its @media blocks. */
+function withoutMedia(css: string): string {
+  let out = css;
+  for (let start = out.indexOf("@media"); start >= 0; start = out.indexOf("@media")) {
+    let depth = 0;
+    let end = out.indexOf("{", start);
+    for (; end < out.length; end += 1) {
+      if (out[end] === "{") depth += 1;
+      if (out[end] === "}" && --depth === 0) break;
+    }
+    out = out.slice(0, start) + out.slice(end + 1);
+  }
+  return out;
 }
 
 /** The body of the `@media <query> {...}` block of a CSS text that has a rule for `selector`. */
@@ -231,7 +246,7 @@ describe("dashboard link feedback", () => {
     let checked = 0;
     for (const file of routeFiles(join(dashboard, "o", "[orgId]", "events"))) {
       for (const link of links(normalize(readFileSync(file, "utf8")))) {
-        if (/href=\{(orgBase\}|`\/dashboard\/o\/\$\{org\.id\}(?!\/events)[^`]*`\})/.test(link.attributes)) {
+        if (/href=\{[^}]*\b(orgBase|org\.id|orgId)\b/.test(link.attributes) && !/\/events\b/.test(link.attributes)) {
           checked += 1;
           assert.match(link.attributes, /prefetch=\{false\}/, `${file}: ${link.attributes.trim()}`);
           assert.ok(hasMarker(link), `${file}: ${link.attributes.trim()}`);
@@ -240,7 +255,7 @@ describe("dashboard link feedback", () => {
     }
     for (const file of routeFiles(join(dashboard, "o", "[orgId]", "(org)"))) {
       for (const link of links(normalize(readFileSync(file, "utf8")))) {
-        if (/eventHref|\/events\/\$\{/.test(link.attributes)) {
+        if (/eventHref|event\.id|\/events\/\$\{/.test(link.attributes)) {
           checked += 1;
           assert.match(link.attributes, /prefetch=\{false\}/, `${file}: ${link.attributes.trim()}`);
           assert.ok(hasMarker(link), `${file}: ${link.attributes.trim()}`);
@@ -249,11 +264,30 @@ describe("dashboard link feedback", () => {
     }
     // Event layout back link and breadcrumb, payouts, invite staff; the four links of an event card.
     assert.equal(checked, 8);
-    // The workspace switcher's links prefetch other workspaces' layouts, but only once its menu
-    // is opened: they sit inside the closed <details>.
+    // The workspace switcher's links prefetch another workspace's (or the admin) layout, but only
+    // once its menu is opened: they sit inside the closed <details>.
     const sidebar = read("src/components/Sidebar.tsx");
-    const menu = sidebar.indexOf('<details className="workspace-switcher">');
-    assert.ok(menu > 0 && menu < sidebar.indexOf("<Link href={`/dashboard/o/${org.id}`}>"));
+    const open = sidebar.indexOf('<details className="workspace-switcher">');
+    const close = sidebar.indexOf("</details>", open);
+    for (const link of ["<Link href={`/dashboard/o/${org.id}`}>", '<Link href="/dashboard/admin">']) {
+      const at = sidebar.indexOf(link);
+      assert.ok(open > 0 && at > open && at < close, `${link} is inside the workspace menu`);
+    }
+  });
+
+  it("runner and order rows keep the default prefetch and carry the marker", () => {
+    // The default prefetch fetches only the route tree of a runner or order page, which lets its
+    // skeleton show at once; the marker covers a click before that prefetch has finished.
+    const rows: [string, string][] = [
+      ["o/[orgId]/events/[eventId]/review/page.tsx", 'className="runner-row"'],
+      ["o/[orgId]/events/[eventId]/sales/page.tsx", 'className="order-link"'],
+    ];
+    for (const [file, className] of rows) {
+      const found = links(read(join("src/app/dashboard", file))).filter((link) => link.attributes.includes(className));
+      assert.equal(found.length, 1, file);
+      assert.doesNotMatch(found[0]?.attributes ?? "", /prefetch=/, file);
+      assert.ok(found[0] && hasMarker(found[0]), file);
+    }
   });
 
   it("a plain <a> does not reload the dashboard", () => {
@@ -267,13 +301,17 @@ describe("dashboard link feedback", () => {
     const css = read("src/app/globals.css");
     assert.equal(declarations(css, ".link-pending").display, "none");
     const dim = declarations(css, "a:has(> .link-pending.is-pending)");
-    assert.equal(dim.cursor, "progress");
     assert.equal(dim.animation, "link-pending-dim .15s ease .12s forwards");
+    // The progress cursor is part of the delayed animation, not of the rule.
+    assert.equal(dim.cursor, undefined);
+    assert.deepEqual(declarations(css, "@keyframes link-pending-dim { to"), { opacity: ".6", cursor: "progress" });
     const bar = declarations(css, "body:has(.link-pending.is-pending)::before");
     assert.equal(bar.position, "fixed");
     assert.equal(bar.opacity, "0");
     assert.match(bar.animation ?? "", /^link-pending-bar-in \.15s ease \.12s forwards, /);
-    // Wide screens: the sidebar shows a spinner after the same delay, instead of dimming.
+    // Wide screens: the sidebar shows a spinner after the same delay, instead of dimming. Narrow
+    // sidebars have no room for it (long labels), so the spinner exists only in that media query.
+    assert.doesNotMatch(withoutMedia(css), /\.sidebar-nav \.link-pending/);
     const wide = mediaBlock(css, "(min-width: 861px)", ".sidebar-nav .link-pending.is-pending");
     assert.equal(declarations(wide, ".sidebar-nav a:has(> .link-pending.is-pending)").animation, "none");
     assert.match(declarations(wide, ".sidebar-nav .link-pending.is-pending").animation ?? "", /^link-pending-spinner \.15s ease \.12s forwards, spin /);

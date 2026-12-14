@@ -312,6 +312,7 @@ export default async function SalesPage({
                     <td>
                       <Link className="order-link" href={`${base}/orders/${order.id}`}>
                         {order.orderReference}
+                        <LinkPending />
                       </Link>
                     </td>
                     <td>

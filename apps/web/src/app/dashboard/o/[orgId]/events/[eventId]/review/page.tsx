@@ -194,6 +194,7 @@ export default async function ReviewPage({
                     {more > 0 ? <span className="thumb-more">+{more}</span> : null}
                   </span>
                   <span className="runner-go" aria-hidden="true">›</span>
+                  <LinkPending />
                 </Link>
               </li>
             );
