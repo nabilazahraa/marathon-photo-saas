@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { PolicyPage } from "../../components/PolicyPage.tsx";
 
-export const metadata = { title: "Privacy · Marathon Photo" };
+export const metadata = { title: "Privacy · Fotosho" };
 
 export default function PrivacyPage() {
   return (
     <PolicyPage title="Privacy policy" eyebrow="PRIVACY">
       <h2>Who handles your data</h2>
       <p>
-        Marathon Photo runs race photo galleries for event organizers. The organizer of your event
+        Fotosho runs race photo galleries for event organizers. The organizer of your event
         decides which runners and photos are in its gallery; we process that data on the organizer&apos;s behalf.
       </p>
       <h2>What we use</h2>

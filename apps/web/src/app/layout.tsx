@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata = {
-  title: "Marathon Photo",
+  title: "Fotosho",
   description: "Race photos for published marathon events.",
 };
 

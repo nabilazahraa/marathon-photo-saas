@@ -11,7 +11,7 @@ import { galleryModeLabel } from "../lib/gallery-mode-label.ts";
 import { publicClient } from "../server/public-api.ts";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Every finish has a story · Marathon Photo" };
+export const metadata = { title: "Every finish has a story · Fotosho" };
 
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const search = parseDirectorySearch(await searchParams);

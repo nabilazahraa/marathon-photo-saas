@@ -69,7 +69,7 @@ def create_app(
         finally:
             db.close()
 
-    app = FastAPI(title="Marathon Photo API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Fotosho API", version="0.1.0", lifespan=lifespan)
     app.state.db = db
     app.state.context = context
     http.install(app)

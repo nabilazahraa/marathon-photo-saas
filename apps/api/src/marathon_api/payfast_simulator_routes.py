@@ -195,7 +195,7 @@ def _payment_page(
         parts.append(f'<div class="card" role="status"><p>{e(note)}</p></div>')
     parts.append(
         '<div class="card"><dl>'
-        f"<dt>Pay to</dt><dd>Marathon Photo</dd><dt>Amount</dt><dd>{amount}</dd>"
+        f"<dt>Pay to</dt><dd>Fotosho</dd><dt>Amount</dt><dd>{amount}</dd>"
         f"<dt>Basket</dt><dd>{e(payment.basket_id)}</dd>"
         f"<dt>Open until</dt><dd>{closes}</dd></dl></div>"
     )
