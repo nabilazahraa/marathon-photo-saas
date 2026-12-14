@@ -72,8 +72,9 @@ short: apply step 3 right before merging the pointer PR.
    eval "$(aws configure export-credentials --profile marathon-dev --format env)"
    cd infra/operations/branding-cleanup
    uv run --project ../../../apps/api python cleanup_deploy.py --reference BRANDING-CLEANUP-... preflight
-   # preflight must show HostedRuntime "release" (the P6-010 template); the pointer PR refuses
-   # the P6-009 one. If it shows "base", do the P6-010 switch first (p6-010-domain.md).
+   # preflight refuses (hosted_runtime_switch_first) while HostedRuntime runs the P6-009
+   # template, which the pointer PR's pipeline refuses: do the P6-010 switch first
+   # (p6-010-domain.md).
    uv run --project ../../../apps/api python cleanup_deploy.py --reference BRANDING-CLEANUP-... changeset SecurityFoundation
    # read the change set: RuntimeBoundary Modify only
    uv run --project ../../../apps/api python cleanup_deploy.py --reference BRANDING-CLEANUP-... execute SecurityFoundation branding-cleanup-securityfoundation-xxxxxxxx
@@ -88,8 +89,9 @@ short: apply step 3 right before merging the pointer PR.
    delete the oldest non-default one first), if the change would exceed the managed policy
    quota, or if any stack differs from the P6-010 templates. The running API is unaffected
    between the steps: until Application is applied it simply cannot delete, as today.
-5. Merge the pointer PR. The next deploy (or a manual `plan` run) confirms the pipeline accepts
-   the live stacks.
+5. Merge the pointer PR. It touches `infra/**`, so it starts a deploy run on main (approve it
+   in `hosted-dev`); that run confirms the pipeline accepts the live stacks. `deploy.py plan`
+   needs the GitHub deploy role, so an operator cannot run it with their own identity.
 6. Smoke check, on a synthetic event of a synthetic organization: upload a cover, replace it,
    then remove it. The page updates each time; in S3, `branding/{org}/{event}/` holds no file
    after the removal. Check the API logs for `event branding object cleanup failed`: there

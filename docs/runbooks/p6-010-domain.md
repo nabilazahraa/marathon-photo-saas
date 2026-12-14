@@ -55,6 +55,9 @@ us-east-1. The guarded steps use the operator tool:
 
 Between merge and the switch the pipeline refuses any API change (`hosted_runtime_switch_pending`,
 plan output `hostedRuntimeTemplate: previous_apply_with_operator_tool`); website-only runs work.
+(Historical: since the branding cleanup pointer merged, the pipeline checks
+`infra/operations/branding-cleanup/release`, which accepts only the P6-010 HostedRuntime
+template; with HostedRuntime on P6-009 every run is refused, website-only included.)
 
 ## The switch
 
@@ -96,3 +99,11 @@ the run. The
 Cognito, Storage and DNS additions can stay. While HostedRuntime runs the P6-009 template the
 pipeline refuses API changes; to stay on the Gen3 address for longer, point deploy.py `RELEASE`
 back at P6-009 in a reviewed change.
+
+**After the branding cleanup pointer merged** ([branding-cleanup.md](branding-cleanup.md)): the
+pipeline accepts only the P6-010 HostedRuntime template, so with HostedRuntime back on P6-009
+it refuses every run, website-only included (`base_template_hostedruntime`). A domain rollback
+then needs deploy.py `RELEASE` pointed back at a release whose manifest accepts the P6-009
+HostedRuntime (P6-010's does), in a reviewed PR, before any pipeline run; that release also
+expects SecurityFoundation and Application on the P6-010 templates, so roll those back too
+([branding-cleanup.md](branding-cleanup.md), Rollback) or prepare a release that combines them.

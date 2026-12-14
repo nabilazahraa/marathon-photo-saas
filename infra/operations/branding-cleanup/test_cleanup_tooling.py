@@ -268,16 +268,20 @@ class Steps(unittest.TestCase):
         boundary = result["runtimeBoundary"]
         self.assertLess(boundary["charactersAfterRelease"], boundary["characters"])
 
-    def test_hosted_runtime_before_the_domain_switch_is_accepted(self) -> None:
+    def test_hosted_runtime_before_the_domain_switch_is_refused(self) -> None:
+        """The deploy pipeline refuses HostedRuntime on the P6-009 template once it checks this
+        release, so every step refuses it too: do the P6-010 switch first."""
         session = Session(BASE_STATES)
         session.cf.templates["HostedRuntime"] = json.loads(
             (
                 templates.HERE.parent / "p6-009/release/HostedRuntime.release.template.json"
             ).read_bytes()
         )
-        result = deploy.preflight(session, None)
-        self.assertEqual(result["stacks"]["HostedRuntime"], "base")
-        self.assertEqual(result["next"], "changeset SecurityFoundation")
+        with self.assertRaisesRegex(ValueError, "^hosted_runtime_switch_first$"):
+            deploy.preflight(session, None)
+        with self.assertRaisesRegex(ValueError, "^hosted_runtime_switch_first$"):
+            deploy.changeset(session, None, "SecurityFoundation", REFERENCE)
+        self.assertEqual(session.cf.requests, [])
 
     def test_preflight_refusals(self) -> None:
         with self.assertRaisesRegex(ValueError, "^runtime_boundary_version_limit$"):
