@@ -1,1 +1,1 @@
-"""Marathon Photo API."""
+"""Fotosho API."""

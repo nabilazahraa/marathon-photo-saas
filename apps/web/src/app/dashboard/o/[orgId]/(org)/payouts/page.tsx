@@ -4,7 +4,7 @@ import { OrgHeader } from "../../../../../../components/OrgHeader.tsx";
 import { formatSignedMinor, type OrganizerPayouts } from "../../../../../../lib/payouts.ts";
 import { load, requireOrg } from "../../../../../../server/staff.ts";
 
-/** P5-005: what Marathon Photo owes the organization and the payouts it has made. Owners,
+/** P5-005: what Fotosho owes the organization and the payouts it has made. Owners,
  * admins and billing members only. */
 export default async function PayoutsPage({
   params,
@@ -21,7 +21,7 @@ export default async function PayoutsPage({
       <Flash params={await searchParams} />
       <h2 style={{ marginTop: 0 }}>Balance</h2>
       <p className="section-note">
-        Runners pay Marathon Photo. Every sale is yours: your balance is paid sales minus refunds the payment
+        Runners pay Fotosho. Every sale is yours: your balance is paid sales minus refunds the payment
         provider confirmed, minus what we have already paid you. Platform photo fees are invoiced separately.
       </p>
       {data.balances.length === 0 ? (

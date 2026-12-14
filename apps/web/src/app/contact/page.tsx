@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PolicyPage } from "../../components/PolicyPage.tsx";
 
-export const metadata = { title: "Contact · Marathon Photo" };
+export const metadata = { title: "Contact · Fotosho" };
 
 export default function ContactPage() {
   return (
@@ -52,8 +52,8 @@ export default function ContactPage() {
       </form>
       <h2>Organizers</h2>
       <p>
-        Organizers can reach the Marathon Photo team through their staff workspace contact. See{" "}
-        <Link href="/organizers">how Marathon Photo works for organizers</Link>.
+        Organizers can reach the Fotosho team through their staff workspace contact. See{" "}
+        <Link href="/organizers">how Fotosho works for organizers</Link>.
       </p>
     </PolicyPage>
   );

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PolicyPage } from "../../components/PolicyPage.tsx";
 
-export const metadata = { title: "Terms · Marathon Photo" };
+export const metadata = { title: "Terms · Fotosho" };
 
 export default function TermsPage() {
   return (

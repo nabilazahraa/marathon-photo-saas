@@ -10,7 +10,7 @@ import { completeReset, requestReset, setNewPassword, signInWithPassword } from 
 import { PENDING_COOKIE, currentSession } from "../../server/session.ts";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Staff sign-in · Marathon Photo" };
+export const metadata = { title: "Staff sign-in · Fotosho" };
 
 // These codes report a refusal, so they are shown in the error style.
 const REFUSALS = new Set(["signin_failed", "signin_unavailable", "password_rejected", "passwords_differ",

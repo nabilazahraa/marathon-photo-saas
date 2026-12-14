@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { requireViewer } from "../../server/staff.ts";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Dashboard · Marathon Photo", robots: { index: false } };
+export const metadata = { title: "Dashboard · Fotosho", robots: { index: false } };
 
 /**
  * P6-008: organization pages draw their own sidebar shell; platform admin and the
