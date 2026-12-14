@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LinkPending } from "../../../../../../components/LinkPending.tsx";
 import { PageTitle } from "../../../../../../components/PageTitle.tsx";
 import { Sidebar } from "../../../../../../components/Sidebar.tsx";
 import { statusLabel } from "../../../../../../components/format.ts";
@@ -30,7 +31,7 @@ export default async function EventLayout({
   const eventsLabel = org.role === "photographer" ? "Assigned events" : "Events";
   const card = (
     <div className="sidebar-top">
-      <Link className="sidebar-back" href={orgBase}>← All {eventsLabel.toLowerCase()}</Link>
+      <Link className="sidebar-back" href={orgBase} prefetch={false}>← All {eventsLabel.toLowerCase()}<LinkPending /></Link>
       <div className={`sidebar-event status-${event.status}`}>
         <span className="sidebar-event-status">{statusLabel(event.status === "published" ? "live" : event.status)}</span>
         <strong>{event.name}</strong>
@@ -54,7 +55,7 @@ export default async function EventLayout({
             <nav aria-label="Breadcrumb">
               <ol className="main-crumb crumbs">
                 <li>{org.name}</li>
-                <li><Link href={orgBase}>{eventsLabel}</Link></li>
+                <li><Link href={orgBase} prefetch={false}>{eventsLabel}<LinkPending /></Link></li>
                 <li aria-current="page">{event.name}</li>
               </ol>
             </nav>

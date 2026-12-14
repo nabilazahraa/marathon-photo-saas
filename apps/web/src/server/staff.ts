@@ -79,6 +79,16 @@ export interface EventScope extends OrgScope {
   event: OrganizerEvent;
 }
 
+/**
+ * P6-013: one read of an event per server render. The event layout and its page both call
+ * requireEvent; without this a full page load asked the API for the same event twice. Callers
+ * check the role (decideAccess) before calling it, and the API authorizes the read itself.
+ */
+const readEvent = cache(async (eventId: string): Promise<OrganizerEvent> => {
+  const client = await staffClient();
+  return client.get<OrganizerEvent>(`/v1/organizer/events/${eventId}`);
+});
+
 export async function requireEvent(
   orgParam: string,
   eventParam: string,
@@ -88,9 +98,7 @@ export async function requireEvent(
   // Role check happens before the event (or anything else) is requested.
   const decision = decideAccess(viewer, orgParam, eventParam, capability);
   if (!decision.ok || !decision.eventId) notFound();
-  const event = await load(
-    client.get<OrganizerEvent>(`/v1/organizer/events/${decision.eventId}`),
-  );
+  const event = await load(readEvent(decision.eventId));
   if (event.organizationId !== decision.org.id) notFound();
   return { client, viewer, org: decision.org, event };
 }

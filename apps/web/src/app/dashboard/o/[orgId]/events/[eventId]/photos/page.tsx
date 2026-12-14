@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { statusTone } from "../../../../../../../components/format.ts";
 import SelectAll from "../../../../../../../components/SelectAll.tsx";
@@ -79,12 +80,13 @@ export default async function PhotosPage({
       {warning ? <p className="flash warning" role="status">{warning}</p> : null}
       <nav aria-label="Filter photos by status">
         <ul className="underline-tabs">
-          <li><Link href={filterHref(null)} aria-current={filter === null ? "page" : undefined}>All</Link></li>
+          <li><Link href={filterHref(null)} aria-current={filter === null ? "page" : undefined}>All<LinkPending /></Link></li>
           {PUBLICATION_STATUSES.map((status) => (
             <li key={status}>
               <Link href={filterHref(status)} aria-current={filter === status ? "page" : undefined}>
                 {publicationLabel(status)}
                 {status === "published" ? <span className="tab-count">{progress.publishedCount.toLocaleString("en-GB")}</span> : null}
+                <LinkPending />
               </Link>
             </li>
           ))}
@@ -170,8 +172,8 @@ export default async function PhotosPage({
       )}
       {after || nextCursor ? (
         <p className="pager pager-center">
-          {after ? <Link className="button button-outline" href={filterHref(filter)}>First page</Link> : null}
-          {nextCursor ? <Link className="button button-outline" href={filterHref(filter, nextCursor)}>Next page</Link> : null}
+          {after ? <Link className="button button-outline" href={filterHref(filter)}>First page<LinkPending /></Link> : null}
+          {nextCursor ? <Link className="button button-outline" href={filterHref(filter, nextCursor)}>Next page<LinkPending /></Link> : null}
         </p>
       ) : null}
       {page.items.length > 0 || filter || after ? (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "../../../../../../../../../components/LinkPending.tsx";
 import { notFound } from "next/navigation";
 import { Flash, type SearchParams } from "../../../../../../../../../components/Flash.tsx";
 import { formatDateTime, formatMinor } from "../../../../../../../../../components/format.ts";
@@ -166,6 +167,7 @@ export default async function OrderPage({
             </button>
             <Link className="button button-outline" href={self}>
               Cancel
+              <LinkPending />
             </Link>
           </form>
         </section>
