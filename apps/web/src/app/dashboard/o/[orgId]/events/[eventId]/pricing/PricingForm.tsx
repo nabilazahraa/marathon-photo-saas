@@ -20,16 +20,22 @@ export function PricingForm({
   organizationId,
   eventId,
   currency,
+  lockedCurrency,
+  mixedCurrencies,
   rows,
   action,
 }: {
   organizationId: string;
   eventId: string;
   currency: string;
+  /** The event's payment account currency: checkout refuses prices in any other. */
+  lockedCurrency: string | null;
+  /** Set when the saved prices use different currencies (from before one currency per event). */
+  mixedCurrencies: string[] | null;
   rows: PriceRow[];
   action: (form: FormData) => Promise<void>;
 }) {
-  const [code, setCode] = useState(currency);
+  const [code, setCode] = useState(lockedCurrency ?? currency);
   const [offered, setOffered] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(rows.map((row) => [row.field, row.amount !== null])),
   );
@@ -42,15 +48,29 @@ export function PricingForm({
           <h2 className="card-title">Photo prices</h2>
           <p className="muted">What runners pay. You keep all photo sales.</p>
         </div>
-        <label className="pricing-currency">
-          Currency
-          <select name="currency" value={code} onChange={(event) => setCode(event.currentTarget.value)}>
-            {currencyChoices(currency).map((choice) => (
-              <option key={choice} value={choice}>{choice}</option>
-            ))}
-          </select>
-        </label>
+        {lockedCurrency ? (
+          <p className="pricing-currency">
+            <input type="hidden" name="currency" value={lockedCurrency} />
+            Currency <strong>{lockedCurrency}</strong>
+            <span className="muted">set by this event&rsquo;s payments</span>
+          </p>
+        ) : (
+          <label className="pricing-currency">
+            Currency
+            <select name="currency" value={code} onChange={(event) => setCode(event.currentTarget.value)}>
+              {currencyChoices(currency).map((choice) => (
+                <option key={choice} value={choice}>{choice}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
+      {mixedCurrencies ? (
+        <p className="notice-warn" role="note">
+          Your products currently use different currencies ({mixedCurrencies.join(" and ")}). Saving puts both in{" "}
+          {code}: check each amount first.
+        </p>
+      ) : null}
 
       <ul className="price-rows">
         {rows.map((row) => {
@@ -83,7 +103,7 @@ export function PricingForm({
                   defaultValue={row.amount ?? ""}
                   disabled={!on}
                   required={on}
-                  pattern="\d{1,3}([, ]\d{3})+(\.\d{1,2})?|\d+(\.\d{1,2})?"
+                  pattern="\s*(\d{1,3}([, ]\d{3})+(\.\d{1,2})?|\d+(\.\d{1,2})?)\s*"
                   title="An amount like 500 or 1250.50"
                 />
               </label>

@@ -1,6 +1,7 @@
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { formatMinor, statusLabel, statusTone } from "../../../../../../../components/format.ts";
 import { amountInput, DEFAULT_CURRENCY } from "../../../../../../../lib/money.ts";
+import type { EventPayments } from "../../../../../../../lib/payouts.ts";
 import type { Page, Price, Usage } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
 import { updatePricing } from "../actions.ts";
@@ -26,10 +27,14 @@ export default async function PricingPage({
   const { orgId, eventId } = await params;
   const { client, org, event } = await requireEvent(orgId, eventId, "billing");
   const api = `/v1/organizer/events/${event.id}`;
-  const [prices, usage] = await Promise.all([
+  const [prices, usage, payments] = await Promise.all([
     load(client.get<Page<Price>>(`${api}/pricing`)),
     load(client.get<Usage>(`${api}/usage`)),
+    // Only to fix the currency to the payment account's; the page works without it.
+    client.get<EventPayments>(`${api}/payments`).catch(() => null),
   ]);
+  const used = [...new Set(prices.items.map((p) => p.currency))];
+  const lockedCurrency = payments?.currency && /^[A-Z]{3}$/.test(payments.currency) ? payments.currency : null;
   const current = new Map(prices.items.map((p) => [p.productKind, p]));
   const rows: PriceRow[] = KINDS.map(({ kind, field, label, detail }) => {
     const price = current.get(kind);
@@ -43,7 +48,9 @@ export default async function PricingPage({
         <PricingForm
           organizationId={org.id}
           eventId={event.id}
-          currency={prices.items[0]?.currency ?? DEFAULT_CURRENCY}
+          currency={used[0] ?? DEFAULT_CURRENCY}
+          lockedCurrency={lockedCurrency}
+          mixedCurrencies={used.length > 1 ? used : null}
           rows={rows}
           action={updatePricing}
         />

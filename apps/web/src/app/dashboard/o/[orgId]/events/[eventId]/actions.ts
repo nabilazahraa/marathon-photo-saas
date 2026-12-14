@@ -300,6 +300,7 @@ export async function updatePricing(form: FormData) {
       const minor = parseAmount(typeof raw === "string" ? raw : "");
       if (minor === null) throw new FormError("price is required", "price_missing");
       if (minor === "invalid") throw new FormError("price is invalid", "price_format");
+      if (minor === "too_large") throw new FormError("price is too large", "price_too_large");
       return { priceMinor: minor, currency: code };
     };
     const body = { singlePhoto: price("singlePhoto"), allEventPhotos: price("allEventPhotos") };

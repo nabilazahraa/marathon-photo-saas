@@ -1004,6 +1004,8 @@ body:has(.link-pending.is-pending)::before { content: ""; position: fixed; z-ind
 .pricing-head p { margin: 0; font-size: 13px; }
 .pricing-currency { display: inline-flex; align-items: center; gap: 10px; }
 .pricing-currency select { width: auto; min-width: 96px; }
+p.pricing-currency { margin: 0; font-size: 13px; font-weight: 600; color: #445641; }
+.notice-warn { margin: 0; padding: 10px 14px; border-radius: 8px; background: #fdf1d3; color: #6d5310; font-size: 13px; }
 .price-rows { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 10px; }
 .price-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 18px; }
 .price-row + .price-row { border-top: 1px solid var(--border); }

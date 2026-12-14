@@ -10,9 +10,10 @@ export const MAX_PRICE_MINOR = 1_000_000_000;
 
 /**
  * Parses a typed amount to minor units: digits with optional thousands commas or spaces and
- * up to two decimals. Returns null for an empty field and "invalid" for anything else.
+ * up to two decimals. Returns null for an empty field, "too_large" over the limit and
+ * "invalid" for anything else.
  */
-export function parseAmount(raw: string): number | null | "invalid" {
+export function parseAmount(raw: string): number | null | "invalid" | "too_large" {
   const text = raw.trim();
   if (!text) return null;
   const match = /^(\d{1,3}(?:[, ]\d{3})+|\d+)(?:\.(\d{1,2}))?$/.exec(text);
@@ -20,7 +21,7 @@ export function parseAmount(raw: string): number | null | "invalid" {
   const whole = Number((match[1] ?? "").replace(/[, ]/g, ""));
   const fraction = Number((match[2] ?? "").padEnd(2, "0"));
   const minor = whole * 100 + fraction;
-  return Number.isSafeInteger(minor) && minor <= MAX_PRICE_MINOR ? minor : "invalid";
+  return Number.isSafeInteger(minor) && minor <= MAX_PRICE_MINOR ? minor : "too_large";
 }
 
 /** Minor units as the amount to show in a price field: "50000" → "500", "125050" → "1250.50". */

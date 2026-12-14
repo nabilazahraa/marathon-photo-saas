@@ -16,8 +16,8 @@ test("typed amounts become minor units", () => {
     assert.equal(parseAmount(bad), "invalid", bad);
   }
   assert.equal(parseAmount("10000000"), MAX_PRICE_MINOR);
-  assert.equal(parseAmount("10000000.01"), "invalid");
-  assert.equal(parseAmount("99999999999999999999"), "invalid");
+  assert.equal(parseAmount("10000000.01"), "too_large");
+  assert.equal(parseAmount("99999999999999999999"), "too_large");
 });
 
 test("stored prices show as plain amounts", () => {
@@ -49,4 +49,25 @@ test("the pricing page asks for amounts, one currency and a tick per product", (
   assert.match(actions, /`\$\{prefix\}Offered`/);
   assert.match(actions, /`\$\{prefix\}Amount`/);
   assert.match(actions, /parseAmount\(/);
+});
+
+test("the browser's amount pattern accepts what the server accepts", () => {
+  const form = readFileSync(new URL("../src/app/dashboard/o/[orgId]/events/[eventId]/pricing/PricingForm.tsx", import.meta.url), "utf8");
+  const source = /pattern="([^"]+)"/.exec(form)?.[1];
+  assert.ok(source);
+  // Browsers anchor the pattern to the whole value and compile it with the v flag.
+  const pattern = new RegExp(`^(?:${source})$`, "v");
+  for (const text of ["500", " 500 ", "1,250.50", "1 250", "0.99", "10000001"]) {
+    assert.equal(pattern.test(text), parseAmount(text) !== "invalid" && parseAmount(text) !== null, text);
+  }
+  for (const text of ["12,50", "-5", ".5", "500.", "abc"]) assert.equal(pattern.test(text), false, text);
+});
+
+test("the currency follows the event's payments, and mixed old prices are flagged", () => {
+  const dir = "../src/app/dashboard/o/[orgId]/events/[eventId]/pricing/";
+  const form = readFileSync(new URL(`${dir}PricingForm.tsx`, import.meta.url), "utf8");
+  const page = readFileSync(new URL(`${dir}page.tsx`, import.meta.url), "utf8");
+  assert.match(page, /\/payments`\)\.catch\(\(\) => null\)/);
+  assert.match(form, /type="hidden" name="currency" value=\{lockedCurrency\}/);
+  assert.match(form, /mixedCurrencies \?/);
 });
