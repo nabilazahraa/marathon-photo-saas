@@ -63,13 +63,18 @@ test("the browser's amount pattern accepts what the server accepts", () => {
   for (const text of ["12,50", "-5", ".5", "500.", "abc"]) assert.equal(pattern.test(text), false, text);
 });
 
-test("the currency follows the event's payments, and mixed old prices are flagged", () => {
-  const dir = "../src/app/dashboard/o/[orgId]/events/[eventId]/pricing/";
-  const form = readFileSync(new URL(`${dir}PricingForm.tsx`, import.meta.url), "utf8");
-  const page = readFileSync(new URL(`${dir}page.tsx`, import.meta.url), "utf8");
+test("the currency can always be chosen, and the page says when saving moves selling", () => {
+  const dir = "../src/app/dashboard/o/[orgId]/events/[eventId]/";
+  const form = readFileSync(new URL(`${dir}pricing/PricingForm.tsx`, import.meta.url), "utf8");
+  const page = readFileSync(new URL(`${dir}pricing/page.tsx`, import.meta.url), "utf8");
+  const sales = readFileSync(new URL(`${dir}sales/page.tsx`, import.meta.url), "utf8");
   assert.match(page, /\/payments`\)\.catch\(\(\) => null\)/);
-  assert.match(form, /type="hidden" name="currency" value=\{lockedCurrency\}/);
-  assert.match(form, /savedCurrencies\.some\(\(saved\) => saved !== code\)/);
-  // Locked only while selling is on.
+  assert.doesNotMatch(form, /type="hidden" name="currency"/);
+  assert.match(form, /<select name="currency"/);
+  assert.match(form, /selling && savedCurrencies\.some\(\(saved\) => saved !== code\)/);
+  assert.match(form, /selling && sellingCurrency && sellingCurrency !== code/);
   assert.match(page, /payments\?\.enabled && payments\.currency/);
+  // The Sales page offers a list that starts at the prices' currency.
+  assert.match(sales, /<select name="currency" defaultValue=\{sellIn\}>/);
+  assert.match(sales, /prices\?\.items\[0\]\?\.currency \?\? selling\.currency/);
 });

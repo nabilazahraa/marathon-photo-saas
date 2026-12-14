@@ -3,7 +3,9 @@ import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { formatDateTime, formatMinor } from "../../../../../../../components/format.ts";
 import { ProductSplit, SalesOverTime } from "../../../../../../../components/SalesCharts.tsx";
+import { currencyChoices, DEFAULT_CURRENCY } from "../../../../../../../lib/money.ts";
 import type { EventPayments } from "../../../../../../../lib/payouts.ts";
+import type { Page, Price } from "../../../../../../../lib/types.ts";
 import {
   MAX_ORDER_PAGE,
   ORDER_PAGE_SIZE,
@@ -48,11 +50,15 @@ export default async function SalesPage({
   const { client, org, event } = await requireEvent(orgId, eventId, "billing");
   const filters = parseSalesFilters(query);
   const base = `/dashboard/o/${org.id}/events/${event.id}/sales`;
-  const [summary, page, selling] = await Promise.all([
+  const [summary, page, selling, prices] = await Promise.all([
     load(client.get<SalesSummary>(`/v1/organizer/events/${event.id}/sales/summary`, summaryQuery(filters))),
     load(client.get<SalesOrderPage>(`/v1/organizer/events/${event.id}/sales/orders`, ordersQuery(filters))),
     load(client.get<EventPayments>(`/v1/organizer/events/${event.id}/payments`)),
+    // Only to start the currency list at the prices' currency; the page works without it.
+    client.get<Page<Price>>(`/v1/organizer/events/${event.id}/pricing`).catch(() => null),
   ]);
+  // Selling must be in the prices' currency, so the list starts there.
+  const sellIn = prices?.items[0]?.currency ?? selling.currency ?? DEFAULT_CURRENCY;
   const timeZone = summary.timezone;
   const today = todayIn(timeZone);
   const showEmail = org.role === "owner" || org.role === "admin";
@@ -93,12 +99,22 @@ export default async function SalesPage({
               <input type="hidden" name="enabled" value="true" />
               <label className="narrow-field">
                 Currency
-                <input name="currency" required maxLength={3} pattern="[A-Za-z]{3}" defaultValue={selling.currency ?? "PKR"} />
+                <select name="currency" defaultValue={sellIn}>
+                  {currencyChoices(sellIn).map((choice) => (
+                    <option key={choice} value={choice}>{choice}</option>
+                  ))}
+                </select>
               </label>
               <button type="submit" disabled={!selling.providerReady}>Turn selling on</button>
             </>
           )}
         </form>
+        {selling.enabled ? (
+          <p className="hint">
+            To charge in another currency, change it on the{" "}
+            <Link href={`/dashboard/o/${org.id}/events/${event.id}/pricing`} prefetch={false}>Prices page<LinkPending /></Link>.
+          </p>
+        ) : null}
         <p className="hint"><Link href={`/dashboard/o/${org.id}/payouts`} prefetch={false}>See your balance and payouts<LinkPending /></Link></p>
       </section>
 

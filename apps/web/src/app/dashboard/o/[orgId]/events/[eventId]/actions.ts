@@ -1,6 +1,7 @@
 "use server";
 
 import { parseAmount } from "../../../../../../lib/money.ts";
+import { savePrices } from "../../../../../../lib/price-save.ts";
 import {
   FormError,
   currency,
@@ -304,7 +305,7 @@ export async function updatePricing(form: FormData) {
       return { priceMinor: minor, currency: code };
     };
     const body = { singlePhoto: price("singlePhoto"), allEventPhotos: price("allEventPhotos") };
-    await (await staffClient()).send("PUT", `${s.api}/pricing`, { body });
-    return "saved";
+    // While selling is on, a new currency also moves selling to it (see savePrices).
+    return savePrices(await staffClient(), s.api, body, code);
   });
 }

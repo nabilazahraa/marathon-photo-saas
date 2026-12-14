@@ -50,6 +50,7 @@ export const NOTICES = {
   retry_unchanged: "That job was already pending; nothing changed.",
   selling_on: "Selling is on. Runners' payments are collected in the platform's account and added to your balance.",
   selling_off: "Selling is off. Runners can no longer start new purchases for this event.",
+  currency_changed: "Prices saved. Selling is on in the new currency.",
   coupon_created: "Coupon created.",
   coupon_on: "Coupon turned on. Runners can use it again.",
   coupon_off: "Coupon turned off. Runners can no longer use it; orders already placed keep their discount.",
@@ -64,6 +65,12 @@ export const ERRORS = {
   price_missing: "Enter a price for each product you sell, or untick the ones you don't.",
   price_format: "Enter prices as plain amounts, like 500 or 1250.50.",
   price_too_large: "That price is too large. Prices can be at most 10,000,000.",
+  prices_saved_selling_off:
+    "Prices were saved in the new currency, but selling could not be turned back on. Turn it on from the Sales page.",
+  currency_switch_unavailable:
+    "Selling can't switch to a new currency on this server because payments are not set up. Turn selling off on the Sales page, then save your prices.",
+  prices_unsaved_selling_off:
+    "Prices were not saved, and selling could not be turned back on. Turn it on from the Sales page, then try again.",
   forbidden: "You don't have permission to do that.",
   not_found: "Not found, or not available to you.",
   conflict: "That conflicts with existing data (for example a duplicate web address name, code or email).",
@@ -82,7 +89,7 @@ export const ERRORS = {
   refund_refused:
     "That refund could not be requested. The order may have changed (lines already refunded or a refund still waiting), a coupon order can only be refunded in full, or payments are not available right now. Refresh the order and try again.",
   selling_refused:
-    "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency.",
+    "Selling could not be turned on. Payments may not be set up on this server yet, or the event's prices are in another currency: change the currency on the Prices page.",
   bib_taken:
     "That bib or email is already on the roster. Each runner needs their own email. Search for it below to correct the email, or re-import the CSV to update that runner.",
   import_conflict:
