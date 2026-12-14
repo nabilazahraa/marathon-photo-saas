@@ -16,6 +16,9 @@ export default async function EventBrandingPage({
   const { orgId, eventId } = await params;
   const { org, event } = await requireEvent(orgId, eventId, "manage");
   const base = `/dashboard/o/${org.id}/events/${event.id}`;
+  // The staff image route is unversioned (no-store); a new address per render makes the
+  // browser show a just-uploaded picture instead of the one it already has.
+  const fresh = `?t=${Date.now()}`;
   return (
     <>
       <DetailsTabs base={base} />
@@ -27,8 +30,8 @@ export default async function EventBrandingPage({
         organizerName={org.name}
         dateLabel={formatDateTime(event.startsAt, event.timezoneName)}
         locationLabel={event.locationLabel}
-        logoSrc={event.hasLogo ? `${base}/branding/logo` : null}
-        coverSrc={event.hasCover ? `${base}/branding/cover` : null}
+        logoSrc={event.hasLogo ? `${base}/branding/logo${fresh}` : null}
+        coverSrc={event.hasCover ? `${base}/branding/cover${fresh}` : null}
         color={event.brandPrimaryColor}
         upload={uploadBranding}
         remove={removeBranding}
