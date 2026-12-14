@@ -99,7 +99,7 @@ export default async function SalesPage({
             </>
           )}
         </form>
-        <p className="hint"><Link href={`/dashboard/o/${org.id}/payouts`} prefetch={false}>See your balance and payouts</Link></p>
+        <p className="hint"><Link href={`/dashboard/o/${org.id}/payouts`} prefetch={false}>See your balance and payouts<LinkPending /></Link></p>
       </section>
 
       <h2 style={{ marginTop: 0 }}>Sales insights</h2>
@@ -229,7 +229,7 @@ export default async function SalesPage({
                 {unpaid > 0 ? (
                   <>
                     {" "}
-                    (<Link href={salesHref(base, filters, { status: "unpaid", page: 1 })}>see them</Link>)
+                    (<Link href={salesHref(base, filters, { status: "unpaid", page: 1 })}>see them<LinkPending /></Link>)
                   </>
                 ) : null}
                 .
@@ -286,7 +286,7 @@ export default async function SalesPage({
         {page.orders.length === 0 && page.total > 0 ? (
           <div className="empty-state compact">
             <p>
-              This page is past the last order. <Link href={salesHref(base, filters, { page: 1 })}>Go to the newest orders</Link>
+              This page is past the last order. <Link href={salesHref(base, filters, { page: 1 })}>Go to the newest orders<LinkPending /></Link>
             </p>
           </div>
         ) : page.orders.length === 0 ? (

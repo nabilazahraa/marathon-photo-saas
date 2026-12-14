@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flash, type SearchParams } from "../../../../components/Flash.tsx";
+import { LinkPending } from "../../../../components/LinkPending.tsx";
 import {
   categoryLabel,
   errorLabel,
@@ -65,10 +66,10 @@ export default async function FailedJobsPage({ searchParams }: { searchParams: P
         </div>
       )}
       <p>
-        {cursor ? <Link href="/dashboard/admin/jobs">First page</Link> : null}
+        {cursor ? <Link href="/dashboard/admin/jobs">First page<LinkPending /></Link> : null}
         {cursor && jobs.nextCursor ? " · " : null}
         {jobs.nextCursor ? (
-          <Link href={`/dashboard/admin/jobs?${new URLSearchParams({ cursor: jobs.nextCursor })}`}>Next page</Link>
+          <Link href={`/dashboard/admin/jobs?${new URLSearchParams({ cursor: jobs.nextCursor })}`}>Next page<LinkPending /></Link>
         ) : null}
       </p>
     </main>

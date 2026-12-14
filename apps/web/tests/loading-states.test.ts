@@ -1,20 +1,24 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 
 // P6-013: dashboard loading states. A loading.tsx boundary shows a skeleton the moment a link is
-// clicked; links that keep the page on screen while they load (tabs, filters, pagers) show a
-// spinner; links that would make the website server render a whole layout in the background do
-// not prefetch.
+// clicked. Links that keep the page on screen while the next one loads (tabs, filters, pagers),
+// and links that skip prefetching because their prefetch would render a whole layout, carry a
+// hidden LinkPending marker that the stylesheet turns into delayed pending feedback.
 
 const web = fileURLToPath(new URL("..", import.meta.url));
-const dashboard = join(web, "src", "app", "dashboard");
-const read = (path: string): string => readFileSync(join(web, path), "utf8").replace(/\r\n/g, "\n");
+const app = join(web, "src", "app");
+const dashboard = join(app, "dashboard");
+const normalize = (text: string): string => text.replace(/\r\n/g, "\n");
+const read = (path: string): string => normalize(readFileSync(join(web, path), "utf8"));
+const slash = (path: string): string => path.split("\\").join("/");
 
-/** Each loading.tsx, by folder under src/app/dashboard, and the skeleton that fits its layout. */
+/** The only loading.tsx files under src/app, by folder under src/app/dashboard, and the skeleton
+ * that fits the layout around each. */
 const BOUNDARIES: Record<string, string> = {
   admin: "AdminPageSkeleton",
   "o/[orgId]": "ShellSkeleton",
@@ -28,16 +32,17 @@ function subfolders(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => join(dir, entry.name));
 }
 
-function hasPageBelow(dir: string): boolean {
-  return subfolders(dir).some((sub) => existsSync(join(sub, "page.tsx")) || hasPageBelow(sub));
-}
-
 function folders(dir: string): string[] {
   return [dir, ...subfolders(dir).flatMap(folders)];
 }
 
-function pageFiles(dir: string): string[] {
-  return folders(dir).map((folder) => join(folder, "page.tsx")).filter((file) => existsSync(file));
+function hasPageBelow(dir: string): boolean {
+  return subfolders(dir).some((sub) => existsSync(join(sub, "page.tsx")) || hasPageBelow(sub));
+}
+
+/** The page.tsx and layout.tsx files below a folder. */
+function routeFiles(dir: string): string[] {
+  return folders(dir).flatMap((folder) => ["page.tsx", "layout.tsx"].map((name) => join(folder, name))).filter((file) => existsSync(file));
 }
 
 /** Every <Link ...>...</Link> in a source, as its attributes and its children. */
@@ -48,42 +53,103 @@ function links(source: string): { attributes: string; children: string }[] {
   }));
 }
 
-function renderSkeletons(): Record<string, string> {
+const hasMarker = (link: { children: string }): boolean => /<LinkPending \/>\s*$/.test(link.children);
+
+type Rendered = { skeletons: Record<string, string>; boundaries: Record<string, string> };
+let rendered: Rendered | undefined;
+
+/** Renders the four skeletons and each loading.tsx in a child process (react-dom/server needs the
+ * default export conditions, not react-server). */
+function render(): Rendered {
+  if (rendered) return rendered;
+  const files = Object.keys(BOUNDARIES).map((folder) => join(dashboard, folder, "loading.tsx"));
   const result = spawnSync(process.execPath, ["--import", "./tests/setup.mjs", "--input-type=module", "-e", `
     import { createElement } from "react";
     import { renderToStaticMarkup } from "react-dom/server";
+    import { pathToFileURL } from "node:url";
     import * as skeletons from "./src/components/Skeletons.tsx";
-    const html = {};
+    const out = { skeletons: {}, boundaries: {} };
     for (const name of ["EventPageSkeleton", "OrgPageSkeleton", "ShellSkeleton", "AdminPageSkeleton"]) {
-      html[name] = renderToStaticMarkup(createElement(skeletons[name]));
+      out.skeletons[name] = renderToStaticMarkup(createElement(skeletons[name]));
     }
-    process.stdout.write(JSON.stringify(html));
-  `], { cwd: web, encoding: "utf8" });
+    for (const file of JSON.parse(process.argv[1])) {
+      const loading = await import(pathToFileURL(file).href);
+      out.boundaries[file] = renderToStaticMarkup(createElement(loading.default));
+    }
+    process.stdout.write(JSON.stringify(out));
+  `, JSON.stringify(files)], { cwd: web, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  return JSON.parse(result.stdout) as Record<string, string>;
+  const out = JSON.parse(result.stdout) as { skeletons: Record<string, string>; boundaries: Record<string, string> };
+  const boundaries = Object.fromEntries(
+    Object.keys(BOUNDARIES).map((folder) => [folder, out.boundaries[join(dashboard, folder, "loading.tsx")] ?? ""]),
+  );
+  rendered = { skeletons: out.skeletons, boundaries };
+  return rendered;
+}
+
+/** The declarations of the first rule for `selector` inside `scope` (a CSS text), by property. */
+function declarations(scope: string, selector: string): Record<string, string> {
+  const start = scope.indexOf(`${selector} {`);
+  assert.ok(start >= 0, `no rule for ${selector}`);
+  const body = scope.slice(scope.indexOf("{", start) + 1, scope.indexOf("}", start));
+  return Object.fromEntries(
+    body.split(";").map((declaration) => declaration.trim()).filter(Boolean).map((declaration) => {
+      const colon = declaration.indexOf(":");
+      return [declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim()];
+    }),
+  );
+}
+
+/** The body of the `@media <query> {...}` block of a CSS text that has a rule for `selector`. */
+function mediaBlock(css: string, query: string, selector: string): string {
+  for (let start = css.indexOf(`@media ${query} {`); start >= 0; start = css.indexOf(`@media ${query} {`, start + 1)) {
+    const open = css.indexOf("{", start);
+    let depth = 0;
+    let end = open;
+    for (; end < css.length; end += 1) {
+      if (css[end] === "{") depth += 1;
+      if (css[end] === "}" && --depth === 0) break;
+    }
+    const body = css.slice(open + 1, end);
+    if (body.includes(`${selector} {`)) return body;
+  }
+  throw new Error(`no @media ${query} with a rule for ${selector}`);
 }
 
 describe("dashboard loading boundaries", () => {
-  it("each boundary shows the skeleton that fits the layout around it", () => {
+  it("has exactly the reviewed boundaries", () => {
+    // A boundary streams everything below it, so a redirect or refusal thrown below one answers
+    // 200 instead of 307 or 404. A new one (src/app/loading.tsx above all, or one above the
+    // dashboard root redirect) needs that check first.
+    const found = folders(app).filter((folder) => existsSync(join(folder, "loading.tsx"))).map((folder) => slash(relative(dashboard, folder)));
+    assert.deepEqual(found.sort(), Object.keys(BOUNDARIES).sort());
+  });
+
+  it("each boundary renders the skeleton that fits the layout around it", () => {
+    const { skeletons, boundaries } = render();
     for (const [folder, skeleton] of Object.entries(BOUNDARIES)) {
-      const source = read(join("src/app/dashboard", folder, "loading.tsx"));
-      assert.match(source, new RegExp(`import \\{ ${skeleton} \\} from "(\\.\\./)+components/Skeletons\\.tsx";`), folder);
-      assert.match(source, new RegExp(`export default function Loading\\(\\) \\{\\s*return <${skeleton} />;\\s*\\}`), folder);
+      assert.ok(skeletons[skeleton], skeleton);
+      assert.equal(boundaries[folder], skeletons[skeleton], folder);
     }
   });
 
-  it("stays below the render-time redirects of the dashboard root and the organization check", () => {
-    // dashboard/page.tsx redirects while rendering and o/[orgId]/layout.tsx refuses non-members.
-    // A boundary above either would stream the page first and turn a 307 or 404 into a 200.
-    assert.equal(existsSync(join(dashboard, "loading.tsx")), false);
-    assert.equal(existsSync(join(dashboard, "o", "loading.tsx")), false);
+  it("keeps the dashboard's redirect and its refusals above every boundary", () => {
     assert.match(read("src/app/dashboard/page.tsx"), /redirect\(/);
+    assert.match(read("src/app/dashboard/layout.tsx"), /requireViewer\(\)/);
     assert.match(read("src/app/dashboard/o/[orgId]/layout.tsx"), /await requireOrg\(/);
+    // Admin pages check for a platform admin themselves; the layout refuses first, outside the
+    // admin boundary, so a non-admin still gets a 404.
+    const admin = read("src/app/dashboard/admin/layout.tsx");
+    const refusal = admin.indexOf("if (!viewer.platformAdmin) notFound();");
+    assert.ok(refusal > admin.indexOf("await requireViewer()") && refusal < admin.indexOf("return ("), "admin layout refuses before rendering");
+    for (const page of ["admin/page.tsx", "admin/jobs/page.tsx", "admin/payouts/page.tsx"]) {
+      assert.match(read(`src/app/dashboard/${page}`), /if \(!viewer\.platformAdmin\) notFound\(\);/, page);
+    }
   });
 
   it("gives every page that links to pages below it a boundary of its own", () => {
-    // Next.js shows the loading.tsx of the folder where the old and new routes part, so a
-    // section with sub-pages (a runner, an order) needs one beside its own page.
+    // Next.js shows the loading.tsx of the folder where the old and new routes part, so a section
+    // with sub-pages (a runner, an order) needs one beside its own page.
     for (const root of [join(dashboard, "o", "[orgId]"), join(dashboard, "admin")]) {
       for (const folder of folders(root)) {
         if (existsSync(join(folder, "page.tsx")) && hasPageBelow(folder)) {
@@ -101,19 +167,19 @@ describe("dashboard loading boundaries", () => {
     assert.doesNotMatch(read("src/app/dashboard/o/[orgId]/layout.tsx"), /<main\s|<Sidebar/);
     assert.doesNotMatch(read("src/app/dashboard/admin/layout.tsx"), /<main\s/);
 
-    const html = renderSkeletons();
-    const mains = (markup: string) => markup.match(/<main\b/g)?.length ?? 0;
-    assert.equal(mains(html.EventPageSkeleton!), 0);
-    assert.equal(mains(html.OrgPageSkeleton!), 0);
-    assert.equal(mains(html.ShellSkeleton!), 1);
-    assert.match(html.ShellSkeleton!, /^<aside class="sidebar skel-sidebar" aria-hidden="true">/);
-    assert.match(html.ShellSkeleton!, /<main id="main-content" class="app-main">/);
-    assert.equal(mains(html.AdminPageSkeleton!), 1);
-    assert.match(html.AdminPageSkeleton!, /^<main id="main-content">/);
+    const { skeletons } = render();
+    const mains = (markup = ""): number => markup.match(/<main\b/g)?.length ?? 0;
+    assert.equal(mains(skeletons.EventPageSkeleton), 0);
+    assert.equal(mains(skeletons.OrgPageSkeleton), 0);
+    assert.equal(mains(skeletons.ShellSkeleton), 1);
+    assert.match(skeletons.ShellSkeleton ?? "", /^<aside class="sidebar skel-sidebar" aria-hidden="true">/);
+    assert.match(skeletons.ShellSkeleton ?? "", /<main id="main-content" class="app-main">/);
+    assert.equal(mains(skeletons.AdminPageSkeleton), 1);
+    assert.match(skeletons.AdminPageSkeleton ?? "", /^<main id="main-content">/);
   });
 
   it("announces loading once and hides the placeholder shapes from assistive technology", () => {
-    for (const [name, markup] of Object.entries(renderSkeletons())) {
+    for (const [name, markup] of Object.entries(render().skeletons)) {
       assert.equal(markup.match(/role="status"/g)?.length, 1, name);
       assert.match(markup, /<div class="skel-region" role="status"><span class="visually-hidden">Loading page<\/span><div aria-hidden="true">/, name);
       // aria-busy would silence the announcement; the skeleton is a placeholder, not content.
@@ -125,75 +191,106 @@ describe("dashboard loading boundaries", () => {
 });
 
 describe("dashboard link feedback", () => {
-  it("sidebar and top bar links show a spinner and do not prefetch", () => {
+  it("sidebar and top bar links keep the default prefetch and carry the pending marker", () => {
+    // The default prefetch fetches only the route tree for these targets, and a known route tree
+    // is what lets the skeleton show at once; without it the click waits for the server.
     const navLink = read("src/components/NavLink.tsx");
-    assert.match(navLink, /<Link href=\{href\} prefetch=\{false\}[^>]*>\s*\{children\}\s*<LinkPending \/>\s*<\/Link>/);
+    assert.match(navLink, /<Link href=\{href\} className=\{className\}[^>]*>\s*\{children\}\s*<LinkPending \/>\s*<\/Link>/);
+    assert.doesNotMatch(navLink, /prefetch=/);
     const pending = read("src/components/LinkPending.tsx");
     assert.match(pending, /^"use client";/);
     assert.match(pending, /import \{ useLinkStatus \} from "next\/link";/);
-    // Always rendered at a fixed size, so it never moves the link's text; CSS fades it in.
+    // Always rendered and hidden, so it never moves the link's text; the stylesheet reads it.
     assert.match(pending, /<span aria-hidden="true" className=\{pending \? "link-pending is-pending" : "link-pending"\} \/>/);
   });
 
-  it("every link in a tab strip, filter or pager shows the spinner", () => {
+  it("links that keep the page on screen carry the pending marker", () => {
     // These links only change the query string: Next.js keeps the old page on screen, without a
-    // skeleton, until the new one has loaded.
-    const blocks = /className="(?:[^"]*\s)?(?:segmented|underline-tabs|review-tabs|sales-presets|pager|tabs)(?:\s[^"]*)?"[\s\S]*?<\/(?:nav|ul|p)>/g;
+    // skeleton, until the new one has loaded. Each page builds them with its own URL helper.
+    const samePage: Record<string, RegExp> = {
+      "o/[orgId]/(org)/page.tsx": /href=\{(href\(|moreHref\(|base\})/,
+      "o/[orgId]/events/[eventId]/photos/page.tsx": /href=\{filterHref\(/,
+      "o/[orgId]/events/[eventId]/review/page.tsx": /href=\{runnerListHref\(/,
+      "o/[orgId]/events/[eventId]/review/runners/[registrationId]/page.tsx": /href=\{(here\(|correctHref\}|runnerHref\(base, runnerId,)/,
+      "o/[orgId]/events/[eventId]/roster/page.tsx": /href=\{(rosterPath\(|`\$\{base\}\/roster`\})/,
+      "o/[orgId]/events/[eventId]/sales/page.tsx": /href=\{salesHref\(/,
+      "o/[orgId]/events/[eventId]/sales/orders/[orderId]/page.tsx": /href=\{self\}/,
+      "admin/jobs/page.tsx": /href=(\{`\/dashboard\/admin\/jobs\?|"\/dashboard\/admin\/jobs")/,
+    };
+    for (const [file, pattern] of Object.entries(samePage)) {
+      const matched = links(read(join("src/app/dashboard", file))).filter((link) => pattern.test(link.attributes));
+      assert.ok(matched.length > 0, `${file}: no link matches ${pattern}`);
+      for (const link of matched) assert.ok(hasMarker(link), `${file}: ${link.attributes.trim()}`);
+    }
+  });
+
+  it("links whose prefetch would render an event or organization layout do not prefetch, and carry the marker", () => {
+    // A prefetch renders its target down to the first loading boundary: from an organization page
+    // an event link renders the event layout, and from an event page a link to an organization
+    // page renders the organization layout (session, viewer and API calls), once per link on screen.
     let checked = 0;
-    for (const file of pageFiles(dashboard)) {
-      const source = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
-      for (const block of source.match(blocks) ?? []) {
-        for (const link of links(block)) {
+    for (const file of routeFiles(join(dashboard, "o", "[orgId]", "events"))) {
+      for (const link of links(normalize(readFileSync(file, "utf8")))) {
+        if (/href=\{(orgBase\}|`\/dashboard\/o\/\$\{org\.id\}(?!\/events)[^`]*`\})/.test(link.attributes)) {
           checked += 1;
-          assert.match(link.children, /<LinkPending \/>\s*$/, `${file}: ${link.attributes.trim()}`);
+          assert.match(link.attributes, /prefetch=\{false\}/, `${file}: ${link.attributes.trim()}`);
+          assert.ok(hasMarker(link), `${file}: ${link.attributes.trim()}`);
         }
       }
     }
-    assert.ok(checked >= 20, `expected the tab, filter and pager links of the dashboard, found ${checked}`);
+    for (const file of routeFiles(join(dashboard, "o", "[orgId]", "(org)"))) {
+      for (const link of links(normalize(readFileSync(file, "utf8")))) {
+        if (/eventHref|\/events\/\$\{/.test(link.attributes)) {
+          checked += 1;
+          assert.match(link.attributes, /prefetch=\{false\}/, `${file}: ${link.attributes.trim()}`);
+          assert.ok(hasMarker(link), `${file}: ${link.attributes.trim()}`);
+        }
+      }
+    }
+    // Event layout back link and breadcrumb, payouts, invite staff; the four links of an event card.
+    assert.equal(checked, 8);
+    // The workspace switcher's links prefetch other workspaces' layouts, but only once its menu
+    // is opened: they sit inside the closed <details>.
+    const sidebar = read("src/components/Sidebar.tsx");
+    const menu = sidebar.indexOf('<details className="workspace-switcher">');
+    assert.ok(menu > 0 && menu < sidebar.indexOf("<Link href={`/dashboard/o/${org.id}`}>"));
   });
 
-  it("does not prefetch links whose page would render an event or organization layout", () => {
-    // A prefetch renders the target down to its first loading boundary, so an event card would
-    // make the website server load the event layout (and ask the API) for every card on screen.
-    const events = read("src/app/dashboard/o/[orgId]/(org)/page.tsx");
-    const cardLinks = links(events).filter((link) => link.attributes.includes("eventHref"));
-    assert.equal(cardLinks.length, 4);
-    for (const link of cardLinks) assert.match(link.attributes, /prefetch=\{false\}/, link.attributes);
-
-    const review = read("src/app/dashboard/o/[orgId]/events/[eventId]/review/page.tsx");
-    const rows = links(review).filter((link) => link.attributes.includes('className="runner-row"'));
-    assert.equal(rows.length, 1);
-    assert.match(rows[0]!.attributes, /prefetch=\{false\}/);
-
-    const layout = read("src/app/dashboard/o/[orgId]/events/[eventId]/layout.tsx");
-    const back = links(layout).filter((link) => link.attributes.includes("href={orgBase}"));
-    assert.equal(back.length, 2);
-    for (const link of back) assert.match(link.attributes, /prefetch=\{false\}/);
-
-    const sales = read("src/app/dashboard/o/[orgId]/events/[eventId]/sales/page.tsx");
-    assert.match(sales, /<Link href=\{`\/dashboard\/o\/\$\{org\.id\}\/payouts`\} prefetch=\{false\}>/);
-    // The CSV export stays a plain download link; a plain <a> to a page reloads the whole dashboard.
-    assert.doesNotMatch(sales, /<a [^>]*href=\{`\/dashboard\//);
+  it("a plain <a> does not reload the dashboard", () => {
+    // The CSV export stays a plain download link.
+    for (const file of routeFiles(dashboard)) {
+      assert.doesNotMatch(normalize(readFileSync(file, "utf8")), /<a [^>]*href=\{`\/dashboard\//, file);
+    }
   });
 
-  it("shows a pending link only after a short delay, and still for reduced motion", () => {
+  it("shows pending feedback only after a short delay, also with reduced motion", () => {
     const css = read("src/app/globals.css");
-    // Hidden unless pending; then, after .12s, the sidebar spinner, the dimmed link and the top bar.
-    assert.match(css, /\.link-pending \{ display: none; \}/);
-    assert.match(css, /\.sidebar-nav \.link-pending\.is-pending \{ animation: link-pending-spinner \.15s ease \.12s forwards, spin /);
-    assert.match(css, /a:has\(> \.link-pending\.is-pending\):not\(\.sidebar-nav a\) \{ cursor: progress; animation: link-pending-dim \.15s ease \.12s forwards; \}/);
-    assert.match(css, /body:has\(\.link-pending\.is-pending\)::before \{[^}]*position: fixed;[^}]*opacity: 0;[^}]*animation: link-pending-bar-in \.15s ease \.12s forwards, /);
-    // The global reduced-motion rule stops every animation, fade-ins included: show the end states.
-    const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce) {"));
-    assert.match(reduced, /\.skel \{ background: #e9eee2; \}/);
-    assert.match(reduced, /\.sidebar-nav \.link-pending\.is-pending \{ opacity: \.75; \}/);
-    assert.match(reduced, /a:has\(> \.link-pending\.is-pending\):not\(\.sidebar-nav a\) \{ opacity: \.6; \}/);
-    assert.match(reduced, /body:has\(\.link-pending\.is-pending\)::before \{ opacity: 1; background-size: 100% 100%; \}/);
+    assert.equal(declarations(css, ".link-pending").display, "none");
+    const dim = declarations(css, "a:has(> .link-pending.is-pending)");
+    assert.equal(dim.cursor, "progress");
+    assert.equal(dim.animation, "link-pending-dim .15s ease .12s forwards");
+    const bar = declarations(css, "body:has(.link-pending.is-pending)::before");
+    assert.equal(bar.position, "fixed");
+    assert.equal(bar.opacity, "0");
+    assert.match(bar.animation ?? "", /^link-pending-bar-in \.15s ease \.12s forwards, /);
+    // Wide screens: the sidebar shows a spinner after the same delay, instead of dimming.
+    const wide = mediaBlock(css, "(min-width: 861px)", ".sidebar-nav .link-pending.is-pending");
+    assert.equal(declarations(wide, ".sidebar-nav a:has(> .link-pending.is-pending)").animation, "none");
+    assert.match(declarations(wide, ".sidebar-nav .link-pending.is-pending").animation ?? "", /^link-pending-spinner \.15s ease \.12s forwards, spin /);
+    // The global reduced-motion rule stops every animation; zero-length ones keep the delay.
+    const reduced = mediaBlock(css, "(prefers-reduced-motion: reduce)", "body:has(.link-pending.is-pending)::before");
+    assert.equal(declarations(reduced, ".skel").background, "#e9eee2");
+    assert.equal(declarations(reduced, "a:has(> .link-pending.is-pending)").animation, "link-pending-dim 0s .12s forwards !important");
+    assert.equal(declarations(reduced, "body:has(.link-pending.is-pending)::before").animation, "link-pending-bar-in 0s .12s forwards !important");
+    const reducedWide = mediaBlock(css, "(prefers-reduced-motion: reduce) and (min-width: 861px)", ".sidebar-nav .link-pending.is-pending");
+    assert.equal(declarations(reducedWide, ".sidebar-nav .link-pending.is-pending").animation, "link-pending-spinner 0s .12s forwards !important");
   });
 });
 
 describe("event reads", () => {
   it("asks the API for an event once per render, after the role check", () => {
+    // Source checks: react's cache() only memoizes inside a server render, which these tests do
+    // not run.
     const staff = read("src/server/staff.ts");
     assert.match(staff, /const readEvent = cache\(async \(eventId: string\): Promise<OrganizerEvent> => \{/);
     const start = staff.indexOf("export async function requireEvent(");

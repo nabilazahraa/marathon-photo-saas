@@ -832,10 +832,10 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 }
 
 /* P6-013: loading states. A loading.tsx skeleton (Skeletons.tsx) fills the page the moment a link is
-   clicked and its page is on its way. Links that keep the page on screen while the next one loads
-   (tabs, filters, pagers) carry a hidden LinkPending marker instead: after a short delay the link
-   dims and a thin bar runs along the top of the window, and a sidebar link also shows a spinner.
-   Loads faster than the delay show nothing. Reduced motion gets still shapes and a still bar. */
+   clicked. A link whose page cannot show a skeleton at once (tabs, filters and pagers keep the page
+   on screen; a link without prefetch waits for the server) carries a hidden LinkPending marker: after
+   0.12 s the link dims and a thin bar runs along the top of the window, and on wide screens a sidebar
+   link shows a spinner instead of dimming. Faster loads show nothing. */
 .skel { display: block; flex: none; max-width: 100%; border-radius: 7px; background: linear-gradient(90deg, #e9eee2 25%, #f3f6ee 50%, #e9eee2 75%); background-size: 200% 100%; animation: skel-shimmer 1.4s ease-in-out infinite; }
 @keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 .skel-region { min-height: 320px; }
@@ -846,19 +846,28 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 .skel-lines { display: grid; gap: 7px; flex: 1; min-width: 0; }
 .skel-nav { display: grid; gap: 12px; padding: 4px 10px; }
 .link-pending { display: none; }
-.sidebar-nav a { position: relative; }
-.sidebar-nav .link-pending { display: block; position: absolute; top: 50%; right: 10px; width: 10px; height: 10px; margin-top: -5px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: 0; pointer-events: none; }
-.sidebar-nav .link-pending.is-pending { animation: link-pending-spinner .15s ease .12s forwards, spin .7s linear infinite; }
-a:has(> .link-pending.is-pending):not(.sidebar-nav a) { cursor: progress; animation: link-pending-dim .15s ease .12s forwards; }
+a:has(> .link-pending.is-pending) { cursor: progress; animation: link-pending-dim .15s ease .12s forwards; }
 body:has(.link-pending.is-pending)::before { content: ""; position: fixed; z-index: 200; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(#3f8f5a, #3f8f5a) no-repeat; background-size: 40% 100%; opacity: 0; pointer-events: none; animation: link-pending-bar-in .15s ease .12s forwards, link-pending-bar 1.2s ease-in-out .12s infinite; }
-@keyframes link-pending-spinner { to { opacity: .75; } }
 @keyframes link-pending-dim { to { opacity: .6; } }
 @keyframes link-pending-bar-in { to { opacity: 1; } }
 @keyframes link-pending-bar { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@keyframes link-pending-spinner { to { opacity: .75; } }
+@media (min-width: 861px) {
+  .sidebar-nav a { position: relative; }
+  .sidebar-nav .link-pending { display: block; position: absolute; top: 50%; right: 10px; width: 10px; height: 10px; margin-top: -5px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: 0; pointer-events: none; }
+  .sidebar-nav a:has(> .link-pending.is-pending) { animation: none; }
+  .sidebar-nav .link-pending.is-pending { animation: link-pending-spinner .15s ease .12s forwards, spin .7s linear infinite; }
+}
 @media (max-width: 860px) { .skel-nav { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
+/* Reduced motion: still shapes and nothing moves, but the same 0.12 s delay, so fast loads still show
+   nothing. The global rule above stops every animation; these zero-length ones only jump to their end
+   state after the delay, so they override it. */
 @media (prefers-reduced-motion: reduce) {
   .skel { background: #e9eee2; }
-  .sidebar-nav .link-pending.is-pending { opacity: .75; }
-  a:has(> .link-pending.is-pending):not(.sidebar-nav a) { opacity: .6; }
-  body:has(.link-pending.is-pending)::before { opacity: 1; background-size: 100% 100%; }
+  a:has(> .link-pending.is-pending) { animation: link-pending-dim 0s .12s forwards !important; }
+  body:has(.link-pending.is-pending)::before { background-size: 100% 100%; animation: link-pending-bar-in 0s .12s forwards !important; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 861px) {
+  .sidebar-nav a:has(> .link-pending.is-pending) { animation: none !important; }
+  .sidebar-nav .link-pending.is-pending { animation: link-pending-spinner 0s .12s forwards !important; }
 }

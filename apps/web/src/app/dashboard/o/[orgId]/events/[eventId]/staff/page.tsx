@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ConfirmButton from "../../../../../../../components/ConfirmButton.tsx";
+import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
 import { statusLabel, statusTone } from "../../../../../../../components/format.ts";
 import { EVENT_ROLES } from "../../../../../../../lib/roles.ts";
@@ -36,7 +37,7 @@ export default async function EventStaffPage({
         <div className="empty-state compact">
           <h3>No one to assign yet</h3>
           <p>Invite photographers or other staff to the organization first; active members then appear here.</p>
-          <Link className="button button-outline" href={`/dashboard/o/${org.id}/members`}>Invite staff</Link>
+          <Link className="button button-outline" href={`/dashboard/o/${org.id}/members`} prefetch={false}>Invite staff<LinkPending /></Link>
         </div>
       ) : (
         <div className="table-wrap">

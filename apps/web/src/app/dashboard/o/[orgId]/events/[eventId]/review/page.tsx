@@ -132,7 +132,7 @@ export default async function ReviewPage({
           <div className="empty-state compact">
             <h3>No more runners</h3>
             <p>
-              This page is past the end of the list. <Link href={runnerListHref(base, view)}>Back to the first page</Link>
+              This page is past the end of the list. <Link href={runnerListHref(base, view)}>Back to the first page<LinkPending /></Link>
             </p>
           </div>
         ) : view === "waiting" && list.runnersWithMatches > 0 && list.outdatedMatches > 0 ? (
@@ -160,7 +160,7 @@ export default async function ReviewPage({
             const more = runner.photos - runner.samplePhotoIds.length;
             return (
               <li key={runner.registrationId}>
-                <Link className="runner-row" href={runnerHref(base, runner.registrationId, { view })} prefetch={false}>
+                <Link className="runner-row" href={runnerHref(base, runner.registrationId, { view })}>
                   <span className="runner-bib">
                     <small>Bib</small>
                     <span className="visually-hidden"> </span>

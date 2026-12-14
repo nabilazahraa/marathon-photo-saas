@@ -237,7 +237,7 @@ export default async function RunnerReviewPage({
 
       {correctId && !correctionMatch ? (
         <p className="flash warning" role="status">
-          That photo is not on this page any more. <Link href={here({ correct: null })}>Close</Link>
+          That photo is not on this page any more. <Link href={here({ correct: null })}>Close<LinkPending /></Link>
         </p>
       ) : null}
 
@@ -245,7 +245,7 @@ export default async function RunnerReviewPage({
         <div className="empty-state compact">
           <h3>No more photos</h3>
           <p>
-            You have reached the end of this runner&apos;s photos. <Link href={runnerHref(base, runnerId, { view })}>Back to the first photos</Link>
+            You have reached the end of this runner&apos;s photos. <Link href={runnerHref(base, runnerId, { view })}>Back to the first photos<LinkPending /></Link>
           </p>
         </div>
       ) : (
