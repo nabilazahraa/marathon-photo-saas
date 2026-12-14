@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { BrandingFileInput } from "../../../../../../../../components/BrandingFileInput.tsx";
-import { CoverEditor } from "../../../../../../../../components/CoverEditor.tsx";
+import { BrandingFramer } from "../../../../../../../../components/BrandingFramer.tsx";
 import { EventCover, EventLogoTile } from "../../../../../../../../components/EventBranding.tsx";
 import { brandStyle, brandTheme, DEFAULT_BRAND, normalizeHex } from "../../../../../../../../lib/brand-color.ts";
 import { suggestColors } from "../../../../../../../../lib/logo-colors.ts";
@@ -54,43 +53,37 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
       <div className="branding-forms">
         <section className="card branding-card" aria-labelledby="cover-title">
           <h2 id="cover-title" className="card-title">Cover image</h2>
-          <CoverEditor
+          <BrandingFramer
+            kind="cover"
             src={props.coverSrc}
-            color={live}
             organizationId={props.organizationId}
             eventId={props.eventId}
             upload={props.upload}
+            preview={<EventCover src={props.coverSrc} color={live} variant="preview" />}
             removeForm={props.coverSrc ? <RemoveForm action={props.remove} kind="cover" ids={ids} /> : null}
           />
         </section>
 
         <section className="card branding-card" aria-labelledby="logo-title">
           <h2 id="logo-title" className="card-title">Logo</h2>
-          <div className="logo-editor">
-            <div className="logo-on-white">
-              <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="md" />
-            </div>
-            <EventCover src={props.coverSrc} color={live} variant="preview" className="logo-on-cover">
-              <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="sm" />
-            </EventCover>
-          </div>
-          <div className="branding-actions">
-            <form action={props.upload} className="branding-upload">
-              {ids}
-              <input type="hidden" name="kind" value="logo" />
-              <BrandingFileInput
-                id="logo-file"
-                buttonLabel={props.logoSrc ? "Change logo" : "Choose a logo"}
-                buttonClassName={props.logoSrc ? "secondary" : undefined}
-              />
-            </form>
-            {props.logoSrc ? <RemoveForm action={props.remove} kind="logo" ids={ids} /> : null}
-          </div>
-          <p className="hint">
-            {props.logoSrc
-              ? "Shown on a white tile, so it reads on any photo. Square or round, transparent PNG or WebP works best."
-              : "No logo yet: runners see the event’s initials. Square or round, transparent PNG or WebP works best."}
-          </p>
+          <BrandingFramer
+            kind="logo"
+            src={props.logoSrc}
+            organizationId={props.organizationId}
+            eventId={props.eventId}
+            upload={props.upload}
+            preview={
+              <div className="logo-editor">
+                <div className="logo-on-white">
+                  <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="md" />
+                </div>
+                <EventCover src={props.coverSrc} color={live} variant="preview" className="logo-on-cover">
+                  <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="sm" />
+                </EventCover>
+              </div>
+            }
+            removeForm={props.logoSrc ? <RemoveForm action={props.remove} kind="logo" ids={ids} /> : null}
+          />
           {props.logoSrc ? <LogoColors src={props.logoSrc} onColors={setSuggested} /> : null}
         </section>
 
