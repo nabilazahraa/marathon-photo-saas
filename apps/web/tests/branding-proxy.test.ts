@@ -28,7 +28,8 @@ test("a versioned image the API calls immutable is passed on immutable, with nos
   const response = await proxyBranding(fetch, EVENT.toUpperCase(), "logo", V);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), IMMUTABLE);
-  assert.match(IMMUTABLE, /s-maxage=86400/);
+  // Must equal the API's header byte for byte, or the proxy silently falls back to SHORT.
+  assert.equal(IMMUTABLE, "public, max-age=31536000, s-maxage=86400, immutable");
   assert.equal(response.headers.get("content-type"), "image/png");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(await response.text(), "img");
@@ -64,6 +65,14 @@ test("a storage outage is a 503 that is never cached", async () => {
   const response = await proxyBranding(failing(503), EVENT, "logo", V);
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("any other server failure is a 502 that is never cached", async () => {
+  for (const status of [500, 502, 504]) {
+    const response = await proxyBranding(failing(status), EVENT, "logo", V);
+    assert.equal(response.status, 502);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }
 });
 
 test("an unexpected content type is refused, uncached", async () => {

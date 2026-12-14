@@ -20,6 +20,8 @@ import base64
 import binascii
 import hashlib
 import json
+import threading
+from collections import OrderedDict
 from datetime import datetime
 from typing import Annotated, Any
 from uuid import UUID
@@ -69,6 +71,69 @@ Versions = dict[UUID, tuple[str | None, str | None]]
 IMMUTABLE = "public, max-age=31536000, s-maxage=86400, immutable"
 SHORT = "public, max-age=300"
 BRANDING_KINDS = frozenset({"logo", "cover"})
+
+
+class ImageCache:
+    """Recently served public images, by object key, bounded by total bytes (LRU).
+
+    A key names one upload forever (a new upload gets a new key), so a cached copy is never
+    stale. The database lookup still runs on every request, so a removed image or an event
+    taken back to draft is refused before this cache is consulted. It keeps unversioned or
+    cache-busting requests (a random `v`) from turning into one storage read each."""
+
+    def __init__(self, max_bytes: int) -> None:
+        self.max_bytes = max_bytes
+        self._items: OrderedDict[str, bytes] = OrderedDict()
+        self._size = 0
+        self._lock = threading.Lock()
+
+    def get(self, key: str) -> bytes | None:
+        with self._lock:
+            data = self._items.get(key)
+            if data is not None:
+                self._items.move_to_end(key)
+            return data
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self._size = 0
+
+    def put(self, key: str, data: bytes) -> None:
+        if len(data) > self.max_bytes:
+            return
+        with self._lock:
+            if key in self._items:
+                return
+            self._items[key] = data
+            self._size += len(data)
+            while self._size > self.max_bytes:
+                _, dropped = self._items.popitem(last=False)
+                self._size -= len(dropped)
+
+
+def servable_extension(key: str, org: UUID, event_id: UUID, kind: str) -> str | None:
+    """The file extension when `key` is this event's image of this kind, else None.
+
+    Whatever the row holds, only a file directly under branding/{org}/{event}/ named for the
+    requested kind, with a known image extension, is streamed to the public: never a key
+    outside branding/ (a preview, say), of another kind, or deeper in the tree."""
+    folder = f"branding/{org}/{event_id}/"
+    name = key.removeprefix(folder)
+    extension = name.rsplit(".", 1)[-1]
+    if (
+        not key.startswith(folder)
+        or not name.startswith(f"{kind}-")
+        or "/" in name
+        or "." not in name
+        or extension not in CONTENT_TYPES
+    ):
+        return None
+    return extension
+
+
+# 32 MiB: at least 16 of the largest images (2 MiB), typically far more.
+PUBLIC_IMAGES = ImageCache(32 * 1024 * 1024)
 
 
 def _branding(conn: Connection, rows: list[Any]) -> Versions:
@@ -193,22 +258,19 @@ def get_public_event_branding(
     if found is None:
         raise denied(404)
     key: str = found.object_key
-    # Serve only this event's image of this kind, whatever the row holds: a key outside
-    # branding/ (a preview, say) or of another kind is never streamed to the public.
-    extension = key.rsplit(".", 1)[-1]
-    if (
-        not key.startswith(f"branding/{found.organization_id}/{event_id}/{kind}-")
-        or "/" in key.removeprefix(f"branding/{found.organization_id}/{event_id}/")
-        or extension not in CONTENT_TYPES
-    ):
+    extension = servable_extension(key, found.organization_id, event_id, kind)
+    if extension is None:
         raise denied(404)
-    storage = branding_storage(context, found.organization_id, event_id)
-    try:
-        data = storage.get(key)
-    except (FileNotFoundError, StorageNotFound, InvalidStorageInput):
-        raise denied(404) from None
-    except StorageError:
-        raise unavailable() from None
+    data = PUBLIC_IMAGES.get(key)
+    if data is None:
+        storage = branding_storage(context, found.organization_id, event_id)
+        try:
+            data = storage.get(key)
+        except (FileNotFoundError, StorageNotFound, InvalidStorageInput):
+            raise denied(404) from None
+        except StorageError:
+            raise unavailable() from None
+        PUBLIC_IMAGES.put(key, data)
     request.state.public_cacheable = True
     current = hashlib.md5(key.encode(), usedforsecurity=False).hexdigest()[:16]
     return Response(

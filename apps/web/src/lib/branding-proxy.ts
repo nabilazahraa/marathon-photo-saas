@@ -18,7 +18,7 @@ export type FetchImage = (path: string, v: string | undefined) => Promise<Respon
 /**
  * A published event's logo or cover for runner pages, from the public API. No sign-in;
  * drafts, archived events, a missing image and an unknown kind are all the same 404. A
- * storage outage (503) is never cached.
+ * storage outage (503) or other server failure (502) is never cached.
  */
 export async function proxyBranding(
   fetchImage: FetchImage,
@@ -34,7 +34,10 @@ export async function proxyBranding(
     upstream = await fetchImage(`/v1/events/${eventId}/branding/${kind}`, version);
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.status === 503) return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+    // A server-side failure is never cached: 503 stays 503, any other 5xx is a bare 502.
+    if (error.status >= 500) {
+      return new Response(null, { status: error.status === 503 ? 503 : 502, headers: { "Cache-Control": "no-store" } });
+    }
     return missing();
   }
   const type = (upstream.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";

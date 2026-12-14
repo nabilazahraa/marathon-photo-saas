@@ -127,6 +127,9 @@ def test_branding_purpose_uses_ambient_credentials_only():
     assert aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="branding") is not None
     with pytest.raises(StorageError):
         aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="anything-else")
+    # One client per region for the process, not one per request.
+    again = aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="branding")
+    assert again is aws_clients.storage_client(config, ORG_A, EVENT_A, purpose="preview")
 
 
 def test_hosted_replace_and_remove_delete_the_old_object(s3_settings, seeded, monkeypatch):

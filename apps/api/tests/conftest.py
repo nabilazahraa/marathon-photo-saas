@@ -5,8 +5,10 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from marathon_api import aws_clients
 from marathon_api.errors import denied
 from marathon_api.main import create_app
+from marathon_api.routers import public as public_router
 from marathon_api.settings import Settings
 
 ORG_A = UUID("10000000-0000-4000-8000-000000000001")
@@ -127,3 +129,12 @@ def client(settings, seeded):
         conn.execute("UPDATE marathon.organization_memberships SET status='active'")
         conn.execute("UPDATE marathon.event_staff_assignments SET status='active'")
         conn.execute("UPDATE marathon.registrations SET status='active'")
+
+
+@pytest.fixture(autouse=True)
+def _fresh_process_caches():
+    """The process keeps one ambient S3 client and recently served public images; tests that
+    patch boto3 or storage must not see another test's copies."""
+    aws_clients._ambient_client.cache_clear()
+    public_router.PUBLIC_IMAGES.clear()
+    yield

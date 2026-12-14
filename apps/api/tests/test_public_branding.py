@@ -16,6 +16,7 @@ from test_events import JPEG, PNG, headers
 
 from marathon_api.main import create_app
 from marathon_api.routers import events as events_router
+from marathon_api.routers.public import ImageCache, servable_extension
 
 SEEDED = [EVENT_A, EVENT_B, EVENT_OTHER]
 
@@ -187,7 +188,15 @@ def test_only_this_events_image_of_this_kind_is_ever_served(app_client, tmp_path
     (tmp_path / preview).write_bytes(JPEG)
     expected = app_client.get(f"/v1/events/{uuid4()}/branding/logo").json()
     expected.pop("requestId")
-    for stored in (preview, cover_key, keys(other)[0], f"branding/{org}/{event_id}/logo-x.gif"):
+    for stored in (
+        preview,
+        cover_key,
+        keys(other)[0],
+        f"branding/{org}/{event_id}/logo-x.gif",
+        f"branding/{org}/{event_id}/logo-x/y.png",
+        # Passes the route's own check but not storage's key format: still the same 404.
+        f"branding/{org}/{event_id}/logo-x.png",
+    ):
         sql("UPDATE marathon.events SET logo_object_key = %s WHERE id = %s", (stored, event_id))
         response = app_client.get(f"/v1/events/{event_id}/branding/logo")
         assert response.status_code == 404, stored
@@ -197,6 +206,59 @@ def test_only_this_events_image_of_this_kind_is_ever_served(app_client, tmp_path
         assert body == expected
     sql("UPDATE marathon.events SET logo_object_key = %s WHERE id = %s", (logo_key, event_id))
     assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 200
+
+
+def test_servable_extension_accepts_only_this_events_file_of_this_kind():
+    org, event, other = uuid4(), uuid4(), uuid4()
+    name = uuid4().hex
+    folder = f"branding/{org}/{event}/"
+    assert servable_extension(f"{folder}logo-{name}.png", org, event, "logo") == "png"
+    assert servable_extension(f"{folder}cover-{name}.jpg", org, event, "cover") == "jpg"
+    for key, kind in (
+        (f"{folder}cover-{name}.jpg", "logo"),  # another kind
+        (f"{folder}logo-x/{name}.png", "logo"),  # deeper in the tree
+        (f"{folder}logo-x/../logo-{name}.png", "logo"),
+        (f"{folder}logo-{name}.gif", "logo"),  # unknown extension
+        (f"{folder}logo-{name}", "logo"),  # no extension
+        (f"previews/{org}/{event}/{name}.jpg", "logo"),
+        (f"branding/{org}/{other}/logo-{name}.png", "logo"),  # another event
+        (f"branding/{other}/{event}/logo-{name}.png", "logo"),  # another organization
+        (f"x/{folder}logo-{name}.png", "logo"),
+    ):
+        assert servable_extension(key, org, event, kind) is None, key
+
+
+def test_public_image_cache_is_bounded_and_keyed_by_object():
+    cache = ImageCache(10)
+    cache.put("a", b"12345")
+    cache.put("b", b"12345")
+    assert cache.get("a") == b"12345"  # a is now most recent
+    cache.put("c", b"12345")  # evicts b, the least recently used
+    assert (cache.get("a"), cache.get("b"), cache.get("c")) == (b"12345", None, b"12345")
+    cache.put("big", b"x" * 11)  # larger than the whole cache: never kept
+    assert cache.get("big") is None
+    assert cache.get("a") == b"12345"
+
+
+def test_a_removed_image_is_refused_even_when_cached(app_client, tmp_path):
+    """The cache saves a storage read, never the database check."""
+    event_id = new_event(app_client)
+    upload(app_client, event_id, "logo")
+    assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 200
+    for path in tmp_path.rglob("logo-*"):
+        path.unlink()  # a second read is served from the cache, not storage
+    assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 200
+    path = f"/v1/organizer/events/{event_id}/branding/logo"
+    assert app_client.delete(path, headers=headers()).status_code == 200
+    assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 404
+    new_status = f"/v1/organizer/events/{event_id}/status"
+    upload(app_client, event_id, "logo")
+    assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 200
+    assert (
+        app_client.post(new_status, json={"status": "archived"}, headers=headers()).status_code
+        == 200
+    )
+    assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 404
 
 
 def test_an_assigned_photographer_cannot_change_branding(app_client):
