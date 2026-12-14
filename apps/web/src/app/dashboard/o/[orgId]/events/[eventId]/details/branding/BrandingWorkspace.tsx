@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BrandingFileInput } from "../../../../../../../../components/BrandingFileInput.tsx";
+import { CoverEditor } from "../../../../../../../../components/CoverEditor.tsx";
 import { EventCover, EventLogoTile } from "../../../../../../../../components/EventBranding.tsx";
-import { UploadSubmitButton } from "../../../../../../../../components/UploadSubmitButton.tsx";
 import { brandStyle, brandTheme, DEFAULT_BRAND, normalizeHex } from "../../../../../../../../lib/brand-color.ts";
 import { suggestColors } from "../../../../../../../../lib/logo-colors.ts";
 
@@ -35,7 +35,6 @@ export interface BrandingWorkspaceProps {
 export function BrandingWorkspace(props: BrandingWorkspaceProps) {
   const [color, setColor] = useState(normalizeHex(props.color) ?? "");
   const [suggested, setSuggested] = useState<string[]>([]);
-  const [showCrop, setShowCrop] = useState(true);
   const [view, setView] = useState<PreviewView>("page");
   const live = normalizeHex(color);
   const theme = brandTheme(live);
@@ -54,41 +53,19 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
     <div className="branding-workspace">
       <div className="branding-forms">
         <section className="card branding-card" aria-labelledby="cover-title">
-          <header className="branding-card-head">
-            <h2 id="cover-title" className="card-title">Cover image</h2>
-            <span className="muted">Wide photo of your race or city</span>
-          </header>
-          <div className="cover-editor">
-            <EventCover src={props.coverSrc} color={live} variant="preview" />
-            {showCrop ? (
-              <span className="phone-crop" aria-hidden="true"><span>Phone crop</span></span>
-            ) : null}
-          </div>
-          <div className="branding-actions">
-            <form action={props.upload} className="branding-upload">
-              {ids}
-              <input type="hidden" name="kind" value="cover" />
-              <label className="visually-hidden" htmlFor="cover-file">Cover image file</label>
-              <BrandingFileInput id="cover-file" />
-              <UploadSubmitButton label={props.coverSrc ? "Replace" : "Upload"} pendingLabel="Uploading…" />
-            </form>
-            {props.coverSrc ? <RemoveForm action={props.remove} kind="cover" ids={ids} /> : null}
-            <label className="inline-check">
-              <input type="checkbox" checked={showCrop} onChange={(event) => setShowCrop(event.currentTarget.checked)} />
-              Show phone crop
-            </label>
-          </div>
-          <p className="hint">
-            Best at 2400 × 1000 px (12:5). Keep faces and text in the middle third; phones and cards crop the sides.
-            JPEG or WebP, up to 2 MB.
-          </p>
+          <h2 id="cover-title" className="card-title">Cover image</h2>
+          <CoverEditor
+            src={props.coverSrc}
+            color={live}
+            organizationId={props.organizationId}
+            eventId={props.eventId}
+            upload={props.upload}
+            removeForm={props.coverSrc ? <RemoveForm action={props.remove} kind="cover" ids={ids} /> : null}
+          />
         </section>
 
         <section className="card branding-card" aria-labelledby="logo-title">
-          <header className="branding-card-head">
-            <h2 id="logo-title" className="card-title">Logo</h2>
-            <span className="muted">Shown on a white tile everywhere</span>
-          </header>
+          <h2 id="logo-title" className="card-title">Logo</h2>
           <div className="logo-editor">
             <div className="logo-on-white">
               <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="md" />
@@ -96,23 +73,24 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
             <EventCover src={props.coverSrc} color={live} variant="preview" className="logo-on-cover">
               <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="sm" />
             </EventCover>
-            <p className="muted">
-              {props.logoSrc
-                ? "Preview on white and on top of the cover. The white tile keeps any logo readable on any photo."
-                : "No logo yet: runners see the event’s initials on a brand-colour tile."}
-            </p>
           </div>
           <div className="branding-actions">
             <form action={props.upload} className="branding-upload">
               {ids}
               <input type="hidden" name="kind" value="logo" />
-              <label className="visually-hidden" htmlFor="logo-file">Logo file</label>
-              <BrandingFileInput id="logo-file" />
-              <UploadSubmitButton label={props.logoSrc ? "Replace" : "Upload"} pendingLabel="Uploading…" />
+              <BrandingFileInput
+                id="logo-file"
+                buttonLabel={props.logoSrc ? "Change logo" : "Choose a logo"}
+                buttonClassName={props.logoSrc ? "secondary" : undefined}
+              />
             </form>
             {props.logoSrc ? <RemoveForm action={props.remove} kind="logo" ids={ids} /> : null}
           </div>
-          <p className="hint">Square or round works best. Transparent PNG or WebP, at least 400 px, up to 2 MB.</p>
+          <p className="hint">
+            {props.logoSrc
+              ? "Shown on a white tile, so it reads on any photo. Square or round, transparent PNG or WebP works best."
+              : "No logo yet: runners see the event’s initials. Square or round, transparent PNG or WebP works best."}
+          </p>
           {props.logoSrc ? <LogoColors src={props.logoSrc} onColors={setSuggested} /> : null}
         </section>
 

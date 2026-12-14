@@ -723,7 +723,7 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
 .organizer-event-grid .status-archived .event-card-art { filter: grayscale(.6); opacity: .8; }
 .organizer-event-grid .next-step-link { font-weight: 600; }
 
-/* Upload submit button with a spinner while the form's action runs (UploadSubmitButton). */
+/* Upload submit button with a spinner while the form's action runs (CoverEditor, BrandingFileInput). */
 .upload-submit { display: inline-flex; align-items: center; gap: 10px; }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd4c7; border-top-color: var(--text); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -897,22 +897,27 @@ details.tile-details p { margin: 6px 0 0; font-size: 11px; color: var(--muted); 
 /* Organizer Branding tab */
 .branding-workspace { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
 .branding-forms { display: grid; gap: 20px; }
-.branding-card .card-title { margin: 0; }
+.branding-card .card-title { margin: 0 0 14px; }
 .branding-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
 .branding-card-head .muted { font-size: 13px; }
-.cover-editor { position: relative; }
 .event-cover-preview { aspect-ratio: 12 / 5; border-radius: 10px; }
 .phone-crop { position: absolute; top: 0; bottom: 0; left: 33.333%; width: 33.334%; border: 2px dashed #ffffffd9; border-radius: 4px; box-shadow: 0 0 0 9999px #00000059; pointer-events: none; }
-.cover-editor { overflow: hidden; border-radius: 10px; }
 .phone-crop span { position: absolute; top: 6px; left: 8px; color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 1px 4px #0008; }
 .branding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 14px 0 8px; }
+.branding-buttons { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* Cover framing (CoverEditor): drag the picture inside the 12:5 frame; only the frame is saved. */
+.cover-frame { position: relative; aspect-ratio: 12 / 5; overflow: hidden; border-radius: 10px; background: #1d2420; cursor: grab; touch-action: none; user-select: none; }
+.cover-frame:active { cursor: grabbing; }
+.cover-frame:focus-visible { outline: 3px solid #648c41; outline-offset: 4px; }
+.cover-frame > img { position: absolute; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.cover-zoom { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.cover-zoom input[type="range"] { width: 180px; accent-color: var(--accent); }
 .branding-upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 0; border: 0; background: none; }
 .branding-upload input[type="file"] { max-width: 230px; font-size: 13px; }
 .branding-remove { margin: 0; padding: 0; border: 0; background: none; }
 button.link-danger { min-height: 44px; padding: 8px 6px; background: none; border: 0; box-shadow: none; color: var(--err-text); font-weight: 600; }
 button.link-danger:hover { background: var(--err-bg); }
-.inline-check { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--muted); }
-.logo-editor { display: grid; grid-template-columns: auto 150px 1fr; align-items: center; gap: 16px; }
+.logo-editor { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: center; gap: 14px; }
 .logo-on-white { display: grid; place-items: center; width: 104px; height: 104px; border: 1px solid var(--border); border-radius: 14px; background: #fff; }
 .logo-on-cover { display: grid; place-items: center; border-radius: 12px; }
 .logo-on-cover.event-cover-preview { aspect-ratio: auto; height: 104px; }
@@ -945,7 +950,7 @@ button.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
 .preview-card-body { display: grid; gap: 2px; padding: 12px 14px; font-size: 12px; color: var(--muted); }
 .preview-card-body strong { color: var(--text); font-size: 15px; }
 @media (max-width: 1000px) { .branding-workspace { grid-template-columns: 1fr; } .branding-preview { position: static; } }
-@media (max-width: 600px) { .logo-editor { grid-template-columns: auto 1fr; } .logo-editor p { grid-column: 1 / -1; } .inline-check { margin-left: 0; } }
+@media (max-width: 600px) { .logo-editor { grid-template-columns: auto 1fr; } }
 
 /* P6-013: loading states. A loading.tsx skeleton (Skeletons.tsx) fills the page the moment a link is
    clicked. A link whose page cannot show a skeleton at once (tabs, filters and pagers keep the page
