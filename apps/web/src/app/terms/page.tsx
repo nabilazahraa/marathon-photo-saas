@@ -8,8 +8,8 @@ export default function TermsPage() {
     <PolicyPage title="Terms of use" eyebrow="TERMS">
       <h2>Using the gallery</h2>
       <p>
-        Sign in only with your own bib number and the email address you registered with. Do not try to reach other
-        runners&apos; photos or data, or to get around the limits on sign-in attempts.
+        Sign in only with the email address you registered with, using the one-time code we send to it, and never share
+        your code. Do not try to reach other runners&apos; photos or data, or to get around the limits on sign-in attempts.
       </p>
       <h2>Photos</h2>
       <p>

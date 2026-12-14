@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "./Brand.tsx";
+import { CONTACT_EMAIL } from "../lib/contact.ts";
 import { Icon } from "./Icon.tsx";
 
 export function PublicHeader() {
@@ -34,6 +35,7 @@ export function PublicFooter() {
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
         <Link href="/contact">Contact</Link>
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       </nav>
       <span className="footer-caption">Made for race day.</span>
     </footer>

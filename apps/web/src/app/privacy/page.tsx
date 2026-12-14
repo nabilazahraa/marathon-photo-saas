@@ -26,7 +26,7 @@ export default function PrivacyPage() {
       </ul>
       <h2>Who can see your photos</h2>
       <p>
-        Only you, signed in with your bib number and registered email, see your personal gallery. A bib number on its own never
+        Only you, signed in with a one-time code sent to your registered email, see your personal gallery. A bib number on its own never
         gives access. Galleries show watermarked previews; original photos are never shown in the gallery.
       </p>
       <h2>Your choices</h2>

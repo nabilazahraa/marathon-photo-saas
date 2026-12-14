@@ -2,23 +2,37 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-const source = readFileSync(new URL("../src/app/contact/page.tsx", import.meta.url), "utf8");
+import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../src/lib/contact.ts";
 
-describe("contact form (P4-002, owner decision 8 Dec 2026)", () => {
-  it("cannot send anything until a support channel exists", () => {
-    const form = source.slice(source.indexOf("<form"), source.indexOf("</form>"));
-    assert.ok(form.length > 0, "the contact page shows a form");
-    // No action, method or server action: a submit could only reload this page.
-    assert.doesNotMatch(form, /\baction=|\bmethod=|formAction/);
-    // A disabled fieldset blocks input and submission; no field has a name to send.
-    assert.match(form, /<fieldset disabled>/);
-    assert.doesNotMatch(form, /\bname=/);
-    assert.doesNotMatch(source, /"use server"|from "\.\/actions/);
+const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+const source = read("app/contact/page.tsx");
+
+describe("contact details (owner decision 15 Dec 2026)", () => {
+  it("are the ones the owner gave", () => {
+    assert.equal(CONTACT_EMAIL, "hello@fotosho.co");
+    assert.equal(WHATSAPP_URL, "https://wa.me/923353375048");
+    assert.equal(WHATSAPP_DISPLAY.replace(/\s/g, ""), "+923353375048");
   });
 
-  it("tells runners the form cannot be sent and where to go instead", () => {
-    assert.match(source, /role="note" id="contact-form-status"/);
-    assert.match(source, /aria-describedby="contact-form-status"/);
-    assert.match(source, /cannot be sent\. For now, contact the organizer of your\s+event\./);
+  it("replace the message form that could not send", () => {
+    assert.doesNotMatch(source, /<form|<fieldset|"use server"/);
+    assert.match(source, /href=\{`mailto:\$\{CONTACT_EMAIL\}`\}/);
+    assert.match(source, /href=\{WHATSAPP_URL\} target="_blank" rel="noopener noreferrer"/);
+    assert.match(source, /Never send us your sign-in code\./);
+  });
+
+  it("show on every public page and the organizers page", () => {
+    assert.match(read("components/PublicChrome.tsx"), /mailto:\$\{CONTACT_EMAIL\}/);
+    assert.match(read("app/organizers/page.tsx"), /href=\{WHATSAPP_URL\}/);
+  });
+});
+
+describe("sign-in wording (owner decision 15 Dec 2026)", () => {
+  it("says runners sign in with a code sent to their registered email, not with their bib", () => {
+    for (const page of ["app/privacy/page.tsx", "app/terms/page.tsx"]) {
+      const text = read(page);
+      assert.doesNotMatch(text, /signed in with your bib number|Sign in only with your own bib number/, page);
+      assert.match(text, /one-time code/, page);
+    }
   });
 });

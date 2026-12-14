@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "../../components/Icon.tsx";
+import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
 import { InfoCards, InfoPage, InfoSection, InfoSteps } from "../../components/InfoPage.tsx";
 
 export const metadata = { title: "For organizers · Fotosho" };
@@ -67,6 +68,13 @@ export default function OrganizersPage() {
         <p className="info-more">
           <Link href="/privacy">Read the privacy policy</Link>
           <Link href="/contact">Contact and support</Link>
+        </p>
+      </InfoSection>
+
+      <InfoSection id="talk" eyebrow="GET IN TOUCH" title={<>Run your next race with <span className="serif-word">us.</span></>}>
+        <p className="info-more">
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp {WHATSAPP_DISPLAY}</a>
         </p>
       </InfoSection>
     </InfoPage>
