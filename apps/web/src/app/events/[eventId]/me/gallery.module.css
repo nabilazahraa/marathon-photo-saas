@@ -66,10 +66,11 @@
   font-size: 0.95rem;
 }
 
+/* Two columns on phones: thumbnails are 500px wide, and a full-width tile would upscale them. */
 @media (max-width: 560px) {
   .grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
   }
 }
 
@@ -90,6 +91,9 @@
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   cursor: zoom-out;
+  /* iOS Safari ignores overflow:hidden on body for touch: stop swipes reaching the page. */
+  overscroll-behavior: contain;
+  touch-action: none;
 }
 
 .lightboxImage {
@@ -99,6 +103,7 @@
   border-radius: 6px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
   cursor: default;
+  touch-action: pinch-zoom;
 }
 
 .lightboxClose,
@@ -119,8 +124,13 @@
   cursor: pointer;
 }
 
+.lightboxNav[aria-disabled="true"] {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .lightboxClose:hover,
-.lightboxNav:hover {
+.lightboxNav:not([aria-disabled="true"]):hover {
   background: rgba(255, 255, 255, 0.26);
 }
 

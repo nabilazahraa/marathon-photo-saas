@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatMinor } from "../../../../components/format.ts";
 import {
   canHide,
@@ -17,6 +17,7 @@ import {
 } from "../../../../lib/gallery-shop.ts";
 import { couponDiscount, type CouponQuote } from "../../../../lib/orders.ts";
 import type { CouponCheck } from "../../../participant/orders/actions.ts";
+import { opensInPlace, shownIndex } from "../../../../lib/gallery-lightbox.ts";
 import { GalleryLightbox } from "./GalleryLightbox.tsx";
 
 type FormAction = string | ((formData: FormData) => void | Promise<void>);
@@ -96,6 +97,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const [couponNote, setCouponNote] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
 
   // Restore this tab's ticks, plus any box ticked before the scripts loaded. A photo on this
   // page that can no longer be bought (now owned or being paid for) is dropped.
@@ -159,6 +161,12 @@ export function GalleryShopView(props: GalleryShopViewProps) {
       setChecking(false);
     }
   }
+
+  // The pop-up shows only while its index still names a photo on this page.
+  const shown = shownIndex(viewing, photos.length);
+  useEffect(() => {
+    if (viewing !== null && shown === null) setViewing(null);
+  }, [viewing, shown]);
 
   const count = selected.length;
   const elsewhere = selected.filter((id) => !onPage.has(id));
@@ -240,7 +248,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                 rel="noopener noreferrer"
                 onClick={(event) => {
                   // A plain click opens the pop-up on this screen; Cmd/Ctrl/Shift-click keeps a new tab.
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  if (!opensInPlace(event)) return;
                   event.preventDefault();
                   setViewing(index);
                 }}
@@ -299,8 +307,8 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           );
         })}
       </ul>
-      {viewing !== null ? (
-        <GalleryLightbox photos={photos} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} classes={classes} />
+      {shown !== null ? (
+        <GalleryLightbox photos={photos} index={shown} onIndex={setViewing} onClose={closeViewer} classes={classes} />
       ) : null}
 
       {showForm ? (

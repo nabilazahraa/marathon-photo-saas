@@ -1,10 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { LIGHTBOX_FAILED, lightboxKey } from "../../../../lib/gallery-lightbox.ts";
 
 export interface LightboxPhoto {
   photoId: string;
   previewUrl: string;
+}
+
+export interface GalleryLightboxProps {
+  photos: LightboxPhoto[];
+  /** A valid index into photos; the parent closes the pop-up when there is none. */
+  index: number;
+  onIndex: (index: number) => void;
+  onClose: () => void;
+  classes: Record<string, string>;
 }
 
 /**
@@ -12,20 +22,7 @@ export interface LightboxPhoto {
  * screen. Left and right arrows (or the buttons) step through this page's photos; Escape,
  * the close button or a click on the backdrop closes it.
  */
-export function GalleryLightbox({
-  photos,
-  index,
-  onIndex,
-  onClose,
-  classes,
-}: {
-  photos: LightboxPhoto[];
-  index: number;
-  onIndex: (index: number) => void;
-  onClose: () => void;
-  classes: Record<string, string>;
-}) {
-  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+export function GalleryLightbox({ photos, index, onIndex, onClose, classes }: GalleryLightboxProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const photo = photos[index];
@@ -33,17 +30,15 @@ export function GalleryLightbox({
   const hasPrev = index > 0;
   const hasNext = index < count - 1;
 
-  // Each photo starts loading afresh.
-  useEffect(() => setState("loading"), [index]);
-
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      else if (event.key === "ArrowLeft" && hasPrev) onIndex(index - 1);
-      else if (event.key === "ArrowRight" && hasNext) onIndex(index + 1);
+      const action = lightboxKey(event, index, count);
+      if (action === "close") onClose();
+      else if (action === "prev") onIndex(index - 1);
+      else if (action === "next") onIndex(index + 1);
       else if (event.key === "Tab") {
         // Keep Tab cycling among the pop-up's own buttons.
-        const buttons = Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? []);
+        const buttons = Array.from(dialog.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
         if (buttons.length === 0) return;
         event.preventDefault();
         const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -53,7 +48,7 @@ export function GalleryLightbox({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, hasPrev, hasNext, onClose, onIndex]);
+  }, [index, count, onClose, onIndex]);
 
   // Lock the page behind the pop-up while it is open, and focus its close button.
   useEffect(() => {
@@ -69,6 +64,13 @@ export function GalleryLightbox({
 
   if (!photo) return null;
 
+  // The step buttons stay mounted at the ends (aria-disabled, not removed or disabled), so
+  // focus is never dropped when the runner reaches the first or last photo.
+  const step = (to: number, allowed: boolean) => (event: MouseEvent) => {
+    event.stopPropagation();
+    if (allowed) onIndex(to);
+  };
+
   return (
     <div
       ref={dialog}
@@ -81,52 +83,57 @@ export function GalleryLightbox({
       <button ref={close} type="button" className={classes.lightboxClose} aria-label="Close" onClick={onClose}>
         ×
       </button>
-      {hasPrev ? (
-        <button
-          type="button"
-          className={`${classes.lightboxNav} ${classes.lightboxPrev}`}
-          aria-label="Previous photo"
-          onClick={(event) => {
-            event.stopPropagation();
-            onIndex(index - 1);
-          }}
-        >
-          ‹
-        </button>
+      {count > 1 ? (
+        <>
+          <button
+            type="button"
+            className={`${classes.lightboxNav} ${classes.lightboxPrev}`}
+            aria-label="Previous photo"
+            aria-disabled={!hasPrev}
+            onClick={step(index - 1, hasPrev)}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className={`${classes.lightboxNav} ${classes.lightboxNext}`}
+            aria-label="Next photo"
+            aria-disabled={!hasNext}
+            onClick={step(index + 1, hasNext)}
+          >
+            ›
+          </button>
+        </>
       ) : null}
-      {hasNext ? (
-        <button
-          type="button"
-          className={`${classes.lightboxNav} ${classes.lightboxNext}`}
-          aria-label="Next photo"
-          onClick={(event) => {
-            event.stopPropagation();
-            onIndex(index + 1);
-          }}
-        >
-          ›
-        </button>
-      ) : null}
+      {/* Keyed by photo: each photo starts with its own loading state. */}
+      <LightboxImage key={photo.photoId} photo={photo} position={`${index + 1} of ${count}`} classes={classes} />
+      <p className={classes.lightboxCount} aria-hidden="true">
+        {index + 1} / {count}
+      </p>
+    </div>
+  );
+}
+
+function LightboxImage({ photo, position, classes }: { photo: LightboxPhoto; position: string; classes: Record<string, string> }) {
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  return (
+    <>
       <p className={classes.lightboxStatus} role="status" aria-live="polite">
         {state === "loading" ? "Loading…" : null}
-        {state === "failed" ? "This preview link has expired. Close and reload the page to see it." : null}
+        {state === "failed" ? LIGHTBOX_FAILED : null}
       </p>
       {/* Short-lived signed links: no image optimizer. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        key={photo.photoId}
         className={classes.lightboxImage}
         src={photo.previewUrl}
-        alt={`Watermarked preview of race photo ${index + 1} of ${count}`}
+        alt={`Watermarked preview of race photo ${position}`}
         referrerPolicy="no-referrer"
         onLoad={() => setState("ready")}
         onError={() => setState("failed")}
         onClick={(event) => event.stopPropagation()}
         style={{ visibility: state === "ready" ? "visible" : "hidden" }}
       />
-      <p className={classes.lightboxCount} aria-hidden="true">
-        {index + 1} / {count}
-      </p>
-    </div>
+    </>
   );
 }
