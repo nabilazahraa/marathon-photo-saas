@@ -211,7 +211,8 @@ export function workerExecutionStatements(): Record<string, unknown>[] {
       Action: ['iam:GetRole', 'iam:GetRolePolicy', 'iam:ListAttachedRolePolicies', 'iam:ListRolePolicies'] },
     // The worker policy's GetAtt WorkerLogs.Arn is resolved with this role; denied, CloudFormation
     // lists the whole worker policy as changing (pre-check of 15 December 2026, CloudTrail:
-    // logs:DescribeLogGroups on log-group::log-stream:). Read-only; it takes no narrower resource.
+    // logs:DescribeLogGroups on log-group::log-stream:). Read-only account-level metadata; log-group:*
+    // covers both request forms (with and without logGroupIdentifiers).
     { Sid: 'WorkerLogGroupRead', Effect: 'Allow', Action: 'logs:DescribeLogGroups',
       Resource: `arn:aws:logs:${region}:${account}:log-group:*` },
     // Then it reads the worker log group's tags (same CloudTrail comparison with the CDK role).
