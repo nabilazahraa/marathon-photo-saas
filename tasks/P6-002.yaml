@@ -31,6 +31,7 @@ owner_decisions:
   - "nabilazahraa, 15 Dec 2026 (active conversation): so this never recurs, the deploy pipeline builds and deploys the worker package on every run (\"cover any other worker as well\": both Processing functions run the one package; the migration task already runs the API image). Design agreed: the pipeline only swaps WorkerPackageKey with the live template reused, through a CloudFormation role limited to the two functions' code; Processing template changes stay attended, and the pipeline refuses a worker change while the stack is off the reviewed template. The worker also logs the class name and fixed label of unexpected failures (never messages)."
   - "nabilazahraa, 15 Dec 2026 (active conversation), after PR #183 merged (3fc93b4): production_aws approved for the role stack update (MarathonPhotoDevDeployPipeline) and the attended Processing release of the worker-release template with the package under p6-002-worker/."
   - "nabilazahraa, 15 Dec 2026 (active conversation): approved merging PR #184 at head 8cfdea5 and asked the implementing session to merge it (merged as d03521b); then production_aws approved for the role stack update from d03521b and a pre-check (worker change sets created with the execution role and deleted, never executed)."
+  - "nabilazahraa, 15 Dec 2026 (active conversation): approved merging PR #185 at head e078111 once hosted CI passed and asked the implementing session to merge it (merged as 5171543); production_aws approved for the role stack update from 5171543 and a pre-check; asked the session to cancel run 49583311170 and to approve run 49588946737 in hosted-dev (production_aws for that run)."
 implementation:
   branch: task/P6-002-deploy-pipeline
   runbook: docs/runbooks/operations.md
@@ -138,9 +139,16 @@ deployments:
   - date: "2026-12-15"
     step: "Pre-check (same decision): four deploy-worker-precheck* change sets on MarathonPhotoDevProcessing (live template reused, only WorkerPackageKey -> p6-002-worker/85370c49...zip), three (precheck1-3) with the worker execution role and one (precheck4) with the CDK execution role for comparison; each deleted, none executed"
     result: "found a third gap: the change sets were created (the SSM fix works) but deploy.py's check refused them (worker_change_set_resources): with the execution role, WorkerRoleDefaultPolicy1750E153 was listed Modify with every resolved value {{changeSet:KNOWN_AFTER_APPLY}}. CloudTrail: the execution role was denied logs:DescribeLogGroups (GetAtt WorkerLogs.Arn); the CDK role's identical request made it and then logs:ListTagsForResource on the worker log group, and listed only the two functions and their two dependents. The CDK role was also denied DescribeIndexPolicies and DescribeResourcePolicies, and both roles ec2:DescribeNetworkAcls, without effect (the execution role is expected to hit the same two logs denials after the fix). Processing unchanged (UPDATE_COMPLETE, same package). Run 49583311170 (d03521b) not to be approved; fix in task/P6-002-worker-exports"
+  - date: "2026-12-15"
+    step: "Role stack update (decision above): MarathonPhotoDevDeployPipeline change set worker-role-202612153 from main 5171543, every parameter UsePreviousValue, as nabila-admin"
+    result: "success: change set listed only WorkerDeployExecutionRole Modify (Replacement False); diff against the live template: WorkerLogGroupRead and WorkerLogGroupTags only. UPDATE_COMPLETE 16:26:39Z"
+  - date: "2026-12-15"
+    step: "Pre-check (same decision): deploy-worker-precheck5 with the worker execution role (live template reused, only WorkerPackageKey -> p6-002-worker/85370c49...zip), checked with deploy.py check_worker_change_set, deleted, never executed"
+    result: "passed every deploy.py change-set check: only Worker11F36D0F and UploadCleanup938E33F2 Modify (Replacement False); the worker policy no longer listed. Processing unchanged"
+  - date: "2026-12-15"
+    step: "First pipeline run with the worker step that completed: run 49588946737 (main 5171543), approved in hosted-dev on nabilazahraa's instruction; the stale run 49583311170 (d03521b) cancelled first"
+    result: "success (completed true): API deploy-api-b0cb75c7 (task definition :29, image 6ac0f06b..., rollout COMPLETED, health passed); worker deploy-worker-f12dfe63 moved WorkerPackageKey p6-002-worker/897fb78a...zip -> p6-002-worker/85370c49...zip (package reused from run 49569724303, uploaded false), both functions Active/Successful with CodeSha256 hTcMSTgV0oIsPnmYq7hCJ4Q2jjgMH+4FpXvgkHcbOVY=; website deployment 72xp6w9wo5. Processing UPDATE_COMPLETE; no worker errors in the 20 minutes after the move"
 remaining:
-  - "Worker log group PR (task/P6-002-worker-exports): independent AI security review and QA, hosted CI, exact-head approval"
-  - "production_aws decision: role stack update adding WorkerLogGroupRead and WorkerLogGroupTags, then a pre-check that passes deploy.py's change-set checks, before approving that merge's run; record its worker result"
   - "production_aws decision: the restore drill"
   - "First pipeline migration (the next migration on main), recorded: run ID, plan, the task's result line, activation, health"
   - "Restore drill performed and timed, recorded"
