@@ -196,6 +196,10 @@ test('the worker execution role can only update the two worker functions and rea
   assert.equal(by('PassExistingWorkerRole').Resource, 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Worker');
   assert.deepEqual(by('PassExistingWorkerRole').Condition, { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } });
   assert.equal(by('WorkerPackageRead').Resource, 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/p6-002-worker/*');
+  // CloudFormation resolves the template's SSM-typed BootstrapVersion parameter with this role.
+  assert.equal(by('BootstrapVersionRead').Action, 'ssm:GetParameters');
+  assert.equal(by('BootstrapVersionRead').Resource, 'arn:aws:ssm:us-east-1:089296488629:parameter/cdk-bootstrap/hnb659fds/version');
+  assert.deepEqual(actions.filter(a => a.startsWith('ssm:')), ['ssm:GetParameters']);
   assert.deepEqual(own.filter(s => list(s.Resource).includes('*')).flatMap(s => list(s.Action)).sort(),
     ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs']);
 });

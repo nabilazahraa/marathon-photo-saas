@@ -128,8 +128,11 @@ deployments:
   - date: "2026-12-15"
     step: "Attended Processing release (same decision): package 897fb78a...zip (the running worker, main e293784) copied to p6-002-worker/897fb78a6ff210dbd348e78c861e1194cb02297673271379ce19e022f60fff6b.zip (SHA-256 checked against its name and the functions' CodeSha256; put with If-None-Match and checksum; read back 107380835 bytes, same checksum); MarathonPhotoDevProcessing change set worker-release-202612151505, template infra/operations/p6-002/worker-release/Processing.release.template.json (sha256 7131f078...), WorkerPackageKey -> the prefixed key, every other parameter UsePreviousValue, role cdk-hnb659fds-cfn-exec-role, as nabila-admin"
     result: "success: change set listed only Worker11F36D0F and UploadCleanup938E33F2 Modify (Replacement False, /Properties/Code/S3Key only). UPDATE_COMPLETE 15:03:22Z; live template equals worker-release; both functions Active/Successful, CodeSha256 iX+3im/yENvTSOeMhh4RlMsCKXZzJxN5zhngIvYP/2s= (unchanged code). deploy.py read-only check: processing_current True, worker_code agrees. The unprefixed 897fb78a...zip object stays (CDK-style key; the pipeline roles cannot touch it)"
+  - date: "2026-12-15"
+    step: "First pipeline run with the worker step: run 49569724303 (main 3fc93b4), approved by nabilazahraa in hosted-dev"
+    result: "failed safe: API moved (deploy-api-d0a5bcea, health passed), worker package sealed and uploaded (p6-002-worker/85370c49...zip, 107385419 bytes); the worker change set could not be created: CloudFormation, acting as MarathonPhotoDev-WorkerDeployExecution, was denied ssm:GetParameters on /cdk-bootstrap/hnb659fds/version (the Processing template's SSM-typed BootstrapVersion parameter; aws:ValidationError). Nothing moved on Processing; the API was rolled back (deploy-rollback-3de696e4, task definition :28, health passed); the website step never ran. Fix: BootstrapVersionRead on the execution role (this PR), then a role stack update"
 remaining:
-  - "First pipeline worker run: approve run 49569724303 (main 3fc93b4) in hosted-dev and record its worker result"
+  - "production_aws decision: role stack update adding BootstrapVersionRead to the worker execution role (after this PR merges); then approve that merge's run and record its worker result"
   - "production_aws decision: the restore drill"
   - "First pipeline migration (the next migration on main), recorded: run ID, plan, the task's result line, activation, health"
   - "Restore drill performed and timed, recorded"

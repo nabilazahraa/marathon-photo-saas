@@ -204,6 +204,10 @@ export function workerExecutionStatements(): Record<string, unknown>[] {
       Action: ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs'] },
     { Sid: 'CleanupScheduleRead', Effect: 'Allow', Action: ['events:DescribeRule', 'events:ListTargetsByRule', 'events:ListTagsForResource'],
       Resource: `arn:aws:events:${region}:${account}:rule/${DEPLOY.workerSchedule}` },
+    // The Processing template's CDK BootstrapVersion parameter is an SSM parameter type,
+    // resolved with this role when the change set is created (run 49569724303 failed here).
+    { Sid: 'BootstrapVersionRead', Effect: 'Allow', Action: 'ssm:GetParameters',
+      Resource: `arn:aws:ssm:${region}:${account}:parameter/cdk-bootstrap/hnb659fds/version` },
   ];
 }
 
