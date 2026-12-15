@@ -1415,6 +1415,7 @@ class RunWorker(Base):
             deploy.WORKER_MOVE
             + deploy.HEALTH_WAIT
             + deploy.WORKER_STACK_WAIT
+            + deploy.FUNCTION_WAIT
             + deploy.WORKER_MOVE
             + deploy.API_MOVE
             + deploy.FINAL_HEALTH
@@ -1702,6 +1703,10 @@ class WorkerUnit(unittest.TestCase):
                 lambda: setattr(self.cf, "dependent_replacement", "True"),
             ),
             (
+                "worker_change_set_dependent",
+                lambda: setattr(self.cf, "dependent_details", []),
+            ),
+            (
                 "change_set_template",
                 lambda: setattr(self.cf, "change_template", {**PROCESSING_TEMPLATE, "x": 1}),
             ),
@@ -1716,6 +1721,22 @@ class WorkerUnit(unittest.TestCase):
                 tamper()
                 self.refused(label)
                 self.assertEqual(len(self.cf.deleted), 1)
+
+    def test_every_page_of_the_change_set_is_read(self) -> None:
+        real = self.cf.describe_change_set
+        tokens: list[Any] = []
+
+        def paged(**kwargs: Any) -> dict[str, Any]:
+            tokens.append(kwargs.get("NextToken"))
+            answer = real(**kwargs)
+            first, rest = answer["Changes"][len(FUNCTIONS) :], answer["Changes"][: len(FUNCTIONS)]
+            if kwargs.get("NextToken") is None:
+                return {**answer, "Changes": first, "NextToken": "page-2"}
+            return {**answer, "Changes": rest}
+
+        self.cf.describe_change_set = paged  # type: ignore[method-assign]
+        self.assertEqual(self.update()["packageKey"], KEY_NEW)
+        self.assertIn("page-2", tokens)
 
     def test_a_replaced_function_is_refused(self) -> None:
         real = self.cf.describe_change_set
@@ -1811,6 +1832,20 @@ class RestoreWorker(unittest.TestCase):
                 deploy.restore_worker(self.cf, None, self.state, "r")
         self.assertEqual(str(busy.exception), "worker_stack_busy")
         self.assertEqual(self.cf.requests, [])
+
+    def test_no_change_set_while_a_function_update_runs(self) -> None:
+        self.cf.lambda_statuses = ["InProgress", "InProgress", "InProgress"]
+        real = self.cf.create_change_set
+        pending: list[int] = []
+
+        def create(**request: Any) -> dict[str, Any]:
+            pending.append(len(self.cf.lambda_statuses))
+            return real(**request)
+
+        self.cf.create_change_set = create  # type: ignore[method-assign]
+        deploy.restore_worker(self.cf, None, self.state, "r")
+        self.assertEqual(pending, [0])
+        self.assertEqual(self.cf.values[deploy.WORKER_KEY], KEY_OLD)
 
     def test_worker_code_requires_both_functions_on_one_package(self) -> None:
         self.assertEqual(deploy.worker_code(self.cf, None), CODE_NEW)
@@ -1992,6 +2027,14 @@ class WorkerPackage(unittest.TestCase):
 
 
 class WorkerBinding(unittest.TestCase):
+    def test_the_package_prefix_is_one_value(self) -> None:
+        import worker_artifacts
+        import worker_templates
+
+        prefix = deploy.WORKER["packagePrefix"]
+        self.assertEqual(worker_artifacts.PREFIX, prefix)
+        self.assertEqual(worker_templates.PREFIX, prefix)
+
     def test_worker_json_names_the_release_template_and_the_functions_in_it(self) -> None:
         resources = PROCESSING_TEMPLATE["Resources"]
         for logical, name in FUNCTIONS.items():

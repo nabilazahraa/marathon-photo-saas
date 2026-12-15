@@ -185,11 +185,17 @@ WORKER_CHANGE_SET = re.compile(r"deploy-worker-[0-9a-f]{8}")
 WORKER_STACK_WAIT = 600
 FUNCTION_WAIT = 120  # each function's LastUpdateStatus reaching Successful
 WORKER_MOVE = CHANGE_SET_WAIT + WORKER_STACK_WAIT + FUNCTION_WAIT
-# Worker step: change set, update, readback, then its rollback and the API rollback.
 # Worker step: the move, API health, then its rollback (after waiting out a still-running
-# update), the API rollback and the closing health check.
+# update and function updates), the API rollback and the closing health check.
 BEFORE_WORKER = (
-    WORKER_MOVE + HEALTH_WAIT + WORKER_STACK_WAIT + WORKER_MOVE + API_MOVE + FINAL_HEALTH + 300
+    WORKER_MOVE
+    + HEALTH_WAIT
+    + WORKER_STACK_WAIT
+    + FUNCTION_WAIT
+    + WORKER_MOVE
+    + API_MOVE
+    + FINAL_HEALTH
+    + 300
 )
 # Any live key the plan may read: before the P6-002 worker release, keys had no prefix.
 LIVE_KEY = re.compile(r"(?:p6-002-worker/)?[0-9a-f]{64}\.zip")
@@ -911,6 +917,7 @@ def check_worker_change_set(
         require(
             changes[logical][0] == "Modify"
             and changes[logical][1] in {"False", "Conditional"}
+            and bool(details[logical])
             and all(d.get("Evaluation") == "Dynamic" for d in details[logical]),
             "worker_change_set_dependent",
         )
