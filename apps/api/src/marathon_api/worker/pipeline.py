@@ -21,6 +21,7 @@ from marathon_api.worker.acceptance import CompletedOriginal, accept_original
 from marathon_api.worker.bib_rematch import schedule_page
 from marathon_api.worker.contracts import Outcome, ProcessingMessage
 from marathon_api.worker.face_indexing import face_index_eligible
+from marathon_api.worker.failures import note_failure
 from marathon_api.worker.originals import OriginalChanged, OriginalMissing, OriginalStore
 from marathon_api.worker.publication import Publisher, add_publication
 from marathon_api.worker.queue import Queue
@@ -182,7 +183,8 @@ class PipelineWorker(Worker):
             rejection = "missing_original"
         except OriginalChanged:
             rejection = "object_changed"
-        except Exception:
+        except Exception as exc:
+            note_failure("validation_read", exc)
             return self.fail_validation(claimed)
         try:
             with (
@@ -244,7 +246,8 @@ class PipelineWorker(Worker):
                         )
                         add_publication(session, face_job, "processing")
             return self._terminal(message)
-        except Exception:
+        except Exception as exc:
+            note_failure("validation_commit", exc)
             return self.fail_validation(claimed)
 
     def fail_validation(self, claim: ValidationClaim) -> Outcome:
@@ -362,7 +365,8 @@ class PipelineWorker(Worker):
                 if completed is None:
                     raise RuntimeError("lease_lost")
             return Outcome("completed")
-        except Exception:
+        except Exception as exc:
+            note_failure("cleanup", exc)
             with self.database.tenant(message.organization_id) as session:
                 mutation_timeouts(session)
                 row = self._row(session, canonical, lock=True)
@@ -419,7 +423,8 @@ class PipelineWorker(Worker):
             if publication["purpose"] == "validation":
                 return self.validate(message)
             return self.cleanup(message, publication["validation_job_id"])
-        except Exception:
+        except Exception as exc:
+            note_failure("publication", exc)
             return Outcome("retry", self.backoff_cap_seconds)
 
     def reconcile_dead_letter(
@@ -485,5 +490,6 @@ class PipelineWorker(Worker):
                         _params(canonical),
                     )
             return Outcome("completed")
-        except Exception:
+        except Exception as exc:
+            note_failure("dead_letter", exc)
             return Outcome("retry", self.backoff_cap_seconds)

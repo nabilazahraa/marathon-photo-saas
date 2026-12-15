@@ -234,10 +234,65 @@ class Web:
         return WEB_NEW
 
 
+KEY_OLD, KEY_NEW = "1" * 64 + ".zip", "2" * 64 + ".zip"
+
+
+class Worker:
+    """Stands in for the Processing stack in run(): its package key, whether it runs the
+    reviewed template, and the worker steps (their own tests are in WorkerUnit)."""
+
+    def __init__(self) -> None:
+        self.live = KEY_OLD
+        self.package = KEY_OLD  # the sealed package; KEY_OLD means the worker is unchanged
+        self.current = True
+        self.moves: list[tuple[str, str]] = []
+        self.fail_after_move = False
+        self.published: list[str] = []
+
+    def values(self, cf: Any) -> dict[str, str]:
+        return {deploy.WORKER_KEY: self.live}
+
+    def processing_current(self, cf: Any) -> bool:
+        return self.current
+
+    def publish(
+        self, session: Any, config: Any, artifacts: Path, source_sha: str
+    ) -> dict[str, Any]:
+        self.published.append(source_sha)
+        code = "code-" + self.package[:4]
+        return {
+            "packageKey": self.package,
+            "zipSha256": self.package[:64],
+            "bytes": 1,
+            "uploaded": True,
+            "codeSha256": code,
+        }
+
+    def update(
+        self,
+        session: Any,
+        config: Any,
+        before: str,
+        after: str,
+        reference: str,
+        code_sha: str | None = None,
+        state: Any = None,
+    ) -> dict[str, Any]:
+        assert self.live == before
+        if state is not None:
+            state["workerExecuted"] = True
+        self.live = after
+        self.moves.append((before, after))
+        if self.fail_after_move and code_sha is not None:
+            raise ValueError("worker_code_readback")
+        return {"changeSet": "deploy-worker-00000000", "packageKey": after}
+
+
 class Base(unittest.TestCase):
     def setUp(self) -> None:
         self.git = Git()
         self.web = Web()
+        self.worker = Worker()
         self.health: list[bool] = []
         self.health_urls: list[tuple[str, ...]] = []
         environment = {
@@ -249,6 +304,10 @@ class Base(unittest.TestCase):
             *self.git.patches(),
             mock.patch.object(deploy, "gen3", self.web.gen3),
             mock.patch.object(deploy, "publish_web", self.web.publish),
+            mock.patch.object(deploy, "worker_values", self.worker.values),
+            mock.patch.object(deploy, "processing_current", self.worker.processing_current),
+            mock.patch.object(deploy, "publish_worker", self.worker.publish),
+            mock.patch.object(deploy, "update_worker", self.worker.update),
             mock.patch.object(deploy, "healthy", self.healthy),
             mock.patch.object(deploy.time, "sleep", lambda s: None),
             mock.patch.dict(deploy.os.environ, environment),
@@ -273,8 +332,15 @@ class Plan(Base):
                 "apiChanged": True,
                 "migrations": [],
                 "hostedRuntimeTemplate": "release",
+                "liveWorkerPackageKey": KEY_OLD,
+                "processingTemplate": "release",
             },
         )
+        self.worker.current = False
+        self.assertEqual(
+            deploy.plan(Session(), None, SOURCE, False)["processingTemplate"], "release_pending"
+        )
+        self.worker.current = True
         self.git.migrations = True
         self.assertEqual(deploy.plan(Session(), None, SOURCE, False)["migrations"], ["0030"])
         self.git.migrations = False
@@ -676,7 +742,15 @@ class Run(Base):
             out = io.StringIO()
             with redirect_stdout(out):
                 try:
-                    return deploy.run(session, None, SOURCE, Path("a"), Path("w"), False)
+                    return deploy.run(
+                        session,
+                        None,
+                        SOURCE,
+                        Path("a"),
+                        Path("w"),
+                        False,
+                        worker_artifacts_dir=Path("k"),
+                    )
                 except SystemExit as stop:
                     self.assertEqual(stop.code, 1)
                     result: dict[str, Any] = json.loads(out.getvalue())
@@ -767,7 +841,9 @@ class Run(Base):
         self.git.main.discard(SOURCE)
         session = Session()
         with self.assertRaisesRegex(ValueError, "^source_not_on_main$"):
-            deploy.run(session, None, SOURCE, Path("a"), Path("w"), False)
+            deploy.run(
+                session, None, SOURCE, Path("a"), Path("w"), False, worker_artifacts_dir=Path("k")
+            )
         self.assertEqual(session.cf.executed, [])
         self.assertEqual(self.web.published, [])
 
@@ -882,7 +958,9 @@ class Migration(Base):
         with mock.patch.object(deploy, "publish_image", lambda *a: NEW):
             self.session.ecr.digests.add(NEW)
             with redirect_stdout(io.StringIO()):
-                done = deploy.run(self.session, None, SOURCE, Path("a"), Path("w"), False, True)
+                done = deploy.run(
+                    self.session, None, SOURCE, Path("a"), Path("w"), False, True, Path("k")
+                )
         self.assertTrue(done["completed"])
         self.assertTrue(done["migrationChecked"])
         self.assertFalse(result["migrationChecked"])
@@ -1187,3 +1265,480 @@ class Guards(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunWorker(Base):
+    """run() with the worker: it moves after the API and before the website, only when the
+    sealed package differs, never while Processing is off its reviewed template, and it is
+    rolled back with the rest."""
+
+    def go(self, session: Session) -> dict[str, Any]:
+        return Run.go(self, session)  # type: ignore[arg-type]
+
+    def test_an_unchanged_worker_is_uploaded_checked_and_left_alone(self) -> None:
+        result = self.go(Session())
+        self.assertTrue(result["completed"])
+        self.assertEqual(self.worker.moves, [])
+        self.assertEqual(self.worker.published, [SOURCE])
+        self.assertNotIn("worker", result)
+        self.assertEqual(result["previousWorkerPackageKey"], KEY_OLD)
+
+    def test_a_changed_worker_moves_after_the_api_and_before_the_website(self) -> None:
+        self.worker.package = KEY_NEW
+        session = Session()
+        order: list[str] = []
+        real_update, real_publish = self.worker.update, self.web.publish
+
+        def update(*args: Any, **kwargs: Any) -> dict[str, Any]:
+            order.append("worker:" + session.ecs.image + ":" + self.web.route)
+            return real_update(*args, **kwargs)
+
+        def publish(*args: Any, **kwargs: Any) -> str:
+            order.append("web:" + self.worker.live)
+            return real_publish(*args, **kwargs)
+
+        with (
+            mock.patch.object(deploy, "update_worker", update),
+            mock.patch.object(deploy, "publish_web", publish),
+        ):
+            result = self.go(session)
+        self.assertTrue(result["completed"])
+        self.assertEqual(order, [f"worker:{NEW}:{WEB_OLD}", f"web:{KEY_NEW}"])
+        self.assertEqual(self.worker.moves, [(KEY_OLD, KEY_NEW)])
+        self.assertEqual(result["worker"]["packageKey"], KEY_NEW)
+        self.assertEqual(self.health_urls[1], deploy.API_HEALTH)  # after the worker
+
+    def test_an_api_unchanged_commit_still_brings_the_worker_up_to_date(self) -> None:
+        self.git.api = False
+        self.worker.package = KEY_NEW
+        result = self.go(Session())
+        self.assertTrue(result["completed"])
+        self.assertEqual(self.worker.live, KEY_NEW)
+
+    def test_a_worker_change_off_the_reviewed_template_refuses_the_whole_run(self) -> None:
+        self.worker.package, self.worker.current = KEY_NEW, False
+        session = Session()
+        with self.assertRaises(ValueError) as refused:
+            self.go(session)
+        self.assertEqual(str(refused.exception), "processing_release_pending_use_attended_release")
+        self.assertEqual((session.ecs.image, self.web.route, self.worker.moves), (OLD, WEB_OLD, []))
+        self.assertEqual(session.cf.executed, [])
+
+    def test_an_unchanged_worker_does_not_need_the_template(self) -> None:
+        self.worker.current = False
+        self.assertTrue(self.go(Session())["completed"])
+
+    def test_failed_health_after_web_rolls_back_web_worker_and_api(self) -> None:
+        self.worker.package = KEY_NEW
+        self.health = [True, True, False]
+        session = Session()
+        result = self.go(session)
+        self.assertEqual(result["failed"], "health_failed_after_web")
+        self.assertEqual(
+            result["rolledBack"],
+            {"web": "restored", "worker": "restored", "api": "restored", "healthy": True},
+        )
+        self.assertEqual(self.worker.moves, [(KEY_OLD, KEY_NEW), (KEY_NEW, KEY_OLD)])
+        self.assertEqual((session.ecs.image, self.web.route), (OLD, WEB_OLD))
+
+    def test_a_failed_worker_readback_restores_the_worker_and_the_api(self) -> None:
+        self.worker.package, self.worker.fail_after_move = KEY_NEW, True
+        session = Session()
+        result = self.go(session)
+        self.assertEqual(result["failed"], "worker_code_readback")
+        self.assertEqual(result["rolledBack"]["worker"], "restored")
+        self.assertEqual(result["rolledBack"]["api"], "restored")
+        self.assertNotIn("web", result["rolledBack"])
+        self.assertEqual((self.worker.live, session.ecs.image), (KEY_OLD, OLD))
+        self.assertEqual(self.web.published, [])
+
+    def test_failed_health_after_the_api_never_moves_the_worker(self) -> None:
+        self.worker.package = KEY_NEW
+        self.health = [False]
+        result = self.go(Session())
+        self.assertEqual(result["failed"], "health_failed_after_api")
+        self.assertEqual(self.worker.moves, [])
+        self.assertNotIn("worker", result["rolledBack"])
+
+    def test_too_little_time_for_the_worker_restores_the_api(self) -> None:
+        self.worker.package = KEY_NEW
+        session = Session()
+        real = deploy.require_time
+
+        def require_time(seconds: int, label: str) -> None:
+            if label == "too_little_session_time_for_worker":
+                raise ValueError(label)
+            real(seconds, label)
+
+        with mock.patch.object(deploy, "require_time", require_time):
+            result = self.go(session)
+        self.assertEqual(result["failed"], "too_little_session_time_for_worker")
+        self.assertEqual((self.worker.moves, session.ecs.image), ([], OLD))
+
+    def test_the_website_step_reserves_time_for_the_worker_rollback(self) -> None:
+        self.worker.package = KEY_NEW
+        seen: dict[str, int] = {}
+
+        def require_time(seconds: int, label: str) -> None:
+            seen[label] = seconds
+
+        with mock.patch.object(deploy, "require_time", require_time):
+            self.assertTrue(self.go(Session())["completed"])
+        self.assertEqual(
+            seen["too_little_session_time_for_web"], deploy.BEFORE_WEB + deploy.WORKER_MOVE
+        )
+        self.assertEqual(seen["too_little_session_time_for_worker"], deploy.BEFORE_WORKER)
+
+
+# --- the worker steps themselves, against a fake Processing stack, S3 and Lambda ---------------
+
+PROCESSING_TEMPLATE = json.loads(deploy.processing_template())
+FUNCTIONS = deploy.WORKER["functions"]
+DEPENDENTS = deploy.WORKER["dependents"]
+
+
+class Processing:
+    """CloudFormation for MarathonPhotoDevProcessing: change sets list what CloudFormation
+    listed on 15 Dec 2026 for a key-only change (both functions' Code.S3Key, the schedule and
+    its permission re-evaluated dynamically)."""
+
+    def __init__(self) -> None:
+        self.values = {k: f"value-{k}" for k in PROCESSING_TEMPLATE["Parameters"]}
+        self.values[deploy.WORKER_KEY] = KEY_OLD
+        self.status = "UPDATE_COMPLETE"
+        self.template: dict[str, Any] = PROCESSING_TEMPLATE
+        self.change_template: dict[str, Any] | None = None
+        self.requests: list[dict[str, Any]] = []
+        self.executed: list[str] = []
+        self.deleted: list[str] = []
+        self.extra: dict[str, Any] = {}
+        self.function_details = [
+            {"Target": {"Path": "/Properties/Code/S3Key"}, "Evaluation": "Static"},
+            {"Target": {"Path": "/Properties/Code/S3Key"}, "Evaluation": "Dynamic"},
+        ]
+        self.dependent_details = [{"Evaluation": "Dynamic", "Target": {"Attribute": "Properties"}}]
+        self.parameter_override: dict[str, str] = {}
+        self.fail_update = False
+        self.lambda_code = "code-new"
+        self.lambda_status = "Successful"
+
+    def client(self, name: str, config: Any = None) -> Any:
+        return self
+
+    def describe_stacks(self, StackName: str) -> dict[str, Any]:
+        assert StackName == deploy.WORKER["stackId"]
+        parameters = [{"ParameterKey": k, "ParameterValue": v} for k, v in self.values.items()]
+        return {
+            "Stacks": [{"StackId": StackName, "StackStatus": self.status, "Parameters": parameters}]
+        }
+
+    def get_template(self, StackName: str, **kwargs: Any) -> dict[str, Any]:
+        if "ChangeSetName" in kwargs and self.change_template is not None:
+            return {"TemplateBody": json.dumps(self.change_template)}
+        return {"TemplateBody": json.dumps(self.template)}
+
+    def create_change_set(self, **request: Any) -> dict[str, Any]:
+        self.requests.append(request)
+        return {"Id": "change-" + request["ChangeSetName"]}
+
+    def describe_change_set(
+        self, StackName: str, ChangeSetName: str, **kwargs: Any
+    ) -> dict[str, Any]:
+        request = self.requests[-1]
+        after = dict(self.values)
+        for item in request["Parameters"]:
+            if not item.get("UsePreviousValue"):
+                after[item["ParameterKey"]] = item["ParameterValue"]
+        after.update(self.parameter_override)
+        changes = (
+            [
+                {
+                    "ResourceChange": {
+                        "LogicalResourceId": k,
+                        "Action": "Modify",
+                        "Replacement": "False",
+                        "Details": self.function_details,
+                    }
+                }
+                for k in FUNCTIONS
+            ]
+            + [
+                {
+                    "ResourceChange": {
+                        "LogicalResourceId": k,
+                        "Action": "Modify",
+                        "Replacement": "Conditional",
+                        "Details": self.dependent_details,
+                    }
+                }
+                for k in DEPENDENTS
+            ]
+            + [{"ResourceChange": {"LogicalResourceId": k, **v}} for k, v in self.extra.items()]
+        )
+        return {
+            "Status": "CREATE_COMPLETE",
+            "ExecutionStatus": "AVAILABLE",
+            "Changes": changes,
+            "Parameters": [{"ParameterKey": k, "ParameterValue": v} for k, v in after.items()],
+        }
+
+    def execute_change_set(self, StackName: str, ChangeSetName: str) -> None:
+        self.executed.append(ChangeSetName)
+        if self.fail_update:
+            self.status = "UPDATE_ROLLBACK_COMPLETE"
+            return
+        for item in self.requests[-1]["Parameters"]:
+            if not item.get("UsePreviousValue"):
+                self.values[item["ParameterKey"]] = item["ParameterValue"]
+
+    def delete_change_set(self, StackName: str, ChangeSetName: str) -> None:
+        self.deleted.append(ChangeSetName)
+
+    def get_function_configuration(self, FunctionName: str) -> dict[str, Any]:
+        assert FunctionName in FUNCTIONS.values()
+        return {
+            "State": "Active",
+            "LastUpdateStatus": self.lambda_status,
+            "CodeSha256": self.lambda_code,
+        }
+
+
+class WorkerUnit(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cf = Processing()
+        patch = mock.patch.object(deploy.time, "sleep", lambda s: None)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def update(self, code_sha: str | None = "code-new", state: Any = None) -> dict[str, Any]:
+        return deploy.update_worker(
+            self.cf, None, KEY_OLD, KEY_NEW, "DEPLOY-RUN-1-1", code_sha, state
+        )
+
+    def refused(self, label: str) -> None:
+        with self.assertRaises(ValueError) as refused:
+            self.update()
+        self.assertEqual(str(refused.exception), label)
+        self.assertEqual(self.cf.executed, [])
+        self.assertEqual(self.cf.values[deploy.WORKER_KEY], KEY_OLD)
+
+    def test_moves_only_the_package_key_with_the_live_template_and_the_narrow_role(self) -> None:
+        state: dict[str, Any] = {}
+        result = self.update(state=state)
+        request = self.cf.requests[-1]
+        self.assertRegex(request["ChangeSetName"], r"^deploy-worker-[0-9a-f]{8}$")
+        self.assertIs(request["UsePreviousTemplate"], True)
+        self.assertNotIn("TemplateBody", request)
+        self.assertNotIn("TemplateURL", request)
+        self.assertEqual(request["RoleARN"], deploy.WORKER["executionRoleArn"])
+        self.assertEqual(request["StackName"], deploy.WORKER["stackId"])
+        moved = [p for p in request["Parameters"] if not p.get("UsePreviousValue")]
+        self.assertEqual(moved, [{"ParameterKey": deploy.WORKER_KEY, "ParameterValue": KEY_NEW}])
+        self.assertEqual(self.cf.values[deploy.WORKER_KEY], KEY_NEW)
+        self.assertTrue(state["workerExecuted"])
+        self.assertEqual(set(result["functionCode"]), set(FUNCTIONS.values()))
+
+    def test_a_stack_off_the_reviewed_template_is_refused_before_a_change_set(self) -> None:
+        self.cf.template = {**PROCESSING_TEMPLATE, "Description": "drifted"}
+        self.refused("processing_release_pending_use_attended_release")
+        self.assertEqual(self.cf.requests, [])
+        self.cf.template, self.cf.status = PROCESSING_TEMPLATE, "UPDATE_ROLLBACK_FAILED"
+        self.refused("processing_release_pending_use_attended_release")
+
+    def test_the_stack_must_run_the_before_package(self) -> None:
+        other = "3" * 64 + ".zip"
+        self.cf.values[deploy.WORKER_KEY] = other
+        with self.assertRaises(ValueError) as refused:
+            self.update()
+        self.assertEqual(str(refused.exception), "worker_not_on_source")
+        self.assertEqual((self.cf.requests, self.cf.values[deploy.WORKER_KEY]), ([], other))
+
+    def test_keys_must_be_sha256_names_and_differ(self) -> None:
+        for before, after in ((KEY_OLD, KEY_OLD), ("x.zip", KEY_NEW), (KEY_OLD, "../a.zip")):
+            with self.assertRaises(ValueError):
+                deploy.update_worker(self.cf, None, before, after, "r")
+        self.assertEqual(self.cf.requests, [])
+
+    def test_a_change_set_touching_more_is_refused_and_deleted(self) -> None:
+        cases: list[tuple[str, Any]] = [
+            (
+                "worker_change_set_resources",
+                lambda: self.cf.extra.update(
+                    {
+                        "WorkerRoleDefaultPolicy1750E153": {
+                            "Action": "Modify",
+                            "Replacement": "False",
+                            "Details": [],
+                        }
+                    }
+                ),
+            ),
+            (
+                "worker_change_set_property",
+                lambda: setattr(
+                    self.cf,
+                    "function_details",
+                    [{"Target": {"Path": "/Properties/Environment"}, "Evaluation": "Static"}],
+                ),
+            ),
+            (
+                "worker_change_set_dependent",
+                lambda: setattr(
+                    self.cf,
+                    "dependent_details",
+                    [{"Evaluation": "Static", "Target": {"Attribute": "Properties"}}],
+                ),
+            ),
+            (
+                "change_set_template",
+                lambda: setattr(self.cf, "change_template", {**PROCESSING_TEMPLATE, "x": 1}),
+            ),
+            (
+                "change_set_parameter_value",
+                lambda: self.cf.parameter_override.update({"CleanupEventId": "other"}),
+            ),
+        ]
+        for label, tamper in cases:
+            with self.subTest(label):
+                self.setUp()
+                tamper()
+                self.refused(label)
+                self.assertEqual(len(self.cf.deleted), 1)
+
+    def test_a_replaced_function_is_refused(self) -> None:
+        real = self.cf.describe_change_set
+
+        def replacing(**kwargs: Any) -> dict[str, Any]:
+            answer = real(**kwargs)
+            answer["Changes"][0]["ResourceChange"]["Replacement"] = "True"
+            return answer
+
+        self.cf.describe_change_set = replacing  # type: ignore[method-assign]
+        self.refused("worker_change_set_function")
+
+    def test_the_new_code_is_read_back_from_both_functions(self) -> None:
+        self.cf.lambda_code = "code-other"
+        state: dict[str, Any] = {}
+        with self.assertRaises(ValueError) as failed:
+            self.update(state=state)
+        self.assertEqual(str(failed.exception), "worker_code_readback")
+        self.assertTrue(state["workerExecuted"])  # so run() rolls it back
+        self.cf.lambda_code, self.cf.lambda_status = "code-new", "Failed"
+        self.cf.values[deploy.WORKER_KEY] = KEY_OLD
+        with self.assertRaises(ValueError) as failed:
+            self.update()
+        self.assertEqual(str(failed.exception), "worker_function_not_active")
+
+    def test_a_failed_stack_update_is_reported(self) -> None:
+        self.cf.fail_update = True
+        with self.assertRaises(ValueError) as failed:
+            self.update()
+        self.assertEqual(str(failed.exception), "worker_stack_update_failed")
+
+    def test_a_rollback_needs_no_code_readback(self) -> None:
+        self.cf.lambda_code = "anything"
+        self.assertEqual(self.update(code_sha=None)["packageKey"], KEY_NEW)
+
+
+class WorkerPackage(unittest.TestCase):
+    """The sealed ZIP is verified for this commit and uploaded under its SHA-256 name, never
+    over an existing object."""
+
+    def setUp(self) -> None:
+        import tempfile
+        import zipfile
+
+        import worker_artifacts
+
+        self.wa = worker_artifacts
+        self.dir = Path(tempfile.mkdtemp())
+        with zipfile.ZipFile(self.dir / "worker.zip", "w") as package:
+            package.writestr("index.py", "handler = None\n")
+            package.writestr("marathon_api/worker/lambda_handler.py", "\n")
+        sealed = worker_artifacts.seal(self.dir / "worker.zip", SOURCE)
+        (self.dir / worker_artifacts.MANIFEST).write_text(json.dumps(sealed))
+        self.sealed = sealed
+        self.puts: list[dict[str, Any]] = []
+        self.existing: dict[str, Any] | None = None
+
+    def client(self, name: str, config: Any = None) -> Any:
+        assert name == "s3"
+        return self
+
+    def head_object(self, **kwargs: Any) -> dict[str, Any]:
+        from botocore.exceptions import ClientError
+
+        assert kwargs["ExpectedBucketOwner"] == deploy.ACCOUNT
+        if self.existing is None:
+            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+        return self.existing
+
+    def put_object(self, **kwargs: Any) -> None:
+        self.puts.append(kwargs)
+
+    def test_uploads_under_its_hash_without_overwriting(self) -> None:
+        result = deploy.publish_worker(self, None, self.dir, SOURCE)
+        self.assertTrue(result["uploaded"])
+        self.assertEqual(result["packageKey"], self.sealed["zipSha256"] + ".zip")
+        put = self.puts[0]
+        self.assertEqual(
+            (put["Bucket"], put["Key"]), (deploy.WORKER["packageBucket"], self.sealed["packageKey"])
+        )
+        self.assertEqual(put["IfNoneMatch"], "*")
+        self.assertEqual(put["ChecksumSHA256"], self.sealed["codeSha256"])
+        self.assertEqual(put["ExpectedBucketOwner"], deploy.ACCOUNT)
+
+    def test_an_identical_existing_package_is_reused_and_a_different_one_refused(self) -> None:
+        self.existing = {
+            "ContentLength": self.sealed["bytes"],
+            "ChecksumSHA256": self.sealed["codeSha256"],
+        }
+        self.assertFalse(deploy.publish_worker(self, None, self.dir, SOURCE)["uploaded"])
+        self.existing = {"ContentLength": 1, "ChecksumSHA256": "other"}
+        with self.assertRaises(ValueError) as refused:
+            deploy.publish_worker(self, None, self.dir, SOURCE)
+        self.assertEqual(str(refused.exception), "existing_worker_package_differs")
+        self.assertEqual(self.puts, [])
+
+    def test_the_package_must_be_sealed_for_this_commit_and_unchanged(self) -> None:
+        with self.assertRaises(ValueError) as refused:
+            deploy.publish_worker(self, None, self.dir, LIVE)
+        self.assertEqual(str(refused.exception), "worker_source_binding")
+        import zipfile
+
+        with zipfile.ZipFile(self.dir / "worker.zip", "a") as package:
+            package.writestr("marathon_api/extra.py", "\n")
+        with self.assertRaises(ValueError) as refused:
+            deploy.publish_worker(self, None, self.dir, SOURCE)
+        self.assertEqual(str(refused.exception), "worker_manifest_binding")
+        self.assertEqual(self.puts, [])
+
+    def test_a_package_without_the_handler_is_not_sealed(self) -> None:
+        import zipfile
+
+        with zipfile.ZipFile(self.dir / "other.zip", "w") as package:
+            package.writestr("index.py", "\n")
+        with self.assertRaises(ValueError) as refused:
+            self.wa.seal(self.dir / "other.zip", SOURCE)
+        self.assertEqual(str(refused.exception), "worker_archive_entries")
+
+
+class WorkerBinding(unittest.TestCase):
+    def test_worker_json_names_the_release_template_and_the_functions_in_it(self) -> None:
+        resources = PROCESSING_TEMPLATE["Resources"]
+        for logical, name in FUNCTIONS.items():
+            properties = resources[logical]["Properties"]
+            self.assertEqual(resources[logical]["Type"], "AWS::Lambda::Function")
+            self.assertEqual(properties["FunctionName"], name)
+            self.assertEqual(properties["Code"]["S3Key"], {"Ref": deploy.WORKER_KEY})
+        lambdas = {k for k, v in resources.items() if v["Type"] == "AWS::Lambda::Function"}
+        self.assertEqual(lambdas, set(FUNCTIONS))  # every function runs the one package
+        for logical in DEPENDENTS:
+            self.assertIn(
+                resources[logical]["Type"], {"AWS::Events::Rule", "AWS::Lambda::Permission"}
+            )
+        self.assertTrue(
+            deploy.WORKER["executionRoleArn"].endswith(
+                "/marathon-photo/dev/MarathonPhotoDev-WorkerDeployExecution"
+            )
+        )

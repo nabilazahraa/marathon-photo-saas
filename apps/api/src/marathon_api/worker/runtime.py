@@ -21,6 +21,7 @@ from marathon_api.worker.contracts import (
     ProcessingMessage,
 )
 from marathon_api.worker.face_indexing import face_index_eligible
+from marathon_api.worker.failures import note_failure
 
 
 class ApplyResult(Protocol):
@@ -290,11 +291,13 @@ class Worker:
     def process(self, message: ProcessingMessage) -> Outcome:
         try:
             claimed = self.claim(message)
-        except Exception:
+        except Exception as exc:
+            note_failure("job_claim", exc)
             return Outcome("retry", self.backoff_cap_seconds)
         if isinstance(claimed, Outcome):
             return claimed
-        # Nothing logs exceptions. Only fixed codes cross persistence/handler boundaries.
+        # Only fixed codes cross persistence/handler boundaries; an unexpected exception is
+        # logged by class name and fixed label only (worker/failures.py), never its message.
         code = ErrorCode.PROCESSING_FAILED
         try:
             processor = self.processors.get(claimed.job_kind)
@@ -304,11 +307,12 @@ class Worker:
                 return self.complete(claimed, processor.prepare(claimed))
         except ProcessingFailure as exc:
             code = exc.code
-        except Exception:
-            pass
+        except Exception as exc:
+            note_failure("job_process", exc)
         try:
             return self.fail(claimed, code)
-        except Exception:
+        except Exception as exc:
+            note_failure("job_fail", exc)
             return Outcome("retry", self.backoff_cap_seconds)
 
     def reconcile_dead_letter(

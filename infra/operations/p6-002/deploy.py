@@ -1,5 +1,5 @@
-"""P6-002 deploy pipeline: put a main commit's API image and website on the hosted development
-stack, check health, and roll back by itself if the checks fail.
+"""P6-002 deploy pipeline: put a main commit's API image, worker package and website on the
+hosted development stack, check health, and roll back by itself if the checks fail.
 
 Runs only in the `deploy` job of .github/workflows/deploy.yml, as the GitHub deploy role
 (OIDC, no stored keys), after a reviewer approved the job in the protected `hosted-dev`
@@ -11,13 +11,22 @@ the API update reuses the live HostedRuntime template and changes one parameter,
 Phase4ApiImageDigest.
 
     python deploy.py plan --source-sha SHA [--allow-older]
-    python deploy.py run  --source-sha SHA --api-artifacts DIR --web-artifacts DIR [--allow-older]
-                          [--migration-checked]
+    python deploy.py run  --source-sha SHA --api-artifacts DIR --web-artifacts DIR
+                          --worker-artifacts DIR [--allow-older] [--migration-checked]
 
 `plan` is read-only. `run` does, in order: the API (only when its build inputs changed since
-the running image), health, the website, health. On any failure after a change it rolls the
-changed parts back (website alias to the previous deployment, API to the previous image),
-then fails.
+the running image), health, the worker (only when the sealed package differs from the one
+the Processing stack runs), the website, health. On any failure after a change it rolls the
+changed parts back (website alias to the previous deployment, worker to the previous
+package, API to the previous image), then fails.
+
+The worker (owner decision, nabilazahraa, 15 Dec 2026, after worker changes merged on 12 Dec
+never reached the Lambda functions): both functions of MarathonPhotoDevProcessing run one
+package (WorkerPackageKey). The pipeline uploads the sealed ZIP under its SHA-256 name and
+moves only that parameter with the live template reused, through the narrow
+MarathonPhotoDev-WorkerDeployExecution role. It never changes the Processing template: if
+the stack does not run the reviewed release template named in worker.json, a worker change
+is refused before anything moves (processing_release_pending_use_attended_release).
 
 A commit that adds database migrations (P6-002 part 2) deploys the API in two steps around
 them: the new image is registered while the service keeps the old one, the
@@ -53,6 +62,7 @@ for tool in ("p6-001", "p5-007", "p5-008", "p5-010"):
 import api_artifacts  # noqa: E402
 import api_release as base  # noqa: E402  (P5-010: reviewed HostedRuntime image-update helpers)
 import frontend_release  # noqa: E402  (P5-008: sealed website build)
+import worker_artifacts  # noqa: E402  (P6-002: sealed worker package)
 from release_deploy import change_set_changes  # noqa: E402
 
 # The latest release templates: branding cleanup (infra/operations/branding-cleanup/
@@ -167,6 +177,16 @@ SHA = re.compile(r"[0-9a-f]{40}")
 # Tags the release tools give API images: <task>-api-<commit> and deploy-api-<commit>-<run>.
 IMAGE_TAG = re.compile(r"(?:[a-z0-9]+-)*api-([0-9a-f]{7,40})(?:-[0-9]+-[0-9]+)?")
 CHANGE_SET = re.compile(r"deploy-(api|rollback)-[0-9a-f]{8}")
+# Worker (P6-002, 15 Dec 2026): the binding and the reviewed Processing template it pins.
+WORKER = json.loads((HERE / "worker.json").read_bytes())
+WORKER_KEY = WORKER["packageParameter"]
+WORKER_CHANGE_SET = re.compile(r"deploy-worker-[0-9a-f]{8}")
+# A Lambda code update is quick; the stack wait still bounds a stuck update.
+WORKER_STACK_WAIT = 600
+FUNCTION_WAIT = 120  # each function's LastUpdateStatus reaching Successful
+WORKER_MOVE = CHANGE_SET_WAIT + WORKER_STACK_WAIT + FUNCTION_WAIT
+# Worker step: change set, update, readback, then its rollback and the API rollback.
+BEFORE_WORKER = 2 * WORKER_MOVE + API_MOVE + 300
 
 
 def require(value: object, label: str) -> None:
@@ -287,6 +307,8 @@ def plan(session: Any, config: Any, source_sha: str, allow_older: bool) -> dict[
         "liveImageDigest": current,
         "apiChanged": changed(live, source_sha, API_INPUTS),
         "migrations": migrations,
+        "liveWorkerPackageKey": worker_values(cf)[WORKER_KEY],
+        "processingTemplate": "release" if processing_current(cf) else "release_pending",
         "hostedRuntimeTemplate": "release"
         if runtime_current
         else "previous_moves_with_next_api"
@@ -703,6 +725,205 @@ def publish_image(session: Any, config: Any, artifacts: Path, source_sha: str) -
     return str(image)
 
 
+# --- worker ------------------------------------------------------------------------------------
+
+
+def processing_template() -> bytes:
+    """The reviewed Processing release template worker.json names (main's CDK synth equals it:
+    infra/test/p6-001-release.test.ts)."""
+    path = ROOT / "infra" / WORKER["processingRelease"] / "Processing.release.template.json"
+    return path.read_bytes()
+
+
+def processing_sha() -> str:
+    return str(base.sha(base.canonical(json.loads(processing_template()))))
+
+
+def processing_stack(cf: Any) -> dict[str, Any]:
+    found: dict[str, Any] = cf.describe_stacks(StackName=WORKER["stackId"])["Stacks"][0]
+    require(found["StackId"] == WORKER["stackId"], "processing_stack_binding")
+    return found
+
+
+def processing_current(cf: Any) -> bool:
+    """The Processing stack is stable on the reviewed release template."""
+    found = processing_stack(cf)
+    return found["StackStatus"] in STABLE and base.live_digest(cf, WORKER["stackId"]) == (
+        processing_sha()
+    )
+
+
+def worker_values(cf: Any) -> dict[str, str]:
+    found = processing_stack(cf)
+    values = {p["ParameterKey"]: str(p.get("ParameterValue")) for p in found.get("Parameters", [])}
+    require(worker_artifacts.KEY.fullmatch(values.get(WORKER_KEY, "")), "live_worker_key")
+    return values
+
+
+def publish_worker(session: Any, config: Any, artifacts: Path, source_sha: str) -> dict[str, Any]:
+    """Verify the sealed ZIP and put it in the CDK assets bucket under its SHA-256 name. An
+    existing object is reused only if it is byte-identical (checksum and size); nothing is
+    ever overwritten (IfNoneMatch; the role may only write with it)."""
+    import base64
+    import hashlib
+
+    from botocore.exceptions import ClientError
+
+    sealed = worker_artifacts.verify(artifacts, source_sha)
+    body = (artifacts / worker_artifacts.ARCHIVE).read_bytes()
+    checksum = base64.b64encode(hashlib.sha256(body).digest()).decode()
+    require(checksum == sealed["codeSha256"], "worker_checksum_binding")
+    s3 = session.client("s3", config=config)
+    target = {"Bucket": WORKER["packageBucket"], "Key": sealed["packageKey"]}
+    try:
+        head = s3.head_object(**target, ExpectedBucketOwner=ACCOUNT, ChecksumMode="ENABLED")
+        require(
+            head["ContentLength"] == len(body) and head.get("ChecksumSHA256") == checksum,
+            "existing_worker_package_differs",
+        )
+        return {**sealed, "uploaded": False}
+    except ClientError as error:
+        code = error.response.get("Error", {}).get("Code")
+        require(code in {"404", "NoSuchKey", "NotFound"}, "worker_package_head")
+    s3.put_object(
+        **target,
+        Body=body,
+        ChecksumSHA256=checksum,
+        IfNoneMatch="*",
+        ExpectedBucketOwner=ACCOUNT,
+    )
+    return {**sealed, "uploaded": True}
+
+
+def update_worker(
+    session: Any,
+    config: Any,
+    before: str,
+    after: str,
+    reference: str,
+    code_sha: str | None = None,
+    state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """One Processing change set that moves WorkerPackageKey from `before` to `after`: the live
+    template reused (it must be the reviewed release template), every other parameter
+    unchanged, only the two functions' Code.S3Key changing (their schedule and permission may
+    be listed for re-evaluation, never changed), run by the worker execution role. With
+    `code_sha`, both functions must report it after the update. `state["workerExecuted"]` is
+    set just before the change set runs; a refused change set is deleted and moves nothing."""
+    require(worker_artifacts.KEY.fullmatch(before), "worker_before_key")
+    require(worker_artifacts.KEY.fullmatch(after) and after != before, "worker_after_key")
+    cf = session.client("cloudformation", config=config)
+    require(processing_current(cf), "processing_release_pending_use_attended_release")
+    previous = worker_values(cf)
+    require(previous[WORKER_KEY] == before, "worker_not_on_source")
+    definitions = json.loads(processing_template())["Parameters"]
+    require(set(previous) == set(definitions), "processing_parameters")
+    name = f"deploy-worker-{secrets.token_hex(4)}"
+    created = cf.create_change_set(
+        StackName=WORKER["stackId"],
+        ChangeSetName=name,
+        ChangeSetType="UPDATE",
+        UsePreviousTemplate=True,
+        Parameters=[
+            {"ParameterKey": key, "ParameterValue": after}
+            if key == WORKER_KEY
+            else {"ParameterKey": key, "UsePreviousValue": True}
+            for key in definitions
+        ],
+        Capabilities=["CAPABILITY_NAMED_IAM"],
+        Description=reference,
+        RoleARN=WORKER["executionRoleArn"],
+    )
+    try:
+        check_worker_change_set(cf, created["Id"], name, definitions, previous, after)
+    except BaseException:
+        try:
+            cf.delete_change_set(StackName=WORKER["stackId"], ChangeSetName=name)
+        except Exception:  # noqa: BLE001  (best effort; the refusal is what matters)
+            pass
+        raise
+    if state is not None:
+        state["workerExecuted"] = True
+    cf.execute_change_set(StackName=WORKER["stackId"], ChangeSetName=name)
+    return wait_for_worker(session, config, after, name, code_sha)
+
+
+def check_worker_change_set(
+    cf: Any,
+    change_id: str,
+    name: str,
+    definitions: dict[str, Any],
+    previous: dict[str, str],
+    after: str,
+) -> None:
+    deadline = time.monotonic() + CHANGE_SET_WAIT
+    while True:
+        change, changes, details = change_set_changes(cf, WORKER["stackId"], change_id)
+        if change["Status"] not in {"CREATE_PENDING", "CREATE_IN_PROGRESS"}:
+            break
+        require(time.monotonic() < deadline, "change_set_deadline")
+        time.sleep(3)
+    require(change["Status"] == "CREATE_COMPLETE", "change_set_failed")
+    require(change["ExecutionStatus"] == "AVAILABLE", "change_set_not_executable")
+    functions, dependents = set(WORKER["functions"]), set(WORKER["dependents"])
+    require(functions <= set(changes) <= functions | dependents, "worker_change_set_resources")
+    for logical in functions:
+        require(changes[logical] == ("Modify", "False"), "worker_change_set_function")
+        paths = {d.get("Target", {}).get("Path") for d in details[logical]}
+        require(paths == {"/Properties/Code/S3Key"}, "worker_change_set_property")
+    for logical in set(changes) & dependents:
+        # Listed only because they reference a function's ARN; the ARN does not change.
+        require(
+            changes[logical][0] == "Modify"
+            and all(d.get("Evaluation") == "Dynamic" for d in details[logical]),
+            "worker_change_set_dependent",
+        )
+    require(
+        base.live_digest(cf, WORKER["stackId"], name) == processing_sha(), "change_set_template"
+    )
+    require(
+        {p["ParameterKey"] for p in change.get("Parameters", [])} == set(definitions),
+        "change_set_parameters",
+    )
+    for parameter in change["Parameters"]:
+        key, value = parameter["ParameterKey"], parameter.get("ParameterValue")
+        expected = after if key == WORKER_KEY else previous.get(key)
+        require(value == expected, "change_set_parameter_value")
+
+
+def wait_for_worker(
+    session: Any, config: Any, after: str, name: str, code_sha: str | None
+) -> dict[str, Any]:
+    cf = session.client("cloudformation", config=config)
+    deadline = time.monotonic() + WORKER_STACK_WAIT
+    while True:
+        status = processing_stack(cf)["StackStatus"]
+        if not status.endswith("_IN_PROGRESS"):
+            break
+        require(time.monotonic() < deadline, "worker_stack_update_deadline")
+        time.sleep(10)
+    require(status == "UPDATE_COMPLETE", "worker_stack_update_failed")
+    require(base.live_digest(cf, WORKER["stackId"]) == processing_sha(), "worker_template_readback")
+    require(worker_values(cf)[WORKER_KEY] == after, "worker_parameter_readback")
+    lam = session.client("lambda", config=config)
+    functions: dict[str, str] = {}
+    deadline = time.monotonic() + FUNCTION_WAIT
+    for function in sorted(WORKER["functions"].values()):
+        while True:
+            found = lam.get_function_configuration(FunctionName=function)
+            if found.get("LastUpdateStatus") != "InProgress":
+                break
+            require(time.monotonic() < deadline, "worker_function_update_deadline")
+            time.sleep(5)
+        require(
+            found.get("State") == "Active" and found.get("LastUpdateStatus") == "Successful",
+            "worker_function_not_active",
+        )
+        require(code_sha is None or found.get("CodeSha256") == code_sha, "worker_code_readback")
+        functions[function] = str(found.get("CodeSha256"))
+    return {"changeSet": name, "packageKey": after, "functionCode": functions}
+
+
 # --- website -----------------------------------------------------------------------------------
 
 
@@ -837,6 +1058,7 @@ def run(
     web_artifacts_dir: Path,
     allow_older: bool,
     migration_checked: bool = False,
+    worker_artifacts_dir: Path | None = None,
 ) -> dict[str, Any]:
     reference = f"DEPLOY-RUN-{run_reference()}"
     planned = plan(session, config, source_sha, allow_older)
@@ -847,6 +1069,23 @@ def run(
     result["previousWebDeployment"] = previous_web
     result["migrationChecked"] = migration_checked
     state: dict[str, Any] = {"migrationChecked": migration_checked}
+    # The worker is checked and its package uploaded before anything moves: a worker change
+    # while Processing is not on the reviewed template refuses the whole run (the API and the
+    # worker come from one commit and must not drift apart again).
+    require(worker_artifacts_dir is not None, "worker_artifacts_required")
+    assert worker_artifacts_dir is not None
+    previous_worker = planned["liveWorkerPackageKey"]
+    state["previousWorker"] = previous_worker
+    package = publish_worker(session, config, worker_artifacts_dir, source_sha)
+    worker_changes = package["packageKey"] != previous_worker
+    require(
+        not worker_changes or planned["processingTemplate"] == "release",
+        "processing_release_pending_use_attended_release",
+    )
+    result["workerPackage"] = {
+        k: package[k] for k in ("packageKey", "zipSha256", "bytes", "uploaded")
+    }
+    result["previousWorkerPackageKey"] = previous_worker
     try:
         if planned["apiChanged"]:
             image = publish_image(session, config, api_artifacts_dir, source_sha)
@@ -861,7 +1100,21 @@ def run(
                     session, config, "api", before, {**before, IMAGE: image}, reference, state
                 )
             require(healthy(urls=API_HEALTH), "health_failed_after_api")
-        require_time(BEFORE_WEB, "too_little_session_time_for_web")
+        if worker_changes:
+            require_time(BEFORE_WORKER, "too_little_session_time_for_worker")
+            result["worker"] = update_worker(
+                session,
+                config,
+                previous_worker,
+                package["packageKey"],
+                reference,
+                package["codeSha256"],
+                state,
+            )
+            require(healthy(urls=API_HEALTH), "health_failed_after_worker")
+        require_time(
+            BEFORE_WEB + (WORKER_MOVE if worker_changes else 0), "too_little_session_time_for_web"
+        )
         result["webDeployment"] = publish_web(session, web_artifacts_dir, source_sha, state)
         require(healthy(), "health_failed_after_web")
     except BaseException as error:
@@ -911,7 +1164,7 @@ def roll_back(
     state: dict[str, Any],
     reference: str,
 ) -> dict[str, Any]:
-    """Undo what moved, website first (it is newest), then the API. Each part is tried even
+    """Undo what moved, newest first: the website, the worker, then the API. Each part is tried even
     if the other fails; the report says which ones are back. The database is never rolled
     back: a migration that committed stays (forward-only, additive), and the previous image
     runs on it."""
@@ -924,6 +1177,16 @@ def roll_back(
             report["web"] = "restored"
         except BaseException as error:
             report["web"] = "failed:" + label(error)
+    if state.get("workerExecuted"):
+        try:
+            cf = session.client("cloudformation", config=config)
+            now = worker_values(cf)[WORKER_KEY]
+            if now != state["previousWorker"]:
+                # A failed stack update rolls itself back; only a completed one is undone.
+                update_worker(session, config, now, state["previousWorker"], reference)
+            report["worker"] = "restored"
+        except BaseException as error:
+            report["worker"] = "failed:" + label(error)
     if state.get("apiExecuted"):
         try:
             cf = session.client("cloudformation", config=config)
@@ -967,6 +1230,7 @@ def main() -> None:
         command.add_argument("--allow-older", action="store_true")
     running.add_argument("--api-artifacts", type=Path, required=True)
     running.add_argument("--web-artifacts", type=Path, required=True)
+    running.add_argument("--worker-artifacts", type=Path, required=True)
     running.add_argument("--migration-checked", action="store_true")
     args = parser.parse_args()
     require(SHA.fullmatch(args.source_sha), "source_sha")
@@ -982,6 +1246,7 @@ def main() -> None:
             args.web_artifacts,
             args.allow_older,
             args.migration_checked,
+            args.worker_artifacts,
         )
     print(json.dumps(result, indent=1, sort_keys=True))
 
