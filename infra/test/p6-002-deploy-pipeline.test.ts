@@ -186,8 +186,9 @@ test('the worker execution role can only update the two worker functions and rea
   assert.ok(own.every(s => s.Effect === 'Allow'));
   const actions = own.flatMap(s => list(s.Action));
   for (const a of actions) assert.doesNotMatch(a, /\*/);
-  for (const forbidden of [/^iam:(?!PassRole$)/, /^lambda:(Create|Delete|Invoke|Add|Remove|Publish|Put)/, /^s3:(Put|Delete)/,
-    /^events:(Put|Remove|Delete|Tag|Untag)/, /^cloudformation:/, /^ec2:(?!Describe)/, /^kms:/]) {
+  const roleReads = ['iam:GetRole', 'iam:GetRolePolicy', 'iam:ListAttachedRolePolicies', 'iam:ListRolePolicies'];
+  for (const forbidden of [/^iam:(?!PassRole$|GetRole$|GetRolePolicy$|ListAttachedRolePolicies$|ListRolePolicies$)/i, /^lambda:(Create|Delete|Invoke|Add|Remove|Publish|Put)/i, /^s3:(Put|Delete)/i,
+    /^events:(Put|Remove|Delete|Tag|Untag)/i, /^cloudformation:/i, /^ec2:(?!Describe)/i, /^kms:/i]) {
     assert.ok(!actions.some(a => forbidden.test(a)), String(forbidden));
   }
   const by = (sid: string) => own.find(s => s.Sid === sid);
@@ -196,6 +197,14 @@ test('the worker execution role can only update the two worker functions and rea
   assert.equal(by('PassExistingWorkerRole').Resource, 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Worker');
   assert.deepEqual(by('PassExistingWorkerRole').Condition, { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } });
   assert.equal(by('WorkerPackageRead').Resource, 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/p6-002-worker/*');
+  // Only the worker role may be read (the template's WorkerRoleArn output), and nothing else in IAM.
+  assert.deepEqual(by('WorkerRoleRead').Action, roleReads);
+  assert.equal(by('WorkerRoleRead').Resource, 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Worker');
+  assert.deepEqual(own.filter(s => list(s.Action).some(a => roleReads.includes(a))).map(s => s.Sid), ['WorkerRoleRead']);
+  // CloudFormation resolves the template's SSM-typed BootstrapVersion parameter with this role.
+  assert.equal(by('BootstrapVersionRead').Action, 'ssm:GetParameters');
+  assert.equal(by('BootstrapVersionRead').Resource, 'arn:aws:ssm:us-east-1:089296488629:parameter/cdk-bootstrap/hnb659fds/version');
+  assert.deepEqual(actions.filter(a => a.startsWith('ssm:')), ['ssm:GetParameters']);
   assert.deepEqual(own.filter(s => list(s.Resource).includes('*')).flatMap(s => list(s.Action)).sort(),
     ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs']);
 });
