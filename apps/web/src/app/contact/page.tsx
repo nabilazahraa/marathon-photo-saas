@@ -26,6 +26,7 @@ export default function ContactPage() {
           WhatsApp:{" "}
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
             {WHATSAPP_DISPLAY}
+            <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
         </li>
       </ul>
