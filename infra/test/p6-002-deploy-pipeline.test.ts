@@ -201,6 +201,13 @@ test('the worker execution role can only update the two worker functions and rea
   assert.deepEqual(by('WorkerRoleRead').Action, roleReads);
   assert.equal(by('WorkerRoleRead').Resource, 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Worker');
   assert.deepEqual(own.filter(s => list(s.Action).some(a => roleReads.includes(a))).map(s => s.Sid), ['WorkerRoleRead']);
+  // GetAtt of the worker log group is resolved with this role; the only logs action it has.
+  const release = JSON.parse(readFileSync(resolve(__dirname, '../../operations/p6-002/worker-release/Processing.release.template.json'), 'utf8'));
+  assert.equal(release.Resources.WorkerLogsC1193B08.Properties.LogGroupName, DEPLOY.workerLogGroup);
+  assert.equal(by('WorkerLogGroupRead').Resource, 'arn:aws:logs:us-east-1:089296488629:log-group:*');
+  assert.deepEqual(by('WorkerLogGroupTags').Resource, ['arn:aws:logs:us-east-1:089296488629:log-group:MarathonPhotoDev-WorkerLogs-v1',
+    'arn:aws:logs:us-east-1:089296488629:log-group:MarathonPhotoDev-WorkerLogs-v1:*']);
+  assert.deepEqual(actions.filter(a => a.toLowerCase().startsWith('logs:')), ['logs:DescribeLogGroups', 'logs:ListTagsForResource']);
   // CloudFormation resolves the template's SSM-typed BootstrapVersion parameter with this role.
   assert.equal(by('BootstrapVersionRead').Action, 'ssm:GetParameters');
   assert.equal(by('BootstrapVersionRead').Resource, 'arn:aws:ssm:us-east-1:089296488629:parameter/cdk-bootstrap/hnb659fds/version');
