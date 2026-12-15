@@ -47,6 +47,7 @@ export const DEPLOY = {
   workerRole: 'marathon-photo/dev/MarathonPhotoDev-Worker',
   workerFunctions: ['marathon-photo-dev-worker', 'marathon-photo-dev-upload-cleanup'],
   workerSchedule: 'marathon-photo-dev-upload-cleanup',
+  workerLogGroup: 'MarathonPhotoDev-WorkerLogs-v1',
   workerPackageBucket: 'cdk-hnb659fds-assets-089296488629-us-east-1',
   // The only prefix the pipeline may write or read in that shared bucket: CDK asset keys have
   // none, so the deploy role cannot plant an object a later CDK asset of another stack would use.
@@ -208,6 +209,15 @@ export function workerExecutionStatements(): Record<string, unknown>[] {
     // and the role's resources; CloudTrail of the attended releases of 15 December 2026).
     { Sid: 'WorkerRoleRead', Effect: 'Allow', Resource: `arn:aws:iam::${account}:role/${DEPLOY.workerRole}`,
       Action: ['iam:GetRole', 'iam:GetRolePolicy', 'iam:ListAttachedRolePolicies', 'iam:ListRolePolicies'] },
+    // The worker policy's GetAtt WorkerLogs.Arn is resolved with this role; denied, CloudFormation
+    // lists the whole worker policy as changing (pre-check of 15 December 2026, CloudTrail:
+    // logs:DescribeLogGroups on log-group::log-stream:). Read-only; it takes no narrower resource.
+    { Sid: 'WorkerLogGroupRead', Effect: 'Allow', Action: 'logs:DescribeLogGroups',
+      Resource: `arn:aws:logs:${region}:${account}:log-group:*` },
+    // Then it reads the worker log group's tags (same CloudTrail comparison with the CDK role).
+    { Sid: 'WorkerLogGroupTags', Effect: 'Allow', Action: 'logs:ListTagsForResource',
+      Resource: [`arn:aws:logs:${region}:${account}:log-group:${DEPLOY.workerLogGroup}`,
+        `arn:aws:logs:${region}:${account}:log-group:${DEPLOY.workerLogGroup}:*`] },
     // The Processing template's CDK BootstrapVersion parameter is an SSM parameter type,
     // resolved with this role when the change set is created (run 49569724303 failed here).
     { Sid: 'BootstrapVersionRead', Effect: 'Allow', Action: 'ssm:GetParameters',
