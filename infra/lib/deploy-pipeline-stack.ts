@@ -20,7 +20,8 @@ export const DEPLOY = {
   cluster: 'marathon-photo-dev',
   service: 'marathon-photo-dev-api',
   hostedExecutionRole: 'marathon-photo/dev/MarathonPhotoDev-HostedExecution',
-  readStacks: ['MarathonPhotoDevSecurityFoundation', 'MarathonPhotoDevApplication', 'MarathonPhotoDevHostedRuntime'],
+  readStacks: ['MarathonPhotoDevSecurityFoundation', 'MarathonPhotoDevApplication', 'MarathonPhotoDevHostedRuntime',
+    'MarathonPhotoDevProcessing'],
   apiStack: 'MarathonPhotoDevHostedRuntime',
   changeSetPrefixes: ['deploy-api-', 'deploy-rollback-'],
   webApp: 'marathon-photo-dev-web',
@@ -37,6 +38,19 @@ export const DEPLOY = {
   migrationTimeoutSeconds: 1200,
   processingQueue: 'marathon-photo-dev-processing',
   runtimeLogGroup: 'MarathonPhotoDev-HostedRuntime-v1',
+  // P6-002 worker deploys (owner decision, nabilazahraa, 15 Dec 2026): the pipeline uploads the
+  // sealed worker ZIP under its SHA-256 name and moves only WorkerPackageKey on the Processing
+  // stack, through a CloudFormation role that can only update those two functions' code.
+  workerStack: 'MarathonPhotoDevProcessing',
+  workerChangeSetPrefix: 'deploy-worker-',
+  workerExecutionRole: 'MarathonPhotoDev-WorkerDeployExecution',
+  workerRole: 'marathon-photo/dev/MarathonPhotoDev-Worker',
+  workerFunctions: ['marathon-photo-dev-worker', 'marathon-photo-dev-upload-cleanup'],
+  workerSchedule: 'marathon-photo-dev-upload-cleanup',
+  workerPackageBucket: 'cdk-hnb659fds-assets-089296488629-us-east-1',
+  // The only prefix the pipeline may write or read in that shared bucket: CDK asset keys have
+  // none, so the deploy role cannot plant an object a later CDK asset of another stack would use.
+  workerPackagePrefix: 'p6-002-worker/',
 } as const;
 
 const OIDC_HOST = 'token.actions.githubusercontent.com';
@@ -95,6 +109,15 @@ export class DeployPipelineStack extends Stack {
       }] },
       tags: [{ key: 'deployment-approval', value: approval.valueAsString }],
       policies: [{ policyName: 'Start', policyDocument: { Version: '2012-10-17', Statement: starterStatements() } }],
+    });
+    new iam.CfnRole(this, 'WorkerDeployExecutionRole', {
+      roleName: DEPLOY.workerExecutionRole, path: '/marathon-photo/dev/',
+      description: 'P6-002: CloudFormation role for worker package changes only (Processing stack, two functions)',
+      assumeRolePolicyDocument: { Version: '2012-10-17', Statement: [{
+        Effect: 'Allow', Action: 'sts:AssumeRole', Principal: { Service: 'cloudformation.amazonaws.com' },
+      }] },
+      tags: [{ key: 'deployment-approval', value: approval.valueAsString }],
+      policies: [{ policyName: 'WorkerCode', policyDocument: { Version: '2012-10-17', Statement: workerExecutionStatements() } }],
     });
     const machine = new sfn.CfnStateMachine(this, 'MigrationStarter', {
       stateMachineName: DEPLOY.migrationStarter, stateMachineType: 'STANDARD',
@@ -157,6 +180,33 @@ export function starterStatements(): Record<string, unknown>[] {
   ];
 }
 
+/** What CloudFormation needs to change the two worker functions' code (the Lambda and
+ * schedule resource handlers' update and read calls) and nothing else: it cannot create,
+ * delete or replace resources, change IAM, or touch another function. A change set from the
+ * deploy role runs with this role, so even a template other than the reused live one could
+ * do no more. */
+export function workerExecutionStatements(): Record<string, unknown>[] {
+  const { account, region } = DEPLOY;
+  const functions = DEPLOY.workerFunctions.map(f => `arn:aws:lambda:${region}:${account}:function:${f}`);
+  return [
+    { Sid: 'WorkerFunctionCode', Effect: 'Allow', Resource: functions,
+      Action: ['lambda:GetFunction', 'lambda:GetFunctionConfiguration', 'lambda:UpdateFunctionCode',
+        'lambda:UpdateFunctionConfiguration', 'lambda:GetFunctionCodeSigningConfig', 'lambda:GetFunctionRecursionConfig',
+        'lambda:GetRuntimeManagementConfig', 'lambda:GetFunctionScalingConfig', 'lambda:GetPolicy', 'lambda:ListTags'] },
+    // UpdateFunctionConfiguration names the functions' existing role; only that role, only to Lambda.
+    { Sid: 'PassExistingWorkerRole', Effect: 'Allow', Action: 'iam:PassRole',
+      Resource: `arn:aws:iam::${account}:role/${DEPLOY.workerRole}`,
+      Condition: { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } } },
+    { Sid: 'WorkerPackageRead', Effect: 'Allow', Action: ['s3:GetObject', 's3:GetObjectVersion'],
+      Resource: `arn:aws:s3:::${DEPLOY.workerPackageBucket}/${DEPLOY.workerPackagePrefix}*` },
+    // The functions' VPC settings are validated on update.
+    { Sid: 'WorkerNetworkRead', Effect: 'Allow', Resource: '*', Condition: { StringEquals: { 'aws:RequestedRegion': region } },
+      Action: ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs'] },
+    { Sid: 'CleanupScheduleRead', Effect: 'Allow', Action: ['events:DescribeRule', 'events:ListTargetsByRule', 'events:ListTagsForResource'],
+      Resource: `arn:aws:events:${region}:${account}:rule/${DEPLOY.workerSchedule}` },
+  ];
+}
+
 /** Least privilege for scripts/deploy (infra/operations/p6-002/deploy.py); nothing else. */
 export function deployStatements(): Record<string, unknown>[] {
   const { account, region } = DEPLOY;
@@ -167,6 +217,10 @@ export function deployStatements(): Record<string, unknown>[] {
   const changeSets = DEPLOY.changeSetPrefixes.map(p => `${p}*`);
   const changeSetArns = changeSets.map(c => `arn:aws:cloudformation:${region}:${account}:changeSet/${c}/*`);
   const apiStack = [stack(DEPLOY.apiStack), ...changeSetArns];
+  const workerChangeSet = `${DEPLOY.workerChangeSetPrefix}*`;
+  const workerStack = [stack(DEPLOY.workerStack), `arn:aws:cloudformation:${region}:${account}:changeSet/${workerChangeSet}/*`];
+  const workerExecution = `arn:aws:iam::${account}:role/marathon-photo/dev/${DEPLOY.workerExecutionRole}`;
+  const workerPackages = `arn:aws:s3:::${DEPLOY.workerPackageBucket}/${DEPLOY.workerPackagePrefix}*`;
   return [
     { Sid: 'ApiImagePublish', Effect: 'Allow', Resource: `arn:aws:ecr:${region}:${account}:repository/${DEPLOY.ecrRepository}`,
       Action: ['ecr:DescribeRepositories', 'ecr:DescribeImages', 'ecr:BatchGetImage', 'ecr:BatchCheckLayerAvailability',
@@ -208,6 +262,27 @@ export function deployStatements(): Record<string, unknown>[] {
     { Sid: 'ProcessingQuiet', Effect: 'Allow', Action: 'sqs:GetQueueAttributes',
       Resource: `arn:aws:sqs:${region}:${account}:${DEPLOY.processingQueue}` },
     { Sid: 'WebSourceTransfer', Effect: 'Allow', Action: ['amplifygen3:CreateSourceUpload', 'amplifygen3:GetSourceUpload'], Resource: '*', Condition: inRegion },
+    // P6-002 worker deploys: upload the sealed ZIP as p6-002-worker/<sha256>.zip (never over an
+    // existing object: writes must carry If-None-Match: *), then one Processing change set that moves only
+    // WorkerPackageKey with the worker execution role, and read the two functions back.
+    { Sid: 'WorkerPackageRead', Effect: 'Allow', Action: 's3:GetObject', Resource: workerPackages },
+    { Sid: 'WorkerPackageUpload', Effect: 'Allow', Action: 's3:PutObject', Resource: workerPackages,
+      Condition: { StringEquals: { 's3:if-none-match': '*' } } },
+    { Sid: 'WorkerChangeSetRead', Effect: 'Allow', Action: 'cloudformation:DescribeChangeSet', Resource: workerStack },
+    { Sid: 'WorkerChangeSetDelete', Effect: 'Allow', Action: 'cloudformation:DeleteChangeSet', Resource: workerStack,
+      Condition: { StringLike: { 'cloudformation:ChangeSetName': workerChangeSet } } },
+    { Sid: 'WorkerChangeSetCreate', Effect: 'Allow', Action: 'cloudformation:CreateChangeSet', Resource: stack(DEPLOY.workerStack),
+      Condition: {
+        StringLike: { 'cloudformation:ChangeSetName': workerChangeSet },
+        StringEquals: { 'cloudformation:RoleArn': workerExecution },
+        Null: { 'cloudformation:TemplateUrl': 'true' },
+      } },
+    { Sid: 'WorkerChangeSetExecute', Effect: 'Allow', Action: 'cloudformation:ExecuteChangeSet', Resource: workerStack,
+      Condition: { StringLike: { 'cloudformation:ChangeSetName': workerChangeSet } } },
+    { Sid: 'PassWorkerExecutionRole', Effect: 'Allow', Action: 'iam:PassRole', Resource: workerExecution,
+      Condition: { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } } },
+    { Sid: 'WorkerFunctionRead', Effect: 'Allow', Action: 'lambda:GetFunctionConfiguration',
+      Resource: DEPLOY.workerFunctions.map(f => `arn:aws:lambda:${region}:${account}:function:${f}`) },
     // A change set may only update; never import resources into the stack.
     { Sid: 'NoResourceImport', Effect: 'Deny', Action: 'cloudformation:CreateChangeSet', Resource: '*',
       Condition: { Null: { 'cloudformation:ImportResourceTypes': 'false' } } },
@@ -217,6 +292,9 @@ export function deployStatements(): Record<string, unknown>[] {
         'amplifygen3:ListEnvironmentVariables', 'ecr:BatchDeleteImage', 'ecr:PutImageTagMutability', 'ecr:SetRepositoryPolicy',
         'ecr:DeleteRepository', 'cloudformation:DeleteStack', 'cloudformation:UpdateStack', 'cloudformation:CreateStack',
         'ecs:RunTask', 'ecs:StartTask', 'ecs:RegisterTaskDefinition', 'ecs:ExecuteCommand',
-        'states:CreateStateMachine', 'states:UpdateStateMachine', 'states:DeleteStateMachine'] },
+        'states:CreateStateMachine', 'states:UpdateStateMachine', 'states:DeleteStateMachine',
+        // The worker moves only through its change set, never by direct Lambda or S3 calls.
+        'lambda:UpdateFunctionCode', 'lambda:UpdateFunctionConfiguration', 'lambda:InvokeFunction', 's3:DeleteObject',
+        's3:PutObjectAcl', 's3:PutBucketPolicy'] },
   ];
 }

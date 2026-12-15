@@ -1,0 +1,18 @@
+{
+ "comment": "P6-002 worker deploys. processingRelease is the latest reviewed Processing release template (relative to infra/); infra/test/p6-001-release.test.ts requires main's CDK synth to equal it, and deploy.py refuses a worker change while the live stack runs anything else. A release that changes the Processing template updates this path and is applied by an attended release first.",
+ "processingRelease": "operations/p6-002/worker-release",
+ "stackName": "MarathonPhotoDevProcessing",
+ "stackId": "arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevProcessing/83d631d0-eeda-11f1-8ea4-0afffecd4111",
+ "executionRoleArn": "arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-WorkerDeployExecution",
+ "packageBucket": "cdk-hnb659fds-assets-089296488629-us-east-1",
+ "packageParameter": "WorkerPackageKey",
+ "packagePrefix": "p6-002-worker/",
+ "functions": {
+  "UploadCleanup938E33F2": "marathon-photo-dev-upload-cleanup",
+  "Worker11F36D0F": "marathon-photo-dev-worker"
+ },
+ "dependents": [
+  "UploadCleanupSchedule66CEE25C",
+  "UploadCleanupScheduleAllowEventRuleMarathonPhotoDevUploadCleanupDA273ECA6D61366F"
+ ]
+}

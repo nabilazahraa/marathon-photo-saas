@@ -27,8 +27,10 @@ export class ProcessingStack extends DevelopmentStack {
     if (props.liveRelease && props.workerAsset !== undefined) throw new Error('The live configuration takes its code from WorkerPackageKey');
     const live = props.liveRelease === true;
     const packageKey = live ? new CfnParameter(this, 'WorkerPackageKey', {
-      type: 'String', allowedPattern: '^[a-f0-9]{64}\\.zip$',
-      description: "SHA-256-named worker package in the CDK assets bucket (main's worker).",
+      // P6-002 (15 Dec 2026): worker packages live under p6-002-worker/, the only prefix the
+      // deploy pipeline may write in the shared CDK assets bucket.
+      type: 'String', allowedPattern: '^p6-002-worker/[a-f0-9]{64}\\.zip$',
+      description: "SHA-256-named worker package under p6-002-worker/ in the CDK assets bucket (main's worker).",
     }) : undefined;
     const packageBucket = live ? s3.Bucket.fromBucketName(this, 'WorkerPackageBucket', CDK_ASSETS_BUCKET) : undefined;
     const packageCode = () => lambda.Code.fromBucket(packageBucket!, packageKey!.valueAsString);

@@ -15,14 +15,14 @@ The pipeline is `.github/workflows/deploy.yml`; its tool is `infra/operations/p6
 
 | When | What runs | AWS access |
 | --- | --- | --- |
-| Pull request | Deploy tool checks; build of the API image and website | None |
-| Merge to `main` | Build and seal both from the merge commit, then the `deploy` job **waits** | None until approved |
-| Approval in `hosted-dev` | Plan, API, health, website, health; automatic rollback on failure | Deploy role through OIDC, 1 hour |
+| Pull request | Deploy tool checks; build of the API image, worker package and website | None |
+| Merge to `main` | Build and seal all three from the merge commit, then the `deploy` job **waits** | None until approved |
+| Approval in `hosted-dev` | Plan, API, health, worker, health, website, health; automatic rollback on failure | Deploy role through OIDC, 2 hours |
 
 **To deploy:** GitHub → Actions → the `deploy` run for the merge → *Review deployments* →
 tick `hosted-dev` → *Approve and deploy*. nabilazahraa or Shaheer Tariq may approve (owner
 decision, 7 December 2026). Before approving, check that the run's commit is the merge you
-expect and its `checks`, `api` and `web` jobs are green.
+expect and its `checks`, `api`, `worker` and `web` jobs are green.
 
 - Only the newest commit on `main` deploys (unless `allow_older` is set on a manual run), so
   neither the API nor the website can move backwards. If several merges wait, reject the
@@ -42,6 +42,18 @@ expect and its `checks`, `api` and `web` jobs are green.
   and a full rollback still fit (`too_little_session_time_*` otherwise; nothing changed).
 - The API is updated only when its build inputs changed since the running image
   (`API_INPUTS` in the tool); the website is deployed every time.
+- **The worker** (the photo worker and the upload cleanup, both Lambda functions of
+  `MarathonPhotoDevProcessing`, one package) is built on every run, twice, and must come out
+  byte-identical. Its ZIP is uploaded to the CDK assets bucket as
+  `p6-002-worker/<SHA-256>.zip` (upload first with `If-None-Match`, never over an existing
+  object; an existing object with that name is reused only if its size and SHA-256 checksum
+  match, so an object stored without a checksum is refused). The pipeline roles can write and
+  read only under `p6-002-worker/`, never CDK's own assets. If that name differs from the stack's `WorkerPackageKey`, the
+  tool moves only that parameter with a `deploy-worker-*` change set run by the
+  `MarathonPhotoDev-WorkerDeployExecution` role (it can change only those two functions'
+  code), then reads back that both functions run the new code. The worker moves after the API
+  (and its migrations) and before the website. Added 15 December 2026 after worker changes
+  merged on 12 December never reached the functions (owner decision, nabilazahraa).
 - The run summary shows the result: the plan, the old and new API image and website
   deployment, and any rollback.
 
@@ -63,6 +75,12 @@ expect and its `checks`, `api` and `web` jobs are green.
 | `api_not_active` | `Phase4ActivateApi` is false: a run stopped between its dormant and activation steps (section 3, "Stuck dormant") | Recover as in section 3 before any new run |
 | `migration_needs_new_image` | The commit adds migrations but builds the image that is already running | Ask the owner; the build is not reproducible from this commit |
 | `change_set_not_as_expected` | The image update would change more than the API task and service (or, for a dormant step, would move the service) | Inspect the change set in the console; do not execute it |
+| `processing_release_pending_use_attended_release` | The worker changes, but `MarathonPhotoDevProcessing` does not run the reviewed Processing release template named in `infra/operations/p6-002/worker.json` (an infrastructure change for the worker, such as a new permission, is waiting) | Apply that Processing release as an attended step under its own decision (as on 15 December 2026, see P6-002 record), then rerun. The pipeline never changes the template |
+| `worker_source_binding`, `worker_manifest_binding`, `existing_worker_package_differs` | The worker package does not match its seal for this commit, or another object already has its name | Ask the owner; do not delete the object |
+| `worker_change_set_*`, `change_set_template`, `change_set_parameter_value` (worker) | The worker change set would change more than the two functions' code | Inspect it in the console; do not execute it |
+| `worker_package_upload` | The package upload failed for another reason than an existing object (for example access denied) | Check the role stack is updated (section 9.6b); rerun |
+| `worker_functions_differ`, `live_worker_key`, `worker_not_on_source` | The two functions run different code, or the stack's package key is not a pipeline-style name | An attended change happened; ask the owner, apply the Processing release (section 9.6a) |
+| `worker_stack_busy` (rollback) | The Processing stack stayed mid-update during a rollback | Wait; if it ends `UPDATE_ROLLBACK_FAILED`, continue the rollback in the console (skip no resources) and redeploy the previous run |
 
 Infrastructure changes (new stacks, roles, settings, SES) are never made by the pipeline.
 They stay attended steps with their own decisions.
@@ -72,7 +90,8 @@ They stay attended steps with their own decisions.
 **Automatic.** If health fails after the API or website update, or a step fails after
 something changed, the tool moves the website alias back to the previous deployment (after
 waiting for a still-running new deployment to finish, because Amplify would otherwise route
-to it when it does) and the API back to the previous image, checks health and fails the run. A change set that
+to it when it does), the worker back to the previous package (`previousWorkerPackageKey`)
+and the API back to the previous image, checks health and fails the run. A change set that
 fails its checks is deleted and nothing moves.
 
 **A new API image that keeps crashing** is the one case the pipeline cannot undo by itself:
@@ -91,6 +110,11 @@ deploys it with the same approval. It refuses if migrations changed in between (
 is forward-only).
 
 **If GitHub or the pipeline is unavailable:**
+
+- Worker: an UPDATE change set on `MarathonPhotoDevProcessing` with the previous template
+  and only `WorkerPackageKey` set to the summary's `previousWorkerPackageKey` (every other
+  parameter `UsePreviousValue`, `CAPABILITY_NAMED_IAM`), under a recorded decision; check it
+  lists only the two functions' `Code.S3Key` before executing.
 
 - Website: in the Amplify console route the `production` alias 100% to the previous
   deployment ID (the summary's `previousWebDeployment`), or `update-alias-routing` as in
@@ -335,5 +359,34 @@ workflows were removed on 11 December 2026 (owner request): `p5-007-release`,
 history and no longer run as they are (for example `scripts/stage2/manifest.py` hashes
 the removed `stage2-frontend.yml`; `scripts/stage3/rehearse_0017.py` needs a `stage3-release`
 run); using one needs its workflow restored from git history in a reviewed PR.
-`release-artifacts` stays: it builds the worker package (the pipeline deploys only the API
-and website) and the attended migration fallback (section 3).
+`release-artifacts` stays for the attended migration fallback (section 3). Since 15 December
+2026 the pipeline builds and deploys the worker package itself (section 1).
+
+6. **Worker deploys (P6-002, 15 December 2026)**, each AWS step under a recorded
+   `production_aws` decision:
+   a. **Processing release template.** The pipeline only swaps the package; the stack must run
+      the template `worker.json` names (now `operations/p6-002/worker-release`: the P4-012
+      template with `WorkerPackageKey` limited to `p6-002-worker/<sha256>.zip`, generated by
+      `worker_templates.py`). On 15 December 2026 the P4-012 template was applied by hand with
+      the worker of main `e293784` (change set `worker-release-202612151732`; P6-002 record).
+      **Before the first run** that release must be applied once more, attended, under its
+      own decision: upload the same package as `p6-002-worker/<sha256>.zip` (with
+      `If-None-Match` and its SHA-256 checksum) and apply the worker-release template with
+      that key, every other parameter `UsePreviousValue`, with the CDK execution role.
+      Until then every worker run refuses with
+      `processing_release_pending_use_attended_release`.
+   b. **Role stack update, before approving the first run after the worker PR merges** (the
+      plan step reads the Processing stack): update `MarathonPhotoDevDeployPipeline` from the
+      merged main as in step 3 (UPDATE change set). The change set must list only the new
+      `WorkerDeployExecutionRole` and a Modify of `GitHubDeployRole`. Read back the execution
+      role's trust (CloudFormation only) and policy (the two functions, the existing worker
+      role, reads only under `p6-002-worker/` in the assets bucket).
+   c. **First run:** approve it and record the run ID and its `worker` result. Its package
+      differs from the one applied by hand, so it moves the worker through the new path.
+   After a pipeline worker deploy the Processing stack's stored role is the worker execution
+   role (CloudFormation keeps the role of the last change set). An attended Processing
+   release must pass the CDK execution role explicitly (`--role-arn
+   arn:aws:iam::089296488629:role/cdk-hnb659fds-cfn-exec-role-089296488629-us-east-1`, as on
+   15 December 2026). The historical P6-001 tool refuses that stack with
+   `stack_execution_role_changed`; a new Processing release needs its own reviewed steps
+   anyway.

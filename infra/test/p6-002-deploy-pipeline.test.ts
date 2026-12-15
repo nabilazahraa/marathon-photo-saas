@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { App } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { DEPLOY, DeployPipelineStack } from '../lib/deploy-pipeline-stack';
 
 const app = new App();
@@ -13,10 +15,10 @@ const role = resources('AWS::IAM::Role').find(r => r.Properties.RoleName === 'Ma
 const statements: any[] = role.Properties.Policies.flatMap((p: any) => p.PolicyDocument.Statement);
 const allows = statements.filter(s => s.Effect === 'Allow');
 
-test('one independent stack: the GitHub OIDC provider (optional), the deploy role and the migration starter, nothing else', () => {
+test('one independent stack: the GitHub OIDC provider (optional), the deploy role, the migration starter and the worker execution role, nothing else', () => {
   assert.deepEqual(app.synth().stacks.map(s => s.stackName), ['MarathonPhotoDevDeployPipeline']);
   assert.deepEqual(Object.values(template.Resources).map((r: any) => r.Type).sort(),
-    ['AWS::IAM::OIDCProvider', 'AWS::IAM::Role', 'AWS::IAM::Role', 'AWS::StepFunctions::StateMachine']);
+    ['AWS::IAM::OIDCProvider', 'AWS::IAM::Role', 'AWS::IAM::Role', 'AWS::IAM::Role', 'AWS::StepFunctions::StateMachine']);
   assert.equal(resources('AWS::IAM::OIDCProvider')[0].Condition, 'CreateGitHubOidcProvider');
   assert.deepEqual(resources('AWS::IAM::OIDCProvider')[0].Properties.ClientIdList, ['sts.amazonaws.com']);
   assert.doesNotMatch(JSON.stringify(template), /Fn::ImportValue|Custom::|AWS::Lambda/);
@@ -47,8 +49,13 @@ test('permissions are exactly the deploy tool needs: no wildcard actions, mutati
   const wildcard = allows.filter(s => list(s.Resource).includes('*')).flatMap(s => list(s.Action)).sort();
   assert.deepEqual(wildcard, ['amplifygen3:CreateSourceUpload', 'amplifygen3:GetSourceUpload', 'ecs:DescribeTaskDefinition']);
   const actions = allows.flatMap(s => list(s.Action));
+  // S3 and Lambda only for the worker package and readback (their own test below).
+  const worker = new Set(['WorkerPackageRead', 'WorkerPackageUpload', 'WorkerFunctionRead']);
+  const other = allows.filter(s => !worker.has(s.Sid)).flatMap(s => list(s.Action));
+  assert.ok(!other.some(a => /^(s3|lambda):/.test(a)));
   for (const forbidden of [/^iam:(?!PassRole$)/, /^cloudformation:(UpdateStack|CreateStack|DeleteStack)$/, /^ecs:(Update|Run|Register)/,
-    /^rds:/, /^s3:/, /^secretsmanager:/, /^ssm:/, /^lambda:/, /^ses:/, /EnvironmentVariables$/, /^ecr:BatchDeleteImage$/,
+    /^rds:/, /^s3:(?!(GetObject|PutObject)$)/, /^secretsmanager:/, /^ssm:/, /^lambda:(?!GetFunctionConfiguration$)/, /^ses:/,
+    /EnvironmentVariables$/, /^ecr:BatchDeleteImage$/,
     /^ecs:(StartTask|StopTask|ExecuteCommand)$/, /^states:(Create|Update|Delete|StopExecution)/, /^events:/, /^logs:(?!GetLogEvents$)/]) {
     assert.ok(!actions.some(a => forbidden.test(a)), String(forbidden));
   }
@@ -60,7 +67,8 @@ test('permissions are exactly the deploy tool needs: no wildcard actions, mutati
   const execute = allows.find(s => s.Sid === 'ApiChangeSetExecute');
   assert.deepEqual(execute.Condition.StringLike['cloudformation:ChangeSetName'], ['deploy-api-*', 'deploy-rollback-*']);
   assert.deepEqual(allows.filter(s => list(s.Action).includes('iam:PassRole')).map(s => s.Resource),
-    ['arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-HostedExecution']);
+    ['arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-HostedExecution',
+      'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-WorkerDeployExecution']);
   const pass = allows.find(s => s.Sid === 'PassHostedExecutionRole');
   assert.deepEqual(pass.Condition, { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } });
   assert.equal(allows.find(s => s.Sid === 'WebRollback').Resource,
@@ -140,4 +148,72 @@ test('the migration starter runs one API-family task with a fixed command, netwo
     'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-TaskExecution']);
   assert.deepEqual(by('PassTaskRoles').Condition, { StringEquals: { 'iam:PassedToService': 'ecs-tasks.amazonaws.com' } });
   assert.equal(by('SyncTaskEvents').Resource, 'arn:aws:events:us-east-1:089296488629:rule/StepFunctionsGetEventsForECSTaskRule');
+});
+
+test('the deploy role moves the worker only by a deploy-worker change set run by the worker execution role', () => {
+  const by = (sid: string) => allows.find(s => s.Sid === sid);
+  const processing = 'arn:aws:cloudformation:us-east-1:089296488629:stack/MarathonPhotoDevProcessing/*';
+  const execution = 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-WorkerDeployExecution';
+  const create = by('WorkerChangeSetCreate');
+  assert.equal(create.Resource, processing);
+  assert.deepEqual(create.Condition, { StringLike: { 'cloudformation:ChangeSetName': 'deploy-worker-*' },
+    StringEquals: { 'cloudformation:RoleArn': execution }, Null: { 'cloudformation:TemplateUrl': 'true' } });
+  for (const sid of ['WorkerChangeSetExecute', 'WorkerChangeSetDelete', 'WorkerChangeSetRead']) {
+    assert.deepEqual(by(sid).Resource, [processing, 'arn:aws:cloudformation:us-east-1:089296488629:changeSet/deploy-worker-*/*']);
+  }
+  assert.deepEqual(by('WorkerChangeSetExecute').Condition, { StringLike: { 'cloudformation:ChangeSetName': 'deploy-worker-*' } });
+  assert.deepEqual(by('PassWorkerExecutionRole').Condition, { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } });
+  // The package: only under p6-002-worker/ in the CDK assets bucket (never where CDK puts other
+  // stacks' assets), and a write only with If-None-Match: *.
+  const packages = 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/p6-002-worker/*';
+  assert.deepEqual([by('WorkerPackageUpload').Action, by('WorkerPackageUpload').Resource], ['s3:PutObject', packages]);
+  assert.deepEqual(by('WorkerPackageUpload').Condition, { StringEquals: { 's3:if-none-match': '*' } });
+  assert.deepEqual([by('WorkerPackageRead').Action, by('WorkerPackageRead').Resource], ['s3:GetObject', packages]);
+  assert.deepEqual(by('WorkerFunctionRead').Resource, ['arn:aws:lambda:us-east-1:089296488629:function:marathon-photo-dev-worker',
+    'arn:aws:lambda:us-east-1:089296488629:function:marathon-photo-dev-upload-cleanup']);
+  const deny = statements.find(s => s.Sid === 'NoUnrelatedMutation');
+  for (const a of ['lambda:UpdateFunctionCode', 'lambda:UpdateFunctionConfiguration', 'lambda:InvokeFunction', 's3:DeleteObject',
+    'cloudformation:UpdateStack']) assert.ok(list(deny.Action).includes(a), a);
+});
+
+test('the worker execution role can only update the two worker functions and read what their update needs', () => {
+  const execution = resources('AWS::IAM::Role').find(r => r.Properties.RoleName === 'MarathonPhotoDev-WorkerDeployExecution');
+  assert.equal(execution.Properties.Path, '/marathon-photo/dev/');
+  const trust = execution.Properties.AssumeRolePolicyDocument.Statement;
+  assert.equal(trust.length, 1);
+  assert.deepEqual(trust[0].Principal, { Service: 'cloudformation.amazonaws.com' });
+  const own: any[] = execution.Properties.Policies.flatMap((p: any) => p.PolicyDocument.Statement);
+  assert.ok(own.every(s => s.Effect === 'Allow'));
+  const actions = own.flatMap(s => list(s.Action));
+  for (const a of actions) assert.doesNotMatch(a, /\*/);
+  for (const forbidden of [/^iam:(?!PassRole$)/, /^lambda:(Create|Delete|Invoke|Add|Remove|Publish|Put)/, /^s3:(Put|Delete)/,
+    /^events:(Put|Remove|Delete|Tag|Untag)/, /^cloudformation:/, /^ec2:(?!Describe)/, /^kms:/]) {
+    assert.ok(!actions.some(a => forbidden.test(a)), String(forbidden));
+  }
+  const by = (sid: string) => own.find(s => s.Sid === sid);
+  assert.deepEqual(by('WorkerFunctionCode').Resource, ['arn:aws:lambda:us-east-1:089296488629:function:marathon-photo-dev-worker',
+    'arn:aws:lambda:us-east-1:089296488629:function:marathon-photo-dev-upload-cleanup']);
+  assert.equal(by('PassExistingWorkerRole').Resource, 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Worker');
+  assert.deepEqual(by('PassExistingWorkerRole').Condition, { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } });
+  assert.equal(by('WorkerPackageRead').Resource, 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/p6-002-worker/*');
+  assert.deepEqual(own.filter(s => list(s.Resource).includes('*')).flatMap(s => list(s.Action)).sort(),
+    ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs']);
+});
+
+test('the deploy tool binding (worker.json) names the same stack, role, bucket and functions', () => {
+  const binding = JSON.parse(readFileSync(resolve(__dirname, '../../operations/p6-002/worker.json'), 'utf8'));
+  assert.equal(binding.stackName, DEPLOY.workerStack);
+  assert.match(binding.stackId, /^arn:aws:cloudformation:us-east-1:089296488629:stack\/MarathonPhotoDevProcessing\//);
+  assert.equal(binding.executionRoleArn, `arn:aws:iam::089296488629:role/marathon-photo/dev/${DEPLOY.workerExecutionRole}`);
+  assert.equal(binding.packageBucket, DEPLOY.workerPackageBucket);
+  assert.equal(binding.packagePrefix, DEPLOY.workerPackagePrefix);
+  // Every S3 resource either role names is under the prefix.
+  const all = [...statements, ...resources('AWS::IAM::Role').flatMap(r => (r.Properties.Policies ?? [])
+    .flatMap((p: any) => p.PolicyDocument.Statement))];
+  for (const s of all) for (const r of list(s.Resource)) {
+    if (typeof r === 'string' && r.startsWith('arn:aws:s3:::')) {
+      assert.ok(r.startsWith(`arn:aws:s3:::${DEPLOY.workerPackageBucket}/${DEPLOY.workerPackagePrefix}`), r);
+    }
+  }
+  assert.deepEqual(Object.values(binding.functions).sort(), [...DEPLOY.workerFunctions].sort());
 });

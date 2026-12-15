@@ -17,9 +17,12 @@ import { PARTICIPANT_WEB_ORIGIN } from '../lib/p6-001-release';
 // Application and HostedRuntime, P4-012 (DetectLabels) for Processing. Main may be ahead of the
 // live stacks between a merge and its deployment; each deployment needs its own production_aws decision.
 const infra = resolve(__dirname, '../..');
+// Processing's latest release is the one the deploy pipeline pins for worker deploys (P6-002,
+// operations/p6-002/worker.json): the pipeline refuses a worker change unless the live stack
+// runs exactly this template, and this test makes main's CDK synth equal it.
 const latest: Record<string, string> = {
   Application: 'operations/branding-cleanup/release', HostedRuntime: 'operations/branding-cleanup/release',
-  Processing: 'operations/p4-012/release',
+  Processing: JSON.parse(readFileSync(join(infra, 'operations/p6-002/worker.json'), 'utf8')).processingRelease,
 };
 
 function synth(app: string, context: Record<string, unknown> = {}): Record<string, any> {

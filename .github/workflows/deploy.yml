@@ -6,9 +6,9 @@ run-name: >-
   inputs.source_sha || github.sha, inputs.allow_older, inputs.migration_checked) || '' }}
 # P6-002 deploy pipeline for the hosted development stack (docs/runbooks/operations.md).
 #
-# Pull request: check the deploy tooling and build the API image and website (nothing is
-#   published; no AWS credentials exist in these jobs).
-# Merge to main: build and seal both from the merge commit, then the `deploy` job waits for a
+# Pull request: check the deploy tooling and build the API image, worker package and website
+#   (nothing is published; no AWS credentials exist in these jobs).
+# Merge to main: build and seal all three from the merge commit, then the `deploy` job waits for a
 #   reviewer's approval in the protected `hosted-dev` environment. That approval is the
 #   production_aws decision for this deployment (owner decision, nabilazahraa, 11 Dec 2026).
 #   Only after it does the job get AWS credentials (OIDC, the MarathonPhotoDev-GitHubDeploy
@@ -73,6 +73,7 @@ jobs:
           uv run --project ../../../apps/api ruff format --check . ../p5-010 ../p6-009 ../p6-010 ../branding-cleanup ../../../scripts/stage3/pipeline_migration.py ../../../scripts/stage3/pipeline_migration_task.py
           uv run --project ../../../apps/api python -m unittest test_deploy test_database_backup test_pipeline_task -v
           uv run --project ../../../apps/api python pipeline_templates.py --check
+          uv run --project ../../../apps/api python worker_templates.py --check
           (cd ../p6-009 && uv run --project ../../../apps/api python staff_templates.py --check \
             && uv run --project ../../../apps/api python -m unittest test_staff_tooling -v)
           (cd ../p6-010 && uv run --project ../../../apps/api python domain_templates.py --check \
@@ -154,6 +155,60 @@ jobs:
           compression-level: 0
           overwrite: true
 
+  # The worker Lambda package (both Processing functions run it). Built on every run so the
+  # deployed worker always matches the deployed API (P6-002, owner decision 15 Dec 2026).
+  worker:
+    needs: checks
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      # The package is built from the commit being deployed; the sealing tool comes from the
+      # commit this run started on, so an older commit (a rollback) can still be sealed.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+          path: tooling
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: '3.13.9'
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e  # v6
+        with:
+          version: '0.9.10'
+          enable-cache: false
+      - name: Build the locked worker package twice with no AWS credentials and compare
+        working-directory: source
+        env:
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python scripts/package_worker.py --output ../worker-a
+          python scripts/package_worker.py --output ../worker-b
+          cmp ../worker-a/worker.zip ../worker-b/worker.zip
+      - name: Import the package in the Lambda ARM64 runtime without credentials or network
+        run: |
+          docker run --rm --platform linux/arm64 --network none --read-only --cap-drop ALL \
+            -v "$PWD/worker-a/asset:/var/task:ro" --entrypoint /var/lang/bin/python \
+            public.ecr.aws/lambda/python:3.13-arm64 \
+            -c "import index; import PIL.Image; import psycopg; import pydantic_core; from cryptography.hazmat.bindings import _rust; from marathon_api.worker.lambda_handler import _records; import marathon_api.worker.face_indexing, marathon_api.worker.face_retention; assert _records({'Records': []}) == []"
+      - name: Seal the worker package
+        run: |
+          mkdir artifacts
+          cp worker-a/worker.zip artifacts/worker.zip
+          python tooling/infra/operations/p6-002/worker_artifacts.py seal --archive artifacts/worker.zip \
+            --source-sha "$SOURCE_SHA" --output artifacts/worker-manifest.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: deploy-worker-${{ github.run_id }}
+          path: artifacts/
+          retention-days: 7
+          compression-level: 0
+          overwrite: true
+
   web:
     needs: checks
     runs-on: ubuntu-24.04
@@ -196,7 +251,7 @@ jobs:
   deploy:
     # Never on a pull request; only main, and only after approval in `hosted-dev`.
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [api, web]
+    needs: [api, worker, web]
     runs-on: ubuntu-24.04
     timeout-minutes: 140
     environment: hosted-dev
@@ -237,6 +292,10 @@ jobs:
         with:
           name: deploy-web-${{ github.run_id }}
           path: ${{ runner.temp }}/web
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: deploy-worker-${{ github.run_id }}
+          path: ${{ runner.temp }}/worker
       - name: Install the pinned AWS CLI (has the Amplify Gen3 commands)
         run: |
           cd "$RUNNER_TEMP"
@@ -274,6 +333,7 @@ jobs:
             --source-sha "$SOURCE_SHA" ${{ inputs.allow_older && '--allow-older' || '' }} \
             ${{ inputs.migration_checked && '--migration-checked' || '' }} \
             --api-artifacts "$RUNNER_TEMP/api" --web-artifacts "$RUNNER_TEMP/web" \
+            --worker-artifacts "$RUNNER_TEMP/worker" \
             | tee "$RUNNER_TEMP/deploy.json"
       - name: Result in the run summary
         if: always()
