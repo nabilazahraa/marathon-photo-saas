@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatMinor } from "../../../../components/format.ts";
 import {
   canHide,
@@ -17,6 +17,8 @@ import {
 } from "../../../../lib/gallery-shop.ts";
 import { couponDiscount, type CouponQuote } from "../../../../lib/orders.ts";
 import type { CouponCheck } from "../../../participant/orders/actions.ts";
+import { opensInPlace, shownIndex } from "../../../../lib/gallery-lightbox.ts";
+import { GalleryLightbox } from "./GalleryLightbox.tsx";
 
 type FormAction = string | ((formData: FormData) => void | Promise<void>);
 
@@ -94,6 +96,13 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const [quote, setQuote] = useState<CouponQuote | null>(null);
   const [couponNote, setCouponNote] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
+  const grid = useRef<HTMLUListElement>(null);
+  // Back on the tile of the photo last shown, which may not be the one first opened.
+  const focusTile = useCallback((index: number) => {
+    grid.current?.querySelectorAll<HTMLAnchorElement>(":scope > li > a")[index]?.focus();
+  }, []);
 
   // Restore this tab's ticks, plus any box ticked before the scripts loaded. A photo on this
   // page that can no longer be bought (now owned or being paid for) is dropped.
@@ -157,6 +166,12 @@ export function GalleryShopView(props: GalleryShopViewProps) {
       setChecking(false);
     }
   }
+
+  // The pop-up shows only while its index still names a photo on this page.
+  const shown = shownIndex(viewing, photos.length);
+  useEffect(() => {
+    if (viewing !== null && shown === null) setViewing(null);
+  }, [viewing, shown]);
 
   const count = selected.length;
   const elsewhere = selected.filter((id) => !onPage.has(id));
@@ -224,19 +239,30 @@ export function GalleryShopView(props: GalleryShopViewProps) {
         </div>
       ))}
 
-      <ul className={classes.grid} aria-labelledby="gallery-title">
+      <ul ref={grid} className={classes.grid} aria-labelledby="gallery-title">
         {photos.map((photo, index) => {
           const state = tileState(shop, photo.photoId);
           const position = `${index + 1} of ${photos.length}`;
           const checked = selected.includes(photo.photoId);
           return (
             <li key={photo.photoId} className={classes.item}>
-              <a className={classes.tile} href={photo.previewUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                className={classes.tile}
+                href={photo.previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => {
+                  // A plain click opens the pop-up on this screen; Cmd/Ctrl/Shift-click keeps a new tab.
+                  if (!opensInPlace(event)) return;
+                  event.preventDefault();
+                  setViewing(index);
+                }}
+              >
                 {/* Short-lived signed links: no image optimizer. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photo.thumbnailUrl}
-                  alt={`Race photo ${position} on this page. Opens the watermarked preview.`}
+                  alt={`Race photo ${position} on this page. Opens a larger watermarked preview.`}
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
@@ -286,6 +312,9 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           );
         })}
       </ul>
+      {shown !== null ? (
+        <GalleryLightbox photos={photos} index={shown} onIndex={setViewing} onClose={closeViewer} onReturnFocus={focusTile} classes={classes} />
+      ) : null}
 
       {showForm ? (
         <form
