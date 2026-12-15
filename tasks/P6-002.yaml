@@ -32,6 +32,7 @@ owner_decisions:
   - "nabilazahraa, 15 Dec 2026 (active conversation), after PR #183 merged (3fc93b4): production_aws approved for the role stack update (MarathonPhotoDevDeployPipeline) and the attended Processing release of the worker-release template with the package under p6-002-worker/."
   - "nabilazahraa, 15 Dec 2026 (active conversation): approved merging PR #184 at head 8cfdea5 and asked the implementing session to merge it (merged as d03521b); then production_aws approved for the role stack update from d03521b and a pre-check (worker change sets created with the execution role and deleted, never executed)."
   - "nabilazahraa, 15 Dec 2026 (active conversation): approved merging PR #185 at head e078111 once hosted CI passed and asked the implementing session to merge it (merged as 5171543); production_aws approved for the role stack update from 5171543 and a pre-check; asked the session to cancel run 49583311170 and to approve run 49588946737 in hosted-dev (production_aws for that run)."
+  - "nabilazahraa, 15 Dec 2026 (active conversation): production_aws approved for the restore drill (\"do it you have approval\")."
 implementation:
   branch: task/P6-002-deploy-pipeline
   runbook: docs/runbooks/operations.md
@@ -148,8 +149,9 @@ deployments:
   - date: "2026-12-15"
     step: "First pipeline run with the worker step that completed: run 49588946737 (main 5171543), approved in hosted-dev on nabilazahraa's instruction; the stale run 49583311170 (d03521b) cancelled first"
     result: "success (completed true): API deploy-api-b0cb75c7 (task definition :29, image 6ac0f06b..., rollout COMPLETED, health passed); worker deploy-worker-f12dfe63 moved WorkerPackageKey p6-002-worker/897fb78a...zip -> p6-002-worker/85370c49...zip (package reused from run 49569724303, uploaded false), both functions Active/Successful with CodeSha256 hTcMSTgV0oIsPnmYq7hCJ4Q2jjgMH+4FpXvgkHcbOVY=; website deployment 72xp6w9wo5. Processing UPDATE_COMPLETE; no worker errors in the 20 minutes after the move"
+  - date: "2026-12-15"
+    step: "Restore drill (decision above): database_backup.py drill-start, drill-status, drill-delete as nabila-admin on a one-hour STS session (the marathon-dev profile's session had expired; the tool requires expiring credentials)"
+    result: "success: point-in-time restore of the latest restorable time (17:07:56Z) to marathonphotodev-drill-202612151713, started 17:13:37Z, available after 23.8 minutes; engineVersionMatches true, storageEncrypted true, publiclyAccessible false; deleted with drill-delete (gone at 17:39:50Z; only the dev database instance remains). Table contents not compared (needs a private task in the VPC)"
 remaining:
-  - "production_aws decision: the restore drill"
   - "First pipeline migration (the next migration on main), recorded: run ID, plan, the task's result line, activation, health"
-  - "Restore drill performed and timed, recorded"
   - "Handover walkthrough with nabilazahraa and Shaheer Tariq, recorded"
