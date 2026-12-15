@@ -17,6 +17,7 @@ import {
 } from "../../../../lib/gallery-shop.ts";
 import { couponDiscount, type CouponQuote } from "../../../../lib/orders.ts";
 import type { CouponCheck } from "../../../participant/orders/actions.ts";
+import { GalleryLightbox } from "./GalleryLightbox.tsx";
 
 type FormAction = string | ((formData: FormData) => void | Promise<void>);
 
@@ -94,6 +95,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const [quote, setQuote] = useState<CouponQuote | null>(null);
   const [couponNote, setCouponNote] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
 
   // Restore this tab's ticks, plus any box ticked before the scripts loaded. A photo on this
   // page that can no longer be bought (now owned or being paid for) is dropped.
@@ -231,12 +233,23 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           const checked = selected.includes(photo.photoId);
           return (
             <li key={photo.photoId} className={classes.item}>
-              <a className={classes.tile} href={photo.previewUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                className={classes.tile}
+                href={photo.previewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => {
+                  // A plain click opens the pop-up on this screen; Cmd/Ctrl/Shift-click keeps a new tab.
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  setViewing(index);
+                }}
+              >
                 {/* Short-lived signed links: no image optimizer. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photo.thumbnailUrl}
-                  alt={`Race photo ${position} on this page. Opens the watermarked preview.`}
+                  alt={`Race photo ${position} on this page. Opens a larger watermarked preview.`}
                   loading="lazy"
                   decoding="async"
                   referrerPolicy="no-referrer"
@@ -286,6 +299,9 @@ export function GalleryShopView(props: GalleryShopViewProps) {
           );
         })}
       </ul>
+      {viewing !== null ? (
+        <GalleryLightbox photos={photos} index={viewing} onIndex={setViewing} onClose={() => setViewing(null)} classes={classes} />
+      ) : null}
 
       {showForm ? (
         <form
