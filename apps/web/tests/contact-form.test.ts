@@ -25,6 +25,15 @@ describe("contact details (owner decision 15 Dec 2026)", () => {
     assert.match(read("components/PublicChrome.tsx"), /mailto:\$\{CONTACT_EMAIL\}/);
     assert.match(read("app/organizers/page.tsx"), /href=\{WHATSAPP_URL\}/);
   });
+
+  it("tell screen-reader users that the WhatsApp link opens a new tab", () => {
+    for (const page of ["app/contact/page.tsx", "app/organizers/page.tsx"]) {
+      const text = read(page);
+      const link = text.slice(text.indexOf("<a href={WHATSAPP_URL}"), text.indexOf("</a>", text.indexOf("<a href={WHATSAPP_URL}")));
+      assert.match(link, /target="_blank"/, page);
+      assert.match(link, /<span className="visually-hidden"> \(opens in a new tab\)<\/span>/, page);
+    }
+  });
 });
 
 describe("sign-in wording (owner decision 15 Dec 2026)", () => {

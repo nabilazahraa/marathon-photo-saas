@@ -74,7 +74,10 @@ export default function OrganizersPage() {
       <InfoSection id="talk" eyebrow="GET IN TOUCH" title={<>Run your next race with <span className="serif-word">us.</span></>}>
         <p className="info-more">
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp {WHATSAPP_DISPLAY}</a>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+            WhatsApp {WHATSAPP_DISPLAY}
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
         </p>
       </InfoSection>
     </InfoPage>
