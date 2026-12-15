@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatMinor } from "../../../../components/format.ts";
 import {
   canHide,
@@ -98,6 +98,11 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const [checking, setChecking] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
+  const grid = useRef<HTMLUListElement>(null);
+  // Back on the tile of the photo last shown, which may not be the one first opened.
+  const focusTile = useCallback((index: number) => {
+    grid.current?.querySelectorAll<HTMLAnchorElement>(":scope > li > a")[index]?.focus();
+  }, []);
 
   // Restore this tab's ticks, plus any box ticked before the scripts loaded. A photo on this
   // page that can no longer be bought (now owned or being paid for) is dropped.
@@ -234,7 +239,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
         </div>
       ))}
 
-      <ul className={classes.grid} aria-labelledby="gallery-title">
+      <ul ref={grid} className={classes.grid} aria-labelledby="gallery-title">
         {photos.map((photo, index) => {
           const state = tileState(shop, photo.photoId);
           const position = `${index + 1} of ${photos.length}`;
@@ -308,7 +313,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
         })}
       </ul>
       {shown !== null ? (
-        <GalleryLightbox photos={photos} index={shown} onIndex={setViewing} onClose={closeViewer} classes={classes} />
+        <GalleryLightbox photos={photos} index={shown} onIndex={setViewing} onClose={closeViewer} onReturnFocus={focusTile} classes={classes} />
       ) : null}
 
       {showForm ? (

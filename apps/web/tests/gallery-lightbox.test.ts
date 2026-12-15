@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { LIGHTBOX_FAILED, lightboxKey, opensInPlace, shownIndex } from "../src/lib/gallery-lightbox.ts";
@@ -94,5 +95,20 @@ describe("gallery pop-up view", () => {
   it("offers no step buttons for a single photo", () => {
     const html = renderLightbox(0, photos.slice(0, 1));
     assert.doesNotMatch(html, /Previous photo|Next photo/);
+  });
+});
+
+describe("gallery pop-up styles", () => {
+  const css = readFileSync(new URL("../src/app/events/[eventId]/me/gallery.module.css", import.meta.url), "utf8");
+  const rule = (name: string) => css.match(new RegExp(`\\.${name} \\{([^}]*)\\}`))?.[1] ?? "";
+
+  it("keeps pinch-zoom on the pop-up while stopping page scroll behind it", () => {
+    assert.match(rule("lightbox"), /touch-action: pinch-zoom;/);
+    assert.match(rule("lightbox"), /overscroll-behavior: contain;/);
+    assert.doesNotMatch(css, /touch-action: none/);
+  });
+
+  it("never lets a thumbnail tile grow past half the grid", () => {
+    assert.match(rule("grid"), /minmax\(min\(260px, calc\(50% - 7px\)\), 1fr\)/);
   });
 });

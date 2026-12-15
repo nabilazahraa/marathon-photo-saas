@@ -14,6 +14,8 @@ export interface GalleryLightboxProps {
   index: number;
   onIndex: (index: number) => void;
   onClose: () => void;
+  /** Called as the pop-up goes away, with the photo last shown, to put focus back on its tile. */
+  onReturnFocus?: (index: number) => void;
   classes: Record<string, string>;
 }
 
@@ -22,9 +24,18 @@ export interface GalleryLightboxProps {
  * screen. Left and right arrows (or the buttons) step through this page's photos; Escape,
  * the close button or a click on the backdrop closes it.
  */
-export function GalleryLightbox({ photos, index, onIndex, onClose, classes }: GalleryLightboxProps) {
+export function GalleryLightbox({ photos, index, onIndex, onClose, onReturnFocus, classes }: GalleryLightboxProps) {
   const dialog = useRef<HTMLDivElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  // Closing needs both the press and the release on the backdrop: a drag that starts on the
+  // photo and ends on the backdrop must not close the pop-up.
+  const pressedBackdrop = useRef(false);
+  const shown = useRef(index);
+  const returnFocus = useRef(onReturnFocus);
+  useEffect(() => {
+    shown.current = index;
+    returnFocus.current = onReturnFocus;
+  });
   const photo = photos[index];
   const count = photos.length;
   const hasPrev = index > 0;
@@ -50,15 +61,19 @@ export function GalleryLightbox({ photos, index, onIndex, onClose, classes }: Ga
     return () => window.removeEventListener("keydown", onKey);
   }, [index, count, onClose, onIndex]);
 
-  // Lock the page behind the pop-up while it is open, and focus its close button.
+  // Lock the page behind the pop-up while it is open, and focus its close button. The
+  // scrollbar's width is padded back so the gallery does not shift sideways.
   useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
     close.current?.focus();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const body = document.body;
+    const previous = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = "hidden";
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
     return () => {
-      document.body.style.overflow = previousOverflow;
-      opener?.focus();
+      body.style.overflow = previous.overflow;
+      body.style.paddingRight = previous.paddingRight;
+      returnFocus.current?.(shown.current);
     };
   }, []);
 
@@ -78,9 +93,24 @@ export function GalleryLightbox({ photos, index, onIndex, onClose, classes }: Ga
       role="dialog"
       aria-modal="true"
       aria-label={`Photo ${index + 1} of ${count}`}
-      onClick={onClose}
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === event.currentTarget;
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && pressedBackdrop.current) onClose();
+        pressedBackdrop.current = false;
+      }}
     >
-      <button ref={close} type="button" className={classes.lightboxClose} aria-label="Close" onClick={onClose}>
+      <button
+        ref={close}
+        type="button"
+        className={classes.lightboxClose}
+        aria-label="Close"
+        onClick={(event) => {
+          event.stopPropagation();
+          onClose();
+        }}
+      >
         ×
       </button>
       {count > 1 ? (
@@ -131,7 +161,6 @@ function LightboxImage({ photo, position, classes }: { photo: LightboxPhoto; pos
         referrerPolicy="no-referrer"
         onLoad={() => setState("ready")}
         onError={() => setState("failed")}
-        onClick={(event) => event.stopPropagation()}
         style={{ visibility: state === "ready" ? "visible" : "hidden" }}
       />
     </>

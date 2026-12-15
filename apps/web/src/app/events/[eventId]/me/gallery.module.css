@@ -21,7 +21,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  /* At least two columns at any width: thumbnails are 500px wide, and one full-width tile would upscale them. */
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, calc(50% - 7px)), 1fr));
   gap: 14px;
   margin: 0;
   padding: 0;
@@ -66,7 +67,6 @@
   font-size: 0.95rem;
 }
 
-/* Two columns on phones: thumbnails are 500px wide, and a full-width tile would upscale them. */
 @media (max-width: 560px) {
   .grid {
     grid-template-columns: repeat(2, 1fr);
@@ -91,9 +91,10 @@
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   cursor: zoom-out;
-  /* iOS Safari ignores overflow:hidden on body for touch: stop swipes reaching the page. */
+  /* iOS Safari ignores overflow:hidden on body for touch: stop swipes reaching the page, but
+     keep pinch-zoom so runners can look closely at the photo. */
   overscroll-behavior: contain;
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .lightboxImage {
@@ -103,7 +104,6 @@
   border-radius: 6px;
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
   cursor: default;
-  touch-action: pinch-zoom;
 }
 
 .lightboxClose,
