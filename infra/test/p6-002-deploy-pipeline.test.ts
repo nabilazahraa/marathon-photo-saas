@@ -187,8 +187,8 @@ test('the worker execution role can only update the two worker functions and rea
   const actions = own.flatMap(s => list(s.Action));
   for (const a of actions) assert.doesNotMatch(a, /\*/);
   const roleReads = ['iam:GetRole', 'iam:GetRolePolicy', 'iam:ListAttachedRolePolicies', 'iam:ListRolePolicies'];
-  for (const forbidden of [/^iam:(?!PassRole$|GetRole$|GetRolePolicy$|ListAttachedRolePolicies$|ListRolePolicies$)/, /^lambda:(Create|Delete|Invoke|Add|Remove|Publish|Put)/, /^s3:(Put|Delete)/,
-    /^events:(Put|Remove|Delete|Tag|Untag)/, /^cloudformation:/, /^ec2:(?!Describe)/, /^kms:/]) {
+  for (const forbidden of [/^iam:(?!PassRole$|GetRole$|GetRolePolicy$|ListAttachedRolePolicies$|ListRolePolicies$)/i, /^lambda:(Create|Delete|Invoke|Add|Remove|Publish|Put)/i, /^s3:(Put|Delete)/i,
+    /^events:(Put|Remove|Delete|Tag|Untag)/i, /^cloudformation:/i, /^ec2:(?!Describe)/i, /^kms:/i]) {
     assert.ok(!actions.some(a => forbidden.test(a)), String(forbidden));
   }
   const by = (sid: string) => own.find(s => s.Sid === sid);

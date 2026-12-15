@@ -204,8 +204,8 @@ export function workerExecutionStatements(): Record<string, unknown>[] {
       Action: ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs'] },
     { Sid: 'CleanupScheduleRead', Effect: 'Allow', Action: ['events:DescribeRule', 'events:ListTargetsByRule', 'events:ListTagsForResource'],
       Resource: `arn:aws:events:${region}:${account}:rule/${DEPLOY.workerSchedule}` },
-    // The template's WorkerRoleArn output (GetAtt) is resolved on every update through the IAM
-    // role read handler (seen in CloudTrail for the attended releases of 15 December 2026).
+    // CloudFormation reads the worker role on every Processing update (its WorkerRoleArn output
+    // and the role's resources; CloudTrail of the attended releases of 15 December 2026).
     { Sid: 'WorkerRoleRead', Effect: 'Allow', Resource: `arn:aws:iam::${account}:role/${DEPLOY.workerRole}`,
       Action: ['iam:GetRole', 'iam:GetRolePolicy', 'iam:ListAttachedRolePolicies', 'iam:ListRolePolicies'] },
     // The Processing template's CDK BootstrapVersion parameter is an SSM parameter type,
