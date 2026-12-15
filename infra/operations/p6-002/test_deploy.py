@@ -234,7 +234,9 @@ class Web:
         return WEB_NEW
 
 
-KEY_OLD, KEY_NEW = "1" * 64 + ".zip", "2" * 64 + ".zip"
+KEY_OLD = "p6-002-worker/" + "1" * 64 + ".zip"
+KEY_NEW = "p6-002-worker/" + "2" * 64 + ".zip"
+CODE_OLD, CODE_NEW = "code-old", "code-new"
 
 
 class Worker:
@@ -247,7 +249,9 @@ class Worker:
         self.current = True
         self.moves: list[tuple[str, str]] = []
         self.fail_after_move = False
-        self.published: list[str] = []
+        self.uploaded: list[str] = []
+        self.verified: list[str] = []
+        self.restores = 0
 
     def values(self, cf: Any) -> dict[str, str]:
         return {deploy.WORKER_KEY: self.live}
@@ -255,18 +259,21 @@ class Worker:
     def processing_current(self, cf: Any) -> bool:
         return self.current
 
-    def publish(
-        self, session: Any, config: Any, artifacts: Path, source_sha: str
-    ) -> dict[str, Any]:
-        self.published.append(source_sha)
-        code = "code-" + self.package[:4]
+    def verify(self, artifacts: Path, source_sha: str) -> dict[str, Any]:
+        self.verified.append(source_sha)
         return {
             "packageKey": self.package,
-            "zipSha256": self.package[:64],
+            "zipSha256": self.package[-68:-4],
             "bytes": 1,
-            "uploaded": True,
-            "codeSha256": code,
+            "codeSha256": CODE_NEW if self.package == KEY_NEW else CODE_OLD,
         }
+
+    def code(self, session: Any, config: Any) -> str:
+        return CODE_NEW if self.live == KEY_NEW else CODE_OLD
+
+    def upload(self, session: Any, config: Any, artifacts: Path, sealed: dict[str, Any]) -> bool:
+        self.uploaded.append(sealed["packageKey"])
+        return True
 
     def update(
         self,
@@ -283,9 +290,15 @@ class Worker:
             state["workerExecuted"] = True
         self.live = after
         self.moves.append((before, after))
-        if self.fail_after_move and code_sha is not None:
+        if self.fail_after_move and after == KEY_NEW:
             raise ValueError("worker_code_readback")
         return {"changeSet": "deploy-worker-00000000", "packageKey": after}
+
+    def restore(self, session: Any, config: Any, state: dict[str, Any], reference: str) -> None:
+        self.restores += 1
+        assert state["previousCode"] == CODE_OLD
+        if self.live != state["previousWorker"]:
+            self.update(session, config, self.live, state["previousWorker"], reference)
 
 
 class Base(unittest.TestCase):
@@ -306,8 +319,11 @@ class Base(unittest.TestCase):
             mock.patch.object(deploy, "publish_web", self.web.publish),
             mock.patch.object(deploy, "worker_values", self.worker.values),
             mock.patch.object(deploy, "processing_current", self.worker.processing_current),
-            mock.patch.object(deploy, "publish_worker", self.worker.publish),
+            mock.patch.object(deploy.worker_artifacts, "verify", self.worker.verify),
+            mock.patch.object(deploy, "worker_code", self.worker.code),
+            mock.patch.object(deploy, "upload_worker", self.worker.upload),
             mock.patch.object(deploy, "update_worker", self.worker.update),
+            mock.patch.object(deploy, "restore_worker", self.worker.restore),
             mock.patch.object(deploy, "healthy", self.healthy),
             mock.patch.object(deploy.time, "sleep", lambda s: None),
             mock.patch.dict(deploy.os.environ, environment),
@@ -1279,7 +1295,8 @@ class RunWorker(Base):
         result = self.go(Session())
         self.assertTrue(result["completed"])
         self.assertEqual(self.worker.moves, [])
-        self.assertEqual(self.worker.published, [SOURCE])
+        self.assertEqual(self.worker.verified, [SOURCE])
+        self.assertEqual(self.worker.uploaded, [KEY_OLD])
         self.assertNotIn("worker", result)
         self.assertEqual(result["previousWorkerPackageKey"], KEY_OLD)
 
@@ -1323,6 +1340,7 @@ class RunWorker(Base):
         self.assertEqual(str(refused.exception), "processing_release_pending_use_attended_release")
         self.assertEqual((session.ecs.image, self.web.route, self.worker.moves), (OLD, WEB_OLD, []))
         self.assertEqual(session.cf.executed, [])
+        self.assertEqual(self.worker.uploaded, [])  # refused before the upload too
 
     def test_an_unchanged_worker_does_not_need_the_template(self) -> None:
         self.worker.current = False
@@ -1389,6 +1407,26 @@ class RunWorker(Base):
         )
         self.assertEqual(seen["too_little_session_time_for_worker"], deploy.BEFORE_WORKER)
 
+    def test_the_worker_budget_covers_the_move_health_and_every_rollback(self) -> None:
+        # Move, API health, waiting out a running update, the worker rollback, the API
+        # rollback and the closing health check, plus margin.
+        self.assertEqual(
+            deploy.BEFORE_WORKER,
+            deploy.WORKER_MOVE
+            + deploy.HEALTH_WAIT
+            + deploy.WORKER_STACK_WAIT
+            + deploy.WORKER_MOVE
+            + deploy.API_MOVE
+            + deploy.FINAL_HEALTH
+            + 300,
+        )
+        self.assertLess(deploy.BEFORE_WORKER, 7200)
+
+    def test_worker_artifacts_are_required(self) -> None:
+        with self.assertRaises(ValueError) as refused:
+            deploy.run(Session(), None, SOURCE, Path("a"), Path("w"), False)
+        self.assertEqual(str(refused.exception), "worker_artifacts_required")
+
 
 # --- the worker steps themselves, against a fake Processing stack, S3 and Lambda ---------------
 
@@ -1399,16 +1437,20 @@ DEPENDENTS = deploy.WORKER["dependents"]
 
 class Processing:
     """CloudFormation for MarathonPhotoDevProcessing: change sets list what CloudFormation
-    listed on 15 Dec 2026 for a key-only change (both functions' Code.S3Key, the schedule and
-    its permission re-evaluated dynamically)."""
+    listed on 15 Dec 2026 for a key-only change (describe-change-set with property values:
+    both functions' Code.S3Key, the schedule and its permission re-evaluated dynamically)."""
 
     def __init__(self) -> None:
         self.values = {k: f"value-{k}" for k in PROCESSING_TEMPLATE["Parameters"]}
         self.values[deploy.WORKER_KEY] = KEY_OLD
+        self.stack_id = deploy.WORKER["stackId"]
+        self.statuses: list[str] = []  # describe_stacks answers before `status`
         self.status = "UPDATE_COMPLETE"
         self.template: dict[str, Any] = PROCESSING_TEMPLATE
+        self.template_after_execute: dict[str, Any] | None = None
         self.change_template: dict[str, Any] | None = None
         self.requests: list[dict[str, Any]] = []
+        self.describes: list[dict[str, Any]] = []
         self.executed: list[str] = []
         self.deleted: list[str] = []
         self.extra: dict[str, Any] = {}
@@ -1417,9 +1459,13 @@ class Processing:
             {"Target": {"Path": "/Properties/Code/S3Key"}, "Evaluation": "Dynamic"},
         ]
         self.dependent_details = [{"Evaluation": "Dynamic", "Target": {"Attribute": "Properties"}}]
+        self.dependent_replacement = "Conditional"
         self.parameter_override: dict[str, str] = {}
         self.fail_update = False
-        self.lambda_code = "code-new"
+        self.ignore_parameters = False
+        self.codes = {KEY_OLD: CODE_OLD, KEY_NEW: CODE_NEW}
+        self.lambda_code: str | None = None  # overrides the code the key maps to
+        self.lambda_statuses: list[str] = []  # LastUpdateStatus answers before Successful
         self.lambda_status = "Successful"
 
     def client(self, name: str, config: Any = None) -> Any:
@@ -1427,9 +1473,10 @@ class Processing:
 
     def describe_stacks(self, StackName: str) -> dict[str, Any]:
         assert StackName == deploy.WORKER["stackId"]
+        status = self.statuses.pop(0) if self.statuses else self.status
         parameters = [{"ParameterKey": k, "ParameterValue": v} for k, v in self.values.items()]
         return {
-            "Stacks": [{"StackId": StackName, "StackStatus": self.status, "Parameters": parameters}]
+            "Stacks": [{"StackId": self.stack_id, "StackStatus": status, "Parameters": parameters}]
         }
 
     def get_template(self, StackName: str, **kwargs: Any) -> dict[str, Any]:
@@ -1444,6 +1491,7 @@ class Processing:
     def describe_change_set(
         self, StackName: str, ChangeSetName: str, **kwargs: Any
     ) -> dict[str, Any]:
+        self.describes.append(kwargs)
         request = self.requests[-1]
         after = dict(self.values)
         for item in request["Parameters"]:
@@ -1467,7 +1515,7 @@ class Processing:
                     "ResourceChange": {
                         "LogicalResourceId": k,
                         "Action": "Modify",
-                        "Replacement": "Conditional",
+                        "Replacement": self.dependent_replacement,
                         "Details": self.dependent_details,
                     }
                 }
@@ -1487,6 +1535,10 @@ class Processing:
         if self.fail_update:
             self.status = "UPDATE_ROLLBACK_COMPLETE"
             return
+        if self.template_after_execute is not None:
+            self.template = self.template_after_execute
+        if self.ignore_parameters:
+            return
         for item in self.requests[-1]["Parameters"]:
             if not item.get("UsePreviousValue"):
                 self.values[item["ParameterKey"]] = item["ParameterValue"]
@@ -1496,11 +1548,20 @@ class Processing:
 
     def get_function_configuration(self, FunctionName: str) -> dict[str, Any]:
         assert FunctionName in FUNCTIONS.values()
-        return {
-            "State": "Active",
-            "LastUpdateStatus": self.lambda_status,
-            "CodeSha256": self.lambda_code,
-        }
+        status = self.lambda_statuses.pop(0) if self.lambda_statuses else self.lambda_status
+        code = self.lambda_code or self.codes.get(self.values[deploy.WORKER_KEY], "code-unknown")
+        return {"State": "Active", "LastUpdateStatus": status, "CodeSha256": code}
+
+
+class Clock:
+    """time.monotonic that moves 50 s per call, so every bounded wait reaches its deadline."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        self.now += 50
+        return self.now
 
 
 class WorkerUnit(unittest.TestCase):
@@ -1510,7 +1571,7 @@ class WorkerUnit(unittest.TestCase):
         patch.start()
         self.addCleanup(patch.stop)
 
-    def update(self, code_sha: str | None = "code-new", state: Any = None) -> dict[str, Any]:
+    def update(self, code_sha: str | None = CODE_NEW, state: Any = None) -> dict[str, Any]:
         return deploy.update_worker(
             self.cf, None, KEY_OLD, KEY_NEW, "DEPLOY-RUN-1-1", code_sha, state
         )
@@ -1520,7 +1581,11 @@ class WorkerUnit(unittest.TestCase):
             self.update()
         self.assertEqual(str(refused.exception), label)
         self.assertEqual(self.cf.executed, [])
-        self.assertEqual(self.cf.values[deploy.WORKER_KEY], KEY_OLD)
+
+    def failed(self, label: str) -> None:
+        with self.assertRaises(ValueError) as failed:
+            self.update()
+        self.assertEqual(str(failed.exception), label)
 
     def test_moves_only_the_package_key_with_the_live_template_and_the_narrow_role(self) -> None:
         state: dict[str, Any] = {}
@@ -1536,7 +1601,9 @@ class WorkerUnit(unittest.TestCase):
         self.assertEqual(moved, [{"ParameterKey": deploy.WORKER_KEY, "ParameterValue": KEY_NEW}])
         self.assertEqual(self.cf.values[deploy.WORKER_KEY], KEY_NEW)
         self.assertTrue(state["workerExecuted"])
-        self.assertEqual(set(result["functionCode"]), set(FUNCTIONS.values()))
+        self.assertEqual(result["functionCode"], {f: CODE_NEW for f in FUNCTIONS.values()})
+        # Property paths are only listed with property values.
+        self.assertTrue(all(d.get("IncludePropertyValues") is True for d in self.cf.describes))
 
     def test_a_stack_off_the_reviewed_template_is_refused_before_a_change_set(self) -> None:
         self.cf.template = {**PROCESSING_TEMPLATE, "Description": "drifted"}
@@ -1544,17 +1611,45 @@ class WorkerUnit(unittest.TestCase):
         self.assertEqual(self.cf.requests, [])
         self.cf.template, self.cf.status = PROCESSING_TEMPLATE, "UPDATE_ROLLBACK_FAILED"
         self.refused("processing_release_pending_use_attended_release")
+        # The P4-012 template (keys without the prefix) is no longer the reviewed one.
+        self.cf.status = "UPDATE_COMPLETE"
+        self.cf.template = json.loads(
+            (
+                deploy.ROOT / "infra/operations/p4-012/release/Processing.release.template.json"
+            ).read_bytes()
+        )
+        self.refused("processing_release_pending_use_attended_release")
 
-    def test_the_stack_must_run_the_before_package(self) -> None:
-        other = "3" * 64 + ".zip"
-        self.cf.values[deploy.WORKER_KEY] = other
-        with self.assertRaises(ValueError) as refused:
-            self.update()
-        self.assertEqual(str(refused.exception), "worker_not_on_source")
-        self.assertEqual((self.cf.requests, self.cf.values[deploy.WORKER_KEY]), ([], other))
+    def test_stack_binding_live_key_and_parameters_are_checked(self) -> None:
+        cases: list[tuple[str, Any]] = [
+            ("processing_stack_binding", lambda: setattr(self.cf, "stack_id", "other")),
+            ("live_worker_key", lambda: self.cf.values.update({deploy.WORKER_KEY: "../x.zip"})),
+            ("processing_parameters", lambda: self.cf.values.update({"Extra": "v"})),
+            (
+                "worker_not_on_source",
+                lambda: self.cf.values.update(
+                    {deploy.WORKER_KEY: "p6-002-worker/" + "3" * 64 + ".zip"}
+                ),
+            ),
+        ]
+        for label, tamper in cases:
+            with self.subTest(label):
+                self.setUp()
+                tamper()
+                with self.assertRaises(ValueError) as refused:
+                    self.update()
+                self.assertEqual(str(refused.exception), label)
+                self.assertEqual(self.cf.requests, [])
 
-    def test_keys_must_be_sha256_names_and_differ(self) -> None:
-        for before, after in ((KEY_OLD, KEY_OLD), ("x.zip", KEY_NEW), (KEY_OLD, "../a.zip")):
+    def test_keys_must_be_prefixed_sha256_names_and_differ(self) -> None:
+        bare = "2" * 64 + ".zip"
+        for before, after in (
+            (KEY_OLD, KEY_OLD),
+            ("x.zip", KEY_NEW),
+            (KEY_OLD, "../a.zip"),
+            (KEY_OLD, bare),
+            (bare, KEY_NEW),
+        ):
             with self.assertRaises(ValueError):
                 deploy.update_worker(self.cf, None, before, after, "r")
         self.assertEqual(self.cf.requests, [])
@@ -1582,12 +1677,29 @@ class WorkerUnit(unittest.TestCase):
                 ),
             ),
             (
+                "worker_change_set_property",
+                lambda: setattr(
+                    self.cf,
+                    "function_details",
+                    [
+                        {
+                            "Target": {"Attribute": "Properties", "Name": "Code"},
+                            "Evaluation": "Static",
+                        }
+                    ],
+                ),
+            ),
+            (
                 "worker_change_set_dependent",
                 lambda: setattr(
                     self.cf,
                     "dependent_details",
                     [{"Evaluation": "Static", "Target": {"Attribute": "Properties"}}],
                 ),
+            ),
+            (
+                "worker_change_set_dependent",
+                lambda: setattr(self.cf, "dependent_replacement", "True"),
             ),
             (
                 "change_set_template",
@@ -1616,33 +1728,107 @@ class WorkerUnit(unittest.TestCase):
         self.cf.describe_change_set = replacing  # type: ignore[method-assign]
         self.refused("worker_change_set_function")
 
-    def test_the_new_code_is_read_back_from_both_functions(self) -> None:
-        self.cf.lambda_code = "code-other"
-        state: dict[str, Any] = {}
-        with self.assertRaises(ValueError) as failed:
-            self.update(state=state)
-        self.assertEqual(str(failed.exception), "worker_code_readback")
-        self.assertTrue(state["workerExecuted"])  # so run() rolls it back
-        self.cf.lambda_code, self.cf.lambda_status = "code-new", "Failed"
-        self.cf.values[deploy.WORKER_KEY] = KEY_OLD
-        with self.assertRaises(ValueError) as failed:
-            self.update()
-        self.assertEqual(str(failed.exception), "worker_function_not_active")
+    def test_the_update_is_read_back(self) -> None:
+        cases: list[tuple[str, Any]] = [
+            ("worker_stack_update_failed", lambda: setattr(self.cf, "fail_update", True)),
+            ("worker_parameter_readback", lambda: setattr(self.cf, "ignore_parameters", True)),
+            (
+                "worker_template_readback",
+                lambda: setattr(self.cf, "template_after_execute", {**PROCESSING_TEMPLATE, "y": 1}),
+            ),
+            ("worker_code_readback", lambda: setattr(self.cf, "lambda_code", "code-other")),
+            ("worker_function_not_active", lambda: setattr(self.cf, "lambda_status", "Failed")),
+        ]
+        for label, tamper in cases:
+            with self.subTest(label):
+                self.setUp()
+                tamper()
+                state: dict[str, Any] = {}
+                with self.assertRaises(ValueError) as failed:
+                    self.update(state=state)
+                self.assertEqual(str(failed.exception), label)
+                self.assertTrue(state["workerExecuted"])  # so run() rolls it back
 
-    def test_a_failed_stack_update_is_reported(self) -> None:
-        self.cf.fail_update = True
-        with self.assertRaises(ValueError) as failed:
-            self.update()
-        self.assertEqual(str(failed.exception), "worker_stack_update_failed")
+    def test_it_waits_for_the_stack_and_the_functions_to_finish(self) -> None:
+        # Two reads before the change set (template check, parameters), then the wait.
+        self.cf.statuses = ["UPDATE_COMPLETE"] * 2 + ["UPDATE_IN_PROGRESS"] * 3
+        self.cf.lambda_statuses = ["InProgress", "InProgress"]
+        self.assertEqual(self.update()["packageKey"], KEY_NEW)
+        self.assertEqual(self.cf.statuses, [])
+        self.assertEqual(self.cf.lambda_statuses, [])
 
-    def test_a_rollback_needs_no_code_readback(self) -> None:
+    def test_bounded_waits(self) -> None:
+        with mock.patch.object(deploy.time, "monotonic", Clock()):
+            self.cf.lambda_status = "InProgress"
+            self.failed("worker_function_update_deadline")
+        self.setUp()
+        with mock.patch.object(deploy.time, "monotonic", Clock()):
+            self.cf.statuses = ["UPDATE_COMPLETE"] * 2 + ["UPDATE_IN_PROGRESS"] * 100
+            self.failed("worker_stack_update_deadline")
+
+    def test_a_rollback_needs_no_new_code_readback(self) -> None:
         self.cf.lambda_code = "anything"
         self.assertEqual(self.update(code_sha=None)["packageKey"], KEY_NEW)
 
 
+class RestoreWorker(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cf = Processing()
+        self.cf.values[deploy.WORKER_KEY] = KEY_NEW
+        self.state = {"previousWorker": KEY_OLD, "previousCode": CODE_OLD}
+        patch = mock.patch.object(deploy.time, "sleep", lambda s: None)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_a_completed_move_is_undone_and_the_old_code_read_back(self) -> None:
+        deploy.restore_worker(self.cf, None, self.state, "r")
+        self.assertEqual(self.cf.values[deploy.WORKER_KEY], KEY_OLD)
+        self.assertEqual(len(self.cf.executed), 1)
+        self.cf.values[deploy.WORKER_KEY] = KEY_NEW
+        self.cf.codes[KEY_OLD] = "code-replaced"
+        with self.assertRaises(ValueError) as failed:
+            deploy.restore_worker(self.cf, None, self.state, "r")
+        self.assertEqual(str(failed.exception), "worker_code_readback")
+
+    def test_an_update_cloudformation_rolled_back_needs_no_change_set(self) -> None:
+        self.cf.values[deploy.WORKER_KEY] = KEY_OLD
+        deploy.restore_worker(self.cf, None, self.state, "r")
+        self.assertEqual(self.cf.requests, [])
+        self.cf.codes[KEY_OLD] = "code-replaced"
+        with self.assertRaises(ValueError) as failed:
+            deploy.restore_worker(self.cf, None, self.state, "r")
+        self.assertEqual(str(failed.exception), "worker_code_readback")
+
+    def test_a_still_running_update_is_waited_out_first(self) -> None:
+        self.cf.statuses = ["UPDATE_IN_PROGRESS", "UPDATE_IN_PROGRESS"]
+        self.cf.lambda_statuses = ["InProgress"]
+        deploy.restore_worker(self.cf, None, self.state, "r")
+        self.assertEqual(self.cf.values[deploy.WORKER_KEY], KEY_OLD)
+        self.setUp()
+        with mock.patch.object(deploy.time, "monotonic", Clock()):
+            self.cf.status = "UPDATE_IN_PROGRESS"
+            with self.assertRaises(ValueError) as busy:
+                deploy.restore_worker(self.cf, None, self.state, "r")
+        self.assertEqual(str(busy.exception), "worker_stack_busy")
+        self.assertEqual(self.cf.requests, [])
+
+    def test_worker_code_requires_both_functions_on_one_package(self) -> None:
+        self.assertEqual(deploy.worker_code(self.cf, None), CODE_NEW)
+        answers = iter(["a", "b"])
+        real = self.cf.get_function_configuration
+        self.cf.get_function_configuration = lambda FunctionName: {  # type: ignore[method-assign]
+            **real(FunctionName),
+            "CodeSha256": next(answers),
+        }
+        with self.assertRaises(ValueError) as refused:
+            deploy.worker_code(self.cf, None)
+        self.assertEqual(str(refused.exception), "worker_functions_differ")
+
+
 class WorkerPackage(unittest.TestCase):
-    """The sealed ZIP is verified for this commit and uploaded under its SHA-256 name, never
-    over an existing object."""
+    """The sealed ZIP is verified for this commit and uploaded as p6-002-worker/<sha256>.zip,
+    upload first (a HEAD of a missing key is 403 without ListBucket), never over an existing
+    object."""
 
     def setUp(self) -> None:
         import tempfile
@@ -1659,27 +1845,49 @@ class WorkerPackage(unittest.TestCase):
         (self.dir / worker_artifacts.MANIFEST).write_text(json.dumps(sealed))
         self.sealed = sealed
         self.puts: list[dict[str, Any]] = []
+        self.heads = 0
         self.existing: dict[str, Any] | None = None
+        self.put_error: tuple[str, int] | None = None
 
     def client(self, name: str, config: Any = None) -> Any:
         assert name == "s3"
         return self
 
-    def head_object(self, **kwargs: Any) -> dict[str, Any]:
+    def put_object(self, **kwargs: Any) -> None:
         from botocore.exceptions import ClientError
 
+        self.puts.append(kwargs)
+        if self.put_error:
+            code, status = self.put_error
+            raise ClientError(
+                {"Error": {"Code": code}, "ResponseMetadata": {"HTTPStatusCode": status}},
+                "PutObject",
+            )
+        if self.existing is not None:
+            raise ClientError(
+                {
+                    "Error": {"Code": "PreconditionFailed"},
+                    "ResponseMetadata": {"HTTPStatusCode": 412},
+                },
+                "PutObject",
+            )
+
+    def head_object(self, **kwargs: Any) -> dict[str, Any]:
         assert kwargs["ExpectedBucketOwner"] == deploy.ACCOUNT
-        if self.existing is None:
-            raise ClientError({"Error": {"Code": "404"}}, "HeadObject")
+        assert kwargs["Key"].startswith("p6-002-worker/")
+        self.heads += 1
+        assert self.existing is not None
         return self.existing
 
-    def put_object(self, **kwargs: Any) -> None:
-        self.puts.append(kwargs)
+    def upload(self) -> bool:
+        sealed = self.wa.verify(self.dir, SOURCE)
+        return deploy.upload_worker(self, None, self.dir, sealed)
 
-    def test_uploads_under_its_hash_without_overwriting(self) -> None:
-        result = deploy.publish_worker(self, None, self.dir, SOURCE)
-        self.assertTrue(result["uploaded"])
-        self.assertEqual(result["packageKey"], self.sealed["zipSha256"] + ".zip")
+    def test_uploads_under_the_prefix_without_overwriting_and_without_a_head(self) -> None:
+        self.assertTrue(self.upload())
+        self.assertEqual(
+            self.sealed["packageKey"], "p6-002-worker/" + self.sealed["zipSha256"] + ".zip"
+        )
         put = self.puts[0]
         self.assertEqual(
             (put["Bucket"], put["Key"]), (deploy.WORKER["packageBucket"], self.sealed["packageKey"])
@@ -1687,40 +1895,100 @@ class WorkerPackage(unittest.TestCase):
         self.assertEqual(put["IfNoneMatch"], "*")
         self.assertEqual(put["ChecksumSHA256"], self.sealed["codeSha256"])
         self.assertEqual(put["ExpectedBucketOwner"], deploy.ACCOUNT)
+        self.assertEqual(self.heads, 0)
 
-    def test_an_identical_existing_package_is_reused_and_a_different_one_refused(self) -> None:
+    def test_an_identical_existing_package_is_reused(self) -> None:
         self.existing = {
             "ContentLength": self.sealed["bytes"],
             "ChecksumSHA256": self.sealed["codeSha256"],
         }
-        self.assertFalse(deploy.publish_worker(self, None, self.dir, SOURCE)["uploaded"])
-        self.existing = {"ContentLength": 1, "ChecksumSHA256": "other"}
-        with self.assertRaises(ValueError) as refused:
-            deploy.publish_worker(self, None, self.dir, SOURCE)
-        self.assertEqual(str(refused.exception), "existing_worker_package_differs")
-        self.assertEqual(self.puts, [])
+        self.assertFalse(self.upload())
+        self.assertEqual(self.heads, 1)
+
+    def test_an_existing_package_differing_in_size_or_checksum_is_refused(self) -> None:
+        for existing in (
+            {"ContentLength": 1, "ChecksumSHA256": self.sealed["codeSha256"]},
+            {"ContentLength": self.sealed["bytes"], "ChecksumSHA256": "other"},
+            {"ContentLength": self.sealed["bytes"]},
+        ):
+            with self.subTest(existing):
+                self.existing = existing
+                with self.assertRaises(ValueError) as refused:
+                    self.upload()
+                self.assertEqual(str(refused.exception), "existing_worker_package_differs")
+
+    def test_other_upload_errors_are_refused(self) -> None:
+        for error in (("AccessDenied", 403), ("ConditionalRequestConflict", 409)):
+            with self.subTest(error):
+                self.put_error = error
+                with self.assertRaises(ValueError) as refused:
+                    self.upload()
+                self.assertEqual(str(refused.exception), "worker_package_upload")
+        self.assertEqual(self.heads, 0)
 
     def test_the_package_must_be_sealed_for_this_commit_and_unchanged(self) -> None:
-        with self.assertRaises(ValueError) as refused:
-            deploy.publish_worker(self, None, self.dir, LIVE)
-        self.assertEqual(str(refused.exception), "worker_source_binding")
         import zipfile
 
+        with self.assertRaises(ValueError) as refused:
+            self.wa.verify(self.dir, LIVE)
+        self.assertEqual(str(refused.exception), "worker_source_binding")
         with zipfile.ZipFile(self.dir / "worker.zip", "a") as package:
             package.writestr("marathon_api/extra.py", "\n")
         with self.assertRaises(ValueError) as refused:
-            deploy.publish_worker(self, None, self.dir, SOURCE)
+            self.wa.verify(self.dir, SOURCE)
         self.assertEqual(str(refused.exception), "worker_manifest_binding")
-        self.assertEqual(self.puts, [])
 
-    def test_a_package_without_the_handler_is_not_sealed(self) -> None:
+    def test_seal_refusals(self) -> None:
         import zipfile
 
         with zipfile.ZipFile(self.dir / "other.zip", "w") as package:
             package.writestr("index.py", "\n")
+        (self.dir / "empty.zip").write_bytes(b"")
+        (self.dir / "corrupt.zip").write_bytes(b"PK\x03\x04not a zip")
+        (self.dir / "link.zip").symlink_to(self.dir / "worker.zip")
+        cases = [
+            ("worker_source_sha", self.dir / "worker.zip", "B" * 40),
+            ("worker_archive_entries", self.dir / "other.zip", SOURCE),
+            ("worker_archive_size", self.dir / "empty.zip", SOURCE),
+            ("worker_archive", self.dir / "link.zip", SOURCE),
+            ("worker_archive", self.dir / "missing.zip", SOURCE),
+        ]
+        for label, path, sha in cases:
+            with self.subTest(label):
+                with self.assertRaises(ValueError) as refused:
+                    self.wa.seal(path, sha)
+                self.assertEqual(str(refused.exception), label)
+        with self.assertRaises(Exception):  # noqa: B017  (zipfile.BadZipFile)
+            self.wa.seal(self.dir / "corrupt.zip", SOURCE)
+
+    def test_verify_requires_the_schema_and_the_prefixed_key(self) -> None:
+        manifest = self.dir / self.wa.MANIFEST
+        manifest.write_text(json.dumps({**self.sealed, "schema": "other"}))
         with self.assertRaises(ValueError) as refused:
-            self.wa.seal(self.dir / "other.zip", SOURCE)
-        self.assertEqual(str(refused.exception), "worker_archive_entries")
+            self.wa.verify(self.dir, SOURCE)
+        self.assertEqual(str(refused.exception), "worker_manifest")
+        manifest.write_text(
+            json.dumps({**self.sealed, "packageKey": self.sealed["zipSha256"] + ".zip"})
+        )
+        with self.assertRaises(ValueError) as refused:
+            self.wa.verify(self.dir, SOURCE)
+        self.assertEqual(str(refused.exception), "worker_manifest_binding")
+
+    def test_the_seal_command_never_overwrites_a_manifest(self) -> None:
+        argv = [
+            "worker_artifacts.py",
+            "seal",
+            "--archive",
+            str(self.dir / "worker.zip"),
+            "--source-sha",
+            SOURCE,
+            "--output",
+            str(self.dir / self.wa.MANIFEST),
+        ]
+        with mock.patch.object(self.wa.sys, "argv", argv):
+            with self.assertRaises(ValueError) as refused:
+                self.wa.main()
+        self.assertEqual(str(refused.exception), "worker_manifest_exists")
 
 
 class WorkerBinding(unittest.TestCase):

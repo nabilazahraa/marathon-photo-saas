@@ -4,7 +4,7 @@ The `worker` job of .github/workflows/deploy.yml builds the locked Lambda packag
 the run's commit with scripts/package_worker.py (no AWS credentials), requires identical
 bytes, imports it in the Lambda ARM64 runtime, then seals it here. The `deploy` job verifies
 the downloaded ZIP against that seal for the commit it deploys. The package key is the ZIP's
-SHA-256, the same naming the P6-001 release used (``<sha256>.zip`` in the CDK assets bucket).
+SHA-256 under ``p6-002-worker/`` in the CDK assets bucket (``p6-002-worker/<sha256>.zip``).
 
     python worker_artifacts.py seal --archive worker.zip --source-sha SHA \
         --output DIR/worker-manifest.json
@@ -30,7 +30,10 @@ MANIFEST = "worker-manifest.json"
 # The Lambda deployment package limit for a ZIP uploaded through S3 (unzipped 250 MiB is
 # checked by package_worker.py).
 MAX_BYTES = 250 * 1024 * 1024
-KEY = re.compile(r"[0-9a-f]{64}\.zip")
+# Worker packages live under their own prefix, the only one the deploy role may write in the
+# shared CDK assets bucket (CDK asset keys have none), so it cannot plant another stack's asset.
+PREFIX = "p6-002-worker/"
+KEY = re.compile(r"p6-002-worker/[0-9a-f]{64}\.zip")
 
 
 def require(value: object, label: str) -> None:
@@ -65,7 +68,7 @@ def seal(archive: Path, source_sha: str) -> dict[str, Any]:
         "zipSha256": raw.hex(),
         # Lambda reports CodeSha256 as base64 of the same digest (readback after the update).
         "codeSha256": base64.b64encode(raw).decode(),
-        "packageKey": raw.hex() + ".zip",
+        "packageKey": PREFIX + raw.hex() + ".zip",
         "bytes": size,
     }
 

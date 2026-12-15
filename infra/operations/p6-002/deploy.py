@@ -186,7 +186,13 @@ WORKER_STACK_WAIT = 600
 FUNCTION_WAIT = 120  # each function's LastUpdateStatus reaching Successful
 WORKER_MOVE = CHANGE_SET_WAIT + WORKER_STACK_WAIT + FUNCTION_WAIT
 # Worker step: change set, update, readback, then its rollback and the API rollback.
-BEFORE_WORKER = 2 * WORKER_MOVE + API_MOVE + 300
+# Worker step: the move, API health, then its rollback (after waiting out a still-running
+# update), the API rollback and the closing health check.
+BEFORE_WORKER = (
+    WORKER_MOVE + HEALTH_WAIT + WORKER_STACK_WAIT + WORKER_MOVE + API_MOVE + FINAL_HEALTH + 300
+)
+# Any live key the plan may read: before the P6-002 worker release, keys had no prefix.
+LIVE_KEY = re.compile(r"(?:p6-002-worker/)?[0-9a-f]{64}\.zip")
 
 
 def require(value: object, label: str) -> None:
@@ -756,43 +762,72 @@ def processing_current(cf: Any) -> bool:
 def worker_values(cf: Any) -> dict[str, str]:
     found = processing_stack(cf)
     values = {p["ParameterKey"]: str(p.get("ParameterValue")) for p in found.get("Parameters", [])}
-    require(worker_artifacts.KEY.fullmatch(values.get(WORKER_KEY, "")), "live_worker_key")
+    require(LIVE_KEY.fullmatch(values.get(WORKER_KEY, "")), "live_worker_key")
     return values
 
 
-def publish_worker(session: Any, config: Any, artifacts: Path, source_sha: str) -> dict[str, Any]:
-    """Verify the sealed ZIP and put it in the CDK assets bucket under its SHA-256 name. An
-    existing object is reused only if it is byte-identical (checksum and size); nothing is
-    ever overwritten (IfNoneMatch; the role may only write with it)."""
-    import base64
-    import hashlib
+def worker_code(session: Any, config: Any) -> str:
+    """The CodeSha256 both functions run now (they run one package, so it must be the same)."""
+    lam = session.client("lambda", config=config)
+    codes = {
+        str(lam.get_function_configuration(FunctionName=f).get("CodeSha256"))
+        for f in sorted(WORKER["functions"].values())
+    }
+    require(len(codes) == 1, "worker_functions_differ")
+    return codes.pop()
 
+
+def upload_worker(session: Any, config: Any, artifacts: Path, sealed: dict[str, Any]) -> bool:
+    """Put the sealed ZIP under p6-002-worker/<sha256>.zip. Upload first with If-None-Match: a
+    HEAD of a missing key answers 403 without s3:ListBucket, which the role does not have.
+    Only if the key exists (412) is it read back, and reused only if byte-identical (size and
+    checksum); nothing is ever overwritten. True when uploaded, False when reused."""
     from botocore.exceptions import ClientError
 
-    sealed = worker_artifacts.verify(artifacts, source_sha)
     body = (artifacts / worker_artifacts.ARCHIVE).read_bytes()
-    checksum = base64.b64encode(hashlib.sha256(body).digest()).decode()
-    require(checksum == sealed["codeSha256"], "worker_checksum_binding")
+    target = {
+        "Bucket": WORKER["packageBucket"],
+        "Key": sealed["packageKey"],
+        "ExpectedBucketOwner": ACCOUNT,
+    }
     s3 = session.client("s3", config=config)
-    target = {"Bucket": WORKER["packageBucket"], "Key": sealed["packageKey"]}
     try:
-        head = s3.head_object(**target, ExpectedBucketOwner=ACCOUNT, ChecksumMode="ENABLED")
-        require(
-            head["ContentLength"] == len(body) and head.get("ChecksumSHA256") == checksum,
-            "existing_worker_package_differs",
-        )
-        return {**sealed, "uploaded": False}
+        s3.put_object(**target, Body=body, ChecksumSHA256=sealed["codeSha256"], IfNoneMatch="*")
+        return True
     except ClientError as error:
         code = error.response.get("Error", {}).get("Code")
-        require(code in {"404", "NoSuchKey", "NotFound"}, "worker_package_head")
-    s3.put_object(
-        **target,
-        Body=body,
-        ChecksumSHA256=checksum,
-        IfNoneMatch="*",
-        ExpectedBucketOwner=ACCOUNT,
-    )
-    return {**sealed, "uploaded": True}
+        status = error.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+        require(code == "PreconditionFailed" or status == 412, "worker_package_upload")
+    head = s3.head_object(**target, ChecksumMode="ENABLED")
+    require(head.get("ContentLength") == len(body), "existing_worker_package_differs")
+    require(head.get("ChecksumSHA256") == sealed["codeSha256"], "existing_worker_package_differs")
+    return False
+
+
+def describe_worker_change_set(cf: Any, change_id: str) -> tuple[dict[str, Any], dict, dict]:
+    """All pages of the change set with property values (Target.Path needs them)."""
+    pages, token = [], None
+    while True:
+        kwargs: dict[str, Any] = {
+            "StackName": WORKER["stackId"],
+            "ChangeSetName": change_id,
+            "IncludePropertyValues": True,
+        }
+        if token:
+            kwargs["NextToken"] = token
+        page = cf.describe_change_set(**kwargs)
+        pages.append(page)
+        token = page.get("NextToken")
+        if not token:
+            break
+    changes: dict[str, tuple[str, str]] = {}
+    details: dict[str, list[Any]] = {}
+    for page in pages:
+        for item in page.get("Changes", []):
+            rc = item["ResourceChange"]
+            changes[rc["LogicalResourceId"]] = (rc["Action"], rc.get("Replacement", "False"))
+            details[rc["LogicalResourceId"]] = rc.get("Details") or []
+    return pages[0], changes, details
 
 
 def update_worker(
@@ -858,7 +893,7 @@ def check_worker_change_set(
 ) -> None:
     deadline = time.monotonic() + CHANGE_SET_WAIT
     while True:
-        change, changes, details = change_set_changes(cf, WORKER["stackId"], change_id)
+        change, changes, details = describe_worker_change_set(cf, change_id)
         if change["Status"] not in {"CREATE_PENDING", "CREATE_IN_PROGRESS"}:
             break
         require(time.monotonic() < deadline, "change_set_deadline")
@@ -875,6 +910,7 @@ def check_worker_change_set(
         # Listed only because they reference a function's ARN; the ARN does not change.
         require(
             changes[logical][0] == "Modify"
+            and changes[logical][1] in {"False", "Conditional"}
             and all(d.get("Evaluation") == "Dynamic" for d in details[logical]),
             "worker_change_set_dependent",
         )
@@ -891,30 +927,45 @@ def check_worker_change_set(
         require(value == expected, "change_set_parameter_value")
 
 
+def settle_processing(cf: Any) -> str:
+    """Wait (bounded) until the Processing stack is not mid-update; its status."""
+    deadline = time.monotonic() + WORKER_STACK_WAIT
+    while True:
+        status = str(processing_stack(cf)["StackStatus"])
+        if not status.endswith("_IN_PROGRESS"):
+            return status
+        require(time.monotonic() < deadline, "worker_stack_busy")
+        time.sleep(10)
+
+
+def settle_functions(session: Any, config: Any) -> dict[str, dict[str, Any]]:
+    """Wait (bounded) until neither function has a code update in progress."""
+    lam = session.client("lambda", config=config)
+    found: dict[str, dict[str, Any]] = {}
+    deadline = time.monotonic() + FUNCTION_WAIT
+    for function in sorted(WORKER["functions"].values()):
+        while True:
+            found[function] = lam.get_function_configuration(FunctionName=function)
+            if found[function].get("LastUpdateStatus") != "InProgress":
+                break
+            require(time.monotonic() < deadline, "worker_function_update_deadline")
+            time.sleep(5)
+    return found
+
+
 def wait_for_worker(
     session: Any, config: Any, after: str, name: str, code_sha: str | None
 ) -> dict[str, Any]:
     cf = session.client("cloudformation", config=config)
-    deadline = time.monotonic() + WORKER_STACK_WAIT
-    while True:
-        status = processing_stack(cf)["StackStatus"]
-        if not status.endswith("_IN_PROGRESS"):
-            break
-        require(time.monotonic() < deadline, "worker_stack_update_deadline")
-        time.sleep(10)
+    try:
+        status = settle_processing(cf)
+    except ValueError:
+        raise ValueError("worker_stack_update_deadline") from None
     require(status == "UPDATE_COMPLETE", "worker_stack_update_failed")
     require(base.live_digest(cf, WORKER["stackId"]) == processing_sha(), "worker_template_readback")
     require(worker_values(cf)[WORKER_KEY] == after, "worker_parameter_readback")
-    lam = session.client("lambda", config=config)
     functions: dict[str, str] = {}
-    deadline = time.monotonic() + FUNCTION_WAIT
-    for function in sorted(WORKER["functions"].values()):
-        while True:
-            found = lam.get_function_configuration(FunctionName=function)
-            if found.get("LastUpdateStatus") != "InProgress":
-                break
-            require(time.monotonic() < deadline, "worker_function_update_deadline")
-            time.sleep(5)
+    for function, found in settle_functions(session, config).items():
         require(
             found.get("State") == "Active" and found.get("LastUpdateStatus") == "Successful",
             "worker_function_not_active",
@@ -922,6 +973,23 @@ def wait_for_worker(
         require(code_sha is None or found.get("CodeSha256") == code_sha, "worker_code_readback")
         functions[function] = str(found.get("CodeSha256"))
     return {"changeSet": name, "packageKey": after, "functionCode": functions}
+
+
+def restore_worker(session: Any, config: Any, state: dict[str, Any], reference: str) -> None:
+    """Return the worker to the package it ran before this run. Waits out a still-running
+    update first (a timed-out step may leave one), then undoes a completed move; a failed
+    update CloudFormation already rolled back needs nothing. Both functions must then run the
+    code they ran before."""
+    cf = session.client("cloudformation", config=config)
+    settle_processing(cf)
+    settle_functions(session, config)
+    now = worker_values(cf)[WORKER_KEY]
+    if now != state["previousWorker"]:
+        update_worker(
+            session, config, now, state["previousWorker"], reference, state["previousCode"]
+        )
+    else:
+        require(worker_code(session, config) == state["previousCode"], "worker_code_readback")
 
 
 # --- website -----------------------------------------------------------------------------------
@@ -1069,21 +1137,24 @@ def run(
     result["previousWebDeployment"] = previous_web
     result["migrationChecked"] = migration_checked
     state: dict[str, Any] = {"migrationChecked": migration_checked}
-    # The worker is checked and its package uploaded before anything moves: a worker change
+    # The worker is checked before anything moves (and before its upload): a worker change
     # while Processing is not on the reviewed template refuses the whole run (the API and the
     # worker come from one commit and must not drift apart again).
     require(worker_artifacts_dir is not None, "worker_artifacts_required")
     assert worker_artifacts_dir is not None
     previous_worker = planned["liveWorkerPackageKey"]
-    state["previousWorker"] = previous_worker
-    package = publish_worker(session, config, worker_artifacts_dir, source_sha)
+    package = worker_artifacts.verify(worker_artifacts_dir, source_sha)
     worker_changes = package["packageKey"] != previous_worker
     require(
         not worker_changes or planned["processingTemplate"] == "release",
         "processing_release_pending_use_attended_release",
     )
+    state["previousWorker"] = previous_worker
+    state["previousCode"] = worker_code(session, config)
+    uploaded = upload_worker(session, config, worker_artifacts_dir, package)
     result["workerPackage"] = {
-        k: package[k] for k in ("packageKey", "zipSha256", "bytes", "uploaded")
+        **{k: package[k] for k in ("packageKey", "zipSha256", "bytes")},
+        "uploaded": uploaded,
     }
     result["previousWorkerPackageKey"] = previous_worker
     try:
@@ -1179,11 +1250,7 @@ def roll_back(
             report["web"] = "failed:" + label(error)
     if state.get("workerExecuted"):
         try:
-            cf = session.client("cloudformation", config=config)
-            now = worker_values(cf)[WORKER_KEY]
-            if now != state["previousWorker"]:
-                # A failed stack update rolls itself back; only a completed one is undone.
-                update_worker(session, config, now, state["previousWorker"], reference)
+            restore_worker(session, config, state, reference)
             report["worker"] = "restored"
         except BaseException as error:
             report["worker"] = "failed:" + label(error)

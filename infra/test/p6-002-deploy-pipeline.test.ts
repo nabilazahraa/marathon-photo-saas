@@ -163,8 +163,9 @@ test('the deploy role moves the worker only by a deploy-worker change set run by
   }
   assert.deepEqual(by('WorkerChangeSetExecute').Condition, { StringLike: { 'cloudformation:ChangeSetName': 'deploy-worker-*' } });
   assert.deepEqual(by('PassWorkerExecutionRole').Condition, { StringEquals: { 'iam:PassedToService': 'cloudformation.amazonaws.com' } });
-  // The package: only <name>.zip in the CDK assets bucket, and a write only with If-None-Match: *.
-  const packages = 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/*.zip';
+  // The package: only under p6-002-worker/ in the CDK assets bucket (never where CDK puts other
+  // stacks' assets), and a write only with If-None-Match: *.
+  const packages = 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/p6-002-worker/*';
   assert.deepEqual([by('WorkerPackageUpload').Action, by('WorkerPackageUpload').Resource], ['s3:PutObject', packages]);
   assert.deepEqual(by('WorkerPackageUpload').Condition, { StringEquals: { 's3:if-none-match': '*' } });
   assert.deepEqual([by('WorkerPackageRead').Action, by('WorkerPackageRead').Resource], ['s3:GetObject', packages]);
@@ -194,7 +195,7 @@ test('the worker execution role can only update the two worker functions and rea
     'arn:aws:lambda:us-east-1:089296488629:function:marathon-photo-dev-upload-cleanup']);
   assert.equal(by('PassExistingWorkerRole').Resource, 'arn:aws:iam::089296488629:role/marathon-photo/dev/MarathonPhotoDev-Worker');
   assert.deepEqual(by('PassExistingWorkerRole').Condition, { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } });
-  assert.equal(by('WorkerPackageRead').Resource, 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/*.zip');
+  assert.equal(by('WorkerPackageRead').Resource, 'arn:aws:s3:::cdk-hnb659fds-assets-089296488629-us-east-1/p6-002-worker/*');
   assert.deepEqual(own.filter(s => list(s.Resource).includes('*')).flatMap(s => list(s.Action)).sort(),
     ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs']);
 });
@@ -205,5 +206,14 @@ test('the deploy tool binding (worker.json) names the same stack, role, bucket a
   assert.match(binding.stackId, /^arn:aws:cloudformation:us-east-1:089296488629:stack\/MarathonPhotoDevProcessing\//);
   assert.equal(binding.executionRoleArn, `arn:aws:iam::089296488629:role/marathon-photo/dev/${DEPLOY.workerExecutionRole}`);
   assert.equal(binding.packageBucket, DEPLOY.workerPackageBucket);
+  assert.equal(binding.packagePrefix, DEPLOY.workerPackagePrefix);
+  // Every S3 resource either role names is under the prefix.
+  const all = [...statements, ...resources('AWS::IAM::Role').flatMap(r => (r.Properties.Policies ?? [])
+    .flatMap((p: any) => p.PolicyDocument.Statement))];
+  for (const s of all) for (const r of list(s.Resource)) {
+    if (typeof r === 'string' && r.startsWith('arn:aws:s3:::')) {
+      assert.ok(r.startsWith(`arn:aws:s3:::${DEPLOY.workerPackageBucket}/${DEPLOY.workerPackagePrefix}`), r);
+    }
+  }
   assert.deepEqual(Object.values(binding.functions).sort(), [...DEPLOY.workerFunctions].sort());
 });

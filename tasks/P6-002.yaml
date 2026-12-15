@@ -55,6 +55,8 @@ implementation:
     - infra/test/p6-001-release.test.ts
     - infra/operations/p6-002/worker.json
     - infra/operations/p6-002/worker_artifacts.py
+    - infra/operations/p6-002/worker_templates.py
+    - infra/operations/p6-002/worker-release/
     - apps/api/src/marathon_api/worker/failures.py
     - apps/api/src/marathon_api/worker/pipeline.py
     - apps/api/src/marathon_api/worker/runtime.py
@@ -63,6 +65,8 @@ implementation:
   known_limits:
     - "The role can create change sets on HostedRuntime with an inline template body (IAM has no condition key for it); the tool sends only the committed P6-002 HostedRuntime template, checked by hash before and on the change set, and only while the stack still runs the P5-007 one; only reviewed main code runs after approval"
     - "The website is deployed on every approved run (the live website's source commit is not recorded by Amplify); the API only when its inputs changed. Without allow_older only the newest main commit deploys, so neither moves backwards"
+    - "The worker execution role's trust policy has no condition beyond the CloudFormation service principal (no aws:SourceArn key is available for a stack role); only the deploy role can pass it, and only on deploy-worker-* change sets of the Processing stack"
+    - "The session budget is checked before each step (each step plus a full rollback must fit), not for the whole run up front: a migration run plus a worker move can exceed the 2-hour session in the worst case on paper, so an up-front check would refuse every such run"
     - "A crash-looping new API image leaves HostedRuntime UPDATE_IN_PROGRESS (no ECS circuit breaker); the pipeline fails safe and a person cancels the update (runbook section 2)"
     - "If the website upload fails after Amplify created a deployment but before its ID is read, the rollback cannot wait for that deployment"
     - "The role trusts any job on main that names the hosted-dev environment (sub claim); binding job_workflow_ref needs a custom OIDC subject template (not set)"
@@ -119,6 +123,7 @@ deployments:
     evidence: "Cause found first: CloudTrail showed no AWS errors; the photo passed validate_original locally; the 9 Dec worker refused owner/admin uploads (acceptance.original_timezone required role photographer -> ValueError -> processing_failed after retries); selfie search 503 because no photo was accepted, so no face collection existed. Change set: Worker11F36D0F and UploadCleanup938E33F2 Modify (Code.S3Key only, Replacement False), WorkerRoleDefaultPolicy1750E153 Modify (one rekognition:DetectLabels statement, us-east-1), schedule rule and its permission listed for dynamic re-evaluation only. UPDATE_COMPLETE 12:33:36Z; both functions Active, LastUpdateStatus Successful, CodeSha256 iX+3im/yENvTSOeMhh4RlMsCKXZzJxN5zhngIvYP/2s= (the package); live Processing template digest 8576b622 equals the P4-012 release template; first cleanup run after it: 0 errors. Database at 0035, the running API (b9b52c9) has the same worker code and migrations as e293784."
 remaining:
   - "Worker pipeline PR: independent AI security review and QA, hosted CI, exact-head approval"
+  - "production_aws decision: attended Processing release of the worker-release template (WorkerPackageKey limited to p6-002-worker/<sha256>.zip) with the current package re-uploaded under that prefix, before the first worker run"
   - "production_aws decision: role stack update (WorkerDeployExecutionRole, deploy role worker rights) before approving the first run after the worker PR merges; then record that run's worker result"
   - "production_aws decision: the restore drill"
   - "First pipeline migration (the next migration on main), recorded: run ID, plan, the task's result line, activation, health"

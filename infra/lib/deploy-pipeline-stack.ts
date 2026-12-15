@@ -48,6 +48,9 @@ export const DEPLOY = {
   workerFunctions: ['marathon-photo-dev-worker', 'marathon-photo-dev-upload-cleanup'],
   workerSchedule: 'marathon-photo-dev-upload-cleanup',
   workerPackageBucket: 'cdk-hnb659fds-assets-089296488629-us-east-1',
+  // The only prefix the pipeline may write or read in that shared bucket: CDK asset keys have
+  // none, so the deploy role cannot plant an object a later CDK asset of another stack would use.
+  workerPackagePrefix: 'p6-002-worker/',
 } as const;
 
 const OIDC_HOST = 'token.actions.githubusercontent.com';
@@ -195,7 +198,7 @@ export function workerExecutionStatements(): Record<string, unknown>[] {
       Resource: `arn:aws:iam::${account}:role/${DEPLOY.workerRole}`,
       Condition: { StringEquals: { 'iam:PassedToService': 'lambda.amazonaws.com' } } },
     { Sid: 'WorkerPackageRead', Effect: 'Allow', Action: ['s3:GetObject', 's3:GetObjectVersion'],
-      Resource: `arn:aws:s3:::${DEPLOY.workerPackageBucket}/*.zip` },
+      Resource: `arn:aws:s3:::${DEPLOY.workerPackageBucket}/${DEPLOY.workerPackagePrefix}*` },
     // The functions' VPC settings are validated on update.
     { Sid: 'WorkerNetworkRead', Effect: 'Allow', Resource: '*', Condition: { StringEquals: { 'aws:RequestedRegion': region } },
       Action: ['ec2:DescribeSecurityGroups', 'ec2:DescribeSubnets', 'ec2:DescribeVpcs'] },
@@ -217,7 +220,7 @@ export function deployStatements(): Record<string, unknown>[] {
   const workerChangeSet = `${DEPLOY.workerChangeSetPrefix}*`;
   const workerStack = [stack(DEPLOY.workerStack), `arn:aws:cloudformation:${region}:${account}:changeSet/${workerChangeSet}/*`];
   const workerExecution = `arn:aws:iam::${account}:role/marathon-photo/dev/${DEPLOY.workerExecutionRole}`;
-  const workerPackages = `arn:aws:s3:::${DEPLOY.workerPackageBucket}/*.zip`;
+  const workerPackages = `arn:aws:s3:::${DEPLOY.workerPackageBucket}/${DEPLOY.workerPackagePrefix}*`;
   return [
     { Sid: 'ApiImagePublish', Effect: 'Allow', Resource: `arn:aws:ecr:${region}:${account}:repository/${DEPLOY.ecrRepository}`,
       Action: ['ecr:DescribeRepositories', 'ecr:DescribeImages', 'ecr:BatchGetImage', 'ecr:BatchCheckLayerAvailability',
@@ -259,8 +262,8 @@ export function deployStatements(): Record<string, unknown>[] {
     { Sid: 'ProcessingQuiet', Effect: 'Allow', Action: 'sqs:GetQueueAttributes',
       Resource: `arn:aws:sqs:${region}:${account}:${DEPLOY.processingQueue}` },
     { Sid: 'WebSourceTransfer', Effect: 'Allow', Action: ['amplifygen3:CreateSourceUpload', 'amplifygen3:GetSourceUpload'], Resource: '*', Condition: inRegion },
-    // P6-002 worker deploys: upload the sealed ZIP under its SHA-256 name (never over an existing
-    // object: writes must carry If-None-Match: *), then one Processing change set that moves only
+    // P6-002 worker deploys: upload the sealed ZIP as p6-002-worker/<sha256>.zip (never over an
+    // existing object: writes must carry If-None-Match: *), then one Processing change set that moves only
     // WorkerPackageKey with the worker execution role, and read the two functions back.
     { Sid: 'WorkerPackageRead', Effect: 'Allow', Action: 's3:GetObject', Resource: workerPackages },
     { Sid: 'WorkerPackageUpload', Effect: 'Allow', Action: 's3:PutObject', Resource: workerPackages,
