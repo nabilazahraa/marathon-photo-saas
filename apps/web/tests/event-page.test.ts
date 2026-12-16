@@ -105,12 +105,16 @@ describe("event page data and sign-in (P6-018 keeps P4-010)", () => {
     assert.match(page, /<button type="submit" className="hm-btn hm-btn--primary hm-find__submit">Email me a code<\/button>/);
     assert.match(squash(page), /No email\? Check spam, or <Link className="hm-link" href=\{`\/events\/\$\{eventId\}`\}>use a different email or ask for a new code<\/Link>\. A new code replaces the old one\./);
     assert.match(squash(page), /By signing in you agree to the <Link className="hm-link" href="\/terms">terms<\/Link>; see how we handle your data in the\{" "\} <Link className="hm-link" href="\/privacy">privacy policy<\/Link>\./);
+    // The terms line sits under both steps: signing in finishes on the code step.
+    assert.match(squash(page), /A new code replaces the old one\. <\/p> <Terms \/> <\/>/);
+    assert.match(squash(page), /Email me a code<\/button> <\/form> <Terms \/> <\/>/);
     assert.match(squash(page), /<h2 id="benefits-title">What you get<\/h2> <ul className="hm-get__list"> <li>Every matched photo of you<\/li> <li>Watermarked previews<\/li> <li>Full-quality downloads<\/li> <\/ul>/);
   });
 });
 
 describe("the runner's gallery (P6-018 keeps P4-002, P5-011 and the selfie search)", () => {
   it("loads the photos, the face search and the offer together, per runner", () => {
+    assert.match(page, /const session = \(await cookies\(\)\)\.get\(participantCookiePolicy\(\)\.sessionName\)\?\.value;/);
     assert.match(page, /const \[page, face, offer\] = await Promise\.all\(\[\n\s*loadGallery\(api, session, cursor\),\n\s*faceState\(api, session\),\n\s*loadOffer\(\),\n\s*\]\);/);
     assert.match(page, /const storageKey = `marathon-photo:selection:\$\{eventId\}:\$\{participant\.bibNumber\}`;/);
     assert.match(page, /const panelKey = `marathon-photo:selfie-panel:\$\{eventId\}:\$\{participant\.bibNumber\}`;/);
@@ -133,7 +137,7 @@ describe("the runner's gallery (P6-018 keeps P4-002, P5-011 and the selfie searc
   });
 
   it("keeps the wording of every gallery state", () => {
-    assert.match(squash(page), /\{cursor \? "No more photos" : "No photos matched your bib yet"\}/);
+    assert.match(squash(page), /<h3 id="empty-title">\{cursor \? "No more photos" : "No photos matched your bib yet"\}<\/h3>/);
     assert.match(squash(page), /\? "You have reached the end of your photos\." : "Photos appear here once the organizer has matched and published them\. Check back later\."/);
     assert.match(page, /\{cursor \? <p><Link className="hm-link" href=\{base\}>Back to the first page<\/Link><\/p> : null\}/);
     assert.match(squash(page), /<section className="hm-find hm-find--state" aria-label="Your sign-in has ended"> \{who\} <p className="flash error" role="alert">Your sign-in has ended\. Sign out and ask for a new code\.<\/p>/);
@@ -168,7 +172,7 @@ describe("event header (round 14 and 14b boards)", () => {
     const withLogo = renderHeader("EventStrip", { ...EVENT, hasLogo: true, logoVersion: "l1" });
     assert.match(withLogo, /<section class="hm-evhero hm-evstrip hm-on-ink" aria-labelledby="event-title">/);
     assert.match(withLogo, /<span class="hm-evlogo"><img src="\/events\/10000000-0000-4000-8000-000000000001\/branding\/logo\?v=l1" alt="Test Event logo" decoding="async"\/><\/span>/);
-    assert.match(withLogo, /<h1 id="event-title">Test Event<\/h1><p><span>7 Mar 2027, 06:00<\/span><span>Test Park<\/span><\/p>/);
+    assert.match(withLogo, /<h1 id="event-title">Test Event<\/h1><p><span>7 Mar 2027, 06:00<\/span><span><span class="visually-hidden">, <\/span>Test Park<\/span><\/p>/);
     const initials = renderHeader("EventStrip", { ...EVENT, hasCover: false, locationLabel: null });
     assert.match(initials, /<span class="hm-evlogo" aria-hidden="true">TE<\/span>/);
     assert.doesNotMatch(initials, /<figure|Test Park/);
@@ -195,6 +199,8 @@ describe("event page styles from the board", () => {
   it("keeps the photos in colour with the board's selection outline, and the ink buy bar", () => {
     assert.doesNotMatch(gallery, /grayscale|mix-blend/);
     assert.match(rule(gallery, ".item:has(input[type=\"checkbox\"]:checked) .tile"), /outline-color: var\(--color-ink\)/);
+    // A ticked photo still shows the focus ring: the focus rule matches its selection rule's weight.
+    assert.match(rule(gallery, ".tile:focus-visible,\n.item:has(input[type=\"checkbox\"]:checked) .tile:focus-visible"), /outline: var\(--rule-bar\) solid var\(--color-focus\)/);
     assert.match(rule(gallery, ".bar"), /position: sticky;[\s\S]*background: var\(--color-ink\);/);
     assert.match(rule(gallery, ".bar .barButtons button"), /background: var\(--color-accent\)/);
     assert.match(rule(gallery, ".item .pick button:global(.secondary)"), /color: var\(--color-muted\)[\s\S]*text-decoration: underline/);

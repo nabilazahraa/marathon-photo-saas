@@ -76,7 +76,7 @@ export function EventStrip({ event }: { event: PublicEvent }) {
             <h1 id="event-title">{event.name}</h1>
             <p>
               <span>{formatDateTime(event.startsAt, event.timezoneName)}</span>
-              {event.locationLabel ? <span>{event.locationLabel}</span> : null}
+              {event.locationLabel ? <span><span className="visually-hidden">, </span>{event.locationLabel}</span> : null}
             </p>
           </div>
         </div>

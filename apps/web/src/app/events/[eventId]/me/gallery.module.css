@@ -46,7 +46,9 @@
   outline-color: var(--color-ink);
 }
 
-.tile:focus-visible {
+/* Focus shows on a ticked photo too: its selection outline would otherwise hide it. */
+.tile:focus-visible,
+.item:has(input[type="checkbox"]:checked) .tile:focus-visible {
   outline: var(--rule-bar) solid var(--color-focus);
   outline-offset: 2px;
 }

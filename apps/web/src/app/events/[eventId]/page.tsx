@@ -171,6 +171,7 @@ async function FindPhotos({ eventId, query }: { eventId: string; query: Awaited<
             No email? Check spam, or <Link className="hm-link" href={`/events/${eventId}`}>use a different email or ask for a new code</Link>.
             A new code replaces the old one.
           </p>
+          <Terms />
         </>
       ) : (
         <>
@@ -190,13 +191,20 @@ async function FindPhotos({ eventId, query }: { eventId: string; query: Awaited<
             </div>
             <button type="submit" className="hm-btn hm-btn--primary hm-find__submit">Email me a code</button>
           </form>
-          <p className="hm-find__terms">
-            By signing in you agree to the <Link className="hm-link" href="/terms">terms</Link>; see how we handle your data in the{" "}
-            <Link className="hm-link" href="/privacy">privacy policy</Link>.
-          </p>
+          <Terms />
         </>
       )}
     </section>
+  );
+}
+
+/** The terms line, under both steps: signing in finishes on the code step. */
+function Terms() {
+  return (
+    <p className="hm-find__terms">
+      By signing in you agree to the <Link className="hm-link" href="/terms">terms</Link>; see how we handle your data in the{" "}
+      <Link className="hm-link" href="/privacy">privacy policy</Link>.
+    </p>
   );
 }
 
@@ -304,7 +312,7 @@ async function RunnerGallery({
         </>
       ) : (
         <section className="hm-find hm-find--state" aria-labelledby="empty-title">
-          <h2 id="empty-title">{cursor ? "No more photos" : "No photos matched your bib yet"}</h2>
+          <h3 id="empty-title">{cursor ? "No more photos" : "No photos matched your bib yet"}</h3>
           <p>
             {cursor
               ? "You have reached the end of your photos."
