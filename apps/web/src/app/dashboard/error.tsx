@@ -8,17 +8,17 @@ import Link from "next/link";
  */
 export default function DashboardError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <main id="main-content">
-      <section className="card" aria-labelledby="dashboard-error-title">
+    <main id="main-content" className="hm hm-state-page">
+      <section className="hm-state" aria-labelledby="dashboard-error-title">
         <h1 id="dashboard-error-title">Something went wrong</h1>
         <p>
           That did not work. Try again, or go back to the dashboard. If you were uploading a roster file, it must be
           under 5 MB.
         </p>
-        <p>
-          <button type="button" onClick={() => reset()}>Try again</button>{" "}
-          <Link href="/dashboard">Back to the dashboard</Link>
-        </p>
+        <div className="hm-state__actions">
+          <button type="button" className="hm-btn hm-btn--primary hm-btn--small" onClick={() => reset()}>Try again</button>
+          <Link className="hm-link" href="/dashboard">Back to the dashboard</Link>
+        </div>
       </section>
     </main>
   );
