@@ -6,10 +6,11 @@ import { CONTACT_EMAIL } from "../lib/contact.ts";
 /**
  * The public header (P6-015): the Stride lockup left, the main links, one outlined "Staff sign
  * in" right (owner decision: it goes to the staff sign-in, so it says so). `onPhoto` lays it
- * over the homepage's hero photo; elsewhere it is an ink bar. Below 60rem only the lockup and
- * "Staff sign in" stay; the footer carries every link.
+ * over a hero photo (the homepage, the event page); elsewhere it is an ink bar. Below 60rem only
+ * the lockup and "Staff sign in" stay; the footer carries every link. `staffSignIn={false}` leaves
+ * the button out, for a runner signed in to their gallery (owner decision, 16 December 2026).
  */
-export function PublicHeader({ onPhoto = false }: { onPhoto?: boolean }) {
+export function PublicHeader({ onPhoto = false, staffSignIn = true }: { onPhoto?: boolean; staffSignIn?: boolean }) {
   return (
     <>
       {/* Every page that uses this header gives its <main> id="main-content". */}
@@ -23,7 +24,7 @@ export function PublicHeader({ onPhoto = false }: { onPhoto?: boolean }) {
             <li><Link href="/about">About</Link></li>
             <li><Link href="/privacy">Privacy</Link></li>
           </ul>
-          <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="/login">Staff sign in</Link>
+          {staffSignIn ? <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="/login">Staff sign in</Link> : null}
         </nav>
       </header>
     </>

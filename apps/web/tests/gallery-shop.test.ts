@@ -460,7 +460,8 @@ describe("gallery shop view (P5-011)", () => {
       process.stdout.write(renderToStaticMarkup(createElement(GallerySignOut, { action: "/out", storageKey: "k" })));
     `], { cwd, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /<form style="margin-top:14px" action="\/out"><button type="submit" class="button-secondary">Sign out<\/button><\/form>/);
+    // P6-018: the board's small outlined button in the runner's row (no spacing of its own).
+    assert.match(result.stdout, /<form action="\/out"><button type="submit" class="hm-btn hm-btn--secondary hm-btn--small">Sign out<\/button><\/form>/);
   });
 
   it("wires the tested helpers into the view: sign out, the buy form and the tick boxes", () => {
