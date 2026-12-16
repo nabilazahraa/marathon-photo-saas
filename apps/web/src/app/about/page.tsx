@@ -18,7 +18,7 @@ export default function AboutPage() {
       actions={
         <>
           <Link className="button button-primary" href="/#events">Find your event <Icon name="arrow" size={18} /></Link>
-          <Link className="button button-outline" href="/organizers">Work with us</Link>
+          <Link className="button button-outline" href="/organizers">For organizers</Link>
         </>
       }
     >
@@ -33,7 +33,7 @@ export default function AboutPage() {
         id="why"
         eyebrow="WHY FOTOSHO"
         title={<>Built for a problem every runner <span className="serif-word">knows.</span></>}
-        intro="After a big race, photographers can take tens of thousands of photos. Runners are often left scrolling through endless galleries, looking for their own face among thousands of others. Organizers are left handling uploads, questions and payments by hand. Fotosho brings all of it into one place: photos are sorted by runner, shown privately to each one, and sold and paid out without the paperwork."
+        intro="After a big race, photographers can take tens of thousands of photos. Runners are left scrolling through endless galleries to find themselves, and organizers are left handling uploads and payments by hand. Fotosho brings it into one place. Photos are sorted by runner and shown privately to each one, and every sale is tracked for payout."
       />
 
       <InfoSection id="what" eyebrow="WHAT WE DO" title={<>One platform, three <span className="serif-word">roles.</span></>}>
@@ -89,7 +89,7 @@ export default function AboutPage() {
             {
               icon: "grid",
               title: "Fair to organizers",
-              body: "Runners pay at checkout, every sale is added to the organizer's balance, and we pay out by bank transfer. Our fee is agreed before the event goes live.",
+              body: "Runners pay at checkout, every sale is added to the organizer's balance, and we pay out by bank transfer. Platform fees are agreed with the organizer before the event goes live.",
             },
             {
               icon: "calendar",
