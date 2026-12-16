@@ -78,12 +78,34 @@ describe("staff events page (P6-017)", () => {
     assert.match(page, /event\.status === "archived" \? \(\s*<span className="hm-ev-row__unset">\{step\.label\}<\/span>/);
     assert.match(page, /href=\{step\.path \? `\$\{eventHref\}\/\$\{step\.path\}` : eventHref\} prefetch=\{false\}>\s*\{stepLabel\}<span className="visually-hidden">: \{event\.name\}<\/span>/);
     // The cover comes through the staff branding route, only when the event has one.
-    assert.match(page, /event\.hasCover \? \(\s*<figure className="hm-photo hm-ev-row__cover">/);
-    assert.match(page, /<img src=\{`\$\{eventHref\}\/branding\/cover`\} alt="" decoding="async" \/>/);
+    assert.match(page, /event\.hasCover \? \(\s*<span className="hm-photo hm-ev-row__cover">/);
+    assert.match(page, /<img src=\{`\$\{eventHref\}\/branding\/cover`\} alt="" loading="lazy" decoding="async" \/>/);
     assert.match(page, />No cover<\/span>/);
     assert.match(page, /return <span className=\{`hm-ev-status hm-ev-status--\$\{tone\}`\}>\{status === "published" \? "Live" : statusLabel\(status\)\}<\/span>;/);
     assert.match(page, /if \(!iso\) return "Date not set";/);
     assert.match(page, /<span className="hm-ev-row__gal">\{gallery\} gallery<\/span>/);
+  });
+
+  it("keeps the role, filter, paging and figure rules", () => {
+    // Photographers must not get owners' next steps: the row is told the viewer's real role.
+    assert.match(page, /<EventRow key=\{event\.id\} event=\{event\} base=\{base\} canManage=\{canManage\} \/>/);
+    assert.match(page, /const shown = filterEvents\(events\.items, status, term\);/);
+    assert.match(page, /const counts = countByStatus\(events\.items\);/);
+    assert.match(page, /const upcoming = nextUpcoming\(events\.items, new Date\(\)\);/);
+    assert.match(page, /const wholeList = !cursor && !events\.nextCursor;/);
+    // Filter links keep the page and the search; the next page keeps the filter and the search.
+    assert.match(squash(page), /const params = new URLSearchParams\(\); if \(cursor\) params\.set\("cursor", cursor\); const s = next\.status === undefined \? status : next\.status; const q = next\.q === undefined \? term : next\.q; if \(s\) params\.set\("status", s\); if \(q\) params\.set\("q", q\);/);
+    assert.match(squash(page), /const params = new URLSearchParams\(\{ cursor: next \}\); if \(status\) params\.set\("status", status\); if \(term\) params\.set\("q", term\);/);
+    assert.match(page, /<Link href=\{href\(\{ status: null \}\)\} aria-current=\{status === null \? "page" : undefined\}>/);
+    assert.match(page, /\{org\.role === "photographer" \? \(\s*<p className="hm-ev-note">You see only the events you are assigned to\.<\/p>/);
+    // Each figure shows its own count.
+    assert.match(squash(page), /<dt>Live events<\/dt> <dd className="hm-ev-stats__fig">\{counts\.published\}<\/dd>/);
+    assert.match(squash(page), /<dt>Archived<\/dt> <dd className="hm-ev-stats__fig">\{counts\.archived\}<\/dd>/);
+    assert.match(squash(page), /<dd className="hm-ev-stats__fig">\{events\.items\.length\}<\/dd>/);
+    assert.match(page, /<Link href=\{href\(\{ status: filter \}\)\}/);
+    assert.match(page, /\{EVENT_FILTER_LABEL\[filter\]\} <span>\{counts\[filter\]\}<\/span>/);
+    // Chip and row tones follow the status: live, draft, everything else archived.
+    assert.equal(page.match(/status === "published" \? "live" : (event\.)?status === "draft" \? "draft" : "archived"/g)?.length, 2);
   });
 
   it("styles the status chips and the strip from the board", () => {
@@ -121,7 +143,7 @@ describe("staff shell (P6-017)", () => {
   });
 
   it("ships none of the dashboard board's sample content", () => {
-    const samples = /Rivertown Runners|New Year 5K|Spring Half Marathon|organizer@example\.invalid|Lahore, Liberty Market/;
+    const samples = /Rivertown Runners|New Year 5K|Spring Half Marathon|organizer@example\.invalid|Lahore, Liberty Market|City Half Marathon|Riverside Marathon|Downtown 10K|Night Run 5K|Lakeside Marathon|Riverside Park|Lakeside Promenade|Old Town\b/;
     for (const path of sources(join(WEB, "src"))) assert.doesNotMatch(readFileSync(path, "utf8"), samples, path);
   });
 });

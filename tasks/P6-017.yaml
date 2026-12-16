@@ -13,7 +13,7 @@ decisions:
   - "Owner decision (16 December 2026): only page 3 boards are approved. Page 3 was re-read at version 1797433466-c23b; the StaffDashboard, StaffDashboardEmpty and StaffDashboardStates boards are byte-identical to the copies in docs/design/approved/boards/. Page 3 now also holds rounds 17, 17b and 17c (event details and branding), added after P6-015; they are not part of this slice and are not yet copied into docs/design/approved/."
   - "Implementation default: the sidebar is shared by the organization pages and every event page, so it turns ink on all of them (like the public header in P6-015); the pages beside it keep their own look until their slices land. The shell's background becomes the paper colour. The sidebar keeps its class names, which existing tests read, and its rules stay in globals.css."
   - "Implementation default: a visual rebuild of the events page. The API call, cursor check, status filter, search, counts, next upcoming event, paging, roles (owners and admins manage; photographers see assigned events) and the next-step rules are unchanged."
-  - "Implementation default: covers load through the existing staff branding route without lazy loading, because tests/photo-library.test.ts forbids lazy images on dashboard pages."
+  - "Implementation default: covers load lazily through the existing staff branding route, so only rows near the screen fetch them (review round 1). tests/photo-library.test.ts forbids lazy images on dashboard pages because their signed URLs expire two minutes after the render; this proxy URL is not signed (the route authorises each request), so the test now exempts exactly this cover tag and still checks every other image."
 wording_and_display_changes:
   - "Events become a board (table) instead of cards: cover, name and place, date, gallery, status and next step, with the gallery folding under the date below 1200px and each event becoming a two-line row on phones (board note)."
   - "Each row shows the event's cover in the duotone, or 'No cover'. The brand-colour artwork with the LIVE/DRAFT label and arrow is removed."
@@ -26,6 +26,8 @@ wording_and_display_changes:
   - "On phones the sidebar becomes a short ink header: the logo and Sign out on one line, then the workspace card (or the event card) and the links as a scrolling row; on event pages each link group is its own scrolling row and the group labels are hidden."
   - "The event card in the event sidebar becomes an outlined card on ink with the name in condensed caps and a lime Live chip (no board covers it; it follows the round 13 sidebar)."
   - "The dashboard error page and the no-workspace page use the board's state card (13c), with their live wording; Try again is lime and Check invitations outlined."
+  - "For screen readers: the table has the caption '{Events or Assigned events} in {organization}', and each next-step link ends with ': {event name}' (hidden), as on the board."
+  - "The event sidebar's group labels (Set up, Photos, Selling, Privacy) show in sentence case in the on-ink muted colour instead of small spaced capitals."
 acceptance:
   - "The events page matches the round 13 board at 1440, 1280 and 375 with real data, apart from the listed changes"
   - "The no-events, photographer, no-match, error and no-workspace states match 13b and 13c"
@@ -46,8 +48,10 @@ verification:
     - "scripts/check_repo.py OK"
     - "Screens: the real page, layouts and sidebar rendered with synthetic data (Node with stand-ins for next/link, next/navigation and the server session module; no network) against the board rendered at the same sizes: the events page at 1440x900, 1280x800 and 375x812; no events (owner), no assignments (photographer), no match, a paged list, a photographer's list; an event page's sidebar at 1440 and 375; the error and no-workspace pages"
   hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at db1e3f2: fresh Claude subagent review and QA. Approve with should-fixes; no blockers; typecheck clean, 710 tests pass; behaviour unchanged apart from listed items; the two changed tests justified and not weakened; sidebar contrast passes (10.4:1 and up). Should-fix: every cover loaded eagerly at full size (three API calls each, no cache), and the known gap understated it; staff-events tests let role, paging, filter and figure mutations through (for example canManage={true} on the row). Nits: the phone skeleton sidebar; the phone nav clipping focus rings; unlisted caption, next-step suffix and sentence-case group labels; the sample-name list too short; an unnamed figure per row; non-text contrast of the current-link tint and the borders (from the board). Addressed in the next commit: lazy covers with a narrow test exemption and the cost stated; tests pin canManage, the filter and paging builders, the figures, the All tab and the tones; the skeleton and focus fixes; the wording listed; the sample list extended; the figure is a span. The non-text contrast is the board's and stays"
 known_gaps:
   - "The loading skeleton is the shared one for the organization pages, not the 13c board's strip-and-rows skeleton"
-  - "Covers load at full size through the staff branding route, one request per event with a cover; there are no thumbnails yet"
+  - "Covers have no thumbnails yet: each cover shown costs one image request through the staff branding route, which reads the session and makes three API calls (viewer, event, image), and streams the full stored image (up to 2 MB) uncached (private, no-store) for a 72x48 slot. Lazy loading limits this to the rows near the screen; a thumbnail or a short private cache would need its own change"
   - "The platform admin pages and the no-workspace page keep the old forest top bar (StaffTopbar), which no approved board covers"
   - "The staff pages beside the sidebar (staff, payouts, every event page) keep their forest content until their slices"

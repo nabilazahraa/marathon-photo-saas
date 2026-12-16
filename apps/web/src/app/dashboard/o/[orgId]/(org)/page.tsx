@@ -55,10 +55,11 @@ function EventRow({ event, base, canManage }: { event: OrganizerEvent; base: str
       <td className="hm-ev-row__event">
         <div>
           {event.hasCover ? (
-            <figure className="hm-photo hm-ev-row__cover">
+            <span className="hm-photo hm-ev-row__cover">
+              {/* The staff proxy authorises each request and streams the full image, so only covers near the screen load. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`${eventHref}/branding/cover`} alt="" decoding="async" />
-            </figure>
+              <img src={`${eventHref}/branding/cover`} alt="" loading="lazy" decoding="async" />
+            </span>
           ) : (
             <span className="hm-ev-row__cover hm-ev-row__cover--none">No cover</span>
           )}
