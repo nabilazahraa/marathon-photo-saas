@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { FLASH_ID, fieldProps, invalidFieldsFor } from "../src/app/login/fields.ts";
 
 // P6-016: staff sign-in rebuilt from the approved round 12 and 12b boards. A visual rebuild:
 // every step, server action, field limit and message stays as it was.
@@ -59,15 +60,37 @@ describe("staff sign-in (P6-016)", () => {
     assert.match(page, /href="\/login\?step=reset">Forgot your password\?</);
   });
 
-  it("marks the fields a refusal is about and points them at the message", () => {
-    assert.match(page, /signin_failed: \["email", "password"\]/);
-    assert.match(page, /password_rejected: \["newPassword", "confirmPassword"\]/);
-    assert.match(page, /passwords_differ: \["newPassword", "confirmPassword"\]/);
-    assert.match(page, /reset_code_rejected: \["code"\]/);
-    assert.match(page, /id=\{FLASH_ID\} role=/);
-    assert.match(page, /"aria-invalid": invalid \|\| undefined/);
-    // Every label names its input.
-    for (const name of page.matchAll(/check\("(\w+)"/g)) assert.ok(page.includes(`htmlFor="auth-${name[1]}"`), name[1]);
+  it("gives every input its form name and a matching id, and marks only the fields a refusal is about", () => {
+    // The server actions read these names; losing one would make every submit fail.
+    assert.deepEqual(fieldProps("email", []), { id: "auth-email", name: "email" });
+    assert.deepEqual(fieldProps("newPassword", [], "auth-newPassword-hint"), { id: "auth-newPassword", name: "newPassword", "aria-describedby": "auth-newPassword-hint" });
+    assert.deepEqual(fieldProps("password", ["email", "password"]), { id: "auth-password", name: "password", "aria-invalid": true, "aria-describedby": FLASH_ID });
+    assert.deepEqual(fieldProps("newPassword", ["newPassword"], "auth-newPassword-hint"),
+      { id: "auth-newPassword", name: "newPassword", "aria-invalid": true, "aria-describedby": `${FLASH_ID} auth-newPassword-hint` });
+    assert.deepEqual(invalidFieldsFor("signin_failed", true, false), ["email", "password"]);
+    assert.deepEqual(invalidFieldsFor("password_rejected", true, false), ["newPassword", "confirmPassword"]);
+    assert.deepEqual(invalidFieldsFor("passwords_differ", true, false), ["newPassword", "confirmPassword"]);
+    assert.deepEqual(invalidFieldsFor("reset_code_rejected", true, false), ["code"]);
+    assert.deepEqual(invalidFieldsFor("signin_failed", false, false), [], "no message shown, nothing marked");
+    assert.deepEqual(invalidFieldsFor("reset_code_rejected", true, true), [], "an expired step marks nothing");
+    assert.deepEqual(invalidFieldsFor("password_reset", true, false), []);
+  });
+
+  it("wires every input through those props, with its label, and renders every id it points at", () => {
+    const inputs = [...page.matchAll(/<input ([^>]*)\/>/g)].map((m) => m[1]!);
+    assert.equal(inputs.length, 8, "two sign-in, two new-password, one reset, three reset-code inputs");
+    for (const input of inputs) {
+      assert.match(input, /^\{\.\.\.check\("(\w+)"(, "auth-\w+-hint")?\)\} /, input);
+      assert.ok(!/\b(name|id)=/.test(input), `name and id come only from check(): ${input}`);
+    }
+    for (const [, name, hint] of page.matchAll(/check\("(\w+)"(?:, "([\w-]+)")?\)/g)) {
+      assert.ok(page.includes(`htmlFor="auth-${name}"`), `label for ${name}`);
+      if (hint) assert.ok(page.includes(`id="${hint}"`), `hint ${hint} rendered`);
+    }
+    assert.match(page, /\{notice \? \(\s*<p className=\{refused \? "hm-auth__flash hm-auth__flash--error" : "hm-auth__flash"\} id=\{FLASH_ID\} role=\{refused \? "alert" : "status"\}>\{notice\}<\/p>/);
+    assert.match(page, /const invalidFields = invalidFieldsFor\(code, Boolean\(notice\), ended\);/);
+    assert.ok(!/noValidate/i.test(page), "native validation stays on");
+    assert.equal(page.match(/redirect\(/g)?.length, 1, "the only redirect is the signed-in one");
   });
 
   it("says sign-in is unavailable when no adapter is configured", () => {
@@ -92,10 +115,11 @@ describe("staff sign-in (P6-016)", () => {
   });
 
   it("credits the photograph and ships it", () => {
-    assert.match(squash(page), /Photograph, cropped and tinted:\{" "\} <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Chicago_2005_marathon_start\.jpg">Richard Smith<\/a>\{" "\} \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/2\.0\/">CC BY 2\.0<\/a>\), via Wikimedia Commons\./);
+    assert.match(squash(page), /Photograph, cropped and tinted:\{" "\} <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Chicago_2005_marathon_start\.jpg">Chicago 2005 marathon start<\/a> by Richard Smith\{" "\} \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/2\.0\/">CC BY 2\.0<\/a>\), via Wikimedia Commons\./);
     const photo = join(WEB, "public/img/auth/start-line.jpg");
     assert.ok(existsSync(photo) && statSync(photo).size > 100_000);
-    assert.match(page, /src="\/img\/auth\/start-line\.jpg" width=\{1600\} height=\{1200\} alt="Runners packed behind a city marathon start line"/);
+    assert.match(page, /src="\/img\/auth\/start-line\.jpg" srcSet="\/img\/auth\/start-line-800\.jpg 800w, \/img\/auth\/start-line\.jpg 1600w" sizes="[^"]+" width=\{1600\} height=\{1200\} alt="Marathon runners filling a city street, seen from above"/);
+    assert.ok(existsSync(join(WEB, "public/img/auth/start-line-800.jpg")));
   });
 
   it("has a quiet footer with the public footer's six links and an optional credit", () => {

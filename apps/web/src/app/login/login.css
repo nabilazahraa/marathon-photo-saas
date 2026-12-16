@@ -1,8 +1,8 @@
 /* Staff sign-in (P6-016), from the approved round 12 and 12b boards (docs/design/approved/signin.css).
    The card and its footer fill one window; the card centres in what the footer leaves. */
 .hm.hm-auth-page { display: flex; flex-direction: column; min-height: 100dvh; background: var(--color-paper-2); color: var(--color-ink); }
-/* The skip link opens on paper here, not on a photo, so its ring is the paper focus colour. */
-.hm.hm-auth-page .skip-link:focus-visible { outline-color: var(--color-focus); }
+/* The skip link opens on paper (desktop) or on the photo (phones): a green ring on a paper halo reads on both. */
+.hm.hm-auth-page .skip-link:focus-visible { outline-color: var(--color-focus); box-shadow: 0 0 0 2px var(--color-paper); }
 .hm-auth { flex: 1 0 auto; display: grid; place-items: center; padding: clamp(var(--space-md), 4vh, var(--space-xl)) var(--gutter); }
 .hm-auth__card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); width: min(100%, 1176px); min-height: min(660px, 100%); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); overflow: hidden; }
 
@@ -13,7 +13,7 @@
 .hm .hm-auth__side :focus-visible { outline-color: var(--color-focus-on-ink); }
 .hm-auth__photo { position: absolute; inset: 0; margin: 0; }
 .hm-auth__photo > img { object-position: 50% 28%; filter: grayscale(1) contrast(1.25) brightness(1.1); }
-.hm-auth__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 70%, transparent) 0%, transparent 28%, transparent 40%, color-mix(in oklab, var(--color-ink) 92%, transparent) 68%, var(--color-ink) 100%); }
+.hm-auth__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 92%, transparent) 0%, color-mix(in oklab, var(--color-ink) 70%, transparent) 14%, transparent 34%, transparent 40%, color-mix(in oklab, var(--color-ink) 92%, transparent) 68%, var(--color-ink) 100%); }
 .hm-auth__bar { position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; }
 .hm-auth__bar .brand { color: var(--color-on-ink); --brand-accent: var(--color-accent); }
 .hm .hm-auth__back { color: var(--color-on-ink); text-decoration: none; }
@@ -27,15 +27,15 @@
 .hm-auth__panel { display: flex; flex-direction: column; gap: var(--space-lg); width: min(100%, 26rem); }
 .hm .hm-auth__panel h1 { max-width: none; margin: 0; font-size: var(--text-section); line-height: 1.02; }
 .hm-auth__lead { color: var(--color-muted); }
-.hm-form { display: flex; flex-direction: column; gap: var(--space-md); }
-.hm-field { display: flex; flex-direction: column; gap: var(--space-xs); }
-.hm .hm-field label { display: block; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
-.hm .hm-field input { min-height: 48px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: var(--text-md); transition: border-color var(--dur-short) var(--ease-out); }
-.hm .hm-field input:hover { border-color: var(--color-ink); }
-.hm .hm-field input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); }
-.hm .hm-field input[aria-invalid="true"], .hm .hm-field input[aria-invalid="true"]:hover { border-color: var(--color-error); }
-.hm-field__hint { font-size: var(--text-sm); color: var(--color-muted); }
-.hm .hm-field__code { font-size: var(--text-xl); font-variant-numeric: tabular-nums; letter-spacing: 0.2em; }
+.hm-auth__form { display: flex; flex-direction: column; gap: var(--space-md); }
+.hm-auth__field { display: flex; flex-direction: column; gap: var(--space-xs); }
+.hm .hm-auth__field label { display: block; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+.hm .hm-auth__field input { min-height: 48px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: var(--text-md); transition: border-color var(--dur-short) var(--ease-out); }
+.hm .hm-auth__field input:hover { border-color: var(--color-ink); }
+.hm .hm-auth__field input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); }
+.hm .hm-auth__field input[aria-invalid="true"], .hm .hm-auth__field input[aria-invalid="true"]:hover { border-color: var(--color-error); }
+.hm-auth__hint { font-size: var(--text-sm); color: var(--color-muted); }
+.hm .hm-auth__code { font-size: var(--text-xl); font-variant-numeric: tabular-nums; letter-spacing: 0.2em; }
 .hm-auth__submit { width: 100%; margin-top: var(--space-xs); }
 .hm-auth__panel > .hm-link { align-self: flex-start; }
 .hm-auth__note { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
@@ -43,9 +43,9 @@
 .hm-auth__note p { color: var(--color-muted); }
 
 /* Messages from the server: a refusal in the error colour, a notice in the brand ink; full borders. */
-.hm-flash { margin: 0; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-ink) 4%, var(--color-paper)); color: var(--color-ink); }
-.hm-flash--error { border-color: var(--color-error); background: color-mix(in oklab, var(--color-error) 7%, var(--color-paper)); }
-.hm-flash strong { font-weight: 500; }
+.hm-auth__flash { margin: 0; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-ink) 4%, var(--color-paper)); color: var(--color-ink); }
+.hm-auth__flash--error { border-color: var(--color-error); background: color-mix(in oklab, var(--color-error) 7%, var(--color-paper)); }
+.hm-auth__flash strong { font-weight: 500; }
 
 /* Short windows (a 1366 x 768 laptop leaves about 650px): tighten so the card still fits. */
 @media (max-height: 760px) and (min-width: 60.01rem) {
@@ -54,8 +54,8 @@
   .hm-auth__main { padding-block: var(--space-lg); }
   .hm-auth__panel { gap: var(--space-md); }
   .hm .hm-auth__panel h1 { font-size: var(--text-3xl); }
-  .hm-form { gap: var(--space-sm); }
-  .hm .hm-field input { min-height: 44px; }
+  .hm-auth__form { gap: var(--space-sm); }
+  .hm .hm-auth__field input { min-height: 44px; }
   .hm-auth__note { padding-top: var(--space-md); }
 }
 
@@ -66,11 +66,13 @@
   .hm-auth__card { grid-template-columns: minmax(0, 1fr); min-height: 0; border: 0; border-radius: 0; }
   .hm-auth__side { gap: var(--space-lg); padding: var(--space-sm) var(--gutter) calc(var(--space-lg) + var(--space-md)); }
   .hm-auth__side::after { top: auto; left: 0; width: auto; height: var(--space-md); }
+  /* The short phone header puts the bar over open sky: shade its top band harder so the link reads. */
+  .hm-auth__photo::after { background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 90%, transparent) 0%, color-mix(in oklab, var(--color-ink) 82%, transparent) 30%, color-mix(in oklab, var(--color-ink) 35%, transparent) 50%, color-mix(in oklab, var(--color-ink) 70%, transparent) 70%, var(--color-ink) 100%); }
   .hm .hm-auth__slogan { font-size: 2.25rem; }
   .hm-auth__intro p:not(.hm-auth__slogan) { display: none; }
   .hm-auth__main { padding: var(--space-lg) var(--gutter); place-items: start stretch; }
   .hm-auth__panel { width: 100%; gap: var(--space-md); }
-  .hm-form { gap: var(--space-sm); }
+  .hm-auth__form { gap: var(--space-sm); }
   .hm-auth__note { padding-top: var(--space-md); }
 }
-@media (prefers-reduced-motion: reduce) { .hm .hm-field input { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hm .hm-auth__field input { transition: none; } }

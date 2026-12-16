@@ -16,13 +16,15 @@ decisions:
   - "Implementation default: the start-line photo is the board's own Commons photo (Richard Smith, CC BY 2.0), greyscaled and resized to 1600x1200, credited in the footer as 'cropped and tinted' as the licence asks."
 wording_and_display_changes:
   - "Runner note (proposed in the round 12 board note): 'Runners don’t need a staff account. Find your event, then verify the email you registered with.' with a 'Find your event' link to /#events, replacing 'Runners do not need a staff account. Participant galleries open in a later release.' The participant email-code sign-in exists (P4-001), so the old line is out of date."
-  - "The runner note shows on the first sign-in step only, as on the boards; the reset and new-password steps no longer repeat it."
-  - "The public header is gone from this page, as on the board: the photo side carries the logo and 'Back to events' (which moves there from the foot of the panel). The 'STAFF WORKSPACE' eyebrow and the lock icon are removed. The page h1 is now the step title ('Staff sign-in' and so on); 'Behind every finish line.' becomes the photo side's slogan."
+  - "The runner note shows on the first sign-in step only, as on the boards; the reset and new-password steps, and the sign-in-unavailable state, no longer repeat it."
+  - "The public header is gone from this page, as on the board: the photo side carries the logo and 'Back to events' (which moves there from the foot of the panel, and now goes to the events list, /#events, instead of the top of the homepage, /, as on the board). The 'STAFF WORKSPACE' eyebrow and the lock icon are removed. The page h1 is now the step title ('Staff sign-in' and so on); 'Behind every finish line.' becomes the photo side's slogan."
   - "The footer is the board's one quiet line on paper (logo tile, © year fotosho, links, photo credit) instead of the ink band. It keeps the public footer's six live links (About, For organizers, Photo discovery, Privacy, Terms, Contact) rather than the board's sample links; the contact address is reached through Contact and no longer printed."
   - "The password rules move from the lead paragraph to a hint under the New password field, tied to it with aria-describedby. The leads keep their live words."
   - "After a refusal, the fields it is about are outlined in the error colour and described by the message (aria-invalid): email and password after a failed sign-in, both new-password fields after a rejected or mismatched password, the code after a rejected code. Shown on the 12b board."
   - "'Sign-in is unavailable.' gains a full stop and is announced (role=alert), with 'Back to events' under it, as on the 12b board."
   - "Back links lose their arrows; the submit buttons lose the arrow icon (board)."
+  - "The photo's top is shaded harder than on the board (and harder again on phones) so 'Back to events' reads over the sky: at least 7.3:1 at 1440, 1024 and 375, where the board's shade gave 1.0 to 3.0:1 (review round 1)."
+  - "The photo's alt text describes the picture ('Marathon runners filling a city street, seen from above') instead of the board's 'Runners packed behind a city marathon start line', which the photo does not show."
 acceptance:
   - "Every step and state matches the round 12 and 12b boards at 1440, 1280 and 375, apart from the listed changes"
   - "Sign-in, first sign-in with a temporary password, reset request and reset code behave exactly as before"
@@ -32,9 +34,10 @@ implementation:
   base: 371cd09 (task/P6-015-design-system-homepage)
   changes:
     - "apps/web/src/app/login/page.tsx: rebuilt in hm- classes; logic unchanged"
+    - "apps/web/src/app/login/fields.ts (new): each input's name, id and aria-invalid/aria-describedby, kept apart so tests call it directly"
     - "apps/web/src/app/login/login.css (new): the card, photo side, form, messages, short-window and phone rules from signin.css"
     - "apps/web/src/components/PublicChrome.tsx: QuietFooter (new) for single-task pages; system.css gains its hm-foot rules"
-    - "apps/web/public/img/auth/start-line.jpg (new)"
+    - "apps/web/public/img/auth/start-line.jpg and start-line-800.jpg (new; srcset, so phones load the small one)"
     - "apps/web/src/app/globals.css: the old auth-* rules removed (no other page uses them)"
     - "apps/web/tests/staff-sign-in.test.ts (new); design-system.test.ts also checks login.css selectors"
 verification:
@@ -44,6 +47,8 @@ verification:
     - "Screens against the board (rendered from docs/design/approved/signin.html at the same sizes): sign-in at 1440x900, 1280x800, 1366x657 and 375x812; a failed sign-in; the reset request; the reset code; first sign-in with a mismatched password at 375; an expired step; password changed at 1366x657. The plain sign-in fits one window at 1366x657, as on the board"
     - "Focus rings checked: lime on the photo side, green on paper, including the skip link"
   hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at eb86e9c: fresh Claude subagent review and QA. Approve with fixes; no blockers; typecheck clean, 700 tests pass; behaviour, field names and server actions unchanged. Should-fix: 'Back to events' read at 1.0 to 3.0:1 over the photo's sky (inherited from the board); tests pinned source text only, so dropping the inputs' name would pass; the Back to events target change (/ to /#events) was not recorded. Nits: the alt text did not match the photo; the skip link's green ring on the phone photo; the runner note no longer shows when sign-in is unavailable; generic class names (hm-form, hm-field, hm-flash) in a route stylesheet; no srcset on the 398 KB photo; no work title in the credit. All addressed in the next commit: the top shade, fields.ts with direct tests, the record, the alt text, a paper halo on the skip ring, hm-auth__ class names, a srcset, and the title in the credit"
 known_gaps:
   - "At 1366x657 a step with a message, or the reset-code step, scrolls by 40 to 50px; the board checked the plain sign-in only"
   - "Static pages print the footer year from build time (as in P6-015); this page is dynamic, so its year is current"

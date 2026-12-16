@@ -8,6 +8,7 @@ import { getAuthAdapter } from "../../lib/auth/adapter.ts";
 import { NOTICES, readFlash } from "../../lib/notices.ts";
 import { completeReset, requestReset, setNewPassword, signInWithPassword } from "../../server/auth-actions.ts";
 import { PENDING_COOKIE, currentSession } from "../../server/session.ts";
+import { FLASH_ID, fieldProps, invalidFieldsFor } from "./fields.ts";
 import "./login.css";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +17,6 @@ export const metadata = { title: "Staff sign-in · Fotosho" };
 // These codes report a refusal, so they are shown in the error style.
 const REFUSALS = new Set(["signin_failed", "signin_unavailable", "password_rejected", "passwords_differ",
   "reset_code_rejected", "reset_failed", "reset_unavailable", "new_password_ended", "new_password_saved"]);
-// The fields a refusal is about: they are marked invalid and described by the message.
-const INVALID_FIELDS: Record<string, readonly string[]> = {
-  signin_failed: ["email", "password"],
-  password_rejected: ["newPassword", "confirmPassword"],
-  passwords_differ: ["newPassword", "confirmPassword"],
-  reset_code_rejected: ["code"],
-};
 const PASSWORD_RULES = "Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.";
 const TITLES = {
   "sign-in": "Staff sign-in",
@@ -30,7 +24,6 @@ const TITLES = {
   reset: "Reset your password",
   "reset-code": "Enter your code",
 } as const;
-const FLASH_ID = "auth-flash";
 
 function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -40,7 +33,7 @@ function PhotoCredit() {
   return (
     <>
       Photograph, cropped and tinted:{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:Chicago_2005_marathon_start.jpg">Richard Smith</a>{" "}
+      <a href="https://commons.wikimedia.org/wiki/File:Chicago_2005_marathon_start.jpg">Chicago 2005 marathon start</a> by Richard Smith{" "}
       (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), via Wikimedia Commons.
     </>
   );
@@ -61,13 +54,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const notice = ended ? NOTICES.step_ended : readFlash(params).notice;
   const code = first(params.notice) ?? "";
   const refused = ended || REFUSALS.has(code);
-  const invalidFields = notice && !ended ? INVALID_FIELDS[code] ?? [] : [];
-  // Props for a field: marked invalid, and described by the message, when the refusal is about it.
-  const check = (name: string, hint?: string) => {
-    const invalid = invalidFields.includes(name);
-    const describedBy = [invalid ? FLASH_ID : null, hint ?? null].filter(Boolean).join(" ");
-    return { id: `auth-${name}`, name, "aria-invalid": invalid || undefined, "aria-describedby": describedBy || undefined };
-  };
+  const invalidFields = invalidFieldsFor(code, Boolean(notice), ended);
+  const check = (name: string, hintId?: string) => fieldProps(name, invalidFields, hintId);
   return (
     <div className="hm hm-auth-page">
       <a className="skip-link" href="#main-content">Skip to content</a>
@@ -75,7 +63,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="hm-auth__card">
           <header className="hm-auth__side hm-on-ink">
             <figure className="hm-photo hm-auth__photo">
-              <img src="/img/auth/start-line.jpg" width={1600} height={1200} alt="Runners packed behind a city marathon start line" fetchPriority="high" />
+              <img src="/img/auth/start-line.jpg" srcSet="/img/auth/start-line-800.jpg 800w, /img/auth/start-line.jpg 1600w" sizes="(max-width: 60rem) 100vw, 45vw" width={1600} height={1200} alt="Marathon runners filling a city street, seen from above" fetchPriority="high" />
             </figure>
             <div className="hm-auth__bar">
               <Brand />
@@ -90,11 +78,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <div className="hm-auth__panel">
               <h1>{TITLES[step]}</h1>
               {notice ? (
-                <p className={refused ? "hm-flash hm-flash--error" : "hm-flash"} id={FLASH_ID} role={refused ? "alert" : "status"}>{notice}</p>
+                <p className={refused ? "hm-auth__flash hm-auth__flash--error" : "hm-auth__flash"} id={FLASH_ID} role={refused ? "alert" : "status"}>{notice}</p>
               ) : null}
               {!available ? (
                 <>
-                  <div className="hm-flash hm-flash--error" role="alert">
+                  <div className="hm-auth__flash hm-auth__flash--error" role="alert">
                     <strong>Sign-in is unavailable.</strong> Ask the operator to check the authentication configuration.
                   </div>
                   <Link className="hm-link" href="/#events">Back to events</Link>
@@ -102,13 +90,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               ) : step === "new-password" ? (
                 <>
                   <p className="hm-auth__lead">You signed in with a temporary password. Choose your own to finish.</p>
-                  <form className="hm-form" action={setNewPassword}>
-                    <div className="hm-field">
+                  <form className="hm-auth__form" action={setNewPassword}>
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-newPassword">New password</label>
                       <input {...check("newPassword", "auth-newPassword-hint")} type="password" autoComplete="new-password" minLength={8} maxLength={256} required autoFocus />
-                      <p className="hm-field__hint" id="auth-newPassword-hint">{PASSWORD_RULES}</p>
+                      <p className="hm-auth__hint" id="auth-newPassword-hint">{PASSWORD_RULES}</p>
                     </div>
-                    <div className="hm-field">
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-confirmPassword">Confirm new password</label>
                       <input {...check("confirmPassword")} type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
                     </div>
@@ -119,8 +107,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               ) : step === "reset" ? (
                 <>
                   <p className="hm-auth__lead">Enter the email you sign in with. If it belongs to a staff account, we will email it a 6-digit code.</p>
-                  <form className="hm-form" action={requestReset}>
-                    <div className="hm-field">
+                  <form className="hm-auth__form" action={requestReset}>
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-email">Email</label>
                       <input {...check("email")} type="email" autoComplete="username" maxLength={128} required autoFocus />
                     </div>
@@ -133,17 +121,17 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                   <p className="hm-auth__lead">
                     If that email belongs to a staff account, we have emailed it a 6-digit code. Enter it with your new password.
                   </p>
-                  <form className="hm-form" action={completeReset}>
-                    <div className="hm-field">
+                  <form className="hm-auth__form" action={completeReset}>
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-code">Code</label>
-                      <input {...check("code")} className="hm-field__code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 \-]{6,9}" maxLength={9} required autoFocus />
+                      <input {...check("code")} className="hm-auth__code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 \-]{6,9}" maxLength={9} required autoFocus />
                     </div>
-                    <div className="hm-field">
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-newPassword">New password</label>
                       <input {...check("newPassword", "auth-newPassword-hint")} type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
-                      <p className="hm-field__hint" id="auth-newPassword-hint">{PASSWORD_RULES}</p>
+                      <p className="hm-auth__hint" id="auth-newPassword-hint">{PASSWORD_RULES}</p>
                     </div>
-                    <div className="hm-field">
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-confirmPassword">Confirm new password</label>
                       <input {...check("confirmPassword")} type="password" autoComplete="new-password" minLength={8} maxLength={256} required />
                     </div>
@@ -153,12 +141,12 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </>
               ) : (
                 <>
-                  <form className="hm-form" action={signInWithPassword}>
-                    <div className="hm-field">
+                  <form className="hm-auth__form" action={signInWithPassword}>
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-email">Email</label>
                       <input {...check("email")} type="email" autoComplete="username" maxLength={128} required autoFocus />
                     </div>
-                    <div className="hm-field">
+                    <div className="hm-auth__field">
                       <label htmlFor="auth-password">Password</label>
                       <input {...check("password")} type="password" autoComplete="current-password" maxLength={256} required />
                     </div>
