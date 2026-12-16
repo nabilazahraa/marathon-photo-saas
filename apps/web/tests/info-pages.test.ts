@@ -8,7 +8,7 @@ test("the About, For organizers and photo discovery pages use the information la
   for (const page of ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"]) {
     const source = read(page);
     assert.match(source, /<InfoPage\b/, page);
-    assert.match(source, /export const metadata = \{ title: "[^"]+ · Fotosho" \}/, page);
+    assert.match(source, /export const metadata = \{\s*title: "[^"]+ · Fotosho"/, page);
   }
   // The layout gives the skip link its target.
   assert.match(read("components/InfoPage.tsx"), /<main className="directory-main info-page" id="main-content">/);
@@ -41,4 +41,17 @@ test("the pages promise only what works today: no prepaid downloads, photos show
   assert.doesNotMatch(pages, /prepaid/i);
   assert.doesNotMatch(pages, /right away/);
   assert.match(read("app/organizers/page.tsx"), /Your team publishes the photos/);
+});
+
+test("the About us page has a mission, the reason Fotosho exists, values and a way to get in touch", () => {
+  const page = read("app/about/page.tsx");
+  for (const id of ["mission", "why", "what", "values", "contact"]) assert.match(page, new RegExp(`id="${id}"`), id);
+  assert.match(page, /title: "About us · Fotosho"/);
+  assert.match(page, /description:/);
+  // The contact details come from the one place they are kept, and the new-tab link says so.
+  assert.match(page, /from "\.\.\/\.\.\/lib\/contact\.ts"/);
+  assert.match(page, /<span className="visually-hidden"> \(opens in a new tab\)<\/span>/);
+  // The same retention rule as the privacy policy.
+  assert.ok(read("app/privacy/page.tsx").includes("deleted within 24 hours"));
+  assert.ok(page.includes("Selfies are deleted within 24 hours."));
 });
