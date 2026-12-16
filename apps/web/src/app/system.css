@@ -108,6 +108,29 @@ body { font-family: var(--font-body); }
   .hm-mast__nav { gap: var(--space-xs) var(--space-md); }
 }
 
+/* The quiet footer on single-task pages (staff sign-in): one line on paper, a hairline above it
+   inside the container: the lockup tile, the copyright, the links, the photo credit right. */
+.hm-foot { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); font-family: var(--font-body); color: var(--color-ink); }
+.hm-foot__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-foot :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.hm-foot__lockup { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--color-ink); text-decoration: none; }
+.hm-foot__tile { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-card); background: var(--color-ink); }
+.hm-foot__tile .brand-mark { width: 20px; height: 20px; color: var(--color-on-ink); --brand-accent: var(--color-accent); }
+.hm-foot__word { font: italic var(--display-weight) var(--text-lg)/1 var(--font-outlier); letter-spacing: -0.03em; }
+.hm-foot__dot { color: var(--color-accent-deep); }
+.hm-foot__small { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.hm-foot__nav { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); margin: 0; padding: 0; list-style: none; }
+.hm-foot__nav a, .hm-foot__credit a { font-size: var(--text-sm); color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.25em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.hm-foot .hm-foot__credit a { font-size: inherit; color: var(--color-muted); }
+.hm-foot__nav a:hover, .hm-foot__credit a:hover { text-decoration-color: var(--color-accent-deep); }
+.hm-foot__credit { margin-left: auto; text-align: right; }
+@media (max-height: 760px) and (min-width: 60.01rem) { .hm-foot__row { padding-block: var(--space-md); } }
+@media (max-width: 60rem) {
+  .hm-foot__credit { flex-basis: 100%; margin-left: 0; text-align: left; }
+  .hm-foot__row { gap: var(--space-xs) var(--space-md); padding-block: var(--space-md); }
+}
+@media (prefers-reduced-motion: reduce) { .hm-foot a { transition: none; } }
+
 /* 3. Redesigned pages (.hm) -------------------------------------------------------------- */
 
 .hm { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }

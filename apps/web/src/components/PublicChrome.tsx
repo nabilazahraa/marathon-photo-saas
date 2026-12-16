@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Brand } from "./Brand.tsx";
+import { Brand, StrideMark } from "./Brand.tsx";
 import { CONTACT_EMAIL } from "../lib/contact.ts";
 
 /**
@@ -56,6 +56,36 @@ export function PublicFooter({ credits }: { credits?: ReactNode }) {
           <span>© {new Date().getFullYear()} fotosho · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
           {credits ? <p>{credits}</p> : null}
         </div>
+      </div>
+    </footer>
+  );
+}
+
+/**
+ * The quiet footer for single-task pages such as staff sign-in (P6-016, round 12 board): one
+ * line on paper with the lockup tile, the copyright, the same six links as the public footer
+ * and, when the page shows a photograph, its credit on the right.
+ */
+export function QuietFooter({ credits }: { credits?: ReactNode }) {
+  return (
+    <footer className="hm-foot">
+      <div className="hm-foot__row">
+        <Link className="hm-foot__lockup" href="/" aria-label="Fotosho home">
+          <span className="hm-foot__tile"><StrideMark size={20} /></span>
+          <span className="hm-foot__word">fotosho<span className="hm-foot__dot">.</span></span>
+        </Link>
+        <span className="hm-foot__small">© {new Date().getFullYear()} fotosho</span>
+        <nav aria-label="Policies and help">
+          <ul className="hm-foot__nav">
+            <li><Link href="/about">About</Link></li>
+            <li><Link href="/organizers">For organizers</Link></li>
+            <li><Link href="/photo-discovery">Photo discovery</Link></li>
+            <li><Link href="/privacy">Privacy</Link></li>
+            <li><Link href="/terms">Terms</Link></li>
+            <li><Link href="/contact">Contact</Link></li>
+          </ul>
+        </nav>
+        {credits ? <p className="hm-foot__small hm-foot__credit">{credits}</p> : null}
       </div>
     </footer>
   );
