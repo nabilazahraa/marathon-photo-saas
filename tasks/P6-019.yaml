@@ -1,0 +1,56 @@
+id: P6-019
+phase: P6
+title: Staff event overview and the event shell (sidebar card, grouped links, heading) from the round 15, 15b and 15c boards
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-015, P6-017]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 16 December 2026: implement the approved page 3 designs in apps/web, one task and PR per slice; P6-019 is the event overview (apps/web/src/app/dashboard/o/[orgId]/events/[eventId]). A visual rebuild: keep behaviour, data, auth, routes, server actions and tests; no backend changes. Owner message, 16 December 2026: 'yes hide sign in, build round 15, start P6-018', then 'start P6-019'."
+decisions:
+  - "Owner decision (16 December 2026, 'build round 15'): P6-019 builds round 15 (15, 15b, 15c), the boards on page 3, not round 16. This answers the open question in docs/design/approved/README.md."
+  - "Owner decision (16 December 2026): only page 3 boards are approved. Page 3 was re-read at version 1797443099-1480: StaffEventOverview-0srm, StaffEventOverviewDraft-cotp and StaffEventOverviewStates-d9i6 are byte-identical to the copies in docs/design/approved/boards/. Page 3 now also holds rounds 16-16c, 17-17c and 18-18c; they belong to no slice yet."
+  - "Implementation default: a visual rebuild. The figures the page loads (races, pipeline progress, usage, sales, prices, staff, face settings), which roles see which, the optional figures and the expired-session redirect, the status actions, their forms and the server action, the confirmations (the browser's own dialog, with the app's wording), the setup checklist and its steps, Needs attention and the races are unchanged."
+  - "Implementation default: the event sidebar card, its grouped links and the heading (breadcrumb and title) belong to the event layout, which every event page shares. They take the round 15 look on every event page, as P6-017 did for the ink sidebar; the pages below the heading keep their own look until their slices land."
+  - "Implementation default: Unpublish and Archive keep the browser's own confirmation with the app's wording. The board draws the confirmation as a card; making that card would change ConfirmButton, which other pages share, so it is left for a later slice."
+wording_and_display_changes:
+  - "Sidebar card: 'All events' (or 'All assigned events') with a chevron icon instead of '← '; the status, the name in condensed caps, the date and the place each on their own line (board note: they were joined with ' · '). The event logo is no longer shown in the card (the board has none). Draft status is outlined in white, archived is a pale chip (board)."
+  - "Sidebar links: each named group (Set up, Photos, Selling, Privacy) sits under a hairline, with tighter rows so the whole sidebar fits a 900px window for a one-line event name (board). On phones the links are one scrolling row with each group's name in line, split by hairlines (board)."
+  - "Heading on every event page: the breadcrumb separated by '/' and the page title in condensed caps (board). On phones the breadcrumb is hidden (board; the sidebar's 'All events' link is on screen)."
+  - "The status sentence moves from below the buttons to under the title; the buttons sit beside the title. 'View runner page ↗' becomes an outlined button with an external-link icon and a hidden ', opens the public event page'; Unpublish and Archive are quiet outlined buttons; Publish event is the lime button."
+  - "A blocked Publish (no start date) now says why on the page, under the button: 'Set a start date first. Add it in Details', linking to Details (board note: it was only a tooltip). The tooltip stays."
+  - "The four figures become the board's ruled strip with condensed numbers; each figure's link keeps its words and adds a hidden ', <figure name>'. A figure that could not load says 'Not loaded' with 'Reload to try again' (board note: it showed '—'); its link is left out, as on the board. Net sales in more than one currency shows one line per currency (board note: they were joined with ' · ')."
+  - "Status messages ('Status updated.', 'That status change is not allowed from the current status.') are the board's tone-bar lines instead of the green and pink boxes."
+  - "Get ready for race day: '{n} of {m} done.' under the heading (the draft sentence moved up to the heading), a segmented meter with one bar per step, and the steps in three columns with an ink tick or the step number in a square; each action link loses its ' →'."
+  - "Sections are the board's heavy-ruled blocks with condensed headings instead of white cards. The pipeline is one lane in ink tones (failures in red) with a ruled key underneath; Needs attention items have a tone bar (red for failed photos, grey for face search)."
+  - "When no photo has reached the pipeline yet (nothing published, processing, validating, failed, rejected or skipped), the pipeline says 'No photos yet. Photographers upload from Upload once the event has them assigned.' instead of an empty bar (board note)."
+  - "Races: each race is drawn as its course, the checkpoints as ticks on a heavy bar, the last one on a checkered finish; the course list has a hidden label 'Checkpoints, in course order'. A race with no checkpoints shows a pale bar over 'No checkpoints yet'. On phones the course runs down the page (board)."
+  - "Upload photos (upload-only staff) is a ruled section with a lime 'Open upload' button."
+acceptance:
+  - "The live overview matches the round 15 board at 1440, 1280 and 375, apart from the listed changes"
+  - "A draft matches 15b, with the checklist"
+  - "The 15c states match with live wording: a figure that failed, both status messages, Publish blocked without a start date, the photographer's upload-only view, nothing needs attention, no races, an archived event, sales in two currencies, and the card's variants"
+  - "Other event pages keep their content and look below the new heading"
+implementation:
+  branch: task/P6-019-event-overview
+  base: 494a7b7
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/page.tsx: rebuilt as the boards; data, roles, actions, confirmations, checklist and wording unchanged apart from the listed changes"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/overview.css (new): the board's overview CSS with hm- classes"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/layout.tsx: the sidebar card (chevron, date and place on their own lines, no logo)"
+    - "apps/web/src/app/globals.css: the event sidebar card, grouped links and heading from round 15 (desktop and phone); the old overview rules removed (page actions, status note, tile text, checklist, meter, pipeline, attention, upload callout, race lines, the sidebar logo), which nothing uses any more"
+    - "apps/web/tests/event-overview.test.ts (new); design-system.test.ts checks overview.css selectors"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 742 pass"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real layout and page rendered with synthetic data (Node with stand-ins for next/link, next/navigation, the staff session and the status action; no network) against the boards: the live event at 1440, 1280 and 375; a draft with the checklist; a draft without a start date; an archived event; the photographer's view; a figure that failed with sales in two currencies; both status messages; nothing needs attention with no races; a long event name; an old event page under the new heading; the sidebar in a 1440x900 window"
+    - "next build was not run locally: the owner's dev server (port 3100) runs from the same folder and a build there broke it before; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+known_gaps:
+  - "The loading skeleton (shared by every event page) keeps its old grey bones; the board's loading card is only recoloured bones"
+  - "Unpublish and Archive confirm with the browser's own dialog, not the board's card (see decisions)"
+  - "A long event name that wraps in the sidebar card can push the sidebar past a 900px window; the sidebar then scrolls"
+  - "Rounds 16-16c, 17-17c and 18-18c on page 3 belong to no slice yet"

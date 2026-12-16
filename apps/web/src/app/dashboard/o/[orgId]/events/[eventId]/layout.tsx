@@ -16,7 +16,11 @@ function shortDate(iso: string | null, timeZone: string): string {
   }
 }
 
-/** P6-008: every event page shares the event sidebar (event card plus grouped navigation). */
+/**
+ * P6-008: every event page shares the event sidebar (event card plus grouped navigation).
+ * P6-019 (round 15 board): the card puts the status, the name, the date and the place on their
+ * own lines, without the logo.
+ */
 export default async function EventLayout({
   children,
   params,
@@ -31,18 +35,16 @@ export default async function EventLayout({
   const eventsLabel = org.role === "photographer" ? "Assigned events" : "Events";
   const card = (
     <div className="sidebar-top">
-      <Link className="sidebar-back" href={orgBase} prefetch={false}>← All {eventsLabel.toLowerCase()}<LinkPending /></Link>
+      <Link className="sidebar-back" href={orgBase} prefetch={false}>
+        <svg className="sidebar-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" /></svg>
+        All {eventsLabel.toLowerCase()}
+        <LinkPending />
+      </Link>
       <div className={`sidebar-event status-${event.status}`}>
         <span className="sidebar-event-status">{statusLabel(event.status === "published" ? "live" : event.status)}</span>
         <strong>{event.name}</strong>
-        <span>
-          {shortDate(event.startsAt, event.timezoneName)}
-          {event.locationLabel ? ` · ${event.locationLabel}` : ""}
-        </span>
-        {event.hasLogo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="sidebar-event-logo" src={`${orgBase}/events/${event.id}/branding/logo`} alt="" />
-        ) : null}
+        <span>{shortDate(event.startsAt, event.timezoneName)}</span>
+        {event.locationLabel ? <span>{event.locationLabel}</span> : null}
       </div>
     </div>
   );
