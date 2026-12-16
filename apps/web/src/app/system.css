@@ -1,0 +1,147 @@
+/*
+ * P6-015: the fotosho design system, locked by the owner on 16 December 2026.
+ * Source: docs/design/approved/ (design.md, tokens.css, base.css, site.css). tokens.css is the
+ * source of truth for the values below; only the font families point at the self-hosted fonts
+ * (src/app/fonts/fonts.ts).
+ *
+ * Layers, so the pages that have not been redesigned yet keep their look:
+ *   1. Tokens on :root. Their names (--color-*, --space-*, --text-xs ...) do not clash with the
+ *      older globals.css variables (--bg, --text, --accent ...).
+ *   2. App-wide: the body face, the logo lockup, the skip link, the public header and footer.
+ *   3. Under .hm only: base.css's element rules, for redesigned pages. They are wrapped in
+ *      :where(.hm) so they weigh no more than the old element rules (this file loads after
+ *      globals.css, so they still win) and any component class overrides them.
+ * Rules: lime stays under 5% of a screen (the primary button, one live state, the mark's
+ * bracket); hover changes colour only; photos are grayscale under an ink duotone.
+ */
+
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(96.9% 0.008 286); --color-paper-2: oklch(94% 0.013 286); --color-paper-3: oklch(91.5% 0.019 289);
+  --color-ink: oklch(23.1% 0.092 277); --color-ink-2: oklch(35.9% 0.156 276); --color-muted: oklch(49.6% 0.043 285); --color-on-ink: oklch(96.9% 0.008 286); --color-on-ink-2: oklch(84% 0.04 286);
+  --color-rule: oklch(84% 0.02 286); --color-rule-2: oklch(35.9% 0.156 276); --color-rule-on-ink: oklch(45% 0.11 277);
+  --color-accent: oklch(93.9% 0.200 122); --color-accent-ink: oklch(23.1% 0.092 277); --color-accent-deep: oklch(57.8% 0.154 129); --color-accent-hover: oklch(89% 0.2 122);
+  --color-focus: oklch(46.4% 0.125 130); --color-focus-on-ink: oklch(93.9% 0.200 122); --color-slot: oklch(76% 0.07 286);
+  --font-display: var(--font-saira-condensed), "Saira Condensed", sans-serif;
+  --font-body: var(--font-albert-sans), "Albert Sans", ui-sans-serif, sans-serif;
+  --font-outlier: var(--font-urbanist), "Urbanist", "Albert Sans", sans-serif;
+  --radius-card: 4px; --radius-pill: 4px; --rule-hair: 1px; --rule-bar: 2px;
+  --shadow-card: none;
+  --tracking-display: -0.015em; --display-weight: 800;
+  /* The checkered ribbon: 16px tiles, marking a start or finish line. */
+  --checker: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md);
+}
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+
+/* 2. App-wide ---------------------------------------------------------------------------- */
+
+body { font-family: var(--font-body); }
+
+/* The Stride lockup (Brand.tsx): the o as a lens ring, an ink bracket top left and the accent
+   bracket bottom right; the italic wordmark with the accent full stop. On ink, the strokes turn
+   paper and the accent turns lime. */
+.brand { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--color-ink); text-decoration: none; white-space: nowrap; --brand-accent: var(--color-accent-deep); }
+.brand-mark { flex: none; width: 30px; height: 30px; }
+.brand-mark .stroke-ink { stroke: currentColor; }
+.brand-mark .stroke-accent { stroke: var(--brand-accent); }
+.brand-word { font: italic var(--display-weight) var(--text-xl)/1 var(--font-outlier); letter-spacing: -0.02em; }
+.brand-dot { color: var(--brand-accent); }
+.topbar .brand, .hm-nav .brand, .hm-mast .brand { color: var(--color-on-ink); --brand-accent: var(--color-accent); }
+.sidebar-brand .brand-mark { width: 26px; height: 26px; }
+.sidebar-brand .brand-word { font-size: var(--text-lg); }
+@media (max-width: 700px) { .brand-mark { width: 26px; height: 26px; } .brand-word { font-size: var(--text-lg); } }
+
+.skip-link { background: var(--color-ink); color: var(--color-on-ink); border-radius: var(--radius-card); font-family: var(--font-body); }
+.skip-link:focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
+
+.hm-container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); box-sizing: border-box; }
+
+/* Controls (design.md): primary is the lime fill with ink text, secondary a 2px ink outline (an
+   on-ink outline on ink bands and photos); 4px corners, 48px high, display face in capitals. */
+.hm-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); min-height: 48px; padding: 0 var(--space-lg); border: var(--rule-bar) solid transparent; border-radius: var(--radius-card); box-shadow: none; background: transparent; font: var(--display-weight) var(--text-md)/1 var(--font-display); letter-spacing: 0; text-transform: uppercase; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.hm-btn--primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.hm-btn--primary:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); color: var(--color-accent-ink); }
+.hm-btn--secondary { border-color: var(--color-ink); color: var(--color-ink); }
+.hm-btn--secondary:hover { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-on-ink); }
+.hm-btn--on-ink { border-color: var(--color-on-ink); color: var(--color-on-ink); }
+.hm-btn--on-ink:hover { background: var(--color-on-ink); border-color: var(--color-on-ink); color: var(--color-ink); }
+.hm-btn--small { min-height: 40px; }
+.hm-btn:disabled, .hm-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+/* The public header: edge-aligned, the lockup left, one outlined "Sign in" right. It sits on the
+   hero photo on the homepage (hm-nav--photo) and on an ink bar everywhere else. */
+.hm-nav { position: relative; z-index: var(--z-sticky-nav); background: var(--color-ink); color: var(--color-on-ink); font-family: var(--font-body); }
+.hm-nav--photo { position: absolute; top: 0; left: 0; right: 0; background: transparent; }
+.hm-nav__bar { display: flex; align-items: center; gap: var(--space-xl); min-height: 64px; }
+.hm-nav__links { display: flex; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.hm-nav__links a { color: var(--color-on-ink); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+.hm-nav__links a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.2em; }
+.hm-nav__bar > .hm-btn { margin-left: auto; }
+.hm-nav :focus-visible, .hm-mast :focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
+@media (max-width: 60rem) { .hm-nav__links { display: none; } }
+
+/* The public footer: one compact ink band, about 175px at 1440: the lockup, the links on one
+   line, then the copyright, contact and credits under a hairline. */
+.hm-mast { padding-block: var(--space-xl) var(--space-md); background: var(--color-ink); color: var(--color-on-ink); font-family: var(--font-body); }
+.hm-mast__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-xl); }
+.hm-mast .brand-mark { width: 34px; height: 34px; }
+.hm-mast .brand-word { font-size: var(--text-2xl); letter-spacing: -0.03em; }
+.hm-mast__nav { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.hm-mast__nav a { color: var(--color-on-ink); font-size: var(--text-md); text-decoration: none; }
+.hm-mast__nav a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.2em; }
+.hm-mast__legal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-md) var(--gap-columns); margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule-on-ink); font-size: var(--text-sm); line-height: 1.55; color: var(--color-on-ink-2); }
+.hm-mast__legal > span { grid-column: 1 / span 4; }
+.hm-mast__legal p { grid-column: 5 / span 8; justify-self: end; max-width: 100ch; margin: 0; text-align: right; }
+.hm-mast .hm-mast__legal a { color: var(--color-on-ink); text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+@media (max-width: 60rem) {
+  .hm-mast__legal > span, .hm-mast__legal p { grid-column: 1 / -1; justify-self: start; text-align: left; }
+  .hm-mast__nav { gap: var(--space-xs) var(--space-md); }
+}
+
+/* 3. Redesigned pages (.hm) -------------------------------------------------------------- */
+
+.hm { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+.hm ::selection { background: var(--color-accent); color: var(--color-ink); }
+.hm :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+:where(.hm) a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+/* On ink (the header, the footer, ink bands and photos) the focus ring turns lime. */
+.hm .hm-nav :focus-visible, .hm .hm-mast :focus-visible, .hm .hm-on-ink :focus-visible { outline-color: var(--color-focus-on-ink); }
+:where(.hm) :is(h1, h2, h3) { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; text-transform: uppercase; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+:where(.hm) h1 { max-width: 20ch; font-size: var(--text-display); }
+:where(.hm) h2 { max-width: 30ch; font-size: var(--text-section); line-height: 1.02; }
+:where(.hm) h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; }
+:where(.hm) p { margin: 0; overflow-wrap: break-word; text-wrap: pretty; }
+:where(.hm) .lead { font-size: var(--text-lead); line-height: 1.45; max-width: 52ch; }
+:where(.hm) img { max-width: 100%; height: auto; display: block; }
+:where(.hm) svg { display: block; }
+:where(.hm) .num { font-variant-numeric: tabular-nums; }
+:where(.hm) .nowrap { white-space: nowrap; }
+
+/* A text link: underlined in the rule colour, the deep accent on hover. */
+.hm .hm-link { font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.2em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.hm .hm-link:hover { text-decoration-color: var(--color-accent-deep); }
+
+/* The checkered ribbon as an element (decorative). */
+.hm-ribbon { height: var(--space-md); background: var(--checker); }
+
+/* Photographs: grayscale under an ink duotone, in a figure that clips them. */
+.hm-photo { position: relative; overflow: hidden; margin: 0; isolation: isolate; background: var(--color-paper); outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); outline-offset: -1px; }
+.hm-photo > img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }
+.hm-photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--color-ink); mix-blend-mode: lighten; pointer-events: none; }
+
+/* The text field of the system: paper, a muted hairline, the focus ring inside. */
+.hm .hm-input { flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--space-md); border: 1px solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: var(--text-md); outline: 2px solid transparent; outline-offset: -3px; }
+.hm .hm-input:hover { border-color: var(--color-ink-2); }
+.hm .hm-input::placeholder { color: var(--color-muted); opacity: 1; }
+.hm .hm-input:focus-visible { outline-color: var(--color-focus); }
+
+@media (prefers-reduced-motion: reduce) { .hm-btn, .hm .hm-link { transition: none; } }

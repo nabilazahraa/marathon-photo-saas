@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event page, every state · fotosho</title>
+<meta name="description" content="City Half Marathon photos on fotosho: enter the email you registered with and see every photo of you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="event.css">
+</head>
+<body>
+<main class="flow" id="main">
+  <h1>Every state of the event page</h1>
+  <p>The find-photos panel through each step, and the gallery when there is nothing to show. Wording matches the live app.</p>
+  <div class="flow__grid">
+    <section class="flow__step" aria-label="The emailed code">
+      <p>The emailed code</p>
+<section class="find" aria-labelledby="t1">
+          <h2 id="t1">Find your race photos</h2>
+          <p>If that email is on the event’s roster, we have emailed it a 6&#8209;digit code. It expires in 10 minutes and works once.</p>
+          <form class="find__form" action="#" method="post" novalidate>
+            <div class="field">
+              <label for="code">Sign-in code</label>
+              <input class="field__code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 \-]{6,9}" maxlength="9" required>
+            </div>
+            <button type="submit" class="btn btn--primary find__submit">Show my photos</button>
+          </form>
+          <p class="find__terms">No email? Check spam, or <a class="link" href="event.html">use a different email or ask for a new code</a>. A new code replaces the old one.</p>
+        </section>
+    </section>
+    <section class="flow__step" aria-label="A code that did not work">
+      <p>A code that did not work</p>
+<section class="find" aria-labelledby="t2">
+          <h2 id="t2">Find your race photos</h2>
+          <p class="flash flash--error" role="alert" id="c-err">That code did not work. Check it and try again, or ask for a new code.</p>
+          <form class="find__form" action="#" method="post" novalidate>
+            <div class="field">
+              <label for="code2">Sign-in code</label>
+              <input class="field__code" id="code2" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="9" required aria-invalid="true" aria-describedby="c-err">
+            </div>
+            <button type="submit" class="btn btn--primary find__submit">Show my photos</button>
+          </form>
+        </section>
+    </section>
+    <section class="flow__step" aria-label="Too many attempts">
+      <p>Too many attempts</p>
+<section class="find" aria-labelledby="t3">
+          <h2 id="t3">Find your race photos</h2>
+          <p class="flash flash--error" role="alert" id="e-367">Too many attempts. Wait a few minutes and try again.</p>
+          <form class="find__form" action="#" method="post" novalidate>
+            <div class="field">
+              <label for="em367">Email you registered with</label>
+              <input id="em367" name="email" type="email" autocomplete="email" maxlength="320" required>
+            </div>
+            <button type="submit" class="btn btn--primary find__submit">Email me a code</button>
+          </form>
+        </section>
+    </section>
+    <section class="flow__step" aria-label="After signing out">
+      <p>After signing out</p>
+<section class="find" aria-labelledby="t4">
+          <h2 id="t4">Find your race photos</h2>
+          <p class="flash" role="status">You have signed out.</p>
+          <p>Enter the email address you registered with. We email you a one-time code.</p>
+          <form class="find__form" action="#" method="post" novalidate>
+            <div class="field">
+              <label for="email4">Email you registered with</label>
+              <input id="email4" name="email" type="email" autocomplete="email" maxlength="320" required>
+            </div>
+            <button type="submit" class="btn btn--primary find__submit">Email me a code</button>
+          </form>
+          <p class="find__terms">By signing in you agree to the <a class="link" href="#">terms</a>; see how we handle your data in the <a class="link" href="#">privacy policy</a>.</p>
+        </section>
+    </section>
+    <section class="flow__step" aria-label="Signed in, no photos matched yet">
+      <p>Signed in, no photos matched yet</p>
+      <section class="find" aria-labelledby="t5">
+          <h2 id="t5">No photos matched your bib yet</h2>
+          <p>Photos appear here once the organizer has matched and published them. Check back later.</p>
+          <p>Think a photo of you is missing? <a class="link" href="#">Contact support</a> with your event and bib number.</p>
+      </section>
+    </section>
+    <section class="flow__step" aria-label="Signed in, session ended">
+      <p>Signed in, session ended</p>
+      <section class="find" aria-label="Your sign-in has ended">
+          <div class="who2"><span>Signed in, bib 6331</span><a class="btn btn--secondary btn--sm" href="#">Your orders</a><button type="button" class="btn btn--secondary btn--sm">Sign out</button></div>
+          <p class="flash flash--error" role="alert">Your sign-in has ended. Sign out and ask for a new code.</p>
+      </section>
+    </section>
+  </div>
+</main>
+</body>
+</html>

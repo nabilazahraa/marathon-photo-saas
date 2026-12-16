@@ -11,6 +11,16 @@ export function formatDateTime(iso: string | null, timeZone: string): string {
   }
 }
 
+/** The day alone, in the event's timezone: "13 Dec 2026". */
+export function formatDate(iso: string | null, timeZone: string): string {
+  if (!iso) return "Not scheduled";
+  try {
+    return new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone }).format(new Date(iso));
+  } catch {
+    return new Date(iso).toISOString().slice(0, 10);
+  }
+}
+
 export function formatMinor(minor: string | null, currency: string): string {
   if (minor === null) return "—";
   const value = BigInt(minor);

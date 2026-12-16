@@ -1,0 +1,135 @@
+/*
+ * P6-015: the homepage, from the owner's approved round 11 board (Hallmark, theme Sport, on the
+ * Royal indigo and lime). Source: docs/design/approved/site.css, translated to hm- classes; the
+ * values are the board's. The one change: the hero photo is the Commons runner's stride
+ * (Petar Milošević, CC BY-SA 4.0) instead of the unlicensed stock preview, so the photo box, its
+ * fade and the focus brackets are placed for that picture (the brackets frame the planted foot).
+ */
+
+.hm-home { position: relative; }
+.hm-home__main { max-width: none; margin: 0; padding: 0; }
+
+/* hero: the Banner, about 350px, the nav on the photo, the checkered ribbon at its foot */
+.hm-hero { position: relative; overflow: clip; min-height: clamp(340px, 22vw, 440px); display: flex; flex-direction: column; justify-content: center; background: var(--color-ink); color: var(--color-on-ink); }
+.hm-hero__photo { position: absolute; top: 0; left: 36%; right: 0; bottom: 0; container-type: inline-size; }
+.hm-hero__photo > img { object-position: 40% 66%; filter: grayscale(1) contrast(1.3) brightness(1.2); }
+.hm-hero__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 60%, transparent) 0%, transparent 22%), linear-gradient(90deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 70%, transparent) 14%, transparent 34%); pointer-events: none; }
+.hm-corner { position: absolute; z-index: 3; width: 9cqw; min-width: 48px; height: auto; aspect-ratio: 1; pointer-events: none; }
+.hm-corner--tl { left: 57cqw; top: 36%; }
+.hm-corner--br { left: calc(83cqw - max(9cqw, 48px)); bottom: 9%; }
+.hm-corner--tl path { stroke: var(--color-on-ink); }
+.hm-corner--br path { stroke: var(--color-accent); }
+.hm-hero__ribbon { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; }
+.hm-hero__body { position: relative; z-index: 4; padding-top: calc(var(--space-2xl) + var(--space-md)); padding-bottom: calc(var(--space-xl) + var(--space-md)); }
+.hm-hero__body > .hm-container { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); }
+.hm .hm-hero h1 { max-width: 14ch; margin-bottom: var(--space-xs); font-size: clamp(2.5rem, 3.4vw + 0.75rem, 4rem); line-height: 1.02; color: var(--color-on-ink); }
+.hm-hero .lead { font-size: var(--text-md); color: var(--color-on-ink-2); max-width: 48ch; }
+.hm-search { display: flex; gap: var(--space-xs); width: min(100%, 560px); }
+.hm-search .hm-btn { min-height: 52px; }
+
+.hm-headrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-lg); }
+
+/* events: the catalogue straight under the hero */
+.hm-events { padding-top: var(--space-xl); }
+.hm .hm-events h2 { font-size: clamp(2rem, 2vw + 1rem, 2.75rem); }
+.hm-results { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.hm-results__count { margin-left: var(--space-xs); padding: 0 var(--space-xs); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); color: var(--color-ink); }
+.hm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xl) var(--gap-columns); margin: var(--space-md) 0 0; padding: 0; list-style: none; }
+.hm-card { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-card__media { aspect-ratio: 16 / 9; margin: 0 0 var(--space-xs); border-radius: var(--radius-card); container-type: inline-size; }
+.hm-card__type { display: flex; align-items: flex-end; padding: 0 var(--space-md) var(--space-xs); background: var(--color-paper-3); overflow: hidden; }
+.hm-card__figure { font: var(--display-weight) 42cqw/0.82 var(--font-display); letter-spacing: var(--tracking-display); }
+.hm-card__logo { position: relative; background: var(--color-paper-3); }
+.hm-card__logo > img { position: absolute; inset: 15%; width: 70%; height: 70%; max-width: none; object-fit: contain; }
+.hm-card time { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-card h3 a { text-decoration: none; }
+.hm-card h3 a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+.hm-card:hover h3 a { text-decoration: underline; text-decoration-color: var(--color-accent-deep); text-decoration-thickness: 2px; }
+.hm-more { display: flex; justify-content: center; margin-top: var(--space-xl); }
+
+/* the states the board leaves to the system: failed to load, no events, no results */
+.hm-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); margin-top: var(--space-md); padding: var(--space-xl) 0 0; border-top: var(--rule-bar) solid var(--color-ink); }
+.hm-state p { max-width: 52ch; color: var(--color-muted); }
+.hm-state .hm-btn { margin-top: var(--space-xs); }
+
+/* three steps: an ink band that opens on the start-line ribbon */
+.hm-steps { position: relative; margin-top: var(--section-gap); padding-block: calc(var(--space-3xl) + var(--space-md)) var(--space-2xl); background: var(--color-ink); color: var(--color-on-ink); }
+.hm-steps::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--space-md); background: var(--checker); }
+.hm .hm-steps h2 { color: var(--color-on-ink); }
+.hm-steps__lead { margin-top: var(--space-sm); max-width: 44ch; font-size: var(--text-lead); color: var(--color-on-ink); }
+.hm-steps__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin: var(--space-xl) 0 0; padding: 0; list-style: none; }
+.hm-steps__list > li { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-lg); border-top: var(--rule-bar) dashed var(--color-rule-on-ink); }
+.hm-steps__title { display: flex; align-items: baseline; gap: var(--space-sm); }
+.hm-steps__n { font: var(--display-weight) clamp(2.75rem, 3vw + 0.5rem, 3.75rem)/0.8 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-on-ink-2); }
+.hm-steps__n--finish { color: var(--color-accent); }
+.hm .hm-steps__list h3 { color: var(--color-on-ink); }
+.hm-steps__list > li > p { max-width: 34ch; color: var(--color-on-ink-2); }
+.hm-steps__cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-xl); margin-top: var(--space-2xl); }
+
+/* the built screens inside each step (pictures: role="img" with a label) */
+.hm-mock { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-sm); height: 15rem; padding: var(--space-lg); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-on-ink) 8%, var(--color-ink)); }
+.hm-mock > * { width: min(100%, 21rem); }
+.hm-mock__field { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; }
+.hm-mock__field svg { flex: none; color: var(--color-muted); }
+.hm-mock__caret { display: inline-block; width: 2px; height: 1.1em; margin-left: calc(-1 * var(--space-2xs)); background: var(--color-ink); }
+.hm-mock__result { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); padding: var(--space-sm); border: var(--rule-bar) solid var(--color-accent); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); }
+.hm-mock__result b { font: var(--display-weight) var(--text-md)/1.1 var(--font-display); text-transform: uppercase; }
+.hm-mock__result span { font-size: var(--text-xs); color: var(--color-muted); }
+.hm-mock__result .hm-mock__tag { margin-top: var(--space-2xs); padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-accent); }
+.hm-mock__code { display: flex; justify-content: space-between; gap: var(--space-xs); }
+.hm-mock__code > span { display: grid; place-items: center; flex: 1 1 0; min-width: 0; max-width: 3rem; aspect-ratio: 4 / 5; border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: var(--display-weight) var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.hm-mock__code > .is-active { outline: var(--rule-bar) solid var(--color-accent); outline-offset: 2px; }
+.hm-mock__code > .is-active .hm-mock__caret { margin: 0; }
+.hm-mock__note { font-size: var(--text-xs); color: var(--color-on-ink-2); }
+.hm-mock__thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
+.hm-mock__thumbs figure { aspect-ratio: 4 / 5; border-radius: var(--radius-card); }
+.hm-mock__thumbs .is-picked { overflow: visible; outline: var(--rule-bar) solid var(--color-accent); outline-offset: 2px; }
+.hm-mock__thumbs .is-picked > img { border-radius: var(--radius-card); }
+.hm-mock__check { position: absolute; z-index: 2; top: var(--space-2xs); right: var(--space-2xs); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-ink); }
+.hm-mock__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-on-ink-2); }
+.hm-mock__btn { padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-on-ink); border-radius: var(--radius-card); color: var(--color-on-ink); font: var(--display-weight) var(--text-sm)/1 var(--font-display); text-transform: uppercase; }
+
+/* showcase: the bib read in a photo from the course */
+.hm-showcase { padding-top: var(--section-gap); }
+.hm-showcase .hm-headrow .lead { max-width: 40ch; color: var(--color-muted); }
+.hm-showcase__photo { aspect-ratio: 21 / 9; margin: var(--space-2xl) 0 0; border-radius: var(--radius-card); }
+.hm-showcase__photo > img { object-position: 62% 28%; }
+
+/* organizers: race day on one heavy bar, split ticks crossing it, the checkered finish */
+.hm-staff { padding-block: var(--section-gap-l) var(--section-gap-s); }
+.hm-course { position: relative; display: grid; grid-template-columns: minmax(0, 3.1fr) minmax(0, 0.8fr); gap: var(--gap-columns); margin-top: var(--space-2xl); }
+.hm-course::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+.hm-course__stages { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 0.95fr); gap: var(--gap-columns); margin: 0; padding: 0; list-style: none; }
+.hm-course__stage { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-xl); }
+.hm-course__stage::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--rule-bar) * 2); height: var(--space-lg); background: var(--color-ink); }
+.hm .hm-course__stage h3 { font-size: var(--text-title); }
+.hm-course__who { font-size: var(--text-md); font-weight: 500; color: var(--color-ink); }
+.hm-course__stage ul { display: flex; flex-direction: column; gap: var(--space-sm); margin: var(--space-xs) 0 0; padding: var(--space-md) 0 0; list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-course__stage ul li { max-width: 30ch; font-size: var(--text-lead); line-height: 1.4; }
+.hm-course__finish { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-sm); padding-top: var(--space-xl); }
+.hm-course__finish::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--space-md) / 2); height: var(--space-md); background: var(--checker); }
+
+@media (max-width: 60rem) {
+  .hm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-course { display: flex; flex-direction: column; gap: var(--space-2xl); margin-top: var(--space-lg); }
+  .hm-course::before, .hm-course__finish::before { display: none; }
+  .hm-course__finish { order: -1; flex-direction: row; flex-wrap: wrap; align-items: center; padding-top: 0; }
+  .hm-course__stages { position: relative; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding: 0 0 calc(var(--space-md) * 3) calc(var(--space-lg) * 2); }
+  .hm-course__stages::before { content: ""; position: absolute; left: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); top: 0; bottom: var(--space-md); width: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+  .hm-course__stages::after { content: ""; position: absolute; left: calc(var(--space-lg) / 2 - var(--space-md)); bottom: 0; width: calc(var(--space-md) * 2); height: calc(var(--space-md) * 2); background: var(--checker); }
+  .hm-course__stage { padding-top: 0; }
+  .hm-course__stage::before { left: calc(-2 * var(--space-lg)); top: calc(var(--space-sm) - var(--rule-bar)); width: var(--space-lg); height: calc(var(--rule-bar) * 2); }
+  .hm-steps__list { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
+  .hm-mock { height: 14rem; }
+
+  /* the photo moves above the text as a square, fading into the ink under it */
+  .hm-hero__photo { top: var(--space-2xl); left: 0; bottom: auto; aspect-ratio: 1; }
+  /* the picture scaled up so the planted foot sits in the clear band above the text */
+  .hm-hero__photo > img { inset: auto; left: -78cqw; top: -60.5cqw; width: 200cqw; height: 131.25cqw; }
+  .hm-hero__photo::after { background: linear-gradient(180deg, var(--color-ink) 0%, transparent 10%, transparent 34%, color-mix(in oklab, var(--color-ink) 92%, transparent) 46%, var(--color-ink) 58%); }
+  .hm-corner--tl { left: 40cqw; top: 10cqw; }
+  .hm-corner--br { left: calc(84cqw - max(9cqw, 48px)); top: calc(42cqw - max(9cqw, 48px)); bottom: auto; }
+  .hm-hero__body { padding-top: calc(var(--space-3xl) + 40vw); }
+}
+@media (max-width: 40rem) { .hm-cards { gap: var(--space-lg) var(--gap-columns); } .hm .hm-card h3 { font-size: var(--text-lg); } }
+@media (max-width: 22.5rem) { .hm-cards { gap: var(--space-lg) var(--space-md); } .hm .hm-card h3 { font-size: var(--text-md); } .hm-card__type { padding-inline: var(--space-xs); } }

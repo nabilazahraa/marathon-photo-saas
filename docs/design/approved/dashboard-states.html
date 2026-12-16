@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard, every state · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="The fotosho staff dashboard: an organization's events, their status and the next step for each.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<main class="flow" id="main">
+  <h1>Every state of the events dashboard</h1>
+  <p>What the events area shows before and around a full list. Each replaces the figures, filters and list under the heading, as the owner-empty board shows. Wording matches the live app.</p>
+  <div class="flow__grid">
+    <section class="flow__step" aria-label="While events load">
+      <p>While events load</p>
+      <div class="state">
+        <div class="sk sk--stats" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="sk sk--row" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="sk sk--row" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="sk sk--row" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="sk sk--row" aria-hidden="true"><span></span><span></span><span></span></div>
+        <p class="visually-hidden" role="status">Loading events</p>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="No events yet (owner or admin)">
+      <p>No events yet (owner or admin)</p>
+      <div class="state">
+        <h2>No events yet</h2>
+        <p>Create your first event. It stays a private draft until you publish it.</p>
+        <a class="btn btn--primary btn--app" href="#">Create an event</a>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="Photographer with no assignments">
+      <p>Photographer with no assignments</p>
+      <div class="state">
+        <h2>No events are assigned to you yet</h2>
+        <p>An owner or admin of this organization needs to assign you to an event.</p>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="Filter or search finds nothing">
+      <p>Filter or search finds nothing</p>
+      <div class="state">
+        <h2>No matching events</h2>
+        <p>Try another filter or search.</p>
+        <a class="link" href="#">Show all events</a>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="A page or form fails">
+      <p>A page or form fails</p>
+      <div class="state">
+        <h2>Something went wrong</h2>
+        <p>That did not work. Try again, or go back to the dashboard. If you were uploading a roster file, it must be under 5 MB.</p>
+        <div class="state__actions"><button type="button" class="btn btn--primary btn--app">Try again</button><a class="link" href="dashboard.html">Back to the dashboard</a></div>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="Signed in with no workspace">
+      <p>Signed in with no workspace</p>
+      <div class="state">
+        <h2>No workspace yet</h2>
+        <p>Your account has no active organization membership. If an owner has invited you, accept the invitation to get access.</p>
+        <a class="btn btn--secondary btn--app" href="#">Check invitations</a>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

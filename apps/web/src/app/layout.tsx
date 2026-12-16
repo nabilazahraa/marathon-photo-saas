@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { fontVariables } from "./fonts/fonts.ts";
 import "./globals.css";
+import "./system.css";
 
 export const metadata = {
   title: "Fotosho",
@@ -8,7 +10,7 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
       <body>{children}</body>
     </html>
   );
