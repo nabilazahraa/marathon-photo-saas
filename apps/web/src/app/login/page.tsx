@@ -63,7 +63,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="hm-auth__card">
           <header className="hm-auth__side hm-on-ink">
             <figure className="hm-photo hm-auth__photo">
-              <img src="/img/auth/start-line.jpg" srcSet="/img/auth/start-line-800.jpg 800w, /img/auth/start-line.jpg 1600w" sizes="(max-width: 60rem) 100vw, 45vw" width={1600} height={1200} alt="Marathon runners filling a city street, seen from above" fetchPriority="high" />
+              <img src="/img/auth/start-line.jpg" srcSet="/img/auth/start-line-800.jpg 800w, /img/auth/start-line.jpg 1600w" sizes="(max-width: 60rem) 100vw, 880px" width={1600} height={1200} alt="Marathon runners filling a city street, seen from above" fetchPriority="high" />
             </figure>
             <div className="hm-auth__bar">
               <Brand />

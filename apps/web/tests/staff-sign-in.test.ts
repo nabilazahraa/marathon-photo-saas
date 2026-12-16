@@ -93,6 +93,25 @@ describe("staff sign-in (P6-016)", () => {
     assert.equal(page.match(/redirect\(/g)?.length, 1, "the only redirect is the signed-in one");
   });
 
+  it("pins each step's exact fields, labels and hint ids within that step", () => {
+    // The server actions read these names (auth-actions.ts); each step must render its own labels and hints.
+    const steps: Array<[string, string, string, string[]]> = [
+      ["new-password", 'step === "new-password"', 'step === "reset" ?', ["newPassword", "confirmPassword"]],
+      ["reset", 'step === "reset" ?', 'step === "reset-code" ?', ["email"]],
+      ["reset-code", 'step === "reset-code" ?', "action={signInWithPassword}", ["code", "newPassword", "confirmPassword"]],
+      ["sign-in", "action={signInWithPassword}", "Forgot your password?", ["email", "password"]],
+    ];
+    for (const [label, start, end, names] of steps) {
+      const slice = step(start, end);
+      const calls = [...slice.matchAll(/check\("(\w+)"(?:, "([\w-]+)")?\)/g)];
+      assert.deepEqual(calls.map((m) => m[1]), names, `${label} fields`);
+      for (const [, name, hint] of calls) {
+        assert.ok(slice.includes(`htmlFor="auth-${name}"`), `${label}: label for ${name}`);
+        if (hint) assert.ok(slice.includes(`id="${hint}"`), `${label}: hint ${hint} rendered in the same step`);
+      }
+    }
+  });
+
   it("says sign-in is unavailable when no adapter is configured", () => {
     const unavailable = step("{!available ? (", 'step === "new-password"');
     assert.match(unavailable, /role="alert"/);
