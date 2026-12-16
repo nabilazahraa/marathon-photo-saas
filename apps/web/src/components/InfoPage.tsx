@@ -46,7 +46,7 @@ export function InfoSection({
   eyebrow: string;
   title: ReactNode;
   intro?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <section className="info-section" aria-labelledby={`${id}-title`}>

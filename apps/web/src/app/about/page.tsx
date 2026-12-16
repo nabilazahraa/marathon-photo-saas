@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { Icon } from "../../components/Icon.tsx";
 import { InfoCards, InfoPage, InfoSection } from "../../components/InfoPage.tsx";
+import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
 
-export const metadata = { title: "About · Fotosho" };
+export const metadata = {
+  title: "About us · Fotosho",
+  description:
+    "Fotosho is a race photo platform. We help organizers share their event photos and help every runner find, buy and keep their own.",
+};
 
 export default function AboutPage() {
   return (
     <InfoPage
-      eyebrow="ABOUT FOTOSHO"
-      title={<>Every finish has a <span className="serif-word">story.</span></>}
-      lead="Fotosho is a race photo platform. Organizers share their event's photos in one place, and runners find, buy and download their own, without scrolling through thousands of photos of other people."
+      eyebrow="ABOUT US"
+      title={<>Every finish deserves to be <span className="serif-word">remembered.</span></>}
+      lead="Fotosho is a race photo platform. We help event organizers share their race-day photos, and we help every runner find, buy and keep their own."
       actions={
         <>
           <Link className="button button-primary" href="/#events">Find your event <Icon name="arrow" size={18} /></Link>
@@ -17,7 +22,21 @@ export default function AboutPage() {
         </>
       }
     >
-      <InfoSection id="who" eyebrow="WHAT WE DO" title={<>One place for race <span className="serif-word">photos.</span></>}>
+      <InfoSection
+        id="mission"
+        eyebrow="OUR MISSION"
+        title={<>Your race, in your <span className="serif-word">hands.</span></>}
+        intro="A race takes months of training and one unforgettable morning. The photos from that morning should be easy to find and simple to keep. Our mission is to make sure every runner gets theirs, and that every organizer has a simple, fair way to deliver them."
+      />
+
+      <InfoSection
+        id="why"
+        eyebrow="WHY FOTOSHO"
+        title={<>Built for a problem every runner <span className="serif-word">knows.</span></>}
+        intro="After a big race, photographers can take tens of thousands of photos. Runners are left scrolling through endless galleries to find themselves, and organizers are left handling uploads and payments by hand. Fotosho brings it into one place. Photos are sorted by runner and shown privately to each one, and every sale is tracked for payout."
+      />
+
+      <InfoSection id="what" eyebrow="WHAT WE DO" title={<>One platform, three <span className="serif-word">roles.</span></>}>
         <InfoCards
           items={[
             {
@@ -25,8 +44,8 @@ export default function AboutPage() {
               title: "For runners",
               body: (
                 <>
-                  Your photos are found by your bib number or a selfie, ready to buy and download. You sign in with a code
-                  sent to the email you registered with. <Link href="/photo-discovery">How photo discovery works</Link>
+                  We find your photos by your bib number or, where the organizer allows it, by a selfie. You sign in with a
+                  code sent to the email you registered with. <Link href="/photo-discovery">How photo discovery works</Link>
                 </>
               ),
             },
@@ -43,42 +62,57 @@ export default function AboutPage() {
             {
               icon: "camera",
               title: "For photographers",
-              body: "Upload straight from the browser to the events you are assigned to. Fotosho makes the previews and reads the bib numbers.",
+              body: "Upload straight from the browser to the events you are assigned to. We create the previews and read the bib numbers for you.",
             },
           ]}
         />
       </InfoSection>
 
-      <InfoSection id="beliefs" eyebrow="WHAT WE STAND FOR" title={<>Your photos, <span className="serif-word">your way.</span></>}>
+      <InfoSection id="values" eyebrow="OUR VALUES" title={<>What we stand <span className="serif-word">for.</span></>}>
         <InfoCards
           items={[
             {
               icon: "lock",
-              title: "Only you see your gallery",
-              body: "Your personal gallery opens only after you sign in with a code sent to your registered email. A bib number on its own never opens it.",
-            },
-            {
-              icon: "camera",
-              title: "Previews, not originals",
-              body: "Galleries show watermarked previews. Clean copies are downloaded only by the runner in them, once bought, or when the event's photos are free.",
-            },
-            {
-              icon: "lock",
-              title: "Privacy by design",
+              title: "Privacy first",
               body: (
                 <>
-                  Each organizer&apos;s data is kept separate. Selfies are deleted within 24 hours, and face data when the
-                  gallery closes or 90 days after the event. Read our <Link href="/privacy">privacy policy</Link>.
+                  Your gallery opens only with a code sent to your registered email; a bib number alone never opens it.
+                  Selfies are deleted within 24 hours. Read our <Link href="/privacy">privacy policy</Link>.
                 </>
               ),
             },
             {
+              icon: "camera",
+              title: "Respect for the work",
+              body: "Photographers' work is shown as watermarked previews. Clean copies go only to the runner in the photo, once bought or when the event's photos are free.",
+            },
+            {
+              icon: "grid",
+              title: "Fair to organizers",
+              body: "Runners pay at checkout, every sale is added to the organizer's balance, and we pay out by bank transfer. Platform fees are agreed with the organizer before the event goes live.",
+            },
+            {
               icon: "calendar",
-              title: "Made for race day",
-              body: "Photographers upload whole batches at once, and photos reach their runners as soon as the organizer publishes them.",
+              title: "Ready for race day",
+              body: "Built for the busiest morning of the year: photographers upload whole batches at once, and runners see their photos as soon as the organizer publishes them.",
             },
           ]}
         />
+      </InfoSection>
+
+      <InfoSection
+        id="contact"
+        eyebrow="GET IN TOUCH"
+        title={<>Let&apos;s talk about your next <span className="serif-word">race.</span></>}
+        intro="Whether you organize a city marathon or a local fun run, we would love to hear from you. For questions about a photo from your race, please contact the organizer of your event first."
+      >
+        <p className="info-more">
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+            WhatsApp {WHATSAPP_DISPLAY}
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+        </p>
       </InfoSection>
     </InfoPage>
   );
