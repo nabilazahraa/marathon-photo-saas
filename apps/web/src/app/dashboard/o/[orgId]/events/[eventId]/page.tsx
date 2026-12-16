@@ -114,9 +114,12 @@ export default async function EventOverview({
       : [];
   const done = steps.filter((step) => step.done).length;
   const segments = progress ? pipelineSegments(progress) : [];
-  // No photo has reached the pipeline yet: a sentence instead of an empty bar (round 15b).
+  // Nothing has ever been uploaded: a sentence instead of an empty bar (round 15b). Photos that
+  // are processed but not yet published count as uploads, so they never read as "No photos yet".
   const noPhotos =
     progress !== null &&
+    progress.uploadAttemptCount <= 0 &&
+    progress.acceptedPhotoCount <= 0 &&
     segments.every((segment) => segment.count <= 0) &&
     progress.duplicateCount <= 0 &&
     progress.rejectedCount <= 0;

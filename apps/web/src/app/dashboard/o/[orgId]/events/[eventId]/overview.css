@@ -7,7 +7,8 @@
 /* The status sentence under the title, and the status actions beside the heading. */
 /* The layout's heading ends 22px above this page (globals.css .main-head); the sentence sits 8px
    under the title, and the buttons rise beside the title so their foot meets the sentence's. */
-.hm-ov__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-sm) var(--space-md); margin-top: calc(var(--space-xs) - 22px); }
+/* When the buttons wrap under the sentence, the row gap (12px + the 18px they rise) keeps them clear of it. */
+.hm-ov__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--space-sm) + 18px) var(--space-md); margin-top: calc(var(--space-xs) - 22px); }
 .hm-ov__status { flex: 1 1 20rem; font-size: var(--text-sm); line-height: 22px; color: var(--color-muted); }
 .hm-ov__acts { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-xs); margin-top: calc(22px - 40px); }
 .hm-ov__acts form { margin: 0; }
@@ -70,7 +71,8 @@
 .hm-ov-race__name { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
 .hm-ov-race__name strong { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; overflow-wrap: break-word; }
 .hm-ov-race__name span { font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.hm-ov-track { position: relative; display: flex; margin: 0; padding: 0; list-style: none; }
+/* flex-end puts a race's only checkpoint on the finish, at the right; several checkpoints fill the row. */
+.hm-ov-track { position: relative; display: flex; justify-content: flex-end; margin: 0; padding: 0; list-style: none; }
 .hm-ov-track::before { content: ""; position: absolute; left: 0; right: calc(var(--space-md) * 3); top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
 .hm-ov-track li { position: relative; flex: 1 1 0; min-width: 0; padding: calc(var(--space-lg) + var(--space-xs)) var(--space-sm) 0 0; font-size: var(--text-sm); overflow-wrap: break-word; }
 .hm-ov-track li::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--rule-bar) * 2); height: var(--space-lg); background: var(--color-ink); }
@@ -103,11 +105,11 @@
   .hm-ov-todo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .hm-ov__head { flex-direction: column; }
+  .hm-ov__head { flex-direction: column; row-gap: var(--space-sm); }
   .hm-ov__status { flex: none; }
   .hm-ov__acts { justify-content: flex-start; margin-top: 0; }
   .hm-ov__why { text-align: left; }
-  .hm .hm-ov__plain { min-height: 44px; }
+  .hm .hm-ov__plain, .hm .hm-ov__btn { min-height: 44px; }
   .hm-ov-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-ov-stats > div:nth-child(odd) { padding-left: 0; border-left: 0; }
   .hm-ov-stats > div:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }

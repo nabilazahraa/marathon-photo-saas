@@ -52,7 +52,7 @@ export default async function EventLayout({
     <>
       <Sidebar label="Event" top={card} groups={groups} />
       <main id="main-content" className="app-main">
-        <div className="main-head">
+        <div className="main-head main-head--event">
           <div>
             <nav aria-label="Breadcrumb">
               <ol className="main-crumb crumbs">

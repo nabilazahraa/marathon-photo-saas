@@ -72,6 +72,8 @@ describe("event overview data and roles (P6-019 keeps P6-008)", () => {
   it("keeps the setup checklist for managers of a draft, with its meter and steps", () => {
     assert.match(page, /can\.manage && event\.status === "draft"\s*\? setupChecklist\(\{/);
     assert.match(page, /rosterHasRunners: can\.roster && usage \? usage\.registeredParticipantCount > 0 : null,/);
+    assert.match(squash(page), /checkpoints: activeRaces\.reduce\( \(sum, race\) => sum \+ race\.checkpoints\.filter\(\(cp\) => cp\.status === "active"\)\.length, 0, \),/);
+    assert.match(squash(page), /\? staff\.items\.filter\(\(a\) => a\.eventRole === "photographer" && a\.status === "active"\)\.length : null,/);
     assert.match(squash(page), /<h2 id="checklist-title">Get ready for race day<\/h2> <p className="hm-ov-sec__aside">\{done\} of \{steps\.length\} done\.<\/p>/);
     assert.match(page, /<span className="hm-ov-meter" role="img" aria-label=\{`\$\{done\} of \$\{steps\.length\} steps done`\}>/);
     assert.match(page, /\{steps\.map\(\(step, index\) => <span key=\{step\.key\} className=\{index < done \? "on" : undefined\} \/>\)\}/);
@@ -89,6 +91,9 @@ describe("event overview data and roles (P6-019 keeps P6-008)", () => {
       '...(can.roster ? { href: `${base}/roster`, action: "Roster" } : {}),',
       'label: "Net sales", value: netSales, href: `${base}/sales`, action: "Sales and refunds"',
     ]) assert.ok(page.includes(text), text);
+    assert.match(page, /const figure = \(value: number \| null \| undefined\) => \(value === null \|\| value === undefined \? null : value\);/);
+    assert.match(squash(page), /if \(can\.review\) \{ tiles\.push\(\{ label: "Photos published"/);
+    assert.match(squash(page), /if \(can\.billing\) \{ tiles\.push\(\{ label: "Runners on roster"/);
     assert.match(squash(page), /\? \["None yet"\] : sales\.totals\.map\(\(total\) => formatMoneyShort\(total\.netMinor, total\.currency\)\)/);
     assert.doesNotMatch(page, /\.join\(" · "\)/);
     assert.match(squash(page), /\{tile\.value === null \? \( <> <dd className="hm-ov-stats__fig hm-ov-stats__fig--text">Not loaded<\/dd> <dd className="hm-ov-stats__note">Reload to try again<\/dd> <\/>/);
@@ -98,12 +103,16 @@ describe("event overview data and roles (P6-019 keeps P6-008)", () => {
   });
 
   it("keeps the pipeline, the empty-pipeline sentence, Needs attention and the upload callout", () => {
-    assert.match(squash(page), /const noPhotos = progress !== null && segments\.every\(\(segment\) => segment\.count <= 0\) && progress\.duplicateCount <= 0 && progress\.rejectedCount <= 0;/);
+    // Photos processed but not yet published, or still uploading, never read as "No photos yet".
+    assert.match(squash(page), /const noPhotos = progress !== null && progress\.uploadAttemptCount <= 0 && progress\.acceptedPhotoCount <= 0 && segments\.every\(\(segment\) => segment\.count <= 0\) && progress\.duplicateCount <= 0 && progress\.rejectedCount <= 0;/);
+    assert.match(squash(page), /\{noPhotos \? \( <p>No photos yet\./);
     assert.match(page, /<p>No photos yet\. Photographers upload from Upload once the event has them assigned\.<\/p>/);
     assert.match(page, /<div className="hm-ov-lane" aria-hidden="true">/);
     assert.match(page, /<span key=\{segment\.key\} className=\{`hm-ov-k--\$\{segment\.key\}`\} style=\{\{ width: `\$\{segment\.percent\}%` \}\} \/>/);
     assert.match(squash(page), /Also: \{count\(progress\.duplicateCount\)\} duplicates skipped, \{count\(progress\.rejectedCount\)\} rejected\.\{" "\} <Link className="hm-link" href=\{`\$\{base\}\/photos`\}>Open photo library<\/Link>/);
     assert.match(page, /<span className="hm-ov-sec__aside">Updates when you reload<\/span>/);
+    assert.match(page, /const failed = progress\?\.processingFailedCount \?\? 0;\n\s*const attention[^\n]*\n\s*if \(failed > 0\) \{/);
+    assert.match(page, /if \(face && !face\.searchEnabled\) \{/);
     for (const text of [
       'text: `${count(failed)} photos failed processing`, href: `${base}/photos`, action: "Open the photo library"',
       'text: "Face search is off", href: `${base}/face-search`, action: "Record the attestation to turn it on"',
@@ -130,7 +139,8 @@ describe("event shell (round 15)", () => {
     assert.match(squash(layout), /<Link className="sidebar-back" href=\{orgBase\} prefetch=\{false\}> <svg className="sidebar-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" \/><\/svg> All \{eventsLabel\.toLowerCase\(\)\} <LinkPending \/> <\/Link>/);
     assert.match(layout, /<span className="sidebar-event-status">\{statusLabel\(event\.status === "published" \? "live" : event\.status\)\}<\/span>/);
     assert.match(layout, /<span>\{shortDate\(event\.startsAt, event\.timezoneName\)\}<\/span>\n\s*\{event\.locationLabel \? <span>\{event\.locationLabel\}<\/span> : null\}/);
-    assert.doesNotMatch(layout, /sidebar-event-logo|branding\/logo| · /);
+    assert.doesNotMatch(layout, /sidebar-event-logo|branding\/logo|<img| · /);
+    assert.match(layout, /<div className="main-head main-head--event">/);
     assert.match(layout, /if \(!iso\) return "Date not set";/);
     assert.match(layout, /const eventsLabel = org\.role === "photographer" \? "Assigned events" : "Events";/);
     assert.match(layout, /<PageTitle items=\{groups\.flatMap\(\(group\) => group\.items\)\} fallback=\{event\.name\} \/>/);
@@ -141,7 +151,9 @@ describe("event shell (round 15)", () => {
     assert.match(rule(globals, ".sidebar-event.status-archived .sidebar-event-status"), /background: var\(--color-paper-3\); color: var\(--color-muted\)/);
     assert.match(rule(globals, ".sidebar-group:has(> .sidebar-group-label)"), /border-top: var\(--rule-hair\) solid var\(--color-rule-on-ink\)/);
     assert.match(rule(globals, ".sidebar:has(.sidebar-event) .sidebar-nav a"), /min-height: 32px/);
-    assert.match(rule(globals, ".main-head h1"), /font: var\(--display-weight\) var\(--text-3xl\)\/1 var\(--font-display\);[^}]*text-transform: uppercase/);
+    // Only the event layout's heading changes; OrgHeader's pages keep theirs.
+    assert.match(rule(globals, ".main-head h1"), /font-size: 30px/);
+    assert.match(rule(globals, ".main-head--event h1"), /font: var\(--display-weight\) var\(--text-3xl\)\/1 var\(--font-display\);[^}]*text-transform: uppercase/);
     assert.match(rule(globals, ".main-crumb.crumbs li + li::before"), /content: "\/"/);
     // OrgHeader still uses the plain breadcrumb line.
     assert.match(rule(globals, ".main-crumb"), /font-size: 12px/);
@@ -177,8 +189,27 @@ describe("event overview styles from the board", () => {
     assert.match(rule(css, ".hm-ov-track::before"), /background: var\(--color-ink\)/);
   });
 
+  it("puts a race's only checkpoint on the finish", () => {
+    assert.match(rule(css, ".hm-ov-track"), /display: flex; justify-content: flex-end;/);
+  });
+
+  it("stacks on phones: one column, the course down the page, no breadcrumb, one row of event links", () => {
+    const phone = globals.slice(globals.indexOf("@media (max-width: 860px) {"));
+    assert.match(phone, /\.main-crumb\.crumbs \{ display: none; \}/);
+    assert.match(phone, /\.main-head--event \{ min-height: 0; \}/);
+    assert.match(phone, /\.sidebar:has\(\.sidebar-event\) \.sidebar-nav \{ flex-direction: row; overflow-x: auto;/);
+    assert.match(phone, /\.sidebar:has\(\.sidebar-event\) \.sidebar-group-label \{ display: block;/);
+    const small = css.slice(css.indexOf("@media (max-width: 860px) {"));
+    assert.match(small, /\.hm-ov-race \{ grid-template-columns: minmax\(0, 1fr\);/);
+    assert.match(small, /\.hm-ov-track \{ flex-direction: column;/);
+    assert.match(small, /\.hm \.hm-ov__plain, \.hm \.hm-ov__btn \{ min-height: 44px; \}/);
+    const mid = css.slice(css.indexOf("@media (max-width: 75rem) {"));
+    assert.match(mid, /\.hm-ov-pair \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+  });
+
   it("keeps the heading row steady with or without buttons", () => {
-    assert.match(rule(css, ".hm-ov__head"), /align-items: flex-start;[^}]*margin-top: calc\(var\(--space-xs\) - 22px\)/);
+    // Wrapped buttons clear the sentence: the row gap covers the 18px they rise.
+    assert.match(rule(css, ".hm-ov__head"), /align-items: flex-start;[^}]*gap: calc\(var\(--space-sm\) \+ 18px\) var\(--space-md\);[^}]*margin-top: calc\(var\(--space-xs\) - 22px\)/);
     assert.match(rule(css, ".hm-ov__status"), /line-height: 22px/);
     assert.match(rule(css, ".hm-ov__acts"), /margin-top: calc\(22px - 40px\)/);
     assert.match(rule(css, ".hm-ov__why"), /contain: inline-size/);

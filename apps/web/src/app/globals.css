@@ -418,8 +418,10 @@ details.selfie-panel[open] > summary::after { content: "Hide"; }
 @media (prefers-reduced-motion: reduce) { .workspace-switcher > summary, .workspace-switcher > summary::after, .sidebar-nav a { transition: none; } }
 main.app-main { position: relative; max-width: 1180px; width: 100%; margin: 0; padding: 32px 40px 80px; }
 .main-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 0 0 22px; min-height: 64px; }
-/* P6-019 (round 15): the heading every event page shares: the breadcrumb, then the title in condensed caps. */
-.main-head h1 { margin: 0; max-width: none; font: var(--display-weight) var(--text-3xl)/1 var(--font-display); letter-spacing: var(--tracking-display); text-transform: uppercase; color: var(--color-ink); }
+.main-head h1 { margin: 0; font-size: 30px; letter-spacing: -1px; }
+/* P6-019 (round 15): the heading every event page shares: the breadcrumb, then the title in condensed
+   caps. Organization pages (OrgHeader) keep their own heading until their slices land. */
+.main-head--event h1 { margin: 0; max-width: none; font: var(--display-weight) var(--text-3xl)/1 var(--font-display); letter-spacing: var(--tracking-display); text-transform: uppercase; color: var(--color-ink); }
 .main-crumb { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
 .main-crumb.crumbs { gap: var(--space-2xs) var(--space-xs); margin: 0 0 var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
 .main-crumb.crumbs li + li::before { content: "/"; margin-right: var(--space-xs); color: var(--color-rule); }
@@ -499,7 +501,7 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
   .sidebar:has(.sidebar-event) .sidebar-group ul { overflow: visible; padding: 0; margin: 0; }
   .sidebar:has(.sidebar-event) .sidebar-nav a { min-height: 44px; }
   .main-crumb.crumbs { display: none; }
-  .main-head { min-height: 0; }
+  .main-head--event { min-height: 0; }
   .list-search, .list-search input { width: 100%; }
 }
 .photo-overlay .badge { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
