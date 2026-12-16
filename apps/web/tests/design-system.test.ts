@@ -3,12 +3,29 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { formatDate } from "../src/components/format.ts";
 
 // P6-015: the shared design system (tokens, fonts, the logo, the public header and footer) and
 // the homepage, from the owner's approved page 3 boards in docs/design/approved/.
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const ROOT = join(WEB, "..", "..");
 const read = (path: string) => readFileSync(join(WEB, path), "utf8");
+
+/** The declarations of the first top-level rule whose selector is exactly `selector`. */
+function declarations(css: string, selector: string): Record<string, string> {
+  const start = css.search(new RegExp(`(^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{`));
+  assert.ok(start >= 0, `${selector} rule exists`);
+  const body = css.slice(css.indexOf("{", start) + 1, css.indexOf("}", start));
+  return Object.fromEntries(body.split(";").map((d) => d.split(/:(.*)/s).map((x) => x.trim())).filter((d) => d[0]).map((d) => [d[0]!, d[1] ?? ""]));
+}
+
+/** Every selector of every rule, media blocks included, comments removed. */
+function selectors(css: string): string[] {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  // Split selector lists on top-level commas only (not inside :is() or :where()).
+  const split = (list: string) => list.split(/,(?![^(]*\))/).map((x) => x.trim());
+  return [...plain.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap((m) => split(m[1]!)).filter((x) => x && !x.startsWith("@"));
+}
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -19,14 +36,40 @@ function sources(dir: string): string[] {
 
 describe("design system (P6-015)", () => {
   it("carries every token of the approved tokens.css with the same value", () => {
-    const approved = readFileSync(join(ROOT, "docs/design/approved/tokens.css"), "utf8");
-    const system = read("src/app/system.css");
-    const tokens = [...approved.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)];
-    assert.ok(tokens.length > 60, "the approved tokens were read");
-    for (const [, name, value] of tokens) {
-      if (name!.startsWith("--font-")) continue; // the app points these at its self-hosted fonts
-      assert.ok(system.includes(`${name}: ${value!.trim()};`), `${name} keeps the approved value ${value}`);
+    const approved = declarations(readFileSync(join(ROOT, "docs/design/approved/tokens.css"), "utf8"), ":root");
+    const system = declarations(read("src/app/system.css"), ":root");
+    assert.ok(Object.keys(approved).length > 60, "the approved tokens were read");
+    for (const [name, value] of Object.entries(approved)) {
+      if (name.startsWith("--font-") || name === "color-scheme") continue; // fonts point at the self-hosted files
+      assert.equal(system[name], value, name);
     }
+    // No later :root rule outside the gutter media queries overrides them.
+    assert.equal(selectors(read("src/app/system.css")).filter((s) => s === ":root").length, 3);
+  });
+
+  it("restyles pages without a board only through the body face, the logo, the skip link and hm- classes", () => {
+    const allowed = /^(:root|body|:where\(\.hm\)|\.hm\b|\.hm-|\.brand|\.topbar \.brand|\.sidebar-brand \.brand|\.skip-link)/;
+    for (const css of ["src/app/system.css", "src/app/home.css"]) {
+      for (const selector of selectors(read(css))) assert.match(selector, allowed, `${css}: ${selector}`);
+    }
+    // base.css's element rules stay inside .hm and weigh no more than the old element rules.
+    for (const selector of selectors(read("src/app/system.css"))) {
+      if (/^\.hm [a-z]|^\.hm (h1|h2|h3|p|a|img|svg)\b/.test(selector)) assert.fail(`unscoped weight: ${selector}`);
+    }
+  });
+
+  it("keeps the skip link above the public header", () => {
+    const system = read("src/app/system.css");
+    const root = declarations(system, ":root");
+    assert.equal(declarations(system, ".skip-link")["z-index"], "var(--z-toast)");
+    assert.equal(declarations(system, ".hm-nav")["z-index"], "var(--z-sticky-nav)");
+    assert.ok(Number(root["--z-toast"]) > Number(root["--z-sticky-nav"]));
+  });
+
+  it("formats an event's day in its own timezone", () => {
+    assert.equal(formatDate("2026-12-12T20:00:00Z", "Asia/Karachi"), "13 Dec 2026");
+    assert.equal(formatDate("2026-12-12T20:00:00Z", "UTC"), "12 Dec 2026");
+    assert.equal(formatDate(null, "UTC"), "Not scheduled");
   });
 
   it("serves its three typefaces from this site, with their licences, and asks Google for nothing", () => {
@@ -79,7 +122,9 @@ describe("homepage (P6-015)", () => {
     ]) {
       assert.ok(page.includes(text), text);
     }
-    assert.match(page, /href=\{`\$\{directoryHref\(search, page\.nextCursor\)\}#events`\}/);
+    assert.match(page, /\{page\?\.nextCursor \? \(\s*<div className="hm-more">\s*<Link className="hm-btn hm-btn--secondary" href=\{`\$\{directoryHref\(search, page\.nextCursor\)\}#events`\}>More events<\/Link>/);
+    assert.match(page, /\{filtered \? \(\s*<p className="hm-results">[\s\S]*?<Link className="hm-link" href="\/#events">Clear filters<\/Link>/);
+    assert.match(page, /\{failed \? \(\s*<div className="hm-state" role="status">[\s\S]*?href=\{directoryHref\(search\)\}>Try again<\/Link>/);
     assert.match(page, /href=\{`\/events\/\$\{event\.id\}`\}/);
   });
 
@@ -92,9 +137,9 @@ describe("homepage (P6-015)", () => {
   });
 
   it("ships none of the board's sample content", () => {
-    for (const sample of ["City Half Marathon", "Riverside Marathon", "Downtown 10K", "Bridge Run", "Lakeside Marathon", "you@example.com", "13 Dec 2026", "PKR"]) {
-      assert.ok(!page.includes(sample), sample);
-    }
+    for (const sample of ["PKR", "13 Dec 2026"]) assert.ok(!page.includes(sample), sample);
+    const samples = /City Half Marathon|Riverside Marathon|Downtown 10K|Bridge Run|Hill Climb Trail|Old Town Half|Night Run 5K|Lakeside Marathon|you@example\.com/;
+    for (const path of sources(join(WEB, "src"))) assert.doesNotMatch(readFileSync(path, "utf8"), samples, path);
   });
 
   it("credits every photograph it shows, and never the unlicensed stock preview", () => {
@@ -112,6 +157,17 @@ describe("homepage (P6-015)", () => {
       assert.ok(existsSync(join(WEB, "public/img/home", file)), file);
       assert.ok(credits.includes(`>${author}</a>`), `${file} is credited to ${author}`);
     }
+    const licences: Record<string, [string, string]> = {
+      "Petar Milošević": ["by-sa/4.0", "CC BY-SA 4.0"],
+      "Marie-Lan Nguyen": ["by/3.0", "CC BY 3.0"],
+      gadl: ["by-sa/2.0", "CC BY-SA 2.0"],
+      DanHuddleston: ["by-sa/4.0", "CC BY-SA 4.0"],
+    };
+    for (const [author, [path, name]] of Object.entries(licences)) {
+      const after = credits.slice(credits.indexOf(`>${author}</a>`));
+      assert.match(after, new RegExp(`^>${author}</a>\\{" "\\}\\s*\\(<a href="https://creativecommons\\.org/licenses/${path}/">${name}</a>\\)`), author);
+    }
+    assert.match(credits, /cropped and tinted/);
     assert.match(page, /<PublicFooter credits=\{<PhotoCredits \/>\} \/>/);
     // The board's hero was a 612 px stock preview without a licence; it must not come back.
     const hero = readFileSync(join(WEB, "public/img/home/hero-stride.jpg"));

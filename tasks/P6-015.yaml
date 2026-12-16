@@ -26,6 +26,8 @@ wording_and_display_changes:
   - "Homepage hero: the eyebrow 'FOR EVERY RUNNER. EVERY MILE.', the description 'Early starts. Loud cheers...' and the caption are replaced by the board's line 'Find your race, then every photo of you, by bib or selfie.' The headline stays the live one."
   - "Homepage events: each card shows the cover (in the duotone), name and day only; the Published badge, gallery mode, start time, location and organizer are no longer on the card. The 'Published events' count line is gone; a search shows 'Search results', the count and 'Clear filters'. The empty-search hint reads 'Try another event name.' (no dates to widen)."
   - "New homepage sections from the board: 'Your photos in three steps' (step 1 reads 'Search by name, or pick it above.' because date search is dropped; the step pictures use neutral text, 'Your race' and 'Your registered email', instead of the board's sample event and address), 'Every frame you are in', and 'Bring your race to fotosho' (Talk to us goes to /contact, Staff sign in to /login), replacing the 'Behind the finish line?' callout."
+  - "The board's 'All events' link beside 'Find your event' is not shown: the homepage already lists all events, so the right side of that row shows 'Search results', the count and 'Clear filters' only during a search."
+  - "Question for the owner: the header's 'Sign in' goes to the staff sign-in (/login), as before under 'Staff workspace'; on the event and order pages a runner may read it as their own sign-in. Kept as the board shows it."
   - "The favicon, the app icon and the logo everywhere (public header and footer, staff sidebar and topbar) are the Stride mark."
 acceptance:
   - "The homepage matches the round 11 board at 1440, 1280 and 375 with real events, apart from the listed changes"
@@ -51,8 +53,11 @@ verification:
     - "scripts/check_repo.py OK (migration head 0035)"
     - "Screens checked against the board with a local fake public API (synthetic events with and without covers and logos, an empty search, a failed load, one result): 1440x900, 1280x800, 768x1024 and 375x812 (exact viewport through Chrome DevTools). Fixed during the check: button text colour on ink, the logo card's height, the hero photo spilling over the events at tablet width, the phone hero framing"
     - "About, Privacy and Login checked with the new header and footer around their unchanged content"
+    - "Mutation checks after review round 1, each caught by tests/design-system.test.ts: base heading or link rules without :where(.hm); More events hidden during a search; Clear filters never shown; the failed state without role=status; Try again to /; a wrong licence in the credits; the skip link without its z-index; formatDate ignoring the timezone"
   hosted_ci: "Recorded in the PR"
   review: "Recorded in the PR"
 known_gaps:
+  - "The organizer's Branding tab still previews the old event card (colour cover, logo tile, place, organizer); the homepage card now shows the cover in the duotone with the name and day. Its preview is restyled with the dashboard slices (P6-017 or later)"
+  - "Static pages (About, Privacy, Terms) print the footer year from build time"
   - "Pages without a board still use the forest palette inside the new indigo header and footer until their slices land (owner decision)"
   - "The hero uses a Commons stand-in until the owner licenses the stock photo"

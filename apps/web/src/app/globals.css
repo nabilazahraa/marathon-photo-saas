@@ -41,9 +41,7 @@ button.danger { background: var(--err-text); color: #fff; border-color: var(--er
 button.danger:hover { filter: brightness(0.92); }
 .button-primary { padding: 14px 23px; min-height: 49px; }
 button:disabled { opacity: .5; cursor: not-allowed; }
-
 .directory-main { max-width: 1240px; padding-top: 44px; padding-bottom: 48px; }
-
 .empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 48px 24px; border: 1px dashed #cdd6c5; border-radius: 10px; background: #f1f4ec; }
 .empty-icon { display: flex; align-items: center; justify-content: center; height: 56px; width: 56px; background: #e5ebd9; border-radius: 50%; color: #657d4f; margin-bottom: 20px; }
 .empty-state h3 { margin: 0 0 10px; font-size: 22px; font-weight: 500; letter-spacing: -.6px; }
@@ -70,7 +68,6 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .event-card-body > p { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; margin: 8px 0; }
 .event-organizer { border-top: 1px solid var(--border); padding-top: 15px; margin-top: 19px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; }
 .event-organizer a { padding: 4px; }
-
 /* Shared staff workspace */
 .flash { padding: 14px 17px; border-radius: 8px; font-size: 14px; margin: 0 0 22px; border: 1px solid transparent; }
 .flash.notice { background: var(--ok-bg); color: var(--ok-text); border-color: #d8e5c3; }
@@ -262,18 +259,14 @@ details.inline-more[open] > summary { margin-bottom: 8px; }
 .skip-link:focus { top: 12px; }
 @media (max-width: 1000px) {
   .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-
   .auth-panel, .auth-intro { padding: 35px; }
 }
 @media (max-width: 700px) {
   main { padding: 28px 20px 48px; }
-
   .directory-main { padding-top: 12px; }
-
   .empty-state { padding: 35px 20px; }.empty-state h3 { font-size: 20px; }
   .event-grid { grid-template-columns: 1fr; gap: 18px; }
   .event-card-art { min-height: 205px; }
-
   .topbar { padding: 17px 20px; gap: 13px; }.topbar nav { order: 3; width: 100%; }.topbar button { font-size: 11px; min-height: 36px; padding: 7px 11px; }
   .workspace-heading { align-items: start; }.workspace-heading h1 { font-size: 22px; }
   form.stack { padding: 20px; max-width: 100%; }input, select { font-size: 16px; max-width: 100%; }
@@ -289,7 +282,6 @@ details.inline-more[open] > summary { margin-bottom: 8px; }
 
 /* Visual pass: staff workspace frame and surfaces */
 .topbar { background: #173d33; border-bottom: 0; padding: 14px 32px; box-shadow: 0 1px 0 #0d2a21; }
-
 .topbar .workspace-nav a { color: #c4d6c6; }
 .topbar .workspace-nav a:hover { background: #ffffff14; color: #fff; }
 .topbar .workspace-nav a[aria-current="page"] { background: #ffffff1f; color: #fff; }
@@ -337,18 +329,13 @@ th { background: #f3f6ee; }
 }
 
 /* Public pages: same frame and surfaces as the staff workspace */
-
 .event-detail-hero, .auth-grid { border-radius: 16px; }
-
-.event-card, .gallery-notice { border-radius: 14px; }
-.event-card, .gallery-notice { border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 4px 16px #173d3308; }
+.event-card, .gallery-notice { border-radius: 14px; border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 4px 16px #173d3308; }
 .event-card:hover { box-shadow: 0 10px 28px #173d3314; transform: translateY(-2px); }
 .event-card-art { border-radius: 0; }
-
 .auth-grid { border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 10px 30px #173d330d; }
 .event-detail-hero { position: relative; overflow: hidden; isolation: isolate; }
 .event-detail-hero .mini-track { color: var(--lime); top: -40px; right: -40px; width: 360px; height: 210px; opacity: .2; z-index: -1; }
-
 .directory-main .empty-state { background: var(--surface); border-color: #d9e0cf; }
 details.inline-edit { margin-top: 4px; font-size: 13px; }
 details.inline-edit > summary { cursor: pointer; color: var(--muted, inherit); min-height: 24px; }
@@ -426,7 +413,6 @@ details.selfie-panel[open] > summary::after { content: "Hide"; }
 /* P6-008 organizer dashboard: sidebar shell, events table, overview and photo library. */
 .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 20px 16px; background: var(--surface); border-right: 1px solid var(--border); }
-
 .sidebar-top { display: grid; gap: 12px; }
 .sidebar-back { font-size: 13px; text-decoration: none; color: var(--muted); }
 .sidebar-back:hover { color: var(--text); }
