@@ -4,9 +4,10 @@ import { Brand } from "./Brand.tsx";
 import { CONTACT_EMAIL } from "../lib/contact.ts";
 
 /**
- * The public header (P6-015): the Stride lockup left, the main links, one outlined "Sign in"
- * right. `onPhoto` lays it over the homepage's hero photo; elsewhere it is an ink bar. Below
- * 60rem only the lockup and "Sign in" stay; the footer carries every link.
+ * The public header (P6-015): the Stride lockup left, the main links, one outlined "Staff sign
+ * in" right (owner decision: it goes to the staff sign-in, so it says so). `onPhoto` lays it
+ * over the homepage's hero photo; elsewhere it is an ink bar. Below 60rem only the lockup and
+ * "Staff sign in" stay; the footer carries every link.
  */
 export function PublicHeader({ onPhoto = false }: { onPhoto?: boolean }) {
   return (
@@ -22,7 +23,7 @@ export function PublicHeader({ onPhoto = false }: { onPhoto?: boolean }) {
             <li><Link href="/about">About</Link></li>
             <li><Link href="/privacy">Privacy</Link></li>
           </ul>
-          <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="/login">Sign in</Link>
+          <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="/login">Staff sign in</Link>
         </nav>
       </header>
     </>

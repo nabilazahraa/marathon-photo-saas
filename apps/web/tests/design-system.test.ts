@@ -96,11 +96,11 @@ describe("design system (P6-015)", () => {
     }
   });
 
-  it("keeps the public header's links and puts one Sign in at its end", () => {
+  it("keeps the public header's links and puts one Staff sign in at its end", () => {
     const chrome = read("src/components/PublicChrome.tsx");
     const header = chrome.slice(chrome.indexOf("export function PublicHeader"), chrome.indexOf("export function PublicFooter"));
     for (const href of ["/#events", "/organizers", "/about", "/privacy"]) assert.match(header, new RegExp(`href="${href}"`), href);
-    assert.match(header, /<Link className="hm-btn hm-btn--on-ink hm-btn--small" href="\/login">Sign in<\/Link>\s*<\/nav>/);
+    assert.match(header, /<Link className="hm-btn hm-btn--on-ink hm-btn--small" href="\/login">Staff sign in<\/Link>\s*<\/nav>/);
   });
 });
 
