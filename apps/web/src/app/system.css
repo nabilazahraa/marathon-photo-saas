@@ -78,7 +78,7 @@ body { font-family: var(--font-body); }
 .hm-btn--small { min-height: 40px; }
 .hm-btn:disabled, .hm-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
 
-/* The public header: edge-aligned, the lockup left, one outlined "Sign in" right. It sits on the
+/* The public header: edge-aligned, the lockup left, one outlined "Staff sign in" right. It sits on the
    hero photo on the homepage (hm-nav--photo) and on an ink bar everywhere else. */
 .hm-nav { position: relative; z-index: var(--z-sticky-nav); background: var(--color-ink); color: var(--color-on-ink); font-family: var(--font-body); }
 .hm-nav--photo { position: absolute; top: 0; left: 0; right: 0; background: transparent; }
