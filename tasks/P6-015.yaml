@@ -55,7 +55,9 @@ verification:
     - "About, Privacy and Login checked with the new header and footer around their unchanged content"
     - "Mutation checks after review round 1, each caught by tests/design-system.test.ts: base heading or link rules without :where(.hm); More events hidden during a search; Clear filters never shown; the failed state without role=status; Try again to /; a wrong licence in the credits; the skip link without its z-index; formatDate ignoring the timezone"
   hosted_ci: "Recorded in the PR"
-  review: "Recorded in the PR"
+  review:
+    - "Round 1 at 8a61b35: fresh Claude subagent review and QA. Blocker: the skip link was hidden behind the new header. Should-fix: the homepage skip link's focus ring failed contrast; the Branding preview no longer matches the homepage card; source-text tests let five mutations through. Nits: All events link not listed, no press state, phone logo size, step thumbnails, globals.css blank lines and duplicate rule, build-time footer year. Addressed in 2e5aaa4 (the Branding preview and the year recorded as known gaps)"
+    - "Round 2, delta 8a61b35..2e5aaa4: fresh Claude subagent review. Pass, no blockers or should-fix; typecheck clean, 693 tests pass; every listed mutation re-run and caught. Nits not changed (test gaps only): the import order of system.css after globals.css, the homepage skip link's lime ring and a .hm :is() weight guard are not tested; the staff topbar logo no longer shrinks below 700px"
 known_gaps:
   - "The organizer's Branding tab still previews the old event card (colour cover, logo tile, place, organizer); the homepage card now shows the cover in the duotone with the name and day. Its preview is restyled with the dashboard slices (P6-017 or later)"
   - "Static pages (About, Privacy, Terms) print the footer year from build time"
