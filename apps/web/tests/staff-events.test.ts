@@ -97,6 +97,13 @@ describe("staff events page (P6-017)", () => {
     assert.match(squash(page), /const params = new URLSearchParams\(\); if \(cursor\) params\.set\("cursor", cursor\); const s = next\.status === undefined \? status : next\.status; const q = next\.q === undefined \? term : next\.q; if \(s\) params\.set\("status", s\); if \(q\) params\.set\("q", q\);/);
     assert.match(squash(page), /const params = new URLSearchParams\(\{ cursor: next \}\); if \(status\) params\.set\("status", status\); if \(term\) params\.set\("q", term\);/);
     assert.match(page, /<Link href=\{href\(\{ status: null \}\)\} aria-current=\{status === null \? "page" : undefined\}>/);
+    // The All tab counts every loaded event, not the filtered ones.
+    assert.match(squash(page), /aria-current=\{status === null \? "page" : undefined\}> All <span>\{events\.items\.length\}<\/span>/);
+    // Show all events clears the search too; First page drops the cursor.
+    assert.match(page, /href=\{href\(\{ status: null, q: null \}\)\}>Show all events/);
+    assert.match(page, /href=\{base\}>First page<LinkPending \/>/);
+    // The first figure's note follows the viewer's role.
+    assert.match(page, /\{org\.role === "photographer" \? "Assigned to you" : "In this workspace"\}/);
     assert.match(page, /\{org\.role === "photographer" \? \(\s*<p className="hm-ev-note">You see only the events you are assigned to\.<\/p>/);
     // Each figure shows its own count.
     assert.match(squash(page), /<dt>Live events<\/dt> <dd className="hm-ev-stats__fig">\{counts\.published\}<\/dd>/);
