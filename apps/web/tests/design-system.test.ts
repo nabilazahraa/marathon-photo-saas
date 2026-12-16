@@ -49,7 +49,7 @@ describe("design system (P6-015)", () => {
 
   it("restyles pages without a board only through the body face, the logo, the skip link and hm- classes", () => {
     const allowed = /^(:root|body|:where\(\.hm\)|\.hm\b|\.hm-|\.brand|\.topbar \.brand|\.sidebar-brand \.brand|\.skip-link)/;
-    for (const css of ["src/app/system.css", "src/app/home.css"]) {
+    for (const css of ["src/app/system.css", "src/app/home.css", "src/app/login/login.css"]) {
       for (const selector of selectors(read(css))) assert.match(selector, allowed, `${css}: ${selector}`);
     }
     // base.css's element rules stay inside .hm and weigh no more than the old element rules.

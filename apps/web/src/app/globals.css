@@ -225,21 +225,7 @@ details.inline-more[open] > summary { margin-bottom: 8px; }
   .field-row label, .field-row label.narrow-field { flex: 1 1 100%; }
   .workspace-nav a { padding: 6px 9px; }
 }
-/* Sign-in and event detail */
-.auth-main { max-width: 1240px; padding-top: 60px; padding-bottom: 60px; }
-.auth-grid { display: grid; grid-template-columns: 1fr 1fr; min-height: 490px; border: 1px solid var(--border); border-radius: 15px; overflow: hidden; background: white; }
-.auth-intro { padding: 50px; background: #19483d; color: #e2efb3; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
-.auth-intro::after { content: ""; width: 300px; height: 300px; border: 1px solid #e2efb330; border-radius: 50%; position: absolute; right: -170px; bottom: -100px; box-shadow: 0 0 0 23px #19483d, 0 0 0 24px #e2efb330, 0 0 0 47px #19483d, 0 0 0 48px #e2efb330; }
-.auth-intro h1 { font-size: clamp(36px, 4vw, 50px); font-weight: 500; letter-spacing: -2px; line-height: 1.12; }
-.auth-intro > p:last-child { color: #b9cabe; font-size: 13px; max-width: 290px; margin: 0; }
-.auth-panel { padding: 50px; display: flex; flex-direction: column; justify-content: center; }
-.auth-panel h2 { font-size: 28px; margin: 21px 0 10px; letter-spacing: -.9px; }
-.auth-panel > p { color: var(--muted); font-size: 13px; }
-.auth-notice { margin: 22px 0; padding: 17px; background: #f1f4eb; border: 1px solid var(--border); border-radius: 7px; }
-/* Darker than --muted: 12px text on the notice tint needs 4.5:1 (NFR-UX-02). */
-.auth-notice p { margin: 0; font-size: 12px; color: #5f6b63; }
-.auth-notice strong { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 600; color: var(--text); }
-.auth-back { display: inline-flex; align-items: center; gap: 9px; font-size: 12px; text-decoration: none; margin-top: 15px; }
+/* Event detail */
 .event-detail { padding-top: 35px; }
 .breadcrumb { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; text-decoration: none; margin-bottom: 30px; }
 .event-detail-hero { display: grid; grid-template-columns: 1.5fr 1fr; gap: 40px; background: #19483d; color: #f3f5e9; border-radius: 13px; padding: 45px; }
@@ -259,7 +245,6 @@ details.inline-more[open] > summary { margin-bottom: 8px; }
 .skip-link:focus { top: 12px; }
 @media (max-width: 1000px) {
   .event-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .auth-panel, .auth-intro { padding: 35px; }
 }
 @media (max-width: 700px) {
   main { padding: 28px 20px 48px; }
@@ -272,8 +257,6 @@ details.inline-more[open] > summary { margin-bottom: 8px; }
   form.stack { padding: 20px; max-width: 100%; }input, select { font-size: 16px; max-width: 100%; }
   .tabs a { padding: 8px 12px; font-size: 13px; }
   th, td { padding: 12px; }.card { padding: 19px; }
-  .auth-main { padding-top: 28px; }.auth-grid { grid-template-columns: 1fr; }.auth-intro { padding: 32px; }.auth-intro h1 { font-size: 36px; margin-bottom: 18px; }
-  .auth-intro .eyebrow { font-size: 8px; }.auth-panel { padding: 30px; }.auth-panel h2 { margin-top: 15px; }
   .event-detail-hero { grid-template-columns: 1fr; padding: 27px; gap: 20px; }.event-detail-hero h1 { font-size: 38px; }
   .event-facts { border-left: 0; border-top: 1px solid #426a59; padding: 24px 0 0; }
   .gallery-notice { padding: 23px; align-items: start; gap: 16px; }.gallery-notice .empty-icon { width: 42px; height: 42px; }.gallery-notice h2 { font-size: 18px; }
@@ -329,11 +312,10 @@ th { background: #f3f6ee; }
 }
 
 /* Public pages: same frame and surfaces as the staff workspace */
-.event-detail-hero, .auth-grid { border-radius: 16px; }
+.event-detail-hero { border-radius: 16px; }
 .event-card, .gallery-notice { border-radius: 14px; border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 4px 16px #173d3308; }
 .event-card:hover { box-shadow: 0 10px 28px #173d3314; transform: translateY(-2px); }
 .event-card-art { border-radius: 0; }
-.auth-grid { border-color: #e3e8dc; box-shadow: 0 1px 2px #173d330a, 0 10px 30px #173d330d; }
 .event-detail-hero { position: relative; overflow: hidden; isolation: isolate; }
 .event-detail-hero .mini-track { color: var(--lime); top: -40px; right: -40px; width: 360px; height: 210px; opacity: .2; z-index: -1; }
 .directory-main .empty-state { background: var(--surface); border-color: #d9e0cf; }

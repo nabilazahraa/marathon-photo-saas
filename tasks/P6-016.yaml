@@ -1,0 +1,58 @@
+id: P6-016
+phase: P6
+title: Staff sign-in rebuilt from the round 12 and 12b boards
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-015]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 16 December 2026: implement the approved page 3 designs in apps/web, one task and PR per slice; P6-016 is staff sign-in (rounds 12 and 12b, apps/web/src/app/login). A visual rebuild: keep behaviour, data, auth, routes, server actions and tests; no backend changes. Owner message, 16 December 2026: 'then start P6-016'."
+decisions:
+  - "Owner decision (16 December 2026): only page 3 boards are approved. Page 3 was re-read at version 1797431060-ec6b; the StaffSignIn and StaffSignInFlow boards are byte-identical to the copies in docs/design/approved/boards/ (P6-015)."
+  - "Implementation default: this branch starts from the P6-015 head (371cd09) because it uses P6-015's system.css; it is rebased on main once P6-015 merges."
+  - "Implementation default: a visual rebuild. The step rules (sign-in, new-password, reset, reset-code), the pending-attempt cookie check, the session redirect, the four server actions, the refusal codes and messages, and every field's name, type, autocomplete, length limits and pattern are unchanged. Native browser validation stays on (the board's novalidate is not copied)."
+  - "Implementation default: the start-line photo is the board's own Commons photo (Richard Smith, CC BY 2.0), greyscaled and resized to 1600x1200, credited in the footer as 'cropped and tinted' as the licence asks."
+wording_and_display_changes:
+  - "Runner note (proposed in the round 12 board note): 'Runners don’t need a staff account. Find your event, then verify the email you registered with.' with a 'Find your event' link to /#events, replacing 'Runners do not need a staff account. Participant galleries open in a later release.' The participant email-code sign-in exists (P4-001), so the old line is out of date."
+  - "The runner note shows on the first sign-in step only, as on the boards; the reset and new-password steps, and the sign-in-unavailable state, no longer repeat it."
+  - "The public header is gone from this page, as on the board: the photo side carries the logo and 'Back to events' (which moves there from the foot of the panel, and now goes to the events list, /#events, instead of the top of the homepage, /, as on the board). The 'STAFF WORKSPACE' eyebrow and the lock icon are removed. The page h1 is now the step title ('Staff sign-in' and so on); 'Behind every finish line.' becomes the photo side's slogan."
+  - "The footer is the board's one quiet line on paper (logo tile, © year fotosho, links, photo credit) instead of the ink band. It keeps the public footer's six live links (About, For organizers, Photo discovery, Privacy, Terms, Contact) rather than the board's sample links; the contact address is reached through Contact and no longer printed."
+  - "The password rules move from the lead paragraph to a hint under the New password field, tied to it with aria-describedby. The leads keep their live words."
+  - "After a refusal, the fields it is about are outlined in the error colour and described by the message (aria-invalid): email and password after a failed sign-in, both new-password fields after a rejected or mismatched password, the code after a rejected code. Shown on the 12b board."
+  - "'Sign-in is unavailable.' gains a full stop and is announced (role=alert), with 'Back to events' under it, as on the 12b board."
+  - "Back links lose their arrows; the submit buttons lose the arrow icon (board)."
+  - "The photo's top is shaded harder than on the board (and harder again on phones) so 'Back to events' reads over the sky: at least 7.3:1 at 1440, 1024 and 375, where the board's shade gave 1.0 to 3.0:1 (review round 1)."
+  - "The footer credit (new on this page) reads 'Photograph, cropped and tinted: Chicago 2005 marathon start by Richard Smith (CC BY 2.0), via Wikimedia Commons.' (the board: 'Photograph: Richard Smith (CC BY 2.0), via Wikimedia Commons.'), adding the change note and the work's title that the licence asks for."
+  - "The photo's alt text describes the picture ('Marathon runners filling a city street, seen from above') instead of the board's 'Runners packed behind a city marathon start line', which the photo does not show."
+acceptance:
+  - "Every step and state matches the round 12 and 12b boards at 1440, 1280 and 375, apart from the listed changes"
+  - "Sign-in, first sign-in with a temporary password, reset request and reset code behave exactly as before"
+  - "No public header; the quiet footer carries the photo credit"
+implementation:
+  branch: task/P6-016-staff-sign-in
+  base: 371cd09 (task/P6-015-design-system-homepage)
+  changes:
+    - "apps/web/src/app/login/page.tsx: rebuilt in hm- classes; logic unchanged"
+    - "apps/web/src/app/login/fields.ts (new): each input's name, id and aria-invalid/aria-describedby, kept apart so tests call it directly"
+    - "apps/web/src/app/login/login.css (new): the card, photo side, form, messages, short-window and phone rules from signin.css"
+    - "apps/web/src/components/PublicChrome.tsx: QuietFooter (new) for single-task pages; system.css gains its hm-foot rules"
+    - "apps/web/public/img/auth/start-line.jpg and start-line-800.jpg (new; srcset, so phones load the small one)"
+    - "apps/web/src/app/globals.css: the old auth-* rules removed (no other page uses them)"
+    - "apps/web/tests/staff-sign-in.test.ts (new); design-system.test.ts also checks login.css selectors"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 700 pass; next build OK"
+    - "scripts/check_repo.py OK (migration head 0035)"
+    - "Screens against the board (rendered from docs/design/approved/signin.html at the same sizes): sign-in at 1440x900, 1280x800, 1366x657 and 375x812; a failed sign-in; the reset request; the reset code; first sign-in with a mismatched password at 375; an expired step; password changed at 1366x657. The plain sign-in fits one window at 1366x657, as on the board"
+    - "Focus rings checked: lime on the photo side, green on paper, including the skip link"
+  hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at eb86e9c: fresh Claude subagent review and QA. Approve with fixes; no blockers; typecheck clean, 700 tests pass; behaviour, field names and server actions unchanged. Should-fix: 'Back to events' read at 1.0 to 3.0:1 over the photo's sky (inherited from the board); tests pinned source text only, so dropping the inputs' name would pass; the Back to events target change (/ to /#events) was not recorded. Nits: the alt text did not match the photo; the skip link's green ring on the phone photo; the runner note no longer shows when sign-in is unavailable; generic class names (hm-form, hm-field, hm-flash) in a route stylesheet; no srcset on the 398 KB photo; no work title in the credit. All addressed in the next commit: the top shade, fields.ts with direct tests, the record, the alt text, a paper halo on the skip ring, hm-auth__ class names, a srcset, and the title in the credit"
+    - "Round 2, delta eb86e9c..c7f59b5, at c7f59b5: fresh Claude subagent review. Approve; no blockers; typecheck clean, 701 tests pass. Contrast re-measured at 7.3:1 or better (1440, 1024, 375); 240 field-prop cases match the previous logic. Should-fix: labels, hint ids and the reset-code step's field names were checked page-wide, not per step. Nits: sizes ignored object-fit (the 800w file was upscaled about 10% at 1440); the credit wording was not listed. Addressed in the next commit: per-step field, label and hint assertions; sizes 880px on desktop; the credit listed"
+    - "Round 3, delta c7f59b5..8f98c66, at 8f98c66: fresh Claude subagent review. Approve; no blockers or should-fix; typecheck clean, 702 tests pass; the per-step slices are isolated and four cross-step mutations are caught; sizes confirmed. Nit, not changed: the test checks that a named hint is rendered but not that the reset-code step passes its hint to check() (dropping it would unlink the password rules from that field). Recorded under known_gaps"
+known_gaps:
+  - "Tests do not pin that the reset-code step's New password field is described by its hint (review round 3 nit)"
+  - "At 1366x657 a step with a message, or the reset-code step, scrolls by 40 to 50px; the board checked the plain sign-in only"
+  - "Static pages print the footer year from build time (as in P6-015); this page is dynamic, so its year is current"
