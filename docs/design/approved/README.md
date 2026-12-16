@@ -29,12 +29,12 @@ not depend on a temporary folder. Implement only from what is in this folder.
 | EventPageSignedOut-3f1v, EventPageGallery-7q1a, EventPageStates-ilmc | 14, 14b, 14c | `apps/web/src/app/events/[eventId]` | P6-018 |
 | StaffEventOverview-0srm, StaffEventOverviewDraft-cotp, StaffEventOverviewStates-d9i6 | 15, 15b, 15c | `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]` | P6-019 |
 
-## Open question for P6-019
+## Round 15 for P6-019 (resolved)
 
-The owner's brief names round 16 (16, 16b, 16c) for the event overview, and `design.md` lists
-round 16 as locked. But page 3 holds round 15, and round 16 is on page 1 only. Its files
-(`event-admin*.html`, `event-admin.css`) are therefore not copied here. Ask the owner which
-round to build before starting P6-019.
+The owner's brief named round 16 for the event overview, while page 3 then held only round 15.
+On 16 December 2026 the owner chose round 15 (15, 15b, 15c), which P6-019 builds from the boards
+above. Round 16 (16, 16b, 16c) has since appeared on page 3 too; it belongs to no slice yet, and
+its page files (`event-admin*.html`, `event-admin.css`) are not copied here.
 
 ## Placeholders and photographs
 
