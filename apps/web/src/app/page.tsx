@@ -1,19 +1,27 @@
+/* eslint-disable @next/next/no-img-element -- the homepage photos are small static files and
+   event covers are streamed by this site's own routes; the Next image optimizer is not used. */
 import Link from "next/link";
 import { ApiError } from "../lib/api-client.ts";
+import { eventInitials } from "../lib/brand-color.ts";
 import { directoryHref, directoryQuery, parseDirectorySearch } from "../lib/directory.ts";
 import type { Page, PublicEvent } from "../lib/types.ts";
 import type { SearchParams } from "../components/Flash.tsx";
-import { formatDateTime } from "../components/format.ts";
-import { Icon } from "../components/Icon.tsx";
-import { EventCover, EventLogoTile, publicBrandingSrc } from "../components/EventBranding.tsx";
+import { formatDate } from "../components/format.ts";
+import { publicBrandingSrc } from "../components/EventBranding.tsx";
 import { PublicHeader, PublicFooter } from "../components/PublicChrome.tsx";
-import { RaceArtwork } from "../components/RaceArtwork.tsx";
-import { galleryModeLabel } from "../lib/gallery-mode-label.ts";
 import { publicClient } from "../server/public-api.ts";
+import "./home.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Every finish has a story · Fotosho" };
 
+/*
+ * The homepage (P6-015), built from the owner's approved round 11 board
+ * (docs/design/approved/boards/Homepage4-hpri.dc.html): events first. A short hero with one
+ * event search, the published events straight under it, then how runners get their photos and
+ * what organizers and photographers do. The events, their covers and logos are real; the board's
+ * sample events are not shipped.
+ */
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const search = parseDirectorySearch(await searchParams);
   let page: Page<PublicEvent> | null = null;
@@ -26,78 +34,196 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   }
   const filtered = Boolean(search.name || search.from || search.before);
   return (
-    <>
-      <PublicHeader />
-      <main className="directory-main" id="main-content">
-        <section className="hero" aria-labelledby="hero-title">
-          <div className="hero-copy">
-            <p className="eyebrow"><span className="status-dot" /> FOR EVERY RUNNER. EVERY MILE.</p>
-            <h1 id="hero-title">The race ends.<br />The story <span className="serif-word">stays.</span></h1>
-            <p className="hero-description">Early starts. Loud cheers. That finish-line feeling.<br className="desktop-break" /> Find the event. Remember every moment.</p>
-            <Link className="button button-primary" href="#events">Find your event <Icon name="arrow" size={18} /></Link>
-            <div className="hero-caption"><span className="caption-line" /> Your effort deserves to be remembered.</div>
+    <div className="hm hm-home">
+      <PublicHeader onPhoto />
+      <main className="hm-home__main" id="main-content">
+        <section className="hm-hero hm-on-ink" aria-labelledby="hero-title">
+          <figure className="hm-hero__photo hm-photo">
+            <img src="/img/home/hero-stride.jpg" width={1600} height={1050} alt="" fetchPriority="high" decoding="async" />
+            <svg className="hm-corner hm-corner--tl" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false"><path d="M10 60V30q0-20 20-20h30" strokeWidth="7" strokeLinecap="round" /></svg>
+            <svg className="hm-corner hm-corner--br" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false"><path d="M90 40v30q0 20-20 20H40" strokeWidth="7" strokeLinecap="round" /></svg>
+          </figure>
+          <div className="hm-hero__body">
+            <div className="hm-container">
+              <h1 id="hero-title">The race ends.<br />The story stays.</h1>
+              <form className="hm-search" method="get" action="/#events" role="search" aria-label="Find an event">
+                <label className="visually-hidden" htmlFor="event-search">Search for an event</label>
+                <input className="hm-input" id="event-search" name="name" type="search" placeholder="Search events" autoComplete="off" defaultValue={search.name} maxLength={100} />
+                <button className="hm-btn hm-btn--primary" type="submit">Search</button>
+              </form>
+              <p className="lead">Find your race, then every photo of you, by bib or selfie.</p>
+            </div>
           </div>
-          <RaceArtwork />
+          <div className="hm-ribbon hm-hero__ribbon" aria-hidden="true" />
         </section>
 
-        <section className="directory-section" id="events" aria-labelledby="events-title">
-          <div className="section-heading">
-            <div><p className="eyebrow">THE EVENT DIRECTORY</p><h2 id="events-title">Find your <span className="serif-word">event.</span></h2></div>
-            <p className="section-description">Big city marathons. Local finish lines.<br />It all starts with your event.</p>
-          </div>
-          <form className="event-filters" method="get" action="/#events" role="search" aria-label="Find an event">
-            <label className="name-filter"><span>Search events</span><span className="input-icon"><Icon name="search" size={19} /><input name="name" placeholder="An event name…" defaultValue={search.name} maxLength={100} /></span></label>
-            <label><span>From date</span><input type="date" name="from" defaultValue={search.from} /></label>
-            <label><span>Before date</span><input type="date" name="before" defaultValue={search.before} /></label>
-            <button type="submit">Search events <Icon name="arrow" size={17} /></button>
-          </form>
-          <div className="results-bar">
-            <span>{filtered ? "Search results" : "Published events"}{page ? <span className="count-badge">{page.items.length}{page.nextCursor ? "+" : ""}</span> : null}</span>
-            {filtered ? <Link className="text-link" href="/#events">Clear filters</Link> : <span className="results-note"><span className="status-dot" /> From our event organizers</span>}
-          </div>
-          {failed ? (
-            <div className="empty-state" role="status">
-              <span className="empty-icon"><Icon name="calendar" size={28} /></span>
-              <h3>A quick pause at the start line.</h3>
-              <p>We couldn’t load the events right now. Please try again in a moment.</p>
-              <Link className="button button-outline" href={directoryHref(search)}>Try again <Icon name="arrow" size={16} /></Link>
+        <section className="hm-events" id="events" aria-labelledby="events-title">
+          <div className="hm-container">
+            <div className="hm-headrow">
+              <h2 id="events-title">Find your event</h2>
+              {filtered ? (
+                <p className="hm-results">
+                  Search results{page ? <span className="hm-results__count num">{page.items.length}{page.nextCursor ? "+" : ""}</span> : null}
+                  <Link className="hm-link" href="/#events">Clear filters</Link>
+                </p>
+              ) : null}
             </div>
-          ) : page && page.items.length === 0 ? (
-            <div className="empty-state">
-              <span className="empty-icon"><Icon name={filtered ? "search" : "calendar"} size={28} /></span>
-              <h3>{filtered ? "No finish lines found. Yet." : "The next story is on its way."}</h3>
-              <p>{filtered ? "Try another event name or a wider date range." : "Events will appear here when organizers publish them. Check back soon."}</p>
-              {filtered ? <Link className="button button-outline" href="/#events">See all events <Icon name="arrow" size={16} /></Link> : null}
-            </div>
-          ) : (
-            <div className="event-grid">
-              {page?.items.map((event) => (
-                <article className="event-card" key={event.id}>
-                  <Link className="event-card-cover" href={`/events/${event.id}`} tabIndex={-1} aria-hidden="true">
-                    <EventCover src={publicBrandingSrc(event, "cover")} color={event.brandPrimaryColor} variant="card" />
-                    <EventLogoTile className="event-card-logo" src={publicBrandingSrc(event, "logo")} name={event.name} color={event.brandPrimaryColor} size="sm" />
-                  </Link>
-                  <div className="event-card-body">
-                    <div className="event-card-meta"><span className="badge"><span className="status-dot" /> Published</span><span>{galleryModeLabel(event.galleryMode)}</span></div>
-                    <h3><Link href={`/events/${event.id}`}>{event.name}</Link></h3>
-                    <p><Icon name="calendar" size={16} />{formatDateTime(event.startsAt, event.timezoneName)}</p>
-                    {event.locationLabel ? <p><Icon name="pin" size={16} />{event.locationLabel}</p> : null}
-                    <div className="event-organizer"><span>By {event.organizerName}</span><Link href={`/events/${event.id}`} aria-label={`View ${event.name}`}><Icon name="arrow" size={18} /></Link></div>
+            {failed ? (
+              <div className="hm-state" role="status">
+                <h3>A quick pause at the start line.</h3>
+                <p>We couldn’t load the events right now. Please try again in a moment.</p>
+                <Link className="hm-btn hm-btn--secondary" href={directoryHref(search)}>Try again</Link>
+              </div>
+            ) : page && page.items.length === 0 ? (
+              <div className="hm-state">
+                <h3>{filtered ? "No finish lines found. Yet." : "The next story is on its way."}</h3>
+                <p>{filtered ? "Try another event name." : "Events will appear here when organizers publish them. Check back soon."}</p>
+                {filtered ? <Link className="hm-btn hm-btn--secondary" href="/#events">See all events</Link> : null}
+              </div>
+            ) : (
+              <ul className="hm-cards">
+                {page?.items.map((event) => <EventCard key={event.id} event={event} />)}
+              </ul>
+            )}
+            {page?.nextCursor ? (
+              <div className="hm-more">
+                <Link className="hm-btn hm-btn--secondary" href={`${directoryHref(search, page.nextCursor)}#events`}>More events</Link>
+              </div>
+            ) : null}
+          </div>
+        </section>
+
+        <section className="hm-steps hm-on-ink" id="how" aria-labelledby="steps-title">
+          <div className="hm-container">
+            <h2 id="steps-title">Your photos in three steps</h2>
+            <p className="hm-steps__lead">No account or password needed.</p>
+            <ol className="hm-steps__list">
+              <li>
+                <div className="hm-steps__title"><span className="hm-steps__n" aria-hidden="true">1</span><h3>Find your event</h3></div>
+                <div className="hm-mock" role="img" aria-label="The event search finding your race, its photos live">
+                  <div className="hm-mock__field"><SearchGlyph /><span>Your race</span><span className="hm-mock__caret" /></div>
+                  <div className="hm-mock__result"><b>Your race</b><span>Race day</span><span className="hm-mock__tag">Photos live</span></div>
+                </div>
+                <p>Search by name, or pick it above.</p>
+              </li>
+              <li>
+                <div className="hm-steps__title"><span className="hm-steps__n" aria-hidden="true">2</span><h3>Verify your email</h3></div>
+                <div className="hm-mock" role="img" aria-label="Your registered email entered, and five of the six digits of the one-time code typed in">
+                  <div className="hm-mock__field"><MailGlyph /><span>Your registered email</span></div>
+                  <div className="hm-mock__code"><span>4</span><span>8</span><span>2</span><span>1</span><span>9</span><span className="is-active"><span className="hm-mock__caret" /></span></div>
+                  <p className="hm-mock__note">Code sent</p>
+                </div>
+                <p>Enter your registered email and the <span className="nowrap">one-time</span> code we send.</p>
+              </li>
+              <li>
+                <div className="hm-steps__title"><span className="hm-steps__n hm-steps__n--finish" aria-hidden="true">3</span><h3>Choose, pay, download</h3></div>
+                <div className="hm-mock" role="img" aria-label="Three of your photos, two of them selected, and a download button">
+                  <div className="hm-mock__thumbs">
+                    <figure className="hm-photo is-picked"><img src="/img/home/pick-1.jpg" width={240} height={300} alt="" loading="lazy" decoding="async" /><span className="hm-mock__check"><TickGlyph /></span></figure>
+                    <figure className="hm-photo is-picked"><img src="/img/home/pick-2.jpg" width={240} height={300} alt="" loading="lazy" decoding="async" /><span className="hm-mock__check"><TickGlyph /></span></figure>
+                    <figure className="hm-photo"><img src="/img/home/pick-3.jpg" width={240} height={300} alt="" loading="lazy" decoding="async" /></figure>
                   </div>
-                </article>
-              ))}
+                  <div className="hm-mock__bar"><span>2 photos selected</span><span className="hm-mock__btn">Download</span></div>
+                </div>
+                <p>Pick photos, pay, and download full quality instantly.</p>
+              </li>
+            </ol>
+            <div className="hm-steps__cta">
+              <Link className="hm-btn hm-btn--primary" href="/#events">Find my photos</Link>
             </div>
-          )}
-          {page?.nextCursor ? <div className="pagination"><Link className="button button-outline" href={`${directoryHref(search, page.nextCursor)}#events`}>More events <Icon name="arrow" size={17} /></Link></div> : null}
+          </div>
         </section>
 
-        <aside className="organizer-callout">
-          <span className="callout-icon"><Icon name="camera" size={28} /></span>
-          <div><p className="eyebrow">BEHIND THE FINISH LINE?</p><h2>Your event. Every detail in one place.</h2><p>One workspace for organizers and their photography teams.</p></div>
-          <Link className="button button-outline" href="/login">Staff workspace <Icon name="arrow" size={17} /></Link>
-        </aside>
+        <section className="hm-showcase" aria-labelledby="showcase-title">
+          <div className="hm-container">
+            <div className="hm-headrow">
+              <h2 id="showcase-title">Every frame you are in</h2>
+              <p className="lead">We read the number on your chest in every photo from the course.</p>
+            </div>
+            <figure className="hm-showcase__photo hm-photo">
+              <img src="/img/home/bib-read.jpg" width={1600} height={982} alt="A runner wearing bib 6331, mid-race, in a crowd of runners" loading="lazy" decoding="async" />
+            </figure>
+          </div>
+        </section>
+
+        <section className="hm-staff" id="organizers" aria-labelledby="staff-title">
+          <div className="hm-container">
+            <h2 id="staff-title">Bring your race to fotosho</h2>
+            <div className="hm-course">
+              <ol className="hm-course__stages">
+                <li className="hm-course__stage">
+                  <h3>Before the start</h3>
+                  <p className="hm-course__who">Organizers</p>
+                  <ul><li>Publish your event and upload the roster</li><li>Invite your team, each limited to their own events</li></ul>
+                </li>
+                <li className="hm-course__stage">
+                  <h3>On the course</h3>
+                  <p className="hm-course__who">Photographers</p>
+                  <ul><li>Upload straight to the events you’re assigned</li><li>Bib matches appear as you upload</li><li>See only your own events, never the roster</li></ul>
+                </li>
+                <li className="hm-course__stage">
+                  <h3>After the finish</h3>
+                  <p className="hm-course__who">Organizers</p>
+                  <ul><li>Your participants buy their photos</li><li>Follow sales, payouts and invoices</li></ul>
+                </li>
+              </ol>
+              <div className="hm-course__finish">
+                <Link className="hm-btn hm-btn--primary" href="/contact">Talk to us</Link>
+                <Link className="hm-btn hm-btn--secondary" href="/login">Staff sign in</Link>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
-      <PublicFooter />
+      <PublicFooter credits={<PhotoCredits />} />
+    </div>
+  );
+}
+
+/** One published event: its cover (duotone), else its logo, else its initials; name and day. */
+function EventCard({ event }: { event: PublicEvent }) {
+  const cover = publicBrandingSrc(event, "cover");
+  const logo = cover ? null : publicBrandingSrc(event, "logo");
+  return (
+    <li className="hm-card">
+      {cover ? (
+        <figure className="hm-card__media hm-photo"><img src={cover} alt="" loading="lazy" decoding="async" /></figure>
+      ) : logo ? (
+        <div className="hm-card__media hm-card__logo"><img src={logo} alt="" loading="lazy" decoding="async" /></div>
+      ) : (
+        <div className="hm-card__media hm-card__type" aria-hidden="true"><span className="hm-card__figure">{eventInitials(event.name)}</span></div>
+      )}
+      <h3><Link href={`/events/${event.id}`}>{event.name}</Link></h3>
+      <time dateTime={event.startsAt ?? undefined}>{formatDate(event.startsAt, event.timezoneName)}</time>
+    </li>
+  );
+}
+
+/** Credits for the photographs this page shows, all from Wikimedia Commons. */
+function PhotoCredits() {
+  return (
+    <>
+      Photographs, cropped and tinted:{" "}
+      <a href="https://commons.wikimedia.org/wiki/File:Human_running_gait_-_terminal_swing_to_heel_strike_(runner_with_Asics_Metaspeed_Edge_Paris_-_2024_Ljubljana_Marathon).jpg">Petar Milošević</a>{" "}
+      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>);{" "}
+      <a href="https://commons.wikimedia.org/wiki/File:David_Bizet_-_Marathon_de_Paris_2014.jpg">Marie-Lan Nguyen</a>{" "}
+      (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>);{" "}
+      <a href="https://commons.wikimedia.org/wiki/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon.jpg">gadl</a>{" "}
+      (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>);{" "}
+      <a href="https://commons.wikimedia.org/wiki/File:2021_London_Marathon.jpg">DanHuddleston</a>{" "}
+      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); all via Wikimedia Commons.
     </>
   );
+}
+
+function SearchGlyph() {
+  return <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3.5 3.5" /></svg>;
+}
+
+function MailGlyph() {
+  return <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" focusable="false"><rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5" /><path d="m2.5 4.5 5.5 4.25 5.5-4.25" /></svg>;
+}
+
+function TickGlyph() {
+  return <svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m2.5 6.25 2.25 2.25 4.75-5" /></svg>;
 }

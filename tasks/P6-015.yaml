@@ -1,0 +1,65 @@
+id: P6-015
+phase: P6
+title: Approved design system (tokens, fonts, Stride logo, public header and footer) and the homepage rebuilt from the round 11 board
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: []
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 16 December 2026: implement the approved page designs (page 3 of the design canvas) in apps/web, one task and PR per slice: P6-015 shared system and homepage, P6-016 staff sign-in, P6-017 dashboard shell and events list, P6-018 public event page, P6-019 event overview. A visual rebuild: keep behaviour, data, auth, routes, server actions and tests; no backend changes."
+decisions:
+  - "Owner decision (16 December 2026, active conversation): only boards on page 3 (page-795x98) of canvas f2d783d4-2b53-4b45-a7f0-fde8b0b31f95 are approved; pages 1 and 2 are work in progress. Page 3 was read at version 1797428341-8fbf."
+  - "Owner decision (16 December 2026, answering the P6-015 plan, 'yes doit'): until each page gets its own slice, every page gets the new logo, fonts, public header and footer now; the rest of each page keeps its current colours and layout."
+  - "Owner decision (16 December 2026): the round 11 hero's stock photo is an unlicensed 612 px preview, so use a free, credited photo until it is licensed. The hero uses Petar Milošević's Commons photo of a runner's stride (CC BY-SA 4.0), credited in the homepage footer."
+  - "Owner decision (16 December 2026): the 'Every frame you are in' photo (Marie-Lan Nguyen, CC BY 3.0, a runner with a readable bib) is OK to use."
+  - "Owner decision (16 December 2026): the homepage searches events by name only; the From and Before date fields are dropped from the page. Links that still carry from/before are honoured as before (lib/directory.ts unchanged)."
+  - "Implementation default: the system is layered so pages without a board keep their look. system.css loads after globals.css; tokens use the approved names (no clash with the old --bg/--text/--accent); the body face, the lockup, the skip link and the public header and footer apply app-wide; base.css's element rules apply only under .hm, wrapped in :where(.hm) so they weigh no more than the old element rules; new component classes are prefixed hm-."
+  - "Implementation default: fonts are self-hosted with next/font/local (Latin subsets of Albert Sans 400-800 variable, Saira Condensed 800, Urbanist italic 800, with their OFL licences), so neither the build nor visitors fetch from Google."
+  - "Implementation default: homepage photos are static files in public/img/home (greyscale, resized): CI type-checks before building and next-env.d.ts, which declares image imports, is git-ignored."
+  - "Implementation default: an event card without a cover shows its logo on the paper tile, else its initials in the board's large condensed figure (the public event has no distance to show)."
+  - "Open question carried to P6-019: the brief names round 16 for the event overview, but page 3 holds round 15 (round 16 is on page 1 only). See docs/design/approved/README.md."
+wording_and_display_changes:
+  - "Public header: 'Staff sign in' (to /login) replaces 'Staff workspace' (the board says 'Sign in'; owner decision, 16 December 2026: 'make it say Staff sign in', since it leads to the staff sign-in); links are Events, Organizers, About, Privacy (the board's 'Photographers' has no page, so About keeps its place). Below 60rem only the logo and Staff sign in show, as on the board."
+  - "Public footer on every public page: the compact ink band; the six information links keep their live labels; the slogans 'For the miles. For the memories.' and 'Made for race day.' are gone; the contact address moves under the hairline beside the copyright line."
+  - "Homepage hero: the eyebrow 'FOR EVERY RUNNER. EVERY MILE.', the description 'Early starts. Loud cheers...' and the caption are replaced by the board's line 'Find your race, then every photo of you, by bib or selfie.' The headline stays the live one."
+  - "Homepage events: each card shows the cover (in the duotone), name and day only; the Published badge, gallery mode, start time, location and organizer are no longer on the card. The 'Published events' count line is gone; a search shows 'Search results', the count and 'Clear filters'. The empty-search hint reads 'Try another event name.' (no dates to widen)."
+  - "New homepage sections from the board: 'Your photos in three steps' (step 1 reads 'Search by name, or pick it above.' because date search is dropped; the step pictures use neutral text, 'Your race' and 'Your registered email', instead of the board's sample event and address), 'Every frame you are in', and 'Bring your race to fotosho' (Talk to us goes to /contact, Staff sign in to /login), replacing the 'Behind the finish line?' callout."
+  - "The board's 'All events' link beside 'Find your event' is not shown: the homepage already lists all events, so the right side of that row shows 'Search results', the count and 'Clear filters' only during a search."
+  - "The favicon, the app icon and the logo everywhere (public header and footer, staff sidebar and topbar) are the Stride mark."
+acceptance:
+  - "The homepage matches the round 11 board at 1440, 1280 and 375 with real events, apart from the listed changes"
+  - "Every state of the live homepage remains: events, no events, no search results, failed to load with Try again, More events, Clear filters"
+  - "No placeholder from the boards ships; every photograph shown is credited; nothing is fetched from Google Fonts"
+  - "Pages without a board keep their layout and colours, with the new logo, fonts, header and footer"
+implementation:
+  branch: task/P6-015-design-system-homepage
+  base: 27e64d5
+  changes:
+    - "docs/design/approved/: design.md, tokens.css, base.css, site.css, the round 11-14 page files and their CSS, the five Commons photos, the 12 page 3 boards, page-3-notes.md and a README (source, version, credits, the round 15/16 question)"
+    - "apps/web/src/app/system.css (new): tokens, app-wide lockup, skip link, public header and footer, hm controls, .hm base"
+    - "apps/web/src/app/fonts/ (new): fonts.ts, three woff2 files, three OFL licences; layout.tsx sets the font variables and imports system.css"
+    - "apps/web/src/components/Brand.tsx: the Stride lockup (StrideMark + wordmark); icon.svg, apple-icon.png, favicon.ico redrawn"
+    - "apps/web/src/components/PublicChrome.tsx: the new header (ink bar, or onPhoto over the homepage hero) and footer (optional photo credits)"
+    - "apps/web/src/app/page.tsx and home.css (new): the homepage rebuilt; RaceArtwork.tsx removed; components/format.ts gains formatDate"
+    - "apps/web/public/img/home/: the hero, showcase and step photos"
+    - "apps/web/src/app/globals.css: the old homepage, header, footer and logo rules removed (classes no other page uses)"
+    - "apps/web/tests/design-system.test.ts (new)"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 690 pass; next build OK"
+    - "scripts/check_repo.py OK (migration head 0035)"
+    - "Screens checked against the board with a local fake public API (synthetic events with and without covers and logos, an empty search, a failed load, one result): 1440x900, 1280x800, 768x1024 and 375x812 (exact viewport through Chrome DevTools). Fixed during the check: button text colour on ink, the logo card's height, the hero photo spilling over the events at tablet width, the phone hero framing"
+    - "About, Privacy and Login checked with the new header and footer around their unchanged content"
+    - "Mutation checks after review round 1, each caught by tests/design-system.test.ts: base heading or link rules without :where(.hm); More events hidden during a search; Clear filters never shown; the failed state without role=status; Try again to /; a wrong licence in the credits; the skip link without its z-index; formatDate ignoring the timezone"
+  hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at 8a61b35: fresh Claude subagent review and QA. Blocker: the skip link was hidden behind the new header. Should-fix: the homepage skip link's focus ring failed contrast; the Branding preview no longer matches the homepage card; source-text tests let five mutations through. Nits: All events link not listed, no press state, phone logo size, step thumbnails, globals.css blank lines and duplicate rule, build-time footer year. Addressed in 2e5aaa4 (the Branding preview and the year recorded as known gaps)"
+    - "Round 2, delta 8a61b35..2e5aaa4: fresh Claude subagent review. Pass, no blockers or should-fix; typecheck clean, 693 tests pass; every listed mutation re-run and caught. Nits not changed (test gaps only): the import order of system.css after globals.css, the homepage skip link's lime ring and a .hm :is() weight guard are not tested; the staff topbar logo no longer shrinks below 700px"
+    - "Round 3, delta 3fe9b5a..d21aea6 (the header label Staff sign in), at d21aea6: fresh Claude subagent review. Pass, no blockers or should-fix; typecheck clean, 693 tests pass; no other code or test expects the old label. Nits: a stale CSS comment in system.css (fixed in the record commit, comment only) and design.md still describing the board's Sign in (left as the approved copy; this record logs the change)"
+known_gaps:
+  - "The organizer's Branding tab still previews the old event card (colour cover, logo tile, place, organizer); the homepage card now shows the cover in the duotone with the name and day. Its preview is restyled with the dashboard slices (P6-017 or later)"
+  - "Static pages (About, Privacy, Terms) print the footer year from build time"
+  - "Pages without a board still use the forest palette inside the new indigo header and footer until their slices land (owner decision)"
+  - "The hero uses a Commons stand-in until the owner licenses the stock photo"
