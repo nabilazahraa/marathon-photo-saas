@@ -52,7 +52,7 @@ export function brandTheme(color: string | null | undefined): BrandTheme {
   return { brand, onBrand: lightText ? LIGHT_TEXT : DARK_TEXT, ratio, readable: ratio >= READABLE_RATIO, lightText };
 }
 
-/** CSS custom properties that the branded runner styles read. */
+/** CSS custom properties that the branding previews read (--brand, --on-brand). */
 export function brandStyle(color: string | null | undefined): Record<string, string> {
   const theme = brandTheme(color);
   return { "--brand": theme.brand, "--on-brand": theme.onBrand };

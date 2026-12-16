@@ -38,7 +38,7 @@ export function CoursePattern() {
   );
 }
 
-export type CoverVariant = "hero" | "card" | "strip" | "preview";
+export type CoverVariant = "card" | "preview";
 
 /**
  * A cover image filling its box (object-fit: cover, centred), or, without one, the brand

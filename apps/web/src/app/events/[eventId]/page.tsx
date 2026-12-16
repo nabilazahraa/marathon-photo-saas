@@ -15,10 +15,7 @@ import {
 } from "../../../lib/participant-auth.ts";
 import { galleryCursor, loadGallery } from "../../../lib/participant-gallery.ts";
 import type { PublicEvent } from "../../../lib/types.ts";
-import { Icon } from "../../../components/Icon.tsx";
 import { EventHero, EventStrip } from "../../../components/EventHeader.tsx";
-import { brandStyle } from "../../../lib/brand-color.ts";
-import type { CSSProperties } from "react";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
 import { currentParticipant, participantApi } from "../../../server/participant.ts";
 import { faceState } from "../../../server/participant-face.ts";
@@ -29,6 +26,7 @@ import { SelfiePanel } from "./me/face/SelfiePanel.tsx";
 import { GallerySignOut, GalleryShopView } from "./me/GalleryShopView.tsx";
 import styles from "./me/gallery.module.css";
 import { requestCode, signOut, verifyCode } from "./sign-in/actions.ts";
+import "./event.css";
 
 export const dynamic = "force-dynamic";
 
@@ -93,26 +91,44 @@ export default async function PublicEventPage({
   const query = await searchParams;
   const participant = await currentParticipant(eventId);
   const api = participant ? await participantApi() : null;
+  const signedIn = participant !== null && api !== null;
+  // P6-018 (round 14 boards): the header sits on the event's cover. A signed-in runner gets no
+  // "Staff sign in" (owner decision, 16 December 2026).
   return (
-    <>
-      <PublicHeader />
-      <main className="directory-main event-detail branded" id="main-content" style={brandStyle(event.brandPrimaryColor) as CSSProperties}>
-        <Link className="breadcrumb" href="/#events">← All events</Link>
-        {participant && api ? <EventStrip event={event} /> : <EventHero event={event} />}
+    <div className="hm hm-event">
+      <PublicHeader onPhoto staffSignIn={!signedIn} />
+      <main className="hm-event__main" id="main-content">
         {/* Only published events are public, and a published event's gallery is open
             (owner decision 7 Dec 2026, P4-002); unpublished events are not found. */}
         {participant && api ? (
-          <RunnerGallery eventId={eventId} participant={participant} api={api} query={query} />
+          <>
+            <EventStrip event={event} />
+            <RunnerGallery eventId={eventId} participant={participant} api={api} query={query} />
+          </>
         ) : (
-          <FindPhotos eventId={eventId} query={query} />
+          <>
+            <EventHero event={event}>
+              <FindPhotos eventId={eventId} query={query} />
+            </EventHero>
+            <section className="hm-get" aria-labelledby="benefits-title">
+              <div className="hm-container hm-get__grid">
+                <h2 id="benefits-title">What you get</h2>
+                <ul className="hm-get__list">
+                  <li>Every matched photo of you</li>
+                  <li>Watermarked previews</li>
+                  <li>Full-quality downloads</li>
+                </ul>
+              </div>
+            </section>
+          </>
         )}
       </main>
       <PublicFooter />
-    </>
+    </div>
   );
 }
 
-/** Not signed in: the email, then the code, in the same card. */
+/** Not signed in: the email, then the code, in the same card (the panel on the hero). */
 async function FindPhotos({ eventId, query }: { eventId: string; query: Awaited<SearchParams> }) {
   const hasChallenge =
     unpackChallenge((await cookies()).get(participantCookiePolicy().challengeName)?.value, eventId) !== null;
@@ -123,78 +139,72 @@ async function FindPhotos({ eventId, query }: { eventId: string; query: Awaited<
   const noticeKey = first(query.notice) ?? "";
   const notice = Object.hasOwn(NOTICES, noticeKey) ? NOTICES[noticeKey] : undefined;
   return (
-    <div className="find-photos">
-      <section className="find-card" aria-labelledby="find-title">
-        <p className="eyebrow" role="status"><span className="status-dot" /> GALLERY LIVE</p>
-        <h2 id="find-title">Find your race photos</h2>
-        {notice ? <p className="flash notice" role="status">{notice}</p> : null}
-        {error ? <p className="flash error" role="alert" id={ERROR_ID}>{error}</p> : null}
-        {codeStep ? (
-          <>
-            <p>
-              If that email is on the event&rsquo;s roster, we have emailed it a 6-digit code. It expires in
-              10 minutes and works once.
-            </p>
-            <form action={verifyCode.bind(null, eventId)}>
-              <label>
-                Sign-in code
-                <input
-                  name="code"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9 \-]{6,9}"
-                  maxLength={9}
-                  required
-                  autoFocus
-                  {...fieldError(errorKey === "refused")}
-                />
-              </label>
-              <button type="submit" className="button-primary">
-                Show my photos <Icon name="arrow" size={17} />
-              </button>
-            </form>
-            <p className="muted">
-              No email? Check spam, or <Link href={`/events/${eventId}`}>use a different email or ask for a new code</Link>.
-              A new code replaces the old one.
-            </p>
-          </>
-        ) : (
-          <>
-            <p>Enter the email address you registered with. We email you a one-time code.</p>
-            <form action={requestCode.bind(null, eventId)}>
-              <label>
-                Email you registered with
-                <input
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  maxLength={320}
-                  required
-                  {...fieldError(errorKey === "invalid")}
-                />
-              </label>
-              <button type="submit" className="button-primary">
-                Email me a code <Icon name="arrow" size={17} />
-              </button>
-            </form>
-          </>
-        )}
-      </section>
-      <aside className="find-aside">
-        <section className="find-benefits" aria-labelledby="benefits-title">
-          <h2 id="benefits-title">What you get</h2>
-          <ul>
-            <li>Every matched photo of you</li>
-            <li>Watermarked previews</li>
-            <li>Full-quality downloads</li>
-          </ul>
-        </section>
-        <p className="find-terms muted">
-          By signing in you agree to the <Link href="/terms">terms</Link>; see how we handle your data in the{" "}
-          <Link href="/privacy">privacy policy</Link>.
-        </p>
-      </aside>
-    </div>
+    <section className="hm-find" aria-labelledby="find-title">
+      <h2 id="find-title">Find your race photos</h2>
+      {notice ? <p className="flash notice" role="status">{notice}</p> : null}
+      {error ? <p className="flash error" role="alert" id={ERROR_ID}>{error}</p> : null}
+      {codeStep ? (
+        <>
+          <p>
+            If that email is on the event&rsquo;s roster, we have emailed it a 6-digit code. It expires in
+            10 minutes and works once.
+          </p>
+          <form className="hm-find__form" action={verifyCode.bind(null, eventId)}>
+            <div className="hm-field">
+              <label htmlFor="find-code">Sign-in code</label>
+              <input
+                id="find-code"
+                className="hm-field__code"
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9 \-]{6,9}"
+                maxLength={9}
+                required
+                autoFocus
+                {...fieldError(errorKey === "refused")}
+              />
+            </div>
+            <button type="submit" className="hm-btn hm-btn--primary hm-find__submit">Show my photos</button>
+          </form>
+          <p className="hm-find__terms">
+            No email? Check spam, or <Link className="hm-link" href={`/events/${eventId}`}>use a different email or ask for a new code</Link>.
+            A new code replaces the old one.
+          </p>
+          <Terms />
+        </>
+      ) : (
+        <>
+          <p>Enter the email address you registered with. We email you a one-time code.</p>
+          <form className="hm-find__form" action={requestCode.bind(null, eventId)}>
+            <div className="hm-field">
+              <label htmlFor="find-email">Email you registered with</label>
+              <input
+                id="find-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                maxLength={320}
+                required
+                {...fieldError(errorKey === "invalid")}
+              />
+            </div>
+            <button type="submit" className="hm-btn hm-btn--primary hm-find__submit">Email me a code</button>
+          </form>
+          <Terms />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The terms line, under both steps: signing in finishes on the code step. */
+function Terms() {
+  return (
+    <p className="hm-find__terms">
+      By signing in you agree to the <Link className="hm-link" href="/terms">terms</Link>; see how we handle your data in the{" "}
+      <Link className="hm-link" href="/privacy">privacy policy</Link>.
+    </p>
   );
 }
 
@@ -220,22 +230,22 @@ async function RunnerGallery({
   const storageKey = `marathon-photo:selection:${eventId}:${participant.bibNumber}`;
   // Per runner, like the selection, so the next runner on a shared tab starts afresh.
   const panelKey = `marathon-photo:selfie-panel:${eventId}:${participant.bibNumber}`;
-  const strip = (
-    <div className="signed-in-strip">
-      <p><span aria-hidden="true">✓</span> Signed in · Bib {participant.bibNumber}</p>
-      <div>
-        <Link className="button-secondary" href="/participant/orders">Your orders</Link>
-        <GallerySignOut action={signOut.bind(null, eventId)} storageKey={storageKey} />
-      </div>
+  const who = (
+    <div className="hm-who">
+      <span>Signed in, bib {participant.bibNumber}</span>
+      <Link className="hm-btn hm-btn--secondary hm-btn--small" href="/participant/orders">Your orders</Link>
+      <GallerySignOut action={signOut.bind(null, eventId)} storageKey={storageKey} />
     </div>
   );
   // The session ended between the two calls (sign-out, event unpublished, expiry).
   if (!page) {
     return (
-      <>
-        {strip}
-        <p className="flash error" role="alert">Your sign-in has ended. Sign out and ask for a new code.</p>
-      </>
+      <div className="hm-container hm-gal">
+        <section className="hm-find hm-find--state" aria-label="Your sign-in has ended">
+          {who}
+          <p className="flash error" role="alert">Your sign-in has ended. Sign out and ask for a new code.</p>
+        </section>
+      </div>
     );
   }
   const base = `/events/${eventId}`;
@@ -245,11 +255,13 @@ async function RunnerGallery({
   const faceFlash = readFaceFlash({ n: first(query.fn), e: first(query.fe), c: first(query.fc), a: first(query.fa) });
   const orderId = newOrderId();
   return (
-    <>
-      {strip}
-      <div className={styles.summary}>
-        <h2 id="gallery-title">Your photos</h2>
-        <p className={styles.count} role="status">Gallery live · {countText}</p>
+    <div className="hm-container hm-gal">
+      <div className="hm-gal__top">
+        <div>
+          <h2 id="gallery-title">Your photos</h2>
+          <p role="status">Gallery live · {countText}</p>
+        </div>
+        {who}
       </div>
       {flash.notice ? <p className="flash notice" role="status">{flash.notice}</p> : null}
       {flash.error ? <p className="flash error" role="alert">{flash.error}</p> : null}
@@ -287,34 +299,31 @@ async function RunnerGallery({
           />
           <p className={styles.note}>
             Previews are watermarked. Links expire after a few minutes; reload the page if one stops working.
-            Think a photo of you is missing? <Link href="/contact">Contact support</Link> with your event and bib number.
+            Think a photo of you is missing? <Link className="hm-link" href="/contact">Contact support</Link> with your event and bib number.
           </p>
           <nav className={styles.pager} aria-label="Gallery pages">
-            {cursor ? <Link className="button-secondary" href={base}>First page</Link> : null}
+            {cursor ? <Link className="hm-btn hm-btn--secondary" href={base}>First page</Link> : null}
             {page.nextCursor ? (
-              <Link className="button-primary" href={`${base}?cursor=${encodeURIComponent(page.nextCursor)}`}>
-                More photos <Icon name="arrow" size={17} />
+              <Link className="hm-btn hm-btn--secondary" href={`${base}?cursor=${encodeURIComponent(page.nextCursor)}`}>
+                More photos
               </Link>
             ) : null}
           </nav>
         </>
       ) : (
-        <section className="gallery-notice" aria-labelledby="empty-title">
-          <span className="empty-icon"><Icon name="camera" size={26} /></span>
-          <div>
-            <h3 id="empty-title">{cursor ? "No more photos" : "No photos matched your bib yet"}</h3>
-            <p>
-              {cursor
-                ? "You have reached the end of your photos."
-                : "Photos appear here once the organizer has matched and published them. Check back later."}
-            </p>
-            <p>
-              Think a photo of you is missing? <Link href="/contact">Contact support</Link> with your event and bib number.
-            </p>
-            {cursor ? <p><Link href={base}>Back to the first page</Link></p> : null}
-          </div>
+        <section className="hm-find hm-find--state" aria-labelledby="empty-title">
+          <h3 id="empty-title">{cursor ? "No more photos" : "No photos matched your bib yet"}</h3>
+          <p>
+            {cursor
+              ? "You have reached the end of your photos."
+              : "Photos appear here once the organizer has matched and published them. Check back later."}
+          </p>
+          <p>
+            Think a photo of you is missing? <Link className="hm-link" href="/contact">Contact support</Link> with your event and bib number.
+          </p>
+          {cursor ? <p><Link className="hm-link" href={base}>Back to the first page</Link></p> : null}
         </section>
       )}
-    </>
+    </div>
   );
 }

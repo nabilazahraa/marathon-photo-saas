@@ -1,61 +1,87 @@
+/* eslint-disable @next/next/no-img-element -- branding images are streamed by this site's own
+   routes at their stored size; the Next image optimizer would add a second cache in front. */
+import type { ReactNode } from "react";
 import type { PublicEvent } from "../lib/types.ts";
+import { eventInitials } from "../lib/brand-color.ts";
 import { galleryModeLabel } from "../lib/gallery-mode-label.ts";
 import { formatDateTime } from "./format.ts";
 import { Icon } from "./Icon.tsx";
-import { EventCover, EventLogoTile, publicBrandingSrc } from "./EventBranding.tsx";
+import { publicBrandingSrc } from "./EventBranding.tsx";
+
+/** The event's cover in the duotone, behind the hero or the strip; nothing without a cover. */
+function CoverPhoto({ event }: { event: PublicEvent }) {
+  const cover = publicBrandingSrc(event, "cover");
+  if (!cover) return null;
+  return (
+    <figure className="hm-photo hm-evhero__photo">
+      <img src={cover} alt="" decoding="async" fetchPriority="high" />
+    </figure>
+  );
+}
 
 /**
- * The event's banner: its cover (or the brand colour with a course-line pattern), the logo on
- * a white tile overlapping the bottom edge, the organizer and name beside it, then the date,
- * place and gallery status lined up after the logo.
+ * Before sign-in (P6-018, round 14 board): the cover with the public header on it, "All events",
+ * the organizer, the name in big condensed caps, the date with its timezone, the place and the
+ * gallery, and the find-your-photos panel on the right, standing on the checkered start line.
  */
-export function EventHero({ event }: { event: PublicEvent }) {
+export function EventHero({ event, children }: { event: PublicEvent; children: ReactNode }) {
   return (
-    <section className="event-hero" aria-labelledby="event-title">
-      <EventCover src={publicBrandingSrc(event, "cover")} color={event.brandPrimaryColor} variant="hero" fade>
-        <div className="event-hero-title">
-          <p>Organized by {event.organizerName}</p>
-          <h1 id="event-title">{event.name}</h1>
+    <section className="hm-evhero hm-on-ink" aria-labelledby="event-title">
+      <CoverPhoto event={event} />
+      <div className="hm-evhero__body">
+        <div className="hm-container hm-evhero__grid">
+          <div className="hm-evhero__head">
+            <a className="hm-evback" href="/#events">All events</a>
+            <p className="hm-evorg">Organized by {event.organizerName}</p>
+            <h1 id="event-title">{event.name}</h1>
+            <ul className="hm-evfacts">
+              <li>
+                <Icon name="calendar" size={20} />
+                <span>{formatDateTime(event.startsAt, event.timezoneName)} ({event.timezoneName})</span>
+              </li>
+              {event.locationLabel ? (
+                <li>
+                  <Icon name="pin" size={20} />
+                  <span>{event.locationLabel}</span>
+                </li>
+              ) : null}
+              <li>
+                <Icon name="camera" size={20} />
+                <span>Gallery live, {galleryModeLabel(event.galleryMode).replace(" gallery", "").toLowerCase()}</span>
+              </li>
+            </ul>
+          </div>
+          <div className="hm-evhero__card">{children}</div>
         </div>
-      </EventCover>
-      <EventLogoTile
-        className="event-hero-logo"
-        src={publicBrandingSrc(event, "logo")}
-        name={event.name}
-        color={event.brandPrimaryColor}
-        size="lg"
-      />
-      <div className="event-hero-facts">
-        <p className="event-hero-fact">
-          <Icon name="calendar" size={17} />
-          <span>{formatDateTime(event.startsAt, event.timezoneName)} ({event.timezoneName})</span>
-        </p>
-        {event.locationLabel ? (
-          <p className="event-hero-fact">
-            <Icon name="pin" size={17} />
-            <span>{event.locationLabel}</span>
-          </p>
-        ) : null}
-        <span className="brand-badge"><span className="status-dot" /> Gallery live · {galleryModeLabel(event.galleryMode).replace(" gallery", "")}</span>
       </div>
+      <div className="hm-ribbon hm-evhero__ribbon" aria-hidden="true" />
     </section>
   );
 }
 
-/** Signed in: a thin strip so the photos stay the focus. */
+/** Signed in (round 14b board): a thin strip with the logo tile, name, date and place, so the photos stay the focus. */
 export function EventStrip({ event }: { event: PublicEvent }) {
+  const logo = publicBrandingSrc(event, "logo");
   return (
-    <section className="event-strip" aria-labelledby="event-title">
-      <EventCover src={publicBrandingSrc(event, "cover")} color={event.brandPrimaryColor} variant="strip">
-        <span className="event-strip-shade" aria-hidden="true" />
-        <div className="event-strip-content">
-          <EventLogoTile src={publicBrandingSrc(event, "logo")} name={event.name} color={event.brandPrimaryColor} size="xs" />
+    <section className="hm-evhero hm-evstrip hm-on-ink" aria-labelledby="event-title">
+      <CoverPhoto event={event} />
+      <div className="hm-evstrip__body">
+        <div className="hm-container hm-evstrip__row">
+          {logo ? (
+            <span className="hm-evlogo"><img src={logo} alt={`${event.name} logo`} decoding="async" /></span>
+          ) : (
+            <span className="hm-evlogo" aria-hidden="true">{eventInitials(event.name)}</span>
+          )}
           <div>
             <h1 id="event-title">{event.name}</h1>
-            <p>{formatDateTime(event.startsAt, event.timezoneName)}{event.locationLabel ? ` · ${event.locationLabel}` : ""}</p>
+            <p>
+              <span>{formatDateTime(event.startsAt, event.timezoneName)}</span>
+              {event.locationLabel ? <span><span className="visually-hidden">, </span>{event.locationLabel}</span> : null}
+            </p>
           </div>
         </div>
-      </EventCover>
+      </div>
+      <div className="hm-ribbon hm-evhero__ribbon" aria-hidden="true" />
     </section>
   );
 }

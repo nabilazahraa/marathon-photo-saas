@@ -1,0 +1,69 @@
+id: P6-018
+phase: P6
+title: Public event page (before sign-in, the runner's gallery, every state) from the round 14, 14b and 14c boards
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-015, P6-016, P6-017]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 16 December 2026: implement the approved page 3 designs in apps/web, one task and PR per slice; P6-018 is the public event page (rounds 14, 14b, 14c, apps/web/src/app/events/[eventId]). A visual rebuild: keep behaviour, data, auth, routes, server actions and tests; no backend changes. Owner message, 16 December 2026: 'yes hide sign in, build round 15, start P6-018'."
+decisions:
+  - "Owner decision (16 December 2026, 'yes hide sign in'): once a runner is signed in to their gallery, the public header leaves out its button ('Staff sign in'; the board's 'Sign in'). Before sign-in it shows as on every public page (P6-015 owner decision: it says 'Staff sign in')."
+  - "Owner decision (16 December 2026): only page 3 boards are approved. Page 3 was re-read at version 1797439440-4243; the EventPageSignedOut, EventPageGallery and EventPageStates boards are byte-identical to the copies in docs/design/approved/boards/, and their markup and CSS match event.html, event-gallery.html, event-states.html and event.css there. Page 3 now also holds rounds 17, 17b, 17c (event details and branding) and 18, 18b, 18c (races and checkpoints); they are not part of this slice."
+  - "Implementation default: a visual rebuild. Loading the event, the runner's session, the email and code steps (challenge cookie, fixed messages, own-key lookups), the forms and their actions, the gallery, buying, coupons, downloads, This isn't me, the selfie search and paging are unchanged. GalleryShopView keeps its markup and wording; it is restyled through its CSS module."
+  - "Implementation default: where the board's wording differs from the live app's and its note does not propose it, the live wording stays: the buy bar's 'Buy now', 'Buy all my photos' and its sentences (the board shows 'Buy photos' and the all-photos offer above the photos), the selfie line's 'Show'/'Hide' (the board shows 'Find more photos'), 'Gallery live · N photos found', prices as the app formats them ('PKR 500.00') and times as the app formats them ('06:00')."
+  - "Implementation default: messages keep the live text in every state. The board's error cards leave out the intro line and the 'No email?' line; the page keeps them, so a runner whose code failed still sees how to ask for a new one."
+  - "Implementation default: the board's 'fotosho preview' text over each photo is a drawing of the watermark; the app shows the watermarked previews themselves and adds no overlay."
+wording_and_display_changes:
+  - "Before sign-in the page opens on the event's cover in the indigo duotone with the public header on it (board), with 'All events', 'Organized by …', the name in big condensed caps, then the date with its timezone, the place and 'Gallery live, paid' (board: a comma instead of '·', mode in lower case). Without a cover the hero is plain ink. The rounded cover card, the logo tile overlapping it and the brand-colour badge are gone."
+  - "The organizer's brand colour no longer tints the event page (buttons, the panel's top border, the badge); the page uses the locked system's ink and lime, as on the board. The event logo shows on the signed-in strip only (the round 14 hero has none)."
+  - "'← All events' becomes 'All events' inside the hero, above the organizer; it is a plain link to /#events (same address, no client-side navigation). The signed-in gallery has no 'All events' link, as on the 14b board (the header's Events link still leads there)."
+  - "The find-your-photos panel stands on the hero's checkered start line (board). Its 'GALLERY LIVE' eyebrow is removed (the hero says it). Each field's label sits above its box; 'Email me a code' and 'Show my photos' are full-width lime buttons without the arrow icon."
+  - "The terms line moves from its own box beside the panel into the panel, under the email step (board). It also stays under the code step, after 'No email? …', because signing in finishes there (the 14c board shows only 'No email? …')."
+  - "'What you get' moves from the lime box beside the panel to a ruled strip of three big condensed lines under the hero (board)."
+  - "Messages are the board's hairline cards: notices in ink on a faint tint, errors with an error-red border, instead of the green and pink boxes."
+  - "Signed in: a thin strip on the cover with the event's logo tile (or its initials on a paper tile), the name, and the date and place as two items (no ' · ' between them)."
+  - "The signed-in line reads 'Signed in, bib {number}' (board note: the app joined them with ' · Bib') and loses its tick; it sits with Your orders and Sign out, now small outlined buttons, on the right of 'Your photos' instead of a green strip above it."
+  - "'Your photos' is set as a section heading with the status line under it; the selfie search becomes a hairline row with the line on the left and an outlined 'Show'/'Hide' button on the right; its steps keep their layout in the system's colours (ink camera frame, lime submit, outlined secondary buttons)."
+  - "Photos stay in colour (board). Each tile gets the board's rounded 3:2 frame with an ink outline when ticked; Select (or Download, a small outlined button) and a quiet underlined 'This isn't me' share the line under the photo."
+  - "The buy bar becomes the board's ink bar: lime Buy now, quiet outlined Clear, Apply and second choice, the coupon box outlined on ink. On wide screens its parts (the selection, the all-photos offer, the coupon) share one line where they fit, in reading order; on phones they stack."
+  - "'More photos' is an outlined button (board) instead of a filled one with an arrow; 'First page' stays outlined."
+  - "The no-photos state is a card (its heading stays an h3 under 'Your photos') with the heading, the line and the Contact support line (no camera icon); 'Your sign-in has ended' is a card with the runner's row above the error (14c board)."
+  - "On the signed-in strip the date and place are two items with a comma that only screen readers hear between them."
+  - "The photo pop-up keeps its behaviour; its backdrop and buttons take the ink colours with the lime focus ring."
+  - "The footer is the public ink footer with no photo credit (the photos shown are the event's own)."
+acceptance:
+  - "The page before sign-in matches the round 14 board at 1440, 1280 and 375, apart from the listed changes and the P6-015 header (Staff sign in, About)"
+  - "The signed-in gallery matches the round 14b board at 1440, 1280 and 375, with the live buy bar's parts"
+  - "The code step, a refused code, too many attempts, after signing out, no photos matched yet and sign-in ended match 14c with live wording"
+  - "A signed-in runner sees no Staff sign in"
+implementation:
+  branch: task/P6-018-event-page
+  base: 3599ee6
+  changes:
+    - "apps/web/src/app/events/[eventId]/page.tsx: rebuilt as the boards; data, session, forms and gallery wiring unchanged"
+    - "apps/web/src/app/events/[eventId]/event.css (new): the board's event.css with hm- classes"
+    - "apps/web/src/components/EventHeader.tsx: EventHero (the cover hero with the panel as its child) and EventStrip (the signed-in strip) rebuilt from the boards"
+    - "apps/web/src/components/PublicChrome.tsx: PublicHeader takes staffSignIn (default true)"
+    - "apps/web/src/app/events/[eventId]/me/gallery.module.css: the tiles, picks, buy bar, banners and pop-up restyled with the design tokens (class names, the pop-up's touch rules and the half-width tile limit unchanged); the unused summary and count classes removed"
+    - "apps/web/src/app/events/[eventId]/me/GalleryShopView.tsx: GallerySignOut's button is the small outlined hm-btn, without its own top margin"
+    - "apps/web/src/app/events/[eventId]/me/face/SelfiePanel.tsx: the summary's bold lead and sentence are one span, so they run on as one line (same words)"
+    - "apps/web/src/app/globals.css: the old event page rules removed (event hero and strip, find panel, signed-in strip, brand badge, branded buttons, event-detail hero), which nothing uses any more"
+    - "apps/web/src/components/EventBranding.tsx and apps/web/src/lib/brand-color.ts: the unused 'hero' and 'strip' cover variants and a stale comment removed (review round 1); globals.css also loses the unused .empty-icon rules"
+    - "apps/web/tests/event-page.test.ts (new); design-system.test.ts checks event.css selectors and the header's staffSignIn; public-a11y.test.ts checks every page that uses the public header, with or without options (it counted only the bare <PublicHeader />); gallery-shop.test.ts expects the new sign-out button"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 726 pass; next build OK (the CSS module's :global selectors compile)"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real page rendered with synthetic data (Node with stand-ins for next/link, next/headers, the session, orders, face and public API modules; no network) against the boards at the same sizes: before sign-in at 1440x900, 1280x800 and 375x812; the code step with a refused code; too many attempts after signing out; a long name without a cover; the gallery with ticked, owned and hideable photos at 1440, 1280 and 375; no photos with the selfie steps open; sign-in ended; a paged gallery with a logo and no face search"
+    - "The page before sign-in also through next start (the production build) with a local fake public API on synthetic data, at 1440, 1280 and 375, and the email field's focus ring"
+  hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at 0e49038, fresh Claude subagent, security review and QA: approve with three should-fixes, no blockers; security and behaviour unchanged; 31 of 32 mutations caught. Fixed: a ticked photo hid the keyboard focus ring (the focus rule now matches the selection rule); the lost 'All events' link in the gallery and the terms line on the code step are now listed above (the terms line is kept under both steps). Nits fixed: the no-photos heading back to h3, a hidden separator on the strip, dead cover variants, comment and .empty-icon rules removed, the All events link listed. Test added for the missed mutation (the session cookie name in RunnerGallery). Not changed: the on-ink secondary button border (2.24:1, text passes) is the locked system's style from P6-015."
+known_gaps:
+  - "The staff Branding page's preview still draws the old event hero and cards in the brand colour; rounds 17 to 17c (details and branding) are its own slice"
+  - "The gallery's error page (me/error.tsx, shown only when the old gallery address fails) keeps its old look; no board covers it"
+  - "The selfie steps (consent, camera, search, withdraw) keep their layout and only take the system's colours; no board covers them"
+  - "The board's single-line buy bar becomes two lines at 1280 and narrower when the coupon box is shown, because the live bar has more parts (the all-photos offer and its notes)"

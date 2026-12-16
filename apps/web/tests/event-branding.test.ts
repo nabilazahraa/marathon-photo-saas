@@ -60,13 +60,13 @@ function elements(node: unknown): Node[] {
 }
 
 test("fallbacks: brand-colour cover with a pattern, initials tile; alt text", () => {
-  const empty = EventCover({ src: null, color: "#F5C400", variant: "hero" }) as Node;
+  const empty = EventCover({ src: null, color: "#F5C400", variant: "preview" }) as Node;
   assert.match(String(empty.props.className), /event-cover-empty/);
   assert.equal((empty.props.style as Record<string, string>)["--brand"], "#F5C400");
   assert.ok(elements(empty).some((el) => el.type === CoursePattern));
   assert.ok(!elements(empty).some((el) => el.type === "img"));
 
-  const photo = elements(EventCover({ src: "/c.jpg", color: null, variant: "hero" })).find((el) => el.type === "img");
+  const photo = elements(EventCover({ src: "/c.jpg", color: null, variant: "preview" })).find((el) => el.type === "img");
   assert.equal(photo?.props.src, "/c.jpg");
   assert.equal(photo?.props.alt, "");
 
