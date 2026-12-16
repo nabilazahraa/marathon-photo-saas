@@ -430,12 +430,8 @@ function couponLabel(quote: CouponQuote): string {
 /** Sign out from the gallery, forgetting this tab's ticked photos first. */
 export function GallerySignOut({ action, storageKey }: { action: FormAction; storageKey: string }) {
   return (
-    <form
-      action={action}
-      style={{ marginTop: 14 }}
-      onSubmit={() => forgetSelection(storageOf(), storageKey)}
-    >
-      <button type="submit" className="button-secondary">Sign out</button>
+    <form action={action} onSubmit={() => forgetSelection(storageOf(), storageKey)}>
+      <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small">Sign out</button>
     </form>
   );
 }

@@ -49,7 +49,7 @@ describe("design system (P6-015)", () => {
 
   it("restyles pages without a board only through the body face, the logo, the skip link and hm- classes", () => {
     const allowed = /^(:root|body|:where\(\.hm\)|\.hm\b|\.hm-|\.brand|\.topbar \.brand|\.sidebar-brand \.brand|\.skip-link)/;
-    for (const css of ["src/app/system.css", "src/app/home.css", "src/app/login/login.css", "src/app/dashboard/o/[orgId]/(org)/events.css"]) {
+    for (const css of ["src/app/system.css", "src/app/home.css", "src/app/login/login.css", "src/app/dashboard/o/[orgId]/(org)/events.css", "src/app/events/[eventId]/event.css"]) {
       for (const selector of selectors(read(css))) assert.match(selector, allowed, `${css}: ${selector}`);
     }
     // base.css's element rules stay inside .hm and weigh no more than the old element rules.
@@ -100,7 +100,9 @@ describe("design system (P6-015)", () => {
     const chrome = read("src/components/PublicChrome.tsx");
     const header = chrome.slice(chrome.indexOf("export function PublicHeader"), chrome.indexOf("export function PublicFooter"));
     for (const href of ["/#events", "/organizers", "/about", "/privacy"]) assert.match(header, new RegExp(`href="${href}"`), href);
-    assert.match(header, /<Link className="hm-btn hm-btn--on-ink hm-btn--small" href="\/login">Staff sign in<\/Link>\s*<\/nav>/);
+    // P6-018: shown by default; only a runner signed in to their gallery gets the header without it.
+    assert.match(header, /export function PublicHeader\(\{ onPhoto = false, staffSignIn = true \}/);
+    assert.match(header, /\{staffSignIn \? <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="\/login">Staff sign in<\/Link> : null\}\s*<\/nav>/);
   });
 });
 

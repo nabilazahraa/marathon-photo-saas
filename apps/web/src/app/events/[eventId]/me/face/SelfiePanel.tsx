@@ -95,10 +95,9 @@ export function SelfiePanel({
       pinned={hasFlash || stage.stage === "enrolling"}
       reveal={hasFlash}
       summary={
-        <>
-          <strong>Missing some photos?</strong>
-          <span>Optional: find photos where your bib is hidden by searching with a selfie.</span>
-        </>
+        <span>
+          <strong>Missing some photos?</strong> Optional: find photos where your bib is hidden by searching with a selfie.
+        </span>
       }
     >
       {notice ? <p className="flash notice" role="status">{notice}</p> : null}
