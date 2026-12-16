@@ -263,8 +263,9 @@ describe("dashboard link feedback", () => {
         }
       }
     }
-    // Event layout back link and breadcrumb, payouts, invite staff; the four links of an event card.
-    assert.equal(checked, 8);
+    // Event layout back link and breadcrumb, payouts, invite staff; the two links of an event row
+    // (its name and its next step; P6-017 replaced the four-link card with a board row).
+    assert.equal(checked, 6);
     // The workspace switcher's links prefetch another workspace's (or the admin) layout, but only
     // once its menu is opened: they sit inside the closed <details>.
     const sidebar = read("src/components/Sidebar.tsx");

@@ -1,0 +1,59 @@
+id: P6-017
+phase: P6
+title: Staff dashboard shell (ink sidebar) and the organization's events page from the round 13, 13b and 13c boards
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-015, P6-016]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 16 December 2026: implement the approved page 3 designs in apps/web, one task and PR per slice; P6-017 is the dashboard shell and events list (rounds 13, 13b, 13c, apps/web/src/app/dashboard/o/[orgId]/(org)). A visual rebuild: keep behaviour, data, auth, routes, server actions and tests; no backend changes. Owner message, 16 December 2026: 'start P6-017'."
+decisions:
+  - "Owner decision (16 December 2026): only page 3 boards are approved. Page 3 was re-read at version 1797433466-c23b; the StaffDashboard, StaffDashboardEmpty and StaffDashboardStates boards are byte-identical to the copies in docs/design/approved/boards/. Page 3 now also holds rounds 17, 17b and 17c (event details and branding), added after P6-015; they are not part of this slice and are not yet copied into docs/design/approved/."
+  - "Implementation default: the sidebar is shared by the organization pages and every event page, so it turns ink on all of them (like the public header in P6-015); the pages beside it keep their own look until their slices land. The shell's background becomes the paper colour. The sidebar keeps its class names, which existing tests read, and its rules stay in globals.css."
+  - "Implementation default: a visual rebuild of the events page. The API call, cursor check, status filter, search, counts, next upcoming event, paging, roles (owners and admins manage; photographers see assigned events) and the next-step rules are unchanged."
+  - "Implementation default: covers load lazily through the existing staff branding route, so only rows near the screen fetch them (review round 1). tests/photo-library.test.ts forbids lazy images on dashboard pages because their signed URLs expire two minutes after the render; this proxy URL is not signed (the route authorises each request), so the test now exempts exactly this cover tag and still checks every other image."
+wording_and_display_changes:
+  - "Events become a board (table) instead of cards: cover, name and place, date, gallery, status and next step, with the gallery folding under the date below 1200px and each event becoming a two-line row on phones (board note)."
+  - "Each row shows the event's cover in the duotone, or 'No cover'. The brand-colour artwork with the LIVE/DRAFT label and arrow is removed."
+  - "The next step for a live event reads 'Open the event' (board) instead of 'Live: open the event', since the status chip already says Live. Archived events show 'Gallery closed' as plain text instead of a link. Other next steps keep their live words ('Finish setup and publish', 'Set the start date', 'Draft: not public yet')."
+  - "Status chips: lime Live, outlined Draft, grey Archived (board) instead of the coloured badges; the gallery mode is its own column ('Paid', 'Free', 'Prepaid') or 'Paid gallery' under the date."
+  - "'+ New event' becomes a lime 'New event' button with a plus icon; it turns outlined when there are no events, and 'Create an event' is the lime button then (13b board)."
+  - "The four figures become a ruled strip with condensed numbers; the filters a tab row; the search gets a magnifier icon. Labels and notes keep their live words."
+  - "The no-events state loses its calendar icon and becomes the board's ruled block; 'No matching events' becomes a card with 'Show all events' under the line instead of inside it."
+  - "The sidebar is ink: the Stride logo on ink, the workspace card with outlined initials, on-ink links with the current one tinted, and 'Signed in' with an outlined Sign out at the foot. The board shows the signed-in email there; the app does not have the staff email in the browser session, so the live 'Signed in' stays."
+  - "On phones the sidebar becomes a short ink header: the logo and Sign out on one line, then the workspace card (or the event card) and the links as a scrolling row; on event pages each link group is its own scrolling row and the group labels are hidden."
+  - "The event card in the event sidebar becomes an outlined card on ink with the name in condensed caps and a lime Live chip (no board covers it; it follows the round 13 sidebar)."
+  - "The dashboard error page and the no-workspace page use the board's state card (13c), with their live wording; Try again is lime and Check invitations outlined."
+  - "For screen readers: the table has the caption '{Events or Assigned events} in {organization}', and each next-step link ends with ': {event name}' (hidden), as on the board."
+  - "The event sidebar's group labels (Set up, Photos, Selling, Privacy) show in sentence case in the on-ink muted colour instead of small spaced capitals."
+acceptance:
+  - "The events page matches the round 13 board at 1440, 1280 and 375 with real data, apart from the listed changes"
+  - "The no-events, photographer, no-match, error and no-workspace states match 13b and 13c"
+  - "Every organization and event page shows the ink sidebar; their own content is unchanged"
+implementation:
+  branch: task/P6-017-dashboard-events
+  base: fe4e778
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/page.tsx: rebuilt as the board; data and logic unchanged"
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/events.css (new)"
+    - "apps/web/src/app/globals.css: the sidebar, workspace card, event card, nav and foot rules redrawn in ink with the design tokens (class names unchanged), the phone sidebar (the nav strip padded so focus rings are not clipped; the skeleton sidebar stacked), the skeleton sidebar bones dimmed on ink"
+    - "apps/web/src/app/system.css: a shared hm-state card"
+    - "apps/web/src/app/dashboard/error.tsx and dashboard/page.tsx: the state card"
+    - "apps/web/tests/staff-events.test.ts (new); design-system.test.ts also checks events.css selectors; loading-states.test.ts counts the event row's two links (name, next step) instead of the old card's four"
+    - "apps/web/tests/photo-library.test.ts: the rule against lazy dashboard images exempts exactly the events-page cover tag, which goes through the unsigned staff branding route (see decisions)"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 711 pass; next build OK"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real page, layouts and sidebar rendered with synthetic data (Node with stand-ins for next/link, next/navigation and the server session module; no network) against the board rendered at the same sizes: the events page at 1440x900, 1280x800 and 375x812; no events (owner), no assignments (photographer), no match, a paged list, a photographer's list; an event page's sidebar at 1440 and 375; the error and no-workspace pages"
+  hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at db1e3f2: fresh Claude subagent review and QA. Approve with should-fixes; no blockers; typecheck clean, 710 tests pass; behaviour unchanged apart from listed items; the two changed tests justified and not weakened; sidebar contrast passes (10.4:1 and up). Should-fix: every cover loaded eagerly at full size (three API calls each, no cache), and the known gap understated it; staff-events tests let role, paging, filter and figure mutations through (for example canManage={true} on the row). Nits: the phone skeleton sidebar; the phone nav clipping focus rings; unlisted caption, next-step suffix and sentence-case group labels; the sample-name list too short; an unnamed figure per row; non-text contrast of the current-link tint and the borders (from the board). Addressed in the next commit: lazy covers with a narrow test exemption and the cost stated; tests pin canManage, the filter and paging builders, the figures, the All tab link and the tones; the skeleton and focus fixes; the wording listed; the sample list extended; the figure is a span. The non-text contrast is the board's and stays"
+    - "Round 2 at 5922609 (delta db1e3f2..5922609): fresh Claude subagent review and QA. Approve with should-fixes; no blockers; typecheck clean, 711 pass; every round-1 finding addressed; the exemption confirmed narrow (a second lazy branding image or a lazy photos-page thumbnail still fails) and its reasoning correct (the route re-authorises each request; no signature or expiry). 24 page mutations: 20 caught, 4 survived (the All tab count, Show all events keeping the search, First page keeping the cursor, the figure note's role test), all on lines unchanged from main. Should-fix: pin those four; list the photo-library exemption and the phone sidebar fixes in changes. Nits: the stale 710 count; lazy loads start ahead of the viewport. Addressed in the next commit: all four pinned, changes list, count and cover note updated"
+known_gaps:
+  - "The loading skeleton is the shared one for the organization pages, not the 13c board's strip-and-rows skeleton"
+  - "Covers have no thumbnails yet: each cover shown costs one image request through the staff branding route, which reads the session and makes three API calls (viewer, event, image), and streams the full stored image (up to 2 MB) uncached (private, no-store) for a 72x48 slot. Lazy loading limits this to rows near the screen (browsers start lazy loads well ahead of the viewport, so a long page may still fetch a few dozen covers at first); a thumbnail or a short private cache would need its own change"
+  - "The platform admin pages and the no-workspace page keep the old forest top bar (StaffTopbar), which no approved board covers"
+  - "The staff pages beside the sidebar (staff, payouts, every event page) keep their forest content until their slices"

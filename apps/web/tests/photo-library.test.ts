@@ -303,6 +303,9 @@ describe("batched thumbnail URLs (P6-014)", () => {
       // not end the tag early; any loading attribute other than a literal eager fails, in either quote.
       for (const tag of readFileSync(file, "utf8").matchAll(/<img\b[\s\S]*?\/>/g)) {
         images += 1;
+        // P6-017: a branding image through the staff proxy route has no signed URL (the route
+        // authorises each request and streams the image), so it may load lazily. Nothing else may.
+        if (/^<img src=\{`\$\{eventHref\}\/branding\/cover`\}/.test(tag[0])) continue;
         assert.doesNotMatch(tag[0], /\bloading\s*=\s*(?!"eager"|'eager')/, file);
       }
     }
