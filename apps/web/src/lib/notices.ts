@@ -113,6 +113,7 @@ export const ERRORS = {
   simulation_refused: "The payment simulation did not accept that. It may not be running on this stack.",
   payout_refused:
     "That payout was refused. It may be more than the amount available (balance minus pending refunds); refresh and check.",
+  gallery_mode_pick: "Choose the mode first, then press its Switch button.",
 } as const;
 
 export type NoticeCode = keyof typeof NOTICES;
