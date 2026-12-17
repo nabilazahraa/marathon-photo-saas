@@ -7,6 +7,8 @@ import { packageBeatsSelection, packageWorthOffering } from "../src/lib/gallery-
 import {
   FEE_PERCENT,
   feeCell,
+  feeKey,
+  feeSection,
   money,
   packageLine,
   packageThreshold,
@@ -69,7 +71,7 @@ describe("prices and fees: who sees it and what it reads (P6-028)", () => {
 
   it("works out no fee, take-home or 'yours' amount and ships no New tag or board sample", () => {
     const text = page + form + helpers;
-    for (const banned of [/You get /, /Yours/, /after 20%/, /Fotosho’s fee, 20%/, /bank transfer/, /added to your balance/, /\bNew\b/, /City Half Marathon/, /Rivertown/, /948,?000/, /PKR 80\b/]) {
+    for (const banned of [/You get /, /Yours/, /is yours/, /what you keep/, /80%/, /100 - FEE_PERCENT/, /after 20%/, /Fotosho’s fee, 20%/, /bank transfer/, /added to your balance/, /\bNew\b/, /City Half Marathon/, /Rivertown/, /948,?000/, /PKR 80\b/]) {
       assert.doesNotMatch(text, banned, String(banned));
     }
     assert.doesNotMatch(helpers, /FEE_PERCENT\s*\/\s*100|\*\s*FEE_PERCENT|\*\s*20n?\b/);
@@ -78,13 +80,14 @@ describe("prices and fees: who sees it and what it reads (P6-028)", () => {
 
   it("states the fee rule in words, and leaves Free and Prepaid charging open", () => {
     const flat = squash(page);
-    assert.match(flat, /Fotosho takes \{FEE_PERCENT\}% of each sale\./);
+    assert.match(flat, /What runners pay for their photos, and fotosho’s fee\. Fotosho takes \{FEE_PERCENT\}% of each sale\./);
     assert.match(flat, /<h2 id="fee-title">Fotosho’s fee<\/h2>/);
-    assert.match(flat, /The other \{100 - FEE_PERCENT\}% is yours\./);
-    assert.match(flat, /After any coupon: the fee is on the price the runner paid\./);
-    assert.match(flat, /When a sale is refunded, its fee is returned with it\./);
-    assert.match(flat, /Nothing is sold\. How these galleries are charged is still to be decided\./);
-    assert.match(flat, /No charge for uploads, photos or runners\./);
+    // The section's note, rate and the key come from the mode-aware helpers.
+    assert.match(flat, /const fee = feeSection\(mode\);/);
+    assert.match(flat, /\{fee\.note \? <p className="hm-pr-note">\{fee\.note\}<\/p> : null\}/);
+    assert.match(flat, /\{fee\.rate \? \(/);
+    assert.match(flat, /<p className="hm-pr-note">\{fee\.open\}<\/p>/);
+    assert.match(flat, /\{feeKey\(mode\)\.map\(/);
     assert.match(flat, /This event’s sales didn’t load\. Prices still save/);
     assert.match(flat, /No sales yet\. Once runners buy, this shows what they paid and what was refunded\./);
   });
@@ -145,20 +148,20 @@ describe("prices and fees helpers (P6-028)", () => {
 
   it("describes what runners see from the saved prices", () => {
     assert.deepEqual(runnerLines(pkr(500), pkr(2500)), [
-      { when: "A runner with 5 photos or fewer", text: "PKR 500 each" },
-      { when: "With 6 or more", text: "PKR 500 each, or all your photos for PKR 2,500" },
+      { when: "A runner with 5 or fewer photos they don’t own yet", text: "PKR 500 each" },
+      { when: "With 6 or more they don’t own yet", text: "PKR 500 each, or all your photos for PKR 2,500" },
       { when: "Once they tick 6 or more", text: "Costs less: all your photos for PKR 2,500" },
     ]);
     assert.deepEqual(runnerLines(pkr(500), pkr(400)), [
-      { when: "Any runner with a photo", text: "PKR 500 each, or all your photos for PKR 400" },
+      { when: "Any runner with a photo they don’t own yet", text: "PKR 500 each, or all your photos for PKR 400" },
       { when: "From the first photo they tick", text: "Costs less: all your photos for PKR 400" },
     ]);
-    assert.equal(runnerLines(pkr(500), pkr(500))[0]?.when, "A runner with 1 photo or fewer");
+    assert.equal(runnerLines(pkr(500), pkr(500))[0]?.when, "A runner with 1 or fewer photos they don’t own yet");
     assert.deepEqual(runnerLines(pkr(500), null), [{ when: null, text: "Tick the photos you want. PKR 500 each." }]);
     assert.deepEqual(runnerLines(null, pkr(2500)), [{ when: null, text: "All your photos for PKR 2,500, including any added later" }]);
     assert.deepEqual(runnerLines(null, null), [{ when: null, text: "Nothing to buy: runners see previews of their photos only." }]);
     assert.deepEqual(runnerLines(pkr(500), { minor: 2500n, currency: "USD" }), [
-      { when: "Any runner with a photo", text: "PKR 500 each, or all your photos for USD 25" },
+      { when: "Any runner with a photo they don’t own yet", text: "PKR 500 each, or all your photos for USD 25" },
     ]);
     assert.deepEqual(runnerLines(pkr(0), pkr(400)), [{ when: null, text: "Tick the photos you want. PKR 0 each." }]);
   });
@@ -171,7 +174,7 @@ describe("prices and fees helpers (P6-028)", () => {
     assert.deepEqual(priceCell("free", pkr(500), null), { n: "Free", what: "Not charged", then: "Your saved prices stay, for if you switch the gallery to Paid." });
     assert.deepEqual(priceCell("prepaid", null, null), { n: "Prepaid", what: "Not charged here", then: "Prices you save here apply if you switch the gallery to Paid." });
 
-    assert.deepEqual(feeCell("paid"), { n: "80%", what: "Of each sale is yours", then: "Fotosho keeps 20% of what each runner pays." });
+    assert.deepEqual(feeCell("paid"), { n: "20%", what: "Fotosho’s fee", then: "Of what each runner pays, after coupons." });
     for (const mode of ["free", "prepaid"] as const) {
       const cell = feeCell(mode);
       assert.equal(cell.n, "No fee");
@@ -186,6 +189,25 @@ describe("prices and fees helpers (P6-028)", () => {
     assert.equal(sellingLine("free", { on: true, currency: "PKR" }, true).link, "gallery-mode");
     assert.match(sellingLine("free", null, true).rest, /^The gallery is Free, so these prices aren’t charged/);
     assert.equal(sellingLine("prepaid", null, false).rest, "The gallery is Prepaid: photos come with the race entry and nothing is sold here.");
+  });
+
+  it("shows the fee rate and 'no other charges' only in a Paid gallery", () => {
+    assert.deepEqual(feeSection("paid"), {
+      note: "Taken from each sale. No other charges for this event.",
+      rate: { n: "20%", what: "of what each runner pays, after coupons" },
+      open: null,
+    });
+    assert.deepEqual(feeKey("paid").map((row) => row.term), ["20% of what the runner pays", "Refunds", "Free and prepaid galleries", "Nothing else"]);
+    assert.equal(feeKey("paid").at(-1)?.detail, "No charge for uploads, photos or runners.");
+    for (const mode of ["free", "prepaid"] as const) {
+      const section = feeSection(mode);
+      assert.equal(section.note, null, mode);
+      assert.equal(section.rate, null, mode);
+      assert.equal(section.open, "How Free and Prepaid galleries are charged is still to be decided.");
+      const key = feeKey(mode);
+      assert.deepEqual(key.map((row) => row.term), ["20% of what the runner pays", "Refunds", "Free and prepaid galleries"], mode);
+      assert.doesNotMatch(JSON.stringify([section, key, feeCell(mode)]), /No other charges|No charge for uploads|Nothing else|20% of each|yours/);
+    }
   });
 
   it("lists the sales as the API reports them, with no fee or yours row", () => {

@@ -7,6 +7,8 @@ import type { EventPayments } from "../../../../../../../lib/payouts.ts";
 import {
   FEE_PERCENT,
   feeCell,
+  feeKey,
+  feeSection,
   priceAmount,
   priceCell,
   runnerLines,
@@ -93,11 +95,12 @@ export default async function PricingPage({
   const sellHref = href(sell.link);
   const totals = sales?.currencies ?? [];
   const salesHref = href("sales");
+  const fee = feeSection(mode);
 
   return (
     <div className="hm hm-pr">
       <p className="hm-pr-lede">
-        What runners pay for their photos, and what you keep. Fotosho takes {FEE_PERCENT}% of each sale.
+        What runners pay for their photos, and fotosho’s fee. Fotosho takes {FEE_PERCENT}% of each sale.
       </p>
       <Flash params={await searchParams} />
 
@@ -144,15 +147,20 @@ export default async function PricingPage({
             <div className="hm-pr-sec__head">
               <div>
                 <h2 id="fee-title">Fotosho’s fee</h2>
-                <p className="hm-pr-note">Taken from each sale. No other charges for this event.</p>
+                {fee.note ? <p className="hm-pr-note">{fee.note}</p> : null}
               </div>
             </div>
             <div className="hm-pr-fee">
-              <div className="hm-pr-fee__rate">
-                <span className="hm-pr-fee__n">{FEE_PERCENT}%</span>
-                <span className="hm-pr-fee__what">of what each runner pays</span>
-                <span className="hm-pr-fee__then">The other {100 - FEE_PERCENT}% is yours.</span>
-              </div>
+              {/* The rate only in a Paid gallery, as the round 16 overview does; Free and Prepaid
+                  galleries say their charging is still to be decided. */}
+              {fee.rate ? (
+                <div className="hm-pr-fee__rate">
+                  <span className="hm-pr-fee__n">{fee.rate.n}</span>
+                  <span className="hm-pr-fee__what">{fee.rate.what}</span>
+                </div>
+              ) : (
+                <p className="hm-pr-note">{fee.open}</p>
+              )}
               <div className="hm-pr-fee__side">
                 {sales === null ? (
                   <p className="hm-pr-note">
@@ -202,10 +210,9 @@ export default async function PricingPage({
           <section className="hm-pr-panel" aria-labelledby="how-title">
             <h2 id="how-title">How the fee works</h2>
             <dl className="hm-pr-key">
-              <div><dt>{FEE_PERCENT}% of what the runner pays</dt><dd>After any coupon: the fee is on the price the runner paid.</dd></div>
-              <div><dt>Refunds</dt><dd>When a sale is refunded, its fee is returned with it.</dd></div>
-              <div><dt>Free and prepaid galleries</dt><dd>Nothing is sold. How these galleries are charged is still to be decided.</dd></div>
-              <div><dt>Nothing else</dt><dd>No charge for uploads, photos or runners.</dd></div>
+              {feeKey(mode).map((row) => (
+                <div key={row.term}><dt>{row.term}</dt><dd>{row.detail}</dd></div>
+              ))}
             </dl>
           </section>
         </div>

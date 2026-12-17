@@ -70,14 +70,15 @@ export function runnerLines(single: PriceAmount | null, pkg: PriceAmount | null)
     // Different currencies (an older price list): nothing to compare, so the package is offered
     // to every runner with photos left and never said to cost less.
     if (single.currency !== pkg.currency) {
-      return [{ when: "Any runner with a photo", text: `${money(single)} each, or all your photos for ${money(pkg)}` }];
+      return [{ when: "Any runner with a photo they don’t own yet", text: `${money(single)} each, or all your photos for ${money(pkg)}` }];
     }
     const n = packageThreshold(single.minor, pkg.minor);
     if (n === null) return [{ when: null, text: `Tick the photos you want. ${money(single)} each.` }];
     const lines: RunnerLine[] = [];
-    if (n > 1n) lines.push({ when: `A runner with ${n - 1n} ${n - 1n === 1n ? "photo" : "photos"} or fewer`, text: `${money(single)} each` });
+    // Counted like the package line: photos the runner doesn't own yet.
+    if (n > 1n) lines.push({ when: `A runner with ${n - 1n} or fewer photos they don’t own yet`, text: `${money(single)} each` });
     lines.push({
-      when: n === 1n ? "Any runner with a photo" : `With ${n} or more`,
+      when: n === 1n ? "Any runner with a photo they don’t own yet" : `With ${n} or more they don’t own yet`,
       text: `${money(single)} each, or all your photos for ${money(pkg)}`,
     });
     lines.push({
@@ -112,14 +113,42 @@ export function priceCell(mode: GalleryMode, single: PriceAmount | null, pkg: Pr
 }
 
 /**
- * The strip's second cell: the 20% rule as words. A Free or Prepaid gallery sells nothing;
+ * The strip's second cell: the 20% rule as words, as the round 16 overview shows it. It
+ * promises no payout share: today the organizer balance is credited with the full net sales
+ * and the fee contracts are invoiced separately. A Free or Prepaid gallery sells nothing;
  * whether those galleries carry a fee is still open, so it says so instead of settling it.
  */
 export function feeCell(mode: GalleryMode): StandCell {
   if (mode !== "paid") {
     return { n: "No fee", what: mode === "free" ? "Nothing is sold" : "Nothing is sold here", then: "How Free and Prepaid galleries are charged is still to be decided." };
   }
-  return { n: `${100 - FEE_PERCENT}%`, what: "Of each sale is yours", then: `Fotosho keeps ${FEE_PERCENT}% of what each runner pays.` };
+  return { n: `${FEE_PERCENT}%`, what: "Fotosho’s fee", then: "Of what each runner pays, after coupons." };
+}
+
+/** The Fotosho's fee section, by gallery mode: the rate and its notes only in a Paid gallery. */
+export interface FeeSection {
+  /** The note under the heading, or null. */
+  note: string | null;
+  /** The rate set large, or null. */
+  rate: { n: string; what: string } | null;
+  /** In a Free or Prepaid gallery, the open question in place of the rate. */
+  open: string | null;
+}
+
+export function feeSection(mode: GalleryMode): FeeSection {
+  if (mode !== "paid") return { note: null, rate: null, open: "How Free and Prepaid galleries are charged is still to be decided." };
+  return { note: "Taken from each sale. No other charges for this event.", rate: { n: `${FEE_PERCENT}%`, what: "of what each runner pays, after coupons" }, open: null };
+}
+
+/** How the fee works: the rule, refunds, Free and Prepaid (open), and, in a Paid gallery only, no other charges. */
+export function feeKey(mode: GalleryMode): Array<{ term: string; detail: string }> {
+  const rows = [
+    { term: `${FEE_PERCENT}% of what the runner pays`, detail: "After any coupon: the fee is on the price the runner paid." },
+    { term: "Refunds", detail: "When a sale is refunded, its fee is returned with it." },
+    { term: "Free and prepaid galleries", detail: "Nothing is sold. How these galleries are charged is still to be decided." },
+  ];
+  if (mode === "paid") rows.push({ term: "Nothing else", detail: "No charge for uploads, photos or runners." });
+  return rows;
 }
 
 /** Selling as the payments setting says: on in a currency, off, or not loaded. */
