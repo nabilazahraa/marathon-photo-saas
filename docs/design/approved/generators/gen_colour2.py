@@ -1,6 +1,6 @@
 import html
 
-OUT = r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\fotosho-logo\project\Colour2.dc.html"
+OUT = r"<design-scratchpad>\fotosho-logo\project\Colour2.dc.html"
 
 def lum(h):
     h = h.lstrip('#'); r, g, b = (int(h[i:i+2], 16) / 255 for i in (0, 2, 4))

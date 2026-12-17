@@ -1,5 +1,5 @@
 # builds hallmark-home/event-admin*.html from one shell
-D = r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\hallmark-home"
+D = r"<design-scratchpad>\hallmark-home"
 LOCKUP = '''<div class="side__brand"><a class="lockup" href="dashboard.html" aria-label="fotosho dashboard">
           <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
           <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>

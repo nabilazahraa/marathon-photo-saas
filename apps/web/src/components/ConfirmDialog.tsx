@@ -44,7 +44,9 @@ export function ConfirmDialog({
           <button type="button" className="hm-confirm__cancel" onClick={() => ref.current?.close()}>
             Cancel
           </button>
-          <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small">
+          {/* Closing first: a refused change returns to this page with the form kept, and an
+              open box would cover its error message. The submission still goes ahead. */}
+          <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" onClick={() => ref.current?.close()}>
             {label}
           </button>
         </div>

@@ -52,6 +52,17 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     assert.equal((page.match(/client\.get</g) ?? []).length, 7);
   });
 
+  it("gates each panel by the role that loads its figures", () => {
+    assert.match(page, /const fee = can\.billing \? \(/);
+    assert.match(page, /const photos = can\.review \? \(/);
+    assert.match(page, /const salesPanel = can\.billing \? \(/);
+    assert.match(squash(page), /<h2 id="team-title">Team and privacy<\/h2> \{href\("staff"\) \? <Link className="hm-link" href=\{href\("staff"\) as string\}>Staff<\/Link> : null\} <\/div> \{can\.staff \? \(/);
+    assert.match(page, /\{face \? \(\s*<div>\s*<dt>Face search<\/dt>/);
+    assert.match(page, /\{single \? <div><dt>Each photo<\/dt>/);
+    assert.match(page, /const raceDayAhead = event\.startsAt !== null && daysUntil\(event\.startsAt, event\.timezoneName, now\) > 0;/);
+    assert.match(page, /\{totals\.length === 0 \? "nothing is sold" : "nothing is sold now"\}/);
+  });
+
   it("links only to pages this role has in its sidebar", () => {
     assert.match(page, /const pages = new Set\(eventNavGroups\(org\.role, base\)\.flatMap\(\(group\) => group\.items\.map\(\(item\) => item\.href\)\)\);/);
     assert.match(page, /const href = \(path: string\) => \(pages\.has\(`\$\{base\}\/\$\{path\}`\) \? `\$\{base\}\/\$\{path\}` : null\);/);
@@ -72,7 +83,8 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     assert.match(page, /value: galleryModeLabel\(event\.galleryMode\)/);
     // The layout leaves its own heading out on the overview only.
     assert.match(squash(layout), /<EventHead overviewHref=\{`\$\{orgBase\}\/events\/\$\{event\.id\}`\}> <div className="main-head main-head--event">/);
-    assert.match(eventHead, /if \(pathname === overviewHref \|\| pathname === `\$\{overviewHref\}\/`\) return null;/);
+    assert.match(eventHead, /const pathname = \(usePathname\(\) \?\? ""\)\.toLowerCase\(\)\.replace\(\/\\\/\$\/, ""\);/);
+    assert.match(eventHead, /if \(pathname === overviewHref\.toLowerCase\(\)\) return null;/);
   });
 
   it("keeps the status actions, and confirms Unpublish and Archive in a box on the page (round 16c)", () => {
@@ -93,7 +105,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     // The box: the trigger still submits when the box cannot open; Cancel closes; the second button submits.
     assert.match(squash(dialog), /<button type="submit" className=\{className\} aria-haspopup="dialog" onClick=\{\(event\) => \{ const dialog = ref\.current; if \(dialog && typeof dialog\.showModal === "function"\) \{ event\.preventDefault\(\); dialog\.showModal\(\); \} \}\} >/);
     assert.match(dialog, /<dialog ref=\{ref\} className="hm-confirm" aria-labelledby=\{`\$\{id\}-title`\} aria-describedby=\{`\$\{id\}-body`\}>/);
-    assert.match(squash(dialog), /<button type="button" className="hm-confirm__cancel" onClick=\{\(\) => ref\.current\?\.close\(\)\}> Cancel <\/button> <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small"> \{label\} <\/button>/);
+    assert.match(squash(dialog), /<button type="button" className="hm-confirm__cancel" onClick=\{\(\) => ref\.current\?\.close\(\)\}> Cancel <\/button> \{\/\* Closing first[^}]*\*\/\} <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" onClick=\{\(\) => ref\.current\?\.close\(\)\}> \{label\} <\/button>/);
     assert.doesNotMatch(page, /window\.confirm|ConfirmButton/);
   });
 
@@ -155,7 +167,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     assert.match(page, />Prices and fees<\/Link>/);
     assert.match(page, /const sells = event\.galleryMode === "paid";/);
     for (const text of [
-      "<strong>No fee</strong><span>nothing is sold</span>",
+      "<strong>No fee</strong>",
       "How Free and Prepaid galleries are charged is still to be decided.",
       "<strong>20%</strong>",
       '"of each sale, once runners buy" : "of each sale"',
@@ -246,6 +258,13 @@ describe("event overview helpers (P6-020)", () => {
     assert.deepEqual(archived.map((s) => s.line), ["Done", "2026-12-01", "2026-11-01", "Ended", "Closed"]);
     assert.equal(archived[4]!.sub, undefined);
 
+    // Race day itself is the current stage, not yet passed.
+    const today = journeyStages({ ...base, status: "published", startsAt: "2026-12-16T02:00:00Z", steps: null });
+    assert.deepEqual(today.map((s) => s.state), ["done", "done", "now", "next", "next"]);
+    assert.equal(today[2]!.line, "2026-12-16, today");
+    const odd = journeyStages({ ...base, status: "cancelled", startsAt: null, steps: null });
+    assert.deepEqual(odd.map((s) => s.state), ["done", "next", "next", "next", "next"]);
+
     const undated = journeyStages({ ...base, status: "published", startsAt: null, steps: null });
     assert.equal(undated[2]!.line, "Date not set");
     assert.equal(undated[2]!.state, "next");
@@ -271,6 +290,14 @@ describe("event overview helpers (P6-020)", () => {
     assert.deepEqual(courseOf(race(5000, [["Only", null]])).marks.map((m) => m.at), [0]);
     assert.equal(courseOf(race(null, [])).summary, "Distance not set");
     assert.equal(courseOf(race(5000, [["Start", 0]])).summary, "5 km, 1 checkpoint");
+    // Archived checkpoints are left off; the course follows the stored order when spaced evenly...
+    const mixed = race(null, [["A", null], ["B", null], ["C", null]]);
+    mixed.checkpoints[1]!.status = "archived";
+    mixed.checkpoints[0]!.sortOrder = 9;
+    assert.deepEqual(courseOf(mixed).marks.map((m) => m.name), ["C", "A"]);
+    // ...and distance order when drawn to scale, whatever the stored order says.
+    const unsorted = race(10000, [["Far", 8000], ["Near", 2000], ["Start", 0]]);
+    assert.deepEqual(courseOf(unsorted).marks.map((m) => [m.name, m.at]), [["Start", 0], ["Near", 20], ["Far", 80]]);
     // A checkpoint past the race's own distance never draws off the line.
     assert.deepEqual(courseOf(race(5000, [["A", 0], ["B", 6000]])).marks.map((m) => m.at), [0, 100]);
   });
@@ -283,9 +310,19 @@ describe("event overview helpers (P6-020)", () => {
     assert.equal(livePercent, 50);
     assert.deepEqual(rows.map((r) => r.width), [100, 75, 50]);
     assert.equal(rows[0]!.note, "None still uploading. 3 uploads abandoned");
-    assert.equal(rows[1]!.note, "10 still being checked. 7 set aside: 4 duplicates, 2 rejected, 1 failed checks");
+    assert.equal(rows[1]!.note, "10 still being checked. 7 set aside: 4 duplicates, 2 rejected, 1 failed check");
     assert.equal(rows[2]!.note, "20 processing now.");
     assert.equal(rows[2]!.alert, "5 failed processing");
+    // The widest row sets the scale, even when more passed checks than are counted as uploaded.
+    const odd = photoFunnel({
+      uploadedCount: 50, uploadingCount: 0, abandonedCount: 1, acceptedPhotoCount: 100, validationPendingCount: 0,
+      duplicateCount: 1, rejectedCount: 0, validationFailedCount: 1, processingCount: 0, processingFailedCount: 0, publishedCount: 25,
+    });
+    assert.deepEqual(odd.rows.map((r) => r.width), [50, 100, 25]);
+    assert.equal(odd.livePercent, 25);
+    assert.equal(odd.rows[0]!.note, "None still uploading. 1 upload abandoned");
+    assert.equal(odd.rows[1]!.note, "None still being checked. 2 set aside: 1 duplicate, 0 rejected, 1 failed check");
+    assert.equal(odd.rows[2]!.note, "None processing now.");
     const none = photoFunnel({
       uploadedCount: 0, uploadingCount: 2, abandonedCount: 0, acceptedPhotoCount: 0, validationPendingCount: 0,
       duplicateCount: 0, rejectedCount: 0, validationFailedCount: 0, processingCount: 0, processingFailedCount: 0, publishedCount: 0,

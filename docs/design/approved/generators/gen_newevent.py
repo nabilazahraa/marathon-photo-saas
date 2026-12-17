@@ -1,5 +1,5 @@
 # round 34: New event (org sidebar, Events current) and Invitations (the sign-in card) in the locked system
-src = open(r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\gen_orgstaff.py", encoding="utf-8").read()
+src = open(r"<design-scratchpad>\gen_orgstaff.py", encoding="utf-8").read()
 exec(src[:src.index("def phead():")])
 def pages(title, desc, body):
     return page(title, desc, body).replace('<link rel="stylesheet" href="event-admin.css">', '<link rel="stylesheet" href="event-admin.css">\n<link rel="stylesheet" href="details.css">\n<link rel="stylesheet" href="newevent.css">')

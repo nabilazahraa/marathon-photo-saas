@@ -4,8 +4,6 @@
    (components/EventHead.tsx) because the page draws its own event head. */
 .hm.hm-ov { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; overflow-x: visible; }
 .hm-ov-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.hm .hm-ov h2 { margin: 0; }
-.hm .hm-ov p { margin: 0; }
 
 /* 1. The event head: breadcrumb, cover, name, the facts, the status actions. */
 .hm-ov-crumbs { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-xs); margin: 0 0 var(--space-sm); padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-muted); }
@@ -167,7 +165,7 @@
   .hm-ov-journey > li.is-done::before { left: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); top: var(--space-lg); width: calc(var(--rule-bar) * 3); height: auto; }
   .hm-ov-journey > li.is-now::before { left: calc(var(--space-lg) / 2 - var(--rule-bar) / 2); top: var(--space-lg); width: var(--rule-bar); height: auto; background: var(--color-rule); }
   /* The finish keeps its checkers when done (the archived event). */
-.hm-ov-journey > li > .hm-ov-jmark.hm-ov-jmark--finish { width: var(--space-lg); background-size: var(--space-xs) var(--space-xs); }
+  .hm-ov-journey > li > .hm-ov-jmark.hm-ov-jmark--finish { width: var(--space-lg); background-size: var(--space-xs) var(--space-xs); }
   .hm-ov-grid--b, .hm-ov-grid--b.hm-ov-grid--2 { grid-template-columns: minmax(0, 1fr); }
   .hm-ov-panel { padding: var(--space-md); }
   .hm-ov-funnel li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name n" "bar bar" "note note"; }

@@ -1,6 +1,6 @@
 import sys
-SRC = r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\gen_pixels.py"
-OUT = r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\fotosho-logo\project\EventPage.dc.html"
+SRC = r"<design-scratchpad>\gen_pixels.py"
+OUT = r"<design-scratchpad>\fotosho-logo\project\EventPage.dc.html"
 src = open(SRC, encoding="utf-8").read()
 head = src.split("page = f'''")[0].replace("OUT = ", "_HOME = ", 1)
 exec(head)
@@ -204,5 +204,5 @@ loc = page
 for blob, f in [(LONDON_M, "out/london-mosaic-72.png"), (PARIS_M, "out/paris-bizet-mosaic-56.png"), (LONDON, "london.jpg"), (PARIS, "paris-bizet.jpg"), (SEINE, "paris-seine.jpg"), (CHICAGO, "chicago-start.jpg"), (STRIDE_M, "../stock/out/stride-road-mosaic-60.png"), (STRIDE, "../stock/stride-road.jpg")]:
     loc = loc.replace(blob, "file:///" + P + f)
 loc = loc.replace('<script src="./support.js"></script>', "")
-open(r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\event_preview.html", "w", encoding="utf-8").write(loc)
+open(r"<design-scratchpad>\event_preview.html", "w", encoding="utf-8").write(loc)
 print(len(page))

@@ -1,4 +1,4 @@
-OUT = r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\fotosho-logo\project\Homepage2.dc.html"
+OUT = r"<design-scratchpad>\fotosho-logo\project\Homepage2.dc.html"
 
 LONDON = "/_blob/0872a0e0446b2eb898b630f69dae2f92"; LONDON_M = "/_blob/7715e13b68d5993278e9aba1cfc24d2b"
 PARIS = "/_blob/de00a3b06b9274b90dd8474c27478745"; PARIS_M = "/_blob/91425a1ca752dd6db178df924fb64018"

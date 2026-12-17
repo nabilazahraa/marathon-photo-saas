@@ -1,5 +1,5 @@
 # builds hallmark-home/races*.html; reuses the shell helpers from gen_ea2.py
-src = open(r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\gen_ea2.py", encoding="utf-8").read()
+src = open(r"<design-scratchpad>\gen_ea2.py", encoding="utf-8").read()
 src = src[:src.index("ACTS_LIVE = (")].replace('if it == "Overview"', 'if it == CURRENT_NAV')
 CURRENT_NAV = "Races and checkpoints"
 exec(src)

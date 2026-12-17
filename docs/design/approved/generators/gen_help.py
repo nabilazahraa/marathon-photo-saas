@@ -1,5 +1,5 @@
 # builds hallmark-home/photo-discovery.html, terms.html, contact.html (round 32) in the round 31 public chrome
-src = open(r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\gen_public.py", encoding="utf-8").read()
+src = open(r"<design-scratchpad>\gen_public.py", encoding="utf-8").read()
 exec(src[:src.index("# ---------------- Organizers")])
 LINKS = [('href="#">Photo discovery', 'href="photo-discovery.html">Photo discovery'), ('href="#">Terms', 'href="terms.html">Terms'), ('href="#">Contact', 'href="contact.html">Contact')]
 def page2(title, desc, main, credit="", cur_foot=""):

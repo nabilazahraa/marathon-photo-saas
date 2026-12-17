@@ -143,12 +143,17 @@ export interface Course {
 
 /** A race's checkpoints, drawn to scale when every distance is known, otherwise evenly. */
 export function courseOf(race: Race): Course {
-  const checkpoints = race.checkpoints
+  const active = race.checkpoints
     .filter((cp) => cp.status === "active")
     .slice()
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  const cpCount = checkpoints.length;
-  const known = checkpoints.every((cp) => cp.distanceM !== null && cp.distanceM >= 0);
+  const cpCount = active.length;
+  const known = active.every((cp) => cp.distanceM !== null && cp.distanceM >= 0);
+  // Drawn to scale, the checkpoints go in distance order (course order breaks ties), so the first
+  // and last labels sit at the ends of the line even when the stored order disagrees.
+  const checkpoints = known
+    ? active.slice().sort((a, b) => (a.distanceM as number) - (b.distanceM as number) || a.sortOrder - b.sortOrder)
+    : active;
   const longest = known ? Math.max(0, ...checkpoints.map((cp) => cp.distanceM as number)) : 0;
   const total = race.distanceM !== null && race.distanceM > 0 ? Math.max(race.distanceM, longest) : longest;
   const even = cpCount > 0 && (!known || total <= 0);
@@ -204,7 +209,7 @@ export function photoFunnel(p: FunnelCounts): { rows: FunnelRow[]; livePercent: 
   const checkNote = [
     p.validationPendingCount > 0 ? `${n(p.validationPendingCount)} still being checked` : "None still being checked",
     ...(setAside > 0
-      ? [`${n(setAside)} set aside: ${n(p.duplicateCount)} duplicates, ${n(p.rejectedCount)} rejected, ${n(p.validationFailedCount)} failed checks`]
+      ? [`${n(setAside)} set aside: ${n(p.duplicateCount)} ${p.duplicateCount === 1 ? "duplicate" : "duplicates"}, ${n(p.rejectedCount)} rejected, ${n(p.validationFailedCount)} failed ${p.validationFailedCount === 1 ? "check" : "checks"}`]
       : []),
   ].join(". ");
   const rows: FunnelRow[] = [

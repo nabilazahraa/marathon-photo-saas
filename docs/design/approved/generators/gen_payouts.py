@@ -1,5 +1,5 @@
 # builds hallmark-home/payouts*.html; org sidebar from gen_orgstaff.py
-src = open(r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\gen_orgstaff.py", encoding="utf-8").read()
+src = open(r"<design-scratchpad>\gen_orgstaff.py", encoding="utf-8").read()
 src = src[:src.index("def phead():")]
 exec(src)
 def pages(title, desc, body):

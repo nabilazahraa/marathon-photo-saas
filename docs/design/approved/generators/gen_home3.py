@@ -1,5 +1,5 @@
 import sys
-S = r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad"
+S = r"<design-scratchpad>"
 OUT = S + r"\fotosho-logo\project\Homepage3.dc.html"
 src = open(S + r"\gen_pixels.py", encoding="utf-8").read()
 src = src.replace('OUT = r"', 'OUT = r"' + S.replace("\\", "\\\\") + r'\\_tmp_home2.html"; _X = r"', 1)

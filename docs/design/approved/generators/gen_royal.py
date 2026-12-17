@@ -1,6 +1,6 @@
 import html
 
-OUT = r"C:\Users\hp\AppData\Local\Temp\claude\s\480613585483\scratchpad\fotosho-logo\project\Royal.dc.html"
+OUT = r"<design-scratchpad>\fotosho-logo\project\Royal.dc.html"
 
 def h2rgb(h):
     h = h.lstrip('#'); return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))

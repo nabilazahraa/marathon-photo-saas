@@ -6,7 +6,7 @@ import { Flash, type SearchParams } from "../../../../../../components/Flash.tsx
 import { LinkPending } from "../../../../../../components/LinkPending.tsx";
 import { formatDate, formatDateTime } from "../../../../../../components/format.ts";
 import { ApiError } from "../../../../../../lib/api-client.ts";
-import { courseOf, journeyStages, photoFunnel } from "../../../../../../lib/event-overview.ts";
+import { courseOf, daysUntil, journeyStages, photoFunnel } from "../../../../../../lib/event-overview.ts";
 import { galleryModeLabel } from "../../../../../../lib/gallery-mode-label.ts";
 import { formatMoneyShort, setupChecklist } from "../../../../../../lib/organizer-dashboard.ts";
 import type { PipelineProgress } from "../../../../../../lib/photo-library.ts";
@@ -145,7 +145,8 @@ export default async function EventOverview({
     now,
     formatDate,
   });
-  const raceDayAhead = journey.find((stage) => stage.key === "raceday")?.state !== "done";
+  // "Photos arrive after race day" only while the race date is still ahead.
+  const raceDayAhead = event.startsAt !== null && daysUntil(event.startsAt, event.timezoneName, now) > 0;
   const uploadOnly = can.upload && !can.review;
 
   // Nothing has ever been uploaded: a sentence instead of empty bars (round 16b). Photos that
@@ -233,7 +234,8 @@ export default async function EventOverview({
       </div>
       {!sells ? (
         <>
-          <div className="hm-ov-lead hm-ov-lead--text"><strong>No fee</strong><span>nothing is sold</span></div>
+          {/* Sales from before the gallery stopped selling stay in the Sales panel. */}
+          <div className="hm-ov-lead hm-ov-lead--text"><strong>No fee</strong><span>{totals.length === 0 ? "nothing is sold" : "nothing is sold now"}</span></div>
           <p className="hm-ov-quiet">How Free and Prepaid galleries are charged is still to be decided.</p>
         </>
       ) : sales === null ? (
