@@ -68,6 +68,29 @@ unlicensed 612 px stock preview, so it is not copied. On 16 December 2026 the ow
 a free, credited photo until that licence is in place. The app's hero uses `night-run.jpg`
 (Petar Milošević) instead, and the homepage footer credits it.
 
+## Round 20: event Staff (P6-024)
+
+P6-024 builds the event Staff page from `boards/StaffEventStaff-9f9j` and
+`boards/StaffEventStaffStates-8q4a` (page-3 copies at canvas version 1797523956-2e80; the page
+files are `pages/staff.html`, `pages/staff-states.html` and `pages/staff.css`). The app's version
+is `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/staff/` (page and `staff.css`, with
+`hm-staff-` classes) and `apps/web/src/lib/event-staff.ts`, which works out 'Who can do what here'
+from the API's rules. As the owner decided: no event-role select (photographers are added as
+photographers, everyone else as viewer, which gives the same access as manager or editor), an
+add picker grouped by what adding someone allows, Remove confirmed in the page, and no 'not on
+this event' or 'always on every event' sections. The event layout keeps drawing the breadcrumb and
+the "Staff" heading; the page starts with the lede and Invite someone. The boards carry no New
+tags. Names and emails on the boards are placeholders.
+
+## Round 18 for P6-022 (races and checkpoints)
+
+P6-022 builds `StaffEventRaces-pj22`, `StaffEventRacesEdit-0thn` and `StaffEventRacesStates-ed5i`
+(`pages/races*.html`, `races.css`) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/races`.
+The course is drawn by `courseOf` (shared with the overview), which gained the two-row labels for
+close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
+The two states-board proposals (the code clash line and our pattern wording) are built as typing
+checks; the API still checks both.
+
 ## Round 22: Photo library (P6-026)
 
 P6-026 builds the round 22 photo library from the page-3 boards `StaffEventLibrary-xnrc`,
