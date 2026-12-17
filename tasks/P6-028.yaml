@@ -1,0 +1,59 @@
+id: P6-028
+phase: P6
+title: Prices and fees rebuilt from the round 24 boards, with the owner's 20% fee shown as words (the fee contract panel removed)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, one slice per page, including the code changes each page needs, except the items still open (the fee charging code, face search pause, payment previews, platform admin)."
+decisions:
+  - "Owner decision (17 December 2026): fotosho takes 20% of what the runner paid, after any coupon, and a refund returns its fee; this replaces the fee contract (no plan, no photo counting). The code that charges it changes later: this slice changes no API fee logic and leaves the fee-contract API (and the platform admin's fee contract page) untouched."
+  - "Owner notes (17 December 2026): how the fee is rounded, and whether Free and Prepaid galleries carry a fee, are still open. So the page works out no fee, take-home or 'yours' amount, and says 'How Free and Prepaid galleries are charged is still to be decided.' as the round 16 overview does (P6-020). It never says the backend charges 20% or that the rest is added to the balance."
+  - "The fee contract (plan status, plan fee, each extra photo, runner limit, estimated extra charge, included photos left, photos over the plan) and the photos-uploaded and runners-registered counts are no longer shown here, and the page no longer reads /usage. Staff who still need contract data see it only on the platform admin's fee contract page (platform admins); organizer staff no longer see it anywhere."
+  - "Implementation default: the sales so far come from the existing sales summary (GET /v1/organizer/events/{id}/sales/summary, the same billing gate as the page): paid orders, what runners paid (after coupons, before refunds), refunded and net sales, one block per currency. When it fails the section says the sales didn't load and the prices still save; an expired session still goes to sign-in."
+  - "Implementation default: the package line ('Costs the same as 5 single photos, so it is offered only to runners with 6 or more photos...') and What runners see are worked out from the prices with the same rule as the runner's gallery (gallery-shop.ts packageWorthOffering and packageBeatsSelection; a test checks they agree). The package line follows the amounts as typed; What runners see follows the saved prices and is shown in a Paid gallery only."
+  - "Implementation default: links (Sales and refunds, Gallery mode) appear only for pages the role has in its sidebar (eventNavGroups)."
+  - "Implementation default: the page's own CSS (pricing.css, hm-pr- classes) is checked by this slice's test instead of being added to the shared allowlist in design-system.test.ts, to avoid conflicts with the slices built in parallel. The old pricing rules in globals.css are left in place (unused here)."
+wording_and_display_changes:
+  - "Lede (board, shortened): 'What runners pay for their photos, and what you keep. Fotosho takes 20% of each sale.' (the board's 'the rest is added to your balance' is left out: the balance does not deduct the fee yet)."
+  - "Strip (board, new display): the single price set large with 'Each photo' and 'Or <package> for all of a runner’s photos.' (or the package alone, or 'None, Nothing for sale yet'); in a Free or Prepaid gallery 'Free, Not charged' or 'Prepaid, Not charged here' with 'Your saved prices stay, for if you switch the gallery to Paid.' Second cell: '80%, Of each sale is yours, Fotosho keeps 20% of what each runner pays.' (the board's no-price wording), or in a Free or Prepaid gallery 'No fee, Nothing is sold, How Free and Prepaid galleries are charged is still to be decided.' Last cell: 'Selling is on in <currency>. The gallery is Paid, so runners buy at these prices.', '...but nothing is for sale: runners see previews of their photos only.', 'Selling is off. Runners can’t buy until you turn it on in Sales and refunds.', 'Selling status didn’t load. Saving still checks it.', or the Free and Prepaid sentences, with a Sales and refunds or Gallery mode link."
+  - "Photo prices (board): 'What runners pay, in one currency. Amounts like 500 or 1,250.50.'; bordered rows with a large amount; the package row's description adds 'including any added later'; the package line under it (new display); the two currency notes keep their wording with an icon; lime Save prices."
+  - "Fotosho’s fee (board, new): '20%' set large, 'of what each runner pays', 'The other 80% is yours.'; 'Taken from each sale. No other charges for this event.'; 'So far, in <currency>' with 'Paid by runners, <n> orders', 'Refunded' and 'Net sales' per currency; 'No sales yet. Once runners buy, this shows what they paid and what was refunded.'; 'This event’s sales didn’t load. Prices still save; see Sales and refunds.'"
+  - "What runners see (board, new): the lines by how many photos the runner has, from the saved prices, and 'In each runner’s gallery, above their photos, once selling is on. Runners can enter a code from your Coupons page for a percentage off.'"
+  - "How the fee works (board, new, adapted): '20% of what the runner pays: After any coupon: the fee is on the price the runner paid.', 'Refunds: When a sale is refunded, its fee is returned with it.', 'Free and prepaid galleries: Nothing is sold. How these galleries are charged is still to be decided.', 'Nothing else: No charge for uploads, photos or runners.'"
+  - "Money on this page is shown with thousands commas and without '.00' (the boards' proposal), as the overview already does."
+behaviour_changes:
+  - "The page reads the sales summary instead of /usage (one extra read is optional; one read removed)."
+  - "The package line updates as amounts are typed (client-side only; the save action, its fields and validation are unchanged)."
+not_built:
+  - "'You get PKR 400 a sale, after 20%' under each price, the strip's 'PKR 400 You get from each photo / Fotosho keeps 20%, PKR 100', the ledger's 'Fotosho’s fee, 20%' and 'Yours' rows: fee and payout amounts are not worked out until the backend charges the 20% and the rounding is decided."
+  - "'The other 80% is yours, paid out by bank transfer; see Your balance and payouts' and 'Taken from each sale before it is added to your balance': the balance does not deduct the fee yet."
+  - "How the fee works' coupon example ('a PKR 500 photo bought with 20% off is a PKR 400 sale, and the fee is PKR 80'): sample amounts and a computed fee."
+  - "'Free and prepaid galleries: Nothing is sold, so there is no fee' and the strip's 'Fotosho’s 20% applies only to sales': would settle the open Free/Prepaid question."
+  - "Field-level price errors (the states board's proposal): the server action would need to report which field; the app's page-level messages stay."
+  - "The states board's loading card: the shared P6-013 skeleton stays."
+acceptance:
+  - "The page matches round 24 at 1440 and 375 apart from the items listed above"
+  - "The states match with live wording: nothing for sale, single only, package only, a package that isn't a multiple, a package at one photo or less, the save and error messages, both currency notes, selling off, selling not loaded, Free and Prepaid galleries, no sales, two currencies, sales not loaded"
+implementation:
+  branch: task/P6-028-prices-and-fees
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/pricing/page.tsx: rebuilt from round 24; the usage and fee contract panel removed; reads prices, payments and the sales summary"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/pricing/PricingForm.tsx: round 24 rows and the package line; same fields, pattern, notes and action"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/pricing/pricing.css (new): hm-pr- classes, no transitions"
+    - "apps/web/src/lib/pricing.ts (new): the strip, package line, what runners see and sales ledger as pure functions"
+    - "apps/web/tests/pricing-page.test.ts (new)"
+    - "docs/design/approved/boards/StaffEventPricing*.dc.html (the three round 24 boards) and a README section"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner (see PR)"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real layout, page and form rendered with synthetic data at 1440 and 375 (see PR)"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps:
+  - "Fee and payout amounts appear once the backend charges the 20% and the rounding is decided"
+  - "Organizer staff no longer see the fee contract anywhere; the platform admin page still shows it"
