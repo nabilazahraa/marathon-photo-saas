@@ -141,3 +141,21 @@ event, selling on). The money preview shows only what the runner pays, with the 
 has not changed and its rounding is undecided. Not built: the 'Sales with it' column (no API
 for it), the field-level messages and the loading skeleton. Names, codes and amounts on the
 boards are placeholders.
+
+## Round 24, Prices and fees (P6-028)
+
+Boards: `boards/StaffEventPricing-ar9j`, `StaffEventPricingOver-16ad` and
+`StaffEventPricingStates-l61r` (page 3, canvas version 1797523956-2e80); page copies
+`pages/pricing*.html` and `pricing.css` (`generators/gen_pricing.py`). App route:
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/pricing` (owners, admins and assigned
+billing members). The fee contract panel (plan, included photos, photo counting) is gone, as the
+owner's 17 December 2026 fee decision replaced it; the fee-contract API is untouched. Fotosho's
+20% is shown as words only, because the API still runs the old fee contracts and the fee's
+rounding, and whether Free and Prepaid galleries carry one, are open. So the board's "You get PKR
+400 a sale, after 20%", "PKR 400 You get from each photo", "Fotosho's fee, 20%" and "Yours" rows
+are not built, and no "80% is yours" share is promised (today the organizer balance is credited
+with the full net sales and the fee contracts are invoiced separately). The strip's second cell
+reads "20%, Fotosho's fee, of what each runner pays, after coupons", as the round 16 overview does;
+the rate and "No other charges" appear in a Paid gallery only. The sales so far show paid by
+runners, refunded and net sales from the sales summary. Thousands-comma money is built; field-level price errors are not (the app's page-level
+messages stay).
