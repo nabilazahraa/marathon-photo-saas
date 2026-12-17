@@ -41,6 +41,8 @@ export class UploadEngine {
   ready = false;
   message = "";
   selectionIssues: { name: string; size: number; reason: string }[] = [];
+  /** P6-025, display only: what the last selection did, for the page to word. */
+  selection: { added: number; matched: number; skipped: number; full: number } | null = null;
   onChange: () => void = () => {};
   #stop = false;
   #disposed = false;
@@ -111,9 +113,9 @@ export class UploadEngine {
   async select(files: readonly File[]): Promise<void> {
     if (!this.ready || this.selecting || this.running || this.cancelling.size || this.#disposed) return;
     this.selecting = true; this.message = "Checking file identity…"; this.notify();
-    let added = 0, matched = 0, skipped = 0;
+    let added = 0, matched = 0, skipped = 0, full = 0;
     const problems = new Set<string>();
-    this.selectionIssues = [];
+    this.selectionIssues = []; this.selection = null;
     let used = this.capacityUsed;
     const index = new Map([...this.rows.values()].map(r => [localKey(r.plan), r]));
     try {
@@ -123,7 +125,7 @@ export class UploadEngine {
         const problem = fileProblem(file);
         if (problem) { problems.add(problem); this.selectionIssues.push({ name: file.name, size: file.size, reason: problem }); continue; }
         const existing = index.get(localKey(file));
-        if (!existing && (used >= MAX_FILES || (this.batch && this.batch.status !== "uploading"))) { problems.add("This batch cannot accept more files. Seal it and start a new batch."); continue; }
+        if (!existing && (used >= MAX_FILES || (this.batch && this.batch.status !== "uploading"))) { problems.add("This batch cannot accept more files. Seal it and start a new batch."); full++; continue; }
         const hashes = await fingerprint(file, this.lifetime.signal);
         if (existing) {
           if (JSON.stringify(hashes) !== JSON.stringify(existing.plan.hashes)) { problems.add(new UploadFailure("mismatch").message); this.selectionIssues.push({ name: file.name, size: file.size, reason: new UploadFailure("mismatch").message }); continue; }
@@ -135,6 +137,7 @@ export class UploadEngine {
         this.rows.set(f.id, row); this.plan.files.push(f); index.set(localKey(file), row); added++; used++;
       }
       this.store.save(this.plan);
+      this.selection = { added, matched, skipped, full };
       this.message = `${added} added · ${matched} matched · ${skipped} already selected or finished. ${[...problems].join(" ")}`;
     } catch (e) { this.fail(e); }
     finally { this.selecting = false; this.notify(); }
