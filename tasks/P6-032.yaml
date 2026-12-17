@@ -1,0 +1,56 @@
+id: P6-032
+phase: P6
+title: Event Face search page rebuilt from the round 28 boards (display only)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020, P4-004]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web. Round 28 (event Face search) was locked on 17 December 2026 at 1797523956-2e80."
+decisions:
+  - "Display only. Face search is a protected biometric area: how it is turned on, attested, consented to, run, retained and deleted is unchanged. Same GET and PUT face-settings calls, the same four intents (on, search-on, search-off, off), the same field names (organizationId, eventId, intent, attest=yes) and the same role gate (requireEvent 'manage', owners and admins). actions.ts and lib/face-attestation.ts are unchanged."
+  - "No new pause or turn-off behaviour (open owner questions). The page keeps the pause/reopen and turn-off controls it already had (P4-004 part 2), with the same intents; the board's New pause behaviour (photos found by face hidden while paused) is not built and not claimed. Pausing is described only as the code does it: selfie search stops, scanning goes on (worker/face_indexing.py needs only face_indexing_enabled)."
+  - "Wording checked against the code: a photo is scanned when it passes checks with face search on (worker/pipeline.py enqueues face_index at acceptance), so photos accepted earlier are not scanned; face data is deleted when the gallery closes (event archived) or 90 days after the event start, or after the first confirmation when there is no start time (migration 0019 event_face_data_state); the selfie is never stored (face/image.py); strong matches show with no staff review (owner decision, 7 December 2026)."
+  - "Implementation default: 'Face data would be deleted by' uses the API's deleteAfter when present, else the event start plus 90 days (the same rule); with no start time it says '90 days' from when it is turned on."
+  - "Implementation default: the off strip shows the API's acceptedPhotoCount (GET pipeline-progress, which owners and admins may read) as photos already past checks that won't be scanned; the sentence is left out if the count cannot be read."
+  - "Implementation default: the confirmed statement is shown folded only when the event's attestation version is the current wording version; otherwise the page says it was confirmed under an earlier wording."
+  - "Implementation default: 'What runners agree to' quotes the recorded consent text from the runner's page (SelfiePanel.tsx); a test keeps the two identical."
+  - "Implementation default: dates in the event's time zone (the page used UTC before)."
+wording_and_display_changes:
+  - "Lede (board): 'Lets a registered runner find their own photos with a selfie. Photos are scanned for faces only while it’s on, so turn it on before uploading.'"
+  - "Strip (board): On / Face search / 'Confirmed on <date>, statement <version>.'; Open or Paused / Runner selfie search; <date> / Face data deleted by / 'In N days, or sooner when the gallery closes.'; 'Photos are scanned as they pass checks.' Off: 'Runners find photos by bib only', 'Face data would be deleted by', the photo count line (board New display item, built from the API's count)."
+  - "Timeline (board): 'If you turn it on today' or 'This event’s face data, from on to deleted', five steps; 'race day included' (sample) dropped; paused steps say Paused."
+  - "Confirm to turn it on (board): note with the wording version, the four statement points, the tick, the one lime button 'Turn face search on' and 'Runner selfie search opens at the same time; you can pause it later.'"
+  - "Change face search (board): Pause/Reopen runner selfie search and 'Turn face search off and delete face data' rows; Turn off and delete now confirms in a page box (ConfirmDialog, board New display item) with the old confirm text, instead of the browser's confirm."
+  - "Side panels (board): What runners agree to; What each switch does (Pausing without the hiding claim); One runner’s face links to Roster."
+  - "Off states (board): the existing turned-off, wording-changed and not-available texts, under 'Face search is off'."
+behaviour_changes:
+  - "One extra read: GET pipeline-progress for the accepted photo count (optional)."
+  - "The turn-off confirmation moves from window.confirm to the in-page dialog; without script both submit straight away, as before."
+not_built:
+  - "Pause hiding photos found by face (board New; open owner question on match revisions)."
+  - "Any new turn-off behaviour (open owner question)."
+  - "The field message for an unticked box (board New); the browser's required check stays."
+  - "The loading skeleton from the states board (the shared P6-013 boundary stays)."
+acceptance:
+  - "The page matches round 28 at 1440 and 375, apart from the listed changes"
+  - "Every state renders with real wording: off with and without a photo count, on, paused, off for good, deletion confirmed, wording changed, not available, the turn-off box, the flashes"
+  - "Only owners and admins reach the page; the API's authorization and the face settings flow are unchanged"
+implementation:
+  branch: task/P6-032-face-search
+  base: 1bf0309
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/face-search/page.tsx: rebuilt from round 28"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/face-search/face.css (new): hm-face- classes from the board CSS, no transitions"
+    - "apps/web/src/lib/face-search-page.ts (new): mode, strip, timeline, dates and wording as pure functions"
+    - "apps/web/tests/face-search-page.test.ts (new)"
+    - "docs/design/approved/boards/StaffEventFace-l8bw, StaffEventFaceOn-o10u, StaffEventFaceStates-d2v6 (.dc.html, page-3 copies); docs/design/approved/README.md section for round 28"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 864 tests, 863 pass (face-search-page.test.ts 17). The one failure is the P6-019 layout regex that fails on this Windows checkout because git writes layout.tsx with CRLF; layout.tsx is not changed here"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real event layout and page rendered with synthetic data (no faces, no network) at 1440 and 375: off with a count, on, paused, off for good, the turn-off box"
+    - "next build was not run locally; hosted CI runs it on the PR"
+review: []
