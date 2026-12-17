@@ -81,3 +81,12 @@ add picker grouped by what adding someone allows, Remove confirmed in the page, 
 this event' or 'always on every event' sections. The event layout keeps drawing the breadcrumb and
 the "Staff" heading; the page starts with the lede and Invite someone. The boards carry no New
 tags. Names and emails on the boards are placeholders.
+
+## Round 18 for P6-022 (races and checkpoints)
+
+P6-022 builds `StaffEventRaces-pj22`, `StaffEventRacesEdit-0thn` and `StaffEventRacesStates-ed5i`
+(`pages/races*.html`, `races.css`) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/races`.
+The course is drawn by `courseOf` (shared with the overview), which gained the two-row labels for
+close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
+The two states-board proposals (the code clash line and our pattern wording) are built as typing
+checks; the API still checks both.
