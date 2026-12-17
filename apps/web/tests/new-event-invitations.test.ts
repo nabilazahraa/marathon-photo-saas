@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { ROLE_GIVES, acceptButtonClass, organizationInitials } from "../src/lib/invitation-page.ts";
-import { INVALID_TIMEZONE_HINT, NEW_EVENT_STEPS, NOT_SCHEDULED, startReadback } from "../src/lib/new-event.ts";
+import { INVALID_TIMEZONE_HINT, NEW_EVENT_STEPS, NOT_SCHEDULED, PICK_TIMEZONE, knownTimezone, startReadback } from "../src/lib/new-event.ts";
 import { setupChecklist } from "../src/lib/organizer-dashboard.ts";
 import { MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
 import type { OrganizerEvent } from "../src/lib/types.ts";
@@ -34,7 +34,26 @@ describe("New event: the read-back", () => {
   it("rewords the typed start in the typed timezone, without converting it", () => {
     assert.equal(startReadback("2027-02-14T19:00", "Asia/Karachi"), "14 Feb 2027, 19:00 (Asia/Karachi)");
     assert.equal(startReadback("2027-11-03T07:05:00", " Europe/London "), "3 Nov 2027, 07:05 (Europe/London)");
-    assert.equal(startReadback("2027-02-14T19:00", ""), "14 Feb 2027, 19:00");
+  });
+
+  it("never echoes a timezone the server would refuse", () => {
+    assert.equal(PICK_TIMEZONE, "Pick a timezone from the list to see what runners will see.");
+    for (const zone of ["", "  ", "Karachi", "Mars/Olympus", "asia/karachi", "+05:00", "Asia/Karachi; drop"]) {
+      assert.equal(startReadback("2027-02-14T19:00", zone), PICK_TIMEZONE, zone);
+    }
+    // With no start, the not-scheduled line wins whatever the timezone.
+    assert.equal(startReadback("", "Mars/Olympus"), NOT_SCHEDULED);
+  });
+
+  it("knows IANA names, including ones V8 lists under an older name", () => {
+    for (const zone of ["Asia/Karachi", "Europe/London", "Asia/Kolkata", "Asia/Calcutta", "America/Argentina/Buenos_Aires", "Etc/GMT+5", "UTC"]) {
+      assert.ok(knownTimezone(zone), zone);
+    }
+    // Not in the browser's list but accepted by Intl in IANA shape (the Asia/Kolkata case).
+    assert.ok(knownTimezone("Asia/Kolkata", []));
+    for (const zone of ["", "Karachi", "Mars/Olympus", "asia/karachi", "+05:00"]) {
+      assert.equal(knownTimezone(zone, []), false, JSON.stringify(zone));
+    }
   });
 
   it("says not scheduled with no start, or one it cannot read", () => {
@@ -82,6 +101,13 @@ describe("New event: the page", () => {
     assert.match(whenFields, /\{startReadback\(start, zone\)\}/);
   });
 
+  it("ties the read-back to both fields without a live region", () => {
+    assert.ok(!/role="status"|aria-live="(polite|assertive)"/.test(whenFields));
+    assert.match(whenFields, /<p className="hm-ne-readback" id="ne-readback">/);
+    assert.match(whenFields, /name="timezoneName"[^>]*aria-describedby="ne-tz-hint ne-readback"/);
+    assert.match(whenFields, /name="startsAt"[^>]*aria-describedby="ne-start-hint ne-readback"/);
+  });
+
   it("lists the overview's six setup steps word for word", () => {
     const draft: OrganizerEvent = {
       id: "20000000-0000-4000-8000-000000000001", organizationId: "10000000-0000-4000-8000-00000000000a",
@@ -125,6 +151,13 @@ describe("Invitations: display only", () => {
 
   it("offers Back to dashboard only to someone who already has a dashboard", () => {
     assert.match(invPage, /\{canUseDashboard\(viewer\) \? <Link className="hm-link hm-inv-back" href="\/dashboard">Back to dashboard<\/Link> : null\}/);
+  });
+
+  it("gives Back to dashboard a 44px tap target", () => {
+    const rule = invCss.match(/\.hm \.hm-inv-back \{([^}]*)\}/)?.[1] ?? "";
+    assert.match(rule, /display: inline-flex;/);
+    assert.match(rule, /align-items: center;/);
+    assert.match(rule, /min-height: 44px;/);
   });
 
   it("shows refusals in the error style and notices plainly", () => {

@@ -1,7 +1,7 @@
 /* The staff Invitations page: P6-038, from the approved round 34 boards (StaffInvitations-dw4l,
    StaffInvitationsStates-6wzn; the page copy is docs/design/approved/pages/invites.css). It sits on
    the staff sign-in card and its one-row footer (login.css, P6-016) and fits one window. */
-.hm .hm-inv-back { align-self: flex-start; font-size: var(--text-sm); }
+.hm .hm-inv-back { display: inline-flex; align-items: center; min-height: 44px; align-self: flex-start; font-size: var(--text-sm); }
 .hm-inv-lede { color: var(--color-muted); }
 
 /* Each invitation: a hairline row with the organization's tile, the role in words and one Accept. */
