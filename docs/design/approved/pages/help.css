@@ -1,0 +1,74 @@
+/* Hallmark · shape: three public footer pages in the round 31 public system (Photo discovery: Showcase with one read photo; Terms: Long Document as numbered rows; Contact: Split by who is asking, then the ink contact band) · genre: editorial · theme: Sport on Royal (design.md, locked 16 Dec 2026) · chrome: the live ink header bar, the locked compact ink footer with the current footer link marked · signature: Photo discovery, the bib photo with 6331 boxed where it is read; Terms, the numbers set large; Contact, fotosho's email set large on ink · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S on Terms, three short paragraphs; the large numerals and the ruled rows carry it */
+/* Hallmark · real content from apps/web/src/app/photo-discovery/page.tsx, terms/page.tsx, contact/page.tsx and lib/contact.ts on origin/main; Terms are verbatim; the bib photo is the homepage's Commons stand-in, credited in the footer */
+
+.mast__nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: var(--rule-bar); text-underline-offset: 0.35em; }
+
+/* photo discovery: the hero with the read photo */
+.dhero { position: relative; padding-block: var(--space-2xl) calc(var(--space-3xl) + var(--space-md)); }
+.dhero__in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-xl) var(--gap-columns); align-items: center; }
+.dhero__text { display: flex; flex-direction: column; gap: var(--space-lg); }
+.dhero h1 { max-width: 11ch; }
+.dhero__lead { max-width: 34ch; font-size: var(--text-lead); }
+.read { position: relative; margin: 0; aspect-ratio: 1920 / 1178; overflow: clip; border-radius: var(--radius-card); background: var(--color-ink); }
+.read img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2) brightness(1.1); }
+.read::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--color-ink) 45%, transparent); }
+.read__box { position: absolute; z-index: 2; left: 62.6%; top: 35.6%; width: 9.4%; height: 12.6%; border: calc(var(--rule-bar) * 1.5) solid var(--color-paper); border-radius: var(--radius-card); }
+.read__tag { position: absolute; z-index: 2; left: 62.6%; top: calc(48.2% + var(--space-xs)); padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-sm)/1.3 var(--font-body); white-space: nowrap; }
+.dhero .ribbon { bottom: 0; }
+
+/* two ways to be found */
+.ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); }
+.ways__i { display: flex; flex-direction: column; gap: var(--space-sm); padding-top: var(--space-md); border-top: var(--rule-bar) solid var(--color-ink); }
+.ways__i h3 { font-size: var(--text-title); text-transform: uppercase; }
+.ways__i > p { max-width: 40ch; font-size: var(--text-lead); }
+.ways__dl { display: flex; flex-direction: column; margin: var(--space-sm) 0 0; }
+.ways__dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-md); padding: var(--space-sm) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.ways__dl dt { font-weight: 500; }
+.ways__dl dd { margin: 0; color: var(--color-muted); }
+
+/* steps: three and the finish */
+.course--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.keep--flush { margin-top: 0; }
+.keep__w { justify-content: flex-start; }
+.keep__w strong { font: var(--display-weight) var(--text-title)/1.2 var(--font-display); text-transform: uppercase; }
+
+/* the closing band for runners */
+.go { position: relative; padding-block: calc(var(--space-3xl) + var(--space-md)) var(--space-3xl); background: var(--color-ink); color: var(--color-on-ink); }
+.go :focus-visible { outline-color: var(--color-focus-on-ink); }
+.go h2 { max-width: 22ch; }
+.go__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-lg); }
+
+/* terms: numbered rows */
+.dhead--gap { padding-bottom: calc(var(--space-2xl) + var(--space-lg)); }
+.terms { padding-block: 0 var(--section-gap-s); }
+.term { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--gap-columns); padding-block: var(--space-xl) var(--section-gap); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.term__n { font: var(--display-weight) clamp(4rem, 6vw + 1rem, 7.5rem)/0.85 var(--font-display); font-variant-numeric: tabular-nums; }
+.term__b { display: flex; flex-direction: column; gap: var(--space-md); max-width: 32rem; }
+.term h2 { font-size: var(--text-section); }
+.term p { font-size: var(--text-lead); line-height: 1.55; }
+.term--ask { padding-bottom: 0; }
+
+/* contact: runners first */
+.band--tight { padding-block: var(--section-gap-s) var(--section-gap-l); }
+.runners { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap-columns); align-items: start; padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.runners__who { display: flex; flex-direction: column; gap: var(--space-md); }
+.runners__who p { max-width: 44ch; font-size: var(--text-lead); }
+.runners__who .runners__note { font-size: var(--text-md); color: var(--color-muted); }
+.fixes { display: flex; flex-direction: column; margin: 0; }
+.fixes div { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.fixes div:first-child { padding-top: 0; }
+.fixes dt { font: var(--display-weight) var(--text-title)/1.2 var(--font-display); text-transform: uppercase; }
+.fixes dd { margin: 0; max-width: 44ch; color: var(--color-muted); }
+.talk__head { display: flex; flex-direction: column; gap: var(--space-md); }
+.talk__lead { max-width: 36ch; font-size: var(--text-lead); color: var(--color-on-ink-2); }
+
+@media (max-width: 60rem) {
+  .dhero__in, .ways, .runners, .term { grid-template-columns: minmax(0, 1fr); }
+  .course--4 { grid-template-columns: minmax(0, 1fr); }
+  .term { gap: var(--space-sm); }
+  .ways__dl div { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
+  .read__tag { left: auto; right: var(--space-xs); }
+  .fixes { margin-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+  .fixes div:first-child { padding-top: var(--space-md); }
+}

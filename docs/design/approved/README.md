@@ -36,6 +36,22 @@ On 16 December 2026 the owner chose round 15 (15, 15b, 15c), which P6-019 builds
 above. Round 16 (16, 16b, 16c) has since appeared on page 3 too; it belongs to no slice yet, and
 its page files (`event-admin*.html`, `event-admin.css`) are not copied here.
 
+## Round 16 replaces round 15 (P6-020)
+
+On 17 December 2026 the owner rejected round 15 and approved round 16 as the event overview,
+with her 20% fee update (the "Plan and usage" panel becomes "Fotosho’s fee", the "included
+photos left" card goes, and the sidebar says "Prices and fees"). P6-020 builds it. The page-3
+copies are `boards/StaffEventOverview2-dcup`, `StaffEventOverview2Draft-z1iu` and
+`StaffEventOverview2States-t2v9`; the fee versions (canvas version 1797511153-3f41) are the
+matching `*-fee.dc.html` files. Dashed "New" tags on the boards mark what the app does not do or
+say yet; they are never shipped.
+
+Page 3 now holds rounds 11 to 34, all locked by the owner. The locked pages' HTML and CSS
+(`pages/`) and the scripts that generated them (`generators/gen_*.py`) are copied here from the
+design scratchpad, and `pages/design.md` holds the written system and a note for each locked page.
+`gen_ea2.py` and `gen_library.py` still hold the old plan panel and plan warnings; the fee
+versions of the boards are the source for those parts.
+
 ## Placeholders and photographs
 
 Sample events, organizers, names, figures, bibs and prices on the boards are placeholders. Never

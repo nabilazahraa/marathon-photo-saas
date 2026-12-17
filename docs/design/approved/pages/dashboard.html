@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events, Rivertown Runners · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="The fotosho staff dashboard: an organization's events, their status and the next step for each.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="dashboard.html" aria-label="fotosho dashboard">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <details class="ws">
+    <summary><span class="ws__tile" aria-hidden="true">RR</span><span class="ws__copy"><strong>Rivertown Runners</strong><span>Owner</span></span><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg><span class="visually-hidden">Switch workspace</span></summary>
+    <ul>
+      <li><a href="#">Invitations</a></li>
+    </ul>
+  </details>
+  <nav class="side__nav" aria-label="Organization">
+    <ul>
+      <li><a href="dashboard.html" aria-current="page">Events</a></li>
+      <li><a href="#">Staff and invitations</a></li>
+      <li><a href="#">Payouts</a></li>
+    </ul>
+  </nav>
+  <div class="side__foot">
+    <span class="side__who">organizer@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div class="head">
+      <div>
+        <p class="head__crumb">Rivertown Runners</p>
+        <h1>Events</h1>
+      </div>
+      <a class="btn btn--primary btn--app" href="#"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>New event</a>
+    </div>
+    <dl class="stats">
+      <div><dt>Live events</dt><dd class="stats__fig">3</dd><dd class="stats__note">2 drafts in progress</dd></div>
+      <div><dt>Next event</dt><dd class="stats__fig stats__fig--text">New Year 5K</dd><dd class="stats__note">1 Jan 2027</dd></div>
+      <div><dt>Archived</dt><dd class="stats__fig">2</dd><dd class="stats__note">Galleries closed</dd></div>
+      <div><dt>All events</dt><dd class="stats__fig">7</dd><dd class="stats__note">In this workspace</dd></div>
+    </dl>
+    <div class="toolbar">
+      <nav aria-label="Filter events by status">
+        <ul class="tabs">
+          <li><a href="#" aria-current="page">All <span>7</span></a></li>
+          <li><a href="#">Live <span>3</span></a></li>
+          <li><a href="#">Drafts <span>2</span></a></li>
+          <li><a href="#">Archived <span>2</span></a></li>
+        </ul>
+      </nav>
+      <form class="find" action="#" method="get" role="search">
+        <label><span class="visually-hidden">Search events</span><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg><input type="search" name="q" placeholder="Search events" maxlength="100"></label>
+      </form>
+    </div>
+    <table class="board">
+      <caption class="visually-hidden">Events in Rivertown Runners</caption>
+      <thead><tr><th scope="col">Event</th><th scope="col">Date</th><th scope="col">Gallery</th><th scope="col">Status</th><th scope="col">Next step</th></tr></thead>
+      <tbody>
+        <tr class="row row--live">
+          <td class="row__event"><div><figure class="row__cover" data-slot="cover-bib-6331" data-alt="The event's cover photo"><img src="img/bib-6331.jpg" width="1920" height="1280" alt="" fetchpriority="high" style="object-position: 50% 40%"></figure><span class="row__name"><a href="#">City Half Marathon</a><span class="row__loc">Lahore, Liberty Market</span></span></div></td>
+          <td class="row__date"><time>13 Dec 2026</time><span class="row__gal">Paid gallery</span></td>
+          <td>Paid</td>
+          <td><span class="status status--live">Live</span></td>
+          <td class="row__next"><a class="link" href="#">Open the event<span class="visually-hidden">: City Half Marathon</span></a></td>
+        </tr>
+        <tr class="row row--live">
+          <td class="row__event"><div><figure class="row__cover" data-slot="cover-riverside" data-alt="The event's cover photo"><img src="img/riverside.jpg" width="1920" height="1280" alt="" loading="lazy" style="object-position: 50% 70%"></figure><span class="row__name"><a href="#">Riverside Marathon</a><span class="row__loc">Riverside Park</span></span></div></td>
+          <td class="row__date"><time>6 Dec 2026</time><span class="row__gal">Paid gallery</span></td>
+          <td>Paid</td>
+          <td><span class="status status--live">Live</span></td>
+          <td class="row__next"><a class="link" href="#">Open the event<span class="visually-hidden">: Riverside Marathon</span></a></td>
+        </tr>
+        <tr class="row row--live">
+          <td class="row__event"><div><figure class="row__cover" data-slot="cover-bridge" data-alt="The event's cover photo"><img src="img/bridge.jpg" width="1920" height="1280" alt="" loading="lazy" style="object-position: 50% 40%"></figure><span class="row__name"><a href="#">Downtown 10K</a><span class="row__loc">City centre</span></span></div></td>
+          <td class="row__date"><time>29 Nov 2026</time><span class="row__gal">Free gallery</span></td>
+          <td>Free</td>
+          <td><span class="status status--live">Live</span></td>
+          <td class="row__next"><a class="link" href="#">Open the event<span class="visually-hidden">: Downtown 10K</span></a></td>
+        </tr>
+        <tr class="row row--draft">
+          <td class="row__event"><div><span class="row__cover row__cover--none">No cover</span><span class="row__name"><a href="#">New Year 5K</a><span class="row__loc">Lakeside Promenade</span></span></div></td>
+          <td class="row__date"><time>1 Jan 2027</time><span class="row__gal">Paid gallery</span></td>
+          <td>Paid</td>
+          <td><span class="status status--draft">Draft</span></td>
+          <td class="row__next"><a class="link" href="#">Finish setup and publish<span class="visually-hidden">: New Year 5K</span></a></td>
+        </tr>
+        <tr class="row row--draft">
+          <td class="row__event"><div><span class="row__cover row__cover--none">No cover</span><span class="row__name"><a href="#">Spring Half Marathon</a></span></div></td>
+          <td class="row__date"><span class="row__unset">Not set</span><span class="row__gal">Paid gallery</span></td>
+          <td>Paid</td>
+          <td><span class="status status--draft">Draft</span></td>
+          <td class="row__next"><a class="link" href="#">Set the start date<span class="visually-hidden">: Spring Half Marathon</span></a></td>
+        </tr>
+        <tr class="row row--archived">
+          <td class="row__event"><div><figure class="row__cover" data-slot="cover-night-run" data-alt="The event's cover photo"><img src="img/night-run.jpg" width="1920" height="1280" alt="" loading="lazy" style="object-position: 50% 50%"></figure><span class="row__name"><a href="#">Night Run 5K</a><span class="row__loc">Old Town</span></span></div></td>
+          <td class="row__date"><time>1 Nov 2026</time><span class="row__gal">Paid gallery</span></td>
+          <td>Paid</td>
+          <td><span class="status status--archived">Archived</span></td>
+          <td class="row__next"><span class="row__unset">Gallery closed</span></td>
+        </tr>
+        <tr class="row row--archived">
+          <td class="row__event"><div><figure class="row__cover" data-slot="cover-old-town" data-alt="The event's cover photo"><img src="img/old-town.jpg" width="1920" height="1280" alt="" loading="lazy" style="object-position: 50% 35%"></figure><span class="row__name"><a href="#">Lakeside Marathon</a><span class="row__loc">Lakeside Promenade</span></span></div></td>
+          <td class="row__date"><time>25 Oct 2026</time><span class="row__gal">Paid gallery</span></td>
+          <td>Paid</td>
+          <td><span class="status status--archived">Archived</span></td>
+          <td class="row__next"><span class="row__unset">Gallery closed</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

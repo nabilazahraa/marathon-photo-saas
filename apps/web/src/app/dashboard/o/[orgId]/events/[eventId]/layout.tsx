@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { EventHead } from "../../../../../../components/EventHead.tsx";
 import { LinkPending } from "../../../../../../components/LinkPending.tsx";
 import { PageTitle } from "../../../../../../components/PageTitle.tsx";
 import { Sidebar } from "../../../../../../components/Sidebar.tsx";
@@ -19,7 +20,7 @@ function shortDate(iso: string | null, timeZone: string): string {
 /**
  * P6-008: every event page shares the event sidebar (event card plus grouped navigation).
  * P6-019 (round 15 board): the card puts the status, the name, the date and the place on their
- * own lines, without the logo.
+ * own lines, without the logo. P6-020 (round 16): the overview draws its own head.
  */
 export default async function EventLayout({
   children,
@@ -52,18 +53,21 @@ export default async function EventLayout({
     <>
       <Sidebar label="Event" top={card} groups={groups} />
       <main id="main-content" className="app-main">
-        <div className="main-head main-head--event">
-          <div>
-            <nav aria-label="Breadcrumb">
-              <ol className="main-crumb crumbs">
-                <li>{org.name}</li>
-                <li><Link href={orgBase} prefetch={false}>{eventsLabel}<LinkPending /></Link></li>
-                <li aria-current="page">{event.name}</li>
-              </ol>
-            </nav>
-            <PageTitle items={groups.flatMap((group) => group.items)} fallback={event.name} />
+        {/* P6-020: the overview draws its own head (round 16), so this one is left out there. */}
+        <EventHead overviewHref={`${orgBase}/events/${event.id}`}>
+          <div className="main-head main-head--event">
+            <div>
+              <nav aria-label="Breadcrumb">
+                <ol className="main-crumb crumbs">
+                  <li>{org.name}</li>
+                  <li><Link href={orgBase} prefetch={false}>{eventsLabel}<LinkPending /></Link></li>
+                  <li aria-current="page">{event.name}</li>
+                </ol>
+              </nav>
+              <PageTitle items={groups.flatMap((group) => group.items)} fallback={event.name} />
+            </div>
           </div>
-        </div>
+        </EventHead>
         {children}
       </main>
     </>

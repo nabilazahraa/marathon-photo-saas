@@ -1,130 +1,187 @@
-/* The event overview (P6-019), from the approved round 15, 15b and 15c boards
-   (docs/design/approved/boards/StaffEventOverview*.dc.html). The event sidebar and the heading
-   above this page belong to the event layout and live in globals.css. */
-.hm.hm-ov { display: flex; flex-direction: column; gap: var(--space-lg); background: transparent; overflow-x: visible; }
+/* The event overview: P6-019, rebuilt for P6-020 from the approved round 16, 16b and 16c boards
+   (docs/design/approved/boards/StaffEventOverview2*.dc.html). The event sidebar belongs to the
+   event layout and lives in globals.css; on this page the layout's heading is left out
+   (components/EventHead.tsx) because the page draws its own event head. */
+.hm.hm-ov { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; overflow-x: visible; }
 .hm-ov-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.hm .hm-ov h2 { margin: 0; }
+.hm .hm-ov p { margin: 0; }
 
-/* The status sentence under the title, and the status actions beside the heading. */
-/* The layout's heading ends 22px above this page (globals.css .main-head); the sentence sits 8px
-   under the title, and the buttons rise beside the title so their foot meets the sentence's. */
-/* When the buttons wrap under the sentence, the row gap (12px + the 18px they rise) keeps them clear of it. */
-.hm-ov__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: calc(var(--space-sm) + 18px) var(--space-md); margin-top: calc(var(--space-xs) - 22px); }
-.hm-ov__status { flex: 1 1 20rem; font-size: var(--text-sm); line-height: 22px; color: var(--color-muted); }
-.hm-ov__acts { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-xs); margin-top: calc(22px - 40px); }
-.hm-ov__acts form { margin: 0; }
-.hm .hm-ov__btn { padding: 0 var(--space-md); }
-.hm .hm-ov__plain { min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); box-shadow: none; background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; cursor: pointer; transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
-.hm .hm-ov__plain:hover { border-color: var(--color-ink); background: var(--color-paper-2); }
-/* The reason under a blocked Publish never widens the row (contain), so the buttons stay beside the title. */
-.hm-ov__why { flex-basis: 100%; contain: inline-size; text-align: right; font-size: var(--text-xs); color: var(--color-muted); }
+/* 1. The event head: breadcrumb, cover, name, the facts, the status actions. */
+.hm-ov-crumbs { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-xs); margin: 0 0 var(--space-sm); padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ov-crumbs li + li::before { content: "/"; margin-right: var(--space-xs); color: var(--color-rule); }
+.hm-ov-crumbs a { color: var(--color-muted); }
+.hm-ov-crumbs a:hover { color: var(--color-ink); }
+.hm-ov-crumbs [aria-current] { color: var(--color-ink); }
+.hm-ov-head { display: grid; grid-template-columns: 136px minmax(0, 1fr) auto; gap: var(--space-lg); align-items: center; }
+.hm-ov-head__cover { display: block; width: 136px; height: 96px; margin: 0; border-radius: var(--radius-card); }
+.hm-ov-head__cover--none { display: grid; place-items: center; background: var(--color-paper-3); color: var(--color-muted); font-size: var(--text-xs); text-align: center; }
+.hm .hm-ov-head h1 { margin: 0; max-width: none; font: var(--display-weight) var(--text-3xl)/1 var(--font-display); letter-spacing: 0; text-transform: uppercase; color: var(--color-ink); overflow-wrap: break-word; min-width: 0; }
+.hm-ov-facts { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: var(--space-sm) 0 0; }
+.hm-ov-facts > div { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); }
+.hm-ov-facts dt { display: flex; color: var(--color-muted); }
+.hm-ov-facts dd { margin: 0; color: var(--color-ink); }
+.hm-ov-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-xs); }
+.hm-ov-acts form { margin: 0; }
+.hm .hm-ov-btn { padding: 0 var(--space-md); }
+.hm .hm-ov-plain { min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); box-shadow: none; background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; cursor: pointer; transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.hm .hm-ov-plain:hover { border-color: var(--color-ink); background: var(--color-paper-2); }
+.hm-ov-acts__why { flex-basis: 100%; text-align: right; font-size: var(--text-xs); color: var(--color-muted); }
 
 /* Status messages: a tone bar on a faint tint. */
 .hm-ov .flash { display: flex; align-items: center; gap: var(--space-xs); margin: 0; padding: var(--space-sm) var(--space-md); border: 0; border-left: calc(var(--rule-bar) * 2) solid var(--color-success); border-radius: 0; background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); }
 .hm-ov .flash.error { border-left-color: var(--color-error); }
 
-/* The four figures, a results strip; each links to where it lives. */
-.hm-ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); margin: 0; border-block: var(--rule-bar) solid var(--color-ink); }
-.hm-ov-stats > div { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md) var(--space-md) var(--space-md) 0; min-width: 0; }
-.hm-ov-stats > div + div { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
-.hm-ov-stats dt { font-size: var(--text-sm); color: var(--color-muted); }
-.hm-ov-stats dd { margin: 0; }
-.hm-ov-stats__fig { font: var(--display-weight) var(--text-3xl)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-ink); }
-.hm-ov-stats .hm-ov-stats__fig--text { display: flex; flex-direction: column; gap: var(--space-3xs); font-size: var(--text-xl); line-height: 1.2; text-transform: uppercase; overflow-wrap: break-word; }
-.hm-ov-stats .hm-ov-stats__note { margin-top: auto; font-size: var(--text-sm); color: var(--color-muted); }
-.hm .hm-ov-stats__note .hm-link { color: var(--color-muted); white-space: nowrap; }
-.hm .hm-ov-stats__note .hm-link:hover { color: var(--color-ink); }
+/* 2. The journey, set up to gallery close. The current stage fills only as far as real
+   progress (the draft's done steps); a live event shows none. */
+.hm-ov-journey { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.hm-ov-journey > li { position: relative; display: flex; flex-direction: column; gap: var(--space-2xs); padding: calc(var(--space-lg) + var(--space-sm)) var(--space-md) 0 0; min-width: 0; }
+.hm-ov-journey > li::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--rule-bar) / 2); height: var(--rule-bar); background: var(--color-rule); }
+.hm-ov-journey > li.is-done::before { top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+.hm-ov-journey > li.is-now::before { top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: linear-gradient(to right, var(--color-ink) var(--fill, 0%), var(--color-rule) var(--fill, 0%)); }
+.hm-ov-journey > li:last-child::before { display: none; }
+.hm-ov-jmark { position: absolute; z-index: 1; left: 0; top: 0; display: grid; place-items: center; width: var(--space-lg); height: var(--space-lg); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); }
+.hm-ov-journey > .is-done > .hm-ov-jmark { background: var(--color-ink); color: var(--color-on-ink); }
+.hm-ov-journey > .is-now > .hm-ov-jmark { background: var(--color-accent); color: var(--color-accent-ink); }
+.hm-ov-jmark .hm-ov-ico { width: 14px; height: 14px; stroke-width: 3; }
+/* The finish keeps its checkers when done (the archived event). */
+.hm-ov-journey > li > .hm-ov-jmark.hm-ov-jmark--finish { width: calc(var(--space-md) * 3); border: 0; border-radius: 0; background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+.hm-ov-jstage { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.hm-ov-journey > .is-next > .hm-ov-jstage { color: var(--color-muted); }
+.hm-ov-jnow { align-self: flex-start; padding: 0 var(--space-2xs); border-radius: var(--space-3xs); background: var(--color-ink); color: var(--color-on-ink); font-size: var(--text-xs); font-weight: 500; }
+.hm-ov-jline { font-size: var(--text-sm); color: var(--color-ink); }
+.hm-ov-jsub { font-size: var(--text-xs); color: var(--color-muted); }
+.hm-ov-journey__note { margin-top: var(--space-md); }
 
-/* Sections: a heavy rule on top, never a box. */
-.hm-ov-sec { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-sm); border-top: var(--rule-bar) solid var(--color-ink); min-width: 0; }
-.hm-ov-sec__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
-.hm .hm-ov-sec h2 { max-width: none; font-size: var(--text-xl); text-transform: uppercase; line-height: 1.1; }
-.hm-ov-sec__aside { font-size: var(--text-sm); color: var(--color-muted); }
-.hm-ov-sec p { max-width: 60ch; }
-.hm-ov-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-lg) var(--space-xl); }
+/* Panels: one question each, one lead figure each. */
+.hm-ov-grid { display: grid; gap: var(--space-lg); }
+.hm-ov-grid--a { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.hm-ov-grid--b { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hm-ov-grid--b.hm-ov-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hm-ov-grid--b.hm-ov-grid--1 { grid-template-columns: minmax(0, 1fr); }
+.hm-ov-panel { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); min-width: 0; }
+.hm-ov-panel__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
+.hm .hm-ov-panel h2 { max-width: none; font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.hm-ov-panel__head .hm-link { font-size: var(--text-sm); }
+.hm-ov-panel__head .hm-ov-quiet { margin-top: var(--space-2xs); max-width: 60ch; }
+.hm-ov-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); }
+.hm-ov-lead strong { font: var(--display-weight) var(--text-3xl)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.hm-ov-lead--text strong { font-size: var(--text-2xl); }
+.hm-ov-lead span { font-size: var(--text-sm); color: var(--color-muted); max-width: 28ch; }
+.hm-ov-quiet { font-size: var(--text-sm); color: var(--color-muted); max-width: 60ch; }
 
-/* The photo pipeline: one lane in ink tones, failures in the error colour. */
-.hm-ov-lane { display: flex; height: var(--space-lg); overflow: hidden; border-radius: var(--radius-card); background: var(--color-paper-2); }
-.hm-ov-lane span { min-width: var(--space-2xs); }
-.hm-ov-k--published { background: var(--color-ink); }
-.hm-ov-k--processing { background: var(--color-ink-2); }
-.hm-ov-k--validating { background: var(--color-slot); }
-.hm-ov-k--failed { background: var(--color-error); }
-.hm-ov-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; }
-.hm-ov-legend > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding-right: var(--space-sm); }
-.hm-ov-legend > div + div { padding-left: var(--space-sm); border-left: var(--rule-hair) solid var(--color-rule); }
-.hm-ov-legend dt { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
-.hm-ov-legend dt span { flex: none; width: var(--space-sm); height: var(--space-sm); border-radius: var(--space-3xs); }
-.hm-ov-legend dd { margin: 0; font: 500 var(--text-lg)/1.2 var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-ink); }
-.hm-ov-also { font-size: var(--text-sm); color: var(--color-muted); }
+/* 3. What needs you: a count, what it is, one action. */
+.hm-ov-needs { display: flex; flex-direction: column; gap: var(--space-sm); }
+.hm-ov-needs__head { display: flex; align-items: baseline; gap: var(--space-sm); }
+.hm .hm-ov-needs__head h2 { max-width: none; font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.hm-ov-needs__head span { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ov-needs ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.hm-ov-need { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2xs) var(--space-sm); align-items: start; padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-left: calc(var(--rule-bar) * 2) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); }
+.hm-ov-need--bad { border-left-color: var(--color-error); }
+.hm-ov-need--warn { border-left-color: var(--color-ink-2); }
+.hm-ov-need__n { grid-row: span 2; min-width: 2ch; font: var(--display-weight) var(--text-2xl)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.hm-ov-need--bad .hm-ov-need__n { color: var(--color-error); }
+.hm-ov-need strong { font-weight: 500; line-height: 1.3; }
+.hm-ov-need .hm-link { justify-self: start; font-size: var(--text-sm); }
+.hm-ov-clear { padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-success); background: var(--color-paper-2); font-size: var(--text-sm); }
 
-/* Needs attention: each item a line with a tone bar. */
-.hm-ov-attn { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.hm-ov-attn li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); padding: var(--space-sm) 0 var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-muted); }
-.hm-ov-attn li + li { margin-top: var(--space-sm); }
-.hm-ov-attn li.warn { border-left-color: var(--color-error); }
-.hm-ov-attn strong { font-weight: 500; }
+/* 4. Photos: a funnel from uploaded to live. */
+.hm-ov-funnel { display: flex; flex-direction: column; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.hm-ov-funnel li { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(0, 5rem); grid-template-areas: "name bar n" ". note note"; gap: var(--space-2xs) var(--space-md); align-items: center; }
+.hm-ov-funnel__name { grid-area: name; font-size: var(--text-sm); color: var(--color-ink); }
+.hm-ov-funnel__bar { grid-area: bar; height: var(--space-md); border-radius: var(--space-3xs); background: var(--color-paper-2); overflow: hidden; }
+.hm-ov-funnel__bar span { display: block; height: 100%; background: var(--color-ink-2); }
+.hm-ov-funnel li:last-child .hm-ov-funnel__bar span { background: var(--color-ink); }
+.hm-ov-funnel__n { grid-area: n; justify-self: end; font: 500 var(--text-lg)/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.hm-ov-funnel__note { grid-area: note; font-size: var(--text-xs); color: var(--color-muted); }
+.hm-ov-funnel__note b { font-weight: 500; color: var(--color-error); }
 
-/* The signature: each race drawn as its course, the last checkpoint on the checkered finish. */
-.hm-ov-races { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.hm-ov-race { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: var(--space-lg); align-items: start; padding: var(--space-lg) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
-.hm-ov-race:first-child { padding-top: var(--space-xs); }
-.hm-ov-race__name { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
-.hm-ov-race__name strong { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; overflow-wrap: break-word; }
-.hm-ov-race__name span { font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
-/* flex-end puts a race's only checkpoint on the finish, at the right; several checkpoints fill the row. */
-.hm-ov-track { position: relative; display: flex; justify-content: flex-end; margin: 0; padding: 0; list-style: none; }
-.hm-ov-track::before { content: ""; position: absolute; left: 0; right: calc(var(--space-md) * 3); top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
-.hm-ov-track li { position: relative; flex: 1 1 0; min-width: 0; padding: calc(var(--space-lg) + var(--space-xs)) var(--space-sm) 0 0; font-size: var(--text-sm); overflow-wrap: break-word; }
-.hm-ov-track li::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--rule-bar) * 2); height: var(--space-lg); background: var(--color-ink); }
-.hm-ov-track li:last-child { display: flex; justify-content: flex-end; flex: 0 0 calc(var(--space-md) * 3); padding-right: 0; white-space: nowrap; }
-.hm-ov-track li:last-child::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--space-md) / 2); height: var(--space-md); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
-.hm-ov-track--none { display: block; padding: 0; }
-.hm-ov-track--none::before { right: 0; background: var(--color-rule); }
-.hm-ov-track--none p { padding-top: calc(var(--space-lg) + var(--space-xs)); font-size: var(--text-sm); color: var(--color-muted); }
+/* Key-value lists in the small panels. */
+.hm-ov-kv { display: flex; flex-direction: column; margin: 0; }
+.hm-ov-kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-ov-kv dt { color: var(--color-muted); }
+.hm-ov-kv dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.hm-ov-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 var(--space-xs); border-radius: var(--radius-card); font-size: var(--text-xs); font-weight: 500; }
+.hm-ov-tag--off { border: var(--rule-hair) solid var(--color-muted); color: var(--color-muted); }
+.hm-ov-tag--on { background: var(--color-ink); color: var(--color-on-ink); }
+.hm-ov-swatch { display: inline-block; width: var(--space-sm); height: var(--space-sm); margin-right: var(--space-2xs); border-radius: var(--space-3xs); outline: var(--rule-hair) solid var(--color-rule); vertical-align: -1px; }
+
+/* 6. The courses, drawn to scale from the checkpoint distances. */
+.hm-ov-courses { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hm-ov-course { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: var(--space-xl); align-items: start; padding: var(--space-lg) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-ov-course:first-child { border-top: 0; padding-top: var(--space-xs); }
+.hm-ov-course:last-child { padding-bottom: 0; }
+.hm-ov-course__name { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
+.hm-ov-course__name strong { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; overflow-wrap: break-word; }
+.hm-ov-course__name span { font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.hm-ov-course__line { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.hm-ov-scale { position: relative; height: calc(var(--space-2xl) + var(--space-sm)); margin: 0 calc(var(--space-md) * 3) 0 0; padding: 0; list-style: none; }
+.hm-ov-scale::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+.hm-ov-scale::after { content: ""; position: absolute; left: 100%; top: calc(var(--space-lg) / 2 - var(--space-md) / 2); width: calc(var(--space-md) * 3); height: var(--space-md); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+.hm-ov-scale li { position: absolute; top: 0; left: var(--at); }
+.hm-ov-scale li::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--rule-bar) * 2); height: var(--space-lg); background: var(--color-ink); }
+.hm-ov-scale li > span { position: absolute; top: calc(var(--space-lg) + var(--space-xs)); left: 0; display: flex; flex-direction: column; gap: var(--space-3xs); white-space: nowrap; font-size: var(--text-sm); translate: -50% 0; text-align: center; }
+.hm-ov-scale li:first-child > span { translate: 0 0; text-align: left; }
+.hm-ov-scale li:last-child > span { left: auto; right: 0; translate: 0 0; text-align: right; }
+/* A course with one checkpoint: its name reads from the start of the line. */
+.hm-ov-scale.hm-ov-scale--one li > span { left: 0; right: auto; text-align: left; }
+.hm-ov-scale li > span small { font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.hm-ov-course__none { padding-top: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
 
 /* The setup checklist for a draft. */
-.hm-ov-meter { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--space-2xs); width: min(18rem, 100%); align-self: center; }
-.hm-ov-meter span { height: var(--space-xs); border-radius: var(--space-3xs); background: var(--color-paper-3); }
-.hm-ov-meter span.on { background: var(--color-ink); }
 .hm-ov-todo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-xl); margin: 0; padding: 0; list-style: none; }
-.hm-ov-todo__item { display: grid; grid-template-columns: var(--space-xl) minmax(0, 1fr); align-content: start; gap: var(--space-2xs) var(--space-sm); padding: var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-ov-todo__item { display: grid; grid-template-columns: var(--space-xl) minmax(0, 1fr); gap: var(--space-2xs) var(--space-sm); padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); }
 .hm-ov-todo__mark { grid-row: span 3; display: grid; place-items: center; width: var(--space-xl); height: var(--space-xl); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); font: var(--display-weight) var(--text-lg)/1 var(--font-display); color: var(--color-ink); }
 .hm-ov-todo__item--done .hm-ov-todo__mark { background: var(--color-ink); color: var(--color-on-ink); }
 .hm-ov-todo__mark .hm-ov-ico { width: 20px; height: 20px; stroke-width: 2.5; }
 .hm-ov-todo__item strong { font-weight: 500; }
-.hm-ov-todo__item--done strong { color: var(--color-muted); }
 .hm-ov-todo__item > span:not(.hm-ov-todo__mark) { font-size: var(--text-sm); color: var(--color-muted); }
-.hm .hm-ov-todo__item .hm-link { justify-self: start; font-size: var(--text-sm); }
+.hm-ov-todo__item .hm-link { justify-self: start; font-size: var(--text-sm); }
+.hm-ov-progress { display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); gap: var(--space-2xs); width: min(16rem, 100%); }
+.hm-ov-progress span { height: var(--space-xs); border-radius: var(--space-3xs); background: var(--color-paper-3); }
+.hm-ov-progress .on { background: var(--color-ink); }
 
-/* The upload callout, for upload-only staff. */
-.hm-ov-callout { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.hm-ov-callout > div { display: flex; flex-direction: column; gap: var(--space-2xs); }
+/* Upload-only staff: one call to action. */
+.hm-ov-callout { align-items: flex-start; max-width: 40rem; }
 
 @media (max-width: 75rem) {
-  .hm-ov-pair { grid-template-columns: minmax(0, 1fr); }
+  .hm-ov-head { grid-template-columns: 112px minmax(0, 1fr); }
+  .hm-ov-head__cover { width: 112px; height: 80px; }
+  .hm-ov-acts { grid-column: 1 / -1; justify-content: flex-start; }
+  .hm-ov-acts__why { text-align: left; }
+  .hm-ov-grid--a { grid-template-columns: minmax(0, 1fr); }
+  .hm-ov-grid--b, .hm-ov-grid--b.hm-ov-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-ov-grid--b.hm-ov-grid--3 > :last-child { grid-column: 1 / -1; }
+  .hm-ov-needs ul { grid-template-columns: minmax(0, 1fr); }
   .hm-ov-todo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 860px) {
-  .hm-ov__head { flex-direction: column; row-gap: var(--space-sm); }
-  .hm-ov__status { flex: none; }
-  .hm-ov__acts { justify-content: flex-start; margin-top: 0; }
-  .hm-ov__why { text-align: left; }
-  .hm .hm-ov__plain, .hm .hm-ov__btn { min-height: 44px; }
-  .hm-ov-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hm-ov-stats > div:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .hm-ov-stats > div:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
-  .hm-ov-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) 0; }
-  .hm-ov-legend > div:nth-child(3) { padding-left: 0; border-left: 0; }
-  .hm-ov-race { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
-  .hm-ov-track { flex-direction: column; gap: var(--space-sm); padding: 0 0 var(--space-md) var(--space-lg); }
-  .hm-ov-track::before { left: calc(var(--space-xs) - var(--rule-bar)); right: auto; top: 0; bottom: var(--space-md); width: calc(var(--rule-bar) * 3); height: auto; }
-  .hm-ov-track li { padding: 0; }
-  .hm-ov-track li::before { left: calc(-1 * var(--space-lg)); top: calc(var(--space-xs) - var(--rule-bar)); width: var(--space-md); height: calc(var(--rule-bar) * 2); }
-  .hm-ov-track li:last-child { display: block; flex: none; }
-  .hm-ov-track li:last-child::after { left: calc(-1 * var(--space-lg)); right: auto; top: 0; width: var(--space-md); height: calc(var(--space-md) * 2); }
-  .hm-ov-track--none { padding: 0; }
-  .hm-ov-track--none::before { display: none; }
-  .hm-ov-track--none p { padding-top: 0; }
+@media (max-width: 60rem) {
+  .hm.hm-ov { gap: var(--space-lg); }
+  .hm-ov-crumbs { display: none; }
+  .hm-ov-head { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .hm-ov-head__cover { width: 100%; height: 140px; }
+  .hm .hm-ov-head h1 { font-size: var(--text-2xl); }
+  .hm-ov-journey { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .hm-ov-journey > li { padding: 0 0 0 calc(var(--space-lg) + var(--space-sm)); min-height: var(--space-lg); }
+  .hm-ov-journey > li::before { left: calc(var(--space-lg) / 2 - var(--rule-bar) / 2); right: auto; top: var(--space-lg); bottom: calc(-1 * var(--space-md)); width: var(--rule-bar); height: auto; }
+  .hm-ov-journey > li.is-done::before { left: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); top: var(--space-lg); width: calc(var(--rule-bar) * 3); height: auto; }
+  .hm-ov-journey > li.is-now::before { left: calc(var(--space-lg) / 2 - var(--rule-bar) / 2); top: var(--space-lg); width: var(--rule-bar); height: auto; background: var(--color-rule); }
+  /* The finish keeps its checkers when done (the archived event). */
+.hm-ov-journey > li > .hm-ov-jmark.hm-ov-jmark--finish { width: var(--space-lg); background-size: var(--space-xs) var(--space-xs); }
+  .hm-ov-grid--b, .hm-ov-grid--b.hm-ov-grid--2 { grid-template-columns: minmax(0, 1fr); }
+  .hm-ov-panel { padding: var(--space-md); }
+  .hm-ov-funnel li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name n" "bar bar" "note note"; }
+  .hm-ov-course { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+  .hm-ov-scale { height: auto; margin: 0; display: flex; flex-direction: column; gap: var(--space-sm); padding: 0 0 var(--space-xl) var(--space-lg); }
+  .hm-ov-scale::before { left: calc(var(--space-xs) - var(--rule-bar)); right: auto; top: 0; bottom: var(--space-xl); width: calc(var(--rule-bar) * 3); height: auto; }
+  .hm-ov-scale::after { left: 0; top: auto; bottom: 0; width: var(--space-md); height: calc(var(--space-md) * 2); }
+  .hm-ov-scale li { position: relative; left: auto; }
+  .hm-ov-scale li::before { left: calc(-1 * var(--space-lg)); top: calc(var(--space-xs) - var(--rule-bar)); width: var(--space-md); height: calc(var(--rule-bar) * 2); }
+  .hm-ov-scale li > span, .hm-ov-scale li:first-child > span, .hm-ov-scale li:last-child > span, .hm-ov-scale.hm-ov-scale--one li > span { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--space-xs); translate: none; white-space: normal; text-align: left; }
   .hm-ov-todo { grid-template-columns: minmax(0, 1fr); }
+  .hm-ov-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .hm-ov-acts > a, .hm-ov-acts__why { grid-column: 1 / -1; }
+  .hm-ov-acts form, .hm-ov-acts form > button { width: 100%; }
+  .hm .hm-ov-plain, .hm .hm-ov-btn { min-height: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { .hm .hm-ov__plain { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hm .hm-ov-plain { transition: none; } }

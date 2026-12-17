@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact and support · fotosho</title>
+<meta name="description" content="Help with fotosho: runners start with their event's organizer; everyone else can email or WhatsApp us.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="public.css">
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="pnav">
+  <div class="container">
+    <nav class="pill" aria-label="Main">
+      <a class="lockup" href="index.html" aria-label="fotosho home"><svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg><span class="lockup__word">fotosho<span class="lockup__dot">.</span></span></a>
+      <ul class="pill__links"><li><a href="index.html#events">Events</a></li><li><a href="organizers.html">Organizers</a></li><li><a href="about.html">About</a></li><li><a href="privacy.html">Privacy</a></li></ul>
+      <a class="btn btn--secondary" href="#">Staff sign in</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="dhead" aria-labelledby="cs-h">
+  <div class="container">
+    <h1 id="cs-h">Contact and support</h1>
+    <p class="dhead__lead">Runners, start with your event’s organizer. Everyone else, write to us.</p>
+  </div>
+</section>
+<section class="band band--tight" aria-labelledby="ru-h">
+  <div class="container"><div class="runners">
+    <div class="runners__who">
+      <h2 id="ru-h">Runners</h2>
+      <p>For a missing or wrong photo, a sign-in problem or a question about your data, ask your event’s organizer, named on the event page.</p>
+      <p class="runners__note">Include the event name and your bib. Never share your code.</p>
+    </div>
+    <dl class="fixes">
+      <div><dt>No code arrived</dt><dd>Check your spam folder, then ask for a new code on the event page.</dd></div>
+      <div><dt>Too many attempts</dt><dd>Sign-in pauses after repeated wrong codes. Try again later.</dd></div>
+    </dl>
+  </div></div>
+</section>
+<section class="talk" id="contact-us" aria-labelledby="talk-h">
+  <div class="ribbon ribbon--top" aria-hidden="true"></div>
+  <div class="container talk__in">
+    <div class="talk__head">
+      <h2 id="talk-h">Contact fotosho</h2>
+      <p class="talk__lead">Questions, partnerships, or running your event with us.</p>
+    </div>
+    <div class="talk__ways">
+      <a class="talk__mail" href="mailto:hello@fotosho.co">hello@fotosho.co</a>
+      <a class="link link--on-ink" href="https://wa.me/923353375048" target="_blank" rel="noopener noreferrer">WhatsApp +92 335 3375048<span class="visually-hidden"> (opens in a new tab)</span></a>
+    </div>
+    <p class="talk__note">Never send us your sign-in code. Organizers: see <a class="link link--on-ink" href="organizers.html">how it works for organizers</a>.</p>
+  </div>
+</section>
+</main>
+<footer class="mast">
+  <div class="container">
+    <div class="mast__top">
+      <a class="mast__lockup" href="index.html" aria-label="fotosho home"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg><span class="mast__word">fotosho<span class="mast__dot">.</span></span></a>
+      <ul class="mast__nav"><li><a href="about.html">About</a></li><li><a href="organizers.html">For organizers</a></li><li><a href="photo-discovery.html">Photo discovery</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="contact.html" aria-current="page">Contact</a></li></ul>
+    </div>
+    <div class="mast__legal"><span>© 2026 fotosho <a href="mailto:hello@fotosho.co">hello@fotosho.co</a></span></div>
+  </div>
+</footer>
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+</body>
+</html>

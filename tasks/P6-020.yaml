@@ -1,0 +1,66 @@
+id: P6-020
+phase: P6
+title: Staff event overview rebuilt from the round 16, 16b and 16c boards, with the owner's 20% fee update (replaces the round 15 overview from P6-019)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-019]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 17 December 2026: 'yes' (round 16 replaces the round 15 overview), then 'start impleneting all the pages on the websites from the page 3. merge the prs and deploy yourself, dont wait for my approval.' Her design-chat notes of 17 December 2026 (pasted into the conversation): round 15 was rejected; round 16 is the approved overview; P6-020 replaces the live overview with round 16, including the 20% fee change."
+decisions:
+  - "Owner decision (17 December 2026): round 16 replaces round 15 (rejected). Page 3 was re-read at canvas version 1797523956-2e80; the page-3 copies StaffEventOverview2-dcup, StaffEventOverview2Draft-z1iu and StaffEventOverview2States-t2v9 are in docs/design/approved/boards/."
+  - "Owner decision (17 December 2026, the 20% fee; design-chat notes, source canvas version 1797511153-3f41): fotosho takes 20% of what the runner paid, after any coupon, and a refund returns its fee. The overview's 'Plan and usage' panel becomes 'Fotosho’s fee', the 'included photos left' card is removed, and the sidebar's 'Prices and usage' becomes 'Prices and fees'. The fee versions of the three boards are copied as StaffEventOverview2*-fee.dc.html."
+  - "Owner notes (17 December 2026): how the fee is rounded, and whether Free and Prepaid galleries carry a fee, are still open, and the API still runs the old fee contracts. So the fee panel states the rule and shows the real net sales only: it works out no fee amount and no 'yours' amount (the board's 'PKR 738,400 yours after fotosho’s 20%' and 'Fotosho’s 20% PKR 184,600' rows), and it never says the backend charges 20%. The board's dashed New tags are not shipped."
+  - "Implementation default: no API change and no new request. The page reads the same seven things as before (races, pipeline progress, usage, sales totals, prices, staff, face settings) with the same role gates; usage is still read for the checklist's roster step."
+  - "Implementation default: the overview draws its own event head (breadcrumb, cover, name, facts, status actions), so the event layout leaves its breadcrumb and heading out on the overview only (components/EventHead.tsx); every other event page keeps them."
+  - "Implementation default: Unpublish and Archive confirm in a box on the page (round 16c) through components/ConfirmDialog.tsx, a native <dialog>. The status forms and the server action are unchanged; without script support the button submits straight away, as the browser prompt did when it could not run. ConfirmButton (shared) is untouched."
+  - "Implementation default: a draft that its manager is setting up shows the checklist in place of Needs you and the Sales, Team and privacy and Runner page panels, as round 16b draws it."
+  - "Implementation default: links on the page appear only for pages the role has in its sidebar (eventNavGroups), so no role gets a link to a page that refuses it."
+  - "Implementation default: the loading skeleton stays the shared P6-013 boundary (EventPageSkeleton). The round 16c loading card would need a client loading boundary that the P6-013 boundary tests cannot render."
+wording_and_display_changes:
+  - "Event head (board): the breadcrumb and the event name (condensed caps) move into the page with the cover (or 'No cover yet'), and four facts with icons and hidden labels: race day with time and timezone ('Date not set' without one), place, gallery type ('Paid gallery', 'Free gallery', 'Prepaid gallery'), and status ('Live since <date>', 'Private draft', 'Archived'). The status sentence under the heading is gone for live events (the 'Live since' fact says it); the draft sentence moves into the checklist and the archived sentence under the journey."
+  - "Journey (board, new display): Set up, Published, Race day, Photos and sales, Gallery closes, each Done, Now or Next (said to screen readers). Lines: '<n> of <m> steps done' or 'All <m> steps done' (managers), 'In progress' or 'Done' (others); 'Not yet' or the publish date; the race date with 'today', 'tomorrow', 'yesterday', 'in <n> days' or '<n> days ago' (in the event's timezone), or 'Date not set'; 'After race day', 'Gallery open' or 'Ended'; 'When you archive the event' with 'Event face data is deleted then, or after 90 days' (the owner's retention decision), or 'Closed'. A live event's current stage is Race day until race day passes, then Photos and sales."
+  - "Needs you (board): up to two cards, each a number, what it is and one link: '<n> photos failed processing' (Open photo library) and 'Off: Face search: runners can only find photos by bib' (Record the attestation; was 'Face search is off' with 'Record the attestation to turn it on'). '<n> things' beside the heading; 'Nothing needs you right now.' as a green-barred line. Shown to managers and reviewers only."
+  - "Photos (board, new display): the share of uploads that is live ('<n>% of uploaded photos are live for runners'), then three bars Uploaded, Passed checks and Live for runners against the widest, each with its count and a note: 'None still uploading' or '<n> still uploading', '<n> uploads abandoned'; 'None still being checked' or '<n> still being checked', '<n> set aside: <a> duplicates, <b> rejected, <c> failed checks'; '<n> processing now.' (or 'None processing now.') with '<n> failed processing' in red. 'Updates when you reload.' Replaces the one-lane pipeline and its 'Also:' line."
+  - "No photos yet (round 16b): 'No photos yet' set large, with 'Photos arrive after race day.' before race day and '<n> photographers are assigned and can upload from Upload.' (or 'No photographers are assigned yet. Assign them in Staff.'; or the old sentence when the staff list is not loaded). The panel's link is Upload instead of Open photo library."
+  - "Fotosho’s fee (owner's fee update, new): '20%' set large with 'of each sale' (or 'of each sale, once runners buy' before any sale); with sales, Net sales (one row per currency), 'Coupons: Fee on the price paid', 'Refunds: Return their fee' and 'No charge for uploads, photos or runners.'; before any sale 'Nothing to pay before runners buy.' (a draft adds 'No charge for uploads, photos or runners.'); in a Free or Prepaid gallery 'No fee' with 'nothing is sold' and 'How Free and Prepaid galleries are charged is still to be decided.' The link reads 'Prices and fees'. Replaces the four figures' runners-on-roster tile; nothing about the fee contract (plan fee, included photos, extra photo price) is shown any more."
+  - "Sidebar (owner's fee update): 'Prices and usage' is now 'Prices and fees' on every event page, which also renames that page's heading."
+  - "Sales (board): net sales set large ('None yet' before any sale; one row per currency when there are several, never added together), then Each photo, All of a runner’s photos (the saved prices), Gallery (Paid, Free or Prepaid) and Coupons: Manage."
+  - "Team and privacy (board, new): photographers assigned set large, Bib match review: Open, Face search On or Off, and 'Selfies deleted: Within 24 hours' (the owner's 7 December 2026 retention decision, AGENTS.md)."
+  - "Runner page (board, new): 'What runners see on the event page.' with Cover photo, Logo and Brand colour each Set (with a swatch for the colour) or Not set."
+  - "Courses and checkpoints (board): each race drawn to scale from the checkpoint distances in km ('21.1 km, 5 checkpoints'; each checkpoint with its km), ending on the checkered finish. When a distance is missing the checkpoints are spaced evenly, with 'Spaced evenly until distances are set.'; a race's distance reads 'Distance not set'. A race with no checkpoints says 'No checkpoints yet. Add checkpoints'. Replaces the course ticks and the race distance in metres."
+  - "Figures that could not be loaded read 'Not loaded' with 'Reload to try again' inside their panel (board)."
+  - "Unpublish and Archive (round 16c): a box on the page, 'Unpublish this event?' / 'Archive this event?' set as a heading with the app's sentence under it, Cancel and the action. Same wording as the browser prompt, split into heading and sentence."
+  - "The upload-only call to action (photographers) is a bordered panel; its wording is unchanged."
+acceptance:
+  - "The live overview matches round 16 with the fee update at 1440, 1280 and 375, apart from the listed changes"
+  - "A draft matches 16b: the checklist under the journey, then Photos and Fotosho’s fee, then the courses"
+  - "The 16c states match with live wording: nothing needs you, both status messages, an archived event, a Free or Prepaid gallery, no sales yet, Publish blocked, the two confirmations, the photographer's view, a role without billing or manage rights, a figure that failed, checkpoints without distances, two currencies and no races"
+  - "Other event pages keep their breadcrumb and heading"
+implementation:
+  branch: task/P6-020-overview-redesign
+  base: bbac5da
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/page.tsx: rebuilt from round 16 with the fee update; same reads, role gates, status actions and server action"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/overview.css: rewritten from the round 16 board CSS (hm-ov- classes); the round 15 rules removed"
+    - "apps/web/src/lib/event-overview.ts (new): journey stages, calendar days in the event's timezone, courses to scale and the photos funnel, as pure functions"
+    - "apps/web/src/components/EventHead.tsx (new): leaves the layout's heading out on the overview; layout.tsx wraps its heading in it"
+    - "apps/web/src/components/ConfirmDialog.tsx (new) and system.css .hm-confirm: the in-page confirmation"
+    - "apps/web/src/lib/roles.ts: 'Prices and usage' renamed 'Prices and fees'"
+    - "apps/web/tests/event-overview.test.ts rewritten for round 16 (page, helpers, styles); roles.test.ts and loading-states.test.ts follow the rename and the overview's own breadcrumb link"
+    - "docs/design/approved/: the round 16 boards (page-3 copies and fee versions), and the locked pages' HTML, CSS and generator scripts from the design scratchpad (pages/, generators/) so later slices do not depend on a temporary folder"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 757 pass"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real layout and page rendered with synthetic data (Node with stand-ins for next/link, next/navigation, the staff session and the status action; no network): a live event after race day at 1440, 1280, 1100 and 375; before race day; a draft with the checklist at 1440 and 375; a draft without a start date; an archived event; a Free gallery; failed figures; the photographer's, billing member's and viewer's views; a race with one checkpoint; checkpoints without distances; a status message"
+    - "next build was not run locally: the owner's dev server (port 3100) runs from the same folder; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps:
+  - "The fee panel works out no fee or payout amount until the backend charges the 20% and the rounding is decided (owner notes, 17 December 2026)"
+  - "The Prices and fees page itself still shows the fee contract until its own slice (round 24) lands"
+  - "The overview keeps the shared loading skeleton (see decisions)"
+  - "Bib match review shows a link, not a count: a count needs a summary the API does not have"

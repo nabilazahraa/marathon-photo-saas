@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff sign-in, every step · fotosho</title>
+<meta name="description" content="Sign in to the fotosho staff workspace, for event organizers and their photography teams.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="signin.css">
+</head>
+<body>
+<main class="flow" id="main">
+  <h1>Every step of staff sign-in</h1>
+  <p>The same panel carries each step of the real flow, beside the start photo shown on the sign-in board.</p>
+  <div class="flow__grid">
+    <section class="flow__step" aria-label="After a failed attempt">
+      <p>After a failed attempt</p>
+      <div class="auth__panel">
+      <h2>Staff sign-in</h2>
+      <p class="flash flash--error" role="alert" id="f-error">Sign-in did not work. Check your email and password and try again.</p>
+      <form class="form" action="#" method="post" novalidate>
+        <div class="field">
+          <label for="f-email">Email</label>
+          <input id="f-email" name="email" type="email" autocomplete="username" maxlength="128" required value="organizer@example.invalid" aria-invalid="true" aria-describedby="f-error">
+        </div>
+        <div class="field">
+          <label for="f-password">Password</label>
+          <input id="f-password" name="password" type="password" autocomplete="current-password" maxlength="256" required aria-invalid="true" aria-describedby="f-error">
+        </div>
+        <button type="submit" class="btn btn--primary form__submit">Sign in</button>
+      </form>
+      <a class="link form__back" href="?step=reset">Forgot your password?</a>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="Forgot password">
+      <p>Forgot password</p>
+      <div class="auth__panel">
+      <h2>Reset your password</h2>
+      <p class="auth__lead">Enter the email you sign in with. If it belongs to a staff account, we will email it a 6‑digit code.</p>
+      <form class="form" action="#" method="post" novalidate>
+        <div class="field">
+          <label for="r-email">Email</label>
+          <input id="r-email" name="email" type="email" autocomplete="username" maxlength="128" required>
+        </div>
+        <button type="submit" class="btn btn--primary form__submit">Email me a code</button>
+      </form>
+      <a class="link form__back" href="signin.html">Back to sign-in</a>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="The emailed code">
+      <p>The emailed code</p>
+      <div class="auth__panel">
+      <h2>Enter your code</h2>
+      <p class="auth__lead">If that email belongs to a staff account, we have emailed it a 6‑digit code. Enter it with your new password.</p>
+      <form class="form" action="#" method="post" novalidate>
+        <div class="field">
+          <label for="c-code">Code</label>
+          <input class="field__code" id="c-code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 \-]{6,9}" maxlength="9" required>
+        </div>
+        <div class="field">
+          <label for="c-newPassword">New password</label>
+          <input id="c-newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="256" required aria-describedby="c-newPassword-hint">
+          <p class="field__hint" id="c-newPassword-hint">Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.</p>
+        </div>
+        <div class="field">
+          <label for="c-confirmPassword">Confirm new password</label>
+          <input id="c-confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="256" required>
+        </div>
+        <button type="submit" class="btn btn--primary form__submit">Change password</button>
+      </form>
+      <a class="link form__back" href="?step=reset">Ask for a new code</a>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="First sign-in with a temporary password">
+      <p>First sign-in with a temporary password</p>
+      <div class="auth__panel">
+      <h2>Choose a new password</h2>
+      <p class="auth__lead">You signed in with a temporary password. Choose your own to finish.</p>
+      <form class="form" action="#" method="post" novalidate>
+        <div class="field">
+          <label for="n-newPassword">New password</label>
+          <input id="n-newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" maxlength="256" required aria-describedby="n-newPassword-hint">
+          <p class="field__hint" id="n-newPassword-hint">Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a symbol.</p>
+        </div>
+        <div class="field">
+          <label for="n-confirmPassword">Confirm new password</label>
+          <input id="n-confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="256" required>
+        </div>
+        <button type="submit" class="btn btn--primary form__submit">Save and sign in</button>
+      </form>
+      <a class="link form__back" href="signin.html">Start again</a>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="After a password change">
+      <p>After a password change</p>
+      <div class="auth__panel">
+      <h2>Staff sign-in</h2>
+      <p class="flash" role="status">Password changed. Sign in with your new password.</p>
+      <form class="form" action="#" method="post" novalidate>
+        <div class="field">
+          <label for="p-email">Email</label>
+          <input id="p-email" name="email" type="email" autocomplete="username" maxlength="128" required>
+        </div>
+        <div class="field">
+          <label for="p-password">Password</label>
+          <input id="p-password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+        </div>
+        <button type="submit" class="btn btn--primary form__submit">Sign in</button>
+      </form>
+      </div>
+    </section>
+    <section class="flow__step" aria-label="When sign-in is not set up">
+      <p>When sign-in is not set up</p>
+      <div class="auth__panel">
+      <h2>Staff sign-in</h2>
+      <div class="flash flash--error" role="alert"><strong>Sign-in is unavailable.</strong> Ask the operator to check the authentication configuration.</div>
+      <a class="link form__back" href="index.html#events">Back to events</a>
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
