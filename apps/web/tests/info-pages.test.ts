@@ -4,11 +4,14 @@ import test from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
-test("the About, For organizers and photo discovery pages use the information layout", () => {
+test("the photo discovery page uses the information layout; About and For organizers the round 31 layout", () => {
+  assert.match(read("app/photo-discovery/page.tsx"), /<InfoPage\b/);
+  // P6-035: About and For organizers are built from the round 31 boards (tests/public-pages.test.ts).
+  for (const page of ["app/about/page.tsx", "app/organizers/page.tsx"]) {
+    assert.match(read(page), /<div className="hm hm-pub">\s*<PublicHeader current="[a-z]+" \/>\s*<main className="hm-pub-main" id="main-content">/, page);
+  }
   for (const page of ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"]) {
-    const source = read(page);
-    assert.match(source, /<InfoPage\b/, page);
-    assert.match(source, /export const metadata = \{\s*title: "[^"]+ · Fotosho"/, page);
+    assert.match(read(page), /export const metadata = \{\s*title: "[^"]+ · Fotosho"/, page);
   }
   // The layout gives the skip link its target.
   assert.match(read("components/InfoPage.tsx"), /<main className="directory-main info-page" id="main-content">/);
@@ -38,9 +41,14 @@ test("photo discovery states the owner's retention and review rules as the priva
 
 test("the pages promise only what works today: no prepaid downloads, photos shown once published", () => {
   const pages = ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"].map(read).join("\n");
-  assert.doesNotMatch(pages, /prepaid/i);
+  // P6-035: the one mention allowed is the round 31 fee line, which leaves Prepaid's fee open.
+  const FEE_LINE = "<li>Free and Prepaid galleries: still being decided.</li>";
+  assert.ok(read("app/organizers/page.tsx").includes(FEE_LINE));
+  assert.doesNotMatch(pages.replace(FEE_LINE, ""), /prepaid/i);
   assert.doesNotMatch(pages, /right away/);
-  assert.match(read("app/organizers/page.tsx"), /Your team publishes the photos/);
+  // The course's publish stage, and runners see photos once they are published.
+  assert.match(read("app/organizers/page.tsx"), /<h3>Publish<\/h3><p>Runners sign in with an emailed code\.<\/p>/);
+  assert.match(read("app/about/page.tsx"), /Runners see photos the moment they’re published\./);
 });
 
 test("the About us page has a mission, the reason Fotosho exists, values and a way to get in touch", () => {
