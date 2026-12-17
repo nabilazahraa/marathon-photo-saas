@@ -91,6 +91,17 @@ close checkpoints. New checkpoints are saved at the end of the race's list, as t
 The two states-board proposals (the code clash line and our pattern wording) are built as typing
 checks; the API still checks both.
 
+## Round 22: Photo library (P6-026)
+
+P6-026 builds the round 22 photo library from the page-3 boards `StaffEventLibrary-xnrc`,
+`StaffEventLibraryPublish-e0ec` and `StaffEventLibraryStates-0q4l`, read with the owner's fee
+versions (the unsuffixed `StaffEventLibrary*` boards), so the page has no plan line and no plan or
+allowance warnings. Owner decisions for the round: 48 photos a page; Publish counts only photos
+whose thumbnail came back and waits for a refresh when previews failed to load; no Failed tab.
+The dialogs' consequences for runners were checked against the gallery, download, deletion and
+purge code. The event layout keeps its breadcrumb and heading; the page adds the lede and the
+Upload photos link under them. `gen_library.py` still writes the old plan line and warnings.
+
 ## Round 23: Bib match review (P6-027)
 
 P6-027 builds `StaffEventReview-n46m`, `StaffEventReviewRunner-2sgk` and
