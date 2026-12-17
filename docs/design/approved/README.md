@@ -210,3 +210,19 @@ CSS, so the page needs no script. Differences from the boards: Free and Prepaid 
 charged is still to be decided (not 'no fee'); Prepaid's catch is 'no runner can buy photos or get
 them free'; the 'keep them' lines carry no count; 'what runners see' uses the gallery's wording
 today. The boards carry no New tags. Counts, names and prices on the boards are placeholders.
+
+## Round 29: Staff and invitations (P6-033)
+
+P6-033 builds the organization's Staff and invitations page from the page-3 boards
+`StaffOrgTeam-crh2`, `StaffOrgTeamChange-jnxb` and `StaffOrgTeamStates-knmd` (the page files are
+`pages/orgstaff.html`, `pages/orgstaff-change.html`, `pages/orgstaff-states.html` and
+`pages/orgstaff.css`). The app's version is `apps/web/src/app/dashboard/o/[orgId]/(org)/members/`
+(page, `StaffRows.tsx` for the role editor's open and close, and `members.css` with `hm-os-`
+classes) and `apps/web/src/lib/org-staff.ts`. Every change the page offers follows the API's
+rules: admins see 'Only an owner can change this' on owner and admin rows and invitations,
+Change role appears only when another role can be chosen, and Invite again only for removed
+people the API would let this person invite. Built from the New items: the why-not rows (from
+roles only), the role editor's consequence line, the in-page confirmations and the page's own
+conflict wording, and Invite again filling the form. Not built (they need API data the page
+doesn't have): event counts and 'No events yet', the 'You' tag and 'Can't change yourself' on your
+own row, the invite date on the invitation path, and the email field message.
