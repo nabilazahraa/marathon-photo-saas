@@ -49,8 +49,17 @@ implementation:
     - "docs/design/approved/boards/StaffEventFace-l8bw, StaffEventFaceOn-o10u, StaffEventFaceStates-d2v6 (.dc.html, page-3 copies); docs/design/approved/README.md section for round 28"
 verification:
   local:
-    - "apps/web: tsc --noEmit clean; node test runner 864 tests, 863 pass (face-search-page.test.ts 17). The one failure is the P6-019 layout regex that fails on this Windows checkout because git writes layout.tsx with CRLF; layout.tsx is not changed here"
+    - "apps/web: tsc --noEmit clean; node test runner 868 tests, 867 pass (face-search-page.test.ts 21). The one failure is the P6-019 layout regex that fails on this Windows checkout because git writes layout.tsx with CRLF; layout.tsx is not changed here"
     - "scripts/check_repo.py OK"
     - "Screens: the real event layout and page rendered with synthetic data (no faces, no network) at 1440 and 375: off with a count, on, paused, off for good, the turn-off box"
     - "next build was not run locally; hosted CI runs it on the PR"
-review: []
+review:
+  - round: 1
+    kind: "AI security review (fresh Claude subagent, 22 November owner rule)"
+    head: ab9d70dbebc197057e58e14a6dc71a91bc8e8dab
+    verdict: "approve with fixes, all low"
+    findings_fixed:
+      - "On a paused event the 'Matches show' step said 'Paused', implying face matches are hidden (participant_gallery.py keeps showing matches already found; hiding is the open owner question). Now 'No new matches' / 'Selfie search is paused, so no new matches are found.', with a test that neither paused nor hidden is claimed."
+      - "The fallback deletion date added 90 x 24h; it now adds 90 calendar days with setUTCDate. Finding: neither apps/api (database.py sets only connect_timeout) nor infra/ sets a session TimeZone, so the server default applies (UTC on RDS); in UTC this matches interval '90 days' exactly. Tests across the US and EU clock changes, near midnight, and with an offset start."
+      - "daysLeft said 'Today' whenever under 24h remained; it now counts calendar days in the event's time zone ('Today', 'Tomorrow', 'In N days'), so it agrees with the date shown. Tests in Asia/Karachi and America/Los_Angeles across midnight."
+      - "face.css: the timeline's 28px mark and 13px line offset are now tokens (--hm-face-mark = space-lg + space-2xs, --hm-face-mid), focus outline offsets use --rule-bar. Kept as px: 16px icons, the 22px checkbox, 44px tap targets and the 40px button height (the system's hm-btn--small height)."

@@ -77,7 +77,7 @@ describe("where face search stands", () => {
     const stand = standing(on, faceMode(on), input);
     assert.deepEqual(stand.cells.map((cell) => cell.n), ["On", "Open", "13 Mar 2027"]);
     assert.equal(stand.cells[0]?.then, `Confirmed on 10 Dec 2026, statement ${FACE_ATTESTATION_VERSION}.`);
-    assert.equal(stand.cells[2]?.then, "In 85 days, or sooner when the gallery closes.");
+    assert.equal(stand.cells[2]?.then, "In 86 days, or sooner when the gallery closes.");
     assert.deepEqual(stand.photos, ["Photos are scanned as they pass checks."]);
   });
 
@@ -117,7 +117,8 @@ describe("where face search stands", () => {
     assert.equal(daysLeft(null, NOW), null);
     assert.equal(daysLeft("2026-12-01T00:00:00Z", NOW), null);
     assert.equal(daysLeft("2026-12-17T20:00:00Z", NOW), "Today");
-    assert.equal(daysLeft("2026-12-18T13:00:00Z", NOW), "In 1 day");
+    assert.equal(daysLeft("2026-12-18T13:00:00Z", NOW), "Tomorrow");
+    assert.equal(daysLeft("2026-12-19T00:30:00Z", NOW), "In 2 days");
     assert.equal(day("2026-12-31T20:00:00Z", "Asia/Karachi"), "1 Jan 2027");
     assert.equal(day("2026-12-31T20:00:00Z", "Not/AZone"), "31 Dec 2026");
     assert.equal(day(null), "—");
@@ -128,6 +129,47 @@ describe("where face search stands", () => {
     const stand = standing(closed, faceMode(closed), { ...input, acceptedPhotos: 30 });
     assert.equal(stand.cells.length, 1);
     assert.ok(!/30/.test(text(stand)));
+  });
+});
+
+describe("review round 1 fixes", () => {
+  it("counts calendar days in the event's time zone, so the words agree with the date shown", () => {
+    // 10 hours left, but in Karachi (UTC+5) the deadline is already tomorrow's date.
+    const late = new Date("2026-12-17T18:30:00Z"); // 23:30 on 17 Dec in Karachi
+    const end = "2026-12-18T04:30:00Z"; // 09:30 on 18 Dec in Karachi, 18 Dec in UTC too
+    assert.equal(daysLeft(end, late, "Asia/Karachi"), "Tomorrow");
+    assert.equal(day(end, "Asia/Karachi"), "18 Dec 2026");
+    // Under a day left and the same date in the zone: Today.
+    assert.equal(daysLeft("2026-12-17T18:50:00Z", new Date("2026-12-17T08:00:00Z"), "Asia/Karachi"), "Today");
+    // Across midnight UTC but the same day in Los Angeles.
+    assert.equal(daysLeft("2026-12-18T06:00:00Z", new Date("2026-12-17T20:00:00Z"), "America/Los_Angeles"), "Today");
+    // The strip uses the event's zone.
+    const stand = standing(on, faceMode(on), { ...input, timeZone: "Asia/Karachi" });
+    assert.equal(stand.cells[2]?.then, "In 86 days, or sooner when the gallery closes.");
+  });
+
+  it("adds 90 calendar days in UTC, as Postgres does with a UTC session, across DST and midnight", () => {
+    // Starts just before midnight UTC; 90 days later is the same clock time, no hour drift.
+    assert.equal(wouldDeleteBy(base, "2027-01-15T23:30:00Z"), "2027-04-15T23:30:00.000Z");
+    // Spans the US (14 Mar 2027) and EU (28 Mar 2027) clock changes: still the same UTC clock time.
+    assert.equal(wouldDeleteBy(base, "2027-02-01T00:00:00Z"), "2027-05-02T00:00:00.000Z");
+    // An offset start is read as an instant first.
+    assert.equal(wouldDeleteBy(base, "2027-03-01T01:00:00+05:00"), "2027-05-29T20:00:00.000Z");
+  });
+
+  it("does not say face matches are paused or hidden while selfie search is paused", () => {
+    const paused = { ...on, searchEnabled: false };
+    const life = lifecycle(paused, faceMode(paused), input);
+    const matches = life.steps[3];
+    assert.equal(matches?.when, "No new matches");
+    assert.equal(matches?.text, "Selfie search is paused, so no new matches are found.");
+    assert.ok(!/paused/i.test(matches?.when ?? ""));
+    assert.ok(!/hid|still show/i.test(text(life)));
+  });
+
+  it("uses tokens for the timeline's sizes", () => {
+    const life = css.slice(css.indexOf(".hm-face-life {"), css.indexOf("/* The statement to confirm. */"));
+    assert.ok(!/\d+px/.test(life), life);
   });
 });
 

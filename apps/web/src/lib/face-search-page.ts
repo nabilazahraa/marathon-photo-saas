@@ -82,14 +82,24 @@ export function shortDay(value: string | null, timeZone = "UTC"): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: zone(timeZone) }).format(date);
 }
 
-/** "In 86 days", "In 1 day", "Today"; null when there is no deadline or it has passed. */
-export function daysLeft(deleteAfter: string | null, now: Date): string | null {
+/** The calendar date (y, m, d) an instant falls on in a time zone, as a UTC day number. */
+function calendarDay(at: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { year: "numeric", month: "numeric", day: "numeric", timeZone: zone(timeZone) }).formatToParts(at);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return Date.UTC(get("year"), get("month") - 1, get("day")) / DAY_MS;
+}
+
+/**
+ * "Today", "Tomorrow" or "In N days", counted in calendar days in the event's time zone so it
+ * agrees with the date shown beside it; null when there is no deadline or it has passed.
+ */
+export function daysLeft(deleteAfter: string | null, now: Date, timeZone = "UTC"): string | null {
   if (!deleteAfter) return null;
-  const end = new Date(deleteAfter).getTime();
-  if (Number.isNaN(end) || end <= now.getTime()) return null;
-  const days = Math.floor((end - now.getTime()) / DAY_MS);
-  if (days === 0) return "Today";
-  return days === 1 ? "In 1 day" : `In ${days} days`;
+  const end = new Date(deleteAfter);
+  if (Number.isNaN(end.getTime()) || end.getTime() <= now.getTime()) return null;
+  const days = calendarDay(end, timeZone) - calendarDay(now, timeZone);
+  if (days <= 0) return "Today";
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
 }
 
 /**
@@ -100,9 +110,14 @@ export function daysLeft(deleteAfter: string | null, now: Date): string | null {
 export function wouldDeleteBy(face: FaceSettings, startsAt: string | null): string | null {
   if (face.deleteAfter) return face.deleteAfter;
   if (!startsAt) return null;
-  const start = new Date(startsAt).getTime();
-  if (Number.isNaN(start)) return null;
-  return new Date(start + RETENTION_DAYS * DAY_MS).toISOString();
+  const start = new Date(startsAt);
+  if (Number.isNaN(start.getTime())) return null;
+  // Postgres adds interval '90 days' as calendar days in the session time zone. The API sets
+  // no session time zone (nor does infra/), so the server default applies, UTC on RDS; in
+  // UTC calendar days and 24-hour days are the same, and setUTCDate adds calendar days.
+  const end = new Date(start.getTime());
+  end.setUTCDate(end.getUTCDate() + RETENTION_DAYS);
+  return end.toISOString();
 }
 
 /** How the 90 days are counted for this event. */
@@ -133,7 +148,7 @@ export function standing(
 ): Standing {
   const { startsAt, timeZone, now, acceptedPhotos } = input;
   if (mode.kind === "on") {
-    const left = daysLeft(face.deleteAfter, now);
+    const left = daysLeft(face.deleteAfter, now, timeZone);
     return {
       cells: [
         {
@@ -251,8 +266,12 @@ export function lifecycle(
         },
         {
           title: "Matches show",
-          when: open ? "Now" : "Paused",
-          text: "Strong matches appear in their gallery straight away; weak ones are dropped.",
+          when: open ? "Now" : "No new matches",
+          // Paused: searches stop, so nothing new is found. Whether matches already found stay
+          // shown is an open owner question, so neither is claimed.
+          text: open
+            ? "Strong matches appear in their gallery straight away; weak ones are dropped."
+            : "Selfie search is paused, so no new matches are found.",
           state: open ? "now" : "next",
         },
         { title: "Face data is deleted", when: `By ${day(face.deleteAfter, timeZone)}`, text: rule, state: "next" },

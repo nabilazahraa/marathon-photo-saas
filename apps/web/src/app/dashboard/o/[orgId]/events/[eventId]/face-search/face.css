@@ -37,12 +37,12 @@
 .hm-face-sec h2 + .hm-face-note { margin-top: var(--space-2xs); }
 
 /* Face data, from confirming to deletion: five steps. */
-.hm-face-life { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
-.hm-face-life__s { position: relative; display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; padding-top: calc(28px + var(--space-sm)); font-size: var(--text-sm); }
-.hm-face-life__s::before { content: ""; position: absolute; top: 13px; left: 28px; right: calc(var(--space-md) * -1); height: var(--rule-bar); background: var(--color-rule); }
+.hm-face-life { --hm-face-mark: calc(var(--space-lg) + var(--space-2xs)); --hm-face-mid: calc(var(--hm-face-mark) / 2 - var(--rule-bar) / 2); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.hm-face-life__s { position: relative; display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; padding-top: calc(var(--hm-face-mark) + var(--space-sm)); font-size: var(--text-sm); }
+.hm-face-life__s::before { content: ""; position: absolute; top: var(--hm-face-mid); left: var(--hm-face-mark); right: calc(var(--space-md) * -1); height: var(--rule-bar); background: var(--color-rule); }
 .hm-face-life__s:last-child::before { display: none; }
 .hm-face-life__s--done::before { background: var(--color-ink); }
-.hm-face-life__m { position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); font-weight: 500; font-size: var(--text-xs); }
+.hm-face-life__m { position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; justify-content: center; width: var(--hm-face-mark); height: var(--hm-face-mark); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); font-weight: 500; font-size: var(--text-xs); }
 .hm-face-life__s--done .hm-face-life__m { background: var(--color-ink); color: var(--color-on-ink); }
 .hm-face-life__s--now .hm-face-life__m { background: var(--color-accent); color: var(--color-accent-ink); }
 .hm-face-life__s--next .hm-face-life__m { border-color: var(--color-muted); color: var(--color-muted); }
@@ -58,7 +58,7 @@
 .hm-face-points > li::before { content: counter(hm-face-pt); font: var(--display-weight) var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .hm-face-tick { display: flex; gap: var(--space-sm); align-items: center; min-height: 44px; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-md); font-weight: 500; cursor: pointer; }
 .hm-face-tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--color-ink); cursor: pointer; }
-.hm .hm-face-tick input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm .hm-face-tick input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: var(--rule-bar); }
 .hm-face-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
 .hm-face-go p { font-size: var(--text-sm); color: var(--color-muted); }
 
@@ -73,14 +73,14 @@
 .hm .hm-face-plain { min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; cursor: pointer; }
 .hm .hm-face-plain:hover { background: var(--color-paper-2); }
 .hm .hm-face-plain--danger { border-color: var(--color-error); color: var(--color-error); }
-.hm .hm-face-plain:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm .hm-face-plain:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: var(--rule-bar); }
 .hm-face .hm-confirm { text-align: left; }
 .hm-face .hm-confirm .hm-btn--secondary { padding: 0 var(--space-md); border-width: var(--rule-hair); border-color: var(--color-error); background: transparent; color: var(--color-error); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; }
 .hm-face .hm-confirm .hm-btn--secondary:hover { background: var(--color-paper-2); border-color: var(--color-error); color: var(--color-error); }
 
 /* What was confirmed: folded. */
 .hm-face-fold summary { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; font-size: var(--text-sm); font-weight: 500; }
-.hm .hm-face-fold summary:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm .hm-face-fold summary:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: var(--rule-bar); }
 .hm-face-fold__open, .hm-face-fold[open] .hm-face-fold__closed { display: none; }
 .hm-face-fold[open] .hm-face-fold__open { display: block; }
 .hm-face-fold__body { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 46rem; padding: var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-ink); background: var(--color-paper-2); font-size: var(--text-sm); }
@@ -97,8 +97,8 @@
 @media (max-width: 75rem) {
   .hm-face-cols { grid-template-columns: minmax(0, 1fr); }
   .hm-face-life { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .hm-face-life__s { min-height: 44px; padding: 0 0 var(--space-md) calc(28px + var(--space-sm)); }
-  .hm-face-life__s::before { top: 28px; bottom: 0; left: 13px; right: auto; width: var(--rule-bar); height: auto; }
+  .hm-face-life__s { min-height: 44px; padding: 0 0 var(--space-md) calc(var(--hm-face-mark) + var(--space-sm)); }
+  .hm-face-life__s::before { top: var(--hm-face-mark); bottom: 0; left: var(--hm-face-mid); right: auto; width: var(--rule-bar); height: auto; }
 }
 @media (max-width: 60rem) {
   .hm-face-lede { margin-top: 0; }
