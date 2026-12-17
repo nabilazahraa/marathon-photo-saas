@@ -63,6 +63,20 @@ page does not know is shown as itself). The board's runner total ("2,340 runners
 the API has no roster count. "Already up to date" is the accepted rows less the new and changed
 ones the API counts. The board has no New tags.
 
+## Round 17: Details and branding (P6-021)
+
+P6-021 builds the event's "Details and branding" tabs from `boards/StaffEventDetails-ia2j`,
+`StaffEventBranding-5zs6` and `StaffEventDetailsStates-eg2d` (17, 17b, 17c; page 3 at version
+1797523956-2e80) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/details`, with its
+own `details.css` (hm-det- classes). The plain copies are `pages/details*.html` and `details.css`.
+With the owner's decisions: the web address name stays; with no brand colour saved the default is
+the fotosho indigo #151447 ("Use fotosho indigo"); the brand colour is never put on the runner's
+"Email me a code" button, so the preview draws that button in lime and the readability check's
+sample shows the event name. Runner pages have not drawn the saved colour since P6-018, so the
+drawings of runner pages (preview, event card) show what those pages really draw, without the
+colour, and the colour step says runner pages don't show it yet (review round 1). That open
+question is recorded in `tasks/P6-021.yaml`.
+
 ## Placeholders and photographs
 
 Sample events, organizers, names, figures, bibs and prices on the boards are placeholders. Never
