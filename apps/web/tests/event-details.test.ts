@@ -34,6 +34,12 @@ describe("details helpers (P6-021)", () => {
       assert.equal(knownTimezone(loose), false, loose);
       assert.equal(runnersSee("2026-12-13T06:00", loose).warn, true, loose);
     }
+    // ICU turns some current names into older ones; the API takes them, so they pass (review round 2).
+    for (const zone of ["Asia/Kolkata", "Europe/Kyiv", "Etc/UTC", "Asia/Kathmandu", "America/Argentina/Buenos_Aires", "Etc/GMT+5", "GMT"]) {
+      assert.equal(knownTimezone(zone), true, zone);
+      assert.equal(runnersSee("2026-12-13T06:00", zone).warn, false, zone);
+    }
+    for (const wrong of ["asia/kolkata", "Asia/kolkata", "Not/AZone"]) assert.equal(knownTimezone(wrong), false, wrong);
   });
 
   it("lists where branding stands, with the indigo when no colour is saved", () => {
@@ -158,6 +164,9 @@ describe("branding page (P6-021)", () => {
     assert.match(tile, /color: var\(--color-ink\)/);
     assert.match(css, /\.hm-det-cover--none \{ background: var\(--color-ink\);/);
     assert.doesNotMatch(css, /cover--brand/);
+    // The signed-out event page shows no logo beside the name (EventHero); only the strip does.
+    const page = preview.slice(preview.indexOf("export function EventPagePreview"));
+    assert.doesNotMatch(page, /<Tile/);
     // The homepage card: cover, else logo, else initials; the name and the day only.
     assert.match(preview, /event\.coverSrc \? \(/);
     assert.match(preview, /\) : event\.logoSrc \? \(/);

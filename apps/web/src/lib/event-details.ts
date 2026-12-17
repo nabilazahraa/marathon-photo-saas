@@ -5,16 +5,26 @@
  */
 import { brandTheme, DEFAULT_BRAND, normalizeHex, READABLE_RATIO } from "./brand-color.ts";
 
+/** An IANA name as the tz database spells it: every segment starts with a capital. */
+const CANONICAL_ZONE = /^[A-Z][A-Za-z0-9_+-]*(\/[A-Z][A-Za-z0-9_+-]*)*$/;
+
 /**
- * Whether a timezone name is one the browser (or Node) knows, spelled exactly as it resolves
- * it. Intl accepts "asia/karachi" and turns some aliases into their canonical name, but the
- * API only takes the exact name, so anything that does not come back unchanged warns.
+ * Whether a timezone name is one the browser (or Node) knows, spelled as the API takes it.
+ * Intl also accepts wrong casing ("asia/karachi", which the API refuses), and its ICU data turns
+ * some current names into older ones (Asia/Kolkata comes back as Asia/Calcutta, Etc/UTC as UTC),
+ * so a name passes when Intl accepts it and it either comes back unchanged or comes back as a
+ * different name while spelled with the tz database's capitals (review round 2). A name that
+ * differs from Intl's only in casing warns.
  */
 export function knownTimezone(name: string): boolean {
   const value = name.trim();
   if (!value) return false;
   try {
-    return new Intl.DateTimeFormat("en-GB", { timeZone: value }).resolvedOptions().timeZone === value;
+    const resolved = new Intl.DateTimeFormat("en-GB", { timeZone: value }).resolvedOptions().timeZone;
+    if (resolved === value) return true;
+    // Only the casing differs ("ASIA/KARACHI"): the API refuses it.
+    if (resolved.toLowerCase() === value.toLowerCase()) return false;
+    return CANONICAL_ZONE.test(value);
   } catch {
     return false;
   }

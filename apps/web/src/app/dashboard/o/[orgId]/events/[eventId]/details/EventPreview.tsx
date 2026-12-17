@@ -61,13 +61,15 @@ export function EventCardPreview({ event }: { event: PreviewEvent }) {
   );
 }
 
-/** The event page as a runner opens it: the cover (or plain ink) with the name, then "Find your race photos". */
+/**
+ * The event page as a runner opens it (EventHero): the cover (or plain ink) with the name and no
+ * logo, then "Find your race photos". The logo shows only after sign-in (EventStrip).
+ */
 export function EventPagePreview({ event, phone = false }: { event: PreviewEvent; phone?: boolean }) {
   return (
     <div className={`hm-det-pv${phone ? " hm-det-pv--phone" : ""}`}>
       <Cover src={event.coverSrc}>
         <span className="hm-det-pv__title">
-          <Tile src={event.logoSrc} name={event.name} size="sm" />
           <span>{event.name}</span>
         </span>
       </Cover>
