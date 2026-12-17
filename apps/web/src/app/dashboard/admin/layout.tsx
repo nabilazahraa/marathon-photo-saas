@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { StaffTopbar } from "../../../components/StaffTopbar.tsx";
 import { requireViewer } from "../../../server/staff.ts";
+import { AdminNav } from "./Overview.tsx";
+import "./admin.css";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { viewer } = await requireViewer();
@@ -11,6 +13,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   return (
     <>
       <StaffTopbar viewer={viewer} />
+      <AdminNav />
       {children}
     </>
   );

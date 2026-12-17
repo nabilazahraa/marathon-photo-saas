@@ -1,5 +1,46 @@
 # Schema decisions (P0-007)
 
+## P6-039: platform administrator oversight (18 December 2026)
+
+The active conversation requests platform-wide organization/event visibility, operating
+and financial totals, staff membership metadata and audit activity, with administrative
+edits. The user explicitly authorizes Codex to implement this new slice, push/open its
+PR, merge after checks and independent review, and deploy to the existing hosted
+development stack. This is a task-specific override of the earlier tool-merge and
+advance exact-head human approval restrictions; it does not authorize production,
+outbound messages, live payments or real participant-data operations.
+
+Migration 0036 extends the existing S12 NOLOGIN platform-admin resolver with explicit
+column grants and role-specific RLS policies. Only six bounded SECURITY DEFINER
+functions are executable by the identity LOGIN group, and each checks the verified
+actor's live active platform-admin grant. API credentials cannot assume the resolver
+or read its underlying event tables. Organizer tenant context, membership and event
+assignment checks are unchanged; no admin-to-organizer impersonation or membership
+is created.
+
+The read models include organization/event metadata, races/checkpoints, configured
+prices, safe face-setting flags (no biometric identifiers), counts, staff display names
+and membership/account states (no email or Cognito subject), and audit action/type/time.
+Audit metadata and actor identifiers are omitted; resource identifiers are returned
+only for explicitly allowed operational resource types. Participant records, session
+identifiers, payment-provider references and object keys are excluded.
+
+Financial totals follow the existing platform-collection account rule: paid/partially
+refunded/refunded order totals, succeeded refunds, pending refunds and recorded payouts,
+per currency with exact minor-unit strings. Test-mode orders are explicitly counted and
+identified as simulated; event totals do not allocate organization-level payouts.
+These are recorded balances, not a new fee/commission calculation.
+
+The only new cross-organization edit changes event name, location, start instant and
+display timezone. It checks and locks the live administrator and app-user rows, locks
+the event, rejects a stale metadata fingerprint, and records the actor and changed field
+names in platform_audit_events in the same transaction. No-op saves add no audit row.
+Status/publication, gallery pricing/mode, face policy, roster and photo operations keep
+their existing separate authorization; this slice adds no rights to those operations.
+Startup verifies the six functions' ownership, definer/search-path/EXECUTE constraints
+and the identity credential's lack of direct event reads. The frozen v0.2 schema and
+its original suites remain byte-identical.
+
 **Decided by:** `nabilazahraa`, the schema owner for now, on 17 Nov 2026.
 **Input:** [`../api/openapi-v0.1-gap-report.md`](../api/openapi-v0.1-gap-report.md), §1 and §7.
 **Scope:** how Marathon Photo reaches tenant data in the cases schema v0.2 does not cover. Schema v0.2 itself is **unchanged** by this record. Any decision that needs SQL becomes a separate task, gated by `schema_or_security_invariant`.

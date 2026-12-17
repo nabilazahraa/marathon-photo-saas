@@ -21,6 +21,7 @@ const slash = (path: string): string => path.split("\\").join("/");
  * that fits the layout around each. */
 const BOUNDARIES: Record<string, string> = {
   admin: "AdminPageSkeleton",
+  "admin/events": "AdminPageSkeleton",
   "o/[orgId]": "ShellSkeleton",
   "o/[orgId]/(org)": "OrgPageSkeleton",
   "o/[orgId]/events/[eventId]": "EventPageSkeleton",
