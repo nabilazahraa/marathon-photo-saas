@@ -1,0 +1,110 @@
+/* The organization Payouts page: P6-034, from the approved round 30 boards
+   (docs/design/approved/boards/StaffOrgPayouts-lp90, StaffOrgPayoutsTwo-yzya, StaffOrgPayoutsStates-zmvs;
+   the page copy is docs/design/approved/pages/payouts.css). Display only: no buttons, so no lime. */
+.hm.hm-po { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; overflow-x: visible; }
+.hm-po .flash { margin: 0; }
+
+/* The head: crumb, title and lede. */
+.hm-po-head { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.hm-po-head__crumb { font-size: var(--text-sm); color: var(--color-muted); }
+.hm .hm-po-head h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; text-transform: uppercase; overflow-wrap: break-word; }
+.hm-po-head__lede { margin-top: var(--space-xs); max-width: 62ch; color: var(--color-muted); }
+
+/* Where your money stands: one cell per currency's balance, then the last payout. */
+.hm-po-stand { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-po-stand > li { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md); min-width: 0; }
+.hm-po-stand > li + li { border-left: var(--rule-hair) solid var(--color-rule); }
+.hm-po-stand > li.is-key { background: var(--color-paper-2); }
+.hm-po-stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hm-po-stand > li.is-neg .hm-po-stand__n { color: var(--color-error); }
+.hm-po-stand__what { font-weight: 500; }
+.hm-po-stand__then { font-size: var(--text-sm); color: var(--color-muted); }
+
+/* Main column beside the side note. */
+.hm-po-rv { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
+.hm-po-rv__main { display: flex; flex-direction: column; gap: var(--space-2xl); min-width: 0; }
+.hm-po-rv__side { position: sticky; top: var(--space-xl); display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+
+/* Sections under a heavy rule. */
+.hm-po-sec { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); min-width: 0; }
+.hm-po-sec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
+.hm .hm-po-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm-po-sec__note { margin-top: var(--space-2xs); max-width: 60ch; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* Below zero: a red bar on a faint tint. */
+.hm-po-warn { margin: 0; padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-error); background: var(--color-paper-2); font-size: var(--text-sm); color: var(--color-ink); }
+
+/* The split bar: paid out and still owed, the API's two figures. */
+.hm-po-bar { display: flex; flex-direction: column; gap: var(--space-sm); margin: 0; }
+.hm-po-bar__bar { display: flex; height: 2.5rem; overflow: hidden; border-radius: var(--radius-card); background: var(--color-paper-3); }
+.hm-po-bar__s { flex: 0 0 var(--w); }
+.hm-po-bar__s--paid, .hm-po-bar__k--paid { background: var(--color-ink); }
+.hm-po-bar__s--owed, .hm-po-bar__k--owed { background: var(--color-paper); box-shadow: inset 0 0 0 calc(var(--rule-bar) * 2) var(--color-ink); }
+.hm-po-bar__keys { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-xl); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.hm-po-bar__keys > li { display: flex; align-items: center; gap: var(--space-xs); }
+.hm-po-bar__keys strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.hm-po-bar__k { flex: none; width: 14px; height: 14px; border-radius: var(--radius-card); }
+
+/* The running ledger, signed. */
+.hm-po-bk { display: flex; flex-direction: column; margin: 0; }
+.hm-po-bk__r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md); align-items: baseline; padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-po-bk dt { display: flex; gap: var(--space-sm); align-items: baseline; min-width: 0; font-size: var(--text-sm); }
+.hm-po-bk__l { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
+.hm-po-bk small { font-size: var(--text-xs); color: var(--color-muted); }
+.hm-po-bk__op { flex: none; width: 1rem; font-weight: 500; color: var(--color-muted); text-align: center; }
+.hm-po-bk dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.hm-po-bk__r.is-total { padding: var(--space-sm) 0; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-bottom: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-po-bk__r.is-total dt { font-size: var(--text-md); font-weight: 500; }
+.hm-po-bk__r.is-total dd { font: var(--display-weight) var(--text-2xl)/1 var(--font-display); }
+.hm-po-bk__r.is-neg dd { color: var(--color-error); }
+
+/* Payouts to you. */
+.hm-po-pane { max-height: 28rem; overflow-y: auto; overscroll-behavior: contain; border-top: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm .hm-po-pane:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm .hm-po-tbl { width: 100%; border-collapse: collapse; background: transparent; font-size: var(--text-sm); }
+.hm .hm-po-tbl tbody tr:hover { background: transparent; }
+.hm .hm-po-tbl th { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-bar) solid var(--color-ink); background: transparent; font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; text-transform: none; text-align: left; white-space: nowrap; color: var(--color-ink); }
+.hm .hm-po-tbl td { padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); background: transparent; vertical-align: top; }
+.hm .hm-po-tbl td:last-child, .hm .hm-po-tbl th:last-child { padding-right: 0; }
+.hm .hm-po-tbl .hm-po-num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.hm .hm-po-tbl tbody tr:last-child td { border-bottom: 0; }
+.hm .hm-po-tbl tfoot th, .hm .hm-po-tbl tfoot td { padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-top: var(--rule-bar) solid var(--color-ink); border-bottom: 0; font-weight: 500; }
+.hm-po-tbl__date { white-space: nowrap; }
+.hm .hm-po-tbl__ref { overflow-wrap: anywhere; color: var(--color-muted); }
+.hm-po-tbl__total { display: block; }
+.hm-po-none { display: flex; flex-direction: column; gap: var(--space-xs); }
+.hm .hm-po-none h3 { max-width: none; font: 500 var(--text-md)/1.3 var(--font-body); text-transform: none; }
+.hm-po-none p { max-width: 60ch; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* How payouts work. */
+.hm-po-side { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm .hm-po-side h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm-po-key { display: flex; flex-direction: column; margin: 0; }
+.hm-po-key > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-po-key dt { font-weight: 500; }
+.hm-po-key dd { margin: 0; color: var(--color-muted); overflow-wrap: break-word; }
+
+@media (max-width: 75rem) {
+  .hm-po-rv { grid-template-columns: minmax(0, 1fr); }
+  .hm-po-rv__side { position: static; }
+}
+@media (max-width: 60rem) {
+  .hm .hm-po-head h1 { font-size: var(--text-2xl); }
+  .hm-po-stand__n { font-size: var(--text-2xl); }
+  .hm-po-pane { max-height: none; overflow: visible; }
+  .hm-po-side { padding: var(--space-md); }
+}
+@media (max-width: 30rem) {
+  .hm-po-stand { grid-template-columns: minmax(0, 1fr); }
+  .hm-po-stand > li + li { border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-po-bar__keys { flex-direction: column; }
+  .hm .hm-po-tbl thead { display: none; }
+  .hm .hm-po-tbl, .hm .hm-po-tbl tbody, .hm .hm-po-tbl tfoot { display: block; }
+  .hm .hm-po-tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-sm); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .hm .hm-po-tbl td, .hm .hm-po-tbl th { padding: 0; border: 0; }
+  .hm .hm-po-tbl td.hm-po-tbl__ref { grid-column: 1 / -1; }
+  .hm .hm-po-tbl td.hm-po-tbl__ref::before { content: attr(data-l) " "; color: var(--color-muted); }
+  .hm .hm-po-tbl tfoot tr { border-top: var(--rule-bar) solid var(--color-ink); border-bottom: 0; }
+  .hm .hm-po-tbl tfoot th, .hm .hm-po-tbl tfoot td { border-top: 0; }
+  .hm .hm-po-tbl tfoot td:last-child { display: none; }
+}

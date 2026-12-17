@@ -207,3 +207,80 @@ reads "20%, Fotosho's fee, of what each runner pays, after coupons", as the roun
 the rate and "No other charges" appear in a Paid gallery only. The sales so far show paid by
 runners, refunded and net sales from the sales summary. Thousands-comma money is built; field-level price errors are not (the app's page-level
 messages stay).
+
+## Round 23: Bib match review (P6-027)
+
+P6-027 builds `StaffEventReview-n46m`, `StaffEventReviewRunner-2sgk` and
+`StaffEventReviewStates-sb6b` (repo copies `pages/review*.html`, `review.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/` (classes `hm-rv-`, in
+`review/review.css`). Owners and admins only. The page follows the API's rules: a bib read on a
+person and a face match reach the runner without review; a number read off a person waits.
+Differences from the board: the event layout keeps the breadcrumb and heading, so the runner's
+name is a level-2 heading; the board's "her"/"she" become the runner's first name or "the
+runner"; tiles say "Found by bib" (the API does not say whether a shown bib match was read on the
+person); the large preview opens in a new tab through the existing staff preview route.
+
+## Round 25 for P6-029 (gallery mode)
+
+P6-029 builds `boards/StaffEventGallery-5c7v`, `boards/StaffEventGallerySwitch-q4qo` and
+`boards/StaffEventGalleryStates-5vtv` (page-3 copies at canvas version 1797523956-2e80; the page
+files are `pages/gallery.html`, `pages/gallery-switch.html`, `pages/gallery-states.html` and
+`pages/gallery.css`) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode/`
+(page and `gallery-mode.css`, with `hm-gm-` classes) and `apps/web/src/lib/gallery-mode.ts`, which
+holds every line about what a switch changes, each checked against the API first. There is no save
+button until another mode is picked; the picked mode's 'Switching from X to Y' panel is shown by
+CSS, so the page needs no script. Differences from the boards: Free and Prepaid say how they are
+charged is still to be decided (not 'no fee'); Prepaid's catch is 'no runner can buy photos or get
+them free'; the 'keep them' lines carry no count; 'what runners see' uses the gallery's wording
+today. The boards carry no New tags. Counts, names and prices on the boards are placeholders.
+
+## Round 29: Staff and invitations (P6-033)
+
+P6-033 builds the organization's Staff and invitations page from the page-3 boards
+`StaffOrgTeam-crh2`, `StaffOrgTeamChange-jnxb` and `StaffOrgTeamStates-knmd` (the page files are
+`pages/orgstaff.html`, `pages/orgstaff-change.html`, `pages/orgstaff-states.html` and
+`pages/orgstaff.css`). The app's version is `apps/web/src/app/dashboard/o/[orgId]/(org)/members/`
+(page, `StaffRows.tsx` for the role editor's open and close, and `members.css` with `hm-os-`
+classes) and `apps/web/src/lib/org-staff.ts`. Every change the page offers follows the API's
+rules: admins see 'Only an owner can change this' on owner and admin rows and invitations,
+Change role appears only when another role can be chosen, and Invite again only for removed
+people the API would let this person invite. Built from the New items: the why-not rows (from
+roles only), the role editor's consequence line, the in-page confirmations and the page's own
+conflict wording, and Invite again filling the form. Not built (they need API data the page
+doesn't have): event counts and 'No events yet', the 'You' tag and 'Can't change yourself' on your
+own row, the invite date on the invitation path, and the email field message.
+
+## Round 30: organization Payouts (P6-034)
+
+`StaffOrgPayouts-lp90`, `StaffOrgPayoutsTwo-yzya` and `StaffOrgPayoutsStates-zmvs` (page files
+`pages/payouts*.html`, `payouts.css`, `generators/gen_payouts.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/(org)/payouts` by P6-034, display only. Every figure is
+one the API returns, in its own currency (`lib/org-payouts.ts` formats them; `hm-po-` classes in
+`payouts.css`). Every 20% line is left out: the code still invoices photo fees separately, so
+the page says so. Also not built: 'Can be paid now', net sales, the fee share of the bar (the bar
+shows paid out and still owed only) and the By event table (the API returns no per-event
+figures). No lime: nothing on the page is an action.
+
+## Round 31: public Organizers, About and Privacy (P6-035)
+
+P6-035 builds `boards/` page-3 copies `PublicOrganizers-yqp5`, `PublicAbout-s57w` and
+`PublicPrivacy-aa3k` (the page files are `pages/organizers.html`, `about.html`, `privacy.html` and
+`public.css`) into `apps/web/src/app/organizers`, `about` and `privacy`, with `hm-pub-` classes in
+`apps/web/src/app/public.css`. The routes are unchanged; the public header marks the current page.
+The privacy policy keeps the app's approved text word for word in closed rows (the board's copy
+differs only in writing 'fotosho' in lower case and in curly apostrophes). The 20% shows only in
+the Organizers fee section and About's 'Fair to organizers'; Free and Prepaid read 'still being
+decided'. The New tags are not shipped. The Organizers hero reuses the sign-in start-line photo;
+About adds a greyscale copy of `riverside.jpg` in `apps/web/public/img/public/`.
+
+## Round 34: New event and Invitations (P6-038)
+
+Boards `boards/StaffNewEvent-f4mw`, `StaffNewEventStates-et3r`, `StaffInvitations-dw4l` and
+`StaffInvitationsStates-6wzn`. New event (`(org)/events/new/page.tsx`, `WhenFields.tsx`,
+`new-event.css`, `hm-ne-` classes) keeps its server action, field names and owner/admin gate;
+the gallery select became two radio rows with the same values. Built from the New items: the
+'Runners will see' read-back of the typed start (display only), the invalid-refusal timezone
+hint and the invitation role lines. Invitations (`app/invitations/page.tsx`, `invitations.css`,
+`hm-inv-` classes) sits on the sign-in card's `login.css`; display only, accepting is unchanged;
+the first Accept is lime, later ones ink. Left out: keeping typed values after an error,
+'Signed in as' (the session holds no email) and the proposed 409 wording.
