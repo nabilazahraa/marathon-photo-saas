@@ -112,3 +112,14 @@ the wording lives in `lib/upload-page.ts`, and the CSS (`upload.css`, `hm-up-` c
 the board CSS. The upload engine's protocol and checks are unchanged. The boards carry no New
 tags. Left out: the finished batch's time (the API returns none). Earlier batches show
 'Moved here <time>' from this browser's own note, and counts only.
+
+## Round 30: organization Payouts (P6-034)
+
+`StaffOrgPayouts-lp90`, `StaffOrgPayoutsTwo-yzya` and `StaffOrgPayoutsStates-zmvs` (page files
+`pages/payouts*.html`, `payouts.css`, `generators/gen_payouts.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/(org)/payouts` by P6-034, display only. Every figure is
+one the API returns, in its own currency (`lib/org-payouts.ts` formats them; `hm-po-` classes in
+`payouts.css`). Every 20% line is left out: the code still invoices photo fees separately, so
+the page says so. Also not built: 'Can be paid now', net sales, the fee share of the bar (the bar
+shows paid out and still owed only) and the By event table (the API returns no per-event
+figures). No lime: nothing on the page is an action.
