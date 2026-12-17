@@ -215,7 +215,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
             <>
               <p>
                 You started paying for {order.label.toLowerCase()} ({formatMinor(order.totalMinor, order.currency)}).
-                Your photos unlock once payment is confirmed. To change the order, finish or cancel the payment first.
+                Your photos are ready once payment is confirmed. To change the order, finish or cancel the payment first.
               </p>
               <a className="button" href={`/participant/orders/${order.id}/pay`} aria-label={`Finish paying for order ${order.orderReference}`}>
                 Finish paying

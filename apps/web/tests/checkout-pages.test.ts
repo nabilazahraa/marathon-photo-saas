@@ -76,6 +76,10 @@ describe("checkout display helpers (P6-037)", () => {
     ]) {
       assert.doesNotMatch(source(path), /\bunlock/i, path);
     }
+    // Review round 1: the gallery's waiting line says the same.
+    const gallery = source("../src/app/events/[eventId]/me/GalleryShopView.tsx");
+    assert.match(gallery, /Your photos are ready once payment is confirmed\./);
+    assert.doesNotMatch(gallery, /photos unlock/);
   });
 });
 
@@ -175,6 +179,36 @@ describe("your photo orders (P6-037)", () => {
     assert.match(html, /You have no orders yet\./);
   });
 
+  it("keeps heading levels in order in every state (review round 1)", () => {
+    const owned = { galleryOpen: true, entitlements: [{ id: "e1", accessKind: "photo", photoId: PHOTO, grantReason: "purchase", validUntil: null }] };
+    const states = [
+      orders(),
+      orders({ list: { ...list, galleryMode: "free", orders: [] } }),
+      orders({ list: { ...list, galleryMode: "prepaid" } }),
+      orders({ list: { ...list, paymentsReady: false } }),
+      orders({ list: { ...list, ownsAllEventPhotos: true } }),
+      orders({ entitlements: owned, downloads: [{ photoId: PHOTO, thumbnailUrl: null }] }),
+      orders({ entitlements: { ...owned, galleryOpen: false }, downloads: [] }),
+    ];
+    for (const html of states) {
+      const levels = [...html.matchAll(/<h([1-6])\b/g)].map((match) => Number(match[1]));
+      assert.equal(levels[0], 1, html);
+      for (let i = 1; i < levels.length; i += 1) assert.ok(levels[i]! <= levels[i - 1]! + 1, `h${levels[i - 1]} then h${levels[i]}: ${html}`);
+    }
+    // The offer is an h2 on its own and an h3 inside "Your downloads".
+    assert.match(states[0]!, /<aside class="hm-co-more" aria-labelledby="offer-title"><h2 id="offer-title">Buy your photos<\/h2>/);
+    assert.match(states[5]!, /<aside class="hm-co-more" aria-labelledby="offer-title"><h3 id="offer-title">Buy your photos<\/h3>/);
+  });
+
+  it("gives the inline Go to payment link a 44px tap target on phones (review round 1)", () => {
+    const html = orders({ list: { ...list, orders: [{ ...list.orders[0]!, state: "awaiting_payment" }] } });
+    assert.match(html, new RegExp(`<a class="hm-link hm-co-tap" href="/participant/orders/${ORDER}/pay">Go to payment</a>`));
+    const css = source("../src/app/participant/orders/checkout.css");
+    const phones = css.slice(css.indexOf("@media (max-width: 60rem)"));
+    assert.match(phones, /\.hm \.hm-co-tap \{ display: inline-flex; align-items: center; min-height: 44px; \}/);
+    assert.match(phones, /\.hm-co-page \.hm-btn--small \{ min-height: 44px; \}/);
+  });
+
   it("shows the signed-out prompt with one lime button", () => {
     const page = source("../src/app/participant/orders/page.tsx");
     assert.match(page, /<Link className="hm-btn hm-btn--primary" href="\/">Find your event<\/Link>/);
@@ -196,6 +230,9 @@ describe("checkout.css (P6-037)", () => {
     for (const selector of selectors) assert.match(selector, /^\.hm\b|^\.hm-/, selector);
     assert.doesNotMatch(plain, /animation|transition|@keyframes|letter-spacing: 0\.[0-9]|font-variant: small-caps/);
     assert.doesNotMatch(plain, /#[0-9a-f]{3,6}\b|rgb\(|oklch\(/i);
+    // Review round 1: sizes come from tokens; the 32px step marker is the one kept size.
+    assert.doesNotMatch(plain, /clamp\(/);
+    assert.deepEqual([...plain.matchAll(/(\d+)px/g)].map((match) => match[1]).sort(), ["32", "32", "32", "44", "44", "44", "64"]);
   });
 
   it("is loaded by the three checkout pages only", () => {

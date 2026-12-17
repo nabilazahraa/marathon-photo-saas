@@ -34,11 +34,16 @@ export interface OrdersViewProps {
   galleryHref?: string | null;
 }
 
-function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
+/** The offer's heading: h3 inside "Your downloads" (an h2), h2 on its own under the page
+ * title, so heading levels never skip. */
+type OfferHeadingLevel = "h2" | "h3";
+
+function Offer({ list, newOrderId, buyPackage, galleryHref, level }: OrdersViewProps & { level: OfferHeadingLevel }) {
+  const Heading = level;
   if (list.galleryMode === "free") {
     return (
       <>
-        <h3 id="offer-title">Your photos are free</h3>
+        <Heading id="offer-title">Your photos are free</Heading>
         <p>The organizer has made this event&apos;s photos free for every runner.</p>
         {list.ownsAllEventPhotos ? (
           <p role="status" className="hm-co-more__own">You have access to all your photos.</p>
@@ -54,7 +59,7 @@ function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
   if (list.galleryMode === "prepaid") {
     return (
       <>
-        <h3 id="offer-title">Photos are prepaid</h3>
+        <Heading id="offer-title">Photos are prepaid</Heading>
         <p>Access comes with your race voucher. There is nothing to buy here.</p>
       </>
     );
@@ -62,7 +67,7 @@ function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
   if (!list.paymentsReady) {
     return (
       <>
-        <h3 id="offer-title">Purchases are not open yet</h3>
+        <Heading id="offer-title">Purchases are not open yet</Heading>
         <p>The organizer has not set up payments for this event. Try again later.</p>
       </>
     );
@@ -71,7 +76,7 @@ function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
   const single = priceFor(list, "single_photo");
   return (
     <>
-      <h3 id="offer-title">Buy your photos</h3>
+      <Heading id="offer-title">Buy your photos</Heading>
       {list.ownsAllEventPhotos ? (
         <p role="status" className="hm-co-more__own">You own all your photos from this event.</p>
       ) : (
@@ -92,10 +97,10 @@ function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
 }
 
 /** The offer as the quiet secondary box: beside the downloads, or on its own. */
-function OfferBox(props: OrdersViewProps) {
+function OfferBox({ level, ...props }: OrdersViewProps & { level: OfferHeadingLevel }) {
   return (
     <aside className="hm-co-more" aria-labelledby="offer-title">
-      <Offer {...props} />
+      <Offer {...props} level={level} />
     </aside>
   );
 }
@@ -163,7 +168,7 @@ function Downloads(props: OrdersViewProps) {
             </>
           )}
         </div>
-        <OfferBox {...props} />
+        <OfferBox {...props} level="h3" />
       </div>
       {entitlements.galleryOpen ? (
         <p className="hm-co-note">
@@ -205,7 +210,7 @@ function OrderRow({ order, orders, startCheckout }: { order: Order; orders: Orde
           {order.state === "awaiting_payment" ? (
             <span>
               Waiting for payment. Your photos are ready once payment is confirmed.{" "}
-              <a className="hm-link" href={`/participant/orders/${order.id}/pay`}>Go to payment</a>
+              <a className="hm-link hm-co-tap" href={`/participant/orders/${order.id}/pay`}>Go to payment</a>
             </span>
           ) : null}
         </div>
@@ -240,7 +245,7 @@ export function OrdersView(props: OrdersViewProps) {
         </div>
         {notice ? <Notice notice={notice} tone={tone} /> : null}
         {error ? <p className="hm-co-flash hm-co-flash--error" role="alert">{error}</p> : null}
-        {hasDownloads(props) ? <Downloads {...props} /> : <OfferBox {...props} />}
+        {hasDownloads(props) ? <Downloads {...props} /> : <OfferBox {...props} level="h2" />}
         <section className="hm-co-sec" aria-labelledby="orders-title">
           <div className="hm-co-shead">
             <h2 id="orders-title">Orders</h2>
