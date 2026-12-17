@@ -197,12 +197,19 @@ export async function importRoster(form: FormData) {
     requireIds(s);
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) throw new FormError("file is required");
-    if (file.size > MAX_CSV_BYTES) throw new FormError("file is too large");
-    const batch = await (await staffClient()).send<ImportBatch>(
-      "POST",
-      `${s.api}/registrations/imports`,
-      { raw: { data: await file.arrayBuffer(), contentType: "text/csv" } },
-    );
+    // P6-023: a file over 5 MB says so (round 19), whether this check or the API's finds it.
+    if (file.size > MAX_CSV_BYTES) throw new FormError("file is too large", "roster_too_large");
+    let batch: ImportBatch;
+    try {
+      batch = await (await staffClient()).send<ImportBatch>(
+        "POST",
+        `${s.api}/registrations/imports`,
+        { raw: { data: await file.arrayBuffer(), contentType: "text/csv" } },
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 413) throw new FormError("file is too large", "roster_too_large");
+      throw error;
+    }
     return {
       notice: batch.status === "uploaded" ? "import_validated" : "import_failed",
       path: `${s.base}/roster?import=${batch.id}`,
@@ -250,8 +257,8 @@ export async function addRegistration(form: FormData) {
 /** P4-004: correct a runner's roster email. The API voids their codes and sessions. */
 export async function changeRegistrationEmail(form: FormData) {
   const s = scope(form);
-  // Stay on the roster page the form came from, with its search and page.
-  await act(rosterPath(s.base, { cursor: form.get("cursor"), q: form.get("q") }), async () => {
+  // Stay on the roster page the form came from, with its search, page and open runner (P6-023).
+  await act(rosterPath(s.base, { cursor: form.get("cursor"), q: form.get("q"), runner: form.get("runner") }), async () => {
     requireIds(s);
     const registrationId = id(form, "registrationId");
     const body = { email: email(form, "email") };
@@ -263,7 +270,7 @@ export async function changeRegistrationEmail(form: FormData) {
 /** Clears a runner's enrolled face on their request; consent and found photos stay. */
 export async function clearFaceEnrollment(form: FormData) {
   const s = scope(form);
-  await act(rosterPath(s.base, { cursor: form.get("cursor"), q: form.get("q") }), async () => {
+  await act(rosterPath(s.base, { cursor: form.get("cursor"), q: form.get("q"), runner: form.get("runner") }), async () => {
     requireIds(s);
     const registrationId = id(form, "registrationId");
     const result = await (await staffClient()).send<{ facesCleared: number; searchesStopped: number }>(

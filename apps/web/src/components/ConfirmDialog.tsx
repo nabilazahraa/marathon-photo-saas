@@ -13,11 +13,14 @@ export function ConfirmDialog({
   title,
   body,
   className,
+  points,
 }: {
   label: string;
   title: string;
   body: string;
   className?: string;
+  /** P6-023: consequences listed under the sentence, one a line. */
+  points?: readonly string[];
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -40,6 +43,11 @@ export function ConfirmDialog({
       <dialog ref={ref} className="hm-confirm" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`}>
         <h2 id={`${id}-title`}>{title}</h2>
         <p id={`${id}-body`}>{body}</p>
+        {points && points.length > 0 ? (
+          <ul className="hm-confirm__points">
+            {points.map((point) => <li key={point}>{point}</li>)}
+          </ul>
+        ) : null}
         <div className="hm-confirm__acts">
           <button type="button" className="hm-confirm__cancel" onClick={() => ref.current?.close()}>
             Cancel

@@ -1,0 +1,68 @@
+id: P6-023
+phase: P6
+title: Staff event roster rebuilt from the round 19 boards (import steps and ledger, grouped problems, scrolling runners list, Manage panel)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 19 (Roster) was locked by the owner on 16 December 2026 after she asked for the scrolling list so staff don't scroll so long."
+decisions:
+  - "Source: the page-3 boards StaffEventRoster-12yi, StaffEventRosterCheck-8q7c, StaffEventRosterFailed-ggex and StaffEventRosterStates-n380 (canvas version 1797523956-2e80); repo copies docs/design/approved/pages/roster*.html and roster.css; the round 19 note in docs/design/approved/pages/design.md. The boards carry no New tags."
+  - "Implementation default: no API change and no migration. The page reads the roster page, the open import (as before) and, new, the event's races (an existing owner/admin read) only to name the active race codes in the file guide and the race fix; if that read fails the guide words the rule without codes."
+  - "Implementation default: every action, form field and server-side check stays: check then import or discard (the commit still sends the check's impact token; too many changes still offers Discard only), add a runner, correct an email, clear an enrolled face (the action the app already had for staff; no new biometric action), search and paging. Owner/admin only, as before."
+  - "Implementation default: the check ledger shows only the API's counts (new, changed, email changes, withdrawals). 'Already up to date' is the accepted rows less the new and changed ones (every accepted row is one or the other); it is left out if the counts disagree."
+  - "Implementation default: the board's runner total ('2,340 runners') is not shown: the API returns no roster count. The page line counts the runners on the page and names its first and last bib."
+  - "Implementation default: Manage opens a runner through ?runner=<id> (kept only when it is an id, and only for a runner on the current page who is not privacy-deleted); the email correction and face clearing return to the same search, page and open runner. Privacy-deleted runners show 'Not shown' for name and email and 'No changes' instead of Manage."
+  - "Implementation default: the four confirmations are in-page boxes (components/ConfirmDialog.tsx), which gains an optional list of consequences (points). The import box confirms in lime and the face box in red through roster.css, so ConfirmDialog's default button and its tests are unchanged. ConfirmButton (browser prompt) is no longer used on this page."
+  - "Implementation default: the import is two forms, commit and discard, each with a hidden intent, instead of one form with named submit buttons, because the confirm box's own button carries no name. finishImport is unchanged."
+  - "Implementation default: an unknown problem code is shown as itself with 'Check this against What the file needs.'"
+wording_and_display_changes:
+  - "Head: the lede 'The runners who can find their photos. Each signs in with their own email, so no two runners share one.' and an outlined Add a runner link that opens the Add a runner fold."
+  - "Import a CSV under a heavy rule, with a note ('The whole file is checked first', 'Nothing has changed yet', 'Nothing was imported', 'The roster was updated'); the three steps Choose the CSV (Up to 5 MB, 20,000 rows), Check it (Nothing is imported yet), Import (You confirm what changes), marked now, done, a red ! on a failed check, or struck through when discarded."
+  - "What the file needs (new): each column with its other accepted names, required or optional and what goes in it; the event's active race codes; 'Any other column stops the file.'; the ignored columns; that an event_id column may stay if every row holds this event's id; the update rule including disputed runners. Beside the picker, folded during a check or after a failed one."
+  - "The check as a ledger (new display): '<n> new runners', '<n> runners changed', in red when non-zero '<n> of these change email' and '<n> of these are withdrawn' with their consequences, '<n> already up to date'; 'The file is ready: <n> rows accepted, none rejected'; 'The first <n> rows of the file'; lime Import <n> rows, Discard and 'Nothing has changed yet. If the roster changes before you import, check the file again.'"
+  - "A failed check (new display): '<n> rows have problems, so nothing was imported', '<n> rows were fine. A row can have more than one problem.', problems grouped in plain words with their rows ('51, 52, 53 and 37 more') and how to fix each, 'Every row with a problem (<n>)' folded below with each row's problems worded, then 'The fixed CSV file'. A file that could not be read: 'The file could not be read, so nothing was imported' with each problem and its fix."
+  - "Wording for every import problem code (lib/roster.ts ROSTER_PROBLEMS), from the states board; the race fix names the active race codes."
+  - "After importing: 'Imported: <n> rows' and 'Check another file to change the roster again.'; after discarding: 'Discarded: nothing from this file was imported'."
+  - "Notices: import_validated now says 'then import or discard' (was 'commit or discard'); import_failed shows with a red bar; new error roster_too_large 'The file is over 5 MB. Split it into smaller files and check each one.'"
+  - "Runners: search with an icon, Add a runner as a fold (race codes offered as suggestions), the page line ('Bibs 1001 to 1100: 100 runners on this page, in bib order. The list scrolls.' or '<n> runners match the search on this page, in bib order.') with First page and Next page above the list, the list in its own 34rem pane (30rem on phones) with the heads in a strip above and hidden real heads inside, bib set large, tags only for Withdrawn, Disputed and Deleted, 'No name', 'No race', a just-added runner marked with a green bar."
+  - "Manage panel (new): Bib <n> with the name, Email, Race, Status, Correct the email and Clear the enrolled face with their consequences; beside the list on wide screens, under it on narrow ones."
+  - "Confirm boxes: 'Import this file?' ('<n> new runners, <n> changed. Of those changed:' and each consequence), 'Discard this file?', 'Correct this email?' ('This changes the email for bib <n>.' and three consequences), 'Clear this runner’s enrolled face?'."
+behaviour_changes:
+  - "A CSV over 5 MB (checked by the page or refused by the API with 413) now gives the roster_too_large message instead of the generic 'Some values are invalid' / 'The file is too large.'"
+  - "The email correction and face clearing moved from every table row into the Manage panel; their actions, fields and API calls are unchanged, and they return with the panel open."
+  - "The page reads the event's races (an existing read) to word the guide."
+not_built:
+  - "The board's roster total ('2,340 runners'): no count in the API."
+  - "The typed new email inside the 'Correct this email?' box (the board's 'New email: ...'): the shared box has a fixed sentence; the page would need script to read the field."
+  - "The board's loading card: the event pages keep the shared loading skeleton."
+acceptance:
+  - "The roster matches round 19 at 1440 and 375 for an empty file picker, a check (with and without risky changes, too many changes), a failed check, an unreadable file, imported, discarded, an empty roster, no search match, a search, a later page, a just-added runner, withdrawn, disputed and deleted runners, and the Manage panel"
+  - "roster-editing.test.ts and roster-email.test.ts pass unchanged"
+implementation:
+  branch: task/P6-023-roster
+  base: 57aa0dd
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx: rebuilt from round 19; same role gate, reads (plus races), actions and fields"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/roster.css (new): hm-ros- classes from the board CSS; no transitions"
+    - "apps/web/src/lib/roster.ts: rosterPath keeps the open runner; importWarningParts; the stages, steps, problem wording and grouping, page line and tags as pure functions"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts: the email correction and face clearing keep the open runner; a CSV over 5 MB gives roster_too_large"
+    - "apps/web/src/lib/notices.ts: import_validated wording; roster_too_large"
+    - "apps/web/src/components/ConfirmDialog.tsx (shared, append-only): optional points list"
+    - "apps/web/tests/roster-page.test.ts (new)"
+    - "docs/design/approved/README.md: a round 19 section"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 783 tests, 782 pass. The one failure is event-overview.test.ts's sidebar-card regex, which reads the untouched layout.tsx with this Windows checkout's CRLF line endings; it passes with LF (as in CI)."
+    - "roster-page.test.ts 25 pass; roster-editing.test.ts and roster-email.test.ts pass unchanged"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real layout and page rendered in Node with synthetic .invalid data (stand-ins for next/link, next/navigation, the staff session and the actions; no network) at 1440 and 375 for every state listed under acceptance, and the four confirm boxes forced open"
+    - "next build was not run locally; hosted CI runs it on the PR"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps:
+  - "No roster total until the API returns one"
+  - "The 'Correct this email?' box does not repeat the typed address"

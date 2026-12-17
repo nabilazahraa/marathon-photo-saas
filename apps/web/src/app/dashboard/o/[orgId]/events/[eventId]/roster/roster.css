@@ -1,0 +1,259 @@
+/* The roster: P6-023, from the approved round 19 boards (StaffEventRoster-12yi, StaffEventRosterCheck-8q7c,
+   StaffEventRosterFailed-ggex, StaffEventRosterStates-n380; repo copies docs/design/approved/pages/roster*.html
+   and roster.css). The event sidebar, breadcrumb and heading come from the event layout. No transitions. */
+.hm.hm-ros { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; overflow-x: visible; }
+.hm-ros-ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.hm-ros-muted { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ros-none { color: var(--color-muted); }
+
+/* The older app-wide element rules (globals.css) give tables a tinted, tracked capital head, a hover
+   tint and no rule under the last row, and labels a bold grey face: the board has none of these. */
+.hm-ros table { background: transparent; }
+.hm-ros th { background: transparent; font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.hm-ros tbody tr:hover { background: transparent; }
+.hm-ros-spec tr:last-child td, .hm-ros-probs tr:last-child td, .hm-ros-preview tr:last-child td, .hm-ros-rows tr:last-child td { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-ros label { color: var(--color-ink); font-size: var(--text-md); font-weight: 400; }
+
+/* The head's lede and its one outlined link. */
+.hm-ros-lede { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-xl); margin-top: calc(-1 * var(--space-sm)); }
+.hm-ros-lede p { max-width: 62ch; color: var(--color-muted); }
+
+/* Status messages: a tone bar on a faint tint. */
+.hm-ros .flash { display: flex; align-items: center; gap: var(--space-xs); margin: 0; padding: var(--space-sm) var(--space-md); border: 0; border-left: calc(var(--rule-bar) * 2) solid var(--color-success); border-radius: 0; background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); }
+.hm-ros .flash.error { border-left-color: var(--color-error); }
+
+/* Sections under a heavy rule. */
+.hm-ros-sec { display: flex; flex-direction: column; gap: var(--space-lg); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); container: rossec / inline-size; }
+.hm-ros-sec__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
+.hm .hm-ros-sec h2 { max-width: none; font-size: var(--text-2xl); line-height: 1; }
+.hm-ros-sec__head p { font-size: var(--text-sm); color: var(--color-muted); }
+.hm .hm-ros-sec h3 { max-width: none; font: 500 var(--text-md)/1.3 var(--font-body); text-transform: none; }
+
+/* The import: the steps and the file beside what the file needs. */
+.hm-ros-imp { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-xl); align-items: start; }
+.hm-ros-imp--check { grid-template-columns: minmax(0, 1fr); }
+.hm-ros-imp__main { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; container: roswrap / inline-size; }
+.hm-ros-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
+.hm-ros-steps li { position: relative; display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md) var(--space-sm) 0 0; border-top: calc(var(--rule-bar) * 2) solid var(--color-rule); font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ros-steps li strong { font-weight: 500; color: var(--color-ink); }
+.hm-ros-steps__mark { position: absolute; top: calc(-1 * var(--space-sm) - var(--rule-bar)); left: 0; display: grid; place-items: center; width: var(--space-lg); height: var(--space-lg); border: var(--rule-bar) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); font: 500 var(--text-xs)/1 var(--font-body); color: var(--color-muted); }
+.hm-ros-steps__mark .hm-ros-ico { width: 14px; height: 14px; stroke-width: 3; }
+.hm-ros-steps li.is-done, .hm-ros-steps li.is-now { border-top-color: var(--color-ink); }
+.hm-ros-steps li.is-done .hm-ros-steps__mark { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-on-ink); }
+.hm-ros-steps li.is-now .hm-ros-steps__mark { border-color: var(--color-ink); background: var(--color-accent); color: var(--color-accent-ink); }
+.hm-ros-steps li.is-bad { border-top-color: var(--color-error); }
+.hm-ros-steps li.is-bad .hm-ros-steps__mark { border-color: var(--color-error); background: var(--color-error); color: var(--color-on-ink); }
+.hm-ros-steps li.is-bad strong { color: var(--color-error); }
+.hm-ros-steps li.is-off strong { text-decoration: line-through; color: var(--color-muted); }
+
+.hm-ros-drop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); padding: var(--space-lg); border: var(--rule-hair) dashed var(--color-muted); border-radius: var(--radius-card); }
+.hm-ros-drop .hm-ros-field { flex: 1 1 18rem; }
+.hm-ros-drop input[type="file"] { min-height: 44px; padding: var(--space-xs) 0; border: 0; background: transparent; font-size: var(--text-sm); color: var(--color-ink); }
+.hm-ros-drop input[type="file"]:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm-ros-drop input[type="file"]::file-selector-button { min-height: 40px; margin-right: var(--space-sm); padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); cursor: pointer; }
+.hm-ros-drop input[type="file"]::file-selector-button:hover { background: var(--color-paper-2); }
+.hm-ros-drop__note { flex-basis: 100%; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* What the file needs. */
+.hm-ros-spec { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-paper-2); min-width: 0; }
+.hm-ros-spec table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.hm-ros-spec th, .hm-ros-spec td { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); text-align: left; vertical-align: top; }
+.hm-ros-spec th { font-weight: 500; color: var(--color-muted); }
+.hm-ros-spec td:first-child { font-weight: 500; }
+.hm-ros-spec td:nth-child(2) { white-space: nowrap; color: var(--color-muted); }
+.hm-ros-spec td.hm-ros-req { color: var(--color-ink); font-weight: 500; }
+.hm-ros-spec p { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ros-col { padding: 0 var(--space-2xs); border-radius: var(--radius-card); background: var(--color-paper); font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink); }
+.hm-ros-aka { display: block; margin-top: var(--space-3xs); font-size: var(--text-xs); font-weight: 400; color: var(--color-muted); }
+.hm-ros-stop { color: var(--color-ink); font-weight: 500; }
+
+/* A fold: what the file needs during a check, every row with a problem, adding a runner. */
+.hm-ros-fold { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-ros-fold summary { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; list-style: none; font-size: var(--text-sm); font-weight: 500; }
+.hm-ros-fold summary::-webkit-details-marker { display: none; }
+.hm-ros-fold summary:hover { color: var(--color-ink-2); }
+.hm-ros-fold summary:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm-ros-fold__open, .hm-ros-fold[open] > summary .hm-ros-fold__closed { display: none; }
+.hm-ros-fold[open] > summary .hm-ros-fold__open { display: inline-flex; }
+.hm-ros-fold__closed { display: inline-flex; }
+.hm-ros-fold > .hm-ros-spec, .hm-ros-fold > .hm-ros-wrap, .hm-ros-fold > p { margin-bottom: var(--space-md); }
+
+/* The check, as a ledger of what importing does. */
+.hm-ros-checkhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-md); }
+.hm-ros-checkhead strong { font-weight: 500; }
+.hm-ros-checkhead span { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ros-ledger { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hm-ros-ledger li { display: grid; grid-template-columns: 7.5rem minmax(0, 14rem) minmax(0, 1fr); gap: var(--space-md); align-items: baseline; padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-ros-ledger li:first-child { border-top: var(--rule-hair) solid var(--color-ink); }
+.hm-ros-ledger__n { font: var(--display-weight) var(--text-2xl)/1 var(--font-display); font-variant-numeric: tabular-nums; text-align: right; }
+.hm-ros-ledger__what { font-weight: 500; }
+.hm-ros-ledger__then { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ros-ledger li.is-warn { box-shadow: inset calc(var(--rule-bar) * 2) 0 0 var(--color-error); background: var(--color-paper-2); }
+.hm-ros-ledger li.is-warn .hm-ros-ledger__then { color: var(--color-ink); }
+.hm-ros-ledger li.is-sub .hm-ros-ledger__n { font-size: var(--text-xl); }
+.hm-ros-ledger li.is-sub .hm-ros-ledger__what { padding-left: var(--space-md); }
+.hm-ros-ledger li.is-zero .hm-ros-ledger__n, .hm-ros-ledger li.is-zero .hm-ros-ledger__what { color: var(--color-muted); }
+.hm-ros-decide { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-ros-decide form { margin: 0; }
+.hm-ros-decide p { flex: 1 1 20rem; font-size: var(--text-sm); color: var(--color-muted); }
+/* The import's own box confirms in lime, the one action of the check (round 19 states). */
+.hm-ros-commit .hm-confirm .hm-btn--secondary { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-ink); }
+.hm-ros-commit .hm-confirm .hm-btn--secondary:hover { border-color: var(--color-accent-hover); background: var(--color-accent-hover); color: var(--color-accent-ink); }
+.hm-ros-alert { display: flex; gap: var(--space-xs); align-items: flex-start; padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-error); background: var(--color-paper-2); font-size: var(--text-sm); }
+.hm-ros-alert .hm-ros-ico { color: var(--color-error); margin-top: 1px; }
+
+/* A failed check: the problems grouped, and a file that could not be read. */
+.hm .hm-ros-sec h3.hm-ros-bad { font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.hm-ros-filebad { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hm-ros-filebad li { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-ros-filebad strong { font-weight: 500; }
+.hm-ros-filebad span { color: var(--color-muted); }
+.hm-ros-probs { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.hm-ros-probs th { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-ink); text-align: left; font-weight: 500; color: var(--color-muted); }
+.hm-ros-probs td { padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
+.hm-ros-probs td:first-child { width: 38%; font-weight: 500; }
+.hm-ros-probs td:nth-child(2) { width: 15%; font-variant-numeric: tabular-nums; }
+.hm-ros-probs td:last-child { color: var(--color-muted); }
+
+/* Tables. */
+.hm-ros-wrap { container: roswrap / inline-size; min-width: 0; }
+.hm-ros-tbl { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.hm-ros-tbl caption { padding-bottom: var(--space-xs); text-align: left; font-weight: 500; }
+.hm-ros-tbl th { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-ink); text-align: left; font-weight: 500; color: var(--color-muted); }
+.hm-ros-tbl td { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: middle; overflow-wrap: anywhere; }
+.hm-ros-tbl td:last-child, .hm-ros-tbl th:last-child { padding-right: 0; text-align: right; }
+.hm-ros-bib { font: var(--display-weight) var(--text-lg)/1 var(--font-display); color: var(--color-ink); }
+.hm-ros-tbl tr.is-off td, .hm-ros-tbl tr.is-off .hm-ros-bib { color: var(--color-muted); }
+.hm-ros-tbl tr.is-sel td { background: var(--color-paper-2); }
+.hm-ros-tbl tr.is-sel td:first-child { box-shadow: inset calc(var(--rule-bar) * 2) 0 0 var(--color-ink); padding-left: var(--space-sm); }
+.hm-ros-tbl tr.is-new td { background: var(--color-paper-2); }
+.hm-ros-tbl tr.is-new td:first-child { box-shadow: inset calc(var(--rule-bar) * 2) 0 0 var(--color-success); padding-left: var(--space-sm); }
+.hm-ros-runners th:first-child { width: 6rem; }
+.hm-ros-runners th:nth-child(4) { width: 7rem; }
+.hm-ros-runners th:nth-child(5) { width: 7rem; }
+.hm-ros-runners th:last-child { width: 7.5rem; }
+.hm-ros-preview th:first-child { width: 4rem; }
+.hm-ros-preview th:nth-child(2) { width: 5rem; }
+.hm-ros-preview th:nth-child(5) { width: 6rem; }
+.hm-ros-preview th:last-child { width: 6rem; }
+.hm-ros-rows th:first-child { width: 5rem; }
+.hm-ros-rows td:last-child, .hm-ros-rows th:last-child { text-align: left; }
+.hm-ros-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 var(--space-xs); border-radius: var(--radius-card); font-size: var(--text-xs); font-weight: 500; }
+.hm-ros-tag--race { border: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); }
+.hm-ros-tag--off { background: var(--color-paper-3); color: var(--color-muted); }
+.hm-ros-tag--warn { border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); }
+
+/* Plain buttons and links: Manage, the pager, Discard, Clear search; red for clearing a face. */
+.hm .hm-ros-plain { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2xs); min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-decoration: none; text-transform: none; white-space: nowrap; cursor: pointer; }
+.hm .hm-ros-plain:hover { border-color: var(--color-ink); background: var(--color-paper-2); }
+.hm .hm-ros-plain--row { min-height: 32px; padding: 0 var(--space-sm); }
+.hm .hm-ros-plain--icon { width: 40px; padding: 0; }
+.hm .hm-ros-plain--icon .hm-ros-ico { width: 18px; height: 18px; }
+.hm .hm-ros-plain--danger { border-color: var(--color-error); color: var(--color-error); }
+.hm .hm-ros-plain--danger:hover { border-color: var(--color-error); background: var(--color-paper); }
+.hm-ros-clear .hm-confirm .hm-btn--secondary { border-width: var(--rule-hair); border-color: var(--color-error); color: var(--color-error); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; }
+.hm-ros-clear .hm-confirm .hm-btn--secondary:hover { background: var(--color-paper-2); color: var(--color-error); }
+
+/* Search and add a runner. */
+.hm-ros-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); }
+.hm-ros-search { position: relative; flex: 1 1 22rem; display: flex; flex-direction: column; gap: var(--space-2xs); }
+.hm-ros-search > span { font-size: var(--text-sm); font-weight: 500; }
+.hm-ros-search input { width: 100%; min-height: 44px; padding: 0 var(--space-sm) 0 calc(var(--space-sm) + 28px); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; }
+.hm-ros-search input:hover { border-color: var(--color-ink); }
+.hm-ros-search input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); }
+.hm-ros-search .hm-ros-ico { position: absolute; left: var(--space-sm); bottom: 12px; color: var(--color-muted); pointer-events: none; }
+.hm-ros-add__body { display: flex; flex-direction: column; gap: var(--space-sm); padding-bottom: var(--space-md); }
+.hm-ros-add__body p { font-size: var(--text-sm); color: var(--color-muted); max-width: 64ch; }
+.hm-ros-frow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm) var(--space-md); }
+.hm-ros-field { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; flex: 1 1 12rem; }
+.hm-ros-field--n { flex: 0 1 9rem; }
+.hm-ros-field > span:first-child { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+.hm-ros-field input:not([type="file"]), .hm-ros-field select { width: 100%; min-height: 44px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; box-sizing: border-box; }
+.hm-ros-field input:not([type="file"]):hover, .hm-ros-field select:hover { border-color: var(--color-ink); }
+.hm-ros-field input:not([type="file"]):focus-visible, .hm-ros-field select:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); }
+
+/* The page line and pager above the list. */
+.hm-ros-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ros-pager__btns { display: flex; gap: var(--space-xs); }
+
+/* The runners scroll in their own pane, heads in a strip above; a runner opens beside it. */
+.hm-ros-runwrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+.hm-ros-runwrap--open { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.hm-ros-runcol { container: roswrap / inline-size; min-width: 0; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); }
+.hm-ros-runhead { padding: var(--space-xs) var(--space-md) 0; overflow-y: hidden; scrollbar-gutter: stable; }
+.hm-ros-runlist { position: relative; max-height: 34rem; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-md); scrollbar-gutter: stable; }
+.hm-ros-runlist:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: -2px; }
+.hm-ros-srhead th { height: 0; padding-block: 0; border: 0; overflow: hidden; font-size: 0; line-height: 0; }
+.hm-ros-runlist .hm-ros-tbl tr:last-child td { border-bottom: 0; }
+.hm-ros-runwrap--open .hm-ros-runners th:nth-child(3), .hm-ros-runwrap--open .hm-ros-runners td:nth-child(3) { display: none; }
+.hm-ros-panel { position: sticky; top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); min-width: 0; scroll-margin-top: var(--space-lg); }
+.hm-ros-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); }
+.hm .hm-ros-sec h3.hm-ros-panel__bib { font: var(--display-weight) var(--text-2xl)/1 var(--font-display); text-transform: uppercase; }
+.hm-ros-panel__head p { margin-top: var(--space-2xs); font-weight: 500; }
+.hm-ros-facts { display: flex; flex-direction: column; margin: 0; font-size: var(--text-sm); }
+.hm-ros-facts > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-ros-facts dt { color: var(--color-muted); }
+.hm-ros-facts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.hm-ros-panel__part { display: flex; flex-direction: column; gap: var(--space-sm); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-ros-panel__part form { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); margin: 0; }
+.hm-ros-panel__part .hm-ros-field { flex: none; align-self: stretch; }
+.hm .hm-ros-panel h4 { margin: 0; font: 500 var(--text-md)/1.3 var(--font-body); text-transform: none; }
+.hm-ros-panel p { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ros-panel .hm-ros-panel__head p { color: var(--color-ink); }
+
+@container rossec (max-width: 50rem) {
+  .hm-ros-runwrap--open { grid-template-columns: minmax(0, 1fr); }
+  .hm-ros-panel { position: static; }
+}
+@media (max-width: 75rem) {
+  .hm-ros-imp { grid-template-columns: minmax(0, 1fr); }
+}
+/* Narrow: the tables become cards, the panel comes under the list. */
+@container roswrap (max-width: 32rem) {
+  .hm-ros-tbl thead, .hm-ros-runhead { display: none; }
+  .hm-ros-tbl caption { display: block; }
+  .hm-ros-tbl, .hm-ros-tbl tbody, .hm-ros-tbl tr, .hm-ros-tbl td { display: block; width: auto; }
+  .hm-ros-tbl tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3xs) var(--space-sm); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .hm-ros-tbl td { padding: 0; border: 0; text-align: left; }
+  .hm-ros-tbl td:last-child { text-align: right; }
+  .hm-ros-runners td:nth-child(1) { grid-column: 1; grid-row: 1 / span 3; }
+  .hm-ros-runners td:nth-child(2), .hm-ros-runners td:nth-child(3), .hm-ros-runners td:nth-child(4) { grid-column: 2; }
+  .hm-ros-runwrap--open .hm-ros-runners td:nth-child(3) { display: block; }
+  .hm-ros-runners td:nth-child(5) { grid-column: 3; grid-row: 1; text-align: right; }
+  .hm-ros-runners td:nth-child(6) { grid-column: 3; grid-row: 2 / span 2; align-self: end; }
+  .hm-ros-tbl tr.is-sel, .hm-ros-tbl tr.is-new { background: var(--color-paper-2); padding-left: var(--space-sm); }
+  .hm-ros-tbl tr.is-sel { box-shadow: inset calc(var(--rule-bar) * 2) 0 0 var(--color-ink); }
+  .hm-ros-tbl tr.is-new { box-shadow: inset calc(var(--rule-bar) * 2) 0 0 var(--color-success); }
+  .hm-ros-tbl tr.is-sel td, .hm-ros-tbl tr.is-new td { background: transparent; }
+  .hm-ros-tbl tr.is-sel td:first-child, .hm-ros-tbl tr.is-new td:first-child { box-shadow: none; padding-left: 0; }
+  .hm-ros-preview td:nth-child(1) { grid-column: 1; grid-row: 1 / span 3; color: var(--color-muted); }
+  .hm-ros-preview td:nth-child(1)::before { content: "Row "; }
+  .hm-ros-preview td:nth-child(2) { grid-column: 2; font-weight: 500; }
+  .hm-ros-preview td:nth-child(3), .hm-ros-preview td:nth-child(4), .hm-ros-preview td:nth-child(5) { grid-column: 2; }
+  .hm-ros-preview td:nth-child(6) { grid-column: 3; grid-row: 1; }
+  .hm-ros-rows tr { grid-template-columns: 4rem minmax(0, 1fr); }
+  .hm-ros-rows td:first-child::before { content: "Row "; color: var(--color-muted); }
+  .hm-ros-rows td:last-child { text-align: left; }
+  .hm-ros-ledger li { grid-template-columns: 5rem minmax(0, 1fr); padding-right: 0; }
+  .hm-ros-ledger__then { grid-column: 2; }
+  .hm-ros-ledger__n { font-size: var(--text-xl); }
+  .hm-ros-probs thead { display: none; }
+  .hm-ros-probs, .hm-ros-probs tbody, .hm-ros-probs tr, .hm-ros-probs td { display: block; width: auto; }
+  .hm-ros-probs tr { padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .hm-ros-probs td, .hm-ros-probs td:first-child, .hm-ros-probs td:nth-child(2) { width: auto; padding: 0; border: 0; }
+  .hm-ros-tbl tr:last-child td, .hm-ros-probs tr:last-child td { border: 0; }
+}
+@media (max-width: 60rem) {
+  .hm .hm-ros-plain, .hm .hm-ros-plain--row { min-height: 44px; }
+  .hm .hm-ros-plain--icon { width: 44px; }
+  .hm-ros .hm-btn--small { min-height: 44px; }
+  .hm-ros-runlist { max-height: 30rem; padding: 0 var(--space-sm); }
+  .hm-ros-runhead { padding-inline: var(--space-sm); }
+  .hm-ros-steps li { font-size: var(--text-xs); }
+  .hm-ros-spec { padding: var(--space-md); }
+  .hm-ros-spec td:nth-child(2) { white-space: normal; }
+  .hm-ros-ledger li { grid-template-columns: 5rem minmax(0, 1fr); padding-right: 0; }
+  .hm-ros-ledger__then { grid-column: 2; }
+}
+/* ConfirmDialog's consequences, one a line (round 19 states). */
+.hm-confirm__points { display: flex; flex-direction: column; gap: var(--space-2xs); margin: var(--space-sm) 0 0; padding-left: var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
