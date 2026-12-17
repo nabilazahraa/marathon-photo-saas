@@ -102,6 +102,31 @@ The dialogs' consequences for runners were checked against the gallery, download
 purge code. The event layout keeps its breadcrumb and heading; the page adds the lede and the
 Upload photos link under them. `gen_library.py` still writes the old plan line and warnings.
 
+## Round 21: Upload (P6-025)
+
+`StaffEventUpload-yusr`, `StaffEventUploadDone-hmsu` and `StaffEventUploadStates-c8cm` (page
+files `pages/upload*.html`, `upload.css`, `generators/gen_upload.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload` by P6-025. The page body is
+`components/UploadView.tsx`, a view of the upload engine's state that `UploadPanel.tsx` builds;
+the wording lives in `lib/upload-page.ts`, and the CSS (`upload.css`, `hm-up-` classes) follows
+the board CSS. The upload engine's protocol and checks are unchanged. The boards carry no New
+tags. Left out: the finished batch's time (the API returns none). Earlier batches show
+'Moved here <time>' from this browser's own note, and counts only.
+
+## Round 26 for P6-030 (sales and refunds)
+
+P6-030 builds `boards/StaffEventSales-fh4i`, `StaffEventSalesOrder-dvec` and
+`StaffEventSalesStates-8xec` (page-3 copies at canvas version 1797523956-2e80; the page files are
+`pages/sales*.html` and `pages/sales.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/` (the page, `orders/[orderId]/`,
+`SalesFigures.tsx` and `sales.css`, with `hm-sales-` classes). The figures are the API's own:
+the ledger runs from what runners paid to net sales, and the 20% rule is said in words, as on the
+round 16 overview. The boards' New items that need figures the API does not work out (fotosho's
+20% and "Yours" in the ledger, "Yours so far, after 20%" in the strip, the refund's balance after
+the fee) are not built; the refund confirmation states the balance as the code changes it today
+(down by the whole refund once the provider confirms it, held back from payouts until then). The
+event layout keeps the breadcrumb and the "Sales and refunds" heading on both pages.
+
 ## Round 27: event Coupons (P6-031)
 
 P6-031 builds `boards/StaffEventCoupons-p0e8`, `boards/StaffEventCouponsNew-7x7g` and
