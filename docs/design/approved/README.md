@@ -102,6 +102,17 @@ The dialogs' consequences for runners were checked against the gallery, download
 purge code. The event layout keeps its breadcrumb and heading; the page adds the lede and the
 Upload photos link under them. `gen_library.py` still writes the old plan line and warnings.
 
+## Round 21: Upload (P6-025)
+
+`StaffEventUpload-yusr`, `StaffEventUploadDone-hmsu` and `StaffEventUploadStates-c8cm` (page
+files `pages/upload*.html`, `upload.css`, `generators/gen_upload.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload` by P6-025. The page body is
+`components/UploadView.tsx`, a view of the upload engine's state that `UploadPanel.tsx` builds;
+the wording lives in `lib/upload-page.ts`, and the CSS (`upload.css`, `hm-up-` classes) follows
+the board CSS. The upload engine's protocol and checks are unchanged. The boards carry no New
+tags. Left out: the finished batch's time (the API returns none). Earlier batches show
+'Moved here <time>' from this browser's own note, and counts only.
+
 ## Round 26 for P6-030 (sales and refunds)
 
 P6-030 builds `boards/StaffEventSales-fh4i`, `StaffEventSalesOrder-dvec` and
