@@ -1,0 +1,66 @@
+id: P6-033
+phase: P6
+title: Organization Staff and invitations page rebuilt from the round 29 boards (counts, team with role editor, invitations as paths, invite with role rows)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-024]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 29 (Staff and invitations) was locked on 17 December 2026 at 1797516440-c0ae."
+decisions:
+  - "Owner default (round 20/29): billing and viewer are not offered for new invitations or role changes (lib/roles.ts PAUSED_ROLES, unchanged); people who have them keep them and are tagged 'No longer offered'."
+  - "Implementation default: every change offered mirrors routers/staff.py. Owners may change anyone to owner, admin or photographer; admins never see actions on owner or admin rows or invitations ('Only an owner can change this'); Change role shows only when another role can be chosen (an admin looking at a photographer sees Remove only); removed people can't be changed, only invited again, and Invite again shows only where the API would accept it (admins can't re-invite a removed owner or admin). The API still checks everything; server actions are unchanged apart from where they redirect."
+  - "Implementation default: Invite again fills the invite form. Only the membership id travels in the address (?again=<id>#invite); the email comes from the removed people the page loaded, so nothing typed is reflected. The role is the person's old role when it can still be granted, else Photographer (never Owner or Admin by default)."
+  - "Implementation default: refused invitations and changes come back with ?on=invite or ?on=member and get this page's wording for a 409 (lib/org-staff.ts ORG_STAFF_ERRORS); notices.ts is unchanged."
+  - "Implementation default: the role editor opens under the row with a small client component (StaffRows.tsx); the forms inside are server-rendered and post to the same updateMember action with the same fields (organizationId, membershipId, role / intent=revoke)."
+  - "Implementation default: 'Added' shows the membership's createdAt (UTC date). The invitation path's first step shows 'Invited' without a date, because a re-invited membership keeps its first createdAt."
+  - "Implementation default: the loading skeleton stays the shared organization boundary ((org)/loading.tsx)."
+wording_and_display_changes:
+  - "Head: crumb, 'Staff and invitations', lede 'Who can sign in to <org>, and what each person can do. Owners and admins work on every event; photographers only on events they’re added to.', outlined '+ Invite someone' (to #invite)."
+  - "Counts: Active (Can sign in and work now), Waiting to accept (No access until they accept), Removed (Can be invited again)."
+  - "Team (active members) in its own scroll pane: Person, Role with its plain line (Everything / All but owners and admins / Uploads to their events / Prices, sales and payouts / Sees their events), Works on ('Every event' for owners and admins, 'Events they’re added to' otherwise), Added, Change role and Remove or the why-not line. Note '<n> active. Billing and Viewer aren’t offered for new people any more; those who have them keep them.' 'Only you so far' with Invite someone when nobody else is active."
+  - "Role editor (New on the board, built): '<name>’s role' with role rows, '<role>, now / No longer offered. Pick another role to change it.' for billing and viewer, a 'Now' tag, the consequence line 'Saving a different role takes <name> off every event they were added to. As an owner or admin they work on every event anyway; in any other role, add them again on each event’s Staff page.', Save role and Cancel."
+  - "Removed (n), folded: '<name>', email, 'Was a <role>. Access removed.', Invite again (New, built)."
+  - "Waiting to accept: '<n> invitations. They can’t see any event until they sign in and accept.'; each invitation 'No name yet' or the name, email, role, Change role and Withdraw, and its path Invited / Accepts, Under Invitations / On an event, You add them (or Every event, Once they accept). 'No invitations waiting / Everyone you invited has accepted or been removed.'"
+  - "Invite someone: 'They sign in with this email address and accept before they get access.', Email address, Role as rows with what each allows (Photographer, Admin, Owner; admins see Photographer only with 'Only owners can invite owners and admins.'), the one lime Send invitation."
+  - "Side: After you invite (three steps) and Before you change someone (four rules), word for word from the board."
+  - "Confirm boxes in the page (New, built): 'Remove <name>?' / 'They lose access to <org> immediately.' with the points that apply (They come off every event they were added to; Uploads they started and haven’t finished stop; You can invite them again later) and a red 'Remove access'; 'Withdraw this invitation?' / '<email> won’t see it under Invitations any more.' / 'You can invite them again later.' and 'Withdraw invitation'."
+  - "Conflict wording (New, built): invite 409 'That email is already on your team or has an invitation waiting.'; change 409 'Nothing changed. They were removed already, or they are the last owner: make someone else an owner first. Refresh the page to see the team as it is now.'; change 404 'That person could not be found. Refresh the page.'"
+behaviour_changes:
+  - "The role select and Save role per row are replaced by Change role (role rows in an editor under the row); Remove and Withdraw confirm in the page (ConfirmDialog) instead of the browser's confirm box."
+  - "Invited and removed members are no longer mixed into one table: active members in Team, invited in Waiting to accept, removed in the fold."
+  - "Admins no longer see a role select on photographer rows that had only Photographer to choose; owner and admin rows say why they can't be changed."
+  - "Server actions inviteStaff and updateMember send the same requests; on success they return to the page without the scroll marker, and on a refusal to ?on=invite#invite or ?on=member."
+not_built:
+  - "Event counts per person, 'No events yet' in red and 'Add to an event' (New; need a per-member assignment count from the API)."
+  - "The 'You' tag and 'Can’t change yourself' on your own row (New; the web session holds the Cognito subject, not the membership or user id, so the page can't tell which row is yours without an API change). An owner still sees Change role and Remove on their own row, and the API refuses them as before ('You don't have permission to do that.')."
+  - "The invite date on the invitation path (the API's createdAt is the first invitation's date)."
+  - "The email field message 'Enter an email address, like name@example.com.' (New); the browser's own email check and the shared 'Some values are invalid' stay."
+  - "Keeping what was typed after a refusal."
+acceptance:
+  - "The page matches round 29 at 1440 and 375, apart from the listed items"
+  - "Only owners and admins reach the page (requireOrg 'staff'); the API's authorization is unchanged"
+  - "No action is offered that the API refuses by role; the remaining self-row gap is listed under not_built"
+implementation:
+  branch: task/P6-033-org-staff
+  base: d79bacd
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/members/page.tsx: rebuilt from round 29"
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/members/StaffRows.tsx (new, client): opens and closes the role editor"
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/members/members.css (new): hm-os- classes from orgstaff.css, no transitions"
+    - "apps/web/src/lib/org-staff.ts (new): the split by status, role copy, offers, confirm copy, invite prefill and the page's error wording"
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/actions.ts: inviteStaff and updateMember redirect paths only"
+    - "apps/web/tests/org-staff.test.ts (new); tests/roles.test.ts (the page assertion follows the role rows)"
+    - "docs/design/approved/README.md: round 29 section"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 836 tests, 835 pass (org-staff.test.ts 21). The one failure is the known P6-019 event layout regex on this Windows checkout (layout.tsx written with CRLF), untouched here"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real organization layout and page rendered with synthetic data (Node, stand-ins for next/link, the staff session and the actions; no network) at 1440 and 375: owner, admin, role editor open (photographer, billing as admin), confirm box, flash"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+review: []
+known_gaps:
+  - "Own-row actions for owners (see not_built)"

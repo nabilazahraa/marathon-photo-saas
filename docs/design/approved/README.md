@@ -101,3 +101,19 @@ whose thumbnail came back and waits for a refresh when previews failed to load; 
 The dialogs' consequences for runners were checked against the gallery, download, deletion and
 purge code. The event layout keeps its breadcrumb and heading; the page adds the lede and the
 Upload photos link under them. `gen_library.py` still writes the old plan line and warnings.
+
+## Round 29: Staff and invitations (P6-033)
+
+P6-033 builds the organization's Staff and invitations page from the page-3 boards
+`StaffOrgTeam-crh2`, `StaffOrgTeamChange-jnxb` and `StaffOrgTeamStates-knmd` (the page files are
+`pages/orgstaff.html`, `pages/orgstaff-change.html`, `pages/orgstaff-states.html` and
+`pages/orgstaff.css`). The app's version is `apps/web/src/app/dashboard/o/[orgId]/(org)/members/`
+(page, `StaffRows.tsx` for the role editor's open and close, and `members.css` with `hm-os-`
+classes) and `apps/web/src/lib/org-staff.ts`. Every change the page offers follows the API's
+rules: admins see 'Only an owner can change this' on owner and admin rows and invitations,
+Change role appears only when another role can be chosen, and Invite again only for removed
+people the API would let this person invite. Built from the New items: the why-not rows (from
+roles only), the role editor's consequence line, the in-page confirmations and the page's own
+conflict wording, and Invite again filling the form. Not built (they need API data the page
+doesn't have): event counts and 'No events yet', the 'You' tag and 'Can't change yourself' on your
+own row, the invite date on the invitation path, and the email field message.
