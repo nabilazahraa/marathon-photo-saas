@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
 import { PublicFooter, PublicHeader } from "../../../../../components/PublicChrome.tsx";
+import { backLink } from "../../../../../lib/checkout.ts";
 import { OrderApiError, parseUuidValue, type Order } from "../../../../../lib/orders.ts";
 import { RETURN_POLL_SECONDS, returnStep, waitFrom, type ReturnStep } from "../../../../../lib/payment-return.ts";
 import { signedInEventId } from "../../../../../server/participant.ts";
 import { participantOrdersClient } from "../../../../../server/participant-orders.ts";
+import { TripRail } from "../../TripRail.tsx";
+import "../../checkout.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Confirming your payment · Fotosho", robots: { index: false } };
@@ -47,50 +50,64 @@ export default async function PaymentReturnPage({ params, searchParams }: { para
     const page = galleryHref ?? "/participant/orders";
     redirect(step.notice ? `${page}?n=${step.notice}` : page);
   }
-  const back = galleryHref ? (
-    <a className="button button-outline" href={galleryHref}>← Back to your photos</a>
-  ) : (
-    <a className="button button-outline" href="/participant/orders">Your orders</a>
-  );
+  const way = backLink(galleryHref);
+  const back = <a className="hm-link hm-co-back" href={way.href}>{way.label}</a>;
+  // P6-037: the trip rail shows "Come back" as the current step while the page waits; no
+  // lime button is on these screens, so the step is marked in lime. The flag is never
+  // current here: a paid order is sent on to the runner's photos.
+  const onTrip = step.show !== "unavailable";
   return (
     <>
       <PublicHeader />
-      <main className="directory-main" id="main-content" style={{ maxWidth: 560, padding: "32px 16px" }}>
-        {step.show === "bounce" ? (
-          <>
-            <meta httpEquiv="refresh" content={`0;url=${step.next}`} />
-            <h1>Returning from the payment page</h1>
-            <p>One moment.</p>
-            <a className="button" href={step.next}>Continue</a>
-          </>
-        ) : step.show === "confirming" ? (
-          <>
-            <meta httpEquiv="refresh" content={`${RETURN_POLL_SECONDS};url=${step.next}`} />
-            <h1>Confirming your payment</h1>
-            <p role="status">
-              We are waiting for the payment provider to confirm. This usually takes a few seconds; the page
-              moves on by itself.
-            </p>
-            <p className="muted">If you did not pay, nothing is charged and the order ends by itself.</p>
-            <a className="button button-outline" href={step.next}>Check again now</a>
-          </>
-        ) : step.show === "still_confirming" ? (
-          <>
-            <h1>Still confirming your payment</h1>
-            <p role="status">
-              The payment provider has not confirmed yet. You can leave this page: if you paid, your photos unlock
-              by themselves as soon as the confirmation arrives. If you did not pay, the order ends by itself and
-              nothing is charged.
-            </p>
-            {back}
-          </>
-        ) : (
-          <>
-            <h1>Payment</h1>
-            <p>This order is not available. Sign in again or go back to your photos.</p>
-            {back}
-          </>
-        )}
+      <main className="hm hm-co-page" id="main-content">
+        <div className={onTrip ? "hm-container hm-co" : "hm-container hm-co hm-co--solo"}>
+          <div className="hm-co__main">
+            {step.show === "bounce" ? (
+              <>
+                <meta httpEquiv="refresh" content={`0;url=${step.next}`} />
+                <h1 className="hm-co__h">Returning from the payment page</h1>
+                <section className="hm-co-rcpt" aria-label="Returning">
+                  <p className="hm-co-rcpt__wait">One moment.</p>
+                  <a className="hm-btn hm-btn--secondary" href={step.next}>Continue</a>
+                </section>
+              </>
+            ) : step.show === "confirming" ? (
+              <>
+                <meta httpEquiv="refresh" content={`${RETURN_POLL_SECONDS};url=${step.next}`} />
+                <h1 className="hm-co__h">Confirming your payment</h1>
+                <section className="hm-co-rcpt" aria-label="Your payment">
+                  <p className="hm-co-rcpt__wait" role="status">
+                    We are waiting for the payment provider to confirm. This usually takes a few seconds; the page
+                    moves on by itself.
+                  </p>
+                  <a className="hm-btn hm-btn--secondary" href={step.next}>Check again now</a>
+                  <p className="hm-co-rcpt__note">If you did not pay, nothing is charged and the order ends by itself.</p>
+                </section>
+              </>
+            ) : step.show === "still_confirming" ? (
+              <>
+                <h1 className="hm-co__h">Still confirming your payment</h1>
+                <section className="hm-co-rcpt" aria-label="Your payment">
+                  <p className="hm-co-rcpt__wait" role="status">
+                    The payment provider has not confirmed yet. You can leave this page: if you paid, your photos become
+                    ready as soon as the confirmation arrives. If you did not pay, the order ends by itself and nothing
+                    is charged.
+                  </p>
+                  {back}
+                </section>
+              </>
+            ) : (
+              <>
+                <h1 className="hm-co__h">Payment</h1>
+                <section className="hm-co-state">
+                  <p>This order is not available. Sign in again or go back to your photos.</p>
+                  {back}
+                </section>
+              </>
+            )}
+          </div>
+          {onTrip ? <TripRail current={3} heading="Where you are" /> : null}
+        </div>
       </main>
       <PublicFooter />
     </>

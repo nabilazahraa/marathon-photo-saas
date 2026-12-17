@@ -1,11 +1,13 @@
 import { formatMinor } from "../../../components/format.ts";
 import { orderLabel, overlapsOpenPayment } from "../../../lib/gallery-shop.ts";
+import { stateTone, type NoticeTone } from "../../../lib/checkout.ts";
 import {
   canCheckout,
   priceFor,
   stateLabel,
   type DownloadablePhoto,
   type EntitlementList,
+  type Order,
   type OrderList,
 } from "../../../lib/orders.ts";
 
@@ -16,6 +18,8 @@ export interface OrdersViewProps {
   /** Fresh UUIDv4 rendered into the package form, so a double submit replays one order. */
   newOrderId: string;
   notice?: string | null;
+  /** P6-037: how the notice is drawn (the finish flag when the photos are ready). */
+  noticeTone?: NoticeTone;
   error?: string | null;
   buyPackage: FormAction;
   startCheckout: FormAction;
@@ -30,178 +34,233 @@ export interface OrdersViewProps {
   galleryHref?: string | null;
 }
 
-function Downloads({ entitlements, downloads, downloadsIncomplete, downloadPhoto }: OrdersViewProps) {
-  if (!entitlements || entitlements.entitlements.length === 0 || !downloadPhoto) return null;
-  const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
-  const photos = downloads ?? [];
-  return (
-    <section aria-labelledby="downloads-title">
-      <h2 id="downloads-title">Your downloads</h2>
-      {!entitlements.galleryOpen ? (
-        <p className="muted">This gallery is closed, so downloads are no longer available.</p>
-      ) : (
-        <>
-          {all ? <p>You own all your photos from this event, including any added later.</p> : null}
-          {downloadsIncomplete ? (
-            <p className="flash error" role="alert">
-              We couldn&apos;t load all your photos just now. Reload the page to try again.
-            </p>
-          ) : null}
-          {photos.length > 0 ? (
-            <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: "12px", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))" }}>
-              {photos.map((photo, index) => (
-                <li key={photo.photoId} className="card" style={{ display: "flex", flexDirection: "column", gap: "8px", margin: 0 }}>
-                  {photo.thumbnailUrl ? (
-                    // Short-lived signed links to watermarked thumbnails: no image optimizer.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photo.thumbnailUrl}
-                      alt={`Your photo ${index + 1} of ${photos.length}`}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      style={{ width: "100%", height: "auto", borderRadius: "6px" }}
-                    />
-                  ) : (
-                    <span>Photo {index + 1}</span>
-                  )}
-                  <form action={downloadPhoto}>
-                    <input type="hidden" name="photoId" value={photo.photoId} />
-                    <button type="submit" aria-label={`Download photo ${index + 1} of ${photos.length}`}>Download</button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          ) : downloadsIncomplete ? null : (
-            <p className="muted">
-              {all ? "Your photos will appear here as soon as they are in your gallery." : "Your photos will appear here once they are ready."}
-            </p>
-          )}
-          <p className="section-note">
-            Each download is the full-quality original without a watermark. A download link works for two minutes;
-            click Download again for a new one. Thumbnails also expire after a few minutes: reload the page if one
-            stops showing. Downloads stay available until the gallery closes.
-          </p>
-        </>
-      )}
-    </section>
-  );
-}
+/** The offer's heading: h3 inside "Your downloads" (an h2), h2 on its own under the page
+ * title, so heading levels never skip. */
+type OfferHeadingLevel = "h2" | "h3";
 
-const wrap = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" } as const;
-
-function Offer({ list, newOrderId, buyPackage, galleryHref }: OrdersViewProps) {
+function Offer({ list, newOrderId, buyPackage, galleryHref, level }: OrdersViewProps & { level: OfferHeadingLevel }) {
+  const Heading = level;
   if (list.galleryMode === "free") {
     return (
-      <section className="card" aria-labelledby="offer-title">
-        <h2 id="offer-title">Your photos are free</h2>
-        <p className="muted">The organizer has made this event&apos;s photos free for every runner.</p>
+      <>
+        <Heading id="offer-title">Your photos are free</Heading>
+        <p>The organizer has made this event&apos;s photos free for every runner.</p>
         {list.ownsAllEventPhotos ? (
-          <p role="status">You have access to all your photos.</p>
+          <p role="status" className="hm-co-more__own">You have access to all your photos.</p>
         ) : (
           <form action={buyPackage}>
             <input type="hidden" name="newOrderId" value={newOrderId} />
-            <button type="submit">Get all my photos</button>
+            <button type="submit" className="hm-btn hm-btn--primary">Get all my photos</button>
           </form>
         )}
-      </section>
+      </>
     );
   }
   if (list.galleryMode === "prepaid") {
     return (
-      <section className="card" aria-labelledby="offer-title">
-        <h2 id="offer-title">Photos are prepaid</h2>
-        <p className="muted">Access comes with your race voucher. There is nothing to buy here.</p>
-      </section>
+      <>
+        <Heading id="offer-title">Photos are prepaid</Heading>
+        <p>Access comes with your race voucher. There is nothing to buy here.</p>
+      </>
     );
   }
   if (!list.paymentsReady) {
     return (
-      <section className="card" aria-labelledby="offer-title">
-        <h2 id="offer-title">Purchases are not open yet</h2>
-        <p className="muted">The organizer has not set up payments for this event. Try again later.</p>
-      </section>
+      <>
+        <Heading id="offer-title">Purchases are not open yet</Heading>
+        <p>The organizer has not set up payments for this event. Try again later.</p>
+      </>
     );
   }
   const pkg = priceFor(list, "all_event_photos");
   const single = priceFor(list, "single_photo");
   return (
-    <section className="card" aria-labelledby="offer-title">
-      <h2 id="offer-title">Buy your photos</h2>
+    <>
+      <Heading id="offer-title">Buy your photos</Heading>
       {list.ownsAllEventPhotos ? (
-        <p role="status">You own all your photos from this event.</p>
+        <p role="status" className="hm-co-more__own">You own all your photos from this event.</p>
       ) : (
         <>
           {/* P5-011: photos are chosen and bought in the gallery; this page keeps the receipts. */}
           {single ? (
-            <p className="muted">
-              Single photos cost {formatMinor(single.priceMinor, single.currency)} each. Tick the ones you want in your gallery.
-            </p>
+            <p>Single photos cost {formatMinor(single.priceMinor, single.currency)} each. Tick the ones you want in your gallery.</p>
           ) : null}
-          {pkg && !single ? (
-            <p className="muted">All your photos cost {formatMinor(pkg.priceMinor, pkg.currency)}. Buy them in your gallery.</p>
+          {pkg && !single ? <p>All your photos cost {formatMinor(pkg.priceMinor, pkg.currency)}. Buy them in your gallery.</p> : null}
+          {!pkg && !single ? <p>Nothing is on sale right now.</p> : null}
+          {galleryHref && (pkg || single) ? (
+            <a className="hm-btn hm-btn--secondary" href={galleryHref}>Choose photos in your gallery</a>
           ) : null}
-          {!pkg && !single ? <p className="muted">Nothing is on sale right now.</p> : null}
-          {galleryHref && (pkg || single) ? <a className="button" href={galleryHref}>Choose photos in your gallery</a> : null}
         </>
       )}
+    </>
+  );
+}
+
+/** The offer as the quiet secondary box: beside the downloads, or on its own. */
+function OfferBox({ level, ...props }: OrdersViewProps & { level: OfferHeadingLevel }) {
+  return (
+    <aside className="hm-co-more" aria-labelledby="offer-title">
+      <Offer {...props} level={level} />
+    </aside>
+  );
+}
+
+function hasDownloads({ entitlements, downloadPhoto }: OrdersViewProps): boolean {
+  return Boolean(entitlements && entitlements.entitlements.length > 0 && downloadPhoto);
+}
+
+function Downloads(props: OrdersViewProps) {
+  const { entitlements, downloads, downloadsIncomplete, downloadPhoto } = props;
+  if (!entitlements || !hasDownloads(props) || !downloadPhoto) return null;
+  const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
+  const photos = downloads ?? [];
+  return (
+    <section className="hm-co-sec" aria-labelledby="downloads-title">
+      <div className="hm-co-shead">
+        <h2 id="downloads-title">Your downloads</h2>
+        {entitlements.galleryOpen ? <p>Full quality, no watermark, until the gallery closes.</p> : null}
+      </div>
+      <div className="hm-co-owns-row">
+        <div className="hm-co-owns-main">
+          {!entitlements.galleryOpen ? (
+            <p className="hm-co-muted">This gallery is closed, so downloads are no longer available.</p>
+          ) : (
+            <>
+              {all ? <p>You own all your photos from this event, including any added later.</p> : null}
+              {downloadsIncomplete ? (
+                <p className="hm-co-flash hm-co-flash--error" role="alert">
+                  We couldn&apos;t load all your photos just now. Reload the page to try again.
+                </p>
+              ) : null}
+              {photos.length > 0 ? (
+                <ul className="hm-co-owns">
+                  {photos.map((photo, index) => (
+                    <li key={photo.photoId} className="hm-co-own">
+                      {photo.thumbnailUrl ? (
+                        <span className="hm-co-thumb">
+                          {/* Short-lived signed links to watermarked thumbnails: no image optimizer. */}
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={photo.thumbnailUrl}
+                            alt={`Your photo ${index + 1} of ${photos.length}`}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                          />
+                        </span>
+                      ) : (
+                        <span className="hm-co-thumb hm-co-thumb--none">Photo {index + 1}</span>
+                      )}
+                      <form action={downloadPhoto}>
+                        <input type="hidden" name="photoId" value={photo.photoId} />
+                        <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" aria-label={`Download photo ${index + 1} of ${photos.length}`}>
+                          Download
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              ) : downloadsIncomplete ? null : (
+                <p className="hm-co-muted">
+                  {all ? "Your photos will appear here as soon as they are in your gallery." : "Your photos will appear here once they are ready."}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        <OfferBox {...props} level="h3" />
+      </div>
+      {entitlements.galleryOpen ? (
+        <p className="hm-co-note">
+          A download link works for two minutes; click Download again for a new one. Previews also expire after a few
+          minutes: reload the page if one stops showing.
+        </p>
+      ) : null}
     </section>
   );
 }
 
-export function OrdersView(props: OrdersViewProps) {
-  const { list, notice, error, startCheckout, galleryHref } = props;
+function OrderRow({ order, orders, startCheckout }: { order: Order; orders: Order[]; startCheckout: FormAction }) {
+  const coupon =
+    order.coupon && order.discountMinor && order.subtotalMinor
+      ? `${formatMinor(order.subtotalMinor, order.currency)} less ${formatMinor(order.discountMinor, order.currency)} with coupon ${order.coupon.name}`
+      : null;
+  const waits = canCheckout(order) && overlapsOpenPayment(orders, order.items, order.id);
+  const extra =
+    coupon !== null || canCheckout(order) || order.state === "awaiting_payment";
   return (
-    <main className="directory-main" id="main-content" style={{ maxWidth: 760, padding: "32px 16px" }}>
-      <h1>Your photo orders</h1>
-      {galleryHref ? (
-        <p>
-          <a className="button button-outline" href={galleryHref}>← Back to your photos</a>
-        </p>
+    <li className="hm-co-olist__row">
+      <h3 className="hm-co-olist__ref">Order {order.orderReference}</h3>
+      <span className="hm-co-olist__what">{orderLabel(order)}</span>
+      <strong className="hm-co-olist__amt">{formatMinor(order.totalMinor, order.currency)}</strong>
+      <span className={stateTone(order.state) === "ok" ? "hm-co-olist__st hm-co-olist__st--ok" : "hm-co-olist__st"}>{stateLabel(order.state)}</span>
+      {extra ? (
+        <div className="hm-co-olist__x">
+          {coupon ? <span>{coupon}</span> : null}
+          {waits ? (
+            <span>This order waits until the payment you already started is finished or cancelled.</span>
+          ) : canCheckout(order) ? (
+            <form action={startCheckout}>
+              <input type="hidden" name="orderId" value={order.id} />
+              <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" aria-label={`Continue to payment for order ${order.orderReference}`}>
+                Continue to payment
+              </button>
+            </form>
+          ) : null}
+          {order.state === "awaiting_payment" ? (
+            <span>
+              Waiting for payment. Your photos are ready once payment is confirmed.{" "}
+              <a className="hm-link hm-co-tap" href={`/participant/orders/${order.id}/pay`}>Go to payment</a>
+            </span>
+          ) : null}
+        </div>
       ) : null}
-      {notice ? <p className="flash notice" role="status">{notice}</p> : null}
-      {error ? <p className="flash error" role="alert">{error}</p> : null}
-      <Offer {...props} />
-      <Downloads {...props} />
-      <section aria-labelledby="orders-title">
-        <h2 id="orders-title">Orders</h2>
-        {list.orders.length === 0 ? (
-          <p className="muted">You have no orders yet.</p>
-        ) : (
-          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-            {list.orders.map((order) => (
-              <li key={order.id} className="card">
-                <div style={{ ...wrap, justifyContent: "space-between" }}>
-                  <h3 style={{ margin: 0, overflowWrap: "anywhere" }}>Order {order.orderReference}</h3>
-                  <span>{stateLabel(order.state)}</span>
-                </div>
-                <p>
-                  {orderLabel(order)}: <strong>{formatMinor(order.totalMinor, order.currency)}</strong>
-                  {order.coupon && order.discountMinor && order.subtotalMinor
-                    ? ` (${formatMinor(order.subtotalMinor, order.currency)} less ${formatMinor(order.discountMinor, order.currency)} with coupon ${order.coupon.name})`
-                    : null}
-                </p>
-                {canCheckout(order) && overlapsOpenPayment(list.orders, order.items, order.id) ? (
-                  <p className="muted">This order waits until the payment you already started is finished or cancelled.</p>
-                ) : canCheckout(order) ? (
-                  <form action={startCheckout}>
-                    <input type="hidden" name="orderId" value={order.id} />
-                    <button type="submit" aria-label={`Continue to payment for order ${order.orderReference}`}>
-                      Continue to payment
-                    </button>
-                  </form>
-                ) : null}
-                {order.state === "awaiting_payment" ? (
-                  <p className="muted">
-                    Waiting for payment. Your photos unlock once payment is confirmed.{" "}
-                    <a href={`/participant/orders/${order.id}/pay`}>Go to payment</a>
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+    </li>
+  );
+}
+
+function Notice({ notice, tone }: { notice: string; tone: NoticeTone }) {
+  if (tone === "error") return <p className="hm-co-flash hm-co-flash--error" role="alert">{notice}</p>;
+  if (tone === "finish") {
+    return (
+      <p className="hm-co-flash hm-co-flash--fin" role="status">
+        <span className="hm-co-flag" aria-hidden="true" />
+        {notice}
+      </p>
+    );
+  }
+  return <p className="hm-co-flash" role="status">{notice}</p>;
+}
+
+/** P6-037 (round 33): the notice (on the finish flag when photos are ready), downloads first
+ * with buying more as a quiet box beside them, the expiry note, then the order list. */
+export function OrdersView(props: OrdersViewProps) {
+  const { list, notice, noticeTone: tone = "plain", error, startCheckout, galleryHref } = props;
+  return (
+    <main className="hm hm-co-page" id="main-content">
+      <div className="hm-container hm-co-ord">
+        <div className="hm-co-ord__head">
+          <h1 className="hm-co__h">Your photo orders</h1>
+          {galleryHref ? <a className="hm-link hm-co-back" href={galleryHref}>Back to your photos</a> : null}
+        </div>
+        {notice ? <Notice notice={notice} tone={tone} /> : null}
+        {error ? <p className="hm-co-flash hm-co-flash--error" role="alert">{error}</p> : null}
+        {hasDownloads(props) ? <Downloads {...props} /> : <OfferBox {...props} level="h2" />}
+        <section className="hm-co-sec" aria-labelledby="orders-title">
+          <div className="hm-co-shead">
+            <h2 id="orders-title">Orders</h2>
+          </div>
+          {list.orders.length === 0 ? (
+            <p className="hm-co-muted">You have no orders yet.</p>
+          ) : (
+            <ul className="hm-co-olist">
+              {list.orders.map((order) => (
+                <OrderRow key={order.id} order={order} orders={list.orders} startCheckout={startCheckout} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

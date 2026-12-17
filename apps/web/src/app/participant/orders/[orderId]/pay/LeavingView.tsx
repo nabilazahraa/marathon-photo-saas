@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { backLink } from "../../../../../lib/checkout.ts";
 import { shouldLeaveNow } from "../../../../../lib/payment-return.ts";
 
 export interface LeavingViewProps {
@@ -36,29 +37,27 @@ export function LeavingView({ orderId, action, fields, label, total, galleryHref
     if (shouldLeaveNow(storage, orderId)) form.current?.submit();
     else setWaiting(true);
   }, [orderId]);
+  const back = backLink(galleryHref);
   return (
-    <section className="card" aria-labelledby="leaving-title">
-      <h2 id="leaving-title" style={{ marginTop: 0 }}>{waiting ? "Continue to the payment page" : "Taking you to the payment page"}</h2>
-      <p>
-        You are paying <strong>{total}</strong> for {label.toLowerCase()}. Payment happens on the payment
-        provider&apos;s page; you come back here afterwards and your photos unlock once the payment is confirmed.
+    <section className="hm-co-rcpt" aria-labelledby="leaving-title">
+      <h2 id="leaving-title">{waiting ? "Continue to the payment page" : "Taking you to the payment page"}</h2>
+      <p className="hm-co-rcpt__sum">
+        You are paying <strong className="hm-co-rcpt__total">{total}</strong> for {label.toLowerCase()}.
+      </p>
+      <p className="hm-co-rcpt__lead">
+        Payment happens on the payment provider&apos;s page; you come back here afterwards and your photos are ready once
+        the payment is confirmed.
       </p>
       <form ref={form} method="post" action={action}>
         {fields.map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
-        <div className="actions">
-          <button type="submit">Continue to payment</button>
-          {galleryHref ? (
-            <a className="button button-outline" href={galleryHref}>← Back to your photos</a>
-          ) : (
-            <a className="button button-outline" href="/participant/orders">Your orders</a>
-          )}
+        <div className="hm-co-rcpt__acts">
+          <button type="submit" className="hm-btn hm-btn--primary">Continue to payment</button>
+          <a className="hm-link hm-co-back" href={back.href}>{back.label}</a>
         </div>
       </form>
-      <p className="section-note" style={{ marginTop: 16, marginBottom: 0 }}>
-        Changed your mind? Cancel on the payment page. A payment you leave unfinished ends by itself.
-      </p>
+      <p className="hm-co-rcpt__note">Changed your mind? Cancel on the payment page. A payment you leave unfinished ends by itself.</p>
     </section>
   );
 }

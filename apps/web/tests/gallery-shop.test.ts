@@ -502,14 +502,15 @@ describe("payment page view (P5-011)", () => {
   it("shows the chosen photos, the total, Pay, Cancel and the way back", () => {
     const html = renderPayment(order(1, "awaiting_payment", [1, 2]));
     assert.match(html, /You are buying 2 photos/);
-    assert.match(html, /Total: <strong>PKR 1000\.00<\/strong> · Order MP-0001/);
+    assert.match(html, /Total <strong class="hm-co-rcpt__total">PKR 1000\.00<\/strong>/);
+    assert.match(html, /Order MP-0001/);
     assert.equal((html.match(/<img /g) ?? []).length, 1);
     assert.match(html, /alt="Photo 1 of 2 in this order"/);
     // A photo whose thumbnail could not be read is listed by number.
-    assert.match(html, /<span class="muted">Photo 2<\/span>/);
-    assert.match(html, new RegExp(`<a class="button button-outline" href="/events/${EVENT}">← Back to your photos</a>`));
-    assert.match(html, /<button type="submit">Pay PKR 1000\.00<\/button>/);
-    assert.match(html, /name="outcome" value="cancelled"\/><button type="submit" class="secondary">Cancel this order<\/button>/);
+    assert.match(html, /<span class="hm-co-thumb hm-co-thumb--none">Photo 2<\/span>/);
+    assert.match(html, new RegExp(`<a class="hm-link hm-co-back" href="/events/${EVENT}">Back to your photos</a>`));
+    assert.match(html, /<button type="submit" class="hm-btn hm-btn--primary">Pay PKR 1000\.00<\/button>/);
+    assert.match(html, /name="outcome" value="cancelled"\/><button type="submit" class="hm-btn hm-btn--secondary">Cancel this order<\/button>/);
     assert.match(html, /Test payment: no money moves/);
   });
 

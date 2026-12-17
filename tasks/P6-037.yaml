@@ -1,0 +1,60 @@
+id: P6-037
+phase: P6
+title: Runner checkout pages rebuilt from the round 33 boards (payment hand-off, payment return, Your photo orders) with the trip rail
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-015, P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 33 (runner checkout) was locked on 17 December 2026 at canvas version 1797523956-2e80."
+decisions:
+  - "Display only. Payments and entitlements are a protected area: no server action, API call, form field name, hidden field, redirect, provider hand-off (the gateway form and its once-per-tab auto post), idempotency key (newOrderId), session check, polling (the meta refresh and its counter) or download link handling changed. The return page still says photos are ready only after the API reports the order paid, by sending the runner on to their photos with the 'paid' notice."
+  - "One lime button per screen. The payment page carries the lime Continue to payment (or Pay on the test payment page), so its trip rail marks the current step in ink instead: a 4px ink outline on the step number and an ink underline (hm-co-side--quiet). The return page has no lime button (Check again now and Continue are ink outlines), so its rail marks 'Come back' in lime, as on the board."
+  - "The finish flag ('Your photos are ready') is never a current step: the return page never shows it as reached; a paid order leaves the page for the runner's photos."
+  - "Copy says 'ready' where the app said 'unlock': the hand-off, the still-confirming line, the order row's waiting line and three notices (checkout, coupon_paid, payment_not_completed 'so nothing was bought'). The notices are shared with the runner's gallery, which shows the new wording too; review round 1 also changed the gallery's own waiting line (GalleryShopView.tsx) to 'Your photos are ready once payment is confirmed.'"
+  - "Amounts are the API's own, formatted by the existing formatMinor in the order's currency; nothing is computed (no fee, no 20%)."
+  - "Implementation default: the test-adapter payment page (PaymentView, automated tests only since P5-012) keeps the photo previews and order reference it has shown since P5-011, restyled as the receipt; the board's New previews and order number on the real hand-off are not built."
+wording_and_display_changes:
+  - "Trip rail (board): 'What happens next' (payment) / 'Where you are' (return): 1 Check your order 'Here, on fotosho.', 2 Pay 'On the payment provider’s page.', 3 Come back 'We wait for the provider to confirm.', the checkered flag 'Your photos are ready' 'Once the payment is confirmed.'"
+  - "Payment hand-off (board): 'Payment', the receipt with 'You are paying <total set large> for <n photos>.', 'Payment happens on the payment provider's page; you come back here afterwards and your photos are ready once the payment is confirmed.', lime Continue to payment, the text link 'Back to your photos' (or 'Your orders'), the cancel note."
+  - "Return (board): 'Confirming your payment' with Check again now as an ink outline and the note; 'Returning from the payment page' 'One moment.' Continue; 'Still confirming your payment' ('your photos become ready as soon as the confirmation arrives'); the not-available state."
+  - "Your photo orders (board): the heading with 'Back to your photos' beside it; the notice as a tone bar, on the checkered flag for paid and coupon_paid, in the error style for payment_not_completed; 'Your downloads' with 'Full quality, no watermark, until the gallery closes.', the photos in a grid with ink Download buttons, the offer as the quiet 'Buy your photos' box beside them (or on its own with nothing owned), the shortened expiry note ('A download link works for two minutes; click Download again for a new one. Previews also expire after a few minutes: reload the page if one stops showing.'); 'Orders' as rows of reference, what, the amount large and a state chip (filled for Paid), with the coupon line, Continue to payment (ink, small) or the waiting lines under the row."
+  - "Signed out: 'Your photo orders', the error bar, the sign-in line and lime Find your event."
+behaviour_changes:
+  - "None to orders, payments, entitlements or downloads. Display only: the orders page reads the notice code (n) a second time to choose its style; the code is one of the fixed notice names and nothing else from the address is used."
+not_built:
+  - "Photo previews on the payment hand-off (marked New; owner decision pending)."
+  - "The order number on the payment hand-off (marked New; owner decision pending)."
+acceptance:
+  - "The three pages match round 33 at 1440 and 375, apart from the listed changes"
+  - "Every state on RunnerCheckoutStates renders with real wording"
+  - "One lime element per screen apart from the rail's lime on the return page, which has no lime button"
+implementation:
+  branch: task/P6-037-runner-checkout
+  base: e3db52f
+  changes:
+    - "apps/web/src/app/participant/orders/page.tsx, OrdersView.tsx: rebuilt from round 33 (markup and classes; same reads, actions and fields)"
+    - "apps/web/src/app/participant/orders/[orderId]/pay/page.tsx, LeavingView.tsx, PaymentView.tsx: the receipt beside the trip rail (same reads, form, fields and auto post)"
+    - "apps/web/src/app/participant/orders/[orderId]/return/page.tsx: the waiting states beside the trip rail (same bounce, refresh, counter and redirects)"
+    - "apps/web/src/app/participant/orders/TripRail.tsx (new), checkout.css (new, hm-co- classes, no transitions)"
+    - "apps/web/src/lib/checkout.ts (new): trip steps, notice tone, the way back, the state chip"
+    - "apps/web/src/lib/orders.ts: three notice wordings (unlock to ready)"
+    - "apps/web/src/app/events/[eventId]/me/GalleryShopView.tsx: the waiting line (unlock to ready), review round 1"
+    - "apps/web/tests/checkout-pages.test.ts (new, 18 tests); markup assertions updated in tests/orders.test.ts, gallery-shop.test.ts, payment-simulation.test.ts and coupons.test.ts (same behaviour checked)"
+    - "docs/design/approved/boards/RunnerPayment-wxr7, RunnerPaymentReturn-g1cu, RunnerOrders-iz3r, RunnerCheckoutStates-uttz (.dc.html, page-3 copies); docs/design/approved/README.md section for round 33"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 921 tests, 920 pass (checkout-pages.test.ts 18, all new). The one failure is the P6-019 sidebar-card regex in tests/event-overview.test.ts: this Windows checkout writes layout.tsx with CRLF line endings; layout.tsx is not changed here"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real views (OrdersView, LeavingView, PaymentView, TripRail) with the public header and footer rendered with synthetic data and plain placeholder shapes for photos (Node, stand-ins for next/link and the actions; no network) at 1440 and 375: hand-off, test payment, not available, confirming, orders with downloads and every order state, free gallery"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+review:
+  - round: 1
+    kind: "AI security review (fresh Claude subagent, protected slice)"
+    head: 0f8676eb8351294572c64eeaf6a5da8091bcdc13
+    result: "Approve, no security defects. Four low fixes asked for and made at the next head: heading levels in order in every state of the orders page (the offer heading is an h2 on its own, an h3 inside Your downloads); a 44px tap target on phones for the inline Go to payment link (hm-co-tap); checkout.css sizes from tokens (the total uses --text-display, the notice flag --space-lg with --space-sm tiles, the rail flag's tiles --space-md; kept: the 32px step marker and flag as one local --hm-co-mark, the board's size with no token between 24px and 40px, the 44px tap targets, the 64px header in the page's min-height, 1-2px rules); the gallery's 'unlock' waiting line now says 'ready'. Tests added for the first two and the token sizes."
+    report: "Recorded in PR #213"
+known_gaps: []

@@ -85,7 +85,7 @@ describe("orders client", () => {
   it("explains coupon refusals with fixed messages", () => {
     assert.match(readOrderFlash({ e: "coupon_already_used" }).error ?? "", /already used this coupon/);
     assert.match(readOrderFlash({ e: "coupon_hold_expired" }).error ?? "", /30 minutes/);
-    assert.match(readOrderFlash({ n: "coupon_paid" }).notice ?? "", /unlocked/);
+    assert.match(readOrderFlash({ n: "coupon_paid" }).notice ?? "", /ready to download/);
   });
 });
 

@@ -5,11 +5,14 @@ import { readConfig } from "../../../../../lib/config.ts";
 import { orderLabel } from "../../../../../lib/gallery-shop.ts";
 import { OrderApiError, parseUuidValue, paymentForm, type Order, type PaymentForm } from "../../../../../lib/orders.ts";
 import { participantCookiePolicy } from "../../../../../lib/participant-auth.ts";
+import { backLink } from "../../../../../lib/checkout.ts";
 import { cannotContinue } from "../../../../../lib/payment-return.ts";
 import { loadAllGalleryPhotos } from "../../../../../lib/participant-gallery.ts";
 import { participantApi, signedInEventId } from "../../../../../server/participant.ts";
 import { participantOrdersClient } from "../../../../../server/participant-orders.ts";
 import { payTestOrder } from "../../actions.ts";
+import { TripRail } from "../../TripRail.tsx";
+import "../../checkout.css";
 import { LeavingView } from "./LeavingView.tsx";
 import { PaymentView } from "./PaymentView.tsx";
 
@@ -67,36 +70,41 @@ export default async function PaymentPage({ params }: { params: Promise<{ orderI
   const galleryHref = eventId ? `/events/${eventId}` : null;
   const stuck = cannotContinue(order?.state === "awaiting_payment", form !== null, process.env.MARATHON_ENVIRONMENT);
   const thumbnails = form || stuck ? {} : await thumbnailsFor(order);
+  const back = backLink(galleryHref);
+  // P6-037: the trip rail sits beside a payment that can go ahead (both views carry the
+  // screen's one lime button, so the rail marks the current step in ink).
+  const onTrip = order?.state === "awaiting_payment" && !stuck;
   return (
     <>
       <PublicHeader />
-      <main className="directory-main" id="main-content" style={{ maxWidth: 560, padding: "32px 16px" }}>
-        <h1>Payment</h1>
-        {order && form && order.state === "awaiting_payment" ? (
-          <LeavingView
-            orderId={order.id}
-            action={form.action}
-            fields={form.fields}
-            label={orderLabel(order)}
-            total={formatMinor(order.totalMinor, order.currency)}
-            galleryHref={galleryHref}
-          />
-        ) : stuck ? (
-          <section className="card" aria-labelledby="stuck-title">
-            <h2 id="stuck-title" style={{ marginTop: 0 }}>This payment cannot be continued</h2>
-            <p>
-              This payment cannot be reopened here. Nothing more is charged: the order ends by itself within about
-              20 minutes of when you started paying, and then you can choose your photos again.
-            </p>
-            {galleryHref ? (
-              <a className="button button-outline" href={galleryHref}>← Back to your photos</a>
+      <main className="hm hm-co-page" id="main-content">
+        <div className={onTrip ? "hm-container hm-co" : "hm-container hm-co hm-co--solo"}>
+          <div className="hm-co__main">
+            <h1 className="hm-co__h">Payment</h1>
+            {order && form && order.state === "awaiting_payment" ? (
+              <LeavingView
+                orderId={order.id}
+                action={form.action}
+                fields={form.fields}
+                label={orderLabel(order)}
+                total={formatMinor(order.totalMinor, order.currency)}
+                galleryHref={galleryHref}
+              />
+            ) : stuck ? (
+              <section className="hm-co-state" aria-labelledby="stuck-title">
+                <h2 id="stuck-title">This payment cannot be continued</h2>
+                <p>
+                  This payment cannot be reopened here. Nothing more is charged: the order ends by itself within about
+                  20 minutes of when you started paying, and then you can choose your photos again.
+                </p>
+                <a className="hm-link hm-co-back" href={back.href}>{back.label}</a>
+              </section>
             ) : (
-              <a className="button button-outline" href="/participant/orders">Your orders</a>
+              <PaymentView order={order} thumbnails={thumbnails} galleryHref={galleryHref} pay={payTestOrder} />
             )}
-          </section>
-        ) : (
-          <PaymentView order={order} thumbnails={thumbnails} galleryHref={galleryHref} pay={payTestOrder} />
-        )}
+          </div>
+          {onTrip ? <TripRail current={1} quiet heading="What happens next" /> : null}
+        </div>
       </main>
       <PublicFooter />
     </>
