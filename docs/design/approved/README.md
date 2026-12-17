@@ -138,3 +138,14 @@ differs only in writing 'fotosho' in lower case and in curly apostrophes). The 2
 the Organizers fee section and About's 'Fair to organizers'; Free and Prepaid read 'still being
 decided'. The New tags are not shipped. The Organizers hero reuses the sign-in start-line photo;
 About adds a greyscale copy of `riverside.jpg` in `apps/web/public/img/public/`.
+
+## Round 32: public Photo discovery, Terms and Contact (P6-036)
+
+P6-036 builds `boards/` page-3 copies `PublicPhotoDiscovery-koe8`, `PublicTerms-8her` and
+`PublicContact-mwqk` (the page files are `pages/photo-discovery.html`, `terms.html`, `contact.html`
+and `help.css`) into `apps/web/src/app/photo-discovery`, `terms` and `contact`, on round 31's
+`public.css` with `hm-help-` classes in `apps/web/src/app/help.css`. The routes are unchanged; the
+footer marks the current page. The terms keep the app's approved text word for word (the board
+differs only in a curly apostrophe). Contact stays an email link and WhatsApp, with no form. Photo
+discovery reuses the homepage's bib photo; two step lines add 'Published' and 'where it’s turned
+on' so they match what the code does.

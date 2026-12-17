@@ -1,0 +1,51 @@
+id: P6-036
+phase: P6
+title: Public Photo discovery, Terms and Contact pages rebuilt from the round 32 boards, with the current footer link marked
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-015, P6-035]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in that page's slice. Round 32 (public Photo discovery, Terms, Contact) was locked on 17 December 2026; the page-3 copies are PublicPhotoDiscovery-koe8, PublicTerms-8her and PublicContact-mwqk (canvas version 1797523956-2e80), the same text as docs/design/approved/pages/photo-discovery.html, terms.html and contact.html."
+decisions:
+  - "Builds on P6-035 (round 31, PR #207): reuses its public.css (hm-pub- classes) and the ink header; page-only rules go in apps/web/src/app/help.css (hm-help- classes). The branch merges task/P6-035-public-organizers until #207 is on main."
+  - "Routes and titles unchanged: /photo-discovery, /terms, /contact. The header has no link for these pages, so it marks nothing; the compact footer marks the current one (aria-current, lime underline), as the board does. PublicFooter takes an optional `current`; other pages are unchanged."
+  - "Terms verbatim: the four sections are the text the owner approved on 8 December 2026 (P4-002), word for word, as numbered rows. The board differs only in typography (a curly apostrophe in runners’); the app's text is kept. The lead 'The rules for using a race photo gallery.' is new display wording."
+  - "Contact works as today: a mailto link to hello@fotosho.co and the WhatsApp link (owner decision, 15 December 2026). No message form (none on the board; outbound messages need owner authorization)."
+  - "Photo discovery claims checked against apps/api: a bib read on a runner matches with no staff review and shows once published (P4-012, worker/bib_ocr.py on_person); other numbers wait for review; selfie search is off per event until the organizer turns it on and only strong matches show; email one-time-code sign-in; 'This isn't me' hides a photo (routers/participant_gallery.py not-me); 24 hours and 90 days as in the privacy policy."
+  - "Implementation default: the hero reuses the homepage's bib photo (/img/home/bib-read.jpg, Marie-Lan Nguyen, CC BY 3.0, credited in the footer); it is the same crop as the board's, so the box sits on the bib. '6331' is the number printed on that stock photo's bib, not board sample data."
+  - "Implementation default: InfoPage.tsx and PolicyPage.tsx had no users left and are deleted; their old globals.css rules are left in place (shared file)."
+wording_and_display_changes:
+  - "Photo discovery: hero 'Your photos find you.' with 'We read your bib, or your selfie where it’s turned on.' and Find your event (lime); the photo with the bib boxed and '6331, read on a runner'; 'Bib number or selfie' with two short lists; 'Three steps to your gallery' as four stages ending on the checkered finish; 'Private by design' with 24 hours, 90 days, Your choice, Not you?; ink band 'A gallery of your photos, and nobody else’s' with Find your event (lime, its own screen)."
+  - "Photo discovery, kept true to the code (differs from the board): step 3 reads 'Published photos matched to your bib.' (board: 'Matched to your bib.'), and the finish reads 'Add a selfie for more, where it’s turned on.' (board: 'Add a selfie for more.')."
+  - "Terms: 'Terms of use' with the lead, the four sections as numbered rows with the numbers set large. The 'TERMS' eyebrow is gone."
+  - "Contact: board wording: 'Runners, start with your event’s organizer. Everyone else, write to us.'; Runners with 'Include the event name and your bib. Never share your code.'; fixes No code arrived and Too many attempts; ink band 'Contact fotosho' with the email set large, WhatsApp, 'Never send us your sign-in code.' and the organizers link. 'No code arrived' keeps the app's 'on the event’s sign-in page' (board: 'on the event page'), since the code is asked for on /events/<event>/sign-in. The 'HELP' eyebrow is gone."
+  - "Footer: the current page's link is underlined in lime and marked aria-current."
+behaviour_changes:
+  - "None beyond layout: no new reads, no API calls, no forms."
+acceptance:
+  - "The three pages match the round 32 boards at 1440 and 375, apart from the listed changes"
+  - "The terms text is unchanged word for word"
+  - "No New tag or board sample shipped; no transitions in the page CSS"
+implementation:
+  branch: task/P6-036-help-pages
+  base: 1bf0309 (plus a merge of task/P6-035-public-organizers)
+  changes:
+    - "apps/web/src/app/photo-discovery/page.tsx, terms/page.tsx, contact/page.tsx: rebuilt from round 32"
+    - "apps/web/src/app/help.css (new): hm-help- classes from the board CSS, tokens only, no transitions; the footer's current-page underline"
+    - "apps/web/src/components/PublicChrome.tsx (shared, small): PublicFooter takes an optional `current` that sets aria-current on that link"
+    - "apps/web/src/components/InfoPage.tsx, PolicyPage.tsx: deleted (unused)"
+    - "apps/web/tests/help-pages.test.ts (new): renders the three pages and checks the current footer mark, lime buttons, no New tags, samples or form, the discovery wording, the verbatim terms in four rows, the contact links and the CSS rules"
+    - "apps/web/tests/info-pages.test.ts and staff-sign-in.test.ts (shared): follow the new layout and the footer's aria-current"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 859 tests, 858 pass; the one failure (event shell round 15, layout.tsx) is the CRLF checkout artefact of this Windows worktree noted in P6-035, in a file this task does not touch"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real pages rendered to HTML in Node (stand-in for next/link) and shot in headless Chrome at 1440 and 375; page heights match the boards at 1440 (2702 vs 2701, 1966, 1357)"
+    - "next build was not run locally; hosted CI runs it"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps:
+  - "Tap targets of the shared footer links on phones are unchanged (as on every public page)"
