@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LinkPending } from "../../../../../../../components/LinkPending.tsx";
 import { redirect } from "next/navigation";
-import { Flash, type SearchParams } from "../../../../../../../components/Flash.tsx";
+import type { SearchParams } from "../../../../../../../components/Flash.tsx";
 import {
   MAX_RUNNER_PAGE,
   RUNNER_PAGE_SIZE,
@@ -10,22 +10,26 @@ import {
   parseRunnerView,
   plural,
   registrationNote,
+  reviewFlash,
   runnerHref,
   runnerListHref,
   runnerListQuery,
   runnerName,
+  watchFailures,
   type MatchRunnerPage,
 } from "../../../../../../../lib/match-review.ts";
 import { parseUuid } from "../../../../../../../lib/ids.ts";
 import { busyRetrier, parseBibSearch, registrationByBibPath, thumbnailUrls } from "../../../../../../../lib/photo-library.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
+import { BibFind, ICONS, RunnerCounts } from "./ReviewParts.tsx";
+import "./review.css";
 
 /**
- * P4-013: match review grouped by runner. Runners with photo matches, in bib number order,
- * each with a few thumbnails and what is waiting for the organizer. "Waiting for you" (numbers
- * read off a person, such as on a banner) is the default view. Each runner opens on their own
- * page with every matched photo and the review buttons. A bib search goes straight to that
- * runner's page.
+ * P4-013, redrawn for P6-027 (round 23): match review grouped by runner. Where matching stands,
+ * then the runners with photo matches in bib number order, each with a few thumbnails and what
+ * is waiting for the organizer. "Waiting for you" (numbers read off a person, such as on a
+ * banner) is the default view. Each runner opens on their own page with every matched photo and
+ * the review buttons. A bib search goes straight to that runner's page. Owners and admins only.
  */
 export default async function ReviewPage({
   params,
@@ -58,158 +62,195 @@ export default async function ReviewPage({
   }
 
   const list = await load(retryBusy(() => client.get<MatchRunnerPage>(matchRunnersPath(event.id), runnerListQuery(view, page))));
-  const thumbs = await thumbnailUrls(
-    client,
-    event.id,
-    list.items.flatMap((runner) => runner.samplePhotoIds),
-    retryBusy,
-  );
+  const watched = watchFailures(client);
+  const samples = list.items.flatMap((runner) => runner.samplePhotoIds);
+  const thumbs = await thumbnailUrls(watched.client, event.id, samples, retryBusy);
+  const previewsFailed = samples.length > 0 && watched.failed();
   const first = list.total === 0 ? 0 : list.offset + 1;
   const last = list.offset + list.items.length;
   const hasNext = list.offset + RUNNER_PAGE_SIZE < list.total && page < MAX_RUNNER_PAGE;
+  const flash = reviewFlash(query, null);
+  const count = (n: number) => n.toLocaleString("en-GB");
+
+  const pager =
+    list.items.length > 0 && (page > 1 || hasNext) ? (
+      <nav className="hm-rv-pager" aria-label="Runner pages">
+        <span>Runners {first.toLocaleString("en-GB")} to {last.toLocaleString("en-GB")} of {list.total.toLocaleString("en-GB")}</span>
+        <span className="hm-rv-pager__btns">
+          {page > 1 ? <Link className="hm-rv-plain" href={runnerListHref(base, view, page - 1)}>Previous<LinkPending /></Link> : null}
+          {hasNext ? <Link className="hm-rv-plain" href={runnerListHref(base, view, page + 1)}>Next<LinkPending /></Link> : null}
+        </span>
+      </nav>
+    ) : null;
 
   return (
-    <>
-      <Flash params={query} />
-      <div className="review-head">
-        <div>
-          <h2 style={{ margin: 0 }}>Match review</h2>
-          <p className="section-note" style={{ margin: "6px 0 0" }}>
-            Photos matched to each runner, in bib order. Most are shown to runners straight away; the ones waiting for you
-            need a quick check.
-          </p>
-        </div>
-        <form method="get" action={base} className="review-search" role="search">
-          <label htmlFor="bib-search" className="visually-hidden">Find a runner by bib number</label>
-          {view === "all" ? <input type="hidden" name="view" value="all" /> : null}
-          <input id="bib-search" name="bib" defaultValue={bib ?? rawBib} maxLength={32} placeholder="Find a bib, e.g. 0042" inputMode="text" />
-          <button type="submit" className="secondary">Find</button>
-        </form>
+    <div className="hm hm-rv">
+      <div className="hm-rv-head">
+        <p className="hm-rv-lede">Photos matched to each runner. Most reach runners straight away; a number read off a person waits for you.</p>
+        <BibFind action={base} view={view} value={bib ?? rawBib} />
       </div>
-      {rawBib && !bib ? <p className="flash error" role="alert">That is not a valid bib number.</p> : null}
-      {bib ? (
-        <p className="flash warning" role="status">
-          No runner has bib <code>{bib}</code> in this event.
-        </p>
+      {flash.notice ? <p className="flash notice" role="status">{flash.notice}</p> : null}
+      {flash.error ? <p className="flash error" role="alert">{flash.error}</p> : null}
+      {rawBib && !bib ? (
+        <p className="flash error" role="alert">That isn’t a bib number. Use letters, numbers and dashes, as on the roster.</p>
       ) : null}
+      {bib ? <p className="flash error" role="status">No runner has bib {bib} in this event.</p> : null}
 
-      <nav className="review-tabs" aria-label="Which runners">
-        <Link href={runnerListHref(base, "waiting")} aria-current={view === "waiting" ? "page" : undefined}>
-          Waiting for you
-          <span className={`tab-count${list.waitingRunners > 0 ? " attention" : ""}`}>
-            {list.waitingRunners}
-            <span className="visually-hidden"> {list.waitingRunners === 1 ? "runner" : "runners"}</span>
-          </span>
-          <LinkPending />
-        </Link>
-        <Link href={runnerListHref(base, "all")} aria-current={view === "all" ? "page" : undefined}>
-          All runners
-          <span className="tab-count">
-            {list.runnersWithMatches}
-            <span className="visually-hidden"> {list.runnersWithMatches === 1 ? "runner" : "runners"}</span>
-          </span>
-          <LinkPending />
-        </Link>
-      </nav>
-      <p className="review-tab-note">
-        {view === "waiting"
-          ? list.waitingMatches > 0
-            ? `${plural(list.waitingMatches, "photo")} for ${plural(list.waitingRunners, "runner")}. Numbers read off a person, such as on a banner, wait for you before the runner sees them.`
-            : null
-          : `${plural(list.runnersWithMatches, "runner")} with matched photos, in bib order.`}
-      </p>
+      <section aria-labelledby="rv-stand-title">
+        <h2 id="rv-stand-title" className="visually-hidden">Where matching stands</h2>
+        <ul className="hm-rv-stand">
+          <li className="is-key">
+            <span className="hm-rv-stand__n">{count(list.waitingMatches)}</span>
+            <span className="hm-rv-stand__what">Photos waiting for you</span>
+            <span className="hm-rv-stand__then">For {plural(list.waitingRunners, "runner")}. Runners don’t see them until you approve.</span>
+          </li>
+          <li>
+            <span className="hm-rv-stand__n">{count(list.runnersWithMatches)}</span>
+            <span className="hm-rv-stand__what">Runners with matches</span>
+            <span className="hm-rv-stand__then">By bib, face or staff, whatever has happened to them since.</span>
+          </li>
+          <li className="hm-rv-stand__proc">
+            {list.outdatedMatches > 0 ? (
+              <p>
+                <strong>{count(list.outdatedMatches)}</strong> {list.outdatedMatches === 1 ? "match is" : "matches are"} being re-checked after a roster or bib
+                change. Runners don’t see them until then; refresh in a few minutes.
+              </p>
+            ) : (
+              <p>Nothing is being re-checked. After a roster or bib change, matches are re-checked and show as out of date for a few minutes.</p>
+            )}
+          </li>
+        </ul>
+      </section>
 
-      {list.outdatedMatches > 0 ? (
-        <p className="flash notice" role="status">
-          Some matches are being re-checked after a roster or bib change, so they show as out of date. Counts update in a few
-          minutes; refresh to see them.
-        </p>
-      ) : null}
-
-      {list.items.length === 0 ? (
-        list.total > 0 ? (
-          <div className="empty-state compact">
-            <h3>No more runners</h3>
-            <p>
-              This page is past the end of the list. <Link href={runnerListHref(base, view)}>Back to the first page<LinkPending /></Link>
-            </p>
-          </div>
-        ) : view === "waiting" && list.runnersWithMatches > 0 && list.outdatedMatches > 0 ? (
-          <div className="empty-state compact">
-            <h3>Re-checking matches</h3>
-            <p>Nothing is waiting for you right now, but some matches are still being re-checked. Refresh in a few minutes.</p>
-            <Link className="button button-outline" href={runnerListHref(base, "all")}>Browse all runners<LinkPending /></Link>
-          </div>
-        ) : view === "waiting" && list.runnersWithMatches > 0 ? (
-          <div className="empty-state compact">
-            <h3>You&apos;re all caught up</h3>
-            <p>Nothing is waiting for you. Runners already see the photos matched to them.</p>
-            <Link className="button button-outline" href={runnerListHref(base, "all")}>Browse all runners<LinkPending /></Link>
-          </div>
-        ) : (
-          <div className="empty-state compact">
-            <h3>No matches yet</h3>
-            <p>Photos are matched to runners once they are uploaded and processed. Check back after uploading.</p>
-          </div>
-        )
-      ) : (
-        <ul className="runner-list">
-          {list.items.map((runner) => {
-            const note = registrationNote(runner.registrationStatus);
-            const more = runner.photos - runner.samplePhotoIds.length;
-            return (
-              <li key={runner.registrationId}>
-                <Link className="runner-row" href={runnerHref(base, runner.registrationId, { view })}>
-                  <span className="runner-bib">
-                    <small>Bib</small>
-                    <span className="visually-hidden"> </span>
-                    {runner.bibNumber}
+      <div className="hm-rv-cols">
+        <section className="hm-rv-main" aria-labelledby="rv-runners-title">
+          <h2 id="rv-runners-title" className="visually-hidden">Runners</h2>
+          <nav aria-label="Which runners">
+            <ul className="hm-rv-tabs">
+              <li>
+                <Link href={runnerListHref(base, "waiting")} aria-current={view === "waiting" ? "page" : undefined}>
+                  Waiting for you
+                  <span className={`hm-rv-tabs__n${list.waitingRunners > 0 ? " is-hot" : ""}`}>
+                    {count(list.waitingRunners)}
+                    <span className="visually-hidden"> {list.waitingRunners === 1 ? "runner" : "runners"}</span>
                   </span>
-                  <span className="runner-main">
-                    <span className="runner-title">
-                      {runnerName(runner)}
-                      {note ? <span className="badge off">{note}</span> : null}
-                    </span>
-                    <span className="runner-counts">
-                      <span>{plural(runner.photos, "photo")}</span>
-                      {runner.waiting > 0 ? <span className="badge warn">{runner.waiting} waiting for you</span> : null}
-                      {runner.shown > 0 ? <span className="count-quiet">{runner.shown} shown</span> : null}
-                      {runner.rejected > 0 ? <span className="count-quiet">{runner.rejected} rejected</span> : null}
-                      {runner.hiddenByRunner > 0 ? <span className="count-quiet">{runner.hiddenByRunner} hidden by runner</span> : null}
-                      {runner.outdated > 0 ? <span className="count-quiet">{runner.outdated} out of date</span> : null}
-                      {runner.noLongerMatching > 0 ? (
-                        <span className="count-quiet">{runner.noLongerMatching} no longer {runner.noLongerMatching === 1 ? "matches" : "match"}</span>
-                      ) : null}
-                    </span>
-                  </span>
-                  <span className="thumb-strip" aria-hidden="true">
-                    {runner.samplePhotoIds.map((photoId) =>
-                      thumbs.has(photoId) ? (
-                        <img key={photoId} src={thumbs.get(photoId)!} alt="" loading="eager" referrerPolicy="no-referrer" />
-                      ) : (
-                        <span key={photoId} className="thumb-placeholder" />
-                      ),
-                    )}
-                    {more > 0 ? <span className="thumb-more">+{more}</span> : null}
-                  </span>
-                  <span className="runner-go" aria-hidden="true">›</span>
                   <LinkPending />
                 </Link>
               </li>
-            );
-          })}
-        </ul>
-      )}
+              <li>
+                <Link href={runnerListHref(base, "all")} aria-current={view === "all" ? "page" : undefined}>
+                  All runners
+                  <span className="hm-rv-tabs__n">
+                    {count(list.runnersWithMatches)}
+                    <span className="visually-hidden"> {list.runnersWithMatches === 1 ? "runner" : "runners"}</span>
+                  </span>
+                  <LinkPending />
+                </Link>
+              </li>
+            </ul>
+          </nav>
 
-      {list.items.length > 0 && (page > 1 || hasNext) ? (
-        <nav className="pager" aria-label="Runner pages">
-          <span className="muted">
-            Showing {first}–{last} of {list.total}
-          </span>
-          {page > 1 ? <Link className="button button-outline" href={runnerListHref(base, view, page - 1)}>Previous<LinkPending /></Link> : null}
-          {hasNext ? <Link className="button button-outline" href={runnerListHref(base, view, page + 1)}>Next<LinkPending /></Link> : null}
-        </nav>
-      ) : null}
-    </>
+          {list.items.length === 0 ? (
+            list.total > 0 ? (
+              <div className="hm-rv-empty">
+                <h3>No more runners</h3>
+                <p>This page is past the end of the list.</p>
+                <Link className="hm-rv-plain" href={runnerListHref(base, view)}>Back to the first page<LinkPending /></Link>
+              </div>
+            ) : view === "waiting" && list.runnersWithMatches > 0 && list.outdatedMatches > 0 ? (
+              <div className="hm-rv-empty">
+                <h3>Re-checking matches</h3>
+                <p>Nothing is waiting for you right now, but some matches are still being re-checked. Refresh in a few minutes.</p>
+                <Link className="hm-rv-plain" href={runnerListHref(base, "all")}>Browse all runners<LinkPending /></Link>
+              </div>
+            ) : view === "waiting" && list.runnersWithMatches > 0 ? (
+              <div className="hm-rv-empty">
+                <h3>You’re all caught up</h3>
+                <p>Nothing is waiting for you. Runners already see the photos matched to them.</p>
+                <Link className="hm-rv-plain" href={runnerListHref(base, "all")}>Browse all runners<LinkPending /></Link>
+              </div>
+            ) : (
+              <div className="hm-rv-empty">
+                <h3>No matches yet</h3>
+                <p>Photos are matched to runners once they are uploaded and processed. Check back after uploading.</p>
+                <Link className="hm-btn hm-btn--secondary hm-btn--small" href={`/dashboard/o/${org.id}/events/${event.id}/upload`}>Upload photos<LinkPending /></Link>
+              </div>
+            )
+          ) : (
+            <>
+              <div className="hm-rv-lhead">
+                <p className="hm-rv-note">
+                  {view === "waiting"
+                    ? `${plural(list.waitingMatches, "photo")} for ${plural(list.waitingRunners, "runner")}, in bib order. Open a runner to approve or reject their waiting photos.`
+                    : `${plural(list.runnersWithMatches, "runner")} with matched photos, in bib order.`}
+                </p>
+                {pager}
+              </div>
+              {previewsFailed ? (
+                <p className="flash error" role="status">Previews couldn’t load just now. Refresh to see the photos before you decide.</p>
+              ) : null}
+              {/* Its own scroll pane, so the page line above stays put; focusable so a keyboard can scroll it. */}
+              <div className="hm-rv-pane" role="region" aria-label="Runners on this page; scroll to see them all" tabIndex={0}>
+                <ul className="hm-rv-list">
+                  {list.items.map((runner) => {
+                    const note = registrationNote(runner.registrationStatus);
+                    const more = runner.photos - runner.samplePhotoIds.length;
+                    return (
+                      <li key={runner.registrationId}>
+                        <Link className={runner.waiting ? "hm-rv-runner is-wait" : "hm-rv-runner"} href={runnerHref(base, runner.registrationId, { view })}>
+                          <span className="hm-rv-bib">
+                            <small>Bib</small>
+                            <span className="visually-hidden"> </span>
+                            {runner.bibNumber}
+                          </span>
+                          <span className="hm-rv-runner__main">
+                            <span className="hm-rv-runner__name">
+                              {runnerName(runner)}
+                              {note ? <span className="hm-rv-tag hm-rv-tag--off">{note}</span> : null}
+                            </span>
+                            <span className="hm-rv-counts">
+                              <RunnerCounts runner={runner} />
+                            </span>
+                          </span>
+                          <span className="hm-rv-ths" aria-hidden="true">
+                            {runner.samplePhotoIds.map((photoId) => (
+                              <span key={photoId} className="hm-rv-th">
+                                {thumbs.has(photoId) ? (
+                                  // eslint-disable-next-line @next/next/no-img-element
+                                  <img src={thumbs.get(photoId)!} alt="" loading="eager" referrerPolicy="no-referrer" />
+                                ) : null}
+                              </span>
+                            ))}
+                            {more > 0 ? <span className="hm-rv-more">+{more.toLocaleString("en-GB")}</span> : null}
+                          </span>
+                          <span className="hm-rv-go">
+                            {runner.waiting > 0 ? `Review ${runner.waiting.toLocaleString("en-GB")}` : "Open"}
+                            {ICONS.next}
+                          </span>
+                          <LinkPending />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </>
+          )}
+        </section>
+
+        <div className="hm-rv-side">
+          <section className="hm-rv-aside" aria-labelledby="rv-how-title">
+            <h2 id="rv-how-title">How photos reach runners</h2>
+            <ul className="hm-rv-how">
+              <li>{ICONS.bib}<div><strong>A bib read on the runner</strong><span>Shown to them straight away.</span></div></li>
+              <li>{ICONS.face}<div><strong>Found by face</strong><span>Shown straight away, once face search is on for the event.</span></div></li>
+              <li>{ICONS.warn}<div><strong>A number read off a person</strong><span>On a banner, sign or someone else. Waits for you.</span></div></li>
+              <li>{ICONS.hand}<div><strong>The runner says “This isn’t me”</strong><span>Hidden from them. You can’t undo their choice.</span></div></li>
+            </ul>
+            <p className="hm-rv-aside__foot">A runner sees a matched photo only once it is published in the photo library.</p>
+          </section>
+        </div>
+      </div>
+    </div>
   );
 }

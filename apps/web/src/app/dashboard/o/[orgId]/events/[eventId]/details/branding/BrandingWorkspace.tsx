@@ -1,24 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandingFramer } from "../../../../../../../../components/BrandingFramer.tsx";
-import { EventCover, EventLogoTile } from "../../../../../../../../components/EventBranding.tsx";
-import { brandStyle, brandTheme, DEFAULT_BRAND, normalizeHex } from "../../../../../../../../lib/brand-color.ts";
+import { DEFAULT_BRAND, normalizeHex } from "../../../../../../../../lib/brand-color.ts";
+import { colourCheck, swatchLabel, swatches } from "../../../../../../../../lib/event-details.ts";
 import { suggestColors } from "../../../../../../../../lib/logo-colors.ts";
+import { Cover, EventCardPreview, EventPagePreview, Tile, brandVars, type PreviewEvent } from "../EventPreview.tsx";
 
 type Action = (form: FormData) => Promise<void>;
 type PreviewView = "page" | "card" | "phone";
-
-/** Used when there is no logo to suggest colours from. */
-const PRESETS = ["#214E3D", "#C8102E", "#1D4ED8", "#F5C400", "#111827"];
 
 export interface BrandingWorkspaceProps {
   organizationId: string;
   eventId: string;
   eventName: string;
-  organizerName: string;
-  dateLabel: string;
-  locationLabel: string | null;
+  startsAt: string | null;
+  timezoneName: string;
   logoSrc: string | null;
   coverSrc: string | null;
   color: string | null;
@@ -27,19 +24,50 @@ export interface BrandingWorkspaceProps {
   saveColor: Action;
 }
 
+const VIEWS = [
+  ["page", "Event page"],
+  ["card", "Event card"],
+  ["phone", "Phone"],
+] as const;
+
+const Tick = () => (
+  <svg className="hm-det-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.5 3.5L15 7" /></svg>
+);
+
+/** A branding step: a ticked box when it is set, its number when not. */
+function Step({ n, id, title, done, children }: { n: number; id: string; title: string; done: boolean; children: ReactNode }) {
+  return (
+    <section className={`hm-det-step${done ? " is-done" : ""}`} aria-labelledby={id}>
+      <div className="hm-det-step__head">
+        <span className="hm-det-step__n" aria-hidden="true">{done ? <Tick /> : n}</span>
+        <h2 id={id}>
+          {title}
+          <span className="visually-hidden">{done ? ", set" : ", not set"}</span>
+        </h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 /**
- * The organizer's Branding tab: cover and logo with upload guidance and previews, the brand
- * colour with a readability check, and a live preview of what runners see.
+ * The organizer's Branding tab (P6-021, round 17 board): cover, logo and brand colour as ticked
+ * steps, the colour's readability check, and a live preview of what runners see.
  */
 export function BrandingWorkspace(props: BrandingWorkspaceProps) {
   const [color, setColor] = useState(normalizeHex(props.color) ?? "");
   const [suggested, setSuggested] = useState<string[]>([]);
   const [view, setView] = useState<PreviewView>("page");
   const live = normalizeHex(color);
-  const theme = brandTheme(live);
-  // Up to two colours from the logo, then presets, and the current colour if it is not one.
-  const swatches = unique([...suggested.slice(0, 2), ...PRESETS]).slice(0, 5);
-  if (live && !swatches.includes(live)) swatches.push(live);
+  const check = colourCheck(live);
+  const list = swatches(suggested, live);
+  const preview: PreviewEvent = {
+    name: props.eventName,
+    startsAt: props.startsAt,
+    timezoneName: props.timezoneName,
+    coverSrc: props.coverSrc,
+    logoSrc: props.logoSrc,
+  };
 
   const ids = (
     <>
@@ -49,23 +77,25 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
   );
 
   return (
-    <div className="branding-workspace">
-      <div className="branding-forms">
-        <section className="card branding-card" aria-labelledby="cover-title">
-          <h2 id="cover-title" className="card-title">Cover image</h2>
+    <div className="hm-det-grid">
+      <div>
+        <Step n={1} id="step-cover" title="Cover image" done={props.coverSrc !== null}>
           <BrandingFramer
             kind="cover"
             src={props.coverSrc}
             organizationId={props.organizationId}
             eventId={props.eventId}
             upload={props.upload}
-            preview={<EventCover src={props.coverSrc} color={live} variant="preview" />}
+            preview={
+              <Cover src={props.coverSrc} className="hm-det-frame">
+                {props.coverSrc ? <span className="hm-det-phone" aria-hidden="true"><span>Phone</span></span> : null}
+              </Cover>
+            }
             removeForm={props.coverSrc ? <RemoveForm action={props.remove} kind="cover" ids={ids} /> : null}
           />
-        </section>
+        </Step>
 
-        <section className="card branding-card" aria-labelledby="logo-title">
-          <h2 id="logo-title" className="card-title">Logo</h2>
+        <Step n={2} id="step-logo" title="Logo" done={props.logoSrc !== null}>
           <BrandingFramer
             kind="logo"
             src={props.logoSrc}
@@ -73,90 +103,96 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
             eventId={props.eventId}
             upload={props.upload}
             preview={
-              <div className="logo-editor">
-                <div className="logo-on-white">
-                  <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="md" />
+              props.logoSrc ? (
+                <div className="hm-det-logos">
+                  <div className="hm-det-cap">
+                    <div className="hm-det-white">
+                      <Tile src={props.logoSrc} name={props.eventName} size="lg" />
+                    </div>
+                    <p>On its white tile</p>
+                  </div>
+                  <div className="hm-det-cap">
+                    <Cover src={props.coverSrc}>
+                      <Tile src={props.logoSrc} name={props.eventName} />
+                    </Cover>
+                    <p>On the cover, as runners see it</p>
+                  </div>
                 </div>
-                <EventCover src={props.coverSrc} color={live} variant="preview" className="logo-on-cover">
-                  <EventLogoTile src={props.logoSrc} name={props.eventName} color={live} size="sm" />
-                </EventCover>
-              </div>
+              ) : null
             }
             removeForm={props.logoSrc ? <RemoveForm action={props.remove} kind="logo" ids={ids} /> : null}
           />
           {props.logoSrc ? <LogoColors src={props.logoSrc} onColors={setSuggested} /> : null}
-        </section>
+        </Step>
 
-        <section className="card branding-card" aria-labelledby="colour-title">
-          <h2 id="colour-title" className="card-title">Brand colour</h2>
-          <form action={props.saveColor} className="colour-form">
+        <Step n={3} id="step-colour" title="Brand colour" done={normalizeHex(props.color) !== null}>
+          <form action={props.saveColor} className="hm-det-form">
             {ids}
-            <div className="swatches" role="group" aria-label="Suggested colours">
-              {swatches.map((swatch) => (
+            <div className="hm-det-swatches" role="group" aria-label="Suggested colours">
+              <span className="hm-det-swatches__label">{swatchLabel(Math.min(suggested.length, 2))}</span>
+              {list.map((swatch) => (
                 <button
                   key={swatch}
                   type="button"
-                  className="swatch"
-                  style={{ background: swatch }}
+                  className="hm-det-swb"
+                  style={brandVars(swatch)}
                   aria-label={`Use ${swatch}`}
                   aria-pressed={swatch === live}
                   onClick={() => setColor(swatch)}
                 />
               ))}
-              <label className="visually-hidden" htmlFor="brand-colour">Brand colour (hex)</label>
-              <input
-                id="brand-colour"
-                className="hex-input"
-                name="brandPrimaryColor"
-                value={color}
-                onChange={(event) => setColor(event.currentTarget.value.trim())}
-                maxLength={7}
-                pattern="#[0-9A-Fa-f]{6}"
-                placeholder={DEFAULT_BRAND}
-                spellCheck={false}
-                autoComplete="off"
-              />
-              <span className="muted">{suggested.length ? "Suggested from your logo" : "Or enter any hex colour"}</span>
+              <label className="hm-det-hex">
+                <span className="visually-hidden">Brand colour (hex)</span>
+                <input
+                  name="brandPrimaryColor"
+                  value={color}
+                  onChange={(event) => setColor(event.currentTarget.value.trim())}
+                  maxLength={7}
+                  pattern="#[0-9A-Fa-f]{6}"
+                  placeholder={DEFAULT_BRAND}
+                  spellCheck={false}
+                  autoComplete="off"
+                />
+              </label>
             </div>
-            <p className="readability" role="status">
-              <span className={`badge ${theme.readable ? "ok" : "warn"}`}>
-                {theme.readable ? "Readable" : "Low contrast"} · {theme.ratio.toFixed(1)}:1
-              </span>{" "}
-              Button text will be <strong>{theme.lightText ? "white" : "near-black"}</strong> on this colour
-              {live ? "" : " (the default green, used when no colour is set)"}.
-            </p>
-            <div className="branding-save">
-              <button type="submit">Save branding</button>
+            <div className="hm-det-check" role="status">
+              <span className="hm-det-check__ratio">
+                <span className={`hm-det-tag${check.readable ? "" : " hm-det-tag--bad"}`}>{check.readable ? "Readable" : "Low contrast"}</span>
+                <strong>{check.ratio}</strong>
+              </span>
+              <p>
+                Text on this colour will be <strong>{check.textColour}</strong>
+                {check.note}
+              </p>
+              <span className="hm-det-sample" style={brandVars(live)} aria-hidden="true">{props.eventName}</span>
+            </div>
+            <div className="hm-det-savebar">
+              <button type="submit" className="hm-btn hm-btn--primary hm-det-btn">Save branding</button>
               {live ? (
-                <button type="button" className="secondary" onClick={() => setColor("")}>Use default green</button>
+                <button type="button" className="hm-det-plain" onClick={() => setColor("")}>Use fotosho indigo</button>
               ) : null}
-              <span className="muted">Changes show on the public page as soon as you save.</span>
+              <p>Saved for this event. Runner pages don’t show the brand colour yet.</p>
             </div>
           </form>
-        </section>
+        </Step>
       </div>
 
-      <aside className="card branding-preview" aria-labelledby="preview-title">
-        <header className="branding-card-head">
-          <h2 id="preview-title" className="card-title">Live preview</h2>
-          <div className="segmented" role="group" aria-label="Preview">
-            {(
-              [
-                ["page", "Event page"],
-                ["card", "Event card"],
-                ["phone", "Phone"],
-              ] as const
-            ).map(([key, label]) => (
+      <aside className="hm-det-aside" aria-label="Live preview">
+        <section className="hm-det-panel" aria-labelledby="preview-title">
+          <div className="hm-det-panel__head"><h2 id="preview-title">Live preview</h2></div>
+          <div className="hm-det-seg" role="group" aria-label="Preview">
+            {VIEWS.map(([key, label]) => (
               <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)}>
                 {label}
               </button>
             ))}
           </div>
-        </header>
-        <div className={`preview-frame preview-${view}`} style={brandStyle(live) as CSSProperties}>
-          {view === "card" ? <PreviewCard {...props} color={live} /> : <PreviewPage {...props} color={live} />}
-        </div>
-        <p className="hint">The preview uses your saved images and the colour above, before you save it.</p>
+          {view === "card" ? <EventCardPreview event={preview} /> : <EventPagePreview event={preview} phone={view === "phone"} />}
+          <p className="hm-det-quiet">
+            Your saved cover and logo, as runners see them. Cover and logo changes show on the public page as soon as you
+            save. Runner pages don’t show the brand colour yet.
+          </p>
+        </section>
       </aside>
     </div>
   );
@@ -164,46 +200,13 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
 
 function RemoveForm({ action, kind, ids }: { action: Action; kind: "logo" | "cover"; ids: ReactNode }) {
   return (
-    <form action={action} className="branding-remove">
+    <form action={action}>
       {ids}
       <input type="hidden" name="kind" value={kind} />
-      <button type="submit" className="link-danger">Remove</button>
+      <button type="submit" className="hm-det-remove">
+        Remove<span className="visually-hidden">{kind === "cover" ? " cover image" : " logo"}</span>
+      </button>
     </form>
-  );
-}
-
-function PreviewPage(props: BrandingWorkspaceProps & { color: string | null }) {
-  return (
-    <div className="preview-page">
-      <EventCover src={props.coverSrc} color={props.color} variant="preview" fade>
-        <div className="preview-title">
-          <EventLogoTile src={props.logoSrc} name={props.eventName} color={props.color} size="xs" />
-          <span>{props.eventName}</span>
-        </div>
-      </EventCover>
-      <div className="preview-sign-in">
-        <strong>Find your race photos</strong>
-        <span className="preview-input" />
-        <span className="preview-button">Email me a code</span>
-      </div>
-    </div>
-  );
-}
-
-function PreviewCard(props: BrandingWorkspaceProps & { color: string | null }) {
-  return (
-    <div className="preview-card">
-      <div className="event-card-cover">
-        <EventCover src={props.coverSrc} color={props.color} variant="card" />
-        <EventLogoTile className="event-card-logo" src={props.logoSrc} name={props.eventName} color={props.color} size="sm" />
-      </div>
-      <div className="preview-card-body">
-        <strong>{props.eventName}</strong>
-        <span>{props.dateLabel}</span>
-        {props.locationLabel ? <span>{props.locationLabel}</span> : null}
-        <span className="muted">By {props.organizerName}</span>
-      </div>
-    </div>
   );
 }
 
@@ -230,8 +233,4 @@ function LogoColors({ src, onColors }: { src: string; onColors: (colors: string[
   }, [src, onColors]);
   // eslint-disable-next-line @next/next/no-img-element -- hidden source for colour sampling
   return <img ref={image} src={src} alt="" hidden />;
-}
-
-function unique(values: string[]): string[] {
-  return [...new Set(values.map((value) => value.toUpperCase()))];
 }

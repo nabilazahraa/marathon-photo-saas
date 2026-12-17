@@ -52,6 +52,31 @@ design scratchpad, and `pages/design.md` holds the written system and a note for
 `gen_ea2.py` and `gen_library.py` still hold the old plan panel and plan warnings; the fee
 versions of the boards are the source for those parts.
 
+## Round 19: Roster (P6-023)
+
+The roster page (`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/`) is built from
+the page-3 boards StaffEventRoster-12yi, StaffEventRosterCheck-8q7c, StaffEventRosterFailed-ggex
+and StaffEventRosterStates-n380 (repo copies `pages/roster*.html`, `roster.css`). The page's CSS
+is `roster.css` beside it (`hm-ros-` classes); the words and states are pure functions in
+`apps/web/src/lib/roster.ts`, including the wording for every import problem code (a code the
+page does not know is shown as itself). The board's runner total ("2,340 runners") is left out:
+the API has no roster count. "Already up to date" is the accepted rows less the new and changed
+ones the API counts. The board has no New tags.
+
+## Round 17: Details and branding (P6-021)
+
+P6-021 builds the event's "Details and branding" tabs from `boards/StaffEventDetails-ia2j`,
+`StaffEventBranding-5zs6` and `StaffEventDetailsStates-eg2d` (17, 17b, 17c; page 3 at version
+1797523956-2e80) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/details`, with its
+own `details.css` (hm-det- classes). The plain copies are `pages/details*.html` and `details.css`.
+With the owner's decisions: the web address name stays; with no brand colour saved the default is
+the fotosho indigo #151447 ("Use fotosho indigo"); the brand colour is never put on the runner's
+"Email me a code" button, so the preview draws that button in lime and the readability check's
+sample shows the event name. Runner pages have not drawn the saved colour since P6-018, so the
+drawings of runner pages (preview, event card) show what those pages really draw, without the
+colour, and the colour step says runner pages don't show it yet (review round 1). That open
+question is recorded in `tasks/P6-021.yaml`.
+
 ## Placeholders and photographs
 
 Sample events, organizers, names, figures, bibs and prices on the boards are placeholders. Never
@@ -90,6 +115,87 @@ The course is drawn by `courseOf` (shared with the overview), which gained the t
 close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
 The two states-board proposals (the code clash line and our pattern wording) are built as typing
 checks; the API still checks both.
+
+## Round 22: Photo library (P6-026)
+
+P6-026 builds the round 22 photo library from the page-3 boards `StaffEventLibrary-xnrc`,
+`StaffEventLibraryPublish-e0ec` and `StaffEventLibraryStates-0q4l`, read with the owner's fee
+versions (the unsuffixed `StaffEventLibrary*` boards), so the page has no plan line and no plan or
+allowance warnings. Owner decisions for the round: 48 photos a page; Publish counts only photos
+whose thumbnail came back and waits for a refresh when previews failed to load; no Failed tab.
+The dialogs' consequences for runners were checked against the gallery, download, deletion and
+purge code. The event layout keeps its breadcrumb and heading; the page adds the lede and the
+Upload photos link under them. `gen_library.py` still writes the old plan line and warnings.
+
+## Round 21: Upload (P6-025)
+
+`StaffEventUpload-yusr`, `StaffEventUploadDone-hmsu` and `StaffEventUploadStates-c8cm` (page
+files `pages/upload*.html`, `upload.css`, `generators/gen_upload.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload` by P6-025. The page body is
+`components/UploadView.tsx`, a view of the upload engine's state that `UploadPanel.tsx` builds;
+the wording lives in `lib/upload-page.ts`, and the CSS (`upload.css`, `hm-up-` classes) follows
+the board CSS. The upload engine's protocol and checks are unchanged. The boards carry no New
+tags. Left out: the finished batch's time (the API returns none). Earlier batches show
+'Moved here <time>' from this browser's own note, and counts only.
+
+## Round 26 for P6-030 (sales and refunds)
+
+P6-030 builds `boards/StaffEventSales-fh4i`, `StaffEventSalesOrder-dvec` and
+`StaffEventSalesStates-8xec` (page-3 copies at canvas version 1797523956-2e80; the page files are
+`pages/sales*.html` and `pages/sales.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/` (the page, `orders/[orderId]/`,
+`SalesFigures.tsx` and `sales.css`, with `hm-sales-` classes). The figures are the API's own:
+the ledger runs from what runners paid to net sales, and the 20% rule is said in words, as on the
+round 16 overview. The boards' New items that need figures the API does not work out (fotosho's
+20% and "Yours" in the ledger, "Yours so far, after 20%" in the strip, the refund's balance after
+the fee) are not built; the refund confirmation states the balance as the code changes it today
+(down by the whole refund once the provider confirms it, held back from payouts until then). The
+event layout keeps the breadcrumb and the "Sales and refunds" heading on both pages.
+
+## Round 27: event Coupons (P6-031)
+
+P6-031 builds `boards/StaffEventCoupons-p0e8`, `boards/StaffEventCouponsNew-7x7g` and
+`boards/StaffEventCouponsStates-l2dm` (page-3 copies at canvas version 1797523956-2e80; the page
+files are `pages/coupons.html`, `pages/coupons-new.html`, `pages/coupons-states.html` and
+`pages/coupons.css`, from `generators/gen_coupons.py`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/coupons/` (page, `NewCoupon.tsx`,
+`coupons.css` with `hm-cp-` classes) and `apps/web/src/lib/coupons.ts`. The strip's counts come
+from the coupon list; whether coupons work now follows the API's checks (a Paid gallery, a live
+event, selling on). The money preview shows only what the runner pays, with the API's rounding
+(the discount rounds down); fotosho's 20% and 'You get' are not worked out, because the fee code
+has not changed and its rounding is undecided. Not built: the 'Sales with it' column (no API
+for it), the field-level messages and the loading skeleton. Names, codes and amounts on the
+boards are placeholders.
+
+## Round 24, Prices and fees (P6-028)
+
+Boards: `boards/StaffEventPricing-ar9j`, `StaffEventPricingOver-16ad` and
+`StaffEventPricingStates-l61r` (page 3, canvas version 1797523956-2e80); page copies
+`pages/pricing*.html` and `pricing.css` (`generators/gen_pricing.py`). App route:
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/pricing` (owners, admins and assigned
+billing members). The fee contract panel (plan, included photos, photo counting) is gone, as the
+owner's 17 December 2026 fee decision replaced it; the fee-contract API is untouched. Fotosho's
+20% is shown as words only, because the API still runs the old fee contracts and the fee's
+rounding, and whether Free and Prepaid galleries carry one, are open. So the board's "You get PKR
+400 a sale, after 20%", "PKR 400 You get from each photo", "Fotosho's fee, 20%" and "Yours" rows
+are not built, and no "80% is yours" share is promised (today the organizer balance is credited
+with the full net sales and the fee contracts are invoiced separately). The strip's second cell
+reads "20%, Fotosho's fee, of what each runner pays, after coupons", as the round 16 overview does;
+the rate and "No other charges" appear in a Paid gallery only. The sales so far show paid by
+runners, refunded and net sales from the sales summary. Thousands-comma money is built; field-level price errors are not (the app's page-level
+messages stay).
+
+## Round 23: Bib match review (P6-027)
+
+P6-027 builds `StaffEventReview-n46m`, `StaffEventReviewRunner-2sgk` and
+`StaffEventReviewStates-sb6b` (repo copies `pages/review*.html`, `review.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/` (classes `hm-rv-`, in
+`review/review.css`). Owners and admins only. The page follows the API's rules: a bib read on a
+person and a face match reach the runner without review; a number read off a person waits.
+Differences from the board: the event layout keeps the breadcrumb and heading, so the runner's
+name is a level-2 heading; the board's "her"/"she" become the runner's first name or "the
+runner"; tiles say "Found by bib" (the API does not say whether a shown bib match was read on the
+person); the large preview opens in a new tab through the existing staff preview route.
 
 ## Round 25 for P6-029 (gallery mode)
 

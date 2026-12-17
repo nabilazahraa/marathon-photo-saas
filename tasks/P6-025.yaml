@@ -1,0 +1,77 @@
+id: P6-025
+phase: P6
+title: Staff upload page rebuilt from the round 21 boards (upload window bar, the batch in three steps, the event so far, earlier batches in counts, the photos in their own scroll pane)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 17 December 2026: build every locked design on canvas page 3 into apps/web, making the code changes each page needs in that page's slice (the coordinating session's brief for rounds 17-34)."
+decisions:
+  - "Owner decision (16 December 2026): round 21 (StaffEventUpload-yusr, StaffEventUploadDone-hmsu, StaffEventUploadStates-c8cm) is the locked upload page; docs/design/approved/pages/design.md 'Upload (round 21)' is the spec in words. Boards read from page 3 at canvas version 1797523956-2e80."
+  - "Implementation default: the upload engine (multipart transport, retries, pause, sign-out handling, the boundary and storage checks) is unchanged in protocol, security checks and what it sends to the API. One display-only field is added: UploadEngine.selection records how many files the last choice added, matched, skipped or could not fit, so the page can word it; the engine's messages stay as they were and the page rewords them (lib/upload-page.ts)."
+  - "Implementation default: no API change and no migration. The page reads the upload window as before and, for owners and admins only (the review capability, as on the overview), the event's pipeline progress for This event so far. A busy or refused progress read shows 'Not loaded'; an ended session goes to sign-in."
+  - "Implementation default: the window bar is drawn in the client panel so it follows the window state the engine last saw; its two forms (open, and close with the in-page confirmation) are drawn by the server page with the same server action, hidden fields and role gate (uploadWindowControl) as before. Photographers get no control and are told to ask."
+  - "Implementation default: one lime button a screen. Start uploading, Finish this batch and Start a new batch never show together. While the window is closed, an owner's lime is Open upload window and the panel's buttons are drawn in ink."
+  - "Implementation default: the engine is kept when the window state changes (it used to be rebuilt, dropping the chosen files, after the window was opened or closed); the new window state is passed to it instead. Refresh results also reloads the page's server parts (This event so far and the window) through a browser event and router.refresh(), without touching the panel's state."
+  - "Implementation default: the photos list groups To fix (didn't upload, the cancel didn't finish, rejected, check didn't finish, ran out of time), Still to upload (waiting, starting, uploading, paused) and Uploaded (every photo that arrived: being checked, accepted, already in this event, rejected, check didn't finish). Uploaded matches the big 'photos uploaded' number, so rejected photos count in both To fix and Uploaded; duplicates are never to fix. All lists every photo, the ones to fix first."
+  - "Implementation default: earlier batches still load only when Refresh is selected (the same live, ownership-checked batch reads as before). Each shows counts and the reasons in words, never file names or session ids; the time shown is when this browser moved the batch to Earlier batches ('Moved here <time>'), from the existing local reference."
+  - "Not built: nothing on the boards is marked New. The board's 'Finished <time>' for a finished batch is left out (the API returns no seal time); the done state says whether photos are still being checked instead."
+wording_and_display_changes:
+  - "Lede under the heading (board): 'Add race photos to <event>. Choose up to 2,000 at a time; they upload from this browser.'"
+  - "Upload window bar (board): 'Upload window open' with 'Photographers added to this event, owners and admins can upload now.' (owners and admins) or 'You can upload to this event now.' (photographers); 'Upload window closed' with 'Nobody can start a batch or send photos, owners and admins included. You can still finish a batch, cancel uploads and refresh results.' or, for photographers, 'Nobody can start a batch or send photos. Ask the event’s organizer to open it. You can still finish your batch, cancel uploads and refresh results.' Replaces the separate Upload window card, the badge and the red closed-window paragraph."
+  - "Close the upload window? (board, in-page): 'Nobody, owners and admins included, can start a batch or send photos while it’s closed.' with three points (photos being sent stop; uploaded photos stay and checking carries on, batches can still be finished; it doesn't change whether the event is published). ConfirmDialog gains an optional points list for it."
+  - "This batch (board): three steps Choose photos / Upload / Finish the batch with their notes; 'Started on this browser' or 'Finished on this browser'; '<n> of <m> photos uploaded' set large on a bar; '<sent> of <size> sent. Uploading is only sending; each photo is checked after it arrives.'; Pause all or Start uploading; '<n> photos to fix' jump link (opens the To fix filter)."
+  - "What happened to the photos that arrived (board): Accepted, Being checked, Already in this event, Rejected, Check didn’t finish, each with its count and a plain sentence; Refresh results beside it. A finished batch drops the empty lines and lists the photos that weren't accepted by reason (Why / Photos / What to do)."
+  - "Finishing (board): 'Finish this batch' (was 'Seal batch') with 'Finishing closes the batch to new photos. Photos still being checked carry on, and you can start the next batch straight away.'; 'Batch finished: all <n> photos arrived' (or '<n> of <m>'); 'Start a new batch' (was 'New batch') with 'This batch is closed to new photos. Starting a new batch moves this one to Earlier batches.'"
+  - "Choosing photos (board): 'Choose the photos for this batch' or 'Add more photos to this batch', 'Drop JPEG or MPO photos here, or choose them. Up to 50 MB and 40 megapixels each.', Choose photos, '<n> of 2,000 places used in this batch' (was '<n> / 2,000 session slots')."
+  - "Selection lines (board): 'Checking <n> photos before they upload. Large selections take a little while.'; '<n> photos added.' (with 'matched to your saved batch' and 'already uploaded in this batch' counts); '<n> photos weren’t added: <name> isn’t JPEG or MPO; <name> is over 50 MB …'; 'You chose <n> photos; a batch takes 2,000, so none were added. Choose 2,000 or fewer.'; 'This batch holds 2,000 photos, cancelled ones included. Finish it, then start a new batch for the rest.'"
+  - "Every upload problem code worded as the states board words it, with the raw code kept beside it for support: storage, unavailable, conflict, mismatch, capacity, persistence, permission, authentication, invalid, etag; an unknown code shows as its raw code."
+  - "Every check code worded (board): invalid_image 'Not a readable JPEG', unsupported_format 'Not a supported JPEG', image_too_large 'Too big', duplicate 'Already in this event', authority_revoked, missing_original, object_changed, and processing_failed / retries_exhausted / transport_exhausted 'Check didn’t finish', each with what to do; an unknown code shows as 'Not accepted (<code>)'."
+  - "Photo states (board): Waiting its turn, Starting, Uploading <n>%, Paused ('Choose it again if the page reloaded.'), Didn’t upload, Cancel didn’t finish, Uploaded, being checked, Accepted, Already in this event, Rejected, Check didn’t finish, Ran out of time ('It started more than 24 hours ago. Upload it again in a new batch.'), Cancelled. The per-row session expiry time is no longer shown; What a photo needs states the 24-hour rule."
+  - "Cancel <photo>? (board, in-page): 'Its upload stops and the part already sent is thrown away.' and 'It still takes one of the batch’s 2,000 places.', Cancel / Cancel upload."
+  - "Photos in this batch (board): filters To fix / Still to upload / Uploaded / All with counts; 'Photos 1 to 50 of <n>, the ones to fix first. Scroll the list to see all 50.'; Previous 50 / Next 50; the list in its own scroll pane (30rem, 26rem on phones) with its column heads in a strip above."
+  - "Side column (board): This event so far (owners and admins: photos accepted, in the gallery, being prepared, couldn’t be prepared with 'See them in the photo library', 'As of <time>; Refresh results updates it too.'); What a photo needs (five rules); Earlier batches ('<accepted> of <arrived> accepted', '<n> already here, <n> rejected, <n> check didn’t finish[, <n> being checked]', a 'Why <n> weren’t accepted' fold with counts by reason)."
+  - "Saved batch (board): 'Your last batch is saved on this browser' with 'Choose the same photos again to carry on…'; when it can't be checked, 'Your saved batch couldn’t be checked' with Try again and 'Forget this batch here' ('Forgetting only clears this browser’s note; uploads already on the server stay.')."
+  - "Other tab (board): '<n> uploads started in another tab or on another device' with 'They take places in this batch. Finish them there, or cancel the ones that haven’t finished.' and a fold listing them as 'Upload <n>' (no session ids) with Cancel."
+  - "Status messages the engine writes are reworded (lib/upload-page.ts noticeFor), for example 'Upload cancelled. It still takes one of the batch’s 2,000 places.' and 'Results refreshed.'"
+  - "Upload isn’t available right now (board): 'Your session has ended. Sign in again.' or 'Upload access couldn’t be checked. Refresh the page, or ask the event’s organizer.'"
+  - "Storage blocked (board): 'This browser won’t let fotosho save your place, so uploading can’t start. Allow this site to store data, then reload.'"
+behaviour_changes:
+  - "Refresh results also reloads the page's server parts (router.refresh), so This event so far and the window bar update."
+  - "Opening or closing the window no longer rebuilds the upload engine, so chosen files are kept."
+  - "Start uploading shows only while a photo can be sent from this browser (after a reload, once its file is chosen again); per-row Pause shows while a photo is sending, Resume or Retry when it is paused or failed, Cancel otherwise. Cancelling a photo now asks first in the page."
+acceptance:
+  - "The page matches the round 21 boards at 1440 and 375 for an upload in progress, a finished batch and the states board, apart from the listed changes"
+  - "One lime button a screen in every state; photographers see no window control and no This event so far"
+  - "Every upload problem and check code the app has is worded; the raw code stays for support"
+  - "All existing upload engine, transport, control and sign-out tests pass unchanged"
+implementation:
+  branch: task/P6-025-upload
+  base: 57aa0dd
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload/page.tsx: rebuilt; same reads and role gates, plus the pipeline-progress read for owners and admins; the window forms with the in-page confirmation"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload/upload.css (new): from the round 21 board CSS (hm-up- classes), no transitions"
+    - "apps/web/src/components/UploadView.tsx (new): the page body as a view of the engine's state; UploadPanel.tsx now builds that model from the engine and hands it the view's buttons"
+    - "apps/web/src/components/UploadRefresh.tsx (new): router.refresh() after Refresh results"
+    - "apps/web/src/components/PreviousBatchResults.tsx removed (earlier batches are counts in UploadView)"
+    - "apps/web/src/lib/upload-page.ts (new): the wording and groupings as pure functions"
+    - "apps/web/src/lib/upload-engine.ts: the display-only selection field"
+    - "apps/web/src/components/ConfirmDialog.tsx (shared): optional points list; on merge, main's P6-024 version (a superset) was taken"
+    - "apps/web/tests/upload-page.test.ts (new), tests/fakes/upload-models.ts and tests/fakes/render-upload.ts (new, synthetic states); tests/upload-boundary.test.ts follows the new closed-window and earlier-batch wording with the same checks"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 778 tests, 777 pass; the one failure (event-overview 'sidebar card' source regex) is this Windows checkout's CRLF line endings on the untouched layout.tsx and passes on LF (hosted CI)"
+    - "All upload engine, transport, control, remediation and sign-out tests pass unchanged"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real event layout with the upload view rendered from synthetic states (Node, stand-ins for next/link and the staff session; no network): an upload in progress at 1440 and 375, a finished batch, chosen and not started, a photographer with the window closed, a reloaded batch"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at f80e4b4, fresh Claude subagent: approve with fixes. (1, low) The window-sync effect skipped while the engine was sending and did not re-run afterwards, so an owner who closed the window during their own upload kept seeing 'Upload window open' until Refresh results. Fixed: lib/upload-page.ts windowToApply hands the engine a server window value that changed since it last took one, once it stops sending (the effect also depends on running), and never re-applies an unchanged page value over what the engine learned itself; tests added. (2, low) This event so far pointed to Refresh results when no batch existed and the button is not drawn. Fixed: without a batch it reads 'reload the page to update it' and 'Reload the page to try again'; tests added for both cases. Merged origin/main: ConfirmDialog.tsx takes main's P6-024 version (points inside the described text, confirmLabel, hiddenLabel), which this page's call uses unchanged; the design README keeps both sections; upload.css keeps its .hm-confirm__points rule (system.css has none). After the fixes and the merge: tsc clean; 821 tests, 820 pass (the same CRLF-only event-overview source check fails on this Windows checkout); check_repo OK."
+known_gaps:
+  - "A finished batch shows no finish time: the API returns none"
+  - "Earlier batches load when Refresh is selected, as before; they are not fetched on page load"
+  - "Without a batch, the page has no Refresh results button; a photographer waiting for the window to open reloads the page"
