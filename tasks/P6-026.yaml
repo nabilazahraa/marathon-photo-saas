@@ -1,0 +1,71 @@
+id: P6-026
+phase: P6
+title: Photo library rebuilt from the round 22 boards, with the owner's 17 December 2026 fee update (no plan line or plan warnings)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in that page's slice. Round 22 (Photo library) was locked on 16 December 2026; the fee versions of its boards (17 December 2026) remove the plan line and the plan warnings."
+decisions:
+  - "Boards: the page-3 copies StaffEventLibrary-xnrc, StaffEventLibraryPublish-e0ec and StaffEventLibraryStates-0q4l (canvas version 1797523956-2e80), read with the unsuffixed fee versions StaffEventLibrary, StaffEventLibraryPublish and StaffEventLibraryStates, which carry the owner's fee update: no plan line in the head strip and no plan or allowance warnings anywhere on the page. docs/design/approved/pages/design.md 'Photo library (round 22)' is the spec in words; gen_library.py still holds the old plan line, which is ignored."
+  - "Owner decision (round 22): 48 photos a page, so one page's thumbnails are one P6-014 batch request (the API's batch limit is 48)."
+  - "Owner decision (round 22): Publish counts only ticked photos whose thumbnail came back as ready; the rest are named in the action bar and left out. When the thumbnail request fails (busy or unreachable), the page can't tell which photos are ready, so Publish is disabled until a refresh. Built in the web layer: the page sends the ready ids as hidden readyId fields and the server action publishes only ticked ids among them. The API's own check is unchanged (both preview variants and a completed preview job, or 409 for the whole request)."
+  - "Owner decision (round 22): no Failed tab. Tabs All, Hidden, In review and Published, with the published count (the board's only tab count; the API has no separate hidden or in-review count). A failed preview can't be told from one still being made, so failed photos show 'No preview yet' with their publication status."
+  - "Dialog consequences checked against the code: the participant gallery (routers/participant_gallery.py) and every download, bought or free (entitlements_routes.py through marathon.photo_purchasable, migration 0034), need the photo to be published, so hiding a published photo or moving it to review stops runners seeing it and stops downloads until it is published again. Deleting tombstones the photo (routers/photo_deletion.py, migration 0017's restrictive RLS) so it leaves the library, match review and galleries, and the scheduled recovery run purges its files within 24 hours (worker/photo_purge.py). The fee versions of the boards drop the line 'Photos already counted against your plan stay counted' with the plan, so it is not shown (usage is still kept by the API)."
+  - "Delete every photo keeps the existing typed DELETE ALL form and server action (rounds of 100 through the existing per-photo deletion route); no new bulk-delete API."
+  - "Previews stay behind the existing authorised routes: tile and details images use the signed thumbnail URLs from the P6-014 batch route (loaded eagerly, as before), and 'Open the large preview' goes through the existing same-origin review preview route (owners and admins), which mints a watermarked preview URL on each click. No object key or original is exposed."
+  - "Implementation default: the event layout's breadcrumb and 'Photo library' heading are kept (no shared EventHead change); the page adds the lede and the outlined Upload photos link in one row under them."
+  - "Implementation default: the opened photo is client state (the first photo on the page to start with); on one-column screens opening a photo scrolls to its details, which have 'Back to the photos'."
+  - "Implementation default: after an action the page returns to the same tab and page (status, cursor and page number, each checked); the pager shows 'Photos 1 to 48' from a page number carried in the URL, and 'Next page' rather than the board's 'Next 48', since the next page may hold fewer."
+  - "No API change and no migration."
+wording_and_display_changes:
+  - "Head: 'Every photo accepted for <event>. Runners see a photo only once it is published and matched to them.' and an outlined 'Upload photos' link."
+  - "Where the photos stand (new display): '<n> Live for runners' (published), '<n> Not published' (accepted minus published: hidden or in review, 'Nothing goes live by itself.'), '<n> still processing: previews, bib reading or face search.' ('Nothing is still processing.' at zero) with 'A processing step failed on <n>.' in red when any, 'A photo can be published once its preview is ready, even while the rest runs.', then '<n> photos accepted in all. Counts are from <time> and update when you reload.' (event time zone). Replaces the '<n> processing · <n> validating · <n> failed' line."
+  - "Tab notes: Hidden 'New photos arrive here. Runners don’t see them.', In review 'Set aside for a second look. Runners don’t see them.', Published 'Live: a runner matched to one can see it.'"
+  - "Action bar: 'Select all <n> on this page', 'None selected' or '<n> selected', lime 'Publish <n>', Move to review, Hide, Delete, Clear; notes 'Tick photos to publish, hide or delete them, up to a page at a time.', '<n> has/have no preview yet and is/are left out of Publish. Only photos with a preview can go live.', 'None of these can be published yet: they have no preview.', 'Without previews the page can’t tell which photos are ready, so Publish waits until you refresh.'"
+  - "Tiles: colour thumbnail (or 'No preview yet' / 'Preview didn’t load'), a status tag (Published, Hidden, In review) and the time taken in the event's time zone ('No time' without one). Was the date and time from the UTC string."
+  - "Photo details (new): preview, 'Open the large preview' with 'Watermarked, as runners see it.', or 'It can be published once its preview is ready; reload to check. If no preview ever appears, fotosho support can look at why.'; Status (with 'since <date>' when published, 'No preview yet'), Taken ('Not recorded by the camera'), Uploaded, Size ('12.6 MB'), Pixels ('6,000 × 4,000 (24 megapixels)'); only the actions that change something: Publish this photo, Hide, Move to review, Delete."
+  - "What the statuses mean (new): Hidden, In review, Published and Taking one back, as on the board."
+  - "Dialogs (new): 'Hide <n> published photos?' / 'Move <n> published photos to review?' with what runners lose (asked only when published photos are among those ticked), and 'Delete <n> photos for good?' with its four points and the tick box 'I understand these photos will be deleted for good' (the existing confirmDelete field). Replace the 'Delete selected photos' disclosure."
+  - "Delete every photo in this event: 'Deletes every photo in <event>, whatever its status or page, for good. Runners who had photos lose them. Large events are deleted in rounds; if some remain, run it again.' and 'Delete every photo'."
+  - "Empty lists: 'No photos yet' with 'Photos appear here once they are uploaded and pass the checks. They arrive hidden, ready for you to publish.' and Upload photos; 'No <status> photos' with 'Try another status above.'; 'No more photos' with First page."
+  - "Messages: 'Photos published. Runners matched to them can see them now.', 'Photos hidden. Runners don’t see them now.', 'Photos moved to review. Runners don’t see them now.', 'Photos deleted. They are gone everywhere now; their files are removed by the clean-up.', 'A round of photos was deleted, but more remain. Run Delete every photo again to finish.', refused publish 'Nothing was published. One of the photos wasn’t ready, or changed since the page loaded. Refresh and try again.', 'Nothing was published: none of the ticked photos has a preview yet.', and 'Previews couldn’t load just now. Refresh the page to try again.' The board's counts in the success messages are left out (flash messages are fixed codes)."
+  - "Removed: the plan allowance warning line (owner's fee update)."
+behaviour_changes:
+  - "24 photos a page becomes 48."
+  - "Publish sends only the ticked photos that showed a thumbnail; it is disabled when the thumbnail request failed."
+  - "Hide and Move to review ask first when published photos are ticked; Delete asks in a box with the tick box (was a disclosure)."
+  - "Actions return to the same tab and page; the success message names what happened."
+  - "The page no longer reads usage (the allowance warning is gone); it reads the photo page, pipeline progress and one thumbnail batch."
+  - "Photo times are shown in the event's time zone."
+acceptance:
+  - "The library matches round 22 with the fee update at 1440 and 375, apart from the listed changes"
+  - "Publish leaves out photos with no thumbnail, and waits for a refresh when previews failed"
+  - "Every dialog states its consequences for runners; deleting needs the tick box; Delete every photo needs DELETE ALL"
+  - "No plan line or plan warning anywhere on the page"
+implementation:
+  branch: task/P6-026-photo-library
+  base: 57aa0dd
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/photos/page.tsx: rebuilt from round 22 (same review gate, reads without usage)"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/photos/PhotoLibrary.tsx (new): client part (selection, action bar, dialogs, photo details)"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/photos/library.css (new): hm-lib- classes from the board CSS, no transitions"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/photos/actions.ts: publish only ready ids, status-specific messages, return to the same view"
+    - "apps/web/src/lib/library-page.ts (new): pure helpers (figures, times, sizes, action bar, dialogs, addresses)"
+    - "apps/web/src/lib/photo-library.ts: thumbnailBatch reports a failed request; thumbnailUrls unchanged for its other callers"
+    - "apps/web/src/lib/notices.ts (shared, small): three photo notices added, two reworded; two errors added"
+    - "apps/web/tests/photo-library.test.ts: round 22 tests"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner: see the PR"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real layout and page rendered with synthetic data (Node with stand-ins for next/link, next/navigation, the staff session and the actions): All at 1440 and 375, Hidden after publishing, previews failed, no photos, an empty status; the client part bundled and driven in headless Chrome (ticking, Publish count, Hide and Delete dialogs, the delete tick box, the form fields sent)"
+    - "next build was not run locally; hosted CI runs it"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps:
+  - "Flash messages carry no counts (fixed codes); the action bar shows the counts before the action"
+  - "Tab counts for Hidden and In review need a summary the API does not have"
