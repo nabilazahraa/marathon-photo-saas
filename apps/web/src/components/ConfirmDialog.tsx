@@ -7,17 +7,26 @@ import { useId, useRef } from "react";
  * 16c). It sits inside the action's form: Cancel closes the box, the second button submits the
  * form. Without script support the button submits straight away, as the old browser prompt
  * did when it could not run. The server action still validates and authorizes everything.
+ * P6-024 added the optional `points` (a list under the sentence), `confirmLabel` (the box's
+ * button when it differs from the trigger) and `hiddenLabel` (said only to screen readers after
+ * the trigger's label); without them the box is unchanged.
  */
 export function ConfirmDialog({
   label,
   title,
   body,
   className,
+  points,
+  confirmLabel,
+  hiddenLabel,
 }: {
   label: string;
   title: string;
   body: string;
   className?: string;
+  points?: readonly string[];
+  confirmLabel?: string;
+  hiddenLabel?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -36,10 +45,14 @@ export function ConfirmDialog({
         }}
       >
         {label}
+        {hiddenLabel ? <span className="visually-hidden">{hiddenLabel}</span> : null}
       </button>
       <dialog ref={ref} className="hm-confirm" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`}>
         <h2 id={`${id}-title`}>{title}</h2>
-        <p id={`${id}-body`}>{body}</p>
+        <div id={`${id}-body`}>
+          <p>{body}</p>
+          {points && points.length > 0 ? <ul className="hm-confirm__points">{points.map((point) => <li key={point}>{point}</li>)}</ul> : null}
+        </div>
         <div className="hm-confirm__acts">
           <button type="button" className="hm-confirm__cancel" onClick={() => ref.current?.close()}>
             Cancel
@@ -47,7 +60,7 @@ export function ConfirmDialog({
           {/* Closing first: a refused change returns to this page with the form kept, and an
               open box would cover its error message. The submission still goes ahead. */}
           <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" onClick={() => ref.current?.close()}>
-            {label}
+            {confirmLabel ?? label}
           </button>
         </div>
       </dialog>
