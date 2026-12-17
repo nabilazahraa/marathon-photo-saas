@@ -13,7 +13,7 @@ export const NOTICES = {
   status_changed: "Status updated.",
   uploaded: "Uploaded.",
   branding_removed: "Removed. Runners no longer see it.",
-  import_validated: "File validated. Review the preview, then commit or discard.",
+  import_validated: "File validated. Review the preview, then import or discard.",
   import_failed: "The file has errors. Nothing was imported; see the report below.",
   committed: "Roster imported. New runners were added and runners already on the roster were updated.",
   runner_added: "Runner added to the roster.",
@@ -40,6 +40,10 @@ export const NOTICES = {
   photos_hidden: "Photos hidden. Runners don’t see them now.",
   photos_in_review: "Photos moved to review. Runners don’t see them now.",
   match_reviewed: "Match review saved.",
+  // P6-027 (round 23): what each review choice did. The runner's page names the runner.
+  match_approved: "Approved. The runner sees the photo once it is published.",
+  match_rejected: "Rejected. The runner doesn’t see the photo.",
+  match_undone: "Undone. The photo is back to how matching left it.",
   email_changed:
     "Email corrected. The runner's open sign-in codes were cancelled and they were signed out; new codes go to the corrected email. Any face search consent and enrolled face were cleared, and photos found by face are hidden until the runner enrols again.",
   face_none: "This runner has no enrolled face to clear. Nothing changed.",
@@ -48,7 +52,7 @@ export const NOTICES = {
   face_search_off: "Face search is off. This event's face data is being deleted.",
   upload_window_opened: "Upload window opened. Uploads can start now.",
   upload_window_closed: "Upload window closed. Nobody can start or finish an upload until it is opened again.",
-  bib_corrected: "Bib corrected. Matches are being re-evaluated.",
+  bib_corrected: "Bib fixed. The photo moves to the runner with that bib once its matches are re-checked, in a few minutes.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
   retry_unchanged: "That job was already pending; nothing changed.",
   selling_on: "Selling is on. Runners' payments are collected in the platform's account and added to your balance.",
@@ -79,6 +83,7 @@ export const ERRORS = {
   conflict: "That conflicts with existing data (for example a duplicate web address name, code or email).",
   transition: "That status change is not allowed from the current status.",
   too_large: "The file is too large.",
+  roster_too_large: "The file is over 5 MB. Split it into smaller files and check each one.",
   unsupported: "That file type is not supported.",
   image_too_large: "That image is over 2 MB. Choose a smaller image, or save it at a smaller size and try again.",
   image_type: "Choose a PNG, JPEG or WebP image.",
@@ -90,6 +95,11 @@ export const ERRORS = {
   publish_refused:
     "Nothing was published. One of the photos wasn’t ready, or changed since the page loaded. Refresh and try again.",
   nothing_ready: "Nothing was published: none of the ticked photos has a preview yet.",
+  // P6-027 (round 23): every refusal of a match review or bib fix (409) is this one message.
+  review_conflict:
+    "That photo or its reading changed since the page loaded, or the reading is already approved for another runner. Refresh and try again.",
+  bib_no_runner: "No single active runner has that bib. Check the number, or the roster.",
+  bib_rules: "That bib doesn’t follow this event’s bib rules.",
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
   coupon_code_taken: "That code is already used by another coupon for this event. Choose another code.",
   refund_refused:
@@ -103,6 +113,7 @@ export const ERRORS = {
   simulation_refused: "The payment simulation did not accept that. It may not be running on this stack.",
   payout_refused:
     "That payout was refused. It may be more than the amount available (balance minus pending refunds); refresh and check.",
+  gallery_mode_pick: "Choose the mode first, then press its Switch button.",
 } as const;
 
 export type NoticeCode = keyof typeof NOTICES;

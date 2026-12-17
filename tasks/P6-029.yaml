@@ -1,0 +1,70 @@
+id: P6-029
+phase: P6
+title: Event Gallery mode page rebuilt from the round 25 boards (the mode now, the three modes with what runners see, what switching changes before Switch to)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 25 (Gallery mode) was locked on 17 December 2026."
+decisions:
+  - "Owner decision (round 25): no save button until another mode is picked; then the side column becomes 'Switching from X to Y' with what changes for runners, a lime Switch to Y and Keep X. Otherwise the side column holds Before you switch."
+  - "Owner decision (17 December 2026): fotosho takes 20% of each sale. It is stated in words for Paid only, as the round 16 overview does; the API's fee code is unchanged and no fee or payout amount is worked out. Whether Free and Prepaid galleries carry a fee is still open, so the page says 'How Free and Prepaid galleries are charged is still to be decided.' instead of the board's 'no fee'."
+  - "Checked against the API before writing any consequence line (lib/gallery-mode.ts header): PUT gallery-mode (orders_routes.set_gallery_mode) changes only events.gallery_mode and the prepaid flag, so nothing is refunded or revoked and prices and selling stay; downloads (entitlements_routes) need a live entitlement and a published event, not a mode, so photos bought or got free stay with the runner; Free grants the all-event entitlement on Get my photos (covers photos added later) and the database grants it only while the event is free (0021); Prepaid refuses new orders (prepaid_gallery) and grants nothing, since vouchers (FR-PAY-08) don't exist; leaving Paid, an order whose checkout hasn't started is refused at checkout (gallery_mode_changed, worded by lib/orders.ts), while a started checkout resumes and the provider's confirmation still pays it and grants its photos (payment_webhook_routes._effect); coupons are checked and applied only while Paid (coupons_routes.check_coupon, orders_routes.precheck_code and _create_order); the billing capability is owners, admins and billing members assigned to the event (auth.authorize_event)."
+  - "Reworded from the board because it was not true as drawn: Prepaid's catch is 'no runner can buy photos or get them free' (runners who already have photos keep them, and a payment started before the switch can still finish, so 'no runner can get photos' was too strong); the 'N runners who bought photos keep them' lines drop the number, because the buyers count includes runners whose orders were later refunded."
+  - "Implementation default: the switch panels are shown by CSS (:has on the form), so the page works without script; browsers without :has show every panel, each with its own Switch button, so two lime buttons (accepted as a fallback; the action still requires the button to match the picked row). The radio rows are named 'pick' and the Switch to button carries name='mode' with the mode it names, so the mode saved is always the one on the button pressed. Keep X is a reset button (back to the saved mode)."
+  - "Implementation default: what runners see is the gallery's own wording today (GalleryShopView.tsx: 'PKR 500.00 each · or all your photos for PKR 2500.00', Buy all my photos or Buy now, Get my photos, the prepaid line), drawn with a dashed outline and never a real button. The boards' comma money format for runners is a proposal for the runner gallery and is not built here. Staff-side amounts use the overview's formatMoneyShort (PKR 2,500)."
+  - "Implementation default: prices, selling and the sales summary are extras (optional reads): if one can't be read, its cell says so ('Not loaded', 'couldn’t be loaded') and the page still renders. The gallery mode itself is required, as before."
+  - "Implementation default: the event layout keeps drawing the breadcrumb and the 'Gallery mode' heading (layout.tsx unchanged); the page starts with the lede. The loading skeleton stays the shared P6-013 boundary."
+wording_and_display_changes:
+  - "Lede (board): 'How runners get their photos from this event: they buy them, they get them free, or they come with the race entry.' Replaces the old 'How runners get photos' h2."
+  - "Strip (board, new display): the mode now set large with what it means ('Runners buy their photos' with 'At your prices: PKR 500 a photo, or PKR 2,500 for all of them.' or 'No prices yet, so nothing can be bought.'; 'Runners get their photos free' with 'Each one taps Get my photos once and gets all of them.'; 'Photos come with the race entry' with the voucher catch); runners who have bought photos of those registered (GET sales/summary buyers and registeredRunners); 'Selling is on in PKR.' or 'Selling is off.' with a Prices and fees link."
+  - "Notes (states board): 'Nothing is for sale yet: runners see previews only. Set prices'; 'Runners can’t buy until selling is on. Sales and refunds'; 'This event isn’t published, so runners can’t get or download photos, whichever mode you choose.'"
+  - "How runners get photos (board): 'One mode for the whole event.'; three bordered radio rows with the mode name, a lime Now tag on the saved one, what it means (the app's wording, Free gains ', including any added later'), its fee or catch ('Fotosho takes 20% of each sale.'; 'Nothing is sold. How Free and Prepaid galleries are charged is still to be decided.'; in red 'Race vouchers aren’t available yet, so in this mode no runner can buy photos or get them free.'), and Runners see with the runner's banner and a dashed drawing of its button."
+  - "'Pick another mode to see what changes for runners before you switch.' under the modes (board)."
+  - "Before you switch (board): What runners have stays theirs; Orders not yet paying are checked again ('After a switch away from Paid, ...'; the board's line did not say it applies only when leaving Paid); Prices and selling stay; Coupons (work only while Paid); Who can change it (owners, admins and billing staff on this event)."
+  - "Switching from X to Y (board for Paid to Free, Paid to Prepaid and Free to Paid; the other three pairs written the same way): who keeps what, what runners get next, unpaid orders refused unless payment already started (from Paid only), coupons, and the fee in words; the Free to Paid line follows prices and selling (on, selling off, no prices)."
+behaviour_changes:
+  - "Review round 1 fix: Enter on a radio row no longer switches the gallery. With script, ModeFieldset (a client fieldset) stops Enter on the radios. Without script, the form starts with a disabled hidden submit button (browsers that follow the spec submit nothing) and a second hidden one that sends no mode (Chrome skips a disabled default button and presses the next one); the action refuses that."
+  - "Review round 1 fix: the action now refuses a switch unless the picked row ('pick') equals the button's mode, with the new error 'Choose the mode first, then press its Switch button.' (notices.ts ERRORS.gallery_mode_pick, appended). That check runs before the existing mode check; the existing validation (free, prepaid or paid) and the API's checks are unchanged."
+  - "No 'Save gallery mode' button: the mode is saved by the Switch to button of the picked mode. The server action, its validation (field 'mode', one of free, prepaid, paid) and the API's checks are unchanged; the radio inputs are renamed from 'mode' to 'pick' so the button's value is the one sent."
+  - "The page reads three more things this role may already read: GET pricing, GET payments and GET sales/summary (all 'billing' in the API)."
+not_built:
+  - "Nothing marked New on the round 25 boards (the boards carry no New tags)."
+  - "The board's 'no fee' for Free and Prepaid (owner decision still open; see decisions)."
+  - "The comma money format in the runner gallery (a proposal on the states board for another page)."
+  - "The loading skeleton from the states board (the shared P6-013 boundary stays)."
+acceptance:
+  - "The page matches round 25 at 1440 and 375, apart from the listed changes"
+  - "Each mode as the current one, every switch pair, Paid with no prices or selling off, an unpublished event, figures not loaded, the saved and refused messages, narrow layout"
+  - "Owners, admins and assigned billing staff only (requireEvent 'billing'); the API's authorization is unchanged"
+implementation:
+  branch: task/P6-029-gallery-mode
+  base: cee7aa0
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode/page.tsx: rebuilt from round 25"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode/gallery-mode.css (new): hm-gm- classes from the board CSS, no transitions"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode/actions.ts: refuses a switch whose button doesn't match the picked row (review round 1)"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode/ModeFieldset.tsx (new, client): stops Enter on the radio rows (review round 1)"
+    - "apps/web/src/lib/notices.ts (shared, append-only): ERRORS.gallery_mode_pick"
+    - "apps/web/src/lib/gallery-mode.ts (new): the mode now, the fee or catch, what runners see, the notes, the switch lines and the rules, as pure functions"
+    - "apps/web/tests/gallery-mode.test.ts (new)"
+    - "docs/design/approved/boards/StaffEventGallery-5c7v.dc.html, StaffEventGallerySwitch-q4qo.dc.html and StaffEventGalleryStates-5vtv.dc.html (page-3 copies); docs/design/approved/README.md section for round 25"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 828 tests, 827 pass (gallery-mode.test.ts 29). The one failure is the P6-019 event-shell layout regex, which fails on this Windows checkout because git writes layout.tsx with CRLF; layout.tsx is not changed here"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real event layout and page rendered with synthetic data (Node, stand-ins for next/link, next/navigation, the staff session and the action; no network) at 1440 and 375: Paid, Paid with Free picked, Free with Paid picked, Paid with Prepaid picked, Prepaid, no prices, selling off, unpublished, figures not loaded, saved, refused"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+review:
+  - round: 1
+    kind: "AI review (fresh Claude subagent; P6-024 owner rule)"
+    head: 9872309
+    result: "Fixes needed. HIGH: Enter on a mode radio switched the gallery, because Chrome presses the form's first submit button, even a hidden one (shown in headless Chrome: Enter on the current Paid radio submitted mode=free). LOW: without :has both panels and two lime buttons show."
+    fixes: "A disabled hidden default button first in the form, then a hidden button that sends no mode (Chrome skips a disabled one), and ModeFieldset stopping Enter on the radios; the action refuses a mode that doesn't match the picked row ('Choose the mode first, then press its Switch button.'). The :has fallback is recorded as accepted. Checked with the reviewer's repro (rev-p6-029/t.mjs) in headless Chrome: with the disabled button alone Chrome still submitted mode=free; with ModeFieldset's handler Enter on any radio submits nothing; without script it presses the button that sends no mode, which the action refuses. Picking Free, tabbing to Switch to Free and pressing it still submits mode=free with pick=free."
+known_gaps:
+  - "The loading skeleton stays the shared one (see decisions)"
+  - "Screen readers are not told when a switch panel appears (it is shown by CSS); the Switch to button follows the radio group in tab order and its panel is headed 'Switching from X to Y'."

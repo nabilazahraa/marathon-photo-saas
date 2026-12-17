@@ -6,26 +6,33 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { createApiClient } from "../src/lib/api-client.ts";
 import {
+  BAR_VALUES_MAX,
+  HOW_REFUNDS_WORK,
   MAX_ORDER_PAGE,
-  axisAmount,
+  barLabel,
   bucketLabel,
   bucketSales,
   canRefund,
-  columnPath,
+  count,
   csvCell,
+  dayText,
   exportFileName,
   itemsSummary,
   minorToDecimal,
-  niceTicks,
+  minusMoney,
+  money,
   ordersCsvHeader,
   ordersCsvLine,
+  ordersNote,
   ordersQuery,
   parseDay,
   parseSalesFilters,
   percent,
+  periodBars,
   rangePresets,
+  rangeWords,
   refundPlan,
-  salesChart,
+  refundPoints,
   salesHref,
   summaryQuery,
   todayIn,
@@ -246,31 +253,6 @@ describe("sales over time", () => {
     assert.equal(bucketLabel({ start: "2026-12-13", end: "2026-12-13" }, "day"), "13 Dec");
   });
 
-  it("uses clean axis steps and compact labels", () => {
-    assert.deepEqual(niceTicks(3000n), [0n, 1000n, 2000n, 3000n, 4000n]);
-    assert.deepEqual(niceTicks(0n).at(-1), 10000n);
-    assert.equal(axisAmount(250000n), "2,500");
-    assert.equal(axisAmount(1250000n), "12.5K");
-    assert.equal(axisAmount(300000000n), "3M");
-  });
-
-  it("draws columns at most 24px wide, square at the baseline and rounded on top", () => {
-    const { buckets } = bucketSales([{ day: "2026-12-01", orders: 1, salesMinor: "3000" }], null, null);
-    const chart = salesChart(buckets, "day");
-    const [bar] = chart.bars;
-    assert.ok(bar && bar.width <= 24);
-    const tiny = salesChart(bucketSales([{ day: "2026-12-01", orders: 1, salesMinor: "1" }, { day: "2026-12-02", orders: 1, salesMinor: "100000000" }], null, null).buckets, "day");
-    assert.equal(tiny.bars[0]!.height, 2);
-    const dense = salesChart(bucketSales([], "2000-01-01", "2100-12-31").buckets, "month");
-    assert.ok(dense.bars.at(-1)!.x + dense.bars.at(-1)!.width <= dense.plot.right + 0.01);
-    assert.ok(Math.abs(bar.y + bar.height - chart.plot.bottom) < 0.01);
-    assert.match(bar.path, /^M[\d.]+ [\d.]+V[\d.]+Q/);
-    assert.equal(columnPath(0, 10, 10, 0), "");
-    assert.deepEqual(chart.labelled, [0]);
-    const many = salesChart(bucketSales([], "2026-11-01", "2026-12-30").buckets, "day");
-    assert.ok(many.labelled.length <= 7 && many.labelled.at(-1) === many.bars.length - 1);
-  });
-
   it("reports shares only when there is a whole", () => {
     assert.equal(percent(1, 3), 33);
     assert.equal(percent(5n, 0n), null);
@@ -336,57 +318,272 @@ describe("refund confirmation", () => {
   });
 });
 
-function renderCharts(summary: Record<string, unknown>): string {
-  const result = spawnSync(process.execPath, ["--import", "./tests/setup.mjs", "--input-type=module", "-e", `
-    import { createElement, Fragment } from "react";
-    import { renderToStaticMarkup } from "react-dom/server";
-    import { ProductSplit, SalesOverTime } from "./src/components/SalesCharts.tsx";
-    const summary = JSON.parse(process.argv[1]);
-    process.stdout.write(renderToStaticMarkup(createElement(Fragment, null,
-      createElement(SalesOverTime, { summary, from: null, to: null, timeZone: "Asia/Karachi" }),
-      createElement(ProductSplit, { summary }))));
-  `, JSON.stringify(summary)], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr);
-  return result.stdout;
-}
+
+// P6-030: the sales page and one order, rebuilt from the approved round 26 boards
+// (StaffEventSales-fh4i, StaffEventSalesOrder-dvec, StaffEventSalesStates-8xec). Same reads, role
+// gate, server actions, refund form and export; figures only from the API.
+const WEB = fileURLToPath(new URL("..", import.meta.url));
+const read = (path: string) => readFileSync(join(WEB, path), "utf8");
+const DIR = "src/app/dashboard/o/[orgId]/events/[eventId]/sales";
+const salesPage = read(`${DIR}/page.tsx`);
+const orderPage = read(`${DIR}/orders/[orderId]/page.tsx`);
+const figures = read(`${DIR}/SalesFigures.tsx`);
+const salesCss = read(`${DIR}/sales.css`);
+const actions = read(`${DIR}/actions.ts`);
+const squash = (text: string) => text.replace(/\s+/g, " ");
 
 const MONEY = {
   currency: "USD",
   paidOrders: 3,
-  salesMinor: "4000",
-  refundedMinor: "0",
-  netMinor: "4000",
+  salesMinor: "400000",
+  refundedMinor: "2500",
+  netMinor: "397500",
   discountMinor: "100",
-  averageOrderMinor: "1333",
+  averageOrderMinor: "133333",
   photosSold: 3,
   packagesSold: 1,
   photoListMinor: "1500",
   packageListMinor: "2500",
   days: [
     { day: "2026-12-01", orders: 1, salesMinor: "500" },
-    { day: "2026-12-03", orders: 2, salesMinor: "3500" },
+    { day: "2026-12-03", orders: 1052, salesMinor: "399500" },
   ],
 };
+const COUPONS = [
+  { couponId: "c1", name: "Finishers", percentOff: 20, currency: "USD", paidOrders: 2, discountMinor: "100", salesMinor: "2000" },
+  { couponId: "c2", name: "Other money", percentOff: 10, currency: "PKR", paidOrders: 1, discountMinor: "10", salesMinor: "90" },
+];
 
-describe("sales charts", () => {
-  it("labels every column and repeats every value in the table view", () => {
-    const html = renderCharts(MONEY);
-    assert.match(html, /Sales per day/);
-    assert.match(html, /<title>3 Dec: USD 35\.00 · 2 paid orders<\/title>/);
-    assert.match(html, /<title>2 Dec: USD 0\.00 · 0 paid orders<\/title>/);
-    assert.match(html, /role="img" aria-label="Sales per day in USD, 3 periods/);
-    assert.match(html, /Best day: 3 Dec, USD 35\.00/);
-    assert.match(html, /<td>1 Dec<\/td><td class="num">1<\/td><td class="num">USD 5\.00<\/td>/);
-    assert.equal((html.match(/class="sales-bar"/g) ?? []).length, 3);
-    assert.match(html, /<strong>3<\/strong> single photos · USD 15\.00/);
-    assert.match(html, /aria-label="Single photos 38%, All-photo packages 62%"/);
-    assert.match(html, /USD 1\.00 off in total/);
+function renderMoney(summary: Record<string, unknown>, from: string | null = null, to: string | null = null): string {
+  const result = spawnSync(process.execPath, ["--import", "./tests/setup.mjs", "--input-type=module", "-e", `
+    import { createElement } from "react";
+    import { renderToStaticMarkup } from "react-dom/server";
+    import { MoneySection } from "./src/app/dashboard/o/[orgId]/events/[eventId]/sales/SalesFigures.tsx";
+    const [summary, coupons, from, to] = JSON.parse(process.argv[1]);
+    process.stdout.write(renderToStaticMarkup(createElement(MoneySection, { summary, coupons, from, to })));
+  `, JSON.stringify([summary, COUPONS, from, to])], { cwd: WEB, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+describe("round 26 helpers (P6-030)", () => {
+  it("writes money with thousands commas, deductions with a minus, and counts", () => {
+    assert.equal(money("94800000", "PKR"), "PKR 948,000");
+    assert.equal(money(12345n, "USD"), "USD 123.45");
+    assert.equal(minusMoney("2500000", "PKR"), "−PKR 25,000");
+    assert.equal(minusMoney("0", "PKR"), "PKR 0");
+    assert.equal(count(1421), "1,421");
+    assert.equal(count(-3), "0");
   });
 
-  it("says so when nothing sold", () => {
-    const html = renderCharts({ ...MONEY, days: [], photoListMinor: "0", packageListMinor: "0", photosSold: 0, packagesSold: 0 });
-    assert.match(html, /No paid orders in this range/);
-    assert.match(html, /Nothing sold in this range/);
-    assert.doesNotMatch(html, /<svg/);
+  it("says the range and the orders' range in words", () => {
+    assert.equal(dayText("2026-12-01"), "1 Dec 2026");
+    assert.equal(rangeWords({ from: null, to: null }), "All time");
+    assert.equal(rangeWords({ from: "2026-12-11", to: "2026-12-17" }), "11 Dec 2026 to 17 Dec 2026");
+    assert.equal(rangeWords({ from: "2026-12-11", to: null }), "11 Dec 2026 to today");
+    assert.equal(rangeWords({ from: null, to: "2026-12-17" }), "The first sale to 17 Dec 2026");
+    assert.equal(
+      ordersNote({ from: null, to: null, q: "" }),
+      "Placed at any time, newest first. Open an order to see what was bought and its payments, and to refund it.",
+    );
+    assert.match(ordersNote({ from: "2026-12-11", to: "2026-12-17", q: "Sara 9999" }), /^Placed from 11 Dec 2026 to 17 Dec 2026 matching “Sara 9999”, newest first\./);
+  });
+
+  it("draws one bar per period against the highest, and names weeks by their Monday", () => {
+    const few = periodBars(MONEY.days, null, null);
+    assert.equal(few.size, "day");
+    assert.deepEqual(few.bars.map((bar) => [bar.label, bar.height, bar.orders]), [["1 Dec", "1.0%", 1], ["2 Dec", "0.0%", 0], ["3 Dec", "100.0%", 1052]]);
+    assert.equal(few.many, false);
+    assert.equal(few.highest?.label, "3 Dec");
+    const month = periodBars(MONEY.days, "2026-11-18", "2026-12-17");
+    assert.equal(month.bars.length, 30);
+    assert.equal(month.many, true);
+    assert.equal(BAR_VALUES_MAX, 7);
+    assert.equal(periodBars([], "2026-12-11", "2026-12-17").many, false);
+    assert.equal(periodBars([], "2026-12-10", "2026-12-17").many, true);
+    const weeks = periodBars(MONEY.days, "2026-09-14", "2026-12-17");
+    assert.equal(weeks.size, "week");
+    assert.equal(weeks.bars[0]!.label, "Week of 14 Sep");
+    assert.equal(barLabel({ start: "2026-08-31", end: "2026-09-06" }, "week"), "Week of 31 Aug");
+    assert.equal(barLabel({ start: "2026-09-01", end: "2026-09-30" }, "month"), "Sep 2026");
+    assert.equal(periodBars([{ day: "2026-12-01", orders: 1, salesMinor: "0" }], null, null).highest, null);
+    assert.deepEqual(periodBars([], null, null).bars, []);
+  });
+
+  it("says what a refund does as the API does it, and never works out a fee", () => {
+    const points = refundPoints({ couponName: null, currency: "PKR" }, { amountMinor: "100000" });
+    assert.deepEqual(points, [
+      "The runner loses access to what these lines bought once the payment provider confirms the refund.",
+      "Your balance goes down by PKR 1,000 once the provider confirms it. Until then, that amount is held back from payouts.",
+      "This can’t be undone.",
+    ]);
+    const coupon = refundPoints({ couponName: "Finishers", currency: "PKR" }, { amountMinor: "240000" });
+    assert.equal(coupon[0], "This order used a coupon, so it is refunded in full, for what was paid.");
+    assert.match(coupon[2]!, /PKR 2,400/);
+    for (const text of [...points, ...coupon, ...HOW_REFUNDS_WORK.flat()]) {
+      assert.doesNotMatch(text, /20%|80%|fee|fotosho returns/i, text);
+    }
+    assert.deepEqual(HOW_REFUNDS_WORK.map(([term]) => term), [
+      "Each line at what was paid",
+      "Coupon orders in full",
+      "Confirmed by the payment provider",
+      "Your balance",
+      "Can’t be undone",
+    ]);
+  });
+});
+
+describe("sales figures (round 26)", () => {
+  it("runs the ledger from what runners paid to net sales, with no fee or 'Yours' amount", () => {
+    const html = renderMoney(MONEY);
+    assert.match(html, /In USD/);
+    assert.match(html, /<dt>Paid by runners, 3 orders<\/dt><dd>USD 4,000<\/dd>/);
+    assert.match(html, /<dt>Refunded<\/dt><dd>−USD 25<\/dd>/);
+    assert.match(html, /class="hm-sales-terms__total"><dt>Net sales<\/dt><dd>USD 3,975<\/dd>/);
+    assert.doesNotMatch(html, /Yours|Fotosho’s fee, 20%|tag--new|>New</);
+    // The rule in words, as the round 16 overview says it.
+    assert.match(squash(html), /Fotosho’s fee is 20% of each sale, on what the runner paid after any coupon; a refund returns its fee\. The amounts here are sales before the fee\./);
+    assert.match(html, /<dt>Paid orders<\/dt><dd>3<\/dd>/);
+    assert.match(html, /<dt>Average order<\/dt><dd>USD 1,333.33<\/dd>/);
+    assert.match(html, /<dt>Coupon discounts<\/dt><dd>USD 1<\/dd>/);
+  });
+
+  it("prints each bar's value up to seven bars, and only the highest past that", () => {
+    const few = renderMoney(MONEY);
+    assert.match(few, /Sales per day, in USD<span>What runners paid, before refunds\.<\/span>/);
+    assert.match(few, /<span class="hm-sales-bars__v">USD 3,995<\/span>/);
+    assert.match(few, /--v:100\.0%/);
+    assert.match(few, /<span class="hm-sales-bars__o">1,052 orders<\/span>/);
+    assert.doesNotMatch(few, /hm-sales-bars--many|Highest:/);
+    const many = renderMoney(MONEY, "2026-11-18", "2026-12-17");
+    assert.match(many, /class="hm-sales-bars hm-sales-bars--many"/);
+    assert.match(many, /<span class="visually-hidden">USD 0<\/span>/);
+    assert.doesNotMatch(many, /hm-sales-bars__v/);
+    assert.match(many, /<p class="hm-sales-bars__axis" aria-hidden="true"><span>18 Nov<\/span><span>17 Dec<\/span><\/p>/);
+    assert.match(many, /Highest: 3 Dec, USD 3,995 from 1,052 orders\./);
+  });
+
+  it("shows what sold at list price and the coupons in this currency only", () => {
+    const html = renderMoney(MONEY);
+    assert.match(html, /aria-label="Single photos 38%, all-photo packages 62%"/);
+    assert.match(html, /Single photos, 3 sold<\/dt><dd>USD 15, 38%<\/dd>/);
+    assert.match(html, /All-photo packages, 1 sold<\/dt><dd>USD 25, 62%<\/dd>/);
+    assert.match(html, /At list price, before coupon discounts\./);
+    assert.match(html, /Finishers <span class="hm-sales-muted">20% off<\/span>/);
+    assert.doesNotMatch(html, /Other money/);
+  });
+
+  it("says so when nothing sold or no coupon was used", () => {
+    const html = renderMoney({ ...MONEY, days: [], photoListMinor: "0", packageListMinor: "0", currency: "EUR" });
+    assert.match(html, /No paid orders in this range\./);
+    assert.match(html, /Nothing sold in this range\./);
+    assert.match(html, /No paid orders used a coupon in this range\./);
+    assert.doesNotMatch(html, /<ol/);
+  });
+});
+
+describe("sales page (round 26)", () => {
+  it("keeps the billing gate, the four reads, the selling form and the export", () => {
+    assert.match(salesPage, /requireEvent\(orgId, eventId, "billing"\)/);
+    for (const path of ["/sales/summary`, summaryQuery(filters)", "/sales/orders`, ordersQuery(filters)", "/payments`)", "/pricing`).catch(() => null)"]) {
+      assert.ok(salesPage.includes(path), path);
+    }
+    assert.match(salesPage, /<form className="hm-sales-sellon" action=\{setSelling\}>/);
+    for (const field of ['name="organizationId"', 'name="eventId"', 'name="enabled" value="false"', 'name="enabled" value="true"']) {
+      assert.ok(salesPage.includes(field), field);
+    }
+    assert.match(salesPage, /disabled=\{!selling\.providerReady\}/);
+    assert.match(salesPage, /\{page\.total > 0 \? \(\s*<a className="hm-sales-btn" href=\{exportHref\} download>/);
+    assert.match(salesPage, /const showEmail = org\.role === "owner" \|\| org\.role === "admin";/);
+    assert.match(salesPage, /order\.runner\.email \? `, \$\{order\.runner\.email\}` : ""/);
+  });
+
+  it("has one lime button, the strip, one range for both sections and the orders in a scroll pane", () => {
+    assert.equal((salesPage.match(/hm-btn--primary/g) ?? []).length, 1);
+    assert.match(salesPage, /Turn selling on/);
+    assert.match(salesPage, /className="hm-sales-btn">Turn selling off/);
+    const text = squash(salesPage);
+    assert.match(text, /Runners pay fotosho, and each sale is added to your balance\. We pay you out by bank transfer\./);
+    assert.match(text, /Runners can’t start new purchases for this event\./);
+    assert.match(text, /The range sets both the sales and the orders below\. \{rangeWords\(filters\)\}, in \{timeZone\}\./);
+    assert.match(salesPage, /aria-current=\{current \? "page" : undefined\}/);
+    assert.match(salesPage, /role="search" aria-label="Find and filter orders"/);
+    assert.match(salesPage, /<span>Find an order<\/span>/);
+    assert.match(salesPage, /className="hm-sales-pane" tabIndex=\{0\} role="region" aria-label="Orders, scrolls"/);
+    assert.match(text, /Orders \{count\(firstShown\)\} to \{count\(lastShown\)\} of \{count\(page\.total\)\}/);
+    for (const state of ["No paid orders in this range yet", "Try a longer range, or All time.", "This page is past the last order", "No orders match this search", "Check the name, bib or order number.", "No orders yet", "Orders show here once runners start buying.", "No orders placed in this range."]) {
+      assert.ok(salesPage.includes(state), state);
+    }
+  });
+
+  it("leaves out what the API does not compute and the old Platform usage line", () => {
+    for (const source of [salesPage, figures, orderPage]) {
+      assert.doesNotMatch(source, /Yours so far|tag--new|Platform usage|acceptedPhotos|80%/);
+      assert.doesNotMatch(source, /After its 20%|after fotosho’s 20%/i);
+    }
+  });
+});
+
+describe("one order (round 26)", () => {
+  it("keeps the refund form, its fields and the action that sends them", () => {
+    assert.match(orderPage, /<form action=\{requestRefund\} className="hm-sales-psave">/);
+    for (const field of ['name="organizationId" value={org.id}', 'name="eventId" value={event.id}', 'name="orderId" value={order.id}', 'name="scope" value={plan.kind}', 'name="orderItemId" value={id}']) {
+      assert.ok(orderPage.includes(field), field);
+    }
+    assert.match(orderPage, /requireEvent\(orgId, eventId, "billing"\)/);
+    // The action still sends the confirmed lines, for "all" too.
+    assert.match(actions, /if \(scope === "all"\) body = items\.length > 0 \? \{ orderItemIds: items \} : \{\};/);
+    assert.match(actions, /send\("POST", `\/v1\/organizer\/events\/\$\{eventId\}\/orders\/\$\{orderId\}\/refunds`, \{ body \}\)/);
+  });
+
+  it("confirms above the lines with what the runner loses and the balance, and locks the ticks", () => {
+    const confirm = orderPage.indexOf('className="hm-sales-rconf"');
+    const lines = orderPage.indexOf('id="lines-title"');
+    assert.ok(confirm > 0 && lines > confirm);
+    assert.match(orderPage, /Refund \{money\(plan\.amountMinor, order\.currency\)\}\?/);
+    assert.match(orderPage, /refundPoints\(order, plan\)/);
+    assert.match(orderPage, /disabled=\{line\.refunded \|\| Boolean\(plan\)\}/);
+    assert.match(orderPage, /defaultChecked=\{plan \? ticked : many\(query, "line"\)\.includes\(line\.id\)\}/);
+    assert.match(orderPage, /Confirm or cancel the refund above to change which lines are ticked\./);
+    // While confirming, no refund buttons under the lines.
+    assert.match(squash(orderPage), /\{plan \? \( <p className="hm-sales-note">Confirm or cancel[^]*?\) : refundable \?/);
+  });
+
+  it("shows thumbnails and the email only as before, and the side panel", () => {
+    assert.match(orderPage, /const thumbs = owner\s*\? await thumbnailUrls/);
+    assert.match(orderPage, /\{order\.runner\.email \? \(/);
+    assert.match(orderPage, /How refunds work/);
+    assert.match(orderPage, /HOW_REFUNDS_WORK\.map/);
+    assert.match(orderPage, /This order can’t be refunded: a coupon made it free, so no payment was taken\./);
+    assert.match(orderPage, /A failed refund’s lines can be refunded again\./);
+  });
+});
+
+describe("sales styles (round 26)", () => {
+  it("uses only .hm selectors, tokens and no transitions or animation", () => {
+    const plain = salesCss.replace(/\/\*[\s\S]*?\*\//g, "");
+    const allowed = /^(\.hm\b|\.hm-)/;
+    for (const block of plain.split("}")) {
+      const head = block.slice(0, block.lastIndexOf("{")).replace(/@media[^{]*\{/g, "").trim();
+      if (!head) continue;
+      // Split on commas outside brackets, so :is(h2, h3) stays whole.
+      const parts: string[] = [];
+      let depth = 0;
+      let current = "";
+      for (const char of head) {
+        if (char === "(") depth++;
+        if (char === ")") depth--;
+        if (char === "," && depth === 0) {
+          parts.push(current);
+          current = "";
+        } else current += char;
+      }
+      parts.push(current);
+      for (const selector of parts.map((s) => s.trim()).filter(Boolean)) assert.match(selector, allowed, selector);
+    }
+    assert.doesNotMatch(plain, /transition:(?!\s*none;)/);
+    assert.doesNotMatch(plain, /animation|@keyframes/);
+    assert.doesNotMatch(plain, /#[0-9a-f]{3,8}\b|rgb\(|oklch\(/i);
+    assert.match(plain, /\.hm \.hm-sales-oline__tick \{[^}]*min-width: 44px; min-height: 44px;/);
   });
 });

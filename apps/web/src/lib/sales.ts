@@ -3,7 +3,11 @@
  * page and the CSV export: API shapes, filters read from the URL, the sales-per-day chart's
  * geometry and safe CSV cells. The API is the authority for every figure and for who sees a
  * runner's email (owners and admins only).
+ * P6-030 (round 26): the sales-per-period bars, the range and order-list notes, money with
+ * thousands commas and the refund confirmation's wording, for the redesigned pages.
  */
+
+import { formatMoneyShort } from "./organizer-dashboard.ts";
 
 export type SalesStatus = "all" | "paid" | "refunded" | "unpaid";
 export const SALES_STATUSES: readonly SalesStatus[] = ["all", "paid", "refunded", "unpaid"];
@@ -338,28 +342,6 @@ export function bucketSales(days: SalesDay[], from: string | null, to: string | 
   return { size, buckets };
 }
 
-/** A clean axis top and four even steps (in minor units). */
-export function niceTicks(maxMinor: bigint): bigint[] {
-  if (maxMinor <= 0n) return [0n, 25n, 50n, 75n, 100n].map((v) => v * 100n);
-  const rough = Number(maxMinor) / 4;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= rough) ?? 10 * magnitude;
-  const stepMinor = BigInt(Math.max(1, Math.ceil(step)));
-  return [0n, 1n, 2n, 3n, 4n].map((i) => i * stepMinor);
-}
-
-/** Axis label for an amount in minor units: whole currency units, compact from 10,000. */
-export function axisAmount(minor: bigint): string {
-  const units = Number(minor) / 100;
-  if (Math.abs(units) >= 1_000_000) return `${trim(units / 1_000_000)}M`;
-  if (Math.abs(units) >= 10_000) return `${trim(units / 1_000)}K`;
-  return new Intl.NumberFormat("en-US", { maximumFractionDigits: units % 1 === 0 ? 0 : 2 }).format(units);
-}
-
-function trim(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(/\.0$/, "");
-}
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A short label for a bucket: "13 Dec", "8–14 Dec" or "Dec 2026". */
@@ -371,69 +353,6 @@ export function bucketLabel(bucket: Pick<Bucket, "start" | "end">, size: BucketS
   const [, endMonth, endDay] = bucket.end.split("-");
   const endName = MONTHS[Number(endMonth) - 1] ?? endMonth;
   return endMonth === month ? `${Number(day)}–${Number(endDay)} ${monthName}` : `${Number(day)} ${monthName} – ${Number(endDay)} ${endName}`;
-}
-
-export interface ChartBar {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  /** SVG path: square at the baseline, 4px rounded top. */
-  path: string;
-  bucket: Bucket;
-  label: string;
-}
-
-export interface ChartLayout {
-  width: number;
-  height: number;
-  plot: { left: number; top: number; right: number; bottom: number };
-  ticks: Array<{ value: bigint; y: number; label: string }>;
-  bars: ChartBar[];
-  /** Indexes of bars whose date is printed under the axis. */
-  labelled: number[];
-}
-
-/** Column path anchored to the baseline with a rounded data end. */
-export function columnPath(x: number, y: number, width: number, height: number, radius = 4): string {
-  if (height <= 0) return "";
-  const r = Math.min(radius, width / 2, height);
-  const bottom = y + height;
-  const f = (n: number) => Number(n.toFixed(2));
-  return `M${f(x)} ${f(bottom)}V${f(y + r)}Q${f(x)} ${f(y)} ${f(x + r)} ${f(y)}H${f(x + width - r)}Q${f(x + width)} ${f(y)} ${f(x + width)} ${f(y + r)}V${f(bottom)}Z`;
-}
-
-/** Geometry for a column chart of sales per bucket. Columns are at most 24px wide. */
-export function salesChart(buckets: Bucket[], size: BucketSize, width = 720, height = 240): ChartLayout {
-  const plot = { left: 56, top: 16, right: width - 12, bottom: height - 30 };
-  const max = buckets.reduce((m, b) => (b.salesMinor > m ? b.salesMinor : m), 0n);
-  const tickValues = niceTicks(max);
-  const top = tickValues.at(-1) ?? 1n;
-  const plotHeight = plot.bottom - plot.top;
-  const yOf = (value: bigint) => plot.bottom - (Number(value) / Number(top)) * plotHeight;
-  const band = buckets.length > 0 ? (plot.right - plot.left) / buckets.length : 0;
-  // At most 24px, with a 2px gap between columns; very dense charts use most of the band.
-  const barWidth = band >= 4 ? Math.min(24, band - 2) : band * 0.8;
-  const bars = buckets.map((bucket, i) => {
-    const x = plot.left + i * band + (band - barWidth) / 2;
-    // A sale is never drawn thinner than 2px, so small days stay visible.
-    const raw = plot.bottom - yOf(bucket.salesMinor);
-    const barHeight = bucket.salesMinor > 0n ? Math.max(2, raw) : 0;
-    const y = plot.bottom - barHeight;
-    return { x, y, width: barWidth, height: barHeight, path: columnPath(x, y, barWidth, barHeight), bucket, label: bucketLabel(bucket, size) };
-  });
-  // About six date labels fit under the axis; always include the last one.
-  const every = Math.max(1, Math.ceil(buckets.length / 6));
-  const labelled = buckets.map((_, i) => i).filter((i) => i % every === 0 || i === buckets.length - 1);
-  if (labelled.length > 1 && labelled.at(-1)! - labelled.at(-2)! < every) labelled.splice(-2, 1);
-  return {
-    width,
-    height,
-    plot,
-    ticks: tickValues.map((value) => ({ value, y: yOf(value), label: axisAmount(value) })),
-    bars,
-    labelled,
-  };
 }
 
 /** Whole percentage of part in whole, or null when there is nothing to divide by. */
@@ -560,3 +479,129 @@ export function itemsSummary(order: Pick<SalesOrderRow, "photos" | "packages">):
   if (order.packages > 0) parts.push(`${order.packages} ${order.packages === 1 ? "package" : "packages"}`);
   return parts.join(", ") || "—";
 }
+
+// P6-030 (round 26) -------------------------------------------------------------------------
+
+/** Money with thousands commas and no ".00" ("PKR 948,000"), as the round 16 overview prints it. */
+export function money(minor: string | bigint, currency: string): string {
+  return formatMoneyShort(minor.toString(), currency);
+}
+
+/** A deduction ("−PKR 25,000"); zero stays "PKR 0". */
+export function minusMoney(minor: string | bigint, currency: string): string {
+  return BigInt(minor) === 0n ? money(0n, currency) : `−${money(minor, currency)}`;
+}
+
+/** A count with thousands commas. */
+export function count(value: number): string {
+  return Math.max(0, value).toLocaleString("en-GB");
+}
+
+/** "11 Dec 2026" for a YYYY-MM-DD day; anything else as it is. */
+export function dayText(day: string): string {
+  const [year, month, date] = day.split("-");
+  const name = MONTHS[Number(month) - 1];
+  return name && year && date ? `${Number(date)} ${name} ${year}` : day;
+}
+
+/** The range in words, for the note under the range: "All time" or "1 Dec 2026 to today". */
+export function rangeWords(filters: Pick<SalesFilters, "from" | "to">): string {
+  if (!filters.from && !filters.to) return "All time";
+  return `${filters.from ? dayText(filters.from) : "The first sale"} to ${filters.to ? dayText(filters.to) : "today"}`;
+}
+
+/** The note under the Orders heading: when they were placed, any search, and what opens. */
+export function ordersNote(filters: Pick<SalesFilters, "from" | "to" | "q">): string {
+  const when =
+    !filters.from && !filters.to
+      ? "Placed at any time"
+      : `Placed from ${filters.from ? dayText(filters.from) : "the first order"} to ${filters.to ? dayText(filters.to) : "today"}`;
+  const match = filters.q ? ` matching “${filters.q}”` : "";
+  return `${when}${match}, newest first. Open an order to see what was bought and its payments, and to refund it.`;
+}
+
+/** Per-bar values are printed only up to this many bars; past it they are said to screen readers. */
+export const BAR_VALUES_MAX = 7;
+
+export interface PeriodBar {
+  start: string;
+  label: string;
+  salesMinor: bigint;
+  orders: number;
+  /** CSS height against the highest bar, "62.1%"; a bar with any sale is at least 1%. */
+  height: string;
+}
+
+/** A bar's label: "13 Dec", "Week of 7 Dec" (weeks start on Monday) or "Dec 2026". */
+export function barLabel(bucket: Pick<Bucket, "start" | "end">, size: BucketSize): string {
+  if (size !== "week") return bucketLabel(bucket, size);
+  const [, month, day] = bucket.start.split("-");
+  return `Week of ${Number(day)} ${MONTHS[Number(month) - 1] ?? month}`;
+}
+
+/**
+ * Round 26's sales bars for one currency: one bar per day (weeks past 62 days, months past a
+ * year), each as tall as its share of the highest. `many` says the values go unprinted, and
+ * `highest` is the bar named in the note under a chart with many bars (null when nothing sold).
+ */
+export function periodBars(
+  days: SalesDay[],
+  from: string | null,
+  to: string | null,
+): { size: BucketSize; bars: PeriodBar[]; many: boolean; highest: PeriodBar | null } {
+  const { size, buckets } = bucketSales(days, from, to);
+  const max = buckets.reduce((top, b) => (b.salesMinor > top ? b.salesMinor : top), 0n);
+  const bars = buckets.map((bucket) => {
+    const tenths = max > 0n ? Number((bucket.salesMinor * 1000n) / max) : 0;
+    const share = bucket.salesMinor > 0n ? Math.max(10, tenths) : 0;
+    return {
+      start: bucket.start,
+      label: barLabel(bucket, size),
+      salesMinor: bucket.salesMinor,
+      orders: bucket.orders,
+      height: `${(share / 10).toFixed(1)}%`,
+    };
+  });
+  const highest = bars.reduce<PeriodBar | null>((top, bar) => (bar.salesMinor > (top?.salesMinor ?? 0n) ? bar : top), null);
+  return { size, bars, many: bars.length > BAR_VALUES_MAX, highest };
+}
+
+/** "Sales per day", "Sales per week" or "Sales per month". */
+export function periodTitle(size: BucketSize): string {
+  return `Sales per ${size}`;
+}
+
+/** "1 order" or "1,052 orders". */
+export function ordersWord(orders: number): string {
+  return `${count(orders)} ${orders === 1 ? "order" : "orders"}`;
+}
+
+/**
+ * What the refund confirmation says it does, checked against the API: a refund changes the
+ * order and revokes the entitlements its lines granted only when the payment provider
+ * confirms it (payment_webhook_routes.py); the organizer balance is sales less confirmed
+ * refunds less payouts, and requested or pending refunds are held back from payouts
+ * (organizer_balance, migration 0024). The 20% fee is not taken from the balance in the code
+ * yet, so nothing here claims it is.
+ */
+export function refundPoints(order: Pick<SalesOrderRow, "couponName" | "currency">, plan: Pick<RefundPlan, "amountMinor">): string[] {
+  const amount = money(plan.amountMinor, order.currency);
+  return [
+    ...(order.couponName ? ["This order used a coupon, so it is refunded in full, for what was paid."] : []),
+    "The runner loses access to what these lines bought once the payment provider confirms the refund.",
+    `Your balance goes down by ${amount} once the provider confirms it. Until then, that amount is held back from payouts.`,
+    "This can’t be undone.",
+  ];
+}
+
+/** The order page's side panel: how refunds work, as the API does them. */
+export const HOW_REFUNDS_WORK: ReadonlyArray<readonly [string, string]> = [
+  ["Each line at what was paid", "Single photos and packages are refunded at the price on the order."],
+  [
+    "Coupon orders in full",
+    "An order that used a coupon is refunded whole, for what was paid. One a coupon made free took no payment, so it can’t be refunded.",
+  ],
+  ["Confirmed by the payment provider", "The order and the runner’s access change only once the provider confirms the refund."],
+  ["Your balance", "It goes down by the whole refund once the provider confirms it; until then, that amount is held back from payouts."],
+  ["Can’t be undone", "The runner would have to buy the photos again."],
+];
