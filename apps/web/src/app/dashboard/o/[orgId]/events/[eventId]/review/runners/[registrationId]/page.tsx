@@ -12,6 +12,7 @@ import {
   foundByLabel,
   groupMatches,
   historyLine,
+  historyNewestFirst,
   historyTime,
   matchRunnersPath,
   matchState,
@@ -274,7 +275,7 @@ export default async function RunnerReviewPage({
               <Link className="hm-rv-link hm-rv-hist__toggle" href={closeHref(match)}>Hide history<LinkPending /></Link>
               {history ? (
                 <ol>
-                  {history.items.map((entry) => {
+                  {historyNewestFirst(history.items).map((entry) => {
                     const line = historyLine(entry);
                     return (
                       <li key={entry.id}>

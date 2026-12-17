@@ -157,6 +157,7 @@
 /* Add a note. */
 .hm-rv-fold summary { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 32px; cursor: pointer; list-style: none; font-size: var(--text-xs); font-weight: 500; }
 .hm-rv-fold summary::-webkit-details-marker { display: none; }
+.hm .hm-rv-fold summary:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
 .hm-rv-fold .hm-rv-ico { width: 16px; height: 16px; }
 .hm-rv-fold .hm-rv-ico--open, .hm-rv-fold[open] .hm-rv-ico--closed { display: none; }
 .hm-rv-fold[open] .hm-rv-ico--open { display: block; }

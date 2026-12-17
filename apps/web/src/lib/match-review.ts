@@ -48,7 +48,8 @@ export interface BibReading extends BibDetection {
   detectionConfidence: number | null;
 }
 
-/** One entry of a match's history (photo_match_reviews), oldest first. */
+/** One entry of a match's history (photo_match_reviews). The API returns them in id order,
+ * which is not time order (ids are random); historyNewestFirst sorts them for the page. */
 export interface MatchHistoryEntry {
   id: string;
   fromDecision: MatchDecision | null;
@@ -249,10 +250,12 @@ export function tileTag(
 }
 
 /** Which review buttons a photo gets. Staff never override the runner's own "This isn't me",
- * nor an automatic removal; out-of-date and no-longer-matching photos only get Fix the bib.
- * Face matches are never approved by hand (the API refuses them), nor are a non-active runner's. */
+ * nor an automatic removal. Out-of-date and no-longer-matching photos get Fix the bib; an old
+ * approval among them also keeps Undo (P6-027 review: staff can clear it before a re-check could
+ * show it again; the API allows it). Face matches are never approved by hand (the API refuses
+ * them), nor are a non-active runner's. */
 export function tileActions(
-  match: Pick<ReviewMatch, "sourceKind" | "detectedBibId">,
+  match: Pick<ReviewMatch, "sourceKind" | "detectedBibId" | "decision">,
   state: MatchState,
   runnerActive: boolean,
 ): { approve: boolean; reject: boolean; undo: boolean; fix: boolean } {
@@ -265,6 +268,9 @@ export function tileActions(
     case "approved":
     case "rejected":
       return { approve: false, reject: false, undo: true, fix };
+    case "outdated":
+    case "gone":
+      return { approve: false, reject: false, undo: match.decision === "approved", fix };
     default:
       return { approve: false, reject: false, undo: false, fix };
   }
@@ -314,6 +320,15 @@ export function historyLine(entry: Pick<MatchHistoryEntry, "fromDecision" | "toD
           : "Undone";
   const note = reason && !notMe && !(STORED_DEFAULT_REASONS as readonly string[]).includes(reason) ? reason : null;
   return { label, note };
+}
+
+/** History newest first, as the board shows it; equal times keep a fixed order (by id). */
+export function historyNewestFirst<T extends Pick<MatchHistoryEntry, "id" | "recordedAt">>(items: T[]): T[] {
+  const time = (entry: T) => {
+    const value = Date.parse(entry.recordedAt);
+    return Number.isNaN(value) ? -Infinity : value;
+  };
+  return [...items].sort((a, b) => time(b) - time(a) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
 }
 
 /** "13 Dec, 18:40" in the event's timezone. */

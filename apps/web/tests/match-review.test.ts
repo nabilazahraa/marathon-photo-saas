@@ -19,6 +19,7 @@ import {
   foundByLabel,
   groupMatches,
   historyLine,
+  historyNewestFirst,
   historyTime,
   matchRunnersPath,
   matchState,
@@ -49,7 +50,8 @@ const CURSOR = "50000000-0000-4000-8000-000000000001";
 const base = `/dashboard/o/${ORG}/events/${EVENT}/review`;
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const REVIEW = join(WEB, "src/app/dashboard/o/[orgId]/events/[eventId]/review");
-const read = (path: string) => readFileSync(join(REVIEW, path), "utf8");
+// Line endings normalised, so the source checks do not depend on how the checkout stores them.
+const read = (path: string) => readFileSync(join(REVIEW, path), "utf8").replace(/\r\n/g, "\n");
 
 const match = (overrides: Partial<Parameters<typeof matchState>[0]> = {}) => ({
   decision: "candidate" as const,
@@ -183,15 +185,15 @@ describe("match state in plain words (round 23)", () => {
   });
 
   it("gives each photo only the buttons the API allows", () => {
-    const bib = { sourceKind: "bib" as const, detectedBibId: MATCH };
-    const face = { sourceKind: "face" as const, detectedBibId: null };
+    const bib = { sourceKind: "bib" as const, detectedBibId: MATCH, decision: "candidate" as const };
+    const face = { sourceKind: "face" as const, detectedBibId: null, decision: "candidate" as const };
     const waiting = matchState(match());
     assert.deepEqual(tileActions(bib, waiting, true), { approve: true, reject: true, undo: false, fix: true });
     // A withdrawn or disputed runner's photos can't be approved (the API refuses), only rejected.
     assert.deepEqual(tileActions(bib, waiting, false), { approve: false, reject: true, undo: false, fix: true });
     // Face matches are never approved by hand, and have no bib to fix.
     assert.deepEqual(tileActions(face, waiting, true), { approve: false, reject: true, undo: false, fix: false });
-    assert.deepEqual(tileActions({ sourceKind: "manual", detectedBibId: null }, waiting, true), { approve: true, reject: true, undo: false, fix: false });
+    assert.deepEqual(tileActions({ sourceKind: "manual", detectedBibId: null, decision: "candidate" }, waiting, true), { approve: true, reject: true, undo: false, fix: false });
     assert.deepEqual(tileActions(bib, matchState(match({ shownWithoutReview: true })), true), { approve: false, reject: true, undo: false, fix: true });
     assert.deepEqual(tileActions(bib, matchState(match({ decision: "approved", reviewedAt: "t" })), true), { approve: false, reject: false, undo: true, fix: true });
     assert.deepEqual(tileActions(bib, matchState(match({ decision: "rejected", reviewedAt: "t" })), true), { approve: false, reject: false, undo: true, fix: true });
@@ -199,9 +201,17 @@ describe("match state in plain words (round 23)", () => {
     for (const state of [matchState(match({ decision: "rejected", hiddenByRunner: true })), matchState(match({ decision: "rejected" }))]) {
       assert.deepEqual(tileActions(bib, state, true), { approve: false, reject: false, undo: false, fix: false });
     }
-    // Out of date and no longer matching: Fix the bib only.
+    // Out of date and no longer matching: Fix the bib only for a candidate...
     for (const state of [matchState(match({ outdated: true })), matchState(match({ isActive: false }))]) {
       assert.deepEqual(tileActions(bib, state, true), { approve: false, reject: false, undo: false, fix: true });
+    }
+    // ...but an old approval keeps Undo (review round 1), with Fix the bib where there is a bib.
+    for (const state of [
+      matchState(match({ decision: "approved", reviewedAt: "t", outdated: true })),
+      matchState(match({ decision: "approved", reviewedAt: "t", isActive: false })),
+    ]) {
+      assert.deepEqual(tileActions({ ...bib, decision: "approved" }, state, true), { approve: false, reject: false, undo: true, fix: true });
+      assert.deepEqual(tileActions({ ...face, decision: "approved" }, state, true), { approve: false, reject: false, undo: true, fix: false });
     }
   });
 
@@ -235,6 +245,16 @@ describe("match state in plain words (round 23)", () => {
     // The API's "This isn't me" reason, word for word.
     const api = readFileSync(join(WEB, "../api/src/marathon_api/routers/participant_gallery.py"), "utf8");
     assert.ok(api.includes(`NOT_ME_REASON = "${NOT_ME_REASON}"`));
+    // The API returns history in id order (random ids); the page shows it newest first.
+    const entries = [
+      { id: "b", recordedAt: "2026-12-13T12:05:00Z" },
+      { id: "a", recordedAt: "2026-12-13T13:40:00Z" },
+      { id: "d", recordedAt: "2026-12-13T12:05:00Z" },
+      { id: "c", recordedAt: "2026-12-13T14:00:00Z" },
+    ];
+    assert.deepEqual(historyNewestFirst(entries).map((e) => e.id), ["c", "a", "d", "b"]);
+    assert.deepEqual(entries.map((e) => e.id), ["b", "a", "d", "c"], "the API's list is left as it was");
+    assert.match(read("runners/[registrationId]/page.tsx"), /historyNewestFirst\(history\.items\)\.map/);
     assert.equal(historyTime("2026-12-13T13:40:00Z", "Asia/Karachi"), "13 Dec, 18:40");
     assert.equal(historyTime("2026-12-13T13:40:00Z", "Not/AZone"), "13 Dec, 13:40");
     assert.equal(historyTime("nonsense", "UTC"), "");

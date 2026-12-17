@@ -28,7 +28,7 @@ wording_and_display_changes:
   - "Messages: Approved / Rejected / Undone (new codes), 'Bib fixed. The photo moves to the runner with that bib once its matches are re-checked, in a few minutes.' (bib_corrected reworded), review_conflict, bib_no_runner, bib_rules."
 behaviour_changes:
   - "A runner's photos page by group (wpage, page, opage) instead of one grid; review actions return to the same group pages."
-  - "Out-of-date and no-longer-matching photos offer only Fix the bib (the board); before they offered Reject or Undo too."
+  - "Out-of-date and no-longer-matching candidates offer only Fix the bib (the board); before they offered Reject too. An old approval in those states keeps Undo with Fix the bib (review round 1, a deviation from the board: the API allows it, and it lets staff clear an approval before a re-check could show the photo again)."
   - "Review actions answer with Approved, Rejected or Undone instead of 'Match review saved.', and every 409 with the one review_conflict message instead of 'stale'."
   - "The photo pop-up (components/PhotoLightbox.tsx) is replaced by 'Open the large preview' in a new tab; the component is left in place (a shared test lists it) but nothing uses it now."
 acceptance:
@@ -51,7 +51,8 @@ verification:
     - "Screens: the real layout and pages rendered with synthetic data in Node (stand-ins for next/link, next/navigation, the staff session and the actions): the list at 1440 and 375, all runners, no matches, all caught up, re-checking, previews failed, a bad bib, a 409 message; a runner at 1440 and 375, fixing a waiting bib, fixing a tile, history open, a withdrawn runner, nothing waiting, more than 100 matches, an Approved message, previews failed"
     - "next build was not run locally; hosted CI builds the PR"
   hosted_ci: "Recorded in the PR"
-review: []
+review:
+  - "Round 1 at 6674b22, fresh Claude subagent, code and security review and QA: approve with fixes. (1, medium) A match's history rendered in API order, which is id order over random ids, not time order; now sorted newest first by recordedAt with a fixed tie-break (historyNewestFirst), the wrong 'oldest first' comment corrected, test added; the API is unchanged. (2, low, coordinator's decision) Approved matches that are out of date or no longer match keep Undo besides Fix the bib, so staff keep control of an old approval; candidates in those states keep Fix the bib only; recorded under behaviour_changes as a deviation from the board; test added. (3, info) Add a note's disclosure control has its own visible focus outline. (4) The new source checks normalise line endings, so they pass on CRLF checkouts too (the event-overview sidebar-card failure on CRLF checkouts is not this task's and is left alone)."
 known_gaps:
   - "'Bib on the runner' is not shown on tiles (see decisions)"
   - "The success message after a bib fix does not name the new bib (flash codes carry no values)"
