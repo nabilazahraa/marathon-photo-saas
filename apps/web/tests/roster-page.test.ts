@@ -213,7 +213,7 @@ describe("roster page (P6-023 keeps P4-004 and P4-009)", () => {
       assert.ok(page.includes(title), title);
     }
     assert.match(dialog, /points\?: readonly string\[\];/);
-    assert.match(squash(dialog), /\{points && points\.length > 0 \? \( <ul className="hm-confirm__points">/);
+    assert.match(squash(dialog), /\{points && points\.length > 0 \? \(? ?<ul className="hm-confirm__points">/);
   });
 
   it("offers clearing a face only as the existing action; no new biometric action", () => {

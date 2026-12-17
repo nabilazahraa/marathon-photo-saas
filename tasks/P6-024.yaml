@@ -1,0 +1,64 @@
+id: P6-024
+phase: P6
+title: Event Staff page rebuilt from the round 20 boards (who can do what here, the add picker, Remove confirmed in the page)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 20 (event Staff) was locked on 16 December 2026."
+decisions:
+  - "Owner decision (round 20): no event-role select. Photographers are added with the photographer event role; everyone else is added as 'viewer'. Checked in the API before relying on it: auth.py authorize_event looks at the event role only for uploads, and uploads also need the photographer membership role (routers/uploads.py _uploader, migrations 0011 and 0032); routers/staff.py refuses a photographer event role for anyone but a photographer and the reverse (422). So manager, editor and viewer give a non-photographer exactly the same access. Server-side authorization is unchanged."
+  - "Owner decision (round 20): 'Who can do what here' is worked out from the real rules: Upload photos = active photographers on the event plus every active owner and admin, with the upload window open or closed (the window applies to everyone, owners and admins included: uploads.py _transaction open_window); Run prices and sales = active billing members on the event plus owners and admins (the 'billing' capability guards prices, gallery mode, coupons, refunds, event payment settings and sales); See the event = everyone on the event plus owners and admins ('metadata'); Change the event = owners and admins by name, on every event (manage, roster, review and staff are owner/admin only). Invited people count for nothing until they accept (the API needs an active membership)."
+  - "Owner decision (round 20): Remove confirms in the page (components/ConfirmDialog.tsx) and says what the person loses. Checked: a photographer's unfinished uploads stop (every part and completion rechecks the assignment, uploads.py _uploader); photos still being checked are dropped (the worker's lock_validation_scope fails and the job is rejected with authority_revoked, worker/pipeline.py); accepted photos stay (nothing deletes them). Billing members, viewers and invited people get their own lines."
+  - "Owner decision (round 20): no 'not on this event' or 'always on every event' sections."
+  - "Implementation default: the picker's value is '<event role>:<membership id>' (field 'person'), so the event role the page saw is sent; if the person's organization role changed since the page loaded the API refuses it (422) and the page says 'Their role changed since the page loaded, so nothing was saved.' Remove sends membershipId and the person's eventRole as before, with status fixed to revoked by the action."
+  - "Implementation default: the status lines name the person from the members the page loads; only the membership id (a UUID) travels in the address (?added= / ?removed= with notice=saved), so nothing typed is reflected. The staff errors (409, 422, 403, 404, 503) get the board's wording on this page only (lib/event-staff.ts STAFF_ERRORS); notices.ts is unchanged."
+  - "Implementation default: the upload window is read for the ledger (GET upload-window, which this role may read); if it cannot be read, the window line is left out instead of failing the page."
+  - "Implementation default: the event layout keeps drawing the breadcrumb and the 'Staff' heading (layout.tsx and EventHead.tsx unchanged); the page starts with the lede and the Invite someone link."
+  - "Implementation default: long lists of names show the first four and 'and N more'."
+  - "Implementation default: the loading skeleton stays the shared P6-013 boundary (EventPageSkeleton), as in P6-020."
+wording_and_display_changes:
+  - "Head (board): lede 'Who can work on this event. Owners and admins always can; photographers and other members need adding here.' and one outlined Invite someone link (to Staff and invitations). Replaces 'Event staff' and its note."
+  - "Who can do what here (board, new display): a ledger under a heavy rule, 'Worked out from the people below and your owners and admins'. Upload photos ('<names>, plus your 2 owners and admins', or 'Only your 2 owners and admins. Add photographers below so they can upload.' in red), with 'Upload window open: they can upload now' or, in red, 'Upload window closed: nobody can upload now, owners and admins included. Open it on the Upload page'; Run prices and sales with 'Prices, gallery mode, coupons, refunds and payment settings'; See the event ('Everyone above', 'Everyone above, plus <viewers>', or 'Your 2 owners and admins'); Change the event ('<name> (owner) and <name> (admin), on every event', 'Details, races, roster, matches and staff'). 'your owner' or 'your admin' when there is one."
+  - "On this event (board): '<n> people added'; 'Nobody is on this event yet' with 'Only owners and admins can work on it. Add photographers from the list below so they can upload on race day.' (or 'Add people from the list below.' when no photographer is left to add); the table Person (name and email), Organization role, What they can do here (icon-labelled: Upload photos, Run prices and sales, See the event) and a plain Remove (said as 'Remove <name> from this event'). An invited person's row reads 'Invitation not accepted: access starts when they accept' (not on the board)."
+  - "Add someone (board): 'Add someone to this event', 'Choose a person', groups 'Photographers: can upload photos', 'Billing: can run prices and sales' (the board shows only the other two), 'Viewers: can see the event'; each '<name> (<email>)' with ', was on this event' or ', invitation not accepted'; Add to event; the hint about active and invited members. Replaced by 'No one to add yet' (with Invite someone) or 'Everyone is on this event'."
+  - "Remove box (board): 'Remove <name> from this event?', the sentence and the points for photographers, billing members and viewers, Cancel and a red-outlined 'Remove from event'. Invited people (not on the board): 'They will not get access to this event when they accept their invitation.'"
+  - "Status lines (board): '<name> added. They can upload photos to this event while the upload window is open.' / '... once they accept their invitation.' / '<name> removed from this event.'; billing and viewer versions ('They can run this event’s prices and sales.', 'They can see this event.') are not on the board. Errors: removed from the organization (409), role changed (422), no access (403), not found (404), 'Something went wrong. Try again.' (503 and others)."
+behaviour_changes:
+  - "The event-role select is gone (owner decision). Non-photographers are now saved as 'viewer' instead of the chosen manager/editor/viewer; the access is the same (see decisions). Removing someone who had manager or editor stores viewer with the revoked status."
+  - "Server actions: assignStaff is replaced by addStaff (field 'person') and removeStaff (fields membershipId, eventRole); both PUT the same API route with the same body shape. A 422 maps to the 'stale' code."
+  - "Invited members can now be added from the page (the API always allowed it; the old page listed active members only)."
+  - "The page reads the upload window (one extra GET it is allowed to make)."
+  - "components/ConfirmDialog.tsx gains optional points, confirmLabel and hiddenLabel props; callers that don't pass them are unchanged."
+not_built:
+  - "Nothing marked New on the round 20 boards (the boards carry no New tags)."
+  - "The loading skeleton from the states board (the shared P6-013 boundary stays)."
+  - "Ledger lines that cannot be derived from loaded data: none were left out; the upload window note is left out only when the window cannot be read."
+acceptance:
+  - "The page matches round 20 at 1440 and 375, apart from the listed changes"
+  - "Every state on the states board renders with real wording: nobody added, picker, nobody to add, everyone on, added, invited added, removed, the three Remove boxes, window closed, the errors, narrow layout"
+  - "Only owners and admins reach the page (requireEvent 'staff'); the API's authorization is unchanged"
+implementation:
+  branch: task/P6-024-event-staff
+  base: 57aa0dd
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/staff/page.tsx: rebuilt from round 20"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/staff/staff.css (new): hm-staff- classes from the board CSS, no transitions"
+    - "apps/web/src/lib/event-staff.ts (new): who is on the event, the picker groups, the ledger, the Remove copy and the status lines, as pure functions"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts: addStaff and removeStaff replace assignStaff"
+    - "apps/web/src/components/ConfirmDialog.tsx (shared): optional points, confirmLabel and hiddenLabel"
+    - "apps/web/tests/event-staff.test.ts (new); tests/event-overview.test.ts (one regex follows the confirm label); tests/loading-states.test.ts (the link count goes from 7 to 8 for the page's two Invite someone links)"
+    - "docs/design/approved/boards/StaffEventStaff-9f9j.dc.html and StaffEventStaffStates-8q4a.dc.html (page-3 copies); docs/design/approved/README.md section for round 20"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 779 pass (event-staff.test.ts 21). On this Windows checkout one P6-019 layout regex fails because git writes layout.tsx with CRLF; it passes with the file's committed LF endings, and layout.tsx is not changed here"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real event layout and page rendered with synthetic data (Node, stand-ins for next/link, next/navigation, the staff session and the actions; no network) at 1440, 1100 and 375: people on the event, nobody added, window closed, window not loaded, nobody to add, everyone on, viewers only, added, invited added, removed, the errors, the Remove box"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+review: []
+known_gaps:
+  - "The loading skeleton stays the shared one (see decisions)"
