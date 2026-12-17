@@ -34,8 +34,11 @@ export const NOTICES = {
   password_reset: "Password changed. Sign in with your new password.",
   session_ended: "Your session has ended. Sign in again.",
   publication_saved: "Publication status updated.",
-  photos_deleted: "Photos deleted. They are hidden everywhere now and their files are removed by the cleanup job.",
-  photos_deleted_more_remain: "A batch of photos was deleted, but more remain. Run Delete all again to continue.",
+  photos_deleted: "Photos deleted. They are gone everywhere now; their files are removed by the clean-up.",
+  photos_deleted_more_remain: "A round of photos was deleted, but more remain. Run Delete every photo again to finish.",
+  photos_published: "Photos published. Runners matched to them can see them now.",
+  photos_hidden: "Photos hidden. Runners don’t see them now.",
+  photos_in_review: "Photos moved to review. Runners don’t see them now.",
   match_reviewed: "Match review saved.",
   email_changed:
     "Email corrected. The runner's open sign-in codes were cancelled and they were signed out; new codes go to the corrected email. Any face search consent and enrolled face were cleared, and photos found by face are hidden until the runner enrols again.",
@@ -84,6 +87,9 @@ export const ERRORS = {
   unavailable: "This feature is not available right now.",
   failed: "Something went wrong. Try again.",
   stale: "That item changed since the page loaded, or is not ready. Refresh and try again.",
+  publish_refused:
+    "Nothing was published. One of the photos wasn’t ready, or changed since the page loaded. Refresh and try again.",
+  nothing_ready: "Nothing was published: none of the ticked photos has a preview yet.",
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
   coupon_code_taken: "That code is already used by another coupon for this event. Choose another code.",
   refund_refused:
