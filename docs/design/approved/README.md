@@ -90,3 +90,18 @@ The course is drawn by `courseOf` (shared with the overview), which gained the t
 close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
 The two states-board proposals (the code clash line and our pattern wording) are built as typing
 checks; the API still checks both.
+
+## Round 27: event Coupons (P6-031)
+
+P6-031 builds `boards/StaffEventCoupons-p0e8`, `boards/StaffEventCouponsNew-7x7g` and
+`boards/StaffEventCouponsStates-l2dm` (page-3 copies at canvas version 1797523956-2e80; the page
+files are `pages/coupons.html`, `pages/coupons-new.html`, `pages/coupons-states.html` and
+`pages/coupons.css`, from `generators/gen_coupons.py`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/coupons/` (page, `NewCoupon.tsx`,
+`coupons.css` with `hm-cp-` classes) and `apps/web/src/lib/coupons.ts`. The strip's counts come
+from the coupon list; whether coupons work now follows the API's checks (a Paid gallery, a live
+event, selling on). The money preview shows only what the runner pays, with the API's rounding
+(the discount rounds down); fotosho's 20% and 'You get' are not worked out, because the fee code
+has not changed and its rounding is undecided. Not built: the 'Sales with it' column (no API
+for it), the field-level messages and the loading skeleton. Names, codes and amounts on the
+boards are placeholders.
