@@ -49,9 +49,9 @@ implementation:
     - "docs/design/approved/boards/StaffEventPricing*.dc.html (the three round 24 boards) and a README section"
 verification:
   local:
-    - "apps/web: tsc --noEmit clean; node test runner (see PR)"
+    - "apps/web: tsc --noEmit clean; node test runner 793 tests, 792 pass. The one failure (event-overview.test.ts, sidebar card) matches layout.tsx against LF line endings and fails only because this Windows worktree checks files out with CRLF; layout.tsx is not changed here and the test passes on LF checkouts (hosted CI). pricing-page.test.ts adds 14 tests."
     - "scripts/check_repo.py OK"
-    - "Screens: the real layout, page and form rendered with synthetic data at 1440 and 375 (see PR)"
+    - "Screens: the real layout, page and form rendered with synthetic data (Node, stand-ins for next/link, next/navigation and the staff session; no network) at 1440 and 375: both products, two currencies with the two-currency note, nothing for sale, single only, package only, a package that is not a multiple, a package below one photo, selling off, selling not loaded, Free and Prepaid galleries, no sales, sales not loaded, a billing member, the saved and error messages"
   hosted_ci: "Recorded in the PR"
   review: []
 known_gaps:
