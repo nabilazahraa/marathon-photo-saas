@@ -82,6 +82,15 @@ this event' or 'always on every event' sections. The event layout keeps drawing 
 the "Staff" heading; the page starts with the lede and Invite someone. The boards carry no New
 tags. Names and emails on the boards are placeholders.
 
+## Round 18 for P6-022 (races and checkpoints)
+
+P6-022 builds `StaffEventRaces-pj22`, `StaffEventRacesEdit-0thn` and `StaffEventRacesStates-ed5i`
+(`pages/races*.html`, `races.css`) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/races`.
+The course is drawn by `courseOf` (shared with the overview), which gained the two-row labels for
+close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
+The two states-board proposals (the code clash line and our pattern wording) are built as typing
+checks; the API still checks both.
+
 ## Round 24, Prices and fees (P6-028)
 
 Boards: `boards/StaffEventPricing-ar9j`, `StaffEventPricingOver-16ad` and
@@ -93,7 +102,9 @@ owner's 17 December 2026 fee decision replaced it; the fee-contract API is untou
 20% is shown as words only, because the API still runs the old fee contracts and the fee's
 rounding, and whether Free and Prepaid galleries carry one, are open. So the board's "You get PKR
 400 a sale, after 20%", "PKR 400 You get from each photo", "Fotosho's fee, 20%" and "Yours" rows
-are not built; the strip's second cell uses the board's own no-price wording ("80% Of each sale
-is yours"), and the sales so far show paid by runners, refunded and net sales from the sales
-summary. Thousands-comma money is built; field-level price errors are not (the app's page-level
+are not built, and no "80% is yours" share is promised (today the organizer balance is credited
+with the full net sales and the fee contracts are invoiced separately). The strip's second cell
+reads "20%, Fotosho's fee, of what each runner pays, after coupons", as the round 16 overview does;
+the rate and "No other charges" appear in a Paid gallery only. The sales so far show paid by
+runners, refunded and net sales from the sales summary. Thousands-comma money is built; field-level price errors are not (the app's page-level
 messages stay).
