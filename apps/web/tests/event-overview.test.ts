@@ -105,7 +105,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     // The box: the trigger still submits when the box cannot open; Cancel closes; the second button submits.
     assert.match(squash(dialog), /<button type="submit" className=\{className\} aria-haspopup="dialog" onClick=\{\(event\) => \{ const dialog = ref\.current; if \(dialog && typeof dialog\.showModal === "function"\) \{ event\.preventDefault\(\); dialog\.showModal\(\); \} \}\} >/);
     assert.match(dialog, /<dialog ref=\{ref\} className="hm-confirm" aria-labelledby=\{`\$\{id\}-title`\} aria-describedby=\{`\$\{id\}-body`\}>/);
-    assert.match(squash(dialog), /<button type="button" className="hm-confirm__cancel" onClick=\{\(\) => ref\.current\?\.close\(\)\}> Cancel <\/button> \{\/\* Closing first[^}]*\*\/\} <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" onClick=\{\(\) => ref\.current\?\.close\(\)\}> \{label\} <\/button>/);
+    assert.match(squash(dialog), /<button type="button" className="hm-confirm__cancel" onClick=\{\(\) => ref\.current\?\.close\(\)\}> Cancel <\/button> \{\/\* Closing first[^}]*\*\/\} <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" onClick=\{\(\) => ref\.current\?\.close\(\)\}> \{confirmLabel \?\? label\} <\/button>/);
     assert.doesNotMatch(page, /window\.confirm|ConfirmButton/);
   });
 
