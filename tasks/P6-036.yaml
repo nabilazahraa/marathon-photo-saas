@@ -31,7 +31,7 @@ acceptance:
   - "No New tag or board sample shipped; no transitions in the page CSS"
 implementation:
   branch: task/P6-036-help-pages
-  base: 1bf0309 (plus a merge of task/P6-035-public-organizers)
+  base: ce74bd7 (origin/main, merged in) plus task/P6-035-public-organizers (PR #207, not yet on main)
   changes:
     - "apps/web/src/app/photo-discovery/page.tsx, terms/page.tsx, contact/page.tsx: rebuilt from round 32"
     - "apps/web/src/app/help.css (new): hm-help- classes from the board CSS, tokens only, no transitions; the footer's current-page underline"
@@ -41,7 +41,7 @@ implementation:
     - "apps/web/tests/info-pages.test.ts and staff-sign-in.test.ts (shared): follow the new layout and the footer's aria-current"
 verification:
   local:
-    - "apps/web: tsc --noEmit clean; node test runner 859 tests, 858 pass; the one failure (event shell round 15, layout.tsx) is the CRLF checkout artefact of this Windows worktree noted in P6-035, in a file this task does not touch"
+    - "apps/web: tsc --noEmit clean; node test runner 928 tests, 927 pass (after merging main at ce74bd7); the one failure (event shell round 15, layout.tsx) is the CRLF checkout artefact of this Windows worktree noted in P6-035, in a file this task does not touch"
     - "scripts/check_repo.py OK"
     - "Screens: the real pages rendered to HTML in Node (stand-in for next/link) and shot in headless Chrome at 1440 and 375; page heights match the boards at 1440 (2702 vs 2701, 1966, 1357)"
     - "next build was not run locally; hosted CI runs it"
