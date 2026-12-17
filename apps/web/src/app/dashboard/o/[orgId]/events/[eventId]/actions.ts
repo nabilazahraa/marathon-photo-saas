@@ -17,8 +17,9 @@ import {
 import { ApiError } from "../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../lib/ids.ts";
 import { EVENT_ROLES } from "../../../../../../lib/roles.ts";
+import { nextSortOrder } from "../../../../../../lib/races.ts";
 import { impactToken, importDecision, rosterPath } from "../../../../../../lib/roster.ts";
-import type { ImportBatch, Registration } from "../../../../../../lib/types.ts";
+import type { ImportBatch, Page, Race, Registration } from "../../../../../../lib/types.ts";
 import { act, staffClient } from "../../../../../../server/staff.ts";
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
@@ -163,12 +164,15 @@ export async function createCheckpoint(form: FormData) {
     async () => {
       requireIds(s);
       const raceId = id(form, "raceId");
-      const body = {
-        name: text(form, "name", 120),
-        distanceM: optionalInteger(form, "distanceM", 0, 1_000_000),
-        sortOrder: optionalInteger(form, "sortOrder", -10_000, 10_000) ?? 0,
-      };
-      await (await staffClient()).send("POST", `${s.api}/races/${raceId}/checkpoints`, { body });
+      const name = text(form, "name", 120);
+      const distanceM = optionalInteger(form, "distanceM", 0, 1_000_000);
+      const client = await staffClient();
+      // P6-022 (round 18): a new checkpoint goes at the end of its race's list, read fresh here
+      // rather than from the page, so a stale page still adds it last.
+      const races = await client.get<Page<Race>>(`${s.api}/races`);
+      const race = races.items.find((item) => item.id === raceId);
+      const body = { name, distanceM, sortOrder: nextSortOrder(race?.checkpoints ?? []) };
+      await client.send("POST", `${s.api}/races/${raceId}/checkpoints`, { body });
       return "created";
     },
     "transition",

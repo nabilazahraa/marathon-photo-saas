@@ -67,3 +67,12 @@ The round 11 hero photo (`img/hero-stride.jpg`, which `index.html` refers to) is
 unlicensed 612 px stock preview, so it is not copied. On 16 December 2026 the owner chose to use
 a free, credited photo until that licence is in place. The app's hero uses `night-run.jpg`
 (Petar Milošević) instead, and the homepage footer credits it.
+
+## Round 18 for P6-022 (races and checkpoints)
+
+P6-022 builds `StaffEventRaces-pj22`, `StaffEventRacesEdit-0thn` and `StaffEventRacesStates-ed5i`
+(`pages/races*.html`, `races.css`) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/races`.
+The course is drawn by `courseOf` (shared with the overview), which gained the two-row labels for
+close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
+The two states-board proposals (the code clash line and our pattern wording) are built as typing
+checks; the API still checks both.
