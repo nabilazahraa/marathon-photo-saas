@@ -518,6 +518,29 @@ def attacks(victim: Tenant):
             403,
         ),
         # Platform admin (P2-007): a tenant owner is not a platform admin.
+        # P6-039: cross-organization inspection/editing is a separate admin capability.
+        ("GET", "/v1/admin/overview", "/v1/admin/overview", {}, 403),
+        ("GET", "/v1/admin/events", "/v1/admin/events", {}, 403),
+        ("GET", "/v1/admin/activity", "/v1/admin/activity", {}, 403),
+        ("GET", f"{at}/overview", f"{a}/overview", {}, 403),
+        ("GET", f"{at}/details", f"{a}/details", {}, 403),
+        ("GET", f"{at}/staff", f"{a}/staff", {}, 403),
+        ("GET", "/v1/admin/events/{event_id}", f"/v1/admin/events/{victim.event}", {}, 403),
+        (
+            "PUT",
+            "/v1/admin/events/{event_id}/details",
+            f"/v1/admin/events/{victim.event}/details",
+            {
+                "json": {
+                    "expectedVersion": "0" * 32,
+                    "name": "Denied edit",
+                    "startsAt": None,
+                    "timezoneName": "UTC",
+                    "locationLabel": None,
+                }
+            },
+            403,
+        ),
         ("GET", "/v1/admin/failed-jobs", "/v1/admin/failed-jobs", {}, 403),
         (
             "POST",

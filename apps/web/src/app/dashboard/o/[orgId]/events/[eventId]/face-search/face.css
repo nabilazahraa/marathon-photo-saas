@@ -1,0 +1,118 @@
+/* The event Face search page: P6-032, from the approved round 28 boards
+   (StaffEventFace-l8bw, StaffEventFaceOn-o10u, StaffEventFaceStates-d2v6; the page copy is
+   docs/design/approved/pages/face.css). The event layout draws the breadcrumb and the
+   "Face search" heading; the page starts with the lede. */
+.hm.hm-face { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; overflow-x: visible; }
+.hm-face-lede { max-width: 62ch; margin-top: calc(var(--space-sm) * -1); color: var(--color-muted); }
+.hm-face-note { max-width: 60ch; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-face-ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Status messages: a tone bar on a faint tint. */
+.hm-face .flash { margin: 0; padding: var(--space-sm) var(--space-md); border: 0; border-left: calc(var(--rule-bar) * 2) solid var(--color-success); border-radius: 0; background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); }
+.hm-face .flash.error { border-left-color: var(--color-error); }
+
+/* Where face search stands: the strip. */
+.hm-face-stand__row { display: grid; grid-template-columns: repeat(var(--hm-face-cols, 4), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-face-stand__row--2 { --hm-face-cols: 2; }
+.hm-face-stand__row--3 { --hm-face-cols: 3; }
+.hm-face-stand__row--4 { --hm-face-cols: 4; }
+.hm-face-stand__row > li { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; padding: var(--space-md) var(--space-md) var(--space-md) 0; }
+.hm-face-stand__row > li + li { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.hm-face-stand__row > li.is-key { padding-left: var(--space-md); background: var(--color-paper-2); }
+.hm-face-stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hm-face-stand__what { font-weight: 500; }
+.hm-face-stand__then { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-face-stand__proc { justify-content: center; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-face-stand__proc p + p { margin-top: var(--space-2xs); }
+.hm-face-stand__proc p:first-child { color: var(--color-ink); }
+
+/* Two columns: the steps and the decision, beside what runners agree to. */
+.hm-face-cols { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
+.hm-face-main { display: flex; flex-direction: column; gap: var(--space-2xl); min-width: 0; }
+.hm-face-side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+
+/* Sections under a heavy rule. */
+.hm-face-sec { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm .hm-face-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm-face-sec h2 + .hm-face-note { margin-top: var(--space-2xs); }
+
+/* Face data, from confirming to deletion: five steps. */
+.hm-face-life { --hm-face-mark: calc(var(--space-lg) + var(--space-2xs)); --hm-face-mid: calc(var(--hm-face-mark) / 2 - var(--rule-bar) / 2); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.hm-face-life__s { position: relative; display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; padding-top: calc(var(--hm-face-mark) + var(--space-sm)); font-size: var(--text-sm); }
+.hm-face-life__s::before { content: ""; position: absolute; top: var(--hm-face-mid); left: var(--hm-face-mark); right: calc(var(--space-md) * -1); height: var(--rule-bar); background: var(--color-rule); }
+.hm-face-life__s:last-child::before { display: none; }
+.hm-face-life__s--done::before { background: var(--color-ink); }
+.hm-face-life__m { position: absolute; top: 0; left: 0; display: inline-flex; align-items: center; justify-content: center; width: var(--hm-face-mark); height: var(--hm-face-mark); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); font-weight: 500; font-size: var(--text-xs); }
+.hm-face-life__s--done .hm-face-life__m { background: var(--color-ink); color: var(--color-on-ink); }
+.hm-face-life__s--now .hm-face-life__m { background: var(--color-accent); color: var(--color-accent-ink); }
+.hm-face-life__s--next .hm-face-life__m { border-color: var(--color-muted); color: var(--color-muted); }
+.hm-face-life__s strong { font: var(--display-weight) var(--text-lg)/1.05 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.hm-face-life__when { font-weight: 500; }
+.hm-face-life__d { color: var(--color-muted); }
+
+/* The statement to confirm. */
+.hm-face-attest { display: flex; flex-direction: column; gap: var(--space-md); max-width: 46rem; margin: 0; }
+.hm-face-attest__lead { font-weight: 500; }
+.hm-face-points { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; counter-reset: hm-face-pt; }
+.hm-face-points > li { counter-increment: hm-face-pt; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-sm) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-face-points > li::before { content: counter(hm-face-pt); font: var(--display-weight) var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.hm-face-tick { display: flex; gap: var(--space-sm); align-items: center; min-height: 44px; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-md); font-weight: 500; cursor: pointer; }
+.hm-face-tick input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--color-ink); cursor: pointer; }
+.hm .hm-face-tick input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: var(--rule-bar); }
+.hm-face-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+.hm-face-go p { font-size: var(--text-sm); color: var(--color-muted); }
+
+/* Change face search: one row per control. */
+.hm-face-ctl { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hm-face-ctl > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-lg); padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-face-ctl > li > div { flex: 1 1 22rem; min-width: 0; }
+.hm-face-ctl > li > form { margin: 0; }
+.hm-face-ctl strong { font-size: var(--text-md); font-weight: 500; }
+.hm-face-ctl p { max-width: 60ch; margin-top: var(--space-3xs); font-size: var(--text-sm); color: var(--color-muted); }
+.hm-face-ctl--danger strong { color: var(--color-error); }
+.hm .hm-face-plain { min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; cursor: pointer; }
+.hm .hm-face-plain:hover { background: var(--color-paper-2); }
+.hm .hm-face-plain--danger { border-color: var(--color-error); color: var(--color-error); }
+.hm .hm-face-plain:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: var(--rule-bar); }
+.hm-face .hm-confirm { text-align: left; }
+.hm-face .hm-confirm .hm-btn--secondary { padding: 0 var(--space-md); border-width: var(--rule-hair); border-color: var(--color-error); background: transparent; color: var(--color-error); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; }
+.hm-face .hm-confirm .hm-btn--secondary:hover { background: var(--color-paper-2); border-color: var(--color-error); color: var(--color-error); }
+
+/* What was confirmed: folded. */
+.hm-face-fold summary { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; font-size: var(--text-sm); font-weight: 500; }
+.hm .hm-face-fold summary:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: var(--rule-bar); }
+.hm-face-fold__open, .hm-face-fold[open] .hm-face-fold__closed { display: none; }
+.hm-face-fold[open] .hm-face-fold__open { display: block; }
+.hm-face-fold__body { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 46rem; padding: var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-ink); background: var(--color-paper-2); font-size: var(--text-sm); }
+.hm-face-fold__body > p { color: var(--color-muted); }
+
+/* The side: what runners agree to, and what each switch does. */
+.hm-face-box { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm .hm-face-box h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm-face-key { display: flex; flex-direction: column; margin: 0; }
+.hm-face-key > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-face-key dt { font-weight: 500; }
+.hm-face-key dd { margin: 0; color: var(--color-muted); overflow-wrap: break-word; }
+
+@media (max-width: 75rem) {
+  .hm-face-cols { grid-template-columns: minmax(0, 1fr); }
+  .hm-face-life { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .hm-face-life__s { min-height: 44px; padding: 0 0 var(--space-md) calc(var(--hm-face-mark) + var(--space-sm)); }
+  .hm-face-life__s::before { top: var(--hm-face-mark); bottom: 0; left: var(--hm-face-mid); right: auto; width: var(--rule-bar); height: auto; }
+}
+@media (max-width: 60rem) {
+  .hm-face-lede { margin-top: 0; }
+  .hm-face-stand__row, .hm-face-stand__row--3, .hm-face-stand__row--4 { --hm-face-cols: 2; }
+  .hm-face-stand__row > li.hm-face-stand__proc { grid-column: 1 / -1; padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-face-stand__n { font-size: var(--text-2xl); }
+  .hm-face-points > li { grid-template-columns: 2rem minmax(0, 1fr); }
+  .hm .hm-face-plain { min-height: 44px; }
+  .hm-face-ctl > li > form { flex: 1 1 auto; }
+  .hm-face-ctl > li > form > .hm-face-plain { width: 100%; }
+  .hm-face-box { padding: var(--space-md); }
+}
+@media (max-width: 30rem) {
+  .hm-face-stand__row, .hm-face-stand__row--2, .hm-face-stand__row--3, .hm-face-stand__row--4 { --hm-face-cols: 1; }
+  .hm-face-stand__row > li + li { padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-face-stand__row > li.is-key { padding-left: var(--space-md); }
+}

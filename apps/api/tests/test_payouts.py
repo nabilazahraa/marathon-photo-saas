@@ -99,6 +99,38 @@ def balance(response, currency="USD"):
     return found[0] if found else None
 
 
+def test_platform_overview_money_matches_organizer_balance(payouts_case):
+    """Totals use the same platform-collection rules as the existing payout ledger."""
+    w = payouts_case
+    collect(w)
+    view, attempt, _ = bought(w, [single(w), PACKAGE])
+    single_id = next(item["id"] for item in view["items"] if item["productKind"] == "single_photo")
+    assert (
+        call(
+            w,
+            "POST",
+            f"orders/{view['id']}/refunds",
+            actor="owner",
+            body={"orderItemIds": [single_id]},
+        ).status_code
+        == 201
+    )
+    assert refund_event(w, attempt).status_code == 200
+    assert pay_out(w, 1000).status_code == 201
+    response = w["client"].get(
+        f"/v1/admin/organizations/{w['org']}/overview", headers=auth("viewer")
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["money"] == [balance(org_payouts(w))]
+    assert data["testOrders"] >= 1
+    event = w["client"].get(f"/v1/admin/events/{w['event']}", headers=auth("viewer"))
+    assert event.status_code == 200
+    money = event.json()["overview"]["money"][0]
+    assert money["salesMinor"] == "3000" and money["refundedMinor"] == "500"
+    assert money["paidOutMinor"] == "0" and money["balanceMinor"] == "2500"
+
+
 def test_selling_collects_into_one_platform_account(payouts_case):
     w = payouts_case
     off = payments(w, {"enabled": False})

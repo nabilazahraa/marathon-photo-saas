@@ -11,6 +11,7 @@ from marathon_api import admin
 from marathon_api.database import mutation_timeouts
 from marathon_api.deps import ContextDep, StaffDep
 from marathon_api.errors import denied
+from marathon_api.routers import admin_overview
 from marathon_api.schemas import (
     AdminFailedJob,
     AdminFailedJobList,
@@ -32,6 +33,7 @@ from marathon_api.schemas import (
 )
 
 router = APIRouter(prefix="/v1/admin")
+router.include_router(admin_overview.router)
 
 
 @router.get("/failed-jobs", response_model=AdminFailedJobList)

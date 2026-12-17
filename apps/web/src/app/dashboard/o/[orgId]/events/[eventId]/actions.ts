@@ -79,7 +79,7 @@ export async function changeEventStatus(form: FormData) {
 
 const BRAND_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
-/** The event's brand colour alone (empty clears it: runner pages then use the site green). */
+/** The event's brand colour alone (empty clears it: runner pages then use the fotosho indigo). */
 export async function saveBrandColor(form: FormData) {
   const s = scope(form);
   await act(`${s.base}/details/branding`, async () => {

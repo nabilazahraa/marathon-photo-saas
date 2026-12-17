@@ -34,17 +34,18 @@ export async function createEvent(form: FormData) {
 
 export async function inviteStaff(form: FormData) {
   const orgId = parseUuid(form.get("organizationId")) ?? "";
-  await act(`/dashboard/o/${orgId}/members`, async () => {
+  // P6-033: a refusal comes back to the form (?on=invite) with the page's own wording.
+  await act(`/dashboard/o/${orgId}/members?on=invite#invite`, async () => {
     const organizationId = orgFrom(form);
     const body = { email: text(form, "email", 320), role: oneOf(form, "role", GRANTABLE_ROLES) };
     await (await staffClient()).send("POST", `/v1/organizer/organizations/${organizationId}/invitations`, { body });
-    return "invited";
+    return { notice: "invited", path: `/dashboard/o/${organizationId}/members` };
   });
 }
 
 export async function updateMember(form: FormData) {
   const orgId = parseUuid(form.get("organizationId")) ?? "";
-  await act(`/dashboard/o/${orgId}/members`, async () => {
+  await act(`/dashboard/o/${orgId}/members?on=member`, async () => {
     const organizationId = orgFrom(form);
     const membershipId = parseUuid(form.get("membershipId"));
     if (!membershipId) throw new FormError("member is invalid");
@@ -57,6 +58,6 @@ export async function updateMember(form: FormData) {
       `/v1/organizer/organizations/${organizationId}/members/${membershipId}`,
       { body },
     );
-    return "saved";
+    return { notice: "saved", path: `/dashboard/o/${organizationId}/members` };
   });
 }
