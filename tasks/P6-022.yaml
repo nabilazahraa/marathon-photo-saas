@@ -1,0 +1,65 @@
+id: P6-022
+phase: P6
+title: Races and checkpoints rebuilt from the round 18 boards, with new checkpoints saved at the end of the race's list
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), active conversation, 17 December 2026: build every locked page-3 design into apps/web, with the code changes each page needs to work as designed, one slice per page. Round 18 (Races and checkpoints) was locked on 16 December 2026."
+decisions:
+  - "Boards: StaffEventRaces-pj22, StaffEventRacesEdit-0thn and StaffEventRacesStates-ed5i (page 3, canvas version 1797523956-2e80); repo copies docs/design/approved/pages/races.html, races-edit.html, races-states.html and races.css (generators/gen_races.py). design.md 'Races and checkpoints (round 18)' is the spec in words. The boards carry no dashed New tags."
+  - "Owner decision (round 18 note, made a requirement for this slice): a new checkpoint is saved at the end of its race's list. The web action createCheckpoint reads the races fresh and sends the highest stored sort number plus one (archived checkpoints included; clamped to the API's 10000 limit, where the API's creation-time tie-break still puts it last). No API change: the API already accepts sortOrder; reading fresh in the action rather than from a hidden field means a stale page still adds the checkpoint last."
+  - "Owner decision: the course is drawn with courseOf from lib/event-overview.ts (distance order when every distance is known, evenly spaced otherwise), shared with the overview. courseOf gains one field, stagger (neighbouring marks closer than 12% of the line), which puts every second label above the line as the crowded-course board does; the overview ignores it."
+  - "Owner decisions: the Gap column is red only for a checkpoint past the race's finish or listed before a shorter distance; archived checkpoints are struck through in the table and left off the course; the stored sort number shows only while editing; distances are typed in metres with a km read-back."
+  - "Owner decision: rows and races open to edit in the page with Save and Cancel; no browser prompts. Implementation default: saving a race as Archived (from Active) asks first in components/ConfirmDialog.tsx ('Archive <race>?'), because the roster then refuses rows with its code; other saves go straight through."
+  - "Implementation default: archived races fold into one list (name, code, '<km>, <n> checkpoints'); for a manager its Edit opens the full archived race block with its edit form, its checkpoints (still editable, as before) and the note that it takes no new checkpoints."
+  - "Implementation default: every render after a save or a refused change remounts the race blocks (keyed by render), so open edit forms close and show the stored values; typed values in a refused form are lost, as they were before."
+  - "Implementation default: the short code is checked as it is typed against the codes on the page, ignoring case (the roster matches race_category in any case), and the browser's pattern message is replaced by ours (the states board's two proposals). The API still checks both; a clash it finds still shows the app's conflict notice."
+  - "No migration and no API change."
+wording_and_display_changes:
+  - "Head: the app's intro line with an outlined 'Add a race' jump link (managers only)."
+  - "Summary (new display): Races, Active checkpoints, Archived races; 'Not filled in yet' with '<race> has no distance' (Set it), '<race> has no checkpoints' or '<race> has no active checkpoints' (Add one); links for managers only; or 'Every active race has a distance and checkpoints.'"
+  - "Race block: position box, name in condensed caps, Code, Distance in km ('Not set'), Checkpoints ('5 active, 1 archived', 'None'), 'Edit race'. Replaces the always-open race form and the status badge."
+  - "Course (new display): drawn to scale up to the checkered finish, km under each label; labels on two rows when checkpoints sit close; long names cut on the course (whole in the table and in the title). 'No checkpoints yet. Add the places along the course where photos are taken.' (managers) or 'No checkpoints yet.'; 'Every checkpoint is archived.'"
+  - "Checkpoint table (new display): Order (position in the list), Checkpoint, At (km or 'Not set'), Gap ('Start', '<km> in', '+<km>', 'Not set', or in red 'Past the <km> finish' / 'Before the one above'), Edit. Archived rows struck through with an 'Archived' tag. Replaces the always-open checkpoint forms."
+  - "Editing (new display): 'Edit <race>' with 'Code <code> is fixed: the roster uses it'; Race name, Distance (m) with its km read-back, Sort number ('Lower first'), Status ('Archived: no new checkpoints, and roster rows with its code are refused'), Save race, Cancel. A checkpoint row opens to Checkpoint name, Distance (m) with '<km> from the start', Sort number, Status, Save, Cancel. The 'Order' field is now labelled 'Sort number'."
+  - "Archive confirmation (new): 'Archive <race>?' with 'It takes no new checkpoints, and a roster import refuses rows with code <code>. You can set it back to Active later.'"
+  - "Add a checkpoint: '+ Add a checkpoint' under the table, with 'Added at the end of the list. Change its sort number to move it.' and a km read-back. An archived race shows 'Archived races take no new checkpoints, and a roster import refuses rows with code <code>. Set the race to Active to change that.'"
+  - "Archived races (new display): one list headed 'Archived races'."
+  - "Add a race: 'Add each distance runners can enter. Checkpoints come after, on the race.'; 'Lowercase letters, digits and hyphens.'; 'For example 10000 for a 10K' (or the km read-back); the lock note 'The short code cannot be changed later. Your roster CSV uses it: race_category must match the code of an active race, in any case.' (was 'The short code uses lowercase letters, digits and hyphens, and cannot be changed later.'); field lines 'Already used by a race in this event.' and 'Use lowercase letters, digits and single hyphens, for example half-marathon.'; the lime 'Add race'."
+behaviour_changes:
+  - "createCheckpoint now sends sortOrder = highest stored sort number + 1 (read fresh from GET /v1/organizer/events/{id}/races in the action) instead of 0, so a new checkpoint lands at the end of the list."
+  - "Edit forms are closed until Edit is pressed (they were always open); without script support the page reads but rows cannot be opened to edit (adding a checkpoint and a race still work)."
+  - "Saving a race as Archived asks first in a box on the page."
+acceptance:
+  - "The page matches round 18 at 1440 and 375 apart from the listed changes: summary, race blocks, course, table, adding a checkpoint, archived races, Add a race"
+  - "Editing matches 18-edit: race and row edit forms with Save and Cancel, sort number only while editing, km read-backs"
+  - "The states match: no races (manage and view only), view only, all set, saved, code clash and bad code, past the finish, out of distance order, no distances, every checkpoint archived, an archived race, a crowded course"
+  - "A new checkpoint is saved after every existing one"
+implementation:
+  branch: task/P6-022-races
+  base: 57aa0dd
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/races/page.tsx: rebuilt from round 18; same read, role gate and server actions"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/races/RaceBlocks.tsx (new, client): race blocks, in-page editing, km read-backs, archived list, Add a race with the code check"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/races/races.css (new): the round 18 board CSS as hm-races- classes"
+    - "apps/web/src/lib/races.ts (new): next sort number, checkpoint rows and gaps, race facts, summary and fixes, code check, km read-back"
+    - "apps/web/src/lib/event-overview.ts: courseOf gains stagger (shared file, one added field)"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/actions.ts: createCheckpoint saves at the end of the list"
+    - "apps/web/tests/races.test.ts (new)"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 778 tests, 777 pass. The one failure (event shell sidebar card, tests/event-overview.test.ts) also fails on main in this Windows checkout: core.autocrlf gives layout.tsx CRLF line endings and the test's regex expects LF; hosted CI checks out LF."
+    - "tests/races.test.ts: 20 tests (helpers, page wiring and role gate, the action's sort number, hm- only selectors, one lime button, rendered blocks for manager, view-only, empty, archived and Add a race)"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real layout and page rendered with synthetic data (Node with stand-ins for next/link, next/navigation, the staff session and the actions; editors opened by a harness-only source patch) at 1440 and 375: the full page, editing, the states (past the finish, out of order, no distances, every checkpoint archived, a crowded course, an archived race opened), view only, no races and all set"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps:
+  - "Adding a checkpoint to a race archived meanwhile still shows the app's 'That status change is not allowed from the current status.' notice, without the board's second sentence (it would need a new notice code)"
+  - "New races still save at sort number 0 (the owner's end-of-list decision covers checkpoints)"
+  - "The 'Set it' and 'Add one' links jump to the race; they do not open its form"
