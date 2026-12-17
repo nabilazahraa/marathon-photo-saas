@@ -1,0 +1,31 @@
+id: P6-039
+phase: P6
+title: Platform-wide administrator overview, organizations, events and audited event edits
+status: in_review
+assignee: Codex
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-014]
+approvals_required: [product_scope, schema_or_security_invariant, production_aws]
+owner_decisions:
+  - "18 December 2026, active conversation: implement the complete platform-admin oversight described in this conversation, on a new Codex task branch, open the PR, merge and deploy to the existing hosted development stack."
+  - "The user explicitly reiterated approval after the implementing session identified the no-tool-merge and exact-head human-approval rules. This task records that latest instruction as a task-specific override allowing the implementing session to merge after independent security review, QA and green CI, and deploy through the existing hosted-dev pipeline. It does not authorize production deployment, outbound messages, live payments or participant-data access."
+scope:
+  - Global summary, searchable and paginated events, organization details and staff, event details, counts and sales totals by currency, and paginated audit activity.
+  - Separate administrator endpoints and bounded SECURITY DEFINER functions checking the live platform-admin grant; organizer RLS and membership rules stay in force.
+  - Platform-admin event metadata edits with optimistic concurrency and an atomic audit; no organizer membership grants, participant records, originals, face data or payment-provider changes.
+allowed_paths: [apps/api/, apps/web/, db/migrations/, db/tests/, docs/api/, docs/database/schema-decisions.md, tasks/P6-039.yaml]
+acceptance:
+  - Active platform admin with zero tenant memberships can inspect every organization's events, including drafts and archived events.
+  - Organization owners, photographers, anonymous users, revoked admins and inactive users cannot use admin oversight endpoints.
+  - Pagination and filters work across organizations; financial amounts stay exact decimal strings and currencies remain separate.
+  - Editing event metadata checks the live admin grant, detects concurrent edits and atomically records the actor and changed field names.
+  - No private storage keys, credentials, participant identities or provider references appear in oversight payloads or audit views.
+  - Independent fresh Codex security review and QA, hosted CI, merged PR and hosted-dev deployment results are recorded in the PR.
+verification:
+  - "Local Windows / disposable loopback PostgreSQL 17: original frozen SQL suites and all migration SQL suites pass; 57 focused admin, payout, API contract and tenant-matrix tests pass. No development or hosted database used."
+  - "API strict mypy: 106 source files clean; ruff check/format clean (286 Python files); repository/frozen-baseline/migration graph checks pass, single head 0036."
+  - "Web: all 937 tests pass, including real server-page renders with synthetic API responses and non-admin denial checks; TypeScript clean; Next.js production build succeeds and includes all four new admin routes."
+  - "Synthetic desktop and narrow browser previews inspected locally; private preview files are ignored and are not committed."
+remaining_evidence: [independent_security_review, independent_qa, hosted_ci, merge, hosted_development_deployment]
+
