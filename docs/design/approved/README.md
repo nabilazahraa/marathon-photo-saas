@@ -237,3 +237,15 @@ one the API returns, in its own currency (`lib/org-payouts.ts` formats them; `hm
 the page says so. Also not built: 'Can be paid now', net sales, the fee share of the bar (the bar
 shows paid out and still owed only) and the By event table (the API returns no per-event
 figures). No lime: nothing on the page is an action.
+
+## Round 31: public Organizers, About and Privacy (P6-035)
+
+P6-035 builds `boards/` page-3 copies `PublicOrganizers-yqp5`, `PublicAbout-s57w` and
+`PublicPrivacy-aa3k` (the page files are `pages/organizers.html`, `about.html`, `privacy.html` and
+`public.css`) into `apps/web/src/app/organizers`, `about` and `privacy`, with `hm-pub-` classes in
+`apps/web/src/app/public.css`. The routes are unchanged; the public header marks the current page.
+The privacy policy keeps the app's approved text word for word in closed rows (the board's copy
+differs only in writing 'fotosho' in lower case and in curly apostrophes). The 20% shows only in
+the Organizers fee section and About's 'Fair to organizers'; Free and Prepaid read 'still being
+decided'. The New tags are not shipped. The Organizers hero reuses the sign-in start-line photo;
+About adds a greyscale copy of `riverside.jpg` in `apps/web/public/img/public/`.
