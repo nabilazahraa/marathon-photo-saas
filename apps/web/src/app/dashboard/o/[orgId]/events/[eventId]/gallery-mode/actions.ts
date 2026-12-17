@@ -6,7 +6,11 @@ import { act, staffClient } from "../../../../../../../server/staff.ts";
 
 const MODES = new Set(["free", "prepaid", "paid"]);
 
-/** P5-001: the organizer chooses how runners get this event's photos (FR-PAY-01). */
+/**
+ * P5-001: the organizer chooses how runners get this event's photos (FR-PAY-01). P6-029: the
+ * mode comes from the Switch to button the organizer pressed (its name is "mode"); the radio
+ * rows are named "pick" and only choose which switch panel shows. The API checks it again.
+ */
 export async function updateGalleryMode(form: FormData) {
   const orgId = parseUuid(form.get("organizationId"));
   const eventId = parseUuid(form.get("eventId"));

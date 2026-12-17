@@ -90,3 +90,17 @@ The course is drawn by `courseOf` (shared with the overview), which gained the t
 close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
 The two states-board proposals (the code clash line and our pattern wording) are built as typing
 checks; the API still checks both.
+
+## Round 25 for P6-029 (gallery mode)
+
+P6-029 builds `boards/StaffEventGallery-5c7v`, `boards/StaffEventGallerySwitch-q4qo` and
+`boards/StaffEventGalleryStates-5vtv` (page-3 copies at canvas version 1797523956-2e80; the page
+files are `pages/gallery.html`, `pages/gallery-switch.html`, `pages/gallery-states.html` and
+`pages/gallery.css`) into `apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode/`
+(page and `gallery-mode.css`, with `hm-gm-` classes) and `apps/web/src/lib/gallery-mode.ts`, which
+holds every line about what a switch changes, each checked against the API first. There is no save
+button until another mode is picked; the picked mode's 'Switching from X to Y' panel is shown by
+CSS, so the page needs no script. Differences from the boards: Free and Prepaid say how they are
+charged is still to be decided (not 'no fee'); Prepaid's catch is 'no runner can buy photos or get
+them free'; the 'keep them' lines carry no count; 'what runners see' uses the gallery's wording
+today. The boards carry no New tags. Counts, names and prices on the boards are placeholders.
