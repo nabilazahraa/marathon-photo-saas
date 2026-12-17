@@ -16,8 +16,8 @@ import {
 } from "../../../../../../lib/forms.ts";
 import { ApiError } from "../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../lib/ids.ts";
-import { EVENT_ROLES } from "../../../../../../lib/roles.ts";
 import { nextSortOrder } from "../../../../../../lib/races.ts";
+import { STAFF_EVENT_ROLES, parsePerson, type StaffEventRole } from "../../../../../../lib/event-staff.ts";
 import { impactToken, importDecision, rosterPath } from "../../../../../../lib/roster.ts";
 import type { ImportBatch, Page, Race, Registration } from "../../../../../../lib/types.ts";
 import { act, staffClient } from "../../../../../../server/staff.ts";
@@ -278,17 +278,39 @@ export async function clearFaceEnrollment(form: FormData) {
   });
 }
 
-export async function assignStaff(form: FormData) {
+/**
+ * P6-024 (round 20): no event-role select. Photographers are added with the photographer
+ * event role and everyone else as "viewer"; the API's authorize_event gives manager, editor
+ * and viewer the same access, and it still refuses a role that does not match the person.
+ * A 422 here means their organization role changed since the page loaded.
+ */
+async function saveAssignment(api: string, membershipId: string, eventRole: StaffEventRole, status: "active" | "revoked") {
+  try {
+    await (await staffClient()).send("PUT", `${api}/staff/${membershipId}`, { body: { eventRole, status } });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 422) throw new FormError("role changed", "stale");
+    throw error;
+  }
+}
+
+export async function addStaff(form: FormData) {
+  const s = scope(form);
+  await act(`${s.base}/staff`, async () => {
+    requireIds(s);
+    const person = parsePerson(form.get("person"));
+    if (!person) throw new FormError("person is invalid");
+    await saveAssignment(s.api, person.membershipId, person.eventRole, "active");
+    return { notice: "saved", path: `${s.base}/staff?added=${person.membershipId}` };
+  });
+}
+
+export async function removeStaff(form: FormData) {
   const s = scope(form);
   await act(`${s.base}/staff`, async () => {
     requireIds(s);
     const membershipId = id(form, "membershipId");
-    const body = {
-      eventRole: oneOf(form, "eventRole", EVENT_ROLES),
-      status: oneOf(form, "status", ["active", "revoked"] as const),
-    };
-    await (await staffClient()).send("PUT", `${s.api}/staff/${membershipId}`, { body });
-    return "saved";
+    await saveAssignment(s.api, membershipId, oneOf(form, "eventRole", STAFF_EVENT_ROLES), "revoked");
+    return { notice: "saved", path: `${s.base}/staff?removed=${membershipId}` };
   });
 }
 
