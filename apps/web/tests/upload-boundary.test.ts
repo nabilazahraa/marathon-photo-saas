@@ -33,20 +33,22 @@ describe("upload client and rendering boundaries", () => {
     `], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
     const html = result.stdout;
-    assert.match(html, /Upload window closed/); assert.match(html, /upload window is closed/); assert.match(html, /event may remain published/);
+    // P6-025 (round 21): the window bar words the closed window; transfer controls stay disabled.
+    assert.match(html, /Upload window closed/); assert.match(html, /Nobody can start a batch or send photos/); assert.match(html, /You can still finish your batch/);
     assert.match(html, /aria-labelledby="upload-heading"/); assert.match(html, /aria-live="polite"/); assert.match(html, /for="photo-files"/); assert.match(html, /id="photo-files"[^>]*disabled/);
     assert.doesNotMatch(html, /Bearer|accessToken|temporary=|storage\.example/);
   });
-  it("renders previous-batch pending, accepted, duplicate, rejected and failed results separately", () => {
+  it("renders an earlier batch's being-checked, accepted, duplicate, rejected and failed counts separately, without names or ids", () => {
+    // P6-025 (round 21): earlier batches show counts and the reasons in words, never file names or session ids.
     const result = spawnSync(process.execPath, ["--import", "./tests/setup.mjs", "--input-type=module", "-e", `
       import { createElement } from "react";
       import { renderToStaticMarkup } from "react-dom/server";
-      import Results from "./src/components/PreviousBatchResults.tsx";
-      const sessions = ["pending", "accepted", "duplicate", "rejected", "failed"].map((validationStatus, i) => ({ id: "session-" + i, status: "completed", validationStatus, validationErrorCode: validationStatus === "rejected" ? "invalid_image" : null }));
-      process.stdout.write(renderToStaticMarkup(createElement(Results, { batch: { id: "synthetic-batch", status: "processing", originalCount: 1, validationPendingCount: 1, duplicateCount: 1, rejectedCount: 1, validationFailedCount: 1, sessions } })));
+      import { EarlierBatchEntry } from "./src/components/UploadView.tsx";
+      const sessions = ["pending", "accepted", "duplicate", "rejected", "failed"].map((validationStatus, i) => ({ id: "session-" + i, status: "completed", validationStatus, validationErrorCode: validationStatus === "rejected" ? "invalid_image" : validationStatus === "failed" ? "processing_failed" : null }));
+      process.stdout.write(renderToStaticMarkup(createElement(EarlierBatchEntry, { movedAt: null, batch: { id: "synthetic-batch", status: "processing", originalCount: 1, validationPendingCount: 1, duplicateCount: 1, rejectedCount: 1, validationFailedCount: 1, sessions } })));
     `], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    for (const label of ["awaiting validation", "Accepted", "Duplicate", "Rejected", "Validation failed", "invalid_image"]) assert.ok(result.stdout.includes(label), label);
-    assert.match(result.stdout, /aria-label="Previous batch validation results"/); assert.doesNotMatch(result.stdout, /Bearer|accessToken|https:/);
+    for (const label of ["1 being checked", "<strong>1</strong> of 5 accepted", "1 already here", "1 rejected", "1 check didn’t finish", "Why 2 weren’t accepted", "Not a readable JPEG: 1. Check didn’t finish: 1."]) assert.ok(result.stdout.includes(label), label);
+    assert.doesNotMatch(result.stdout, /session-|synthetic-batch|Bearer|accessToken|https:/);
   });
 });

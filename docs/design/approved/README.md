@@ -67,3 +67,14 @@ The round 11 hero photo (`img/hero-stride.jpg`, which `index.html` refers to) is
 unlicensed 612 px stock preview, so it is not copied. On 16 December 2026 the owner chose to use
 a free, credited photo until that licence is in place. The app's hero uses `night-run.jpg`
 (Petar Milošević) instead, and the homepage footer credits it.
+
+## Round 21: Upload (P6-025)
+
+`StaffEventUpload-yusr`, `StaffEventUploadDone-hmsu` and `StaffEventUploadStates-c8cm` (page
+files `pages/upload*.html`, `upload.css`, `generators/gen_upload.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload` by P6-025. The page body is
+`components/UploadView.tsx`, a view of the upload engine's state that `UploadPanel.tsx` builds;
+the wording lives in `lib/upload-page.ts`, and the CSS (`upload.css`, `hm-up-` classes) follows
+the board CSS. The upload engine's protocol and checks are unchanged. The boards carry no New
+tags. Left out: the finished batch's time (the API returns none). Earlier batches show
+'Moved here <time>' from this browser's own note, and counts only.
