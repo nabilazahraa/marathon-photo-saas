@@ -44,8 +44,8 @@ const TEXT = {
     save: "Save cover",
     frameLabel: "Cover position: drag the picture, or use the arrow keys, to choose what shows",
     editing: "Drag to move the picture and zoom to fill the frame. Keep faces and text inside the phone guide.",
-    idle: "A wide photo of your race or city, any size: JPEG, PNG or WebP. You can position it after choosing.",
-    none: "A wide photo of your race or city, any size: JPEG, PNG or WebP. You can position it after choosing.",
+    idle: "The dashed lines show what a phone keeps. A wide photo of your race or city, any size: JPEG, PNG or WebP.",
+    none: "No cover yet: runners see a plain dark header, and your logo or the event’s initials in the event list. A wide photo of your race or city, any size: JPEG, PNG or WebP.",
     loadFailed: "The saved cover could not be loaded. Reload the page and try again.",
   },
   logo: {
@@ -146,6 +146,7 @@ async function framedFile(bitmap: ImageBitmap, position: FramePosition, kind: Br
  * A branding picture card's picture and buttons: shows the saved picture, and lets the
  * organizer choose a new picture (any size) or reframe the saved one by dragging and zooming
  * inside the frame. Only what the frame shows is uploaded, through the existing server action.
+ * P6-021: styled by the round 17 branding steps (details/details.css, hm-det- classes).
  */
 export function BrandingFramer(props: {
   kind: BrandingKind;
@@ -331,7 +332,7 @@ function Framer({
       {picture && box ? (
         <div
           ref={frame}
-          className={`picture-frame picture-frame-${kind}`}
+          className={`hm-det-edit hm-det-edit--${kind}`}
           tabIndex={0}
           role="group"
           aria-label={text.frameLabel}
@@ -347,21 +348,24 @@ function Framer({
             draggable={false}
             style={{ width: `${box.width}%`, height: `${box.height}%`, left: `${box.left}%`, top: `${box.top}%` }}
           />
-          {kind === "cover" ? <span className="phone-crop" aria-hidden="true"><span>Phone</span></span> : null}
+          {kind === "cover" ? <span className="hm-det-phone" aria-hidden="true"><span>Phone</span></span> : null}
         </div>
       ) : (
         preview
       )}
 
-      <div className="branding-actions">
-        <form ref={form} action={upload} className="branding-upload">
+      <p className="hm-det-hint" role="status" aria-live="polite">
+        {message || (picture ? text.editing : src ? text.idle : text.none)}
+      </p>
+      <div className="hm-det-acts">
+        <form ref={form} action={upload}>
           <input type="hidden" name="organizationId" value={organizationId} />
           <input type="hidden" name="eventId" value={eventId} />
           <input type="hidden" name="kind" value={kind} />
           <input ref={fileField} type="file" name="file" hidden tabIndex={-1} />
           {picture ? (
             <>
-              <label className="frame-zoom">
+              <label className="hm-det-zoom">
                 Zoom
                 <input
                   type="range"
@@ -376,18 +380,18 @@ function Framer({
                   }}
                 />
               </label>
-              <span className="branding-buttons">
+              <span className="hm-det-buttons">
                 <SaveButton label={text.save} busy={busy} onSave={() => void save()} onDone={close} />
                 <CancelButton busy={busy} onCancel={close} />
               </span>
             </>
           ) : (
-            <span className="branding-buttons">
-              <button type="button" className={src ? "secondary" : undefined} disabled={busy} onClick={() => picker.current?.click()}>
+            <span className="hm-det-buttons">
+              <button type="button" className="hm-btn hm-btn--secondary hm-det-btn" disabled={busy} onClick={() => picker.current?.click()}>
                 {src ? text.change : text.choose}
               </button>
               {src ? (
-                <button type="button" className="secondary" disabled={busy} onClick={() => void adjustSaved()}>
+                <button type="button" className="hm-det-plain" disabled={busy} onClick={() => void adjustSaved()}>
                   {text.adjust}
                 </button>
               ) : null}
@@ -405,9 +409,6 @@ function Framer({
         aria-label={kind === "cover" ? "Cover picture" : "Logo picture"}
         onChange={(event) => void chooseFile(event.currentTarget)}
       />
-      <p className="hint" role="status" aria-live="polite">
-        {message || (picture ? text.editing : src ? text.idle : text.none)}
-      </p>
     </>
   );
 }
@@ -429,19 +430,16 @@ function SaveButton({ label, busy, onSave, onDone }: { label: string; busy: bool
   }, [pending]);
   const working = busy || pending;
   return (
-    <span className="upload-submit">
-      <button type="button" disabled={working} aria-disabled={working} onClick={onSave}>
-        {working ? "Saving…" : label}
-      </button>
-      {working ? <span className="spinner" aria-hidden="true" /> : null}
-    </span>
+    <button type="button" className="hm-btn hm-btn--primary hm-det-btn" disabled={working} aria-busy={working} onClick={onSave}>
+      {working ? "Saving…" : label}
+    </button>
   );
 }
 
 function CancelButton({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
   const { pending } = useFormStatus();
   return (
-    <button type="button" className="secondary" disabled={busy || pending} onClick={onCancel}>
+    <button type="button" className="hm-det-plain" disabled={busy || pending} onClick={onCancel}>
       Cancel
     </button>
   );
@@ -460,9 +458,9 @@ class SaveBoundary extends Component<{ children: ReactNode; onReset: () => void 
   override render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <div className="branding-failed" role="alert">
+      <div className="hm-det-failed" role="alert">
         <p>The picture could not be saved. Check your connection and try again.</p>
-        <button type="button" className="secondary" onClick={this.props.onReset}>
+        <button type="button" className="hm-det-plain" onClick={this.props.onReset}>
           Try again
         </button>
       </div>

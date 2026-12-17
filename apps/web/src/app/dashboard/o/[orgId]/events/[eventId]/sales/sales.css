@@ -1,0 +1,228 @@
+/* Sales and refunds and one order: P6-030, from the approved round 26 boards
+   (docs/design/approved/boards/StaffEventSales-fh4i, StaffEventSalesOrder-dvec,
+   StaffEventSalesStates-8xec; the page copy is docs/design/approved/pages/sales.css). The event
+   layout draws the breadcrumb and the "Sales and refunds" heading; the page starts with the lede.
+   Values from the system tokens only, no transitions. */
+.hm.hm-sales { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; overflow-x: visible; }
+.hm-sales-ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.hm-sales-lede { max-width: 62ch; margin-top: calc(var(--space-sm) * -1); color: var(--color-muted); }
+.hm-sales-note { max-width: 60ch; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-muted { color: var(--color-muted); }
+.hm-sales-num { text-align: right; font-variant-numeric: tabular-nums; }
+.hm-sales-wrap { overflow-wrap: anywhere; }
+.hm .hm-link { transition: none; }
+
+/* Status messages: a tone bar on a faint tint. */
+.hm-sales .flash { margin: 0; padding: var(--space-sm) var(--space-md); border: 0; border-left: calc(var(--rule-bar) * 2) solid var(--color-success); border-radius: 0; background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); }
+.hm-sales .flash.error { border-left-color: var(--color-error); }
+
+/* Plain outlined buttons and links that look like them. */
+.hm .hm-sales-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2xs); min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); box-shadow: none; background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-decoration: none; text-transform: none; white-space: nowrap; cursor: pointer; transition: none; }
+.hm .hm-sales-btn:hover { border-color: var(--color-ink); background: var(--color-paper-2); color: var(--color-ink); }
+.hm .hm-sales-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-lg); border: var(--rule-bar) solid var(--color-error); border-radius: var(--radius-card); box-shadow: none; background: var(--color-error); color: var(--color-paper); font: var(--display-weight) var(--text-md)/1 var(--font-display); text-transform: uppercase; cursor: pointer; transition: none; }
+.hm .hm-sales-danger:hover { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-on-ink); }
+.hm-sales .hm-btn { transition: none; }
+
+/* Fields: a label over a hairline control. */
+.hm .hm-sales-field { display: flex; flex-direction: column; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+.hm .hm-sales-field input, .hm .hm-sales-field select { min-height: 40px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-weight: 400; transition: none; }
+.hm .hm-sales-field select { min-width: 8rem; cursor: pointer; }
+.hm .hm-sales-field input:hover, .hm .hm-sales-field select:hover { border-color: var(--color-ink); }
+.hm .hm-sales-field input::placeholder { color: var(--color-muted); }
+.hm .hm-sales-field :focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); }
+
+/* Tags: Paid in ink, Not paid outlined in red, Payment failed red, the rest quiet. */
+.hm-sales-tag { display: inline-flex; align-items: center; padding: 1px var(--space-2xs); border: var(--rule-hair) solid transparent; border-radius: var(--radius-card); font: 500 var(--text-xs)/1.4 var(--font-body); white-space: nowrap; }
+.hm-sales-tag--ok { background: var(--color-ink); color: var(--color-on-ink); }
+.hm-sales-tag--wait { border-color: var(--color-error); color: var(--color-error); }
+.hm-sales-tag--off { border-color: var(--color-rule); background: var(--color-paper-2); color: var(--color-muted); }
+.hm-sales-tag--bad { border-color: var(--color-error); background: var(--color-error); color: var(--color-paper); }
+.hm-sales-tag--big { padding: var(--space-3xs) var(--space-xs); font-size: var(--text-sm); }
+
+/* Selling: the strip under a heavy rule. */
+.hm-sales-stand__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-sales-stand__row > li { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md); }
+.hm-sales-stand__row > li + li { border-left: var(--rule-hair) solid var(--color-rule); }
+.hm-sales-stand__c.is-key { background: var(--color-paper-2); }
+.hm-sales-stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); }
+.hm-sales-stand__what { font-weight: 500; }
+.hm-sales-stand__then { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-stand__proc { justify-content: center; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-stand__proc form + p { margin-top: var(--space-xs); }
+.hm-sales-stand__proc p + p { margin-top: var(--space-2xs); }
+.hm-sales-stand__proc .hm-link { color: var(--color-ink); }
+.hm-sales-sellon { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-xs); margin: 0; }
+.hm-sales-sellon .hm-btn { padding: 0 var(--space-md); }
+
+/* The range: quick ranges as tabs, the dates on the right, the note under them. */
+.hm-sales-range { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.hm-sales-rbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
+.hm-sales-stabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.hm .hm-sales-stabs a { display: inline-flex; align-items: center; min-height: 40px; margin-bottom: -1px; border-bottom: calc(var(--rule-bar) * 1.5) solid transparent; color: var(--color-muted); font-weight: 500; text-decoration: none; transition: none; }
+.hm .hm-sales-stabs a:hover { color: var(--color-ink); }
+.hm .hm-sales-stabs a[aria-current="page"] { border-bottom-color: var(--color-ink); color: var(--color-ink); }
+.hm-sales-dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-xs); margin: 0; }
+.hm-sales-dates input { padding: 0 var(--space-xs); }
+
+/* A section: heavy rule, head, body. */
+.hm-sales-sec { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-sales-sec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
+.hm .hm-sales-sec__head :is(h2, h3) { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm-sales-sec__head .hm-sales-note { margin-top: var(--space-2xs); }
+.hm-sales-part { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.hm .hm-sales-part :is(h3, h4) { max-width: none; margin: 0; font: 500 var(--text-md)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.hm-sales-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); align-items: start; }
+.hm-sales-empty { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm .hm-sales-empty h3 { max-width: none; font: 500 var(--text-md)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.hm-sales-empty p { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-empty .hm-link { color: var(--color-ink); }
+
+/* Money: the ledger, the sales bars, the figures. */
+.hm-sales-money { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.hm .hm-sales-money__h { max-width: none; font: 500 var(--text-lg)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.hm-sales-money__top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-xl); align-items: start; }
+.hm-sales-books { display: flex; flex-direction: column; gap: var(--space-sm); }
+.hm-sales-terms { display: flex; flex-direction: column; margin: 0; }
+.hm-sales-terms > div { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-sales-terms dt { color: var(--color-muted); }
+.hm-sales-terms dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.hm-sales-terms > .hm-sales-terms__total { border-top: var(--rule-bar) solid var(--color-ink); }
+.hm-sales-terms__total dt { font-weight: 500; color: var(--color-ink); }
+.hm-sales-terms__total dd { font: var(--display-weight) var(--text-lg)/1 var(--font-display); }
+.hm-sales-chart { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; margin: 0; }
+.hm-sales-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3xs) var(--space-sm); font-size: var(--text-sm); font-weight: 500; }
+.hm-sales-chart figcaption span { font-weight: 400; color: var(--color-muted); }
+.hm-sales-bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.hm-sales-bars > li { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3xs); min-width: 0; text-align: center; }
+.hm-sales-bars__v { font-size: var(--text-xs); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hm-sales-bars__col { display: flex; align-items: flex-end; height: 10rem; border-bottom: var(--rule-hair) solid var(--color-ink); }
+.hm-sales-bars__col > span { display: block; width: 100%; height: var(--v); border-radius: var(--space-3xs) var(--space-3xs) 0 0; background: var(--color-ink); }
+.hm-sales-bars__l { font-size: var(--text-sm); font-weight: 500; }
+.hm-sales-bars__o { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+.hm-sales-bars--many { gap: var(--space-3xs); }
+.hm-sales-bars__axis { display: flex; justify-content: space-between; font-size: var(--text-sm); font-weight: 500; }
+.hm-sales-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-sales-figs > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-sm) var(--space-md) var(--space-sm) 0; }
+.hm-sales-figs > div + div { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.hm-sales-figs dt { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-figs dd { margin: 0; font: var(--display-weight) var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.hm-sales-split { display: flex; height: var(--space-sm); overflow: hidden; border-radius: var(--space-3xs); }
+.hm-sales-split__a, .hm-sales-sw--a { background: var(--color-ink); }
+.hm-sales-split__b, .hm-sales-sw--b { background: var(--color-muted); }
+.hm-sales-sw { display: inline-block; width: 10px; height: 10px; margin-right: var(--space-2xs); border-radius: 2px; }
+.hm-sales-big { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-big strong { margin-right: var(--space-2xs); font: var(--display-weight) var(--text-2xl)/1 var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.hm-sales-big .hm-link { color: var(--color-ink); }
+.hm-sales-cobar { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.hm-sales-cobar > li { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+
+/* Tables. */
+.hm-sales-twrap { overflow-x: auto; }
+.hm .hm-sales-tbl { width: 100%; border-collapse: collapse; background: transparent; font-size: var(--text-sm); }
+.hm .hm-sales-tbl th { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; text-align: left; text-transform: none; white-space: nowrap; }
+.hm .hm-sales-tbl th.hm-sales-num { text-align: right; }
+.hm .hm-sales-tbl td { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
+.hm .hm-sales-tbl :is(td, th):last-child { padding-right: 0; }
+.hm .hm-sales-tbl tbody tr:hover { background: transparent; }
+.hm-sales-tbl--pay td:first-child, .hm-sales-tbl--pay td.hm-sales-num { white-space: nowrap; }
+
+/* Orders: one toolbar, the pager, a scroll pane. */
+.hm-sales-otool { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm); }
+.hm-sales-otool__f { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); margin: 0; }
+.hm .hm-sales-ofind input { width: 19rem; }
+.hm .hm-sales-otool__f select { min-width: 10rem; }
+.hm-sales-pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-pager__btns { display: flex; gap: var(--space-xs); }
+.hm-sales-pane { max-height: 32rem; overflow-y: auto; overscroll-behavior: contain; border-top: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm .hm-sales-pane:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm .hm-sales-pane thead th { position: sticky; top: 0; z-index: var(--z-base); }
+.hm .hm-sales-pane .order-link { font-weight: 500; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 3px; white-space: nowrap; transition: none; }
+.hm .hm-sales-pane .order-link:hover { text-decoration-color: var(--color-ink); }
+.hm .hm-sales-pane .order-link code { padding: 0; background: transparent; font: inherit; font-variant-numeric: tabular-nums; }
+.hm-sales-who { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.hm-sales-meta { display: block; font-size: var(--text-xs); color: var(--color-muted); overflow-wrap: anywhere; }
+
+/* One order: the head, the work and a side column. */
+.hm-sales-ohead { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: calc(var(--space-sm) * -1); }
+.hm .hm-sales-backl { display: inline-flex; align-self: flex-start; align-items: center; gap: var(--space-3xs); min-height: 32px; color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 3px; transition: none; }
+.hm-sales-rhead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+.hm .hm-sales-rhead h2 { max-width: none; font-size: var(--text-3xl); line-height: 1; overflow-wrap: anywhere; }
+.hm-sales-rhead .hm-sales-lede { flex-basis: 100%; margin-top: 0; }
+.hm-sales-rv { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
+.hm-sales-rv__main { display: flex; flex-direction: column; gap: var(--space-2xl); min-width: 0; }
+.hm-sales-bfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-sm) var(--space-lg); margin: 0; }
+.hm-sales-bfacts > div { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
+.hm-sales-bfacts dt { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-bfacts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.hm-sales-side { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; padding: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm .hm-sales-side h3 { max-width: none; font-size: var(--text-xl); line-height: 1; }
+.hm-sales-key { display: flex; flex-direction: column; margin: 0; }
+.hm-sales-key > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-sales-key dt { font-weight: 500; }
+.hm-sales-key dd { margin: 0; color: var(--color-muted); }
+
+/* The refund confirmation: above the lines it lists, under a red rule. */
+.hm-sales-rconf { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 44rem; padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-error); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm .hm-sales-rconf h3 { max-width: none; font-size: var(--text-xl); line-height: 1; }
+.hm-sales-rconf__lines, .hm-sales-rconf__points { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.hm-sales-rconf__lines > li { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-2xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-variant-numeric: tabular-nums; }
+.hm-sales-rconf__points > li { padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-sales-psave { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-sales-psave .hm-sales-btn { min-height: 44px; }
+
+/* What was bought: one row per line, ticked rows marked in red. */
+.hm-sales-olines { display: flex; flex-direction: column; margin: 0 0 var(--space-md); padding: 0; list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-sales-oline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md); align-items: center; padding: var(--space-sm) var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-sales-olines--tick > .hm-sales-oline { grid-template-columns: auto minmax(0, 1fr) auto; }
+.hm-sales-olines--thumb > .hm-sales-oline { grid-template-columns: 7rem minmax(0, 1fr) auto; }
+.hm-sales-olines--tick.hm-sales-olines--thumb > .hm-sales-oline { grid-template-columns: auto 7rem minmax(0, 1fr) auto; }
+.hm-sales-oline.is-ticked { background: var(--color-paper-2); box-shadow: inset calc(var(--rule-bar) * 2) 0 0 var(--color-error); }
+.hm-sales-oline.is-off { color: var(--color-muted); }
+.hm .hm-sales-oline__tick { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.hm .hm-sales-oline__tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-ink); cursor: pointer; }
+.hm .hm-sales-oline__tick input:disabled { cursor: not-allowed; }
+.hm .hm-sales-oline__tick input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm .hm-sales-thumb { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--radius-card); background: var(--color-slot); color: var(--color-ink); font-size: var(--text-xs); text-align: center; }
+.hm .hm-sales-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.hm .hm-sales-thumb.is-empty { background: var(--color-paper-3); color: var(--color-muted); padding: var(--space-2xs); }
+.hm-sales-oline__what { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3xs); min-width: 0; font-size: var(--text-sm); }
+.hm-sales-oline__what strong { font-size: var(--text-md); font-weight: 500; }
+.hm-sales-oline__p { font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 75rem) {
+  .hm-sales-rv, .hm-sales-money__top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 60rem) {
+  .hm-sales-lede, .hm-sales-ohead { margin-top: 0; }
+  .hm .hm-sales-rhead h2 { font-size: var(--text-2xl); }
+  .hm-sales-stand__row { grid-template-columns: minmax(0, 1fr); }
+  .hm-sales-stand__row > li + li { border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-sales-stand__n { font-size: var(--text-2xl); }
+  .hm-sales-two, .hm-sales-figs { grid-template-columns: minmax(0, 1fr); }
+  .hm-sales-figs > div + div { padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-sales-bars:not(.hm-sales-bars--many) { grid-auto-flow: row; grid-auto-columns: auto; gap: var(--space-xs); }
+  .hm-sales-bars:not(.hm-sales-bars--many) > li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; grid-template-areas: "l c v" "l o o"; align-items: center; gap: 0 var(--space-xs); text-align: left; }
+  .hm-sales-bars:not(.hm-sales-bars--many) .hm-sales-bars__l { grid-area: l; }
+  .hm-sales-bars:not(.hm-sales-bars--many) .hm-sales-bars__col { grid-area: c; height: var(--space-sm); border-bottom: 0; border-radius: var(--space-3xs); background: var(--color-paper-3); }
+  .hm-sales-bars:not(.hm-sales-bars--many) .hm-sales-bars__col > span { width: var(--v); height: 100%; border-radius: var(--space-3xs); }
+  .hm-sales-bars:not(.hm-sales-bars--many) .hm-sales-bars__v { grid-area: v; }
+  .hm-sales-bars:not(.hm-sales-bars--many) .hm-sales-bars__o { grid-area: o; }
+  .hm-sales-bars--many { gap: 1px; }
+  .hm-sales-bars--many .hm-sales-bars__col { height: 6rem; }
+  .hm-sales-bars--many .hm-sales-bars__col > span { border-radius: 0; }
+  .hm .hm-sales-btn, .hm .hm-sales-field input, .hm .hm-sales-field select, .hm .hm-sales-stabs a, .hm .hm-sales-backl { min-height: 44px; }
+  .hm-sales-otool__f, .hm-sales-otool__f .hm-sales-ofind { width: 100%; }
+  .hm .hm-sales-ofind input { width: 100%; }
+  .hm-sales-pane { max-height: 70svh; }
+  .hm .hm-sales-tbl--orders thead { display: none; }
+  .hm .hm-sales-tbl--orders, .hm .hm-sales-tbl--orders tbody { display: block; }
+  .hm .hm-sales-tbl--orders tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3xs) var(--space-sm); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .hm .hm-sales-tbl--orders td { padding: 0; border: 0; }
+  .hm .hm-sales-tbl--orders td:nth-child(1), .hm .hm-sales-tbl--orders td:nth-child(2) { grid-column: 1 / -1; }
+  .hm-sales-oline, .hm-sales-olines--tick > .hm-sales-oline { grid-template-columns: auto minmax(0, 1fr); }
+  .hm-sales-olines--thumb > .hm-sales-oline { grid-template-columns: 5rem minmax(0, 1fr); }
+  .hm-sales-olines--tick.hm-sales-olines--thumb > .hm-sales-oline { grid-template-columns: auto 5rem minmax(0, 1fr); }
+  .hm-sales-oline__p { grid-column: -2; }
+  .hm-sales-side, .hm-sales-rconf { padding: var(--space-md); }
+  .hm-sales-psave > .hm-sales-btn, .hm-sales-psave > .hm-sales-danger { flex: 1 1 auto; }
+}

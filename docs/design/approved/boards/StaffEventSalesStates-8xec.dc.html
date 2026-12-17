@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sales and refunds, every state</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&amp;family=Albert+Sans:wght@400;500&amp;family=Urbanist:ital,wght@1,800&amp;display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen answering, in order: is it selling (strip with the switch and what is yours so far), how sales went in a range (the ledger down to what is yours after 20%, sales by day, what sold, coupons), who bought and who didn't finish, then every order in its own scroll pane; one order opens with its lines, a refund chosen by ticking photos and confirmed with what it does to the runner and the balance · page: staff event "Sales and refunds" and one order · system: design.md, locked 16 Dec 2026 (Sport on Royal) · genre: editorial · shell: the locked event sidebar (round 16), Sales and refunds current · signature: the ledger that ends in "Yours" beside sales by day, and a refund that says what the runner loses and what your balance loses before you confirm · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a reporting page; the ledger to "Yours", the day bars and the refund confirmation with its consequences carry it */
+/* Hallmark · real content from apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/page.tsx, actions.ts, orders/[orderId]/page.tsx, export/route.ts, lib/sales.ts (filters, presets, statuses, 25 a page, refund rules), components/SalesCharts.tsx, lib/notices.ts, and apps/api entitlements_routes.py (refunds, billing capability), orders_routes.py (order numbers); the 20% fee is the owner's decision of 17 Dec 2026; names, numbers and orders are placeholders with .invalid emails */
+:root {
+  color-scheme: light;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(96.9% 0.008 286); --color-paper-2: oklch(94% 0.013 286); --color-paper-3: oklch(91.5% 0.019 289);
+  --color-ink: oklch(23.1% 0.092 277); --color-ink-2: oklch(35.9% 0.156 276); --color-muted: oklch(49.6% 0.043 285); --color-on-ink: oklch(96.9% 0.008 286); --color-on-ink-2: oklch(84% 0.04 286);
+  --color-rule: oklch(84% 0.02 286); --color-rule-2: oklch(35.9% 0.156 276); --color-rule-on-ink: oklch(45% 0.11 277);
+  --color-accent: oklch(93.9% 0.200 122); --color-accent-ink: oklch(23.1% 0.092 277); --color-accent-deep: oklch(57.8% 0.154 129); --color-accent-hover: oklch(89% 0.2 122);
+  --color-focus: oklch(46.4% 0.125 130); --color-focus-on-ink: oklch(93.9% 0.200 122); --color-slot: oklch(76% 0.07 286);
+  --font-display: "Saira Condensed", sans-serif; --font-body: "Albert Sans", ui-sans-serif, sans-serif;
+  --font-outlier: "Urbanist", "Albert Sans", sans-serif;
+  --radius-card: 4px; --radius-pill: 4px; --rule-hair: 1px; --rule-bar: 2px;
+  --shadow-card: none;
+  --tracking-display: -0.015em; --display-weight: 800;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
+body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: var(--color-accent); color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
+h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight, 700); font-synthesis: none; letter-spacing: var(--tracking-display); line-height: 1.05; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+h1 { max-width: 20ch; font-size: var(--text-display); } h2 { max-width: 30ch; font-size: var(--text-section); } h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; }
+.lead { font-size: var(--text-lead); line-height: 1.45; max-width: 52ch; }
+p { margin: 0; text-wrap: pretty; }
+p:not([class]) { max-width: 65ch; }
+img, video { max-width: 100%; height: auto; display: block; }
+svg { display: block; }
+[hidden] { display: none !important; }
+button, input, select, textarea { font: inherit; }
+.container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); box-sizing: border-box; }
+.num, .figure, td.num { font-variant-numeric: tabular-nums; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+[data-slot] { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--color-paper-2, var(--color-paper)), var(--color-paper-3, var(--color-paper))); }
+[data-slot] > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+[data-slot]:has(> img) > :not(img):not([data-keep]) { display: none !important; }
+@media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+@media (prefers-reduced-motion: reduce) { *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
+/* photographs: duotone ink paper con=20 */
+[data-slot]:has(> img) { isolation: isolate; background: var(--color-paper); outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); outline-offset: -1px; }
+[data-slot] > img { z-index: 0; filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }
+[data-slot]:has(> img)::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--color-ink); mix-blend-mode: lighten; pointer-events: none; }
+
+/* Hallmark · shape: Catalogue · genre: editorial · theme: Sport (deal 1/3, seed race-photo-discovery-runners-995e·d1bc3378·2026-12-16·r0) · job: visit · draw: 1fb990
+ * hero: Banner · nav: edge-aligned over the photo (owner's reference) · footer: a compact ink band, the Stride lockup and the links in one row (redesign, owner's /hallmark request, 16 Dec 2026) · imagery: photographs, the user's stock hero, 4 Commons stand-ins, library 1, duotone · signature: the logo's focus bracket locked onto the runner's planted foot
+ * axes: light/display-condensed/chromatic-volt · posture: restrained · contrast: pass · fold: pass · brand: Royal indigo and lime, Stride mark, kept · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V4 · weakest: P, a directory page argues little; the three steps are the owner's request (16 Dec 2026), with her real facts: email one-time code, no account or password, each step shows its moment as a built screen, after her reference */
+/* Hallmark · hero-review: fix · 5 findings · 4 resolved 1 partial (headline kept as the owner's live line) · finish-review: subagent · 7 findings · 7 resolved · gap: hero photo is a 612 px preview, soft at banner size */
+/* Hallmark · the checkered ribbon under the hero and the shorter banner are the owner's request (16 Dec 2026), so events show earlier */
+/* Hallmark · owner's request (16 Dec 2026): galleries-opening-next and the selfie band removed for a three-step how-to; the step band reuses the hero's ribbon as a start line */
+/* Hallmark · redesign (owner's /hallmark request, 16 Dec 2026), the organizers section only: the feature checklist became the course as stages (theme Range); headings "For organizers" and "For photographers" reworded to the stage names, roles kept as labels; the lead line dropped (58): "participants buy their photos" moved into stage 3, "we find every runner" folded into the bib-match line; every fact and link kept · finish-review (section redesign): subagent, fix, 5 findings, 5 resolved (unequal stages on a heavy bar with split ticks, roles in ink at body size, stage 3 label, phone finish flag, one h3 size) · footer finish-review: subagent, fix, 2 findings, 2 resolved (legal row on the grid; the lockup scale-up later reversed: the owner asked twice for a smaller footer: now one row, the lockup at header size, the links in a line) · on a phone the actions sit under the head (owner's request) and the course ends in the checkered flag below the last stage */
+/* Hallmark · reworded "For organizers" to "Before the start" and "After the finish" · the owner's redesign request; the role stays as each stage's label */
+/* Hallmark · reworded "For photographers" to "On the course" · the owner's redesign request; the role stays as the stage's label */
+/* Hallmark · swapped from the draw: hero Ledge to Banner, because the owner asked for events on the first screen; job visit kept, its hours and address replaced by the event search, since fotosho has neither */
+
+.skip { position: absolute; left: var(--space-md); top: calc(-1 * var(--space-3xl)); z-index: var(--z-toast); padding: var(--space-xs) var(--space-md); background: var(--color-ink); color: var(--color-on-ink); }
+.skip:focus-visible { top: var(--space-md); }
+
+/* controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); border: var(--rule-bar) solid transparent; border-radius: var(--radius-card); font: var(--display-weight) var(--text-md)/1 var(--font-display); text-transform: uppercase; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn--primary { background: var(--color-accent); color: var(--color-accent-ink); }
+.btn--primary:hover { background: var(--color-accent-hover); }
+.btn--secondary { border-color: var(--color-ink); color: var(--color-ink); background: transparent; }
+.btn--secondary:hover { background: var(--color-ink); color: var(--color-on-ink); }
+
+/* lockup */
+.lockup { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--color-ink); text-decoration: none; }
+.lockup svg { flex-shrink: 0; }
+.lockup .stroke-ink { stroke: currentColor; }
+.lockup .stroke-accent { stroke: var(--color-accent-deep); }
+.lockup__word { font: italic var(--display-weight) var(--text-xl)/1 var(--font-outlier); letter-spacing: -0.02em; }
+.lockup__dot { color: var(--color-accent-deep); }
+
+/* hero */
+.hero { position: relative; min-height: clamp(340px, 22vw, 440px); display: flex; flex-direction: column; justify-content: center; background: var(--color-ink); color: var(--color-on-ink); }
+.hero__photo { position: absolute; top: 0; left: 10%; right: 0; bottom: 0; margin: 0; container-type: inline-size; }
+.hero__photo > img { inset: 0 auto auto 0; width: 100cqw; max-width: none; height: 66.67cqw; object-fit: cover; filter: grayscale(1) contrast(1.3) brightness(1.2); }
+.hero__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 60%, transparent) 0%, transparent 18%), linear-gradient(90deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 92%, transparent) 33%, transparent 53%); pointer-events: none; }
+.corner { position: absolute; z-index: 3; width: 7.8cqw; min-width: 56px; height: auto; aspect-ratio: 1; pointer-events: none; }
+.corner--tl { left: 41cqw; top: 0.5cqw; }
+.corner--br { left: calc(83.3cqw - max(7.8cqw, 56px)); top: calc(23.3cqw - max(7.8cqw, 56px)); }
+.corner .b-ink { stroke: var(--color-on-ink); }
+.corner .b-accent { stroke: var(--color-accent); }
+.hero :focus-visible { outline-color: var(--color-focus-on-ink); }
+.ribbon { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: var(--space-md); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+
+.navbar { position: absolute; z-index: var(--z-sticky-nav); top: 0; left: 0; right: 0; }
+.pill { display: flex; align-items: center; gap: var(--space-xl); min-height: 64px; color: var(--color-on-ink); }
+.pill .lockup { color: var(--color-on-ink); }
+.pill .lockup .stroke-accent { stroke: var(--color-accent); }
+.pill .lockup__dot { color: var(--color-accent); }
+.pill .btn--secondary { min-height: 40px; border-color: var(--color-on-ink); color: var(--color-on-ink); }
+.pill .btn--secondary:hover { background: var(--color-on-ink); color: var(--color-ink); }
+.pill__links { display: flex; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.pill__links a { font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+.pill__links a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); }
+.pill .btn { margin-left: auto; }
+
+.hero__body { position: relative; z-index: 4; padding-top: calc(var(--space-2xl) + var(--space-md)); padding-bottom: calc(var(--space-xl) + var(--space-md)); }
+.hero__body > .container { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); }
+.hero h1 { max-width: 14ch; margin-bottom: var(--space-xs); font-size: clamp(2.5rem, 3.4vw + 0.75rem, 4rem); text-transform: uppercase; line-height: 1.02; color: var(--color-on-ink); }
+.hero .lead { font-size: var(--text-md); color: var(--color-on-ink-2); max-width: 48ch; }
+.search { display: flex; gap: var(--space-xs); width: min(100%, 560px); }
+.search input { flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--space-md); border: 1px solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-md); outline: 2px solid transparent; outline-offset: -3px; }
+.search input::placeholder { color: var(--color-muted); }
+.search input:focus-visible { outline-color: var(--color-focus); }
+.search .btn { min-height: 52px; }
+
+/* shared */
+.link { font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.2em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.link:hover { text-decoration-color: var(--color-accent-deep); }
+.headrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-lg); }
+h2 { text-transform: uppercase; line-height: 1.02; }
+h3 { text-transform: uppercase; }
+
+/* events catalogue */
+.events { padding-top: var(--space-xl); }
+.events h2 { font-size: clamp(2rem, 2vw + 1rem, 2.75rem); }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xl) var(--gap-columns); margin: var(--space-md) 0 0; padding: 0; list-style: none; }
+.card { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); }
+.card__media { aspect-ratio: 16 / 9; margin: 0 0 var(--space-xs); border-radius: var(--radius-card); container-type: inline-size; }
+.card__type { display: flex; align-items: flex-end; padding: 0 var(--space-md) var(--space-xs); background: var(--color-paper-3); overflow: hidden; }
+.card__type--signal { background: var(--color-accent); color: var(--color-accent-ink); }
+.card__figure { font: var(--display-weight) 42cqw/0.82 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-display); }
+.card__unit { margin-left: var(--space-2xs); font-size: var(--text-sm); font-weight: 500; }
+.card time { font-size: var(--text-sm); color: var(--color-muted); }
+.card h3 a { text-decoration: none; }
+.card h3 a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+.card:hover h3 a { text-decoration: underline; text-decoration-color: var(--color-accent-deep); text-decoration-thickness: 2px; }
+
+/* three steps, an ink band that opens on the start-line ribbon */
+.steps { position: relative; margin-top: var(--section-gap); padding-block: calc(var(--space-3xl) + var(--space-md)) var(--space-2xl); background: var(--color-ink); color: var(--color-on-ink); }
+.steps::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--space-md); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+.steps :focus-visible { outline-color: var(--color-focus-on-ink); }
+.steps h2 { color: var(--color-on-ink); }
+.steps__lead { margin-top: var(--space-sm); max-width: 44ch; font-size: var(--text-lead); color: var(--color-on-ink); }
+.steps__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin: var(--space-xl) 0 0; padding: 0; list-style: none; }
+.steps__list li { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-lg); border-top: var(--rule-bar) dashed var(--color-rule-on-ink); }
+.steps__title { display: flex; align-items: baseline; gap: var(--space-sm); }
+.steps__n { font: var(--display-weight) clamp(2.75rem, 3vw + 0.5rem, 3.75rem)/0.8 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-on-ink-2); }
+.steps__n--finish { color: var(--color-accent); }
+.steps__list h3 { min-width: 0; color: var(--color-on-ink); }
+.steps__list > li > p { max-width: 34ch; color: var(--color-on-ink-2); }
+
+/* the built screens inside each step */
+.mock { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-sm); height: 15rem; padding: var(--space-lg); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-on-ink) 8%, var(--color-ink)); }
+.mock > * { width: min(100%, 21rem); }
+.mock__field { display: flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font-size: var(--text-sm); white-space: nowrap; overflow: hidden; }
+.mock__field svg { flex: none; color: var(--color-muted); }
+.mock__caret { display: inline-block; width: 2px; height: 1.1em; margin-left: calc(-1 * var(--space-2xs)); background: var(--color-ink); }
+.mock__result { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); padding: var(--space-sm); border: var(--rule-bar) solid var(--color-accent); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); }
+.mock__result b { font: var(--display-weight) var(--text-md)/1.1 var(--font-display); text-transform: uppercase; }
+.mock__result span { font-size: var(--text-xs); color: var(--color-muted); }
+.mock__result .mock__tag { margin-top: var(--space-2xs); padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-accent); }
+.mock__code { display: flex; justify-content: space-between; gap: var(--space-xs); }
+.mock__code > span { display: grid; place-items: center; flex: 1 1 0; min-width: 0; max-width: 3rem; aspect-ratio: 4 / 5; border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: var(--display-weight) var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.mock__code > .is-active { outline: var(--rule-bar) solid var(--color-accent); outline-offset: 2px; }
+.mock__code > .is-active .mock__caret { margin: 0; }
+.mock__note { font-size: var(--text-xs); color: var(--color-on-ink-2); }
+.mock__thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
+.mock__thumbs figure { aspect-ratio: 4 / 5; margin: 0; border-radius: var(--radius-card); }
+.mock__thumbs .is-picked { outline: var(--rule-bar) solid var(--color-accent); outline-offset: 2px; }
+.mock__check { position: absolute; z-index: 2; top: var(--space-2xs); right: var(--space-2xs); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-ink); }
+.mock__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-on-ink-2); }
+.mock__btn { padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-on-ink); border-radius: var(--radius-card); color: var(--color-on-ink); font: var(--display-weight) var(--text-sm)/1 var(--font-display); text-transform: uppercase; }
+
+.steps__cta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-xl); margin-top: var(--space-2xl); }
+
+/* showcase */
+.showcase { padding-top: var(--section-gap); }
+.showcase .headrow .lead { max-width: 40ch; color: var(--color-muted); }
+.showcase__photo { aspect-ratio: 21 / 9; margin: var(--space-2xl) 0 0; border-radius: var(--radius-card); }
+.showcase__photo > img { object-position: 62% 28%; }
+.showcase figcaption { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+
+/* organizers rows */
+.staff { padding-block: var(--section-gap-l) var(--section-gap-s); }
+/* the course: the theme's heavy bar rule, split ticks crossing it, a long middle stage, the checkered finish */
+.course { position: relative; display: grid; grid-template-columns: minmax(0, 3.1fr) minmax(0, 0.8fr); gap: var(--gap-columns); margin-top: var(--space-2xl); }
+.course::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+.course__stages { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 0.95fr); gap: var(--gap-columns); margin: 0; padding: 0; list-style: none; }
+.course__stage { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-xl); }
+.course__stage::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--rule-bar) * 2); height: var(--space-lg); background: var(--color-ink); }
+.course__stage h3 { font-size: var(--text-title); }
+.course__who { font-size: var(--text-md); font-weight: 500; color: var(--color-ink); }
+.course__stage ul { display: flex; flex-direction: column; gap: var(--space-sm); margin: var(--space-xs) 0 0; padding: var(--space-md) 0 0; list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
+.course__stage ul li { max-width: 30ch; font-size: var(--text-lead); line-height: 1.4; }
+.course__finish { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-sm); padding-top: var(--space-xl); }
+.course__finish::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--space-md) / 2); height: var(--space-md); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+
+/* footer mast: the Stride lockup large on the ink band, bookending the hero */
+.mast { padding-block: var(--space-xl) var(--space-md); background: var(--color-ink); color: var(--color-on-ink); }
+.mast :focus-visible { outline-color: var(--color-focus-on-ink); }
+.mast__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-xl); }
+.mast__lockup { display: inline-flex; align-items: center; gap: var(--space-xs); min-width: 0; color: var(--color-on-ink); text-decoration: none; }
+.mast__lockup svg { flex: none; width: 34px; height: auto; aspect-ratio: 1; }
+.mast__lockup .stroke-ink { stroke: currentColor; }
+.mast__lockup .stroke-accent { stroke: var(--color-accent); }
+.mast__word { font: italic var(--display-weight) var(--text-2xl)/1 var(--font-outlier); letter-spacing: -0.03em; overflow-wrap: break-word; min-width: 0; }
+.mast__dot { color: var(--color-accent); }
+.mast__nav { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.mast__nav a { font-size: var(--text-md); color: var(--color-on-ink); text-decoration: none; }
+.mast__nav a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.2em; }
+.mast__legal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-md) var(--gap-columns); margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule-on-ink); font-size: var(--text-sm); color: var(--color-on-ink-2); }
+.mast__legal > span { grid-column: 1 / span 3; }
+.mast__legal p { grid-column: 4 / span 9; justify-self: end; max-width: 100ch; text-align: right; }
+.mast__legal a { color: var(--color-on-ink); }
+
+@media (max-width: 60rem) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mast__legal > span, .mast__legal p { grid-column: 1 / -1; justify-self: start; text-align: left; }
+  .mast__nav { gap: var(--space-xs) var(--space-md); }
+  .course { display: flex; flex-direction: column; gap: var(--space-2xl); margin-top: var(--space-lg); }
+  .course::before, .course__finish::before { display: none; }
+  .course__finish { order: -1; flex-direction: row; flex-wrap: wrap; align-items: center; padding-top: 0; }
+  .course__stages { position: relative; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding: 0 0 calc(var(--space-md) * 3) calc(var(--space-lg) * 2); }
+  .course__stages::before { content: ""; position: absolute; left: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); top: 0; bottom: var(--space-md); width: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+  .course__stages::after { content: ""; position: absolute; left: calc(var(--space-lg) / 2 - var(--space-md)); bottom: 0; width: calc(var(--space-md) * 2); height: calc(var(--space-md) * 2); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+  .course__stage { padding-top: 0; }
+  .course__stage::before { left: calc(-2 * var(--space-lg)); top: calc(var(--space-sm) - var(--rule-bar)); width: var(--space-lg); height: calc(var(--rule-bar) * 2); }
+  .steps__list { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
+  .mock { height: 14rem; }
+}
+@media (max-width: 40rem) { .cards { gap: var(--space-lg) var(--gap-columns); } .card h3 { font-size: var(--text-lg); } }
+@media (max-width: 22.5rem) { .cards { gap: var(--space-lg) var(--space-md); } .card h3 { font-size: var(--text-md); } .card__type { padding-inline: var(--space-xs); } }
+
+@media (max-width: 60rem) {
+  .pill__links { display: none; }
+  .hero__photo { top: var(--space-2xl); left: 0; bottom: auto; aspect-ratio: 1; }
+  .hero__photo > img { left: -30cqw; width: 150cqw; height: 100cqw; }
+  .corner--tl { left: 40cqw; top: 1cqw; }
+  .corner--br { left: calc(88cqw - max(7.8cqw, 56px)); top: calc(36cqw - max(7.8cqw, 56px)); }
+  .hero__photo::after { background: linear-gradient(180deg, var(--color-ink) 0%, transparent 8%, transparent 30%, color-mix(in oklab, var(--color-ink) 92%, transparent) 44%, var(--color-ink) 56%); }
+  .hero__body { padding-top: calc(var(--space-3xl) + 40vw); }
+}
+@media (prefers-reduced-motion: reduce) { .btn { transition: background-color var(--dur-short) linear; } }
+.nowrap { white-space: nowrap; }
+
+/* Hallmark · shape: app screen · page: staff dashboard, the organization's events · system: design.md, locked 16 Dec 2026 (Sport on Royal) · genre: editorial · shell: the app's own sidebar, in ink · signature: the events as a race board, each event with its status and its next step · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, the board is a table, so the brand lives in the type, the ink sidebar and one lime state */
+/* Hallmark · real content from apps/web/src/app/dashboard/o/[orgId]/(org)/page.tsx: sidebar (workspace, Events, Staff and invitations, Payouts, sign out), the four figures, status filters with counts, search, the list with each event's next step; sample organization and events are placeholders */
+/* Hallmark · waive 72 · details.ws measures its folded workspace list, which a closed details hides · the summary itself has 8px padding all round */
+
+/* the shell: ink sidebar beside the paper workspace */
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 900px; background: var(--color-paper); }
+.side { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--space-lg); height: auto; padding: var(--space-md) var(--space-sm); background: var(--color-ink); color: var(--color-on-ink); overflow-y: auto; }
+.side :focus-visible { outline-color: var(--color-focus-on-ink); }
+.side__brand { padding: var(--space-2xs) var(--space-xs); }
+.side__brand .lockup { color: var(--color-on-ink); }
+.side__brand .lockup svg { width: 28px; height: 28px; }
+.side__brand .lockup .stroke-accent { stroke: var(--color-accent); }
+.side__brand .lockup__dot { color: var(--color-accent); }
+.side__brand .lockup__word { font-size: var(--text-lg); }
+.ws { border: var(--rule-hair) solid var(--color-rule-on-ink); border-radius: var(--radius-card); }
+.ws summary { position: relative; display: flex; align-items: center; gap: var(--space-xs); min-height: 52px; padding: var(--space-xs); cursor: pointer; list-style: none; border-radius: var(--radius-card); transition: background-color var(--dur-short) var(--ease-out); }
+.ws summary::-webkit-details-marker { display: none; }
+.ws summary:hover { background: color-mix(in oklab, var(--color-on-ink) 8%, var(--color-ink)); }
+.ws summary .ico { margin-left: auto; transition: transform var(--dur-short) var(--ease-out); }
+.ws[open] summary .ico { transform: rotate(180deg); }
+.ws__tile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-card); border: var(--rule-hair) solid var(--color-on-ink-2); color: var(--color-on-ink); font: var(--display-weight) var(--text-sm)/1 var(--font-display); }
+.ws__copy { display: flex; flex-direction: column; min-width: 0; }
+.ws__copy strong { font-weight: 500; font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws__copy span { font-size: var(--text-xs); color: var(--color-on-ink-2); }
+.ws ul { margin: 0; padding: 0 var(--space-xs) var(--space-xs); list-style: none; }
+.ws ul a { display: block; padding: var(--space-xs); border-radius: var(--radius-card); color: var(--color-on-ink); font-size: var(--text-sm); text-decoration: none; }
+.ws ul a:hover { background: color-mix(in oklab, var(--color-on-ink) 8%, var(--color-ink)); }
+.side__nav ul { display: flex; flex-direction: column; gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; }
+.side__nav a { display: flex; align-items: center; min-height: 40px; padding: 0 var(--space-sm); border-radius: var(--radius-card); color: var(--color-on-ink-2); font-size: var(--text-sm); text-decoration: none; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.side__nav a:hover { background: color-mix(in oklab, var(--color-on-ink) 8%, var(--color-ink)); color: var(--color-on-ink); }
+.side__nav a[aria-current="page"] { background: color-mix(in oklab, var(--color-on-ink) 14%, var(--color-ink)); color: var(--color-on-ink); font-weight: 500; }
+.side__foot { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-xs); margin-top: auto; padding: var(--space-sm) var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule-on-ink); font-size: var(--text-sm); color: var(--color-on-ink-2); }
+.side__who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn--quiet { min-height: 36px; padding: 0 var(--space-sm); border-color: var(--color-rule-on-ink); background: transparent; color: var(--color-on-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; }
+.btn--quiet:hover { border-color: var(--color-on-ink); }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the workspace */
+.main { min-width: 0; padding: var(--space-xl) var(--space-2xl) var(--space-3xl); }
+.main__inner { display: flex; flex-direction: column; gap: var(--space-lg); max-width: 1180px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-md); }
+.head__crumb { font-size: var(--text-sm); color: var(--color-muted); }
+.head h1 { max-width: none; font-size: var(--text-3xl); text-transform: uppercase; line-height: 1; }
+.btn--app { gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-md); }
+
+/* the four figures, a results strip */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-block: var(--rule-bar) solid var(--color-ink); }
+.stats > div { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md) var(--space-md) var(--space-md) 0; min-width: 0; }
+.stats > div + div { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.stats dt { font-size: var(--text-sm); color: var(--color-muted); }
+.stats dd { margin: 0; }
+.stats__fig { font: var(--display-weight) var(--text-3xl)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.stats__fig--text { font-size: var(--text-xl); line-height: 1.2; text-transform: uppercase; overflow-wrap: break-word; }
+.stats__note { font-size: var(--text-sm); color: var(--color-muted); }
+
+/* filters and search */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm) var(--space-md); }
+.tabs { display: flex; gap: var(--space-2xs); margin: 0; padding: var(--space-2xs); list-style: none; border-radius: var(--radius-card); background: var(--color-paper-2); }
+.tabs a { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 36px; padding: 0 var(--space-sm); border-radius: var(--radius-card); color: var(--color-muted); font-size: var(--text-sm); text-decoration: none; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.tabs a span { font-variant-numeric: tabular-nums; }
+.tabs a:hover { color: var(--color-ink); }
+.tabs a[aria-current="page"] { background: var(--color-ink); color: var(--color-on-ink); font-weight: 500; }
+.find label { position: relative; display: block; }
+.find .ico { position: absolute; left: var(--space-sm); top: 50%; translate: 0 -50%; color: var(--color-muted); pointer-events: none; }
+.find input { width: min(18rem, 100%); min-height: 40px; padding: 0 var(--space-sm) 0 calc(var(--space-sm) + 28px); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: var(--text-sm); transition: border-color var(--dur-short) var(--ease-out); }
+.find input::placeholder { color: var(--color-muted); }
+.find input:hover { border-color: var(--color-ink); }
+.find input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); }
+
+/* the board: one row per event, its status and what to do next */
+.board { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.board th { padding: 0 var(--space-sm) var(--space-xs); font-weight: 500; font-size: var(--text-xs); color: var(--color-muted); text-align: left; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.board th:first-child, .board td:first-child { padding-left: 0; }
+.board td { padding: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: middle; color: var(--color-ink); }
+.row { transition: background-color var(--dur-short) var(--ease-out); }
+.row:hover { background: var(--color-paper-2); }
+.row__event > div { display: flex; align-items: center; gap: var(--space-sm); }
+.row__cover { flex: none; width: 72px; height: 48px; margin: 0; border-radius: var(--radius-card); }
+.row__cover--none { display: grid; place-items: center; background: var(--color-paper-3); color: var(--color-muted); font-size: var(--text-xs); }
+.row__name { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
+.row__name a { white-space: nowrap; font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-ink); text-decoration: none; }
+.row__name a:hover { text-decoration: underline; text-decoration-color: var(--color-accent-deep); text-decoration-thickness: 2px; text-underline-offset: 0.15em; }
+.row__loc { font-size: var(--text-xs); color: var(--color-muted); }
+.row__date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row__gal { display: none; font-size: var(--text-xs); color: var(--color-muted); }
+.row__unset { color: var(--color-muted); }
+.row--archived .row__name a { color: var(--color-muted); }
+.row__next { white-space: nowrap; }
+.status { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space-xs); border-radius: var(--radius-card); font-size: var(--text-xs); font-weight: 500; }
+.status--live { background: var(--color-accent); color: var(--color-accent-ink); }
+.status--draft { border: var(--rule-hair) solid var(--color-ink); color: var(--color-ink); }
+.status--archived { background: var(--color-paper-3); color: var(--color-muted); }
+
+/* the states board */
+.flow { max-width: var(--container); margin-inline: auto; padding: var(--space-2xl) var(--gutter) var(--space-3xl); }
+.flow > h1 { font-size: var(--text-section); line-height: 1.02; text-transform: uppercase; }
+.flow > p { max-width: 60ch; margin-top: var(--space-sm); color: var(--color-muted); }
+.flow__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2xl) var(--gap-columns); margin-top: var(--space-xl); }
+.flow__step { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-sm); border-top: var(--rule-bar) solid var(--color-ink); }
+.flow__step > p:first-child { font-size: var(--text-sm); color: var(--color-muted); }
+.state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); }
+.empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); padding: var(--space-2xl) 0; border-top: var(--rule-bar) solid var(--color-ink); }
+.empty h2 { max-width: none; font-size: var(--text-2xl); text-transform: uppercase; line-height: 1.1; }
+.empty p { max-width: 48ch; color: var(--color-muted); }
+.state h2 { max-width: none; font-size: var(--text-xl); text-transform: uppercase; line-height: 1.1; }
+.state p { max-width: 40ch; color: var(--color-muted); }
+.state__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+.sk { display: grid; gap: var(--space-xs); width: 100%; }
+.sk span { height: 14px; border-radius: var(--radius-card); background: var(--color-paper-3); }
+.sk--stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: var(--space-xs); }
+.sk--stats span { height: 44px; }
+.sk--row { grid-template-columns: 72px minmax(0, 1fr) 4rem; align-items: center; }
+.sk--row span:first-child { height: 40px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sk span { animation: sk-pulse 1.4s var(--ease-out) infinite alternate; }
+}
+@keyframes sk-pulse { to { opacity: 0.5; } }
+
+/* mid widths (sidebar plus a 1024 to 1200 window): the gallery column folds away so names stay on one line */
+@media (max-width: 75rem) {
+  .main { padding-inline: var(--space-lg); }
+  .board th:nth-child(3), .board td:nth-child(3) { display: none; }
+  .row__gal { display: block; }
+}
+
+@media (max-width: 60rem) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); }
+  .ws { order: 3; flex-basis: 100%; }
+  .side__nav { order: 4; flex-basis: 100%; }
+  .side__nav ul { flex-direction: row; overflow-x: auto; }
+  .side__nav a { white-space: nowrap; }
+  .side__foot { margin: 0 0 0 auto; padding: 0; border: 0; }
+  .side__foot > span { display: none; }
+  .main { padding: var(--space-lg) var(--space-md) var(--space-2xl); }
+  .head__crumb { display: none; }
+  .side { gap: var(--space-xs); }
+  .ws summary { min-height: 44px; padding-block: var(--space-2xs); }
+  .tabs a { min-height: 44px; }
+  .side__foot { flex-direction: row; }
+  .side__who { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .stats > div:nth-child(n+3) { border-top: var(--rule-hair) solid var(--color-rule); }
+  .find, .find input { width: 100%; }
+  .board thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .board, .board tbody, .board tr, .board td { display: block; }
+  .board .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .board td { padding: 0; border: 0; }
+  .row__event { flex-basis: 100%; }
+  .row__date { order: 2; display: flex; gap: var(--space-xs); }
+  .flow__grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .ws summary, .ws summary .ico, .side__nav a, .tabs a, .find input, .row { transition: none; } }
+
+:root { --color-event-brand: oklch(45% 0.17 265); }
+
+/* the event card replaces the workspace card */
+.evcard { display: flex; flex-direction: column; gap: var(--space-xs); }
+.evcard__back { display: inline-flex; align-items: center; gap: var(--space-2xs); align-self: flex-start; min-height: 32px; padding: 0 var(--space-xs); border-radius: var(--radius-card); color: var(--color-on-ink-2); font-size: var(--text-sm); text-decoration: none; transition: color var(--dur-short) var(--ease-out); }
+.evcard__back:hover { color: var(--color-on-ink); }
+.evcard__back .ico { width: 16px; height: 16px; }
+.evcard__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3xs); padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule-on-ink); border-radius: var(--radius-card); font-size: var(--text-xs); color: var(--color-on-ink-2); }
+.evcard__body .status { margin-bottom: var(--space-2xs); }
+.evcard__body .status--draft { border-color: var(--color-on-ink); color: var(--color-on-ink); }
+.evcard__name { font: var(--display-weight) var(--text-lg)/1.05 var(--font-display); text-transform: uppercase; color: var(--color-on-ink); overflow-wrap: break-word; min-width: 0; }
+
+/* the event's grouped navigation; the foot on one row so the sidebar fits a 900px window */
+.side { gap: var(--space-sm); }
+.side__foot { flex-direction: row; align-items: center; justify-content: space-between; }
+.side__foot .btn--quiet { flex: none; }
+.side__nav--groups { display: flex; flex-direction: column; gap: var(--space-xs); }
+.side__nav--groups ul { gap: 0; }
+.side__nav--groups a { min-height: 32px; }
+.side__nav--groups > div { padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule-on-ink); }
+.side__group { padding: 0 var(--space-sm) var(--space-2xs); font-size: var(--text-xs); font-weight: 500; color: var(--color-on-ink-2); opacity: 0.8; }
+
+/* 1. the event head: cover, name, the facts, the actions */
+.main__inner { gap: var(--space-xl); }
+.crumbs { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-xs); margin: 0 0 var(--space-sm); padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-muted); }
+.crumbs li + li::before { content: "/"; margin-right: var(--space-xs); color: var(--color-rule); }
+.crumbs a { color: var(--color-muted); }
+.crumbs a:hover { color: var(--color-ink); }
+.crumbs [aria-current] { color: var(--color-ink); }
+.evhead { display: grid; grid-template-columns: 136px minmax(0, 1fr) auto; gap: var(--space-lg); align-items: center; }
+.evhead__cover { width: 136px; height: 96px; margin: 0; border-radius: var(--radius-card); }
+.evhead__cover--none { display: grid; place-items: center; background: var(--color-paper-3); color: var(--color-muted); font-size: var(--text-xs); }
+.evhead h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; text-transform: uppercase; overflow-wrap: break-word; min-width: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: var(--space-sm) 0 0; }
+.facts > div { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); }
+.facts dt { color: var(--color-muted); }
+.facts dt .ico { width: 18px; height: 18px; }
+.facts dd { margin: 0; color: var(--color-ink); }
+.acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-xs); }
+.btn--app.btn--secondary .ico { width: 18px; height: 18px; }
+.btn--plain { min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; }
+.btn--plain:hover { border-color: var(--color-ink); background: var(--color-paper-2); }
+.acts__why { flex-basis: 100%; text-align: right; font-size: var(--text-xs); color: var(--color-muted); }
+
+/* 2. the signature: the event's journey, set up to gallery close */
+.journey { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.journey > li { position: relative; display: flex; flex-direction: column; gap: var(--space-2xs); padding: calc(var(--space-lg) + var(--space-sm)) var(--space-md) 0 0; min-width: 0; }
+.journey > li::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--rule-bar) / 2); height: var(--rule-bar); background: var(--color-rule); }
+.journey > li.is-done::before { top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+/* the current stage fills only as far as real progress (the draft's done steps); a live event shows none */
+.journey > li.is-now::before { background: linear-gradient(to right, var(--color-ink) var(--fill, 0%), var(--color-rule) var(--fill, 0%)); top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); }
+.journey > li:last-child::before { display: none; }
+.jmark { position: absolute; z-index: 1; left: 0; top: 0; display: grid; place-items: center; width: var(--space-lg); height: var(--space-lg); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); }
+.is-done .jmark { background: var(--color-ink); color: var(--color-on-ink); }
+.is-now .jmark { background: var(--color-accent); color: var(--color-accent-ink); }
+.jmark .ico { width: 14px; height: 14px; stroke-width: 3; }
+.jmark--finish { width: calc(var(--space-md) * 3); border: 0; border-radius: 0; background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+.is-done .jmark--finish { background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+.jstage { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.is-next .jstage { color: var(--color-muted); }
+.jnow { align-self: flex-start; padding: 0 var(--space-2xs); border-radius: var(--space-3xs); background: var(--color-ink); color: var(--color-on-ink); font-size: var(--text-xs); font-weight: 500; }
+.jline { font-size: var(--text-sm); color: var(--color-ink); }
+.jsub { font-size: var(--text-xs); color: var(--color-muted); }
+
+/* panels: one question each, one lead figure each */
+.grid { display: grid; gap: var(--space-lg); }
+.grid--a { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.grid--b { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); min-width: 0; }
+.panel__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
+.panel h2 { max-width: none; font-size: var(--text-lg); line-height: 1.1; text-transform: uppercase; }
+.panel__head .link { font-size: var(--text-sm); }
+.lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); }
+.lead strong { font: var(--display-weight) var(--text-3xl)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.lead--text strong { font-size: var(--text-2xl); }
+.lead span { font-size: var(--text-sm); color: var(--color-muted); max-width: 28ch; }
+.quiet { font-size: var(--text-sm); color: var(--color-muted); }
+.panel p { max-width: 60ch; }
+
+/* 3. what needs you: a count, what it is, one action */
+.needs { display: flex; flex-direction: column; gap: var(--space-sm); }
+.needs__head { display: flex; align-items: baseline; gap: var(--space-sm); }
+.needs__head h2 { max-width: none; font-size: var(--text-xl); line-height: 1.1; text-transform: uppercase; }
+.needs__head span { font-size: var(--text-sm); color: var(--color-muted); }
+.needs ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.need { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2xs) var(--space-sm); align-items: start; padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-left: calc(var(--rule-bar) * 2) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); }
+.need--bad { border-left-color: var(--color-error); }
+.need--warn { border-left-color: var(--color-ink-2); }
+.need__n { grid-row: span 2; min-width: 2ch; font: var(--display-weight) var(--text-2xl)/1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.need--bad .need__n { color: var(--color-error); }
+.need strong { font-weight: 500; line-height: 1.3; }
+.need .link { justify-self: start; font-size: var(--text-sm); }
+.clear { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-success); background: var(--color-paper-2); font-size: var(--text-sm); }
+
+/* 4. photos: a funnel from uploaded to published */
+.funnel { display: flex; flex-direction: column; gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.funnel li { display: grid; grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) minmax(0, 5rem); grid-template-areas: "name bar n" ". note note"; gap: var(--space-2xs) var(--space-md); align-items: center; }
+.funnel__name { grid-area: name; font-size: var(--text-sm); color: var(--color-ink); }
+.funnel__bar { grid-area: bar; height: var(--space-md); border-radius: var(--space-3xs); background: var(--color-paper-2); overflow: hidden; }
+.funnel__bar span { display: block; height: 100%; background: var(--color-ink-2); }
+.funnel li:last-child .funnel__bar span { background: var(--color-ink); }
+.funnel__n { grid-area: n; justify-self: end; font: 500 var(--text-lg)/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.funnel__note { grid-area: note; font-size: var(--text-xs); color: var(--color-muted); }
+.funnel__note b { font-weight: 500; color: var(--color-error); }
+
+/* 5. the plan: two meters against the fee contract */
+.meters { display: flex; flex-direction: column; gap: var(--space-lg); margin: 0; }
+.meter { display: flex; flex-direction: column; gap: var(--space-xs); }
+.meter dt { display: flex; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.meter dt b { font-weight: 500; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.meter dd { margin: 0; }
+.meter__track { height: var(--space-xs); border-radius: var(--space-3xs); background: var(--color-paper-3); overflow: hidden; }
+.meter__track span { display: block; height: 100%; background: var(--color-ink); }
+.meter--warn .meter__note { color: var(--color-ink); }
+.meter--over .meter__track span { background: var(--color-error); }
+.meter__note { margin-top: var(--space-2xs); font-size: var(--text-xs); color: var(--color-muted); }
+
+/* key-value lists in the small panels */
+.kv { display: flex; flex-direction: column; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.kv dt { color: var(--color-muted); }
+.kv dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.kv dd .link { font-weight: 500; }
+.tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 var(--space-xs); border-radius: var(--radius-card); font-size: var(--text-xs); font-weight: 500; }
+.tag--off { border: var(--rule-hair) solid var(--color-muted); color: var(--color-muted); }
+.tag--on { background: var(--color-ink); color: var(--color-on-ink); }
+.swatch { display: inline-block; width: var(--space-sm); height: var(--space-sm); margin-right: var(--space-2xs); border-radius: var(--space-3xs); background: var(--color-event-brand); vertical-align: -1px; }
+.look { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-md); align-items: center; }
+.look figure { width: 96px; height: 64px; margin: 0; border-radius: var(--radius-card); }
+
+/* 6. the courses, drawn to scale from the checkpoint distances */
+.courses { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.course2 { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr); gap: var(--space-xl); align-items: start; padding: var(--space-lg) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.course2:first-child { border-top: 0; padding-top: var(--space-xs); }
+.course2__name { display: flex; flex-direction: column; gap: var(--space-3xs); }
+.course2__name strong { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; }
+.course2__name span { font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.scale { position: relative; height: calc(var(--space-2xl) + var(--space-sm)); margin: 0 calc(var(--space-md) * 3) 0 0; padding: 0; list-style: none; }
+.scale::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+.scale::after { content: ""; position: absolute; left: 100%; top: calc(var(--space-lg) / 2 - var(--space-md) / 2); width: calc(var(--space-md) * 3); height: var(--space-md); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
+.scale li { position: absolute; top: 0; left: var(--at); }
+.scale li::before { content: ""; position: absolute; left: 0; top: 0; width: calc(var(--rule-bar) * 2); height: var(--space-lg); background: var(--color-ink); }
+.scale li > span { position: absolute; top: calc(var(--space-lg) + var(--space-xs)); left: 0; display: flex; flex-direction: column; gap: var(--space-3xs); white-space: nowrap; font-size: var(--text-sm); translate: -50% 0; text-align: center; }
+.scale li:first-child > span { translate: 0 0; text-align: left; }
+.scale li:last-child > span { left: auto; right: 0; translate: 0 0; text-align: right; }
+.scale li > span small { font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.scale--even li > span small { display: none; }
+.course2__none { padding-top: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+
+/* the setup checklist for a draft, inside the Set up stage's panel */
+.todo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-xl); margin: 0; padding: 0; list-style: none; }
+.todo__item { display: grid; grid-template-columns: var(--space-xl) minmax(0, 1fr); gap: var(--space-2xs) var(--space-sm); padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.todo__mark { grid-row: span 3; display: grid; place-items: center; width: var(--space-xl); height: var(--space-xl); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); font: var(--display-weight) var(--text-lg)/1 var(--font-display); color: var(--color-ink); }
+.todo__item--done .todo__mark { background: var(--color-ink); color: var(--color-on-ink); }
+.todo__mark .ico { width: 20px; height: 20px; stroke-width: 2.5; }
+.todo__item strong { font-weight: 500; }
+.todo__item > span:not(.todo__mark) { font-size: var(--text-sm); color: var(--color-muted); }
+.todo__item .link { justify-self: start; font-size: var(--text-sm); }
+.progress { display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); gap: var(--space-2xs); width: min(16rem, 100%); }
+.progress span { height: var(--space-xs); border-radius: var(--space-3xs); background: var(--color-paper-3); }
+.progress .on { background: var(--color-ink); }
+
+/* states */
+.flash { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-success); background: var(--color-paper-2); font-size: var(--text-sm); }
+.flash--bad { border-left-color: var(--color-error); }
+.dialog { display: flex; flex-direction: column; gap: var(--space-sm); width: 100%; padding: var(--space-lg); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); }
+.dialog h2 { max-width: none; font-size: var(--text-xl); text-transform: uppercase; line-height: 1.1; }
+.dialog p { color: var(--color-muted); }
+.dialog__acts { display: flex; justify-content: flex-end; gap: var(--space-xs); margin-top: var(--space-xs); }
+.state .panel, .state .needs, .state .journey { width: 100%; }
+.state .acts__why { text-align: left; }
+.state .acts { justify-content: flex-start; }
+.state .course2 { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+.state .flash, .state .clear { align-self: stretch; }
+.state .journey { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.state .journey > li { padding-right: var(--space-2xs); }
+.state .journey .jstage { font-size: var(--text-sm); }
+.state--ink { align-items: stretch; background: var(--color-ink); border-color: var(--color-ink); color: var(--color-on-ink); }
+.state--ink :focus-visible { outline-color: var(--color-focus-on-ink); }
+.state--ink .evcard + .evcard { padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule-on-ink); }
+.sk--head { grid-template-columns: 136px minmax(0, 1fr); align-items: center; }
+.sk--head span:first-child { height: 72px; }
+.sk--panels { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.sk--panels span { height: 120px; }
+/* a layout sketch for the role states */
+.mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); width: 100%; }
+.mini span { display: grid; place-items: center; min-height: var(--space-2xl); padding: var(--space-xs); border: var(--rule-hair) dashed var(--color-muted); border-radius: var(--radius-card); font-size: var(--text-xs); color: var(--color-muted); text-align: center; }
+.mini .mini--wide { grid-column: 1 / -1; }
+
+@media (max-width: 75rem) {
+  .main { padding-inline: var(--space-lg); }
+  .evhead { grid-template-columns: 112px minmax(0, 1fr); }
+  .evhead__cover { width: 112px; height: 80px; }
+  .acts { grid-column: 1 / -1; justify-content: flex-start; }
+  .acts__why { text-align: left; }
+  .grid--a { grid-template-columns: minmax(0, 1fr); }
+  .grid--b { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .needs ul { grid-template-columns: minmax(0, 1fr); }
+  .todo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 60rem) {
+  .evcard { order: 3; flex-basis: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .evcard__body { flex-basis: 100%; }
+  .side__nav--groups { flex-direction: row; overflow-x: auto; gap: var(--space-xs); mask-image: linear-gradient(to right, var(--color-ink) calc(100% - var(--space-xl)), transparent); padding-right: var(--space-xl); }
+  .side__nav--groups > ul, .side__nav--groups > div { flex: none; }
+  .side__nav--groups > div { display: flex; align-items: center; padding: 0 0 0 var(--space-xs); border-top: 0; border-left: var(--rule-hair) solid var(--color-rule-on-ink); }
+  .side__group { padding: 0 var(--space-2xs) 0 var(--space-xs); white-space: nowrap; }
+  .side__nav--groups ul { flex-direction: row; overflow: visible; }
+  .side__nav--groups a, .evcard__back { min-height: 44px; }
+  .crumbs { display: none; }
+  .evhead { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+  .evhead__cover { width: 100%; height: 140px; }
+  .journey { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-top: var(--space-md); }
+  .journey > li { padding: 0 0 0 calc(var(--space-lg) + var(--space-sm)); }
+  .journey > li::before { left: calc(var(--space-lg) / 2 - var(--rule-bar) * 1.5); right: auto; top: var(--space-lg); bottom: calc(-1 * var(--space-md)); width: calc(var(--rule-bar) * 3); height: auto; }
+  .journey > li.is-next::before { left: calc(var(--space-lg) / 2 - var(--rule-bar) / 2); width: var(--rule-bar); }
+  .journey > li.is-now::before { background: var(--color-rule); }
+  .jmark--finish { width: var(--space-lg); background-size: var(--space-xs) var(--space-xs); }
+  .is-done .jmark--finish { background-size: var(--space-xs) var(--space-xs); }
+  .grid--b { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: var(--space-md); }
+  .funnel li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name n" "bar bar" "note note"; }
+  .course2 { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+  .scale { height: auto; margin: 0; display: flex; flex-direction: column; gap: var(--space-sm); padding: 0 0 var(--space-md) var(--space-lg); }
+  .scale::before { left: calc(var(--space-xs) - var(--rule-bar)); right: auto; top: 0; bottom: var(--space-md); width: calc(var(--rule-bar) * 3); height: auto; }
+  .scale::after { left: 0; top: auto; bottom: 0; width: var(--space-md); height: calc(var(--space-md) * 2); }
+  .scale li { position: relative; left: auto; }
+  .scale li::before { left: calc(-1 * var(--space-lg)); top: calc(var(--space-xs) - var(--rule-bar)); width: var(--space-md); height: calc(var(--rule-bar) * 2); }
+  .scale li > span, .scale li:first-child > span, .scale li:last-child > span { position: static; flex-direction: row; gap: var(--space-xs); translate: none; text-align: left; }
+  .todo { grid-template-columns: minmax(0, 1fr); }
+  .btn--plain { min-height: 44px; }
+  .acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .acts > .btn--secondary, .acts__why { grid-column: 1 / -1; }
+  .acts__why .link { white-space: nowrap; }
+  .state .journey { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .evcard__back { transition: none; } }
+
+/* head */
+.phead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm) var(--space-xl); align-items: end; }
+.phead h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; text-transform: uppercase; overflow-wrap: break-word; min-width: 0; }
+.phead__lede { grid-column: 1; max-width: 62ch; color: var(--color-muted); }
+.phead__acts { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: var(--space-xs); align-self: end; }
+
+/* where the photos stand */
+.stand { display: flex; flex-direction: column; gap: var(--space-sm); }
+.stand__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.stand__row li { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md) var(--space-md) var(--space-md) 0; }
+.stand__row li + li { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); font-variant-numeric: tabular-nums; }
+.stand__what { font-weight: 500; }
+.stand__then { font-size: var(--text-sm); color: var(--color-muted); }
+.stand__c.is-key { background: var(--color-paper-2); }
+.stand__proc { justify-content: center; font-size: var(--text-sm); color: var(--color-muted); }
+.stand__proc strong { font-weight: 500; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.stand__proc .bad { color: var(--color-error); }
+.stand__foot { font-size: var(--text-sm); color: var(--color-muted); }
+
+/* pager, links, buttons */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.pager__btns { display: flex; gap: var(--space-xs); }
+.link { font-weight: 500; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 3px; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.link:hover { text-decoration-color: var(--color-ink); }
+.link:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.btn--plain { min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; gap: var(--space-2xs); }
+.btn--plain:hover { border-color: var(--color-ink); background: var(--color-paper); }
+.btn--danger { border-color: var(--color-error); color: var(--color-error); }
+.btn--danger:hover { border-color: var(--color-error); background: var(--color-paper); }
+.btn--clear { border-color: transparent; color: var(--color-muted); }
+.btn--clear:hover { border-color: var(--color-rule); color: var(--color-ink); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:disabled:hover { background: transparent; }
+.btn--primary:disabled:hover { background: var(--color-accent); }
+.tbar .btn, .det__acts .btn { min-height: 40px; }
+
+/* notes, alerts, folds, dialogs */
+.alert { display: flex; gap: var(--space-xs); align-items: flex-start; padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-error); background: var(--color-paper-2); font-size: var(--text-sm); }
+.alert .ico { flex: none; color: var(--color-error); margin-top: 1px; }
+.note2 { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.note2 h3 { max-width: none; font: 500 var(--text-md)/1.3 var(--font-body); text-transform: none; }
+.note2 p { font-size: var(--text-sm); color: var(--color-muted); }
+.note2__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+.fold summary { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; cursor: pointer; list-style: none; font-size: var(--text-sm); font-weight: 500; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.fold .ico { width: 16px; height: 16px; }
+.fold .ico--open, .fold[open] .ico--closed { display: none; }
+.fold[open] .ico--open { display: block; }
+.fold--danger summary { color: var(--color-error); }
+.fold__body { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 40rem; padding: var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-error); background: var(--color-paper-2); }
+.fold__body p { font-size: var(--text-sm); color: var(--color-muted); }
+.fold__body code { padding: 0 var(--space-3xs); border-radius: var(--radius-card); background: var(--color-paper-3); font: 700 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink); }
+.field { display: flex; flex-direction: column; gap: var(--space-2xs); max-width: 22rem; font-size: var(--text-sm); font-weight: 500; }
+.field input { min-height: 44px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-weight: 400; transition: border-color var(--dur-short) var(--ease-out); }
+.field input:hover { border-color: var(--color-ink); }
+.field input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); transition: none; }
+.check { display: flex; align-items: flex-start; gap: var(--space-xs); font-size: var(--text-sm); cursor: pointer; }
+.dialog ul { display: flex; flex-direction: column; gap: var(--space-2xs); margin: 0; padding-left: var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.tag { display: inline-flex; align-items: center; gap: var(--space-3xs); padding: 1px var(--space-2xs); border: var(--rule-hair) solid transparent; border-radius: var(--radius-card); font: 500 var(--text-xs)/1.4 var(--font-body); white-space: nowrap; }
+.tag--wait { border-color: var(--color-error); color: var(--color-error); }
+.tag--ok { background: var(--color-ink); color: var(--color-on-ink); }
+.tag--off { border-color: var(--color-rule); background: var(--color-paper-2); color: var(--color-muted); }
+.tag--plain { border-color: var(--color-muted); color: var(--color-ink); }
+
+/* how photos reach runners */
+.side2 { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.side2 h2, .grp h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.side2__foot { font-size: var(--text-sm); color: var(--color-muted); }
+.how { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.how li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.how .ico { width: 20px; height: 20px; margin-top: 1px; }
+.how div { display: flex; flex-direction: column; gap: var(--space-3xs); }
+.how strong { font-weight: 500; }
+.how span { color: var(--color-muted); }
+.key { display: flex; flex-direction: column; margin: 0; }
+.key div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.key dt { font-weight: 500; }
+.key dd { margin: 0; color: var(--color-muted); }
+
+/* layout: the work and a side column */
+.rv { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
+.rv__main { display: flex; flex-direction: column; gap: var(--space-2xl); min-width: 0; }
+.rv__side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+.stand__row li.is-key { padding-left: var(--space-md); }
+.stand__proc p + p { margin-top: var(--space-2xs); }
+.stand__proc .link { white-space: nowrap; }
+
+/* a section: heavy rule, head, body */
+.sec { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); min-width: 0; }
+.sec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
+.sec__head h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.sec__note { margin-top: var(--space-2xs); max-width: 60ch; font-size: var(--text-sm); color: var(--color-muted); }
+.pform { display: flex; flex-direction: column; gap: var(--space-md); }
+
+.stabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0; padding: 0; list-style: none; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.stabs a { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 40px; border-bottom: calc(var(--rule-bar) * 1.5) solid transparent; margin-bottom: -1px; color: var(--color-muted); font-weight: 500; text-decoration: none; transition: color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
+.stabs a:hover { color: var(--color-ink); }
+.stabs a:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; transition: none; }
+.stabs a[aria-current="page"] { border-bottom-color: var(--color-ink); color: var(--color-ink); }
+.stabs__n { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.stabs__note { font-size: var(--text-sm); color: var(--color-muted); }
+.pcur { display: flex; flex-direction: column; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 500; }
+.pcur select { min-width: 8rem; min-height: 44px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-weight: 400; cursor: pointer; transition: border-color var(--dur-short) var(--ease-out); }
+.pcur select:hover { border-color: var(--color-ink); }
+.pcur select:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); transition: none; }
+.psave { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.pnote { display: flex; gap: var(--space-xs); align-items: flex-start; padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-ink); background: var(--color-paper-2); font-size: var(--text-sm); }
+.pnote .ico { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.terms { display: flex; flex-direction: column; margin: 0; }
+.terms div { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.terms dt { color: var(--color-muted); }
+.terms dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
+.terms__total { border-top: var(--rule-bar) solid var(--color-ink) !important; }
+.terms__total dt { color: var(--color-ink); font-weight: 500; }
+.terms__total dd { font: var(--display-weight) var(--text-lg)/1 var(--font-display); }
+
+.backl { display: inline-flex; align-items: center; gap: var(--space-3xs); min-height: 32px; font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 3px; }
+.backl .ico { width: 16px; height: 16px; }
+.backl:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.lhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.phead__acts { align-self: end; }
+.psave .btn--plain { min-height: 44px; }
+.muted { color: var(--color-muted); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag--bad { border-color: var(--color-error); background: var(--color-error); color: var(--color-paper); }
+.tag--big { padding: var(--space-3xs) var(--space-xs); font-size: var(--text-sm); }
+
+/* find an order */
+.ofind { display: flex; gap: var(--space-xs); }
+.ofind input { width: 19rem; min-height: 40px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; transition: border-color var(--dur-short) var(--ease-out); }
+.ofind input::placeholder { color: var(--color-muted); }
+.ofind input:hover { border-color: var(--color-ink); }
+.ofind input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); transition: none; }
+.ofind .ico, .otool .ico, .pager .ico { width: 16px; height: 16px; }
+.sellon { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-xs); }
+.stand__proc form + p { margin-top: var(--space-xs); }
+
+/* the range */
+.rbar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
+.rbar .stabs { border-bottom: 0; }
+.rbar__dates { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-xs); }
+.dfield { display: flex; flex-direction: column; gap: var(--space-3xs); font-size: var(--text-sm); font-weight: 500; }
+.dfield input { min-height: 40px; padding: 0 var(--space-xs); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-weight: 400; transition: border-color var(--dur-short) var(--ease-out); }
+.dfield input:hover { border-color: var(--color-ink); }
+.dfield input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; transition: none; }
+
+/* money: the ledger, the day bars, the figures */
+.msec { gap: var(--space-md); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.msec__h { font-size: var(--text-lg) !important; font-weight: 500 !important; }
+.msec__top { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-xl); align-items: start; }
+.chart { margin: 0; display: flex; flex-direction: column; gap: var(--space-sm); }
+.chart figcaption { font-size: var(--text-sm); font-weight: 500; }
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.bars li { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3xs); min-width: 0; text-align: center; }
+.bars__v { white-space: nowrap; font-size: var(--text-xs); font-weight: 500; font-variant-numeric: tabular-nums; }
+.bars__col { display: flex; align-items: flex-end; height: 10rem; border-bottom: var(--rule-hair) solid var(--color-ink); }
+.bars__col span { display: block; width: 100%; height: var(--v); border-radius: var(--space-3xs) var(--space-3xs) 0 0; background: var(--color-ink); }
+.bars__l { font-size: var(--text-sm); font-weight: 500; }
+.bars__o { white-space: nowrap; font-size: var(--text-xs); color: var(--color-muted); }
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.figs div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-sm) var(--space-md) var(--space-sm) 0; }
+.figs div + div { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.figs dt { font-size: var(--text-sm); color: var(--color-muted); }
+.figs dd { margin: 0; font: var(--display-weight) var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.two, .msec__two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xl); align-items: start; }
+.part { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; }
+.part h3 { max-width: none; font: 500 var(--text-md)/1.3 var(--font-body); text-transform: none; }
+.big { font-size: var(--text-sm); color: var(--color-muted); }
+.big strong { margin-right: var(--space-2xs); font: var(--display-weight) var(--text-2xl)/1 var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.split { display: flex; height: var(--space-sm); border-radius: var(--space-3xs); overflow: hidden; }
+.split__a { background: var(--color-ink); }
+.split__b { background: var(--color-muted); }
+.sw { display: inline-block; width: 10px; height: 10px; margin-right: var(--space-2xs); border-radius: 2px; vertical-align: baseline; }
+.sw--a { background: var(--color-ink); }
+.sw--b { background: var(--color-muted); }
+.cobar { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.cobar li { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+
+/* tables and the order pane */
+.twrap { overflow-x: auto; }
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tbl th { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-bar) solid var(--color-ink); font-weight: 500; text-align: left; white-space: nowrap; }
+.tbl th.num { text-align: right; }
+.tbl td { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
+.tbl td:last-child, .tbl th:last-child { padding-right: 0; }
+.otool { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm); }
+.otool__f { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-sm); }
+.pcur--inline select { min-height: 40px; min-width: 10rem; }
+.opane { max-height: 32rem; overflow-y: auto; overscroll-behavior: contain; border-top: var(--rule-hair) solid var(--color-rule); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.opane:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.oref { font-weight: 500; color: var(--color-ink); font-variant-numeric: tabular-nums; text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 3px; white-space: nowrap; }
+.oref code { font: inherit; font-variant-numeric: tabular-nums; }
+.oref:hover { text-decoration-color: var(--color-ink); }
+.oref:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.who { display: block; font-weight: 500; }
+.meta { display: block; font-size: var(--text-xs); color: var(--color-muted); overflow-wrap: anywhere; }
+
+/* one order */
+.backl { margin-bottom: var(--space-xs); }
+.rhead2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); margin-top: var(--space-xs); }
+.rhead2 h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; text-transform: uppercase; overflow-wrap: anywhere; min-width: 0; }
+.rhead2 .phead__lede { flex-basis: 100%; }
+.bfacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-sm) var(--space-lg); margin: 0; }
+.bfacts div { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
+.bfacts dt { font-size: var(--text-sm); color: var(--color-muted); }
+.bfacts dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.olines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
+.oline { display: grid; grid-template-columns: auto 7rem minmax(0, 1fr) auto; gap: var(--space-md); align-items: center; padding: var(--space-sm) var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.oline.is-ticked { background: var(--color-paper-2); box-shadow: inset calc(var(--rule-bar) * 2) 0 0 var(--color-error); }
+.oline.is-off { color: var(--color-muted); }
+.oline__tick { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+.oline__tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--color-ink); cursor: pointer; }
+.oline__tick input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.oline__tick input:disabled { cursor: not-allowed; }
+.lthumb { display: block; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--radius-card); background: var(--color-slot); }
+.lthumb:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.lthumb img { width: 100%; height: 100%; object-fit: cover; filter: none; mix-blend-mode: normal; }
+.oline__what { display: flex; flex-direction: column; gap: var(--space-3xs); font-size: var(--text-sm); }
+.oline__what strong { font-weight: 500; font-size: var(--text-md); }
+.oline__p { font-weight: 500; font-variant-numeric: tabular-nums; }
+.rconf { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-error); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.rconf h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.rconf ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.rconf li { padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.btn--danger-solid { border-color: var(--color-error); background: var(--color-error); color: var(--color-paper); }
+.btn--danger-solid:hover { border-color: var(--color-error); background: var(--color-ink); }
+
+/* the states board */
+.flow__step--wide { grid-column: 1 / -1; }
+.state .sec, .state .stand, .state .part, .state .note2 { align-self: stretch; }
+.state .flash, .state .pnote, .state .psave, .state .rbar, .state .sec__note { align-self: stretch; }
+.flow__step:not(.flow__step--wide) .stand__row { grid-template-columns: minmax(0, 1fr); }
+.flow__step:not(.flow__step--wide) .stand__row li + li { padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+
+@media (max-width: 75rem) {
+  .rv { grid-template-columns: minmax(0, 1fr); }
+  .msec__top { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 60rem) {
+  .phead { grid-template-columns: minmax(0, 1fr); }
+  .phead h1, .rhead2 h1 { font-size: var(--text-2xl); }
+  .phead__acts { grid-column: 1; grid-row: auto; }
+  .ofind { flex-wrap: wrap; }
+  .ofind input { flex: 1 1 12rem; width: auto; min-height: 44px; }
+  .stand__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stand__row li.stand__proc { grid-column: 1 / -1; padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .stand__n { font-size: var(--text-2xl); }
+  .two, .msec__two { grid-template-columns: minmax(0, 1fr); }
+  .figs { grid-template-columns: minmax(0, 1fr); }
+  .figs div + div { padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .bars { grid-auto-flow: row; grid-auto-columns: auto; gap: var(--space-xs); }
+  .bars li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) auto; grid-template-areas: "l c v" "l o o"; align-items: center; gap: 0 var(--space-xs); text-align: left; }
+  .bars__l { grid-area: l; }
+  .bars__col { grid-area: c; height: var(--space-sm); border-bottom: 0; background: var(--color-paper-3); border-radius: var(--space-3xs); }
+  .bars__col span { width: var(--v); height: 100%; border-radius: var(--space-3xs); }
+  .bars__v { grid-area: v; }
+  .bars__o { grid-area: o; }
+  .opane { max-height: none; overflow: visible; }
+  .tbl--orders thead { display: none; }
+  .tbl--orders tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3xs) var(--space-sm); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .tbl--orders td { padding: 0; border: 0; }
+  .tbl--orders td:nth-child(1), .tbl--orders td:nth-child(2) { grid-column: 1 / -1; }
+  .tbl--orders td.num { text-align: right; }
+  .oline { grid-template-columns: auto 5rem minmax(0, 1fr); }
+  .oline__p { grid-column: 3; }
+  .btn--plain, .dfield input, .pcur--inline select { min-height: 44px; }
+  .stabs a { min-height: 44px; }
+  .side2, .rconf { padding: var(--space-md); }
+  .psave .btn { flex: 1 1 auto; }
+}
+@media (max-width: 30rem) {
+  .stand__row { grid-template-columns: minmax(0, 1fr); }
+  .stand__row li + li { padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+}
+@media (prefers-reduced-motion: reduce) { .link, .ofind input, .dfield input, .stabs a, .pcur select { transition: none; } }
+
+/* round 26 review fixes */
+.tag--new { border: var(--rule-hair) dashed var(--color-muted); background: transparent; color: var(--color-ink); vertical-align: middle; }
+.range { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.ofind { display: flex; flex-direction: column; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 500; }
+.ofind input { font-weight: 400; }
+.chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3xs) var(--space-sm); }
+.chart figcaption span { font-weight: 400; color: var(--color-muted); }
+.bars--many { gap: var(--space-3xs); }
+.bars__axis { display: flex; justify-content: space-between; font-size: var(--text-sm); font-weight: 500; }
+.tbl--pay td.num, .tbl--pay td:first-child { white-space: nowrap; }
+.bfacts dd { overflow-wrap: break-word; }
+.rconf__lines { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.rconf__lines li { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-2xs) 0; font-variant-numeric: tabular-nums; }
+.rv__main > .rconf { max-width: 44rem; }
+@media (max-width: 60rem) {
+  .bars--many { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; }
+  .bars--many li { display: flex; }
+  .bars--many .bars__col { height: 6rem; background: transparent; border-bottom: var(--rule-hair) solid var(--color-ink); border-radius: 0; }
+  .bars--many .bars__col span { width: 100%; height: var(--v); border-radius: 0; }
+  .opane { max-height: 70svh; overflow-y: auto; }
+  .backl { min-height: 44px; }
+  .otool__f { width: 100%; }
+  .otool__f .ofind { flex: 1 1 100%; }
+  .otool__f .ofind input { flex: none; width: 100%; }
+}
+
+
+</style>
+</helmet>
+<div>
+
+<main class="flow" id="main">
+  <h1>Sales and refunds, every state</h1>
+  <p>Loading, selling on and off and what can refuse it, empty ranges, two currencies, the order list empty or searched, billing staff’s view, each step of a refund and what can refuse it, coupon and unpaid orders, and a narrow screen. Wording from the app and the API rules; anything the app doesn’t have yet is marked New. The 20% fee is the owner’s decision of 17 Dec 2026. The fee is taken on what the runner paid, after any coupon, and a refund returns its fee. The old Platform usage section is removed: the 20% replaces the plan. Money with thousands commas (PKR 948,000) is new too; the app prints PKR 948000.00 today.</p>
+  <div class="flow__grid">
+    <div class="flow__step"><p>Loading</p><div class="state"><div class="sk sk--head"><span></span><span></span></div><div class="sk"><span></span></div><div class="sk sk--panels"><span></span><span></span></div><p class="visually-hidden" role="status">Getting sales</p></div></div><div class="flow__step flow__step--wide"><p>Selling is off</p><div class="state"><section class="stand" aria-labelledby="st-t"><h2 id="st-t" class="visually-hidden">Selling</h2><ul class="stand__row"><li class="stand__c is-key"><span class="stand__n">Off</span><span class="stand__what">Selling</span><span class="stand__then">Runners can’t start new purchases for this event.</span></li><li class="stand__c"><span class="stand__n">PKR 0</span><span class="stand__what">Yours so far, after 20% <span class="tag tag--new">New</span></span><span class="stand__then">All time, after refunds. Paid out by bank transfer.</span></li><li class="stand__proc"><form class="sellon" action="#"><label class="pcur"><span>Currency</span><select name="currency"><option selected="">PKR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option></select></label><button type="submit" class="btn btn--primary btn--app">Turn selling on</button></form><p><a class="link" href="#">Your balance and payouts</a></p></li></ul></section></div></div><div class="flow__step flow__step--wide"><p>Selling off, payments not set up on this server</p><div class="state"><section class="stand" aria-labelledby="st-t"><h2 id="st-t" class="visually-hidden">Selling</h2><ul class="stand__row"><li class="stand__c is-key"><span class="stand__n">Off</span><span class="stand__what">Selling</span><span class="stand__then">Runners can’t start new purchases for this event.</span></li><li class="stand__c"><span class="stand__n">PKR 0</span><span class="stand__what">Yours so far, after 20% <span class="tag tag--new">New</span></span><span class="stand__then">All time, after refunds. Paid out by bank transfer.</span></li><li class="stand__proc"><form class="sellon" action="#"><label class="pcur"><span>Currency</span><select name="currency"><option selected="">PKR</option><option>USD</option><option>EUR</option><option>GBP</option><option>AED</option><option>SAR</option></select></label><button type="submit" class="btn btn--primary btn--app" disabled="">Turn selling on</button></form><p class="stand__then">Payments are not set up on this server yet, so selling can’t be turned on.</p><p><a class="link" href="#">Your balance and payouts</a></p></li></ul></section></div></div><div class="flow__step"><p>Selling turned on: new wording <span class="tag tag--new">New</span></p><div class="state"><p class="flash" role="status">Selling is on. Runners pay fotosho; after its 20%, each sale is added to your balance.</p></div></div><div class="flow__step"><p>Selling turned off</p><div class="state"><p class="flash" role="status">Selling is off. Runners can no longer start new purchases for this event.</p></div></div><div class="flow__step"><p>Selling refused</p><div class="state"><p class="flash flash--bad" role="alert">Selling could not be turned on. Payments may not be set up on this server yet, or the event’s prices are in another currency: change the currency on the Prices page.</p></div></div><div class="flow__step"><p>No paid orders in this range</p><div class="state"><div class="note2"><h3>No paid orders in this range yet</h3><p>Try a longer range, or All time.</p></div></div></div><div class="flow__step flow__step--wide"><p>Sales in two currencies: one section each</p><div class="state"><section class="part msec" aria-labelledby="m-USD"><h3 id="m-USD" class="msec__h">In USD</h3><div class="msec__top"><div class="msec__books"><dl class="terms">
+        <div><dt>Paid by runners, 96 orders</dt><dd>USD 1,240</dd></div>
+        <div><dt>Refunded</dt><dd>−USD 60</dd></div>
+        <div><dt>Net sales</dt><dd>USD 1,180</dd></div>
+        <div><dt>Fotosho’s fee, 20% <span class="tag tag--new">New</span></dt><dd>−USD 236</dd></div>
+        <div class="terms__total"><dt>Yours <span class="tag tag--new">New</span></dt><dd>USD 944</dd></div>
+      </dl>
+      <p class="sec__note">New: the fee and what’s yours need new figures from the API. 20% of what each runner paid, after any coupon; a refund returns its fee.</p></div></div>
+      
+      </section></div></div><div class="flow__step"><p>No coupons used</p><div class="state"><section class="part" aria-labelledby="cp-t"><h3 id="cp-t">Coupons used</h3><p class="sec__note">No paid orders used a coupon in this range.</p></section></div></div><div class="flow__step flow__step--wide"><p>Last 30 days: a bar a day; nothing sold before race day</p><div class="state"><figure class="chart" aria-labelledby="ch-t"><figcaption id="ch-t">Sales per day, in PKR<span>What runners paid, before refunds.</span></figcaption><ol class="bars bars--many"><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">18 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">19 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">20 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">21 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">22 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">23 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">24 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">25 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">26 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">27 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">28 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">29 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">30 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">1 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">2 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">3 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">4 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">5 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">6 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">7 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">8 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">9 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">10 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">11 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">12 Dec</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 212,000</span><span class="bars__col" aria-hidden="true"><span style="--v: 62.1%"></span></span><span class="bars__l visually-hidden">13 Dec</span><span class="bars__o visually-hidden">290 orders</span></li><li><span class="bars__v visually-hidden">PKR 341,500</span><span class="bars__col" aria-hidden="true"><span style="--v: 100.0%"></span></span><span class="bars__l visually-hidden">14 Dec</span><span class="bars__o visually-hidden">488 orders</span></li><li><span class="bars__v visually-hidden">PKR 198,000</span><span class="bars__col" aria-hidden="true"><span style="--v: 58.0%"></span></span><span class="bars__l visually-hidden">15 Dec</span><span class="bars__o visually-hidden">281 orders</span></li><li><span class="bars__v visually-hidden">PKR 121,000</span><span class="bars__col" aria-hidden="true"><span style="--v: 35.4%"></span></span><span class="bars__l visually-hidden">16 Dec</span><span class="bars__o visually-hidden">172 orders</span></li><li><span class="bars__v visually-hidden">PKR 75,500</span><span class="bars__col" aria-hidden="true"><span style="--v: 22.1%"></span></span><span class="bars__l visually-hidden">17 Dec</span><span class="bars__o visually-hidden">111 orders</span></li></ol><p class="bars__axis" aria-hidden="true"><span>18 Nov</span><span>17 Dec</span></p><p class="sec__note">Highest: 14 Dec, PKR 341,500 from 488 orders.</p></figure></div></div><div class="flow__step flow__step--wide"><p>Last 90 days: over 62 days the bars become weeks</p><div class="state"><figure class="chart" aria-labelledby="ch-t"><figcaption id="ch-t">Sales per week, in PKR<span>What runners paid, before refunds.</span></figcaption><ol class="bars bars--many"><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 14 Sep</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 21 Sep</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 28 Sep</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 5 Oct</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 12 Oct</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 19 Oct</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 26 Oct</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 2 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 9 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 16 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 23 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 0</span><span class="bars__col" aria-hidden="true"><span style="--v: 0.0%"></span></span><span class="bars__l visually-hidden">Week of 30 Nov</span><span class="bars__o visually-hidden">0 orders</span></li><li><span class="bars__v visually-hidden">PKR 212,000</span><span class="bars__col" aria-hidden="true"><span style="--v: 28.8%"></span></span><span class="bars__l visually-hidden">Week of 7 Dec</span><span class="bars__o visually-hidden">290 orders</span></li><li><span class="bars__v visually-hidden">PKR 736,000</span><span class="bars__col" aria-hidden="true"><span style="--v: 100.0%"></span></span><span class="bars__l visually-hidden">Week of 14 Dec</span><span class="bars__o visually-hidden">1,052 orders</span></li></ol><p class="bars__axis" aria-hidden="true"><span>Week of 14 Sep</span><span>Week of 14 Dec</span></p><p class="sec__note">Highest: Week of 14 Dec, PKR 736,000 from 1,052 orders.</p></figure></div></div><div class="flow__step flow__step--wide"><p>Orders in a range</p><div class="state"><section class="sec" id="orders" aria-labelledby="or-t"><div class="sec__head"><div><h2 id="or-t">Orders</h2><p class="sec__note">Placed from 11 Dec 2026 to 17 Dec 2026, newest first. Open an order to see its photos and payments, and to refund it.</p></div></div>
+      <div class="otool"><form class="otool__f" role="search" action="#orders" aria-label="Find and filter orders"><label class="ofind"><span>Find an order</span><input type="search" name="q" maxlength="100" placeholder="Name, bib, order number or email"></label><label class="pcur pcur--inline"><span>Status</span><select name="status"><option selected="">All orders</option><option>Paid</option><option>Refunded</option><option>Not paid</option></select></label><button type="submit" class="btn btn--plain"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5"></circle><path d="m13 13 4 4"></path></svg>Show</button></form>
+      <a class="btn btn--plain" href="#" download=""><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"></path></svg>Download CSV</a></div><div class="lhead"><nav class="pager" aria-label="Order pages"><span>Orders 1 to 25 of 212</span><span class="pager__btns"><a class="btn btn--plain" href="#">Older<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"></path></svg></a></span></nav></div>
+      <div class="opane" tabindex="0" role="region" aria-label="Orders, scrolls"><table class="tbl tbl--orders"><thead><tr><th scope="col">Order</th><th scope="col">Runner</th><th scope="col">Items</th><th scope="col" class="num">Amount</th><th scope="col">Status</th><th scope="col">Placed</th></tr></thead><tbody><tr><td><a class="oref" href="#"><code>MP-F20F876FFC474C02</code></a></td><td><span class="who">Ayesha Khan</span><span class="meta">Bib 1042, ayesha.khan@example.invalid</span></td><td>4 photos</td><td class="num">PKR 2,000</td><td><span class="tag tag--ok">Paid</span></td><td>17 Dec 2026, 11:20 am</td></tr><tr><td><a class="oref" href="#"><code>MP-CDCE4B314F68D9DC</code></a></td><td><span class="who">Bilal Ahmed</span><span class="meta">Bib 0275, bilal.ahmed@example.invalid</span></td><td>3 photos</td><td class="num">PKR 1,500</td><td><span class="tag tag--ok">Paid</span></td><td>17 Dec 2026, 10:46 am</td></tr><tr><td><a class="oref" href="#"><code>MP-085A368932FF2B2D</code></a></td><td><span class="who">Sana Malik</span><span class="meta">Bib 1537, sana.malik@example.invalid</span></td><td>1 photo, 1 package</td><td class="num">PKR 3,000</td><td><span class="tag tag--ok">Paid</span></td><td>17 Dec 2026, 9:19 am</td></tr></tbody></table></div></section></div></div><div class="flow__step"><p>No orders placed in this range</p><div class="state"><section class="part"><h3>Checkouts</h3><p class="sec__note">No orders placed in this range.</p></section></div></div><div class="flow__step flow__step--wide"><p>Search with no match: no CSV</p><div class="state"><section class="sec" id="orders" aria-labelledby="or-t"><div class="sec__head"><div><h2 id="or-t">Orders</h2><p class="sec__note">Placed at any time matching “Sara 9999”, newest first. Open an order to see its photos and payments, and to refund it.</p></div></div>
+      <div class="otool"><form class="otool__f" role="search" action="#orders" aria-label="Find and filter orders"><label class="ofind"><span>Find an order</span><input type="search" name="q" maxlength="100" placeholder="Name, bib, order number or email" value="Sara 9999"></label><label class="pcur pcur--inline"><span>Status</span><select name="status"><option>All orders</option><option selected="">Paid</option><option>Refunded</option><option>Not paid</option></select></label><button type="submit" class="btn btn--plain"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5"></circle><path d="m13 13 4 4"></path></svg>Show</button></form>
+      </div><div class="note2"><h3>No orders match this search</h3><p>Check the name, bib or order number.</p></div></section></div></div><div class="flow__step"><p>Past the last page</p><div class="state"><div class="note2"><h3>This page is past the last order</h3><p><a class="link" href="#">Go to the newest orders</a></p></div></div></div><div class="flow__step"><p>No orders yet</p><div class="state"><div class="note2"><h3>No orders yet</h3><p>Orders show here once runners start buying.</p></div></div></div><div class="flow__step flow__step--wide"><p>Billing staff: no runner emails and no photo thumbnails</p><div class="state"><section class="sec" id="orders" aria-labelledby="or-t"><div class="sec__head"><div><h2 id="or-t">Orders</h2><p class="sec__note">Placed at any time, newest first. Open an order to see its photos and payments, and to refund it.</p></div></div>
+      <div class="otool"><form class="otool__f" role="search" action="#orders" aria-label="Find and filter orders"><label class="ofind"><span>Find an order</span><input type="search" name="q" maxlength="100" placeholder="Name, bib or order number"></label><label class="pcur pcur--inline"><span>Status</span><select name="status"><option selected="">All orders</option><option>Paid</option><option>Refunded</option><option>Not paid</option></select></label><button type="submit" class="btn btn--plain"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5"></circle><path d="m13 13 4 4"></path></svg>Show</button></form>
+      <a class="btn btn--plain" href="#" download=""><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6 9l4 4 4-4M4 16h12"></path></svg>Download CSV</a></div><div class="lhead"><nav class="pager" aria-label="Order pages"><span>Orders 1 to 25 of 1,421</span><span class="pager__btns"><a class="btn btn--plain" href="#">Older<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"></path></svg></a></span></nav></div>
+      <div class="opane" tabindex="0" role="region" aria-label="Orders, scrolls"><table class="tbl tbl--orders"><thead><tr><th scope="col">Order</th><th scope="col">Runner</th><th scope="col">Items</th><th scope="col" class="num">Amount</th><th scope="col">Status</th><th scope="col">Placed</th></tr></thead><tbody><tr><td><a class="oref" href="#"><code>MP-F20F876FFC474C02</code></a></td><td><span class="who">Ayesha Khan</span><span class="meta">Bib 1042</span></td><td>4 photos</td><td class="num">PKR 2,000</td><td><span class="tag tag--ok">Paid</span></td><td>17 Dec 2026, 11:20 am</td></tr><tr><td><a class="oref" href="#"><code>MP-CDCE4B314F68D9DC</code></a></td><td><span class="who">Bilal Ahmed</span><span class="meta">Bib 0275</span></td><td>3 photos</td><td class="num">PKR 1,500</td><td><span class="tag tag--ok">Paid</span></td><td>17 Dec 2026, 10:46 am</td></tr><tr><td><a class="oref" href="#"><code>MP-085A368932FF2B2D</code></a></td><td><span class="who">Sana Malik</span><span class="meta">Bib 1537</span></td><td>1 photo, 1 package</td><td class="num">PKR 3,000</td><td><span class="tag tag--ok">Paid</span></td><td>17 Dec 2026, 9:19 am</td></tr><tr><td><a class="oref" href="#"><code>MP-1CA871902316D984</code></a></td><td><span class="who">Usman Raza</span><span class="meta">Bib 0182</span></td><td>1 photo, 1 package<span class="meta">Coupon EARLYBIRD, 20% off</span></td><td class="num">PKR 2,400</td><td><span class="tag tag--ok">Paid</span></td><td>17 Dec 2026, 8:54 am</td></tr></tbody></table></div></section><section class="sec" aria-labelledby="wb-t"><div class="sec__head"><div><h2 id="wb-t">What was bought</h2><p class="sec__note">Tick photos to refund some of them, or refund all that remain.</p></div></div><ul class="olines"><li class="oline is-ticked"><label class="oline__tick"><input type="checkbox" name="line" checked="" aria-label="Choose this single photo, PKR 500, to refund"></label><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li><li class="oline is-ticked"><label class="oline__tick"><input type="checkbox" name="line" checked="" aria-label="Choose this single photo, PKR 500, to refund"></label><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li><li class="oline"><label class="oline__tick"><input type="checkbox" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li><li class="oline"><label class="oline__tick"><input type="checkbox" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li></ul><div class="psave"><a class="btn btn--plain" href="#">Refund ticked lines…</a><a class="btn btn--plain" href="#">Refund all remaining lines…</a></div></section></div></div><div class="flow__step"><p>Refund requested</p><div class="state"><p class="flash" role="status">Refund requested. The order and the runner’s access change once the payment provider confirms it.</p></div></div><div class="flow__step"><p>Refund refused</p><div class="state"><p class="flash flash--bad" role="alert">That refund could not be requested. The order may have changed (lines already refunded or a refund still waiting), a coupon order can only be refunded in full, or payments are not available right now. Refresh the order and try again.</p></div></div><div class="flow__step"><p>No line ticked</p><div class="state"><p class="flash flash--bad" role="alert">Tick at least one line that has not been refunded.</p></div></div><div class="flow__step"><p>Waiting for the payment provider</p><div class="state"><section class="part" aria-labelledby="rf-t"><h3 id="rf-t">Refunds</h3><div class="twrap"><table class="tbl"><thead><tr><th scope="col">Requested</th><th scope="col">Status</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Lines</th></tr></thead><tbody><tr><td>17 Dec 2026, 12:05 pm</td><td>Waiting for the payment provider</td><td class="num">PKR 1,000</td><td class="num">2</td></tr></tbody></table></div></section></div></div><div class="flow__step"><p>Refund confirmed by the provider</p><div class="state"><section class="part" aria-labelledby="rf-t"><h3 id="rf-t">Refunds</h3><div class="twrap"><table class="tbl"><thead><tr><th scope="col">Requested</th><th scope="col">Status</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Lines</th></tr></thead><tbody><tr><td>17 Dec 2026, 12:05 pm</td><td>Refunded</td><td class="num">PKR 1,000</td><td class="num">2</td></tr></tbody></table></div></section></div></div><div class="flow__step"><p>A refund that failed</p><div class="state"><section class="part" aria-labelledby="rf-t"><h3 id="rf-t">Refunds</h3><div class="twrap"><table class="tbl"><thead><tr><th scope="col">Requested</th><th scope="col">Status</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Lines</th></tr></thead><tbody><tr><td>17 Dec 2026, 12:05 pm</td><td>Failed</td><td class="num">PKR 1,000</td><td class="num">2</td></tr></tbody></table></div></section><p class="sec__note">The lines can be refunded again.</p></div></div><div class="flow__step flow__step--wide"><p>Partly refunded</p><div class="state"><section class="sec" aria-labelledby="wb-t"><div class="sec__head"><div><h2 id="wb-t">What was bought</h2><p class="sec__note">Tick photos to refund some of them, or refund all that remain.</p></div></div><ul class="olines"><li class="oline is-off"><label class="oline__tick"><input type="checkbox" name="line" disabled="" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/35cb70977e4867d73a9e3d5bfdcac67e" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 80% 55%"></a><div class="oline__what"><strong>Single photo</strong><span class="tag tag--off">Refunded or requested</span></div><span class="oline__p">PKR 500</span></li><li class="oline is-off"><label class="oline__tick"><input type="checkbox" name="line" disabled="" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/35cb70977e4867d73a9e3d5bfdcac67e" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 50% 25%"></a><div class="oline__what"><strong>Single photo</strong><span class="tag tag--off">Refunded or requested</span></div><span class="oline__p">PKR 500</span></li><li class="oline"><label class="oline__tick"><input type="checkbox" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/de00a3b06b9274b90dd8474c27478745" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 20% 55%"></a><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li><li class="oline"><label class="oline__tick"><input type="checkbox" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/de00a3b06b9274b90dd8474c27478745" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 50% 55%"></a><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li></ul><div class="psave"><a class="btn btn--plain" href="#">Refund ticked lines…</a><a class="btn btn--plain" href="#">Refund all remaining lines…</a></div></section></div></div><div class="flow__step flow__step--wide"><p>A coupon order: refunded in full only</p><div class="state"><section class="sec" aria-labelledby="wb-t"><div class="sec__head"><div><h2 id="wb-t">What was bought</h2><p class="sec__note">Tick photos to refund some of them, or refund all that remain.</p></div></div><ul class="olines"><li class="oline"><label class="oline__tick"><input type="checkbox" hidden="" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/35cb70977e4867d73a9e3d5bfdcac67e" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 80% 55%"></a><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li><li class="oline"><label class="oline__tick"><input type="checkbox" hidden="" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/35cb70977e4867d73a9e3d5bfdcac67e" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 50% 25%"></a><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li><li class="oline"><label class="oline__tick"><input type="checkbox" hidden="" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/de00a3b06b9274b90dd8474c27478745" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 20% 55%"></a><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li><li class="oline"><label class="oline__tick"><input type="checkbox" hidden="" name="line" aria-label="Choose this single photo, PKR 500, to refund"></label><a class="lthumb" href="#"><img src="/_blob/de00a3b06b9274b90dd8474c27478745" width="1920" height="1280" alt="Purchased photo" loading="eager" style="object-position: 50% 55%"></a><div class="oline__what"><strong>Single photo</strong><span class="muted">Not refunded</span></div><span class="oline__p">PKR 500</span></li></ul><div class="psave"><a class="btn btn--plain" href="#">Refund in full…</a><span>Orders that used a coupon are refunded in full, for the amount paid.</span></div></section></div></div><div class="flow__step"><p>A coupon made it free: nothing to refund</p><div class="state"><section class="part" aria-labelledby="pm-t"><h3 id="pm-t">Payments</h3><p class="sec__note">No payment was needed.</p></section><p class="sec__note">This order can’t be refunded.</p></div></div><div class="flow__step"><p>Not paid: the runner hasn’t started paying</p><div class="state"><section class="part" aria-labelledby="pm-t"><h3 id="pm-t">Payments</h3><p class="sec__note">The runner has not started paying.</p></section></div></div><div class="flow__step"><p>Not paid: a payment started and not finished</p><div class="state"><section class="part" aria-labelledby="pm-t"><h3 id="pm-t">Payments</h3><div class="twrap"><table class="tbl tbl--pay"><thead><tr><th scope="col">Started</th><th scope="col">Status</th><th scope="col" class="num">Amount</th><th scope="col" class="num">Received</th></tr></thead><tbody><tr><td>17 Dec 2026, 11:42 am</td><td>Started, not paid</td><td class="num">PKR 2,000</td><td class="num">PKR 0</td></tr></tbody></table></div></section></div></div><div class="flow__step flow__step--wide"><p>Order heads: refunded, payment failed, not paid</p><div class="state"><div><a class="backl" href="#"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"></path></svg>All orders</a><nav aria-label="Breadcrumb"><ol class="crumbs"><li>Rivertown Runners</li><li><a href="dashboard.html">Events</a></li><li aria-current="page">City Half Marathon</li></ol></nav>
+      <div class="rhead2"><h1>Order MP-3FA91C0D7B22E405</h1><span class="tag tag--off tag--big">Refunded</span>
+        <p class="phead__lede">Placed 17 Dec 2026, 11:42 am, paid 11:44 am.</p></div></div><div><a class="backl" href="#"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"></path></svg>All orders</a><nav aria-label="Breadcrumb"><ol class="crumbs"><li>Rivertown Runners</li><li><a href="dashboard.html">Events</a></li><li aria-current="page">City Half Marathon</li></ol></nav>
+      <div class="rhead2"><h1>Order MP-3FA91C0D7B22E405</h1><span class="tag tag--bad tag--big">Payment failed</span>
+        <p class="phead__lede">Placed 17 Dec 2026, 11:42 am, paid 11:44 am.</p></div></div><div><a class="backl" href="#"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"></path></svg>All orders</a><nav aria-label="Breadcrumb"><ol class="crumbs"><li>Rivertown Runners</li><li><a href="dashboard.html">Events</a></li><li aria-current="page">City Half Marathon</li></ol></nav>
+      <div class="rhead2"><h1>Order MP-3FA91C0D7B22E405</h1><span class="tag tag--wait tag--big">Not paid</span>
+        <p class="phead__lede">Placed 17 Dec 2026, 11:42 am, paid 11:44 am.</p></div></div></div></div><div class="flow__step"><p>On a narrow screen</p><div class="state"><section class="stand" aria-labelledby="st-t"><h2 id="st-t" class="visually-hidden">Selling</h2><ul class="stand__row"><li class="stand__c is-key"><span class="stand__n">On</span><span class="stand__what">Selling, in PKR</span><span class="stand__then">Runners pay fotosho. After its 20%, each sale is added to your balance.</span></li><li class="stand__c"><span class="stand__n">PKR 738,400</span><span class="stand__what">Yours so far, after 20% <span class="tag tag--new">New</span></span><span class="stand__then">All time, after refunds. Paid out by bank transfer.</span></li><li class="stand__proc"><form action="#"><button type="submit" class="btn btn--plain">Turn selling off</button></form><p>To charge in another currency, change it on the <a class="link" href="#">Prices page</a>.</p><p><a class="link" href="#">Your balance and payouts</a></p></li></ul></section><section class="range" aria-label="Date range"><div class="rbar"><ul class="stabs" aria-label="Quick date ranges"><li><a href="#">Last 7 days</a></li><li><a href="#">Last 30 days</a></li><li><a href="#">Last 90 days</a></li><li><a href="#" aria-current="page">All time</a></li></ul>
+      <form class="rbar__dates" action="#" aria-label="Date range"><label class="dfield"><span>From</span><input type="date" name="from" value=""></label><label class="dfield"><span>To</span><input type="date" name="to" value=""></label><button type="submit" class="btn btn--plain">Show</button></form></div>
+      <p class="sec__note">The range sets both the sales and the orders below. All time, in Asia/Karachi. Sales count on the day an order was paid; refunds once the payment provider confirms them, against that same day.</p></section></div></div>
+  </div>
+</main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":10450}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

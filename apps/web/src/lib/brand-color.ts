@@ -1,9 +1,9 @@
 /**
  * Event brand colour for runner pages. The organizer picks any hex colour, so text on it is
  * chosen by WCAG contrast: white or near-black, whichever reads better. Without a colour the
- * site's own green is used.
+ * fotosho indigo is used (owner's decision, 16 December 2026; it was the old site green #214E3D).
  */
-export const DEFAULT_BRAND = "#214E3D";
+export const DEFAULT_BRAND = "#151447";
 export const DARK_TEXT = "#111111";
 export const LIGHT_TEXT = "#FFFFFF";
 /** WCAG AA for normal-size text. */
@@ -32,7 +32,7 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 export interface BrandTheme {
-  /** The brand colour, or the default green. */
+  /** The brand colour, or the fotosho indigo. */
   brand: string;
   /** Text colour on the brand colour. */
   onBrand: string;
