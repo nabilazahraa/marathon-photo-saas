@@ -52,6 +52,17 @@ design scratchpad, and `pages/design.md` holds the written system and a note for
 `gen_ea2.py` and `gen_library.py` still hold the old plan panel and plan warnings; the fee
 versions of the boards are the source for those parts.
 
+## Round 19: Roster (P6-023)
+
+The roster page (`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/roster/`) is built from
+the page-3 boards StaffEventRoster-12yi, StaffEventRosterCheck-8q7c, StaffEventRosterFailed-ggex
+and StaffEventRosterStates-n380 (repo copies `pages/roster*.html`, `roster.css`). The page's CSS
+is `roster.css` beside it (`hm-ros-` classes); the words and states are pure functions in
+`apps/web/src/lib/roster.ts`, including the wording for every import problem code (a code the
+page does not know is shown as itself). The board's runner total ("2,340 runners") is left out:
+the API has no roster count. "Already up to date" is the accepted rows less the new and changed
+ones the API counts. The board has no New tags.
+
 ## Placeholders and photographs
 
 Sample events, organizers, names, figures, bibs and prices on the boards are placeholders. Never
