@@ -45,7 +45,7 @@ const TEXT = {
     frameLabel: "Cover position: drag the picture, or use the arrow keys, to choose what shows",
     editing: "Drag to move the picture and zoom to fill the frame. Keep faces and text inside the phone guide.",
     idle: "The dashed lines show what a phone keeps. A wide photo of your race or city, any size: JPEG, PNG or WebP.",
-    none: "No cover yet: runners see the brand colour instead. A wide photo of your race or city, any size: JPEG, PNG or WebP.",
+    none: "No cover yet: runners see a plain dark header, and your logo or the event’s initials in the event list. A wide photo of your race or city, any size: JPEG, PNG or WebP.",
     loadFailed: "The saved cover could not be loaded. Reload the page and try again.",
   },
   logo: {

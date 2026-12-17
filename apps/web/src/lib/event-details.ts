@@ -5,13 +5,16 @@
  */
 import { brandTheme, DEFAULT_BRAND, normalizeHex, READABLE_RATIO } from "./brand-color.ts";
 
-/** Whether the browser (or Node) knows an IANA timezone name. */
+/**
+ * Whether a timezone name is one the browser (or Node) knows, spelled exactly as it resolves
+ * it. Intl accepts "asia/karachi" and turns some aliases into their canonical name, but the
+ * API only takes the exact name, so anything that does not come back unchanged warns.
+ */
 export function knownTimezone(name: string): boolean {
   const value = name.trim();
   if (!value) return false;
   try {
-    new Intl.DateTimeFormat("en-GB", { timeZone: value });
-    return true;
+    return new Intl.DateTimeFormat("en-GB", { timeZone: value }).resolvedOptions().timeZone === value;
   } catch {
     return false;
   }
@@ -102,7 +105,7 @@ export function colourCheck(color: string | null): ColourCheck {
     ? " (the fotosho indigo, used when no colour is set)."
     : theme.readable
       ? "."
-      : `, below the ${READABLE_RATIO}:1 runners need. Pick a darker or lighter colour.`;
+      : `, below the ${READABLE_RATIO}:1 needed for readable text. Pick a darker or lighter colour.`;
   return {
     ratio: `${(theme.readable ? theme.ratio : Math.floor(theme.ratio * 10) / 10).toFixed(1)}:1`,
     readable: theme.readable,

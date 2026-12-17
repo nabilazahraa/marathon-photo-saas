@@ -2,7 +2,9 @@
    StaffEventBranding-5zs6, StaffEventDetailsStates-eg2d; repo copies in
    docs/design/approved/pages/details*.html and details.css). The event layout draws the
    breadcrumb and the title; this file draws the tabs, the forms, the branding steps and the
-   aside. The brand colour arrives per element as --hm-det-brand and --hm-det-on-brand. */
+   aside. Runner pages do not use the brand colour, so the drawings of them never do (review
+   round 1); the colour (--hm-det-brand, --hm-det-on-brand) fills only the swatches, the sample
+   and the Branding row's swatch. */
 .hm.hm-det { display: flex; flex-direction: column; gap: var(--space-lg); background: transparent; overflow-x: visible; }
 /* The hidden copy of the logo that the colour suggestions read stays hidden under .hm's img rule. */
 .hm-det img[hidden] { display: none; }
@@ -67,22 +69,26 @@
 
 /* A cover: the photo in the ink duotone, or the brand colour. */
 .hm-det-cover { position: relative; display: block; margin: 0; border-radius: var(--radius-card); }
-.hm-det-cover--brand { background: var(--hm-det-brand); color: var(--hm-det-on-brand); }
+.hm-det-cover--none { background: var(--color-ink); color: var(--color-on-ink); }
 .hm-det-cover .hm-det-tile { position: absolute; z-index: 3; left: var(--space-sm); bottom: var(--space-sm); }
 
-/* The logo tile: the logo on white, or the event's initials in the brand colour. */
-.hm-det-tile { display: grid; place-items: center; flex: none; overflow: hidden; width: 48px; height: 48px; border-radius: var(--radius-card); background: var(--color-paper); color: var(--hm-det-brand); font: var(--display-weight) var(--text-lg)/1 var(--font-display); }
+/* The logo tile: the logo on white, or the event's initials in ink (as event.css .hm-evlogo). */
+.hm-det-tile { display: grid; place-items: center; flex: none; overflow: hidden; width: 48px; height: 48px; border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: var(--display-weight) var(--text-lg)/1 var(--font-display); }
 .hm-det-tile img { width: 100%; height: 100%; padding: var(--space-3xs); object-fit: contain; }
 .hm-det-tile--lg { width: 96px; height: 96px; font-size: var(--text-3xl); box-shadow: 0 0 0 var(--rule-hair) var(--color-rule); }
 .hm-det-tile--lg img { padding: var(--space-xs); }
 .hm-det-tile--sm { width: 36px; height: 36px; font-size: var(--text-sm); }
 .hm-det-tile--xs { width: 32px; height: 32px; font-size: var(--text-xs); border: var(--rule-hair) solid var(--color-rule); }
 
-/* The event card in the event directory. */
+/* The homepage's event card (home.css .hm-card): cover, else logo, else initials; name and day. */
 .hm-det-card { display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); min-width: 0; }
-.hm-det-card .hm-det-cover { aspect-ratio: 16 / 9; margin-bottom: var(--space-xs); }
-.hm-det-card strong { font: var(--display-weight) var(--text-xl)/1.05 var(--font-display); text-transform: uppercase; overflow-wrap: break-word; }
-.hm-det-card > span { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-det-card__media { display: block; aspect-ratio: 16 / 9; margin: 0 0 var(--space-xs); border-radius: var(--radius-card); container-type: inline-size; }
+.hm-det-card__logo { position: relative; background: var(--color-paper-3); }
+.hm-det-card__logo > img { position: absolute; inset: 15%; width: 70%; height: 70%; max-width: none; object-fit: contain; }
+.hm-det-card__type { display: flex; align-items: flex-end; padding: 0 var(--space-md) var(--space-xs); background: var(--color-paper-3); overflow: hidden; }
+.hm-det-card__type > span { font: var(--display-weight) 42cqw/0.82 var(--font-display); letter-spacing: 0; color: var(--color-ink); }
+.hm-det-card strong { font: var(--display-weight) var(--text-title)/1.2 var(--font-display); text-transform: uppercase; overflow-wrap: break-word; }
+.hm-det-card > span:last-child { font-size: var(--text-sm); color: var(--color-muted); }
 
 /* On narrow screens the aside sits below Save, so a small card leads the form. */
 .hm-det-peek { display: none; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-sm); align-items: center; margin-bottom: var(--space-lg); padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); }
@@ -161,7 +167,7 @@
 .hm-det-pv .hm-det-cover { aspect-ratio: 2.4 / 1; border-radius: 0; }
 .hm-det-pv__title { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xl) var(--space-md) var(--space-md); background: linear-gradient(to top, color-mix(in oklab, var(--color-ink) 88%, transparent), transparent); color: var(--color-on-ink); font: var(--display-weight) var(--text-xl)/1 var(--font-display); text-transform: uppercase; min-width: 0; }
 .hm-det-pv__title > span:last-child { min-width: 0; overflow-wrap: break-word; }
-.hm-det-cover--brand .hm-det-pv__title { background: none; color: var(--hm-det-on-brand); }
+.hm-det-cover--none .hm-det-pv__title { background: none; }
 .hm-det-pv__title .hm-det-tile { position: static; }
 .hm-det-pv__find { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); }
 .hm-det-pv__find strong { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; }

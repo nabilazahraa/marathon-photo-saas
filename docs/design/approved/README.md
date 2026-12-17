@@ -61,7 +61,9 @@ own `details.css` (hm-det- classes). The plain copies are `pages/details*.html` 
 With the owner's decisions: the web address name stays; with no brand colour saved the default is
 the fotosho indigo #151447 ("Use fotosho indigo"); the brand colour is never put on the runner's
 "Email me a code" button, so the preview draws that button in lime and the readability check's
-sample shows the event name. Runner pages have not drawn the saved colour since P6-018; that open
+sample shows the event name. Runner pages have not drawn the saved colour since P6-018, so the
+drawings of runner pages (preview, event card) show what those pages really draw, without the
+colour, and the colour step says runner pages don't show it yet (review round 1). That open
 question is recorded in `tasks/P6-021.yaml`.
 
 ## Placeholders and photographs

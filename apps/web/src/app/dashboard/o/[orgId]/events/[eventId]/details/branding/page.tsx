@@ -30,10 +30,8 @@ export default async function EventBrandingPage({
         organizationId={org.id}
         eventId={event.id}
         eventName={event.name}
-        organizerName={org.name}
         startsAt={event.startsAt}
         timezoneName={event.timezoneName}
-        locationLabel={event.locationLabel}
         logoSrc={event.hasLogo ? `${base}/branding/logo${fresh}` : null}
         coverSrc={event.hasCover ? `${base}/branding/cover${fresh}` : null}
         color={event.brandPrimaryColor}

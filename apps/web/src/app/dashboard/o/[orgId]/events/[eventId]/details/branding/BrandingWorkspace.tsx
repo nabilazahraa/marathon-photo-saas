@@ -14,10 +14,8 @@ export interface BrandingWorkspaceProps {
   organizationId: string;
   eventId: string;
   eventName: string;
-  organizerName: string;
   startsAt: string | null;
   timezoneName: string;
-  locationLabel: string | null;
   logoSrc: string | null;
   coverSrc: string | null;
   color: string | null;
@@ -67,11 +65,8 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
     name: props.eventName,
     startsAt: props.startsAt,
     timezoneName: props.timezoneName,
-    locationLabel: props.locationLabel,
-    organizerName: props.organizerName,
     coverSrc: props.coverSrc,
     logoSrc: props.logoSrc,
-    color: live,
   };
 
   const ids = (
@@ -92,12 +87,8 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
             eventId={props.eventId}
             upload={props.upload}
             preview={
-              <Cover src={props.coverSrc} color={live} className="hm-det-frame">
-                {props.coverSrc ? (
-                  <span className="hm-det-phone" aria-hidden="true"><span>Phone</span></span>
-                ) : (
-                  <Tile src={props.logoSrc} name={props.eventName} color={live} />
-                )}
+              <Cover src={props.coverSrc} className="hm-det-frame">
+                {props.coverSrc ? <span className="hm-det-phone" aria-hidden="true"><span>Phone</span></span> : null}
               </Cover>
             }
             removeForm={props.coverSrc ? <RemoveForm action={props.remove} kind="cover" ids={ids} /> : null}
@@ -116,13 +107,13 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
                 <div className="hm-det-logos">
                   <div className="hm-det-cap">
                     <div className="hm-det-white">
-                      <Tile src={props.logoSrc} name={props.eventName} size="lg" color={live} />
+                      <Tile src={props.logoSrc} name={props.eventName} size="lg" />
                     </div>
                     <p>On its white tile</p>
                   </div>
                   <div className="hm-det-cap">
-                    <Cover src={props.coverSrc} color={live}>
-                      <Tile src={props.logoSrc} name={props.eventName} color={live} />
+                    <Cover src={props.coverSrc}>
+                      <Tile src={props.logoSrc} name={props.eventName} />
                     </Cover>
                     <p>On the cover, as runners see it</p>
                   </div>
@@ -180,7 +171,7 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
               {live ? (
                 <button type="button" className="hm-det-plain" onClick={() => setColor("")}>Use fotosho indigo</button>
               ) : null}
-              <p>Changes show on the public page as soon as you save.</p>
+              <p>Saved for this event. Runner pages don’t show the brand colour yet.</p>
             </div>
           </form>
         </Step>
@@ -197,7 +188,10 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
             ))}
           </div>
           {view === "card" ? <EventCardPreview event={preview} /> : <EventPagePreview event={preview} phone={view === "phone"} />}
-          <p className="hm-det-quiet">The preview uses your saved images and the colour you pick, before you save it.</p>
+          <p className="hm-det-quiet">
+            Your saved cover and logo, as runners see them. Cover and logo changes show on the public page as soon as you
+            save. Runner pages don’t show the brand colour yet.
+          </p>
         </section>
       </aside>
     </div>

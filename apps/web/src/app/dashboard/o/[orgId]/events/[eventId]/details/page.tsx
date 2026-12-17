@@ -39,11 +39,8 @@ export default async function EventDetailsPage({
     name: event.name,
     startsAt: event.startsAt,
     timezoneName: event.timezoneName,
-    locationLabel: event.locationLabel,
-    organizerName: org.name,
     coverSrc: event.hasCover ? `${base}/branding/cover` : null,
     logoSrc: event.hasLogo ? `${base}/branding/logo` : null,
-    color: event.brandPrimaryColor,
   };
   const when = formatDateTime(event.startsAt, event.timezoneName);
   return (
@@ -55,7 +52,7 @@ export default async function EventDetailsPage({
           <input type="hidden" name="organizationId" value={org.id} />
           <input type="hidden" name="eventId" value={event.id} />
           <div className="hm-det-peek" aria-hidden="true">
-            <Cover src={preview.coverSrc} color={preview.color} />
+            <Cover src={preview.coverSrc} />
             <div>
               <strong>{event.name}</strong>
               <span>{event.locationLabel ? `${when}. ${event.locationLabel}` : when}</span>
@@ -105,7 +102,7 @@ export default async function EventDetailsPage({
             <label className="hm-det-field">
               <span>Location</span>
               <input name="locationLabel" maxLength={200} defaultValue={event.locationLabel ?? ""} placeholder="Optional" aria-describedby="det-where-hint" />
-              <span className="hm-det-hint" id="det-where-hint">Shown under the name on the event page and the event card.</span>
+              <span className="hm-det-hint" id="det-where-hint">Shown under the name on the event page.</span>
             </label>
           </section>
 
@@ -119,7 +116,7 @@ export default async function EventDetailsPage({
           <section className="hm-det-panel" aria-labelledby="det-card-title">
             <div className="hm-det-panel__head"><h2 id="det-card-title">How runners see it</h2></div>
             <EventCardPreview event={preview} />
-            <p className="hm-det-quiet">The event card in the event directory, from the saved details and your branding.</p>
+            <p className="hm-det-quiet">The event card in the homepage’s event list: the saved name and start date, with the cover, else the logo, else the initials.</p>
           </section>
 
           <section className="hm-det-panel" aria-labelledby="det-branding-title">
@@ -131,11 +128,11 @@ export default async function EventDetailsPage({
               {brandingRows(event).map((row) => (
                 <li key={row.key}>
                   {row.key === "cover" ? (
-                    preview.coverSrc ? <Cover src={preview.coverSrc} color={preview.color} /> : <span className="hm-det-thumb-none" aria-hidden="true" />
+                    preview.coverSrc ? <Cover src={preview.coverSrc} /> : <span className="hm-det-thumb-none" aria-hidden="true" />
                   ) : row.key === "logo" ? (
-                    <Tile src={preview.logoSrc} name={event.name} size="xs" color={preview.color} />
+                    <Tile src={preview.logoSrc} name={event.name} size="xs" />
                   ) : (
-                    <span className="hm-det-sw" style={brandVars(preview.color)} aria-hidden="true" />
+                    <span className="hm-det-sw" style={brandVars(event.brandPrimaryColor)} aria-hidden="true" />
                   )}
                   <b>{row.label}</b>
                   <span className="hm-det-tag">{row.set ? "Set" : "Not set"}</span>

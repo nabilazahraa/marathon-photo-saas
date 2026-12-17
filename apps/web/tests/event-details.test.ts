@@ -29,6 +29,11 @@ describe("details helpers (P6-021)", () => {
     assert.deepEqual(runnersSee("2026-12-13T06:00", "Asia/Karac"), { text: "Check the timezone: use an IANA name, for example Asia/Karachi.", warn: true });
     assert.equal(knownTimezone(""), false);
     assert.equal(knownTimezone("UTC"), true);
+    // Intl accepts other spellings that the API refuses: only the exact name passes (review round 1).
+    for (const loose of ["asia/karachi", "ASIA/KARACHI", "utc"]) {
+      assert.equal(knownTimezone(loose), false, loose);
+      assert.equal(runnersSee("2026-12-13T06:00", loose).warn, true, loose);
+    }
   });
 
   it("lists where branding stands, with the indigo when no colour is saved", () => {
@@ -64,7 +69,7 @@ describe("details helpers (P6-021)", () => {
     const low = colourCheck("#7A7A7A");
     assert.equal(low.readable, false);
     assert.equal(low.ratio, "4.3:1");
-    assert.equal(low.note, ", below the 4.5:1 runners need. Pick a darker or lighter colour.");
+    assert.equal(low.note, ", below the 4.5:1 needed for readable text. Pick a darker or lighter colour.");
     // #767676 on white is 4.54:1 and passes; a grey a shade lighter fails at 4.4x and is cut to 4.4.
     assert.equal(colourCheck("#787878").readable, false);
     assert.match(colourCheck("#787878").ratio, /^4\.[0-4]:1$/);
@@ -89,10 +94,10 @@ describe("details page (P6-021 keeps P6-008)", () => {
       "<h2 id=\"det-name\">Name</h2> <p>On the event page, the event card and runners’ emails</p>",
       "<h2 id=\"det-when\">When</h2> <p>Required before publishing</p>",
       "<h2 id=\"det-where\">Where</h2> <p>Optional</p>",
-      "Shown under the name on the event page and the event card.",
+      "Shown under the name on the event page.</span>",
       "Save details</button> <p>Runners see changes as soon as you save.</p>",
       "How runners see it",
-      "The event card in the event directory, from the saved details and your branding.",
+      "The event card in the homepage’s event list: the saved name and start date, with the cover, else the logo, else the initials.",
       "Open branding",
       "Open gallery mode",
       "Free, prepaid or paid is set on the gallery mode page by owners, admins and billing members.",
@@ -142,6 +147,28 @@ describe("branding page (P6-021)", () => {
     assert.equal((workspace.match(/hm-btn--primary/g) ?? []).length, 1);
     assert.match(framer, /The dashed lines show what a phone keeps\./);
     assert.match(framer, /hm-det-phone/);
+  });
+
+  it("tells the truth about what runners see (review round 1)", () => {
+    // Runner pages do not use the brand colour: the drawings of them never do.
+    assert.doesNotMatch(preview, /color=|brandVars\((?!color)/);
+    assert.doesNotMatch(squash(details + workspace), /<(Cover|Tile|EventCardPreview|EventPagePreview)[^>]*color=/);
+    const at = css.indexOf("\n.hm-det-tile {");
+    const tile = css.slice(at, css.indexOf("}", at));
+    assert.match(tile, /color: var\(--color-ink\)/);
+    assert.match(css, /\.hm-det-cover--none \{ background: var\(--color-ink\);/);
+    assert.doesNotMatch(css, /cover--brand/);
+    // The homepage card: cover, else logo, else initials; the name and the day only.
+    assert.match(preview, /event\.coverSrc \? \(/);
+    assert.match(preview, /\) : event\.logoSrc \? \(/);
+    assert.match(preview, /\{formatDate\(event\.startsAt, event\.timezoneName\)\}/);
+    assert.doesNotMatch(preview, /formatDateTime|locationLabel|organizerName|By \{/);
+    // The colour is saved but not shown to runners; cover and logo show at once.
+    assert.match(workspace, /Saved for this event\. Runner pages don’t show the brand colour yet\./);
+    assert.match(squash(workspace), /Cover and logo changes show on the public page as soon as you save\./);
+    assert.doesNotMatch(workspace, /Changes show on the public page as soon as you save|the colour you pick/);
+    assert.match(framer, /No cover yet: runners see a plain dark header, and your logo or the event’s initials in the event list\./);
+    assert.doesNotMatch(framer, /runners see the brand colour/);
   });
 
   it("never puts the brand colour on the runner's Email me a code button (owner, 17 Dec 2026)", () => {
