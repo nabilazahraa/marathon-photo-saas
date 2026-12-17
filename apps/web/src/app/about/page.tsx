@@ -1,7 +1,9 @@
+/* eslint-disable @next/next/no-img-element -- the photo is a small static file; the Next image
+   optimizer is not used. */
 import Link from "next/link";
-import { Icon } from "../../components/Icon.tsx";
-import { InfoCards, InfoPage, InfoSection } from "../../components/InfoPage.tsx";
+import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
+import "../public.css";
 
 export const metadata = {
   title: "About us · Fotosho",
@@ -9,111 +11,104 @@ export const metadata = {
     "Fotosho is a race photo platform. We help organizers share their event photos and help every runner find, buy and keep their own.",
 };
 
+/*
+ * About us (P6-035), built from the owner's locked round 31 board
+ * (docs/design/approved/pages/about.html, page-3 copy PublicAbout-s57w): the hero, the three
+ * roles, the mission as one display line, the four values (Fair to organizers carries the owner's
+ * 20% of 17 December 2026), the riverside photo with the problem text, and the contact band.
+ */
 export default function AboutPage() {
   return (
-    <InfoPage
-      eyebrow="ABOUT US"
-      title={<>Every finish deserves to be <span className="serif-word">remembered.</span></>}
-      lead="Fotosho is a race photo platform. We help event organizers share their race-day photos, and we help every runner find, buy and keep their own."
-      actions={
-        <>
-          <Link className="button button-primary" href="/#events">Find your event <Icon name="arrow" size={18} /></Link>
-          <Link className="button button-outline" href="/organizers">For organizers</Link>
-        </>
-      }
-    >
-      <InfoSection
-        id="mission"
-        eyebrow="OUR MISSION"
-        title={<>Your race, in your <span className="serif-word">hands.</span></>}
-        intro="A race takes months of training and one unforgettable morning. The photos from that morning should be easy to find and simple to keep. Our mission is to make sure every runner gets theirs, and that every organizer has a simple, fair way to deliver them."
-      />
+    <div className="hm hm-pub">
+      <PublicHeader current="about" />
+      <main className="hm-pub-main" id="main-content">
+        <section className="hm-pub-ahero" aria-labelledby="about-title">
+          <div className="hm-container hm-pub-ahero__in">
+            <h1 id="about-title">Every finish deserves to be remembered.</h1>
+            <div className="hm-pub-ahero__side">
+              <p className="hm-pub-ahero__lead">We help every runner find, buy and keep their race photos.</p>
+              <div className="hm-pub-acts">
+                <Link className="hm-btn hm-btn--primary" href="/#events">Find your event</Link>
+                <Link className="hm-btn hm-btn--secondary" href="/organizers">For organizers</Link>
+              </div>
+            </div>
+          </div>
+          <div className="hm-ribbon hm-pub-ribbon" aria-hidden="true" />
+        </section>
 
-      <InfoSection
-        id="why"
-        eyebrow="WHY FOTOSHO"
-        title={<>Built for a problem every runner <span className="serif-word">knows.</span></>}
-        intro="After a big race, photographers can take tens of thousands of photos. Runners are left scrolling through endless galleries to find themselves, and organizers are left handling uploads and payments by hand. Fotosho brings it into one place. Photos are sorted by runner and shown privately to each one, and every sale is tracked for payout."
-      />
+        <section className="hm-pub-band" id="what" aria-labelledby="what-title">
+          <div className="hm-container">
+            <div className="hm-pub-head"><h2 id="what-title">One platform, three roles</h2></div>
+            <ul className="hm-pub-roles" role="list">
+              <li><h3>Runners</h3><p>Found by your bib, or a selfie where allowed. Sign in with an emailed code.</p><Link className="hm-link" href="/photo-discovery">How photo discovery works</Link></li>
+              <li><h3>Organizers</h3><p>One workspace for runners, photographers, uploads, prices and payouts.</p><Link className="hm-link" href="/organizers">See how it works</Link></li>
+              <li><h3>Photographers</h3><p>Upload from the browser. We make the previews and read the bibs.</p></li>
+            </ul>
+          </div>
+        </section>
 
-      <InfoSection id="what" eyebrow="WHAT WE DO" title={<>One platform, three <span className="serif-word">roles.</span></>}>
-        <InfoCards
-          items={[
-            {
-              icon: "search",
-              title: "For runners",
-              body: (
-                <>
-                  We find your photos by your bib number or, where the organizer allows it, by a selfie. You sign in with a
-                  code sent to the email you registered with. <Link href="/photo-discovery">How photo discovery works</Link>
-                </>
-              ),
-            },
-            {
-              icon: "grid",
-              title: "For organizers",
-              body: (
-                <>
-                  One workspace for your runner list, photographers, uploads, branding, prices, sales and payouts.{" "}
-                  <Link href="/organizers">See how it works</Link>
-                </>
-              ),
-            },
-            {
-              icon: "camera",
-              title: "For photographers",
-              body: "Upload straight from the browser to the events you are assigned to. We create the previews and read the bib numbers for you.",
-            },
-          ]}
-        />
-      </InfoSection>
+        <section className="hm-pub-band hm-pub-band--tint" id="mission" aria-labelledby="mission-title">
+          <div className="hm-container">
+            <div className="hm-pub-mission">
+              <h2 id="mission-title">Our mission</h2>
+              <p className="hm-pub-mission__big">Months of training, one unforgettable morning.</p>
+              <p className="hm-pub-mission__text">Every runner should get the photos from it, and every organizer a fair, simple way to deliver them.</p>
+            </div>
+          </div>
+        </section>
 
-      <InfoSection id="values" eyebrow="OUR VALUES" title={<>What we stand <span className="serif-word">for.</span></>}>
-        <InfoCards
-          items={[
-            {
-              icon: "lock",
-              title: "Privacy first",
-              body: (
-                <>
-                  Your gallery opens only with a code sent to your registered email; a bib number alone never opens it.
-                  Selfies are deleted within 24 hours. Read our <Link href="/privacy">privacy policy</Link>.
-                </>
-              ),
-            },
-            {
-              icon: "camera",
-              title: "Respect for the work",
-              body: "Photographers' work is shown as watermarked previews. Clean copies go only to the runner in the photo, once bought or when the event's photos are free.",
-            },
-            {
-              icon: "grid",
-              title: "Fair to organizers",
-              body: "Runners pay at checkout, every sale is added to the organizer's balance, and we pay out by bank transfer. Platform fees are agreed with the organizer before the event goes live.",
-            },
-            {
-              icon: "calendar",
-              title: "Ready for race day",
-              body: "Built for the busiest morning of the year: photographers upload whole batches at once, and runners see their photos as soon as the organizer publishes them.",
-            },
-          ]}
-        />
-      </InfoSection>
+        <section className="hm-pub-band" id="values" aria-labelledby="values-title">
+          <div className="hm-container">
+            <div className="hm-pub-head"><h2 id="values-title">What we stand for</h2></div>
+            <ul className="hm-pub-idx hm-pub-idx--values" role="list">
+              <li><h3>Privacy first</h3><p>A bib alone never opens a gallery. Selfies are deleted within 24 hours.</p></li>
+              <li><h3>Respect for the work</h3><p>Watermarked previews. Clean copies go only to the runner in the photo.</p></li>
+              <li><h3>Fair to organizers</h3><p>We keep 20% of each sale and pay out the rest.</p></li>
+              <li><h3>Ready for race day</h3><p>Whole batches upload at once. Runners see photos the moment they’re published.</p></li>
+            </ul>
+          </div>
+        </section>
 
-      <InfoSection
-        id="contact"
-        eyebrow="GET IN TOUCH"
-        title={<>Let&apos;s talk about your next <span className="serif-word">race.</span></>}
-        intro="Whether you organize a city marathon or a local fun run, we would love to hear from you. For questions about a photo from your race, please contact the organizer of your event first."
-      >
-        <p className="info-more">
-          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
-            WhatsApp {WHATSAPP_DISPLAY}
-            <span className="visually-hidden"> (opens in a new tab)</span>
-          </a>
-        </p>
-      </InfoSection>
-    </InfoPage>
+        <section className="hm-pub-band hm-pub-band--tint" id="why" aria-labelledby="why-title">
+          <div className="hm-container hm-pub-why">
+            <figure className="hm-pub-why__photo">
+              <img src="/img/public/riverside.jpg" width={960} height={720} alt="" loading="lazy" decoding="async" />
+            </figure>
+            <div className="hm-pub-why__text">
+              <h2 id="why-title">Built for a problem every runner knows</h2>
+              <p>A big race can mean tens of thousands of photos, and runners scrolling for hours to find themselves.</p>
+              <p>Fotosho sorts them by runner and tracks every sale.</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="hm-pub-talk hm-on-ink" id="contact" aria-labelledby="contact-title">
+          <div className="hm-ribbon hm-pub-ribbon hm-pub-ribbon--top" aria-hidden="true" />
+          <div className="hm-container hm-pub-talk__in">
+            <h2 id="contact-title">Let’s talk about your next race</h2>
+            <div className="hm-pub-talk__ways">
+              <a className="hm-pub-talk__mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+              <a href={WHATSAPP_URL} className="hm-link" target="_blank" rel="noopener noreferrer">
+                WhatsApp {WHATSAPP_DISPLAY}
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+            </div>
+            <p className="hm-pub-talk__note">For a question about a photo from your race, please ask your event’s organizer first.</p>
+          </div>
+        </section>
+      </main>
+      <PublicFooter credits={<PhotoCredit />} />
+    </div>
+  );
+}
+
+/** Credit for the riverside photograph, from Wikimedia Commons (the homepage shows it too). */
+function PhotoCredit() {
+  return (
+    <>
+      Photograph, cropped and tinted:{" "}
+      <a href="https://commons.wikimedia.org/wiki/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon.jpg">gadl</a>{" "}
+      (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>), via Wikimedia Commons.
+    </>
   );
 }

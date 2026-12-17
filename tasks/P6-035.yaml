@@ -1,0 +1,50 @@
+id: P6-035
+phase: P6
+title: Public Organizers, About and Privacy pages rebuilt from the round 31 boards, with the owner's 20% fee shown where the boards show it
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-015]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in that page's slice. Round 31 (public Organizers, About, Privacy) was locked on 17 December 2026; the page-3 copies are PublicOrganizers-yqp5, PublicAbout-s57w and PublicPrivacy-aa3k (canvas version 1797523956-2e80), the same text as docs/design/approved/pages/organizers.html, about.html and privacy.html."
+decisions:
+  - "Routes unchanged: /organizers, /about and /privacy already existed and keep their addresses and page titles. The header already linked all three; it now marks the current one (aria-current, lime underline) as the board does."
+  - "Privacy policy verbatim: the five policy sections are the text the owner approved on 8 December 2026 (P4-002), word for word, now inside five closed <details> rows. The board's copy differs only in typography (it writes 'fotosho' in lower case and curly apostrophes); the app's text is kept. The four large retention times and their one-line summaries, the lead line and the 'Questions about your data?' box are new display wording from the board."
+  - "Owner decision (17 December 2026, the 20% fee): shown only where the boards show it: the Organizers fee section ('20%', 'One fee, only when you sell', after coupons, a refund returns its fee, no charge per upload, photo or runner) and About's 'Fair to organizers' ('We keep 20% of each sale and pay out the rest.'). Whether Free and Prepaid galleries carry a fee is open, so the page says 'Free and Prepaid galleries: still being decided.' and states no fee for them. The pages do not say the backend charges the fee; no API change."
+  - "The boards' dashed New tags (the fee section, Fair to organizers) are not shipped; their wording is built."
+  - "Implementation default: About and Organizers no longer use the shared InfoPage layout and Privacy no longer uses PolicyPage; those components are untouched and still serve Photo discovery, Terms and Contact (round 32, another slice)."
+  - "Implementation default: the Organizers hero reuses the sign-in page's start-line photo (/img/auth/start-line.jpg, Richard Smith, CC BY 2.0); About's riverside photo (gadl, CC BY-SA 2.0) is added as a 960 px greyscale copy (/img/public/riverside.jpg). Both are credited in the footer."
+wording_and_display_changes:
+  - "Organizers: hero 'Give every runner their photos.' with 'Your race-day photos, sorted so each runner finds theirs in seconds.', Talk to us (lime, email) and How photos are found; the course 'From the start line to every runner' (Set up your event, Invite your photographers, Fotosho finds each runner, Publish, Every runner has their photos); 'Built to protect your runners' as four statements with Read the privacy policy; the fee section (New on the board); 'In your workspace' six short lines; 'Run your next race with us' with the email set large and WhatsApp."
+  - "About: hero 'Every finish deserves to be remembered.' with 'We help every runner find, buy and keep their race photos.', Find your event (lime) and For organizers; 'One platform, three roles' (Runners, Organizers, Photographers); 'Our mission' with 'Months of training, one unforgettable morning.'; 'What we stand for' four values (Fair to organizers now states the 20%, New on the board, replacing 'Platform fees are agreed with the organizer before the event goes live.'); 'Built for a problem every runner knows' beside the riverside photo; 'Let’s talk about your next race' with the email, WhatsApp and 'please ask your event’s organizer first'."
+  - "Privacy: 'Privacy policy' with 'How we handle runners’ data, and how long we keep it.'; 24 hours, 90 days, 10 minutes, 2 hours set large with one-line summaries; 'The policy in full' as five closed rows; 'Questions about your data?' box. The 'PRIVACY' eyebrow is gone."
+  - "Header: the current page (Organizers, About or Privacy) is underlined in lime and marked aria-current."
+behaviour_changes:
+  - "None beyond layout: no new reads, no API calls, no forms. Privacy policy rows start closed (the text is in the page and opens with one click)."
+acceptance:
+  - "The three pages match the round 31 boards at 1440 and 375, apart from the listed changes"
+  - "The privacy policy text is unchanged word for word"
+  - "One lime button a screen (none on Privacy); no New tag or board sample shipped; no transitions in the page CSS"
+implementation:
+  branch: task/P6-035-public-organizers
+  base: d79bacd
+  changes:
+    - "apps/web/src/app/organizers/page.tsx, about/page.tsx, privacy/page.tsx: rebuilt from round 31"
+    - "apps/web/src/app/public.css (new): hm-pub- classes from the board CSS, tokens only, no transitions; the header's current-page underline"
+    - "apps/web/src/components/PublicChrome.tsx (shared, small): PublicHeader takes an optional `current` that sets aria-current on that link"
+    - "apps/web/public/img/public/riverside.jpg (new): 960x720 greyscale copy of docs/design/approved/img/riverside.jpg"
+    - "apps/web/tests/public-pages.test.ts (new): renders the three pages and checks the current mark, one lime button, no New tags or samples, the fee wording and placement, the verbatim policy in five closed rows, credits and the CSS rules"
+    - "apps/web/tests/info-pages.test.ts and design-system.test.ts (shared): follow the new layout, the header signature and the one allowed Prepaid mention (the fee line)"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 821 tests, 820 pass; the one failure (event shell round 15, layout.tsx) is a CRLF checkout artefact of this Windows worktree in a file this task does not touch, and passes on LF checkouts"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real pages rendered to HTML in Node (stand-in for next/link) and shot in headless Chrome at 1440 and 375; page heights match the boards (Organizers 3134 vs 3163, About 3541, Privacy 1260)"
+    - "next build was not run locally; hosted CI runs it"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps:
+  - "The 20% is stated as the owner's pricing; the API still runs the old fee contracts until the fee code changes (owner notes, 17 December 2026)"
+  - "Free and Prepaid fee is still being decided by the owner"
