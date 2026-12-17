@@ -13,11 +13,13 @@ function base(form: FormData): { orgId: string | null; eventId: string | null; p
 }
 
 /** P5-013: create a shared coupon (one code, typed or generated) or a batch of single-use
- * codes. The API checks every value again; codes are never put in the page address. */
+ * codes. The API checks every value again; codes are never put in the page address.
+ * P6-031: a refusal comes back to the New coupon form (?form=new#new); the new coupon's id
+ * (a UUID, never the code) marks its row in the list. */
 export async function createCoupon(form: FormData) {
   const { orgId, eventId, path } = base(form);
   await act(
-    path,
+    orgId && eventId ? `${path}?form=new#new` : path,
     async () => {
       if (!orgId || !eventId) throw new FormError("event is invalid");
       const { event } = await requireEvent(orgId, eventId, "billing");
@@ -38,8 +40,9 @@ export async function createCoupon(form: FormData) {
       } else {
         body.count = integer(form, "count", 1, 1000);
       }
-      await (await staffClient()).send("POST", `/v1/organizer/events/${eventId}/coupons`, { body });
-      return "coupon_created";
+      const created = await (await staffClient()).send<{ id?: unknown }>("POST", `/v1/organizer/events/${eventId}/coupons`, { body });
+      const id = parseUuid(created?.id);
+      return { notice: "coupon_created", path: id ? `${path}?added=${id}` : path };
     },
     "coupon_code_taken",
   );
