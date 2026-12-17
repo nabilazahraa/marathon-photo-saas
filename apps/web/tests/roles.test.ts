@@ -88,8 +88,10 @@ describe("navigation", () => {
     assert.equal(actions.match(/oneOf\(form, "role", GRANTABLE_ROLES\)/g)?.length, 2);
     assert.doesNotMatch(actions, /MEMBERSHIP_ROLES/);
     const page = readFileSync(new URL("../src/app/dashboard/o/[orgId]/(org)/members/page.tsx", import.meta.url), "utf8");
-    assert.match(page, /managed\.includes\(member\.role\)/);
-    assert.match(page, /<select name="role" required /);
+    // P6-033: the page offers changes through lib/org-staff.ts offerFor (managedRoles) and
+    // role rows (radios) instead of a select.
+    assert.match(page, /offerFor\(org\.role, target\)/);
+    assert.match(page, /<input type="radio" name="role" value=\{role\} required /);
   });
 
   it("billing and viewer are not offered for now", () => {

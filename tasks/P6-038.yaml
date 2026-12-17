@@ -1,0 +1,53 @@
+id: P6-038
+phase: P6
+title: Staff New event and Invitations pages rebuilt from the round 34 boards
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-016, P6-017]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes a page needs made in its own slice."
+decisions:
+  - "Boards: StaffNewEvent-f4mw, StaffNewEventStates-et3r, StaffInvitations-dw4l, StaffInvitationsStates-6wzn (page-3 copies, canvas version 1797523956-2e80); the spec in words is the round 34 note in docs/design/approved/pages/design.md."
+  - "New event: same server action (createEvent), validation, field names (organizationId, name, slug, timezoneName, startsAt, locationLabel, galleryMode) and role gate (owners and admins; others get Not found). The web address name field stays (owner default, round 17)."
+  - "Invitations: display only. The same reads (viewer and own invitations), the same accept form (membershipId and invitationRevision), the same server action, API call and redirects, the same session checks. No invitation token exists in this flow; none is logged or shown."
+  - "Implementation default: P6-021's timezone helper is not on main yet, so the invalid-refusal hint is plain wording and nothing is duplicated."
+  - "Implementation default: the invitations page imports the sign-in card's login.css (P6-016) instead of copying it; login/page.tsx is untouched."
+wording_and_display_changes:
+  - "New event: the org name over 'New event', an outlined Cancel; the form in three sections, Name ('On the event page, the event card and runners’ emails'), When and where ('A start time is required before publishing'; start hint now 'In the event’s timezone. Optional for now.') and Gallery ('Change it later under Gallery mode') as two radio rows, Paid with 'Runners buy their photos.' and 'fotosho keeps 20% of each sale.', Free with 'Runners get their photos at no cost.' (was a select)."
+  - "New event (New on the board, display only): 'Runners will see' read-back of the typed start and timezone, e.g. '14 Feb 2027, 19:00 (Asia/Karachi)', 'Not scheduled. Add a start date before publishing.', or 'Pick a timezone from the list to see what runners will see.' when the timezone is not a known one. It rewords the typed value; nothing is converted or sent. Not a live region."
+  - "New event: the aside 'After you create it' with the overview's six setup steps word for word (tested against setupChecklist) and 'Owners and admins can create events.'"
+  - "New event (New on the board, wording): under the 'invalid' refusal, 'This is usually a timezone that is not in the list. Pick a timezone from the list, for example Asia/Karachi.'"
+  - "Invitations: on the staff sign-in card with its one-row footer; each invitation a hairline row with the organization's initials tile, 'You are invited as <role>.' and one Accept invitation; the first Accept lime, every later one ink; Back to dashboard only for someone with a dashboard; refusals in the sign-in error style."
+  - "Invitations (New on the board, wording): a plain-words line per role, e.g. 'Uploads to the events they add you to.'"
+behaviour_changes:
+  - "None. Gallery is a radio pair instead of a select with the same name and values; the read-back is client display only."
+not_built:
+  - "Keeping what was typed after an error (New behaviour proposal): errors still reopen the form empty."
+  - "'Signed in as <email>' (New): the staff session holds no email, and reading one would touch sessions."
+  - "The proposed 409 wording 'This invitation changed. Check it and accept again.' (New): a 409 on accept may have other causes, so the existing conflict wording stays."
+  - "Marking the timezone field invalid: the refusal does not say which field failed."
+acceptance:
+  - "Both pages match the round 34 boards at 1440 and 375 apart from the listed items; the invitations page fits one window"
+implementation:
+  branch: task/P6-038-new-event-invitations
+  base: 16b41b7
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/events/new/page.tsx, WhenFields.tsx (new, client), new-event.css (new)"
+    - "apps/web/src/app/invitations/page.tsx, invitations.css (new)"
+    - "apps/web/src/lib/new-event.ts, lib/invitation-page.ts (new pure helpers)"
+    - "apps/web/src/components/SignOutForm.tsx (shared): optional buttonClassName prop, default unchanged"
+    - "apps/web/tests/new-event-invitations.test.ts (new)"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 858 tests, 857 pass (after review round 1); the one failure (event-overview 'sidebar card' regex) is pre-existing and comes from CRLF checkouts on this Windows worktree (core.autocrlf=true), untouched by this change"
+    - "scripts/check_repo.py OK"
+    - "Screens: real pages rendered with synthetic data (stand-ins for next/link, next/navigation, the staff session and server actions) at 1440 and 375: New event, New event after an invalid refusal, one and two invitations, none waiting without a dashboard, a withdrawn invitation (Not found)"
+    - "next build not run locally (node_modules is a junction to the shared install); hosted CI builds"
+  hosted_ci: "Recorded in the PR"
+  review:
+    - "Round 1 at eaf83e6, fresh Claude subagent, security review: approve with fixes (two low). Accepting invitations and creating events unchanged. Fixed: Back to dashboard now has a 44px tap target (inline-flex, min-height 44px); the 'Runners will see' read-back is no longer a live region (role=status re-announced it on every keystroke) and both the timezone and start fields point at it with aria-describedby; a timezone the server would refuse is no longer echoed: the read-back says 'Pick a timezone from the list to see what runners will see.' unless lib/new-event.ts knownTimezone accepts the name (in Intl's list, or accepted by Intl in IANA shape, so Asia/Kolkata, which V8 lists as Asia/Calcutta, passes; lower-case names and UTC offsets are refused). P6-021's knownTimezone is not on origin/main yet, so this is a local helper. Tests added for each."
+known_gaps:
+  - "Errors still reset the New event form (see not_built)"

@@ -10,6 +10,8 @@ import type { AdminOrganization, Page } from "../../../lib/types.ts";
 import { load, requireViewer } from "../../../server/staff.ts";
 import { changeOrganizationStatus, createOrganization, inviteOwner, saveFeeContract } from "./actions.ts";
 import { FeeContractDetails, FeeContractLoading } from "./FeeContractDetails.tsx";
+import { Overview } from "./Overview.tsx";
+import { first, type AdminOverview } from "../../../lib/admin-overview.ts";
 
 async function SavedFeeContract({ client, params }: { client: ApiClient; params: SearchParams }) {
   const state = await load(loadFeeContract(client, true, params.organizationId, params.eventId));
@@ -27,7 +29,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { client, viewer } = await requireViewer();
   if (!viewer.platformAdmin) notFound();
   const params = await searchParams;
+  const q = first(params.q).trim().slice(0, 100);
   const orgs = await load(client.get<Page<AdminOrganization>>("/v1/admin/organizations"));
+  const overview = await load(client.get<AdminOverview>("/v1/admin/overview"));
   const organizationId = parseUuid(params.organizationId);
   const eventId = parseUuid(params.eventId);
   return (
@@ -38,17 +42,23 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <Link className="button button-outline" href="/dashboard/admin/payouts">Organizer payouts</Link>
       </div>
       <Flash params={params} />
+      <Overview data={overview} />
+      <p><Link className="button" href="/dashboard/admin/events">Browse all events</Link></p>
 
       <h2>Organizations</h2>
+      <form method="get" className="admin-filters">
+        <label>Search organizations<input type="search" name="q" maxLength={100} defaultValue={q}/></label>
+        <button type="submit">Search</button><Link href="/dashboard/admin">Clear</Link>
+      </form>
       <div className="table-wrap">
         <table>
           <thead>
             <tr><th>Name</th><th>Slug</th><th>Status</th><th>Created</th><th>Actions</th></tr>
           </thead>
           <tbody>
-            {orgs.items.map((org) => (
+            {orgs.items.filter(org => !q || `${org.name} ${org.slug}`.toLowerCase().includes(q.toLowerCase())).map((org) => (
               <tr key={org.id}>
-                <td>{org.name}<br /><small className="muted">{org.id}</small></td>
+                <td><Link href={`/dashboard/admin/organizations/${org.id}`}>{org.name}</Link><br /><small className="muted">{org.id}</small></td>
                 <td>{org.slug}</td>
                 <td><span className={`badge ${statusTone(org.status)}`}>{statusLabel(org.status)}</span></td>
                 <td>{org.createdAt.slice(0, 10)}</td>

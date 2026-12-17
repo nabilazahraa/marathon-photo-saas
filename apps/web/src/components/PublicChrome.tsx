@@ -3,14 +3,19 @@ import type { ReactNode } from "react";
 import { Brand, StrideMark } from "./Brand.tsx";
 import { CONTACT_EMAIL } from "../lib/contact.ts";
 
+/** The header links that can be marked as the current page. */
+export type PublicHeaderPage = "organizers" | "about" | "privacy";
+
 /**
  * The public header (P6-015): the Stride lockup left, the main links, one outlined "Staff sign
  * in" right (owner decision: it goes to the staff sign-in, so it says so). `onPhoto` lays it
  * over a hero photo (the homepage, the event page); elsewhere it is an ink bar. Below 60rem only
  * the lockup and "Staff sign in" stay; the footer carries every link. `staffSignIn={false}` leaves
  * the button out, for a runner signed in to their gallery (owner decision, 16 December 2026).
+ * `current` marks the page the visitor is on (round 31: Organizers, About, Privacy).
  */
-export function PublicHeader({ onPhoto = false, staffSignIn = true }: { onPhoto?: boolean; staffSignIn?: boolean }) {
+export function PublicHeader({ onPhoto = false, staffSignIn = true, current }: { onPhoto?: boolean; staffSignIn?: boolean; current?: PublicHeaderPage }) {
+  const here = (page: PublicHeaderPage) => (current === page ? "page" : undefined);
   return (
     <>
       {/* Every page that uses this header gives its <main> id="main-content". */}
@@ -20,9 +25,9 @@ export function PublicHeader({ onPhoto = false, staffSignIn = true }: { onPhoto?
           <Brand />
           <ul className="hm-nav__links">
             <li><Link href="/#events">Events</Link></li>
-            <li><Link href="/organizers">Organizers</Link></li>
-            <li><Link href="/about">About</Link></li>
-            <li><Link href="/privacy">Privacy</Link></li>
+            <li><Link href="/organizers" aria-current={here("organizers")}>Organizers</Link></li>
+            <li><Link href="/about" aria-current={here("about")}>About</Link></li>
+            <li><Link href="/privacy" aria-current={here("privacy")}>Privacy</Link></li>
           </ul>
           {staffSignIn ? <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="/login">Staff sign in</Link> : null}
         </nav>
@@ -31,12 +36,17 @@ export function PublicHeader({ onPhoto = false, staffSignIn = true }: { onPhoto?
   );
 }
 
+/** The footer links that can be marked as the current page (round 32). */
+export type PublicFooterPage = "about" | "organizers" | "photo-discovery" | "privacy" | "terms" | "contact";
+
 /**
  * The public footer (P6-015): one compact ink band with the lockup and the information links,
  * then the copyright and contact address under a hairline. A page that shows photographs passes
- * their credits.
+ * their credits. `current` marks the footer link of the page the visitor is on (round 32: Photo
+ * discovery, Terms, Contact).
  */
-export function PublicFooter({ credits }: { credits?: ReactNode }) {
+export function PublicFooter({ credits, current }: { credits?: ReactNode; current?: PublicFooterPage }) {
+  const here = (page: PublicFooterPage) => (current === page ? "page" : undefined);
   return (
     <footer className="hm-mast">
       <div className="hm-container">
@@ -44,12 +54,12 @@ export function PublicFooter({ credits }: { credits?: ReactNode }) {
           <Brand />
           <nav aria-label="Policies and help">
             <ul className="hm-mast__nav">
-              <li><Link href="/about">About</Link></li>
-              <li><Link href="/organizers">For organizers</Link></li>
-              <li><Link href="/photo-discovery">Photo discovery</Link></li>
-              <li><Link href="/privacy">Privacy</Link></li>
-              <li><Link href="/terms">Terms</Link></li>
-              <li><Link href="/contact">Contact</Link></li>
+              <li><Link href="/about" aria-current={here("about")}>About</Link></li>
+              <li><Link href="/organizers" aria-current={here("organizers")}>For organizers</Link></li>
+              <li><Link href="/photo-discovery" aria-current={here("photo-discovery")}>Photo discovery</Link></li>
+              <li><Link href="/privacy" aria-current={here("privacy")}>Privacy</Link></li>
+              <li><Link href="/terms" aria-current={here("terms")}>Terms</Link></li>
+              <li><Link href="/contact" aria-current={here("contact")}>Contact</Link></li>
             </ul>
           </nav>
         </div>

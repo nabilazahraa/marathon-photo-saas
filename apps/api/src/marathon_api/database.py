@@ -584,6 +584,30 @@ class Database:
                 )
             ):
                 raise RuntimeError("Platform admin contract read migration is missing or unsafe")
+            # P6-039: platform inspection is available only through the reviewed definers.
+            overview_functions = (
+                "admin_overview(uuid,uuid,uuid)",
+                "admin_browse_events(uuid,uuid,text,text,integer,uuid)",
+                "admin_event_detail(uuid,uuid)",
+                "admin_organization_staff(uuid,uuid,integer,uuid)",
+                "admin_activity(uuid,uuid,uuid,integer,timestamptz,uuid)",
+                "admin_update_event_details(uuid,uuid,text,text,timestamptz,text,text)",
+            )
+            for signature in overview_functions:
+                if not conn.scalar(
+                    text("""SELECT coalesce(bool_and(p.prosecdef
+                      AND pg_catalog.pg_get_userbyid(p.proowner)='marathon_platform_admin_resolver'
+                      AND p.proconfig @> ARRAY['search_path=pg_catalog, marathon, pg_temp']::text[]
+                      AND pg_catalog.has_function_privilege(current_user,p.oid,'EXECUTE')
+                      AND NOT EXISTS(SELECT 1 FROM pg_catalog.aclexplode(coalesce(p.proacl,
+                        pg_catalog.acldefault('f',p.proowner))) a WHERE a.grantee=0)),false)
+                      FROM pg_catalog.pg_proc p
+                      WHERE p.oid=pg_catalog.to_regprocedure(:signature)"""),
+                    {"signature": "marathon." + signature},
+                ):
+                    raise RuntimeError("Platform overview migration is missing or unsafe")
+            if not conn.scalar(text("SELECT " + _no_direct_read("marathon.events"))):
+                raise RuntimeError("Platform overview credentials expose event tables")
         with catalog_connection(self.app) as conn:
             if not conn.scalar(
                 text(

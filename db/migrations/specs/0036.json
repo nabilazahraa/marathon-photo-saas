@@ -1,0 +1,16 @@
+{
+  "revision": "0036",
+  "newRoles": [],
+  "definers": [
+    "marathon_platform_admin_resolver"
+  ],
+  "newTables": [],
+  "definerFunctions": {
+    "marathon.admin_overview(uuid,uuid,uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_browse_events(uuid,uuid,text,text,integer,uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_event_detail(uuid,uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_organization_staff(uuid,uuid,integer,uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_activity(uuid,uuid,uuid,integer,timestampwithtimezone,uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_update_event_details(uuid,uuid,text,text,timestampwithtimezone,text,text)": "marathon_platform_admin_resolver"
+  }
+}

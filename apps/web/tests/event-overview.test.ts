@@ -12,7 +12,7 @@ import type { Race } from "../src/lib/types.ts";
 // A visual rebuild: the data, roles, status actions, checklist and wording of the live page stay;
 // panels show only figures the page already loads.
 const WEB = fileURLToPath(new URL("..", import.meta.url));
-const read = (path: string) => readFileSync(join(WEB, path), "utf8");
+const read = (path: string) => readFileSync(join(WEB, path), "utf8").replace(/\r\n/g, "\n");
 const DIR = "src/app/dashboard/o/[orgId]/events/[eventId]";
 const page = read(`${DIR}/page.tsx`);
 const layout = read(`${DIR}/layout.tsx`);
