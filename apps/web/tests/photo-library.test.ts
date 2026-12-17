@@ -468,3 +468,218 @@ describe("delete all photos", () => {
     assert.equal(posts.length, 1);
   });
 });
+
+describe("photo library page, round 22 (P6-026)", async () => {
+  const lib = await import("../src/lib/library-page.ts");
+  const { thumbnailBatch } = await import("../src/lib/photo-library.ts");
+  const { ERRORS, NOTICES } = await import("../src/lib/notices.ts");
+  const dir = fileURLToPath(new URL("../src/app/dashboard/o/[orgId]/events/[eventId]/photos/", import.meta.url));
+  const page = readFileSync(join(dir, "page.tsx"), "utf8");
+  const client = readFileSync(join(dir, "PhotoLibrary.tsx"), "utf8");
+  const actions = readFileSync(join(dir, "actions.ts"), "utf8");
+  const css = readFileSync(join(dir, "library.css"), "utf8");
+  const squash = (text: string) => text.replace(/\s+/g, " ");
+  const A = "30000000-0000-4000-8000-00000000000a";
+  const B = "30000000-0000-4000-8000-00000000000b";
+
+  it("is still owners and admins only, and shows 48 photos a page", () => {
+    assert.match(page, /requireEvent\(orgId, eventId, "review"\)/);
+    assert.equal(lib.LIBRARY_PAGE_SIZE, 48);
+    assert.match(page, /limit: LIBRARY_PAGE_SIZE/);
+  });
+
+  it("has no plan line, plan warnings or usage read (17 December 2026 fee update)", () => {
+    // Comments may name what was removed; the code and wording may not.
+    const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    for (const source of [page, client]) {
+      assert.doesNotMatch(code(source), /allowance|your plan|plan includes|\/usage|Usage\b/i);
+    }
+    assert.match(page, /Counts are from \{clockTime\(readAt, tz\)\} and update when you reload\./);
+  });
+
+  it("has the four status tabs with the published count, and no Failed tab", () => {
+    assert.deepEqual([...PUBLICATION_STATUSES_OF(page)], ["All"]);
+    assert.match(page, /PUBLICATION_STATUSES\.map/);
+    assert.match(page, /status === "published" \? <span className="hm-lib-tabs__n">\{count\(stand\.live\)\}<\/span>/);
+    assert.doesNotMatch(page, />Failed</);
+    assert.doesNotMatch(client, />Failed</);
+  });
+
+  it("works out where the photos stand from the progress counts", () => {
+    assert.deepEqual(
+      lib.standFigures({ acceptedPhotoCount: 12320, publishedCount: 9120, processingCount: 214, processingFailedCount: 6 }),
+      { live: 9120, notPublished: 3200, processing: 214, failed: 6, accepted: 12320 },
+    );
+    assert.deepEqual(
+      lib.standFigures({ acceptedPhotoCount: 2, publishedCount: 5, processingCount: -1, processingFailedCount: Number.NaN }),
+      { live: 5, notPublished: 0, processing: 0, failed: 0, accepted: 2 },
+    );
+  });
+
+  it("names each tab and each empty list", () => {
+    assert.equal(lib.tabNote(null), null);
+    assert.equal(lib.tabNote("hidden"), "New photos arrive here. Runners don’t see them.");
+    assert.equal(lib.tabNote("review"), "Set aside for a second look. Runners don’t see them.");
+    assert.equal(lib.emptyNote(null, false).title, "No photos yet");
+    assert.ok(lib.emptyNote(null, false).upload);
+    assert.equal(lib.emptyNote("review", false).title, "No photos in review");
+    assert.equal(lib.emptyNote("review", false).body, "Try another status above.");
+    assert.deepEqual(lib.emptyNote("hidden", true), { title: "No more photos", body: "You have reached the end of the list.", upload: false, first: true });
+  });
+
+  it("shows photo times in the event's time zone, or says the camera recorded none", () => {
+    const times = lib.photoTimes("2026-12-13T03:47:52Z", "Asia/Karachi");
+    assert.deepEqual(times, {
+      tile: "08:47",
+      label: "photo taken 13 Dec, 08:47:52",
+      taken: "13 Dec 2026, 08:47:52",
+      alt: "Selected photo, taken 13 Dec 2026 at 08:47:52",
+    });
+    assert.equal(lib.photoTimes(null, "Asia/Karachi").tile, "No time");
+    assert.equal(lib.photoTimes(null, "Asia/Karachi").taken, "Not recorded by the camera");
+    assert.equal(lib.photoTimes("not a date", "Asia/Karachi").tile, "No time");
+    assert.equal(lib.dayAndTime("2026-12-13T05:15:00Z", "Asia/Karachi"), "13 Dec 2026, 10:15");
+    assert.equal(lib.dayAndTime(null, "Asia/Karachi"), null);
+    assert.equal(lib.clockTime(new Date("2026-12-13T05:42:10Z"), "Asia/Karachi"), "10:42");
+    // An unknown zone falls back to UTC rather than failing the page.
+    assert.equal(lib.dayAndTime("2026-12-13T05:15:00Z", "Not/AZone"), "13 Dec 2026, 05:15");
+  });
+
+  it("formats size and pixels", () => {
+    assert.equal(lib.formatSize(12_600_000), "12.6 MB");
+    assert.equal(lib.formatSize(450_000), "450 KB");
+    assert.equal(lib.formatPixels(6000, 4000), "6,000 × 4,000 (24 megapixels)");
+    assert.equal(lib.formatPixels(4032, 3024), "4,032 × 3,024 (12.2 megapixels)");
+    assert.equal(lib.formatPixels(0, 10), "Unknown");
+  });
+
+  it("counts only photos with a preview for Publish, names the rest, and waits when previews failed", () => {
+    assert.deepEqual(lib.toolbarState({ selected: 0, ready: 0, previewsFailed: false }), {
+      publish: 0, canPublish: false, note: "Tick photos to publish, hide or delete them, up to a page at a time.",
+    });
+    assert.deepEqual(lib.toolbarState({ selected: 3, ready: 2, previewsFailed: false }), {
+      publish: 2, canPublish: true, note: "1 has no preview yet and is left out of Publish. Only photos with a preview can go live.",
+    });
+    assert.equal(lib.toolbarState({ selected: 5, ready: 3, previewsFailed: false }).note,
+      "2 have no preview yet and are left out of Publish. Only photos with a preview can go live.");
+    assert.deepEqual(lib.toolbarState({ selected: 2, ready: 0, previewsFailed: false }), {
+      publish: 0, canPublish: false, note: "None of these can be published yet: they have no preview.",
+    });
+    assert.deepEqual(lib.toolbarState({ selected: 48, ready: 48, previewsFailed: false }), { publish: 48, canPublish: true, note: null });
+    assert.deepEqual(lib.toolbarState({ selected: 2, ready: 2, previewsFailed: true }), {
+      publish: 0, canPublish: false, note: "Without previews the page can’t tell which photos are ready, so Publish waits until you refresh.",
+    });
+  });
+
+  it("publishes only ticked photos the page showed as ready; the API still checks", () => {
+    assert.deepEqual(lib.publishableIds(form({ readyId: [A, "bad"] }), [A, B]), [A]);
+    assert.throws(() => lib.publishableIds(form({ readyId: [] }), [A, B]), (error: unknown) => (error as { code?: string }).code === "nothing_ready");
+    assert.match(actions, /status === "published" \? publishableIds\(form, photoIds\) : photoIds/);
+    assert.match(actions, /publishing \? "publish_refused" : "stale"/);
+    assert.match(client, /name="readyId"/);
+    // The ticked ids are sent from state, so a form reset after an action can't desynchronise them.
+    assert.match(client, /picked\.map\(\(tile\) => <input key=\{tile\.id\} type="hidden" name="photoId" value=\{tile\.id\} \/>\)/);
+    assert.doesNotMatch(client, /type="checkbox"\s+name="photoId"/);
+    assert.equal(ERRORS.publish_refused, "Nothing was published. One of the photos wasn’t ready, or changed since the page loaded. Refresh and try again.");
+    assert.equal(NOTICES.photos_published, "Photos published. Runners matched to them can see them now.");
+    assert.equal(NOTICES.photos_hidden, "Photos hidden. Runners don’t see them now.");
+  });
+
+  it("returns to the same tab and page after an action, with checked values only", () => {
+    const base = "/b";
+    assert.equal(lib.libraryHref(base, {}), "/b");
+    assert.equal(lib.libraryHref(base, { status: "review" }), "/b?status=review");
+    assert.equal(lib.libraryHref(base, { status: "deleted", after: "x", page: "2" }), "/b");
+    assert.equal(lib.libraryHref(base, { status: "hidden", after: A, page: "3" }), `/b?status=hidden&after=${A}&page=3`);
+    assert.equal(lib.libraryHref(base, { after: A, page: "1" }), `/b?after=${A}`);
+    assert.equal(lib.parsePageNumber(undefined, false), 1);
+    assert.equal(lib.parsePageNumber("2", true), 2);
+    assert.equal(lib.parsePageNumber("0", true), null);
+    assert.equal(lib.parsePageNumber("1e3", true), null);
+    assert.equal(lib.pageRange(1, 48), "Photos 1 to 48");
+    assert.equal(lib.pageRange(2, 10), "Photos 49 to 58");
+    assert.equal(lib.pageRange(null, 10), null);
+  });
+
+  it("says in the dialogs what each action does to runners", () => {
+    assert.equal(lib.confirmText("hidden", 3, 0), null);
+    assert.equal(lib.confirmText("review", 3, 0), null);
+    assert.deepEqual(lib.confirmText("hidden", 3, 3), {
+      title: "Hide 3 published photos?",
+      lead: "Before they go:",
+      points: [
+        "Runners stop seeing them, including runners matched to them.",
+        "Runners who already have them, bought or free, can’t download them until you publish them again.",
+        "Nothing is deleted. You can publish them again at any time.",
+      ],
+      confirm: "Hide 3 photos",
+      check: null,
+    });
+    assert.deepEqual(lib.confirmText("review", 2, 2)?.points, [
+      "Runners stop seeing them while they are in review.",
+      "Runners who already have them, bought or free, can’t download them until you publish them again.",
+    ]);
+    assert.equal(lib.confirmText("review", 2, 2)?.title, "Move 2 published photos to review?");
+    assert.equal(lib.confirmText("review", 2, 2)?.confirm, "Move 2 to review");
+    const del = lib.confirmText("delete", 3, 0)!;
+    assert.equal(del.title, "Delete 3 photos for good?");
+    assert.deepEqual(del.points, [
+      "They disappear from this library, match review and runners’ galleries.",
+      "Runners who had them, bought or free, lose them.",
+      "Their files are removed by the clean-up job, within 24 hours while its schedule is on.",
+      "This can’t be undone.",
+    ]);
+    assert.equal(del.check, "I understand these photos will be deleted for good");
+    assert.equal(lib.confirmText("hidden", 1, 1)?.title, "Hide 1 published photo?");
+    assert.equal(lib.confirmText("hidden", 1, 1)?.lead, "Before it goes:");
+    assert.equal(lib.confirmText("hidden", 1, 1)?.points[0], "Runners stop seeing it, including runners matched to it.");
+    assert.equal(lib.confirmText("delete", 1, 1)?.check, "I understand this photo will be deleted for good");
+    // Deleting still needs the existing confirmDelete field; the dialog's tick box carries it.
+    assert.match(client, /name="confirmDelete"/);
+  });
+
+  it("offers only the detail actions that change something", () => {
+    assert.deepEqual(lib.detailActions("published", true), ["hidden", "review"]);
+    assert.deepEqual(lib.detailActions("hidden", true), ["published", "review"]);
+    assert.deepEqual(lib.detailActions("hidden", false), ["review"]);
+    assert.deepEqual(lib.detailActions("review", true), ["published", "hidden"]);
+  });
+
+  it("keeps Delete every photo behind the typed DELETE ALL, through the existing action", () => {
+    assert.match(page, /action=\{deleteAllEventPhotos\}/);
+    assert.match(page, /name="confirmDeleteAll"/);
+    assert.match(squash(page), /Type <code>\{DELETE_ALL_PHRASE\}<\/code> to confirm/);
+  });
+
+  it("shows previews only through signed thumbnail URLs and the authorised preview route", () => {
+    assert.match(page, /thumbnailBatch\(client, event\.id/);
+    assert.match(page, /reviewPhotoHref\(org\.id, event\.id, photo\.id, "watermarked_preview"\)/);
+    for (const source of [page, client]) assert.doesNotMatch(source, /object_key|objectKey|original/i);
+    // One lime button on the page: Publish.
+    assert.equal((client.match(/hm-btn--primary/g) ?? []).length, 1);
+    assert.doesNotMatch(page, /hm-btn--primary/);
+  });
+
+  it("reports a failed thumbnail request so Publish can wait for a refresh", async () => {
+    const ok = { send: async <T,>() => ({ items: [] }) as T };
+    const busy = { send: async () => { throw new ApiError(503, "busy"); } };
+    const noRetry = <T,>(call: () => Promise<T>) => call();
+    assert.deepEqual(await thumbnailBatch(ok, EVENT, [PHOTO], noRetry), { urls: new Map(), failed: false });
+    assert.equal((await thumbnailBatch(busy, EVENT, [PHOTO], noRetry)).failed, true);
+    assert.equal((await thumbnailBatch(busy, EVENT, [], noRetry)).failed, false);
+  });
+
+  it("styles only hm- classes, with no animation or transitions", () => {
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const split = (list: string) => list.split(/,(?![^(]*\))/).map((x) => x.trim());
+    const selectors = [...plain.matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap((m) => split(m[1]!)).filter((x) => x && !x.startsWith("@"));
+    assert.ok(selectors.length > 50);
+    for (const selector of selectors) assert.match(selector, /^\.hm\b|^\.hm-/, selector);
+    assert.doesNotMatch(plain, /transition|animation|letter-spacing/);
+  });
+});
+
+function PUBLICATION_STATUSES_OF(source: string): string[] {
+  // The literal tab labels in the page (the others come from PUBLICATION_STATUSES).
+  return [...source.matchAll(/aria-current=\{filter === null \? "page" : undefined\}>(\w+)</g)].map((m) => m[1]!);
+}
