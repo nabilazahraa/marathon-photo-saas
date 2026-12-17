@@ -184,3 +184,15 @@ reads "20%, Fotosho's fee, of what each runner pays, after coupons", as the roun
 the rate and "No other charges" appear in a Paid gallery only. The sales so far show paid by
 runners, refunded and net sales from the sales summary. Thousands-comma money is built; field-level price errors are not (the app's page-level
 messages stay).
+
+## Round 23: Bib match review (P6-027)
+
+P6-027 builds `StaffEventReview-n46m`, `StaffEventReviewRunner-2sgk` and
+`StaffEventReviewStates-sb6b` (repo copies `pages/review*.html`, `review.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/` (classes `hm-rv-`, in
+`review/review.css`). Owners and admins only. The page follows the API's rules: a bib read on a
+person and a face match reach the runner without review; a number read off a person waits.
+Differences from the board: the event layout keeps the breadcrumb and heading, so the runner's
+name is a level-2 heading; the board's "her"/"she" become the runner's first name or "the
+runner"; tiles say "Found by bib" (the API does not say whether a shown bib match was read on the
+person); the large preview opens in a new tab through the existing staff preview route.

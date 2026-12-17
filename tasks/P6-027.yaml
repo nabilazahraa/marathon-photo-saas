@@ -1,0 +1,58 @@
+id: P6-027
+phase: P6
+title: Bib match review rebuilt from the round 23 boards (runner list and one runner)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked page-3 design into apps/web, with the code changes each page needs to work as designed, in that page's slice. Round 23 (StaffEventReview-n46m, StaffEventReviewRunner-2sgk, StaffEventReviewStates-sb6b) was locked on 17 December 2026."
+decisions:
+  - "Source: page 3 at canvas version 1797523956-2e80; the board text matches the repo copies docs/design/approved/pages/review*.html word for word. The boards carry no dashed New tags."
+  - "Owners and admins only, as before (requireEvent capability 'review', and the API's own check)."
+  - "The page follows the API's real rules (apps/api routers/matches.py, db/migrations/0034_bib_auto_show.sql): a bib read on a person and a face match are shown without review (owner decisions of 7 and 12 December 2026); a number read off a person waits for staff. Face matches are never approved by hand (the API refuses them); no face-match behaviour changes. A withdrawn, disputed or otherwise inactive runner's photos can't be approved (the API answers 404), only rejected."
+  - "Every 409 from a review choice or a bib fix is one message (review_conflict). Two new web codes: bib_no_runner (no single active runner has the typed bib; checked in the web layer before the API call) and bib_rules (the API's 422 for a bib outside the event's bib rules)."
+  - "The app does not know runners' pronouns, so the board's 'her'/'she' become the runner's first name ('Matched to <first name>', 'Approve, this is <first name>') or 'the runner'/'this runner'. The success messages name the runner on their page ('Approved. <name> sees the photo once it is published.')."
+  - "The event layout keeps drawing the breadcrumb and the 'Bib match review' heading (shared, as on every event page but the overview), so the runner's name is a level-2 heading under it instead of the board's h1, and the board's own breadcrumb and heading are not repeated."
+  - "Thumbnails come from the existing batch thumbnail route; 'Open the large preview' opens the existing staff preview proxy (review/photo/<id>/watermarked_preview) in a new tab. Waiting photos are drawn large from the 500px thumbnail, so a page costs one thumbnail request, not one preview request per photo. Runner names and emails never go in a URL."
+  - "The tiles say 'Found by bib' for every bib match: the API does not say whether a shown bib match was read on the person or shown because of face evidence, so the board's 'Bib on the runner' is not claimed."
+  - "No API change, no migration."
+wording_and_display_changes:
+  - "List: the lede 'Photos matched to each runner. Most reach runners straight away; a number read off a person waits for you.' beside the bib search; the strip (photos waiting for you, for how many runners; runners with matches; matches being re-checked, or 'Nothing is being re-checked...'); the tabs with counts (waiting count in red when above zero); the page line above the list with 'Runners x to y of n' and Previous/Next; the runner list in its own 40rem scroll pane; each row with the bib set like a race number, the name with Withdrawn/Disputed, the counts (waiting in red), three thumbnails and '+n', and a navy 'Review n' (or 'Open' when nothing waits); beside it, How photos reach runners."
+  - "List states: No matches yet (with Upload photos), You're all caught up, Re-checking matches, No more runners, 'That isn't a bib number. Use letters, numbers and dashes, as on the roster.', 'No runner has bib <bib> in this event.', and 'Previews couldn't load just now. Refresh to see the photos before you decide.' when a thumbnail request failed."
+  - "One runner: back link, the bib large, the name, the counts, the bib search; the alert for a non-active runner ('...can't be approved. You can still reject them.'); Waiting for you (6 to a page): each photo large with 'Read as <bib>, not found on a person', 'Read with <n>% confidence' or 'No confidence recorded for this reading' (once fixed: 'Fixed by staff. First read as <bib>, with <n>% confidence.'), why it waits, Open the large preview, Approve (lime on the first card, navy after), Reject, Fix the bib, Add a note; a face match waiting reads 'Found by face, but the match no longer stands on its own.' with Reject only; 'Nothing waiting for <name>' when none waits."
+  - "Matched to <first name> (12 to a page): Shown or Approved tags, 'Not published' / 'Approved, not published' with 'The photo isn't published, so the runner can't see it.', Reject or Undo and Fix the bib. Not shown to <first name> (12 to a page): Rejected (Undo), Hidden by runner, Removed automatically (no buttons), Out of date and No longer matches (Fix the bib only). History (approved and staff-rejected photos) opens through ?history= with each entry's time in the event's timezone and the reviewer's note. Beside it, What each choice does."
+  - "Fix the bib: 'Read from the photo as <bib>. Type the bib the photo really shows; the photo moves to that runner and its matches are re-checked.', Correct bib, Note (optional), Save the bib, Cancel."
+  - "Messages: Approved / Rejected / Undone (new codes), 'Bib fixed. The photo moves to the runner with that bib once its matches are re-checked, in a few minutes.' (bib_corrected reworded), review_conflict, bib_no_runner, bib_rules."
+behaviour_changes:
+  - "A runner's photos page by group (wpage, page, opage) instead of one grid; review actions return to the same group pages."
+  - "Out-of-date and no-longer-matching candidates offer only Fix the bib (the board); before they offered Reject too. An old approval in those states keeps Undo with Fix the bib (review round 1, a deviation from the board: the API allows it, and it lets staff clear an approval before a re-check could show the photo again)."
+  - "Review actions answer with Approved, Rejected or Undone instead of 'Match review saved.', and every 409 with the one review_conflict message instead of 'stale'."
+  - "The photo pop-up (components/PhotoLightbox.tsx) is replaced by 'Open the large preview' in a new tab; the component is left in place (a shared test lists it) but nothing uses it now."
+acceptance:
+  - "The list and the runner page match the round 23 boards at 1440 and 375 apart from the listed changes"
+  - "Every state on the states board is drawn with live wording"
+implementation:
+  branch: task/P6-027-bib-review
+  base: 57aa0dd
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/page.tsx and runners/[registrationId]/page.tsx: rebuilt from round 23; same reads, gate, forms and field names (plus wpage/opage)"
+    - "review/actions.ts: notice per action, review_conflict for 409, bib_no_runner, and the correction's 422 as bib_rules"
+    - "review/ReviewParts.tsx (new): icons, bib search and runner counts shared by both pages; review/review.css (new, hm-rv- classes, no transitions)"
+    - "apps/web/src/lib/match-review.ts: groups, tags, buttons, confidence, history lines and times, first name, flash, failure watch; waitingFirst removed"
+    - "apps/web/src/lib/notices.ts: match_approved, match_rejected, match_undone, review_conflict, bib_no_runner, bib_rules added beside the match codes; bib_corrected reworded"
+    - "apps/web/tests/match-review.test.ts rewritten; loading-states.test.ts follows the runner row's new class"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 772 tests, 771 pass at 6674b22; after the review fixes and the merge of main (P6-022, P6-024), 813 tests, 812 pass. The one failure (event-overview.test.ts, sidebar card regex) is this Windows checkout's CRLF line endings in layout.tsx, which this task does not touch; hosted CI runs on LF"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real layout and pages rendered with synthetic data in Node (stand-ins for next/link, next/navigation, the staff session and the actions): the list at 1440 and 375, all runners, no matches, all caught up, re-checking, previews failed, a bad bib, a 409 message; a runner at 1440 and 375, fixing a waiting bib, fixing a tile, history open, a withdrawn runner, nothing waiting, more than 100 matches, an Approved message, previews failed"
+    - "next build was not run locally; hosted CI builds the PR"
+  hosted_ci: "Recorded in the PR"
+review:
+  - "Round 1 at 6674b22, fresh Claude subagent, code and security review and QA: approve with fixes. (1, medium) A match's history rendered in API order, which is id order over random ids, not time order; now sorted newest first by recordedAt with a fixed tie-break (historyNewestFirst), the wrong 'oldest first' comment corrected, test added; the API is unchanged. (2, low, coordinator's decision) Approved matches that are out of date or no longer match keep Undo besides Fix the bib, so staff keep control of an old approval; candidates in those states keep Fix the bib only; recorded under behaviour_changes as a deviation from the board; test added. (3, info) Add a note's disclosure control has its own visible focus outline. (4) The new source checks normalise line endings, so they pass on CRLF checkouts too (the event-overview sidebar-card failure on CRLF checkouts is not this task's and is left alone)."
+known_gaps:
+  - "'Bib on the runner' is not shown on tiles (see decisions)"
+  - "The success message after a bib fix does not name the new bib (flash codes carry no values)"
