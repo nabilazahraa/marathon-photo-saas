@@ -1,0 +1,110 @@
+/* The event Gallery mode page: P6-029, from the approved round 25 boards
+   (docs/design/approved/boards/StaffEventGallery-5c7v, StaffEventGallerySwitch-q4qo,
+   StaffEventGalleryStates-5vtv; the page copy is docs/design/approved/pages/gallery.css). The event
+   layout draws the breadcrumb and the "Gallery mode" heading; the page starts with the lede. */
+.hm.hm-gm { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; overflow-x: visible; }
+.hm-gm-lede { max-width: 62ch; margin-top: calc(var(--space-sm) * -1); color: var(--color-muted); }
+.hm-gm-ico { width: 18px; height: 18px; flex: none; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Status messages: a tone bar on a faint tint. */
+.hm-gm .flash { margin: 0; padding: var(--space-sm) var(--space-md); border: 0; border-left: calc(var(--rule-bar) * 2) solid var(--color-success); border-radius: 0; background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); }
+.hm-gm .flash.error { border-left-color: var(--color-error); }
+
+/* The mode now, who has bought, and selling: a strip under a heavy rule. */
+.hm-gm-stand { container: hm-gm-stand / inline-size; }
+.hm-gm-stand__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-gm-stand__row > li { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; padding: var(--space-md); }
+.hm-gm-stand__row > li + li { border-left: var(--rule-hair) solid var(--color-rule); }
+.hm-gm-stand__c.is-key { background: var(--color-paper-2); }
+.hm-gm-stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.hm-gm-stand__n--text { font-size: var(--text-2xl); }
+.hm-gm-stand__what { font-weight: 500; }
+.hm-gm-stand__then { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-gm-stand__sell { justify-content: center; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-gm-stand__sell strong { font-weight: 500; color: var(--color-ink); }
+.hm .hm-gm-stand__sell .hm-link, .hm .hm-gm-note .hm-link { color: var(--color-ink); }
+
+/* Notes under the strip. */
+.hm-gm-note { display: flex; gap: var(--space-xs); align-items: flex-start; max-width: 48rem; margin: 0; padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-ink); background: var(--color-paper-2); font-size: var(--text-sm); }
+
+/* The form: the modes beside the side column. */
+.hm-gm-form { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; margin: 0; }
+.hm-gm-main { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+.hm-gm-side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+.hm-gm-sec { container: hm-gm-sec / inline-size; display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); min-width: 0; }
+.hm-gm-sec__head p { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+.hm .hm-gm-sec h2, .hm .hm-gm-key h2, .hm .hm-gm-chg h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm-gm-pick { font-size: var(--text-sm); color: var(--color-muted); }
+
+/* The three modes as bordered radio rows. */
+.hm-gm-opts { min-width: 0; margin: 0; padding: 0; border: 0; }
+.hm-gm-optlist { display: flex; flex-direction: column; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.hm-gm-opt { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-sm) var(--space-lg); align-items: start; padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); }
+.hm-gm-opt__pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--color-ink); font-size: var(--text-md); font-weight: 400; cursor: pointer; }
+.hm-gm-opt__pick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--color-ink); cursor: pointer; }
+.hm .hm-gm-opt__pick input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm-gm-opt__name { font: var(--display-weight) var(--text-xl)/1 var(--font-display); text-transform: uppercase; }
+.hm-gm-tag { display: inline-flex; align-items: center; padding: 1px var(--space-2xs); border-radius: var(--radius-card); background: var(--color-accent); color: var(--color-accent-ink); font: 500 var(--text-xs)/1.4 var(--font-body); white-space: nowrap; }
+.hm-gm-opt__body { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.hm-gm-opt__what { font-size: var(--text-md); }
+.hm-gm-opt__fact { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-gm-opt__fact.is-bad { color: var(--color-error); }
+
+/* What runners see: a drawing of their banner, the button dashed (not a real button). */
+.hm-gm-sees { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); min-width: 0; padding-left: var(--space-md); border-left: var(--rule-bar) solid var(--color-rule); }
+.hm-gm-sees__h { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-gm-sees__line { font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }
+.hm-gm-sees__btn { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-sm); border: var(--rule-hair) dashed var(--color-muted); border-radius: var(--radius-card); color: var(--color-ink); font: 500 var(--text-xs)/1 var(--font-body); }
+
+/* Before you switch, and what switching changes. */
+.hm-gm-key, .hm-gm-chg { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm-gm-key { border-top: var(--rule-hair) solid var(--color-ink); }
+.hm-gm-chg { border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-gm-key dl { display: flex; flex-direction: column; margin: 0; }
+.hm-gm-key dl > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-gm-key dt { font-weight: 500; }
+.hm-gm-key dd { margin: 0; color: var(--color-muted); }
+.hm-gm-chg ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hm-gm-chg li { padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-gm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-top: var(--space-xs); }
+.hm-gm-acts .hm-btn { flex: 1 1 auto; }
+.hm .hm-gm-plain { flex: 1 1 auto; min-height: 48px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-transform: none; cursor: pointer; }
+.hm .hm-gm-plain:hover { border-color: var(--color-ink); background: var(--color-paper); }
+.hm .hm-gm-plain:focus-visible, .hm .hm-gm-acts .hm-btn:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+
+/* No save button until another mode is picked: the picked mode's switch panel replaces Before
+   you switch. Without :has every panel shows, each with its own Switch button. */
+.hm-gm-pick { display: none; }
+@supports selector(:has(a)) {
+  .hm-gm-pick { display: block; }
+  .hm-gm-chg { display: none; }
+  .hm-gm-form:has(.hm-gm-opt--paid input:checked) .hm-gm-chg--paid { display: flex; }
+  .hm-gm-form:has(.hm-gm-opt--free input:checked) .hm-gm-chg--free { display: flex; }
+  .hm-gm-form:has(.hm-gm-opt--prepaid input:checked) .hm-gm-chg--prepaid { display: flex; }
+  .hm-gm-form:has(.hm-gm-opt:not(.is-now) input:checked) .hm-gm-key { display: none; }
+  .hm-gm-form:has(.hm-gm-opt:not(.is-now) input:checked) .hm-gm-pick { display: none; }
+  .hm-gm-opt:has(input:checked) { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }
+  .hm-gm-opt:has(input:checked) .hm-gm-sees { border-left-color: var(--color-ink); }
+}
+
+@container hm-gm-sec (max-width: 40rem) {
+  .hm-gm-opt { grid-template-columns: minmax(0, 1fr); }
+}
+@container hm-gm-stand (max-width: 40rem) {
+  .hm-gm-stand__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-gm-stand__row > li.hm-gm-stand__sell { grid-column: 1 / -1; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+}
+@container hm-gm-stand (max-width: 26rem) {
+  .hm-gm-stand__row { grid-template-columns: minmax(0, 1fr); }
+  .hm-gm-stand__row > li + li { border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-gm-stand__n { font-size: var(--text-2xl); }
+}
+@media (max-width: 75rem) {
+  .hm-gm-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 60rem) {
+  .hm-gm-lede { margin-top: 0; }
+  .hm-gm-opt { padding: var(--space-sm); }
+  .hm-gm-key, .hm-gm-chg { padding: var(--space-md); }
+  .hm-gm-acts .hm-btn, .hm .hm-gm-plain { width: 100%; }
+}

@@ -1,0 +1,65 @@
+id: P6-030
+phase: P6
+title: Sales and refunds, and one order, rebuilt from the round 26 boards (selling strip, one date range, the ledger beside the sales bars, orders in one toolbar and a scroll pane, a refund confirmation that says what it does)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 26 (Sales and refunds) was locked on 17 December 2026 at canvas version 1797512105-989d; the page-3 copies here are from version 1797523956-2e80."
+decisions:
+  - "Owner decision (17 December 2026, the 20% fee): the rule is said in words only, as the round 16 overview says it ('Fotosho’s fee is 20% of each sale, on what the runner paid after any coupon; a refund returns its fee. The amounts here are sales before the fee.'). The board's ledger rows 'Fotosho’s fee, 20%' and 'Yours', the strip's 'Yours so far, after 20%' and the refund's 'Fotosho returns its 20% of the refund, so your balance goes down by PKR 800' are New and need figures the API does not work out (fee contracts still run; rounding is open), so none is computed or shown."
+  - "Checked against the API before wording the refund confirmation: a refund changes the order and revokes the entitlements its lines granted only when the provider confirms it (payment_webhook_routes.py _refund_effect); the organizer balance is sales less confirmed refunds less payouts, and requested or pending refunds are held back from payouts (organizer_balance and admin_record_organizer_payout, migration 0024); a failed refund frees its lines again (entitlements_routes.py counts requested, pending and succeeded refunds only); a coupon order is refunded whole for what was paid. So the confirmation says 'Your balance goes down by <amount> once the provider confirms it. Until then, that amount is held back from payouts.' instead of the board's 80% line, and the side panel's 'Your balance' says the same."
+  - "Checked: the strip's board line 'After its 20%, each sale is added to your balance' is not what the code does (the whole sale is added to the balance), so it reads 'Runners pay fotosho, and each sale is added to your balance. We pay you out by bank transfer.' The board's lede ('what is yours after fotosho’s 20%') becomes 'What runners paid, and every order, with refunds.'"
+  - "Implementation default: the refund flow is unchanged: the lines are chosen in a GET form, the confirmation is server-rendered above the lines from the same refundPlan, and requestRefund (actions.ts, untouched) posts the confirmed lines. While the confirmation shows, every tick is disabled and shows the confirmed lines, and the refund buttons are replaced by 'Confirm or cancel the refund above to change which lines are ticked.'"
+  - "Implementation default: the event layout keeps drawing the breadcrumb and the 'Sales and refunds' heading on both pages (layout.tsx unchanged); the order page's 'Order <number>' is an h2 under it, with All orders above it."
+  - "Implementation default: the sales bars use the existing bucketing (days up to 62 days, then weeks from Monday, then months); per-bar values, dates and order counts are printed up to 7 bars, and past that they are said to screen readers only, with the first and last date under the axis and 'Highest: <period>, <amount> from <n> orders.'"
+  - "Implementation default: the loading skeleton stays the shared P6-013 boundary (EventPageSkeleton), as in P6-020 and P6-024."
+wording_and_display_changes:
+  - "Lede (board, reworded, see decisions): 'What runners paid, and every order, with refunds.'"
+  - "Selling strip (board): 'On' or 'Off' set large; 'Selling, in <currency>' or 'Selling'; 'Runners pay fotosho, and each sale is added to your balance. We pay you out by bank transfer.' or 'Runners can’t start new purchases for this event.'; Turn selling off as a plain button, or the Currency select with a lime Turn selling on (the page's only lime); 'Payments are not set up on this server yet, so selling can’t be turned on.' (or 'Payments are not set up on this server yet.' when selling is on); the Prices page line; 'Your balance and payouts' (was 'See your balance and payouts')."
+  - "Range (board): the quick ranges as tabs (aria-current page), From and To with Show, and 'The range sets both the sales and the orders below. <All time | 11 Dec 2026 to 17 Dec 2026>, in <time zone>. Sales count on the day an order was paid; refunds once the payment provider confirms them, against that same day.'"
+  - "Sales, per currency (board): 'In <currency>', the ledger 'Paid by runners, <n> orders', 'Refunded' (−amount) and a bold 'Net sales' total, the fee rule in words; 'Sales per day|week|month, in <currency>' with 'What runners paid, before refunds.' as column bars; Paid orders, Average order and Coupon discounts set large; What sold (split bar, 'Single photos, <n> sold', 'All-photo packages, <n> sold', amount and share, 'At list price, before coupon discounts.'); Coupons used ('<name> <n>% off'). Replaces the KPI tiles and the SVG chart with its table view."
+  - "Money is written with thousands commas and no '.00' (PKR 948,000), as the overview does (states board: new display)."
+  - "Runners who bought: '<n> of <m> registered runners, <p>%' with the existing note ('in this range' added). Checkouts: '<n> orders placed; <m> not paid. See them' with the status tags and the existing note."
+  - "Orders (board): 'Placed at any time|from <day> to <day>[ matching “<search>”], newest first. Open an order to see what was bought and its payments, and to refund it.'; one toolbar: 'Find an order', Status, Show, Download CSV (only when there are orders); 'Orders 1 to 25 of 1,421' with Newer and Older buttons; the table in a scroll pane ('Orders, scrolls'); runner line 'Bib <n>, <email>' (email for owners and admins only, as before); 'Coupon <name>, <n>% off'."
+  - "Empty states (states board): 'No paid orders in this range yet' with 'Try a longer range, or All time.' (not shown for All time); 'No orders match this search' with 'Check the name, bib or order number.' when a search was typed; 'This page is past the last order' with 'Go to the newest orders'; 'No orders yet' with 'Orders show here once runners start buying.'"
+  - "One order (board): All orders, 'Order <number>' with a large status tag, 'Placed <when>, paid <when>.'; Bought by (Runner, Bib, Email for owners and admins, Paid, Coupon); the confirmation 'Refund <amount>?', 'To <name> (bib <n>), for these <n> lines:' (or 'this line'), the lines with prices, the points (the coupon line for coupon orders, 'The runner loses access to what these lines bought once the payment provider confirms the refund.', the balance line, 'This can’t be undone.'), a red 'Refund <amount>' and Cancel; What was bought as rows (tick, thumbnail for owners and admins or 'Every photo of the runner' for a package, the item, 'Not refunded' or 'Refunded or requested', the price), 'Tick lines to refund some of them, or refund all that remain.' (the board says 'photos'; lines can be packages); 'This order can’t be refunded: a coupon made it free, so no payment was taken.'; 'A failed refund’s lines can be refunded again.' (states board); How refunds work side panel."
+behaviour_changes:
+  - "None to reads, role gates, server actions, form field names, the refund request body or the CSV export. The sales page no longer shows the old 'Platform usage' line (the states board removes it; the summary still returns acceptedPhotos)."
+  - "components/SalesCharts.tsx and the SVG chart helpers in lib/sales.ts (salesChart, columnPath, niceTicks, axisAmount) are removed: nothing else used them."
+not_built:
+  - "Ledger 'Fotosho’s fee, 20%' and 'Yours' rows, the strip's 'Yours so far, after 20%', the refund's balance after the fee and the side panel's 80% line (New on the boards; the API computes none of them)."
+  - "The states board's new 'Selling turned on' notice ('after its 20%, each sale is added to your balance'): not true of the code; the existing notice stays."
+  - "The board's loading skeleton (the shared P6-013 boundary stays)."
+  - "No API change and no migration."
+acceptance:
+  - "Both pages match round 26 at 1440 and 375, apart from the listed changes"
+  - "The states board's states render with live wording: selling off, off without payments, refused, no paid orders, two currencies, no coupons, 30 days of bars, weeks, orders in a range, no match, past the last page, no orders, billing staff's view, each refund step, partly refunded, a coupon order, a free coupon order, unpaid payments, the order heads"
+  - "Owners, admins and assigned billing members only (requireEvent 'billing'); runner emails and thumbnails only for owners and admins, as before"
+implementation:
+  branch: task/P6-030-sales
+  base: cee7aa0
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/page.tsx: rebuilt from round 26; same reads, gate, selling form and export link"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/orders/[orderId]/page.tsx: rebuilt from round 26; same read, thumbnails, refund GET form and refund form"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/SalesFigures.tsx (new): one currency's ledger, bars, figures, what sold and coupons; the status tag"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/sales.css (new): hm-sales- classes from the board CSS, tokens only, no transitions"
+    - "apps/web/src/lib/sales.ts: money with commas, the range and order notes, the period bars and the refund wording; the SVG chart helpers removed"
+    - "apps/web/src/components/SalesCharts.tsx: removed"
+    - "apps/web/tests/sales.test.ts: chart-geometry tests replaced by round 26 helper, render, page, order and style tests"
+    - "docs/design/approved/boards/StaffEventSales-fh4i, StaffEventSalesOrder-dvec, StaffEventSalesStates-8xec (page-3 copies); docs/design/approved/README.md section for round 26"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 810 tests, 809 pass (sales.test.ts 29). The one failure is the P6-019 sidebar-card regex in event-overview.test.ts: this Windows checkout writes layout.tsx with CRLF (core.autocrlf true); layout.tsx is not changed here and the test passes with LF endings"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real event layout and both pages rendered with synthetic data (Node, stand-ins for next/link, next/navigation, the staff session and the actions; no network) at 1440 and 375: selling on, selling off without payments and no sales, 30 days in two currencies, a search with no match, billing staff, the refund confirmation, a coupon order's confirmation, partly refunded with a failed refund, billing staff on an order with a package"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+review: []
+known_gaps:
+  - "No fee or 'Yours' amount until the backend charges the 20% and rounding is decided"
+  - "Order searches still travel in the address as before (q in the page, pager and CSV links), so an email typed into the search appears in the URL; unchanged by this slice"
+  - "The shared loading skeleton stays"
