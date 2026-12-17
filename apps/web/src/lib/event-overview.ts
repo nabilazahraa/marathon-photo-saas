@@ -139,7 +139,15 @@ export interface Course {
   marks: CourseMark[];
   /** True when some distance is missing, so the checkpoints are spaced evenly. */
   even: boolean;
+  /**
+   * P6-022 (round 18): true when two neighbouring checkpoints sit closer than STAGGER_GAP of
+   * the line, so their labels take two rows (every second label goes above the line).
+   */
+  stagger: boolean;
 }
+
+/** Neighbouring marks closer than this share of the line (in %) put the labels on two rows. */
+export const STAGGER_GAP = 12;
 
 /** A race's checkpoints, drawn to scale when every distance is known, otherwise evenly. */
 export function courseOf(race: Race): Course {
@@ -167,7 +175,8 @@ export function courseOf(race: Race): Course {
   });
   const distance = race.distanceM !== null && race.distanceM > 0 ? formatKm(race.distanceM) : "Distance not set";
   const summary = cpCount === 0 ? distance : `${distance}, ${cpCount} ${cpCount === 1 ? "checkpoint" : "checkpoints"}`;
-  return { id: race.id, name: race.name, summary, marks, even };
+  const stagger = marks.some((mark, index) => index > 0 && mark.at - marks[index - 1]!.at < STAGGER_GAP);
+  return { id: race.id, name: race.name, summary, marks, even, stagger };
 }
 
 export interface FunnelCounts {
