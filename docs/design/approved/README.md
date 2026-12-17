@@ -90,3 +90,17 @@ The course is drawn by `courseOf` (shared with the overview), which gained the t
 close checkpoints. New checkpoints are saved at the end of the race's list, as the owner decided.
 The two states-board proposals (the code clash line and our pattern wording) are built as typing
 checks; the API still checks both.
+
+## Round 26 for P6-030 (sales and refunds)
+
+P6-030 builds `boards/StaffEventSales-fh4i`, `StaffEventSalesOrder-dvec` and
+`StaffEventSalesStates-8xec` (page-3 copies at canvas version 1797523956-2e80; the page files are
+`pages/sales*.html` and `pages/sales.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/` (the page, `orders/[orderId]/`,
+`SalesFigures.tsx` and `sales.css`, with `hm-sales-` classes). The figures are the API's own:
+the ledger runs from what runners paid to net sales, and the 20% rule is said in words, as on the
+round 16 overview. The boards' New items that need figures the API does not work out (fotosho's
+20% and "Yours" in the ledger, "Yours so far, after 20%" in the strip, the refund's balance after
+the fee) are not built; the refund confirmation states the balance as the code changes it today
+(down by the whole refund once the provider confirms it, held back from payouts until then). The
+event layout keeps the breadcrumb and the "Sales and refunds" heading on both pages.
