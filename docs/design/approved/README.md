@@ -226,3 +226,14 @@ roles only), the role editor's consequence line, the in-page confirmations and t
 conflict wording, and Invite again filling the form. Not built (they need API data the page
 doesn't have): event counts and 'No events yet', the 'You' tag and 'Can't change yourself' on your
 own row, the invite date on the invitation path, and the email field message.
+
+## Round 30: organization Payouts (P6-034)
+
+`StaffOrgPayouts-lp90`, `StaffOrgPayoutsTwo-yzya` and `StaffOrgPayoutsStates-zmvs` (page files
+`pages/payouts*.html`, `payouts.css`, `generators/gen_payouts.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/(org)/payouts` by P6-034, display only. Every figure is
+one the API returns, in its own currency (`lib/org-payouts.ts` formats them; `hm-po-` classes in
+`payouts.css`). Every 20% line is left out: the code still invoices photo fees separately, so
+the page says so. Also not built: 'Can be paid now', net sales, the fee share of the bar (the bar
+shows paid out and still owed only) and the By event table (the API returns no per-event
+figures). No lime: nothing on the page is an action.
