@@ -82,6 +82,7 @@ export const ERRORS = {
   not_found: "Not found, or not available to you.",
   conflict: "That conflicts with existing data (for example a duplicate web address name, code or email).",
   transition: "That status change is not allowed from the current status.",
+  admin_event_conflict: "This event changed since you opened it. Reload the page, review the current details and try again.",
   too_large: "The file is too large.",
   roster_too_large: "The file is over 5 MB. Split it into smaller files and check each one.",
   unsupported: "That file type is not supported.",
