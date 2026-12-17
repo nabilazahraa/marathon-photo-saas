@@ -175,3 +175,13 @@ body { font-family: var(--font-body); }
 .hm-state__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
 .hm.hm-state-page { max-width: 44rem; margin: var(--space-2xl) auto; padding: 0 var(--gutter); background: transparent; }
 @media (prefers-reduced-motion: reduce) { .hm-btn, .hm .hm-link { transition: none; } }
+
+/* P6-020: a confirmation box on the page (round 16c), opened by components/ConfirmDialog.tsx. */
+.hm-confirm { width: min(28rem, calc(100vw - 2 * var(--space-md))); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
+.hm-confirm::backdrop { background: color-mix(in oklab, var(--color-ink) 45%, transparent); }
+.hm-confirm h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); text-transform: uppercase; }
+.hm-confirm p { margin: var(--space-sm) 0 0; color: var(--color-muted); }
+.hm-confirm__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); margin-top: var(--space-md); }
+.hm-confirm__cancel { min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); cursor: pointer; }
+.hm-confirm__cancel:hover { border-color: var(--color-ink); background: var(--color-paper-2); }
+@media (max-width: 860px) { .hm-confirm__cancel, .hm-confirm .hm-btn { min-height: 44px; } }

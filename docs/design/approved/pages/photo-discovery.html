@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo discovery · fotosho</title>
+<meta name="description" content="How fotosho finds your race photos: bib numbers read in every photo, and selfie search where the organizer allows it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="public.css">
+<link rel="stylesheet" href="help.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="pnav">
+  <div class="container">
+    <nav class="pill" aria-label="Main">
+      <a class="lockup" href="index.html" aria-label="fotosho home"><svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg><span class="lockup__word">fotosho<span class="lockup__dot">.</span></span></a>
+      <ul class="pill__links"><li><a href="index.html#events">Events</a></li><li><a href="organizers.html">Organizers</a></li><li><a href="about.html">About</a></li><li><a href="privacy.html">Privacy</a></li></ul>
+      <a class="btn btn--secondary" href="#">Staff sign in</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="dhero" aria-labelledby="pd-h">
+  <div class="container dhero__in">
+    <div class="dhero__text">
+      <h1 id="pd-h">Your photos find you.</h1>
+      <p class="dhero__lead">We read your bib, or your selfie where it’s turned on.</p>
+      <div class="phero__acts"><a class="btn btn--primary" href="index.html#events">Find your event</a></div>
+    </div>
+    <figure class="read" data-slot="pd-bib" data-alt="A runner mid-race with the bib number clearly readable">
+      <img src="img/bib-6331.jpg" width="1920" height="1178" alt="A runner wearing bib 6331, mid-race" fetchpriority="high">
+      <span class="read__box" aria-hidden="true" data-keep></span>
+      <figcaption class="read__tag" data-keep>6331, read on a runner</figcaption>
+    </figure>
+  </div>
+  <div class="ribbon" aria-hidden="true"></div>
+</section>
+<section class="band" aria-labelledby="ways-h">
+  <div class="container">
+    <div class="shead"><h2 id="ways-h">Bib number or selfie</h2></div>
+    <div class="ways">
+      <div class="ways__i">
+        <h3>Bib number reading</h3>
+        <p>Read when each photo is uploaded.</p>
+        <dl class="ways__dl">
+          <div><dt>On a runner</dt><dd>Straight to their gallery once published</dd></div>
+          <div><dt>On a sign, banner or marker</dt><dd>Checked by the organizer’s team first</dd></div>
+        </dl>
+      </div>
+      <div class="ways__i">
+        <h3>Selfie search</h3>
+        <p>Bib hidden? A selfie finds your face.</p>
+        <dl class="ways__dl">
+          <div><dt>Only strong matches</dt><dd>Shown in your gallery</dd></div>
+          <div><dt>Off by default</dt><dd>Until the organizer turns it on</dd></div>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="band band--tint" aria-labelledby="st-h">
+  <div class="container">
+    <div class="shead"><h2 id="st-h">Three steps to your gallery</h2></div>
+    <ol class="course course--4"><li class="course__s"><span class="course__m" aria-hidden="true">1</span><h3>Find your event</h3><p>Open your race.</p></li><li class="course__s"><span class="course__m" aria-hidden="true">2</span><h3>Sign in</h3><p>Only the code sent to your registered email opens it.</p></li><li class="course__s"><span class="course__m" aria-hidden="true">3</span><h3>See your photos</h3><p>Matched to your bib.</p></li><li class="course__s course__s--fin"><span class="course__flag" aria-hidden="true"></span><h3>Your gallery</h3><p>Add a selfie for more.</p></li></ol>
+  </div>
+</section>
+<section class="band" aria-labelledby="pr-h">
+  <div class="container">
+    <div class="shead"><h2 id="pr-h">Private by design</h2><p>Face data only finds your photos at that event. <a class="link" href="privacy.html">Privacy policy</a></p></div>
+    <ul class="keep keep--flush"><li><span class="keep__n">24 hours</span><span class="keep__t"><strong>Your selfie</strong> is deleted within 24 hours.</span></li><li><span class="keep__n">90 days</span><span class="keep__t"><strong>Face data</strong> goes 90 days after the event, or sooner if its gallery closes.</span></li><li class="keep__w"><strong>Your choice</strong><span class="keep__t">Selfie search only if you agree. Bib search works without it.</span></li><li class="keep__w"><strong>Not you?</strong><span class="keep__t">Hide it with “This isn’t me”.</span></li></ul>
+  </div>
+</section>
+<section class="go" aria-labelledby="go-h">
+  <div class="ribbon ribbon--top" aria-hidden="true"></div>
+  <div class="container go__in">
+    <h2 id="go-h">A gallery of your photos, and nobody else’s</h2>
+    <a class="btn btn--primary" href="index.html#events">Find your event</a>
+  </div>
+</section>
+</main>
+<footer class="mast">
+  <div class="container">
+    <div class="mast__top">
+      <a class="mast__lockup" href="index.html" aria-label="fotosho home"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg><span class="mast__word">fotosho<span class="mast__dot">.</span></span></a>
+      <ul class="mast__nav"><li><a href="about.html">About</a></li><li><a href="organizers.html">For organizers</a></li><li><a href="photo-discovery.html" aria-current="page">Photo discovery</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="contact.html">Contact</a></li></ul>
+    </div>
+    <div class="mast__legal"><span>© 2026 fotosho <a href="mailto:hello@fotosho.co">hello@fotosho.co</a></span><p data-credits>Photograph: <a href="https://commons.wikimedia.org/wiki/File:David_Bizet_-_Marathon_de_Paris_2014.jpg">Marie-Lan Nguyen</a> (CC BY 3.0), via Wikimedia Commons.</p></div>
+  </div>
+</footer>
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+</body>
+</html>

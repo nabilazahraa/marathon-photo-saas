@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>New event, every state · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Every state of the fotosho New event page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="event-admin.css">
+<link rel="stylesheet" href="details.css">
+<link rel="stylesheet" href="newevent.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="dashboard.html" aria-label="fotosho dashboard">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <details class="ws">
+    <summary><span class="ws__tile" aria-hidden="true">RR</span><span class="ws__copy"><strong>Rivertown Runners</strong><span>Owner</span></span><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg><span class="visually-hidden">Switch workspace</span></summary>
+    <ul>
+      <li><a href="#">Invitations</a></li>
+    </ul>
+  </details>
+  <nav class="side__nav" aria-label="Organization">
+    <ul>
+      <li><a href="dashboard.html" aria-current="page">Events</a></li>
+      <li><a href="#">Staff and invitations</a></li>
+      <li><a href="#">Payouts</a></li>
+    </ul>
+  </nav>
+  <div class="side__foot">
+    <span class="side__who">ayesha.s@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div class="nhead"><div><p class="head__crumb">Rivertown Runners</p><h1>New event, every state</h1></div></div>
+    <div class="sgrid">
+      <section class="state state--wide" aria-label="Just opened: Asia/Karachi filled in, Paid chosen"><p class="state__l">Just opened: Asia/Karachi filled in, Paid chosen</p><form action="#" method="post" class="dform">
+        
+        <section class="fsec" aria-labelledby="f1"><div class="fsec__head"><h2 id="f1">Name</h2><p>On the event page, the event card and runners’ emails</p></div>
+          <label class="field"><span>Event name</span><input name="name" required maxlength="200" value="" placeholder="City Marathon 2027"></label>
+          <label class="field"><span>Web address name</span><input name="slug" required maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" value="" placeholder="city-marathon-2027" aria-describedby="slug-hint"><span class="hint" id="slug-hint">Lowercase letters, digits and single hyphens. No spaces.</span></label>
+        </section>
+        <section class="fsec" aria-labelledby="f2"><div class="fsec__head"><h2 id="f2">When and where</h2><p>A start time is required before publishing</p></div>
+          <div class="pair2">
+            <label class="field"><span>Timezone</span><input name="timezoneName" required maxlength="64" value="Asia/Karachi" list="timezones"><span class="hint">Start typing a city, for example “Karachi” or “London”.</span></label>
+            <label class="field"><span>Start date and time</span><input name="startsAt" type="datetime-local" value=""><span class="hint">In the event’s timezone. Optional for now.</span></label>
+          </div>
+          
+          <label class="field"><span>Location</span><input name="locationLabel" maxlength="200" value="" placeholder="Optional"></label>
+        </section>
+        <section class="fsec" aria-labelledby="f3"><div class="fsec__head"><h2 id="f3">Gallery</h2><p>Change it later under Gallery mode</p></div>
+          <div class="grows" role="radiogroup" aria-labelledby="f3"><label class="grow"><input type="radio" name="galleryMode" value="paid" checked><span class="grow__t"><strong>Paid</strong><span>Runners buy their photos.</span><span class="grow__x">fotosho keeps 20% of each <span class="nowrap">sale. <span class="tag tag--new">New</span></span></span></span></label><label class="grow"><input type="radio" name="galleryMode" value="free"><span class="grow__t"><strong>Free</strong><span>Runners get their photos at no cost.</span></span></label></div>
+        </section>
+        <div class="savebar"><button type="submit" class="btn btn--primary btn--app">Create draft event</button><p>Drafts are private. Nothing is public until you publish.</p></div>
+      </form></section>
+      <section class="state" aria-label="Web address name already used"><p class="state__l">Web address name already used</p><p class="flash flash--bad" role="alert">That conflicts with existing data (for example a duplicate web address name, code or email).</p><p class="quiet">The form opens again empty, with Asia/Karachi and Paid; what was typed is gone.</p><p class="snew">Proposal: keep what was typed and mark the field <span class="tag tag--new">New</span></p><label class="field"><span>Web address name</span><input value="city-half-marathon" aria-invalid="true" aria-describedby="e1"><span class="err" id="e1">Another event already uses this web address name.</span></label></section>
+      <section class="state" aria-label="A value the server refused"><p class="state__l">A value the server refused</p><p class="flash flash--bad" role="alert">Some values are invalid. Check the form and try again.</p><p class="quiet">The browser checks the required fields and the web address name first, so this is usually a timezone that is not in the list, such as “Lahore”.</p><p class="snew">Proposal for the timezone hint <span class="tag tag--new">New</span></p><p class="hint">Pick a timezone from the list, for example Asia/Karachi.</p></section>
+      <section class="state" aria-label="No start time yet"><p class="state__l">No start time yet</p><p class="readback" role="status"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Runners will see <span class="tag tag--new">New</span></span><strong>Not scheduled. Add a start date before publishing.</strong></p><p class="quiet">The draft is created without a start; the Event details step stays open until it has one, and it is needed to publish.</p></section>
+      <section class="state" aria-label="Not allowed, or the service is down"><p class="state__l">Not allowed, or the service is down</p><p class="flash flash--bad" role="alert">You don't have permission to do that.</p><p class="flash flash--bad" role="alert">This feature is not available right now.</p><p class="flash flash--bad" role="alert">Something went wrong. Try again.</p></section>
+      <section class="state" aria-label="Photographer, billing or viewer"><p class="state__l">Photographer, billing or viewer</p><p>The New event page is not offered: the events list has no New event button for them, and the address shows Not found.</p></section>
+      <section class="state" aria-label="Created"><p class="state__l">Created</p><p class="flash" role="status">Created.</p><p class="quiet">Shown at the top of the new event’s overview, where the draft opens with its setup steps.</p></section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

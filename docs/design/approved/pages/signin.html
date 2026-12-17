@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff sign-in · fotosho</title>
+<meta name="description" content="Sign in to the fotosho staff workspace, for event organizers and their photography teams.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="signin.css">
+</head>
+<body class="auth-page">
+<a class="skip" href="#main">Skip to content</a>
+<div class="auth" id="top">
+  <div class="auth__card">
+    <header class="auth__side">
+      <figure class="auth__photo" data-slot="staff-hero" data-alt="A race start, from the organizer's own event"><img src="img/old-town.jpg" width="1920" height="1440" alt="Runners packed behind a city marathon start line" fetchpriority="high"></figure>
+      <div class="auth__bar">
+        <a class="lockup" href="index.html" aria-label="fotosho home">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a>
+        <a class="auth__back" href="index.html#events">Back to events</a>
+      </div>
+      <div class="auth__intro">
+        <p class="auth__slogan">Behind every finish line.</p>
+        <p>For event organizers and their photography teams.</p>
+      </div>
+    </header>
+    <main class="auth__main" id="main">
+      <div class="auth__panel">
+        <h1>Staff sign-in</h1>
+        <form class="form" action="#" method="post" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="username" maxlength="128" required>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+          </div>
+          <button type="submit" class="btn btn--primary form__submit">Sign in</button>
+        </form>
+        <a class="link auth__forgot" href="?step=reset">Forgot your password?</a>
+        <div class="auth__note">
+          <h2>Looking for your race photos?</h2>
+          <p>Runners don’t need a staff account. Find your event, then verify the email you registered with.</p>
+          <a class="link" href="index.html#events">Find your event</a>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<footer class="foot">
+  <div class="foot__row">
+    <a class="foot__lockup" href="index.html" aria-label="fotosho home"><span class="foot__tile"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg></span><span class="foot__word">fotosho<span class="foot__dot">.</span></span></a>
+    <span class="foot__small">© 2026 fotosho</span>
+        <ul class="foot__nav">
+      <li><a href="index.html#events">Events</a></li>
+      <li><a href="index.html#organizers">Organizers</a></li>
+      <li><a href="index.html#organizers">Photographers</a></li>
+      <li><a href="index.html">Privacy</a></li>
+      <li><a href="index.html">Terms</a></li>
+      <li><a href="index.html">Contact</a></li>
+    </ul>
+    <p class="foot__small foot__credit" data-credits>Photograph: <a href="https://commons.wikimedia.org/wiki/File:Chicago_2005_marathon_start.jpg">Richard Smith</a> (CC BY 2.0), via Wikimedia Commons.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Races and checkpoints, City Half Marathon · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="The fotosho staff page for an event's races and checkpoints: each course drawn to scale over its checkpoints.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="event-admin.css">
+<link rel="stylesheet" href="races.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="dashboard.html" aria-label="fotosho dashboard">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <div class="evcard">
+    <a class="evcard__back" href="dashboard.html"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>All events</a>
+    <div class="evcard__body"><span class="status status--live">Live</span><strong class="evcard__name">City Half Marathon</strong><span>13 Dec 2026</span><span>Liberty Market, Lahore</span></div>
+  </div>
+  <nav class="side__nav side__nav--groups" aria-label="Event">
+    <ul><li><a href="#">Overview</a></li></ul>
+    <div><p class="side__group" id="ng1">Set up</p><ul aria-labelledby="ng1"><li><a href="#">Details and branding</a></li><li><a href="#" aria-current="page">Races and checkpoints</a></li><li><a href="#">Roster</a></li><li><a href="#">Staff</a></li></ul></div>
+    <div><p class="side__group" id="ng2">Photos</p><ul aria-labelledby="ng2"><li><a href="#">Upload</a></li><li><a href="#">Photo library</a></li><li><a href="#">Bib match review</a></li></ul></div>
+    <div><p class="side__group" id="ng3">Selling</p><ul aria-labelledby="ng3"><li><a href="#">Prices and usage</a></li><li><a href="#">Gallery mode</a></li><li><a href="#">Sales and refunds</a></li><li><a href="#">Coupons</a></li></ul></div>
+    <div><p class="side__group" id="ng4">Privacy</p><ul aria-labelledby="ng4"><li><a href="#">Face search</a></li></ul></div>
+    </nav>
+  <div class="side__foot">
+    <span class="side__who">organizer@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div><nav aria-label="Breadcrumb"><ol class="crumbs"><li>Rivertown Runners</li><li><a href="dashboard.html">Events</a></li><li aria-current="page">City Half Marathon</li></ol></nav>
+      <div class="rhead"><h1>Races and checkpoints</h1>
+        <p class="rhead__lede">A race is a distance runners enter, such as a 10K. Checkpoints are the places along it where photos are taken.</p>
+        <a class="btn btn--secondary btn--app" href="#add"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Add a race</a></div></div>
+    <section class="rsum" aria-label="Summary">
+      <dl><div><dt>Races</dt><dd>3</dd></div><div><dt>Active checkpoints</dt><dd>9</dd></div><div><dt>Archived races</dt><dd>1</dd></div></dl>
+      <div><p class="fixes__title">Not filled in yet</p><ul class="fixes"><li><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span>Fun run has no distance</span><a class="link" href="#r3">Set it<span class="visually-hidden">: Fun run has no distance</span></a></li><li><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span>Fun run has no checkpoints</span><a class="link" href="#r3">Add one<span class="visually-hidden">: Fun run has no checkpoints</span></a></li></ul></div>
+    </section>
+    <section class="race" aria-labelledby="r1">
+        <div class="race__head">
+          <span class="race__pos" aria-label="Order 1">1</span>
+          <div class="race__title"><h2 id="r1">Half marathon</h2>
+            <dl class="race__meta"><div><dt>Code</dt><dd><span class="code">half</span></dd></div><div><dt>Distance</dt><dd>21.1 km</dd></div><div><dt>Checkpoints</dt><dd>5 active, 1 archived</dd></div></dl></div>
+          <div class="race__acts"><button type="button" class="btn btn--plain">Edit race<span class="visually-hidden"> Half marathon</span></button></div>
+        </div>
+        
+        <div class="race__track"><ol class="scale" aria-label="Checkpoints along the Half marathon course"><li style="--at: 0.0%"><span><span class="scale__n">Start line</span><small>0 km</small></span></li><li style="--at: 23.7%"><span><span class="scale__n">Canal bridge</span><small>5 km</small></span></li><li style="--at: 49.77%"><span><span class="scale__n">Mall Road</span><small>10.5 km</small></span></li><li style="--at: 75.84%"><span><span class="scale__n">Lawrence Garden</span><small>16 km</small></span></li><li style="--at: 100.0%"><span><span class="scale__n">Finish line</span><small>21.1 km</small></span></li></ol></div>
+        <table class="cps"><caption class="visually-hidden">Checkpoints of the Half marathon, in order</caption>
+          <thead><tr><th scope="col">Order</th><th scope="col">Checkpoint</th><th scope="col" class="num">At</th><th scope="col" class="num">Gap</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody><tr><td>1</td><td><span class="cpname">Start line</span></td><td class="num" data-label="At">0 km</td><td class="num" data-label="Gap"><span class="gap">Start</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Start line</span></button></td></tr><tr><td>2</td><td><span class="cpname">Canal bridge</span></td><td class="num" data-label="At">5 km</td><td class="num" data-label="Gap"><span class="gap">+5 km</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Canal bridge</span></button></td></tr><tr><td>3</td><td><span class="cpname">Mall Road</span></td><td class="num" data-label="At">10.5 km</td><td class="num" data-label="Gap"><span class="gap">+5.5 km</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Mall Road</span></button></td></tr><tr><td>4</td><td><span class="cpname">Lawrence Garden</span></td><td class="num" data-label="At">16 km</td><td class="num" data-label="Gap"><span class="gap">+5.5 km</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Lawrence Garden</span></button></td></tr><tr class="is-archived"><td>5</td><td><span class="cpname">Old stadium gate</span> <span class="tag tag--archived">Archived</span></td><td class="num" data-label="At">18.5 km</td><td class="num" data-label="Gap"></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Old stadium gate</span></button></td></tr><tr><td>6</td><td><span class="cpname">Finish line</span></td><td class="num" data-label="At">21.1 km</td><td class="num" data-label="Gap"><span class="gap">+5.1 km</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Finish line</span></button></td></tr></tbody></table>
+        <details class="addcp"><summary><svg class="ico ico--closed" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><svg class="ico ico--open" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>Add a checkpoint<span class="visually-hidden"> to Half marathon</span></summary>
+            <form class="frow" action="#" method="post">
+              <label class="field"><span>Checkpoint name</span><input name="name" required maxlength="120" placeholder="Finish line" value=""></label>
+              <label class="field field--n"><span>Distance (m)</span><input name="distanceM" type="number" min="0" placeholder="Optional" value=""></label>
+              <button type="submit" class="btn btn--secondary btn--sm">Add checkpoint</button>
+            </form><p class="hint addcp__hint">Added at the end of the list. Change its sort number to move it.</p></details>
+      </section>
+    <section class="race" aria-labelledby="r2">
+        <div class="race__head">
+          <span class="race__pos" aria-label="Order 2">2</span>
+          <div class="race__title"><h2 id="r2">10K</h2>
+            <dl class="race__meta"><div><dt>Code</dt><dd><span class="code">10k</span></dd></div><div><dt>Distance</dt><dd>10 km</dd></div><div><dt>Checkpoints</dt><dd>4 active</dd></div></dl></div>
+          <div class="race__acts"><button type="button" class="btn btn--plain">Edit race<span class="visually-hidden"> 10K</span></button></div>
+        </div>
+        
+        <div class="race__track"><ol class="scale scale--stagger" aria-label="Checkpoints along the 10K course"><li style="--at: 0.0%"><span><span class="scale__n">Start line</span><small>0 km</small></span></li><li style="--at: 50.0%"><span><span class="scale__n">Canal bridge</span><small>5 km</small></span></li><li style="--at: 54.0%"><span><span class="scale__n">Canal bridge water station</span><small>5.4 km</small></span></li><li style="--at: 100.0%"><span><span class="scale__n">Finish line</span><small>10 km</small></span></li></ol></div>
+        <table class="cps"><caption class="visually-hidden">Checkpoints of the 10K, in order</caption>
+          <thead><tr><th scope="col">Order</th><th scope="col">Checkpoint</th><th scope="col" class="num">At</th><th scope="col" class="num">Gap</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody><tr><td>1</td><td><span class="cpname">Start line</span></td><td class="num" data-label="At">0 km</td><td class="num" data-label="Gap"><span class="gap">Start</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Start line</span></button></td></tr><tr><td>2</td><td><span class="cpname">Canal bridge</span></td><td class="num" data-label="At">5 km</td><td class="num" data-label="Gap"><span class="gap">+5 km</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Canal bridge</span></button></td></tr><tr><td>3</td><td><span class="cpname">Canal bridge water station</span></td><td class="num" data-label="At">5.4 km</td><td class="num" data-label="Gap"><span class="gap">+0.4 km</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Canal bridge water station</span></button></td></tr><tr><td>4</td><td><span class="cpname">Finish line</span></td><td class="num" data-label="At">10 km</td><td class="num" data-label="Gap"><span class="gap">+4.6 km</span></td><td><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Finish line</span></button></td></tr></tbody></table>
+        <details class="addcp"><summary><svg class="ico ico--closed" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><svg class="ico ico--open" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>Add a checkpoint<span class="visually-hidden"> to 10K</span></summary>
+            <form class="frow" action="#" method="post">
+              <label class="field"><span>Checkpoint name</span><input name="name" required maxlength="120" placeholder="Finish line" value=""></label>
+              <label class="field field--n"><span>Distance (m)</span><input name="distanceM" type="number" min="0" placeholder="Optional" value=""></label>
+              <button type="submit" class="btn btn--secondary btn--sm">Add checkpoint</button>
+            </form><p class="hint addcp__hint">Added at the end of the list. Change its sort number to move it.</p></details>
+      </section>
+    <section class="race" aria-labelledby="r3">
+        <div class="race__head">
+          <span class="race__pos" aria-label="Order 3">3</span>
+          <div class="race__title"><h2 id="r3">Fun run</h2>
+            <dl class="race__meta"><div><dt>Code</dt><dd><span class="code">fun-run</span></dd></div><div><dt>Distance</dt><dd>Not set</dd></div><div><dt>Checkpoints</dt><dd>None</dd></div></dl></div>
+          <div class="race__acts"><button type="button" class="btn btn--plain">Edit race<span class="visually-hidden"> Fun run</span></button></div>
+        </div>
+        
+        <p class="race__none">No checkpoints yet. Add the places along the course where photos are taken.</p>
+        
+        <details class="addcp"><summary><svg class="ico ico--closed" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><svg class="ico ico--open" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>Add a checkpoint<span class="visually-hidden"> to Fun run</span></summary>
+            <form class="frow" action="#" method="post">
+              <label class="field"><span>Checkpoint name</span><input name="name" required maxlength="120" placeholder="Finish line" value=""></label>
+              <label class="field field--n"><span>Distance (m)</span><input name="distanceM" type="number" min="0" placeholder="Optional" value=""></label>
+              <button type="submit" class="btn btn--secondary btn--sm">Add checkpoint</button>
+            </form><p class="hint addcp__hint">Added at the end of the list. Change its sort number to move it.</p></details>
+      </section>
+    <section class="arch" aria-labelledby="ar-t"><h2 id="ar-t">Archived races</h2><ul><li><span><strong>Kids dash</strong><span class="code">kids</span></span><span>1 km, 2 checkpoints</span><button type="button" class="btn btn--plain btn--row">Edit<span class="visually-hidden"> Kids dash</span></button></li></ul></section>
+    <section class="addrace" id="add" aria-labelledby="add-t">
+      <div class="addrace__why"><h2 id="add-t">Add a race</h2><p>Add each distance runners can enter. Checkpoints come after, on the race.</p></div>
+      <form action="#" method="post">
+        
+        <div class="frow">
+          <label class="field"><span>Race name</span><input name="name" required maxlength="120" placeholder="10K" value=""></label>
+          <label class="field"><span>Short code</span><input name="code" required maxlength="40" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="10k" value="" aria-describedby="code-hint"><span class="hint" id="code-hint">Lowercase letters, digits and hyphens.</span></label>
+          <label class="field field--n"><span>Distance (m)</span><input name="distanceM" type="number" min="1" placeholder="10000" value=""><span class="hint">For example 10000 for a 10K</span></label>
+        </div>
+        <p class="rule"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>The short code cannot be changed later. Your roster CSV uses it: race_category must match the code of an active race, in any case.</span></p>
+        <span class="frow__acts"><button type="submit" class="btn btn--primary btn--app">Add race</button></span>
+      </form>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload, batch finished, City Half Marathon · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="The fotosho upload page for a photographer: a finished batch and what happened to its photos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="event-admin.css">
+<link rel="stylesheet" href="upload.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="dashboard.html" aria-label="fotosho dashboard">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <div class="evcard">
+    <a class="evcard__back" href="dashboard.html"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>Assigned events</a>
+    <div class="evcard__body"><span class="status status--live">Live</span><strong class="evcard__name">City Half Marathon</strong><span>13 Dec 2026</span><span>Liberty Market, Lahore</span></div>
+  </div>
+  <nav class="side__nav side__nav--groups" aria-label="Event">
+    <ul><li><a href="#">Overview</a></li></ul>
+    <div><p class="side__group" id="ng1">Photos</p><ul aria-labelledby="ng1"><li><a href="#" aria-current="page">Upload</a></li></ul></div>
+    </nav>
+  <div class="side__foot">
+    <span class="side__who">photographer@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div><nav aria-label="Breadcrumb"><ol class="crumbs"><li>Rivertown Runners</li><li><a href="dashboard.html">Events</a></li><li aria-current="page">City Half Marathon</li></ol></nav>
+      <div class="phead"><h1>Upload</h1>
+        <p class="phead__lede">Add race photos to City Half Marathon. Choose up to 2,000 at a time; they upload from this browser.</p></div></div>
+    <div class="winbar"><p class="winbar__state"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1"/><path d="M7 9V6a3 3 0 0 1 5.8-1"/></svg><strong>Upload window open</strong><span>You can upload to this event now.</span></p></div>
+    <div class="up">
+      <div class="up__main">
+        <section class="sec" aria-labelledby="b-t">
+      <div class="sec__head"><h2 id="b-t">This batch</h2><p>Finished on this browser</p></div>
+      <ol class="isteps" aria-label="Uploading a batch"><li class="is-done"><span class="ismark" aria-hidden="true"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.5 3.5L15 7"/></svg></span><strong>Choose photos<span class="visually-hidden"> (done)</span></strong><span>Up to 2,000 a batch</span></li><li class="is-done"><span class="ismark" aria-hidden="true"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.5 3.5L15 7"/></svg></span><strong>Upload<span class="visually-hidden"> (done)</span></strong><span>Keep this tab open</span></li><li class="is-done"><span class="ismark" aria-hidden="true"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.5 3.5L15 7"/></svg></span><strong>Finish the batch<span class="visually-hidden"> (done)</span></strong><span>Checking carries on after</span></li></ol>
+        <div class="checkhead"><h3>Batch finished: all 1,500 photos arrived</h3><p>Finished 14 Dec 2026, 09:12. The last of them were still being checked when you finished; these are the results now.</p></div>
+        <div class="res"><div class="res__head"><h3>What happened to the photos that arrived</h3><button type="button" class="btn btn--plain btn--sm"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M16 4v3.5h-3.5"/></svg>Refresh results</button></div>
+          <ul class="ledger" aria-label="What happened to the photos that arrived"><li class=""><span class="ledger__n">1,480</span><span class="ledger__what">Accepted</span><span class="ledger__then">In the event. They go to the photo library once prepared.</span></li><li class="is-zero2"><span class="ledger__n">14</span><span class="ledger__what">Already in this event</span><span class="ledger__then">The same photo was uploaded before. Nothing to do.</span></li><li class="is-warn"><span class="ledger__n">5</span><span class="ledger__what">Rejected</span><span class="ledger__then">Not usable; the reasons are below.</span></li><li class="is-warn"><span class="ledger__n">1</span><span class="ledger__what">Check didn’t finish</span><span class="ledger__then">Upload it again in a new batch.</span></li></ul></div>
+        <table class="probs"><caption class="visually-hidden">Photos that weren’t accepted, grouped by reason</caption><thead><tr><th scope="col">Why</th><th scope="col">Photos</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>Not a readable JPEG</td><td>CHM_0377.jpg, CHM_1022.jpg</td><td>Export them again as JPEG.</td></tr><tr><td>Too big</td><td>CHM_0811.jpg, CHM_0812.jpg, CHM_0813.jpg</td><td>Over 40 megapixels, or saved in too many passes. Export them again as standard JPEGs of 40 megapixels or less.</td></tr><tr><td>Check didn’t finish</td><td>CHM_1190.jpg</td><td>Upload it again in a new batch.</td></tr></tbody></table>
+        <div class="decide"><button type="button" class="btn btn--primary btn--app">Start a new batch</button><p>This batch is closed to new photos. Starting a new batch moves this one to Earlier batches.</p></div></section>
+      </div>
+      <div class="up__side"><section class="side2 side2--quiet" aria-labelledby="ru-t"><h2 id="ru-t">What a photo needs</h2>
+          <ul class="rules">
+            <li>JPEG or MPO originals, up to 50 MB and 40 megapixels each.</li>
+            <li>Up to 2,000 photos a batch. Finish one, then start the next.</li>
+            <li>Keep this tab open while photos send. Pausing keeps your place.</li>
+            <li>If the page reloads, choose the same photos again: parts already sent are reused.</li>
+            <li>An upload must finish within 24 hours of starting.</li>
+          </ul></section><section class="side2 side2--quiet" aria-labelledby="pv-t"><div class="side2__head"><h2 id="pv-t">Earlier batches</h2><button type="button" class="btn btn--plain btn--sm"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-2-4.5M16 4v3.5h-3.5"/></svg>Refresh</button></div>
+          <p>A batch moves here when you start the next one. This browser keeps the last 5 for 7 days, and their photos keep being checked.</p>
+          <ul class="pbs"><li><p class="pb__when">13 Dec 2026, 18:40</p><p class="pb__n"><strong>1,971</strong> of 2,000 accepted</p><p class="pb__rest">22 already here, <span class="bad">6 rejected</span>, 1 check didn’t finish</p><details class="why"><summary><svg class="ico ico--closed" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><svg class="ico ico--open" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>Why 7 weren’t accepted</summary><p>Not a readable JPEG: 4. Too big: 2. Check didn’t finish: 1.</p></details></li><li><p class="pb__when">13 Dec 2026, 15:05</p><p class="pb__n"><strong>1,290</strong> of 1,312 accepted</p><p class="pb__rest">9 already here, <span class="bad">2 rejected</span>, 0 check didn’t finish, 11 being checked</p><details class="why"><summary><svg class="ico ico--closed" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><svg class="ico ico--open" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>Why 2 weren’t accepted</summary><p>Not a supported JPEG: 2.</p></details></li></ul></section></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

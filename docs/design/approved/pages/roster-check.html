@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roster import check, City Half Marathon · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="The roster import check: what importing the file will do.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="event-admin.css">
+<link rel="stylesheet" href="roster.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="dashboard.html" aria-label="fotosho dashboard">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <div class="evcard">
+    <a class="evcard__back" href="dashboard.html"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg>All events</a>
+    <div class="evcard__body"><span class="status status--live">Live</span><strong class="evcard__name">City Half Marathon</strong><span>13 Dec 2026</span><span>Liberty Market, Lahore</span></div>
+  </div>
+  <nav class="side__nav side__nav--groups" aria-label="Event">
+    <ul><li><a href="#">Overview</a></li></ul>
+    <div><p class="side__group" id="ng1">Set up</p><ul aria-labelledby="ng1"><li><a href="#">Details and branding</a></li><li><a href="#">Races and checkpoints</a></li><li><a href="#" aria-current="page">Roster</a></li><li><a href="#">Staff</a></li></ul></div>
+    <div><p class="side__group" id="ng2">Photos</p><ul aria-labelledby="ng2"><li><a href="#">Upload</a></li><li><a href="#">Photo library</a></li><li><a href="#">Bib match review</a></li></ul></div>
+    <div><p class="side__group" id="ng3">Selling</p><ul aria-labelledby="ng3"><li><a href="#">Prices and usage</a></li><li><a href="#">Gallery mode</a></li><li><a href="#">Sales and refunds</a></li><li><a href="#">Coupons</a></li></ul></div>
+    <div><p class="side__group" id="ng4">Privacy</p><ul aria-labelledby="ng4"><li><a href="#">Face search</a></li></ul></div>
+    </nav>
+  <div class="side__foot">
+    <span class="side__who">organizer@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div><nav aria-label="Breadcrumb"><ol class="crumbs"><li>Rivertown Runners</li><li><a href="dashboard.html">Events</a></li><li aria-current="page">City Half Marathon</li></ol></nav>
+      <div class="phead"><h1>Roster</h1>
+        <p class="phead__lede">The runners who can find their photos. Each signs in with their own email, so no two runners share one.</p>
+        <div class="phead__acts"><a class="btn btn--secondary btn--app" href="#add">Add a runner</a></div></div></div>
+    <p class="flash" role="status">File validated. Review the preview, then import or discard.</p>
+    <section class="sec" id="import" aria-labelledby="imp-t">
+      <div class="sec__head"><h2 id="imp-t">Import a CSV</h2><p>Nothing has changed yet</p></div>
+      <div class="imp imp--check"><div class="imp__main">
+        <ol class="isteps" aria-label="Importing a roster"><li class="is-done"><span class="ismark" aria-hidden="true"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.5 3.5L15 7"/></svg></span><strong>Choose the CSV<span class="visually-hidden"> (done)</span></strong><span>Up to 5 MB, 20,000 rows</span></li><li class="is-done"><span class="ismark" aria-hidden="true"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3.5 3.5L15 7"/></svg></span><strong>Check it<span class="visually-hidden"> (done)</span></strong><span>Nothing is imported yet</span></li><li class="is-now" aria-current="step"><span class="ismark" aria-hidden="true">3</span><strong>Import<span class="visually-hidden"> (now)</span></strong><span>You confirm what changes</span></li></ol>
+        <div class="checkhead"><h3>The file is ready: 1,330 rows accepted, none rejected</h3></div>
+        <ul class="ledger" aria-label="What importing this file does"><li class=""><span class="ledger__n">1,240</span><span class="ledger__what">new runners</span><span class="ledger__then">Added to the roster. Active ones can sign in with their email.</span></li><li class=""><span class="ledger__n">86</span><span class="ledger__what">runners changed</span><span class="ledger__then">Already on the roster. Email and status come from the file; a blank name or race keeps theirs.</span></li><li class="is-warn is-sub"><span class="ledger__n">3</span><span class="ledger__what">of these change email</span><span class="ledger__then">Each is signed out, sign-in codes already sent stop working, their face search consent and enrolled face are cleared, and photos found by face are hidden until they enrol again.</span></li><li class="is-warn is-sub"><span class="ledger__n">2</span><span class="ledger__what">of these are withdrawn</span><span class="ledger__then">Active runners who can no longer sign in, and whose enrolled face stops working.</span></li><li class=""><span class="ledger__n">4</span><span class="ledger__what">already up to date</span><span class="ledger__then">On the roster and unchanged by the file.</span></li></ul>
+        <div class="wrap"><table class="tbl preview"><caption>The first rows of the file</caption><thead><tr><th scope="col">Row</th><th scope="col">Bib</th><th scope="col">Email</th><th scope="col">Name</th><th scope="col">Race</th><th scope="col">Status</th></tr></thead><tbody><tr><td>2</td><td>1001</td><td>amna.r@example.invalid</td><td>Amna Rashid</td><td>half</td><td>active</td></tr><tr><td>3</td><td>1002</td><td>bilal.k@example.invalid</td><td>Bilal Khan</td><td>half</td><td>active</td></tr><tr><td>4</td><td>1003</td><td>c.mendes@example.invalid</td><td><span class="none">Not given</span></td><td>10k</td><td>active</td></tr><tr><td>5</td><td>1004</td><td>dana.o@example.invalid</td><td>Dana Okafor</td><td>10k</td><td>withdrawn</td></tr><tr><td>6</td><td>1005</td><td>ehsan.q@example.invalid</td><td>Ehsan Qureshi</td><td><span class="none">Not given</span></td><td>active</td></tr><tr><td>7</td><td>1006</td><td>farah.n@example.invalid</td><td>Farah Naqvi</td><td>fun-run</td><td>active</td></tr></tbody></table></div>
+        <form class="decide" action="#" method="post">
+          <button type="submit" class="btn btn--primary btn--app" name="intent" value="commit">Import 1,330 rows</button>
+          <button type="button" class="btn btn--plain">Discard</button>
+          <p>Nothing has changed yet. If the roster changes before you import, check the file again.</p>
+        </form>
+        <details class="addrun specfold"><summary><svg class="ico ico--closed" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><svg class="ico ico--open" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>What the file needs</summary><div class="spec">
+        <table><thead><tr><th scope="col">Column</th><th scope="col">Needed</th><th scope="col">What goes in it</th></tr></thead><tbody>
+          <tr><td><span class="col">bib</span><span class="aka">or bib_number, bib_no</span></td><td class="req">Required</td><td>Letters, digits and hyphens, up to 32</td></tr>
+          <tr><td><span class="col">email</span><span class="aka">or email_address, registered_email</span></td><td class="req">Required</td><td>One per runner: it is how they sign in</td></tr>
+          <tr><td><span class="col">status</span><span class="aka">or registration_status</span></td><td class="req">Required</td><td>active or withdrawn</td></tr>
+          <tr><td><span class="col">display_name</span><span class="aka">or participant_name</span></td><td>Optional</td><td>Up to 200 characters</td></tr>
+          <tr><td><span class="col">race_category</span><span class="aka">or category</span></td><td>Optional</td><td>Up to 120 characters. While the event has active races, one of their codes, in any case: half, 10k or fun-run</td></tr>
+        </tbody></table>
+        <p class="spec__stop">Any other column stops the file. Columns named registration_id, guardian_reference, voucher_code, purchase_voucher_code or starting with consent are ignored.</p>
+        <p>A bib already on the roster updates that runner: email and status come from the file, a blank name or race keeps theirs, and a disputed runner keeps their status.</p></div></details></div>
+      </div></section>
+    <section class="sec" aria-labelledby="run-t">
+      <div class="sec__head"><h2 id="run-t">Runners</h2><p>2,340 runners</p></div>
+      <form class="tools" action="#" method="get" role="search">
+        <label class="search2"><span>Search by bib, name or email</span><input type="search" name="q" maxlength="100" autocomplete="off" value=""><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg></label>
+        <button type="submit" class="btn btn--secondary btn--sm">Search</button>
+      </form>
+      <details class="addrun" id="add"><summary><svg class="ico ico--closed" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><svg class="ico ico--open" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>Add a runner</summary>
+          <form action="#" method="post">
+            <p>For a runner missing from the roster. The same checks as a CSV row apply; a bib already on the roster is refused.</p>
+            <div class="frow frow--end">
+              <label class="field field--n"><span>Bib</span><input name="bibNumber" required maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9\-]{0,31}" autocomplete="off"></label>
+              <label class="field"><span>Email</span><input type="email" name="email" required maxlength="320" autocomplete="off"></label>
+              <label class="field"><span>Name (optional)</span><input name="displayName" maxlength="200" autocomplete="off"></label>
+              <label class="field field--n"><span>Race (optional)</span><input name="raceCategory" maxlength="120" autocomplete="off" placeholder="half"></label>
+              <label class="field field--n"><span>Status</span><select name="status"><option value="active" selected>Active</option><option value="withdrawn">Withdrawn</option></select></label>
+              <button type="submit" class="btn btn--secondary btn--sm">Add runner</button>
+            </div>
+          </form></details>
+      <div class="pager"><span>Bibs 1001 to 1100: 100 runners on this page, in bib order. The list scrolls.</span><span class="pager__btns"><a class="btn btn--plain" href="#">Next page</a></span></div>
+      <div class="runwrap">
+        <div class="runcol"><div class="runhead" aria-hidden="true"><table class="tbl runners"><thead><tr><th scope="col">Bib</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Race</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead></table></div>
+        <div class="runlist" role="region" aria-label="Runners on this page; scroll to see them all" tabindex="0"><table class="tbl runners"><caption class="visually-hidden">Runners on the roster, by bib</caption><thead class="srhead"><tr><th scope="col">Bib</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Race</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead><tbody><tr><td class="bib">1001</td><td>Amna Rashid</td><td>amna.r@example.invalid</td><td><span class="tag tag--race">half</span></td><td>Active</td><td><button type="button" class="btn btn--plain btn--row" aria-expanded="false" aria-controls="runner-panel">Manage<span class="visually-hidden"> bib 1001</span></button></td></tr><tr><td class="bib">1002</td><td>Bilal Khan</td><td>bilal.k@example.invalid</td><td><span class="tag tag--race">half</span></td><td>Active</td><td><button type="button" class="btn btn--plain btn--row" aria-expanded="false" aria-controls="runner-panel">Manage<span class="visually-hidden"> bib 1002</span></button></td></tr><tr><td class="bib">1003</td><td><span class="none">No name</span></td><td>c.mendes@example.invalid</td><td><span class="tag tag--race">10k</span></td><td>Active</td><td><button type="button" class="btn btn--plain btn--row" aria-expanded="false" aria-controls="runner-panel">Manage<span class="visually-hidden"> bib 1003</span></button></td></tr><tr class="is-off"><td class="bib">1004</td><td>Dana Okafor</td><td>dana.o@example.invalid</td><td><span class="tag tag--race">10k</span></td><td><span class="tag tag--off2">Withdrawn</span></td><td><button type="button" class="btn btn--plain btn--row" aria-expanded="false" aria-controls="runner-panel">Manage<span class="visually-hidden"> bib 1004</span></button></td></tr><tr><td class="bib">1005</td><td>Ehsan Qureshi</td><td>ehsan.q@example.invalid</td><td><span class="none">No race</span></td><td>Active</td><td><button type="button" class="btn btn--plain btn--row" aria-expanded="false" aria-controls="runner-panel">Manage<span class="visually-hidden"> bib 1005</span></button></td></tr></tbody></table></div></div>
+        
+      </div>
+    </section>
+  </div>
+</main>
+</body>
+</html>
