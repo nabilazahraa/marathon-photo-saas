@@ -148,7 +148,7 @@ describe("purchase page view", () => {
     // The payment in progress is for another photo, so the not-started order can continue.
     const other = { ...base.orders[1]!, items: [{ id: ORDER, productKind: "single_photo" as const, photoId: "20000000-0000-4000-8000-000000000009", unitPriceMinor: "2500", currency: "USD" }] };
     const html = render({ ...base, orders: [base.orders[0]!, other] });
-    assert.match(html, /<h1>Your photo orders<\/h1>/);
+    assert.match(html, /<h1 class="hm-co__h">Your photo orders<\/h1>/);
     assert.match(html, /role="alert">Synthetic error/);
     assert.match(html, /USD 25\.00/);
     assert.match(html, /Single photos cost USD 5\.00 each\. Tick the ones you want in your gallery/);
@@ -159,7 +159,8 @@ describe("purchase page view", () => {
     assert.equal((html.match(/Continue to payment</g) ?? []).length, 1);
     assert.match(html, /Waiting for payment/);
     assert.match(html, /aria-labelledby="orders-title"/);
-    assert.match(html, /flex-wrap:wrap/);
+    // P6-037: the order rows wrap through checkout.css; no inline styles are left.
+    assert.doesNotMatch(html, /style=/);
     assert.doesNotMatch(html, /photoId|synthetic-participant-token/);
   });
 
@@ -174,8 +175,8 @@ describe("purchase page view", () => {
   it("links back to the runner's gallery, where photos are bought (P5-011)", () => {
     const href = "/events/10000000-0000-4000-8000-000000000001";
     const html = render(base, { galleryHref: href });
-    assert.match(html, new RegExp(`<a class="button button-outline" href="${href}">← Back to your photos</a>`));
-    assert.match(html, new RegExp(`<a class="button" href="${href}">Choose photos in your gallery</a>`));
+    assert.match(html, new RegExp(`<a class="hm-link hm-co-back" href="${href}">Back to your photos</a>`));
+    assert.match(html, new RegExp(`<a class="hm-btn hm-btn--secondary" href="${href}">Choose photos in your gallery</a>`));
     const packageOnly = render({ ...base, prices: [base.prices[0]!], orders: [] }, { galleryHref: href });
     assert.match(packageOnly, /All your photos cost USD 25\.00\. Buy them in your gallery/);
     const nothing = render({ ...base, prices: [], orders: [] }, { galleryHref: href });
@@ -291,7 +292,7 @@ describe("downloads section (P5-008)", () => {
       downloads: [{ photoId: GPHOTO(1), thumbnailUrl: null }],
       downloadPhoto: "/download",
     });
-    assert.match(html, /<span>Photo 1<\/span>/);
+    assert.match(html, /<span class="hm-co-thumb hm-co-thumb--none">Photo 1<\/span>/);
     assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 1);
   });
 });

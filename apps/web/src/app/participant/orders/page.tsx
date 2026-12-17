@@ -12,12 +12,14 @@ import {
   type EntitlementList,
   type OrderList,
 } from "../../../lib/orders.ts";
+import { noticeTone } from "../../../lib/checkout.ts";
 import { participantCookiePolicy } from "../../../lib/participant-auth.ts";
 import { loadAllGalleryPhotos, type AllGalleryPhotos } from "../../../lib/participant-gallery.ts";
 import { participantApi, signedInEventId } from "../../../server/participant.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 import { buyPackage, downloadPhoto, startCheckout } from "./actions.ts";
 import { OrdersView } from "./OrdersView.tsx";
+import "./checkout.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your photo orders · Fotosho", robots: { index: false } };
@@ -45,7 +47,8 @@ async function downloadsFor(
 
 export default async function ParticipantOrdersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const orders = await participantOrdersClient();
-  const flash = readOrderFlash(await searchParams);
+  const query = await searchParams;
+  const flash = readOrderFlash(query);
   let list: OrderList | null = null;
   let entitlements: EntitlementList | null = null;
   let downloads: { photos: DownloadablePhoto[]; incomplete: boolean } = { photos: [], incomplete: false };
@@ -74,6 +77,7 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           list={list}
           newOrderId={newOrderId()}
           notice={flash.notice}
+          noticeTone={noticeTone(query)}
           error={flash.error}
           buyPackage={buyPackage}
           startCheckout={startCheckout}
@@ -84,11 +88,15 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           galleryHref={galleryHref}
         />
       ) : (
-        <main className="directory-main" id="main-content" style={{ maxWidth: 760, padding: "32px 16px" }}>
-          <h1>Your photo orders</h1>
-          {signInError ? <p className="flash error" role="alert">{signInError}</p> : null}
-          <p>Sign in with the code we email to your registered address to see and buy your photos.</p>
-          <Link className="button" href="/">Find your event</Link>
+        <main className="hm hm-co-page" id="main-content">
+          <div className="hm-container hm-co-ord hm-co-ord--narrow">
+            <h1 className="hm-co__h">Your photo orders</h1>
+            {signInError ? <p className="hm-co-flash hm-co-flash--error" role="alert">{signInError}</p> : null}
+            <p className="hm-co-lead">Sign in with the code we email to your registered address to see and buy your photos.</p>
+            <div>
+              <Link className="hm-btn hm-btn--primary" href="/">Find your event</Link>
+            </div>
+          </div>
         </main>
       )}
       <PublicFooter />

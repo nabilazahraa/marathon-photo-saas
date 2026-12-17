@@ -434,13 +434,14 @@ const NOTICES = {
   created_overlap:
     "Order created. It also covers single photos you already own; you will not get them twice.",
   granted: "You now have access to all your photos.",
-  checkout: "Checkout started. Your photos unlock once payment is confirmed.",
+  checkout: "Checkout started. Your photos are ready once payment is confirmed.",
   // P5-011: these three are shown on the runner's gallery as well as the orders page.
+  // P6-037 (round 33): the copy says "ready" for photos the runner may download.
   paid: "Payment received. Your photos are ready to download.",
   payment_cancelled: "Payment cancelled. Nothing was charged.",
-  payment_not_completed: "The payment did not complete, so nothing was unlocked.",
+  payment_not_completed: "The payment did not complete, so nothing was bought.",
   // P5-013: a coupon covered the whole order.
-  coupon_paid: "Coupon applied. Your photos are unlocked and ready to download.",
+  coupon_paid: "Coupon applied. Your photos are ready to download.",
   // P4-011: shown on the runner's gallery.
   photo_hidden: "Photo removed from your gallery. If that was a mistake, ask the organizer to put it back.",
 } as const;

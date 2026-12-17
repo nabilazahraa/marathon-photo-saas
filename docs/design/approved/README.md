@@ -170,3 +170,17 @@ reads "20%, Fotosho's fee, of what each runner pays, after coupons", as the roun
 the rate and "No other charges" appear in a Paid gallery only. The sales so far show paid by
 runners, refunded and net sales from the sales summary. Thousands-comma money is built; field-level price errors are not (the app's page-level
 messages stay).
+
+## Round 33: runner checkout (P6-037)
+
+P6-037 builds `boards/RunnerPayment-wxr7`, `RunnerPaymentReturn-g1cu`, `RunnerOrders-iz3r` and
+`RunnerCheckoutStates-uttz` (page-3 copies at canvas version 1797523956-2e80; the page files are
+`pages/pay.html`, `pay-return.html`, `orders.html`, `checkout-states.html` and `checkout.css`, from
+`generators/gen_checkout.py`) into `apps/web/src/app/participant/orders/` (the orders page and
+`OrdersView.tsx`, `[orderId]/pay/`, `[orderId]/return/`, `TripRail.tsx` and `checkout.css` with
+`hm-co-` classes) and `apps/web/src/lib/checkout.ts`. Display only: the payment hand-off, the
+return page's polling and every order, payment and download action are unchanged. The payment
+page already has its lime button, so its trip rail marks the current step in ink (a heavy
+outline and an ink underline); the return page has no lime button and marks 'Come back' in lime.
+The copy says 'ready' for the app's 'unlock'. Not built: the hand-off's photo previews and order
+number (tagged New).

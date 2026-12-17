@@ -174,7 +174,7 @@ describe("payment pages (P5-012)", () => {
     assert.match(html, /<input type="hidden" name="TXNAMT" value="500\.00"\/>/);
     // Values are escaped, never markup.
     assert.match(html, /name="SUCCESS_URL" value="https:\/\/shop\.example\.invalid\/r\?a=1&amp;b=&quot;2&quot;"/);
-    assert.match(html, /<button type="submit">Continue to payment<\/button>/);
+    assert.match(html, /<button type="submit" class="hm-btn hm-btn--primary">Continue to payment<\/button>/);
     assert.match(html, /PKR 500\.00/);
     assert.match(html, /href="\/events\/e\/me"/);
   });
@@ -227,7 +227,7 @@ describe("payment pages (P5-012)", () => {
     assert.equal(cannotContinue(true, false, undefined), false);
     const page = source("../src/app/participant/orders/[orderId]/pay/page.tsx");
     assert.match(page, /const stuck = cannotContinue\(order\?\.state === "awaiting_payment", form !== null, process\.env\.MARATHON_ENVIRONMENT\);/);
-    assert.match(page, /\) : stuck \? \(\n\s+<section className="card" aria-labelledby="stuck-title">/);
+    assert.match(page, /\) : stuck \? \(\n\s+<section className="hm-co-state" aria-labelledby="stuck-title">/);
   });
 
 
