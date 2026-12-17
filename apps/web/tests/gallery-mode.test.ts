@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
@@ -22,6 +23,8 @@ import {
   type GalleryMode,
   type ModeFacts,
 } from "../src/lib/gallery-mode.ts";
+import { ERRORS, errorCodeFor } from "../src/lib/notices.ts";
+import { stopEnterOnRadio } from "../src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode/ModeFieldset.tsx";
 import type { Price } from "../src/lib/types.ts";
 
 // P6-029: the event Gallery mode page from the approved round 25 boards (StaffEventGallery-5c7v,
@@ -33,7 +36,39 @@ const DIR = "src/app/dashboard/o/[orgId]/events/[eventId]/gallery-mode";
 const page = read(`${DIR}/page.tsx`);
 const css = read(`${DIR}/gallery-mode.css`);
 const actions = read(`${DIR}/actions.ts`);
+const fieldset = read(`${DIR}/ModeFieldset.tsx`);
 const squash = (s: string) => s.replace(/\s+/g, " ");
+
+// The real server action, with only the staff session module stood in: act() runs the change and
+// keeps its result or error, staffClient() records what would be sent to the API.
+type Sent = [string, string, unknown];
+const record: { result?: unknown; error?: unknown; sent: Sent[] } = { sent: [] };
+(globalThis as { __gm?: typeof record }).__gm = record;
+const STAFF_STUB = `export async function act(path, run) { try { globalThis.__gm.result = await run(); } catch (error) { globalThis.__gm.error = error; } }
+export async function staffClient() { return { send: async (method, path, options) => { globalThis.__gm.sent.push([method, path, options]); } }; }`;
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.endsWith("/server/staff.ts") && context.parentURL?.includes("gallery-mode/actions.ts")) {
+      return { url: `data:text/javascript,${encodeURIComponent(STAFF_STUB)}`, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  },
+});
+const { updateGalleryMode } = await import(`../${DIR}/actions.ts`);
+hooks.deregister();
+const ORG = "11111111-1111-4111-8111-111111111111";
+const EVENT = "aaaaaaaa-0000-4000-8000-000000000001";
+async function submit(fields: Record<string, string>) {
+  record.result = undefined;
+  record.error = undefined;
+  record.sent = [];
+  const form = new FormData();
+  form.set("organizationId", ORG);
+  form.set("eventId", EVENT);
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  await updateGalleryMode(form);
+  return record;
+}
 
 const price = (productKind: string, priceMinor: string, currency = "PKR"): Price => ({
   id: `00000000-0000-4000-8000-00000000000${productKind === "single_photo" ? 1 : 2}`,
@@ -266,6 +301,58 @@ describe("gallery-mode page", () => {
     assert.match(actions, /const mode = form\.get\("mode"\);/);
     assert.match(actions, /if \(typeof mode !== "string" \|\| !MODES\.has\(mode\)\) throw new FormError\("mode is invalid"\);/);
     assert.match(actions, /send\("PUT", `\/v1\/organizer\/events\/\$\{eventId\}\/gallery-mode`, \{ body: \{ mode \} \}\)/);
+  });
+});
+
+describe("switching needs the picked mode and its own button (review round 1)", () => {
+  it("puts a disabled default button first in the form, then one that sends no mode, before any Switch button", () => {
+    assert.match(
+      squash(page),
+      /<form className="hm-gm-form" action=\{updateGalleryMode\}> \{\/\*[^*]*\*\/\} <button type="submit" disabled hidden aria-hidden="true" tabIndex=\{-1\} \/> <button type="submit" hidden aria-hidden="true" tabIndex=\{-1\} \/> <input type="hidden" name="organizationId"/,
+    );
+    const form = page.slice(page.indexOf('<form className="hm-gm-form"'));
+    const firstSubmit = form.indexOf('type="submit"');
+    assert.equal(firstSubmit, form.indexOf('<button type="submit" disabled hidden') + '<button '.length);
+    assert.ok(form.indexOf('<button type="submit" hidden aria-hidden="true" tabIndex={-1} />') < form.indexOf('name="mode" value={to}'));
+  });
+
+  it("stops Enter on a radio row in the browser (ModeFieldset), and only there", () => {
+    assert.match(page, /<ModeFieldset className="hm-gm-opts">/);
+    assert.match(fieldset, /^"use client";/);
+    const press = (key: string, target: unknown) => {
+      let stopped = false;
+      stopEnterOnRadio({ key, target, preventDefault: () => (stopped = true) });
+      return stopped;
+    };
+    assert.equal(press("Enter", { tagName: "INPUT", type: "radio" }), true);
+    assert.equal(press("ArrowDown", { tagName: "INPUT", type: "radio" }), false);
+    assert.equal(press(" ", { tagName: "INPUT", type: "radio" }), false);
+    assert.equal(press("Enter", { tagName: "BUTTON", type: "submit" }), false);
+    assert.equal(press("Enter", null), false);
+  });
+
+  it("saves when the button pressed matches the picked row", async () => {
+    const out = await submit({ pick: "free", mode: "free" });
+    assert.equal(out.error, undefined);
+    assert.equal(out.result, "saved");
+    assert.deepEqual(out.sent, [["PUT", `/v1/organizer/events/${EVENT}/gallery-mode`, { body: { mode: "free" } }]]);
+  });
+
+  it("refuses a switch whose button doesn't match the picked row, or with no row picked, and sends nothing", async () => {
+    // The last two are what Enter in a radio row sends without script: the hidden button has no mode.
+    const cases: Record<string, string>[] = [{ pick: "paid", mode: "free" }, { pick: "prepaid", mode: "free" }, { mode: "prepaid" }, { pick: "free" }, { pick: "paid" }];
+    for (const fields of cases) {
+      const out = await submit(fields);
+      assert.equal(errorCodeFor(out.error), "gallery_mode_pick", JSON.stringify(fields));
+      assert.deepEqual(out.sent, [], JSON.stringify(fields));
+    }
+    assert.equal(ERRORS.gallery_mode_pick, "Choose the mode first, then press its Switch button.");
+  });
+
+  it("keeps refusing a mode that isn't one of the three, as before", async () => {
+    const out = await submit({ pick: "voucher", mode: "voucher" });
+    assert.equal(errorCodeFor(out.error), "invalid");
+    assert.deepEqual(out.sent, []);
   });
 });
 

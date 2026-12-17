@@ -25,6 +25,7 @@ import type { SalesSummary } from "../../../../../../../lib/sales.ts";
 import type { Page, Price } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
 import { updateGalleryMode } from "./actions.ts";
+import { ModeFieldset } from "./ModeFieldset.tsx";
 import "./gallery-mode.css";
 
 /** The strip's figures and the runner previews are extras: one that can't be read is said so. */
@@ -128,6 +129,12 @@ export default async function GalleryModePage({
       ))}
 
       <form className="hm-gm-form" action={updateGalleryMode}>
+        {/* Enter in a radio row must not switch (review round 1). Browsers press the form's first
+            submit button on Enter, even a hidden one. The first is disabled, so browsers that
+            follow the spec submit nothing; Chrome skips a disabled one, so the second sends no
+            mode, which the action refuses. With script, ModeFieldset stops the key first. */}
+        <button type="submit" disabled hidden aria-hidden="true" tabIndex={-1} />
+        <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
         <input type="hidden" name="organizationId" value={org.id} />
         <input type="hidden" name="eventId" value={event.id} />
         <div className="hm-gm-main">
@@ -136,7 +143,7 @@ export default async function GalleryModePage({
               <h2 id="gm-opts-title">How runners get photos</h2>
               <p>One mode for the whole event.</p>
             </div>
-            <fieldset className="hm-gm-opts">
+            <ModeFieldset className="hm-gm-opts">
               <legend className="visually-hidden">Gallery mode</legend>
               <ul className="hm-gm-optlist">
                 {MODES.map((mode) => {
@@ -169,7 +176,7 @@ export default async function GalleryModePage({
                   );
                 })}
               </ul>
-            </fieldset>
+            </ModeFieldset>
           </section>
           <p className="hm-gm-pick">Pick another mode to see what changes for runners before you switch.</p>
         </div>

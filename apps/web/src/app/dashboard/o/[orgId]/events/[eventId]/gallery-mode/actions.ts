@@ -18,6 +18,10 @@ export async function updateGalleryMode(form: FormData) {
   await act(base, async () => {
     if (!orgId || !eventId) throw new FormError("event is invalid");
     const mode = form.get("mode");
+    // P6-029: the Switch button pressed must match the picked radio row, so an Enter in the radio
+    // group (which presses a hidden button) or a stale panel can never switch to a mode the
+    // organizer didn't pick.
+    if (form.get("pick") !== mode) throw new FormError("pick does not match", "gallery_mode_pick");
     if (typeof mode !== "string" || !MODES.has(mode)) throw new FormError("mode is invalid");
     await (await staffClient()).send("PUT", `/v1/organizer/events/${eventId}/gallery-mode`, { body: { mode } });
     return "saved";
