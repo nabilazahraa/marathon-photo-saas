@@ -284,3 +284,18 @@ hint and the invitation role lines. Invitations (`app/invitations/page.tsx`, `in
 `hm-inv-` classes) sits on the sign-in card's `login.css`; display only, accepting is unchanged;
 the first Accept is lime, later ones ink. Left out: keeping typed values after an error,
 'Signed in as' (the session holds no email) and the proposed 409 wording.
+
+## Round 28: Face search (P6-032)
+
+P6-032 builds `boards/StaffEventFace-l8bw`, `StaffEventFaceOn-o10u` and
+`StaffEventFaceStates-d2v6` (page-3 copies at canvas version 1797523956-2e80; the page files are
+`pages/face*.html` and `pages/face.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/face-search/` (`page.tsx` and `face.css`,
+with `hm-face-` classes; wording and steps in `apps/web/src/lib/face-search-page.ts`). Display
+only: the same face settings read, the same four intents, field names and attestation flow, owners
+and admins only. The strip, the five-step face data timeline, the statement, the controls the page
+already had (pause or reopen runner selfie search, turn off and delete, now confirmed in a page
+box), the confirmed wording folded, and the side panels quoting the runner's recorded consent text.
+The board's New pause behaviour (hiding photos found by face while paused) is an open owner
+question and is neither built nor claimed. The photo count is the API's accepted photo count, left
+out when it cannot be read. The event layout keeps the breadcrumb and the "Face search" heading.
