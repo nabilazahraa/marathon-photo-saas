@@ -282,7 +282,7 @@ describe("dashboard link feedback", () => {
     // The default prefetch fetches only the route tree of a runner or order page, which lets its
     // skeleton show at once; the marker covers a click before that prefetch has finished.
     const rows: [string, string][] = [
-      ["o/[orgId]/events/[eventId]/review/page.tsx", 'className="runner-row"'],
+      ["o/[orgId]/events/[eventId]/review/page.tsx", 'className={runner.waiting ? "hm-rv-runner is-wait" : "hm-rv-runner"}'],
       ["o/[orgId]/events/[eventId]/sales/page.tsx", 'className="order-link"'],
     ];
     for (const [file, className] of rows) {

@@ -67,3 +67,15 @@ The round 11 hero photo (`img/hero-stride.jpg`, which `index.html` refers to) is
 unlicensed 612 px stock preview, so it is not copied. On 16 December 2026 the owner chose to use
 a free, credited photo until that licence is in place. The app's hero uses `night-run.jpg`
 (Petar Milošević) instead, and the homepage footer credits it.
+
+## Round 23: Bib match review (P6-027)
+
+P6-027 builds `StaffEventReview-n46m`, `StaffEventReviewRunner-2sgk` and
+`StaffEventReviewStates-sb6b` (repo copies `pages/review*.html`, `review.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/review/` (classes `hm-rv-`, in
+`review/review.css`). Owners and admins only. The page follows the API's rules: a bib read on a
+person and a face match reach the runner without review; a number read off a person waits.
+Differences from the board: the event layout keeps the breadcrumb and heading, so the runner's
+name is a level-2 heading; the board's "her"/"she" become the runner's first name or "the
+runner"; tiles say "Found by bib" (the API does not say whether a shown bib match was read on the
+person); the large preview opens in a new tab through the existing staff preview route.

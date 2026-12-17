@@ -37,6 +37,10 @@ export const NOTICES = {
   photos_deleted: "Photos deleted. They are hidden everywhere now and their files are removed by the cleanup job.",
   photos_deleted_more_remain: "A batch of photos was deleted, but more remain. Run Delete all again to continue.",
   match_reviewed: "Match review saved.",
+  // P6-027 (round 23): what each review choice did. The runner's page names the runner.
+  match_approved: "Approved. The runner sees the photo once it is published.",
+  match_rejected: "Rejected. The runner doesn’t see the photo.",
+  match_undone: "Undone. The photo is back to how matching left it.",
   email_changed:
     "Email corrected. The runner's open sign-in codes were cancelled and they were signed out; new codes go to the corrected email. Any face search consent and enrolled face were cleared, and photos found by face are hidden until the runner enrols again.",
   face_none: "This runner has no enrolled face to clear. Nothing changed.",
@@ -45,7 +49,7 @@ export const NOTICES = {
   face_search_off: "Face search is off. This event's face data is being deleted.",
   upload_window_opened: "Upload window opened. Uploads can start now.",
   upload_window_closed: "Upload window closed. Nobody can start or finish an upload until it is opened again.",
-  bib_corrected: "Bib corrected. Matches are being re-evaluated.",
+  bib_corrected: "Bib fixed. The photo moves to the runner with that bib once its matches are re-checked, in a few minutes.",
   retry_queued: "Retry queued. The cleanup job is pending again.",
   retry_unchanged: "That job was already pending; nothing changed.",
   selling_on: "Selling is on. Runners' payments are collected in the platform's account and added to your balance.",
@@ -84,6 +88,11 @@ export const ERRORS = {
   unavailable: "This feature is not available right now.",
   failed: "Something went wrong. Try again.",
   stale: "That item changed since the page loaded, or is not ready. Refresh and try again.",
+  // P6-027 (round 23): every refusal of a match review or bib fix (409) is this one message.
+  review_conflict:
+    "That photo or its reading changed since the page loaded, or the reading is already approved for another runner. Refresh and try again.",
+  bib_no_runner: "No single active runner has that bib. Check the number, or the roster.",
+  bib_rules: "That bib doesn’t follow this event’s bib rules.",
   retry_refused: "That job cannot be retried now. Refresh the list to see its current state.",
   coupon_code_taken: "That code is already used by another coupon for this event. Choose another code.",
   refund_refused:
