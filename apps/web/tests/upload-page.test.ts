@@ -30,6 +30,7 @@ import {
   sizeLabel,
   tooManyChosen,
   windowBar,
+  windowToApply,
 } from "../src/lib/upload-page.ts";
 import { batch, row, session } from "./fakes/upload-models.ts";
 
@@ -85,6 +86,19 @@ describe("upload page wording (P6-025)", () => {
     assert.equal(noticeFor("Upload cancelled. Cancelled sessions still consume batch capacity."), "Upload cancelled. It still takes one of the batch’s 2,000 places.");
     assert.equal(noticeFor("12 added · 0 matched · 0 already selected or finished. "), null);
     assert.equal(noticeFor(uploadMessage("storage")), null, "failures are worded by failureOf");
+  });
+
+  it("hands the engine a new window state from the server once it stops sending (review round 1)", () => {
+    // Closed by an owner while their own photos were sending: applied when sending stops.
+    assert.equal(windowToApply(true, false, true), null);
+    assert.equal(windowToApply(true, false, false), false);
+    assert.equal(windowToApply(false, true, false), true);
+    // An unchanged page value never undoes what the engine learned itself (a 409 on start).
+    assert.equal(windowToApply(true, true, false), null);
+    assert.equal(windowToApply(false, false, false), null);
+    const panel = read("src/components/UploadPanel.tsx");
+    assert.match(panel, /windowToApply\(appliedWindow\.current, initialWindowOpen, engine\.running\)/);
+    assert.match(panel, /\}, \[engine, initialWindowOpen, running\]\);/);
   });
 
   it("words the window bar for each role, and the close confirmation", () => {
@@ -198,6 +212,15 @@ describe("upload page rendering (P6-025)", () => {
     assert.match(html["uploading-photographer"]!, /You can upload to this event now\./);
     assert.match(html.closed!, /hm-up-win hm-up-win--shut/);
     assert.match(html.closed!, /owners and admins included/);
+  });
+
+  it("points to Refresh results only when it is on the page (review round 1)", () => {
+    assert.match(html.new!, /As of 10:42; reload the page to update it\./);
+    assert.doesNotMatch(html.new!, /Refresh results/);
+    assert.match(html.notloaded!, /Not loaded\.<\/strong> Reload the page to try again\./);
+    assert.doesNotMatch(html.notloaded!, /Refresh results/);
+    assert.match(html["notloaded-batch"]!, /Not loaded\.<\/strong> Refresh results to try again\./);
+    assert.match(html["notloaded-batch"]!, />Refresh results</);
   });
 
   it("draws a batch being uploaded: the steps, the count, the to-fix jump, the ledger and the list", () => {

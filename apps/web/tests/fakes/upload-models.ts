@@ -133,6 +133,12 @@ export function scenario(name: string): { model: UploadModel; owner: boolean; ev
     }
     case "toomany":
       return make(base({ chosen: 2500, message: uploadMessage("capacity") }));
+    case "notloaded":
+      return { model: base(), owner: true, eventSoFar: { ...EVENT_SO_FAR, lines: null } };
+    case "notloaded-batch": {
+      const rows = [row(990, "accepted")];
+      return { model: base({ rows, batch: batch(rows), capacityUsed: 1 }), owner: true, eventSoFar: { ...EVENT_SO_FAR, lines: null } };
+    }
     case "persist":
       return make(base({ loaded: false, ready: false, initError: "This browser won’t let fotosho save your place, so uploading can’t start. Allow this site to store data, then reload." }));
     default:

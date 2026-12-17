@@ -409,3 +409,14 @@ export function noticeFor(message: string): string | null {
 
 /** The browser event the upload panel sends after Refresh results (components/UploadRefresh.tsx). */
 export const UPLOAD_REFRESHED = "fotosho:upload-refreshed";
+
+/**
+ * The window state to hand the upload engine, or null for none. Only a server value that
+ * changed since the engine last took one is applied (so a stale page value never undoes what
+ * the engine learned itself), and only once the engine is not sending: a change made while
+ * photos were sending is applied when they stop.
+ */
+export function windowToApply(lastApplied: boolean, server: boolean, running: boolean): boolean | null {
+  if (running || server === lastApplied) return null;
+  return server;
+}

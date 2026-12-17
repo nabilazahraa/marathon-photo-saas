@@ -464,7 +464,7 @@ export function UploadView({
           {eventSoFar ? (
             <section className="hm-up-box" aria-labelledby="hm-up-event-heading">
               <h2 id="hm-up-event-heading">This event so far</h2>
-              <p>Every batch, from every photographer. As of {eventSoFar.asOf}; Refresh results updates it too.</p>
+              <p>Every batch, from every photographer. As of {eventSoFar.asOf}; {m.batch ? "Refresh results updates it too." : "reload the page to update it."}</p>
               {eventSoFar.lines ? (
                 <ul className="hm-up-ledger hm-up-ledger--mini">
                   {eventSoFar.lines.map((line) => (
@@ -478,7 +478,7 @@ export function UploadView({
                   ))}
                 </ul>
               ) : (
-                <p className="hm-up-quiet"><strong>Not loaded.</strong> Refresh results to try again.</p>
+                <p className="hm-up-quiet"><strong>Not loaded.</strong> {m.batch ? "Refresh results to try again." : "Reload the page to try again."}</p>
               )}
             </section>
           ) : null}

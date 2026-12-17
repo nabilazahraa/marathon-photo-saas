@@ -59,7 +59,7 @@ implementation:
     - "apps/web/src/components/PreviousBatchResults.tsx removed (earlier batches are counts in UploadView)"
     - "apps/web/src/lib/upload-page.ts (new): the wording and groupings as pure functions"
     - "apps/web/src/lib/upload-engine.ts: the display-only selection field"
-    - "apps/web/src/components/ConfirmDialog.tsx (shared): optional points list (append-only)"
+    - "apps/web/src/components/ConfirmDialog.tsx (shared): optional points list; on merge, main's P6-024 version (a superset) was taken"
     - "apps/web/tests/upload-page.test.ts (new), tests/fakes/upload-models.ts and tests/fakes/render-upload.ts (new, synthetic states); tests/upload-boundary.test.ts follows the new closed-window and earlier-batch wording with the same checks"
 verification:
   local:
@@ -69,7 +69,8 @@ verification:
     - "Screens: the real event layout with the upload view rendered from synthetic states (Node, stand-ins for next/link and the staff session; no network): an upload in progress at 1440 and 375, a finished batch, chosen and not started, a photographer with the window closed, a reloaded batch"
     - "next build was not run locally; hosted CI runs npm run build on the PR"
   hosted_ci: "Recorded in the PR"
-  review: []
+  review:
+    - "Round 1 at f80e4b4, fresh Claude subagent: approve with fixes. (1, low) The window-sync effect skipped while the engine was sending and did not re-run afterwards, so an owner who closed the window during their own upload kept seeing 'Upload window open' until Refresh results. Fixed: lib/upload-page.ts windowToApply hands the engine a server window value that changed since it last took one, once it stops sending (the effect also depends on running), and never re-applies an unchanged page value over what the engine learned itself; tests added. (2, low) This event so far pointed to Refresh results when no batch existed and the button is not drawn. Fixed: without a batch it reads 'reload the page to update it' and 'Reload the page to try again'; tests added for both cases. Merged origin/main: ConfirmDialog.tsx takes main's P6-024 version (points inside the described text, confirmLabel, hiddenLabel), which this page's call uses unchanged; the design README keeps both sections; upload.css keeps its .hm-confirm__points rule (system.css has none). After the fixes and the merge: tsc clean; 821 tests, 820 pass (the same CRLF-only event-overview source check fails on this Windows checkout); check_repo OK."
 known_gaps:
   - "A finished batch shows no finish time: the API returns none"
   - "Earlier batches load when Refresh is selected, as before; they are not fetched on page load"

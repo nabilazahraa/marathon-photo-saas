@@ -25,7 +25,7 @@ export function renderScenario(name: string): string {
 }
 
 /** Every state the tests look at, rendered in one process. */
-export const SCENARIOS = ["loading", "new", "new-photographer", "closed", "closed-photographer", "chosen", "issues", "uploading", "uploading-photographer", "finish", "done", "done-photographer", "restored", "verify-failed", "remote", "full", "toomany", "persist", "failure-storage", "failure-unavailable", "failure-conflict", "failure-mismatch", "failure-capacity", "failure-persistence", "failure-permission", "failure-authentication", "failure-invalid", "failure-etag"];
+export const SCENARIOS = ["loading", "new", "new-photographer", "closed", "closed-photographer", "chosen", "issues", "uploading", "uploading-photographer", "finish", "done", "done-photographer", "restored", "verify-failed", "remote", "full", "toomany", "notloaded", "notloaded-batch", "persist", "failure-storage", "failure-unavailable", "failure-conflict", "failure-mismatch", "failure-capacity", "failure-persistence", "failure-permission", "failure-authentication", "failure-invalid", "failure-etag"];
 
 if (process.argv[1]?.endsWith("render-upload.ts")) {
   const name = process.argv[2] ?? "all";

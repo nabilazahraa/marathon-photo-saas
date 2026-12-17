@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { UploadEngine } from "../lib/upload-engine.ts";
 import { UploadPlanStore } from "../lib/upload-storage.ts";
-import { UPLOAD_REFRESHED } from "../lib/upload-page.ts";
+import { UPLOAD_REFRESHED, windowToApply } from "../lib/upload-page.ts";
 import { browserUploadApi, putPart } from "../lib/upload-transport.ts";
 import { UploadView, type EventSoFar, type UploadActions, type UploadModel, type WindowControl } from "./UploadView.tsx";
 
@@ -35,6 +35,8 @@ export default function UploadPanel({
   const [busy, setBusy] = useState(false);
   const [initError, setInitError] = useState("");
   const [chosen, setChosen] = useState(0);
+  // The window state from the server that the engine last took (it is built with it).
+  const appliedWindow = useRef(initialWindowOpen);
   const [previousTimes, setPreviousTimes] = useState<Record<string, number>>({});
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -42,15 +44,23 @@ export default function UploadPanel({
     try {
       current = new UploadEngine({ api: browserUploadApi(`/dashboard/o/${orgId}/events/${eventId}/upload/control`), put: putPart, store: new UploadPlanStore(window.localStorage, ownerScope, orgId, eventId), windowOpen: initialWindowOpen });
       current.onChange = () => { timer ??= setTimeout(() => { timer = undefined; redraw(n => n + 1); }, 150); };
+      appliedWindow.current = initialWindowOpen;
       setEngine(current); void current.restore();
     } catch { setInitError("This browser won’t let fotosho save your place, so uploading can’t start. Allow this site to store data, then reload."); }
     return () => { current?.dispose(); clearTimeout(timer); };
     // The window's state only seeds the engine; a later change is synced below, so a
     // reloaded page or a window change keeps the chosen files.
   }, [ownerScope, orgId, eventId]);
+  // A new window state from the server (after Open or Close, or Refresh results) reaches the
+  // engine once it is not sending, even if it changed while photos were sending.
+  const running = engine?.running ?? false;
   useEffect(() => {
-    if (engine && !engine.running && engine.windowOpen !== initialWindowOpen) { engine.windowOpen = initialWindowOpen; redraw(n => n + 1); }
-  }, [engine, initialWindowOpen]);
+    if (!engine) return;
+    const apply = windowToApply(appliedWindow.current, initialWindowOpen, engine.running);
+    if (apply === null) return;
+    appliedWindow.current = apply;
+    if (engine.windowOpen !== apply) { engine.windowOpen = apply; redraw(n => n + 1); }
+  }, [engine, initialWindowOpen, running]);
 
   async function act(run: () => Promise<void>) { if (busy) return; setBusy(true); try { await run(); } finally { setBusy(false); } }
   const rows = engine ? [...engine.rows.values()] : [];
