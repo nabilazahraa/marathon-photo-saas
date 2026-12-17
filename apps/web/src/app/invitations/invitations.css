@@ -1,0 +1,34 @@
+/* The staff Invitations page: P6-038, from the approved round 34 boards (StaffInvitations-dw4l,
+   StaffInvitationsStates-6wzn; the page copy is docs/design/approved/pages/invites.css). It sits on
+   the staff sign-in card and its one-row footer (login.css, P6-016) and fits one window. */
+.hm .hm-inv-back { align-self: flex-start; font-size: var(--text-sm); }
+.hm-inv-lede { color: var(--color-muted); }
+
+/* Each invitation: a hairline row with the organization's tile, the role in words and one Accept. */
+.hm-inv-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hm-inv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-sm) var(--space-md); align-items: start; padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-inv:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-inv__tile { display: grid; place-items: center; width: var(--space-2xl); height: var(--space-2xl); border-radius: var(--radius-card); background: var(--color-ink); color: var(--color-on-ink); font: var(--display-weight) var(--text-lg)/1 var(--font-display); }
+.hm-inv__body { display: flex; flex-direction: column; gap: var(--space-3xs); min-width: 0; }
+.hm .hm-inv__body h2 { max-width: none; font: 500 var(--text-lg)/1.25 var(--font-body); letter-spacing: 0; text-transform: none; overflow-wrap: break-word; }
+.hm-inv__body p { font-size: var(--text-sm); }
+.hm-inv__body strong { font-weight: 500; }
+.hm-inv__gives { color: var(--color-muted); }
+.hm-inv__form { grid-column: 2; margin: 0; }
+
+/* Every Accept after the first is ink: one lime button per screen. */
+.hm .hm-inv-ink { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-on-ink); }
+.hm .hm-inv-ink:hover { border-color: var(--color-ink-2); background: var(--color-ink-2); color: var(--color-on-ink); }
+
+/* Nothing waiting. */
+.hm-inv-none { display: flex; flex-direction: column; gap: var(--space-xs); padding-block: var(--space-md); border-block: var(--rule-hair) solid var(--color-rule); }
+.hm .hm-inv-none h2 { max-width: none; font: 500 var(--text-lg)/1.25 var(--font-body); letter-spacing: 0; text-transform: none; }
+.hm-inv-none p { color: var(--color-muted); }
+
+.hm-inv-out { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--space-xs) var(--space-md); }
+.hm-inv-out form { margin: 0; }
+.hm-inv-out .hm-btn { padding-inline: var(--space-md); }
+
+@media (max-width: 60rem) {
+  .hm-inv-out .hm-btn { min-height: 44px; }
+}
