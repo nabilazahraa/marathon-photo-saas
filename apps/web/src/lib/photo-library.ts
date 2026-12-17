@@ -390,8 +390,23 @@ export async function thumbnailUrls(
   photoIds: Iterable<string>,
   retryBusy: <T>(call: () => Promise<T>) => Promise<T> = busyRetrier(),
 ): Promise<Map<string, string>> {
+  return (await thumbnailBatch(client, eventId, photoIds, retryBusy)).urls;
+}
+
+/**
+ * P6-026: thumbnailUrls, plus whether any batch request failed (busy, unreachable or refused).
+ * A photo the API left out of a successful answer has no thumbnail yet; a failed request means
+ * the page cannot tell which of its photos are ready.
+ */
+export async function thumbnailBatch(
+  client: Pick<ApiClient, "send">,
+  eventId: string,
+  photoIds: Iterable<string>,
+  retryBusy: <T>(call: () => Promise<T>) => Promise<T> = busyRetrier(),
+): Promise<{ urls: Map<string, string>; failed: boolean }> {
   const wanted = [...new Set([...photoIds].flatMap((id) => parseUuid(id) ?? []))];
   const urls = new Map<string, string>();
+  let failed = false;
   for (let start = 0; start < wanted.length; start += THUMBNAIL_BATCH_LIMIT) {
     const batch = wanted.slice(start, start + THUMBNAIL_BATCH_LIMIT);
     const asked = new Set(batch);
@@ -406,9 +421,10 @@ export async function thumbnailUrls(
       }
     } catch {
       // Not available right now: these photos show placeholders; the API remains the authority.
+      failed = true;
     }
   }
-  return urls;
+  return { urls, failed };
 }
 
 /** A review bib search term, exactly as the roster stores bibs (leading zeros kept), or null. */

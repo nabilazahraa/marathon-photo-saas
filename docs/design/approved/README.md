@@ -91,6 +91,57 @@ close checkpoints. New checkpoints are saved at the end of the race's list, as t
 The two states-board proposals (the code clash line and our pattern wording) are built as typing
 checks; the API still checks both.
 
+## Round 22: Photo library (P6-026)
+
+P6-026 builds the round 22 photo library from the page-3 boards `StaffEventLibrary-xnrc`,
+`StaffEventLibraryPublish-e0ec` and `StaffEventLibraryStates-0q4l`, read with the owner's fee
+versions (the unsuffixed `StaffEventLibrary*` boards), so the page has no plan line and no plan or
+allowance warnings. Owner decisions for the round: 48 photos a page; Publish counts only photos
+whose thumbnail came back and waits for a refresh when previews failed to load; no Failed tab.
+The dialogs' consequences for runners were checked against the gallery, download, deletion and
+purge code. The event layout keeps its breadcrumb and heading; the page adds the lede and the
+Upload photos link under them. `gen_library.py` still writes the old plan line and warnings.
+
+## Round 21: Upload (P6-025)
+
+`StaffEventUpload-yusr`, `StaffEventUploadDone-hmsu` and `StaffEventUploadStates-c8cm` (page
+files `pages/upload*.html`, `upload.css`, `generators/gen_upload.py`) are built into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/upload` by P6-025. The page body is
+`components/UploadView.tsx`, a view of the upload engine's state that `UploadPanel.tsx` builds;
+the wording lives in `lib/upload-page.ts`, and the CSS (`upload.css`, `hm-up-` classes) follows
+the board CSS. The upload engine's protocol and checks are unchanged. The boards carry no New
+tags. Left out: the finished batch's time (the API returns none). Earlier batches show
+'Moved here <time>' from this browser's own note, and counts only.
+
+## Round 26 for P6-030 (sales and refunds)
+
+P6-030 builds `boards/StaffEventSales-fh4i`, `StaffEventSalesOrder-dvec` and
+`StaffEventSalesStates-8xec` (page-3 copies at canvas version 1797523956-2e80; the page files are
+`pages/sales*.html` and `pages/sales.css`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/sales/` (the page, `orders/[orderId]/`,
+`SalesFigures.tsx` and `sales.css`, with `hm-sales-` classes). The figures are the API's own:
+the ledger runs from what runners paid to net sales, and the 20% rule is said in words, as on the
+round 16 overview. The boards' New items that need figures the API does not work out (fotosho's
+20% and "Yours" in the ledger, "Yours so far, after 20%" in the strip, the refund's balance after
+the fee) are not built; the refund confirmation states the balance as the code changes it today
+(down by the whole refund once the provider confirms it, held back from payouts until then). The
+event layout keeps the breadcrumb and the "Sales and refunds" heading on both pages.
+
+## Round 27: event Coupons (P6-031)
+
+P6-031 builds `boards/StaffEventCoupons-p0e8`, `boards/StaffEventCouponsNew-7x7g` and
+`boards/StaffEventCouponsStates-l2dm` (page-3 copies at canvas version 1797523956-2e80; the page
+files are `pages/coupons.html`, `pages/coupons-new.html`, `pages/coupons-states.html` and
+`pages/coupons.css`, from `generators/gen_coupons.py`) into
+`apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/coupons/` (page, `NewCoupon.tsx`,
+`coupons.css` with `hm-cp-` classes) and `apps/web/src/lib/coupons.ts`. The strip's counts come
+from the coupon list; whether coupons work now follows the API's checks (a Paid gallery, a live
+event, selling on). The money preview shows only what the runner pays, with the API's rounding
+(the discount rounds down); fotosho's 20% and 'You get' are not worked out, because the fee code
+has not changed and its rounding is undecided. Not built: the 'Sales with it' column (no API
+for it), the field-level messages and the loading skeleton. Names, codes and amounts on the
+boards are placeholders.
+
 ## Round 24, Prices and fees (P6-028)
 
 Boards: `boards/StaffEventPricing-ar9j`, `StaffEventPricingOver-16ad` and

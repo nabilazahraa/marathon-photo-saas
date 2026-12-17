@@ -1,0 +1,64 @@
+id: P6-031
+phase: P6
+title: Event Coupons page rebuilt from the round 27 boards (strip, coupons in a scroll pane, New coupon with the runner-pays preview)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-020]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 27 (Coupons) was locked on 17 December 2026."
+decisions:
+  - "Owner decision (17 December 2026): fotosho takes 20% of what the runner pays after the coupon, but the fee code changes later and its rounding is undecided. So the money preview shows only 'Runner pays' and states the 20% rule in words ('Fotosho’s 20% is of what the runner pays after the discount.'); the board's 'Fotosho’s 20%' and 'You get' rows are not built. No fee or payout amount is worked out anywhere on the page."
+  - "Runner pays uses the API's rounding: coupons.py discount_for is eligible_minor * percent_off // 100 (the discount rounds down; the runner pays the rest). The web's existing couponDiscount (lib/orders.ts, P5-013) mirrors it and the preview reuses it; a test reads coupons.py and checks the formula, then checks the preview against floor rounding for many prices and percents."
+  - "Whether coupons work now follows the API's own checks (verified): coupons_routes.py check_coupon refuses unless the event is published and its gallery is Paid; orders_routes.py needs verified payment settings (selling on). The strip says, in order: the gallery is Free/Prepaid (link Gallery mode), the event is not live (link Overview), selling is off (link Sales and refunds), or 'Coupons work now: the gallery is Paid and selling is on.'"
+  - "Status tags follow the API (coupons.py unusable): Off when turned off; Expired when past its expiry; Used up when paid plus held uses reach the use limit (shared) or the number of codes (single-use); otherwise On. Turn off/on stays on every row, as on the board."
+  - "Implementation default: the strip's counts are sums over the coupons the page loads (the API lists the newest 200); when the list is at 200 the line says 'Counted over the newest 200 coupons.'"
+  - "Implementation default: selling (GET payments) and prices (GET pricing) are extras: if either can't be read, its line says so instead of failing the page ('Selling not checked: ...', 'This event’s prices could not be loaded just now.'). The coupon list still fails the page as before."
+  - "Implementation default: the event layout keeps drawing the breadcrumb and the 'Coupons' heading; the page starts with the lede and the outlined New coupon link (to #new)."
+  - "Implementation default: the loading skeleton stays the shared P6-013 boundary, as in P6-020 and P6-024."
+wording_and_display_changes:
+  - "Head (board, the 20% sentence marked New): 'Codes runners type when they buy, for a percentage off. Fotosho’s 20% is taken on what they pay after the discount.' and an outlined New coupon link."
+  - "Strip (board, the readiness line marked New): '<n> on' Coupons turned on ('<n> off. One that’s expired or used up is refused even while on.' or 'None made yet.'); '<n>' Paid orders used a coupon ('Refunded ones included. <n> unpaid orders hold one now.'); the readiness line with its link (wording above; 'the event isn’t live, so runners can’t buy.' and 'Selling not checked' are not on the board)."
+  - "Your coupons (board): the note about the 200 newest, bars and holds; a table in a scroll pane: the percent set large, the name with what it covers and 'Expires/Expired <date>' or 'No expiry', the code in a dashed box with 'One code for everyone' or '<n> single-use codes' with Download codes (CSV), the used-and-held bar against the limit with '<used> of <limit>, <n> unpaid holding it', '<n> paid orders, no use limit' or '<used> of <n> codes', then the On/Off/Used up/Expired tag and Turn off or Turn on. 'No coupons yet' with 'Make one with New coupon. Runners type the code when they buy.' The new coupon's row is marked after Create."
+  - "New coupon (board): Name 'for you, not the code'; Discount; Applies to; Codes as two radio rows ('One shared code', 'for everyone, like a poster or a newsletter', with Code '6 or more letters and digits, or leave empty and we make one' and Use limit 'optional'; 'Single-use codes', 'one per person, each works once', with How many codes 'up to 1,000' and 'Each code works once. Download them as a CSV after creating the coupon, to hand out.'); Expires 'optional, <timezone> time'; lime Create coupon with 'Each runner can use a coupon once.'"
+  - "Money preview (board, marked New): 'With <n>% off', 'At this event’s prices. Changes as you pick the discount and what it applies to.', per covered product '<product>, <price>' and Runner pays; 'The discount rounds down, so a runner never pays less than <100-n>% of the price.' or 'A 100% coupon takes no payment: runners get the photos straight away.'; 'Fotosho’s 20% is of what the runner pays after the discount.' (not on the board: it replaces the fee rows). When a price is missing: 'No prices are set yet. Set them on Prices and fees to see what runners pay.' or 'No price is set for ... yet.'"
+  - "How coupons work (board, the 20% item marked New): Paid gallery only, Once per runner, Held while paying, Turning one off, Fotosho’s 20%, Refunds, word for word."
+  - "Errors from New coupon (code taken, invalid values) show inside the New coupon section; turn on/off notices and other errors at the top."
+behaviour_changes:
+  - "createCoupon: a refusal now returns to '<page>?form=new#new' (the New coupon section, with the message there) instead of the page top; success goes to '<page>?added=<coupon id>' so the new row is marked. Only the coupon's UUID travels in the address, never the code. Fields, validation, the API call and the 409 'coupon_code_taken' mapping are unchanged. setCouponActive is unchanged."
+  - "The page now also reads GET payments and GET pricing for the event (both already allowed for the billing capability; the Sales and Prices pages read them)."
+  - "After the page is interactive, the fields of the code kind not picked are disabled (a disabled fieldset), so a value left in a hidden field is not sent and never blocks the form; the server action already ignored them. Before that, both stay usable."
+not_built:
+  - "The 'Sales with it' column (marked New): the coupon list API returns no sales or discount totals per coupon; it needs an API change."
+  - "Fotosho’s 20% and You get rows in the money preview (see decisions)."
+  - "Field-level messages for a short code or a past expiry (marked New on the states board); the browser's own pattern check and the API's 422 'Some values are invalid' stay."
+  - "The loading skeleton from the states board (the shared P6-013 boundary stays)."
+acceptance:
+  - "The page matches round 27 at 1440 and 375, apart from the listed changes"
+  - "Every state on the states board renders with real wording: no coupons, created (row marked), turned off/on, code taken, used up, expired, Free/Prepaid gallery, selling off, the preview for package-only and single-only coupons, narrow layout"
+  - "Owners, admins and assigned billing staff only (requireEvent 'billing'); the API's authorization is unchanged"
+implementation:
+  branch: task/P6-031-coupons
+  base: cee7aa0
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/coupons/page.tsx: rebuilt from round 27"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/coupons/NewCoupon.tsx (new, client): the form beside the runner-pays preview"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/coupons/coupons.css (new): hm-cp- classes from the board CSS, no transitions"
+    - "apps/web/src/app/dashboard/o/[orgId]/events/[eventId]/coupons/actions.ts: createCoupon's return paths (see behaviour_changes)"
+    - "apps/web/src/lib/coupons.ts (new): status, the Used cell, the strip, readiness and the preview, as pure functions"
+    - "apps/web/tests/coupons.test.ts: P6-031 tests added"
+    - "docs/design/approved/boards/StaffEventCoupons-p0e8.dc.html, StaffEventCouponsNew-7x7g.dc.html, StaffEventCouponsStates-l2dm.dc.html (page-3 copies); docs/design/approved/README.md section for round 27"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 814 tests, 813 pass (coupons.test.ts 22, 15 of them new). The one failure is the P6-019 sidebar-card regex in tests/event-overview.test.ts: this Windows checkout writes layout.tsx with CRLF line endings; it passes with the committed LF endings, and layout.tsx is not changed here"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real event layout and page rendered with synthetic data (Node, stand-ins for next/link, next/navigation, the staff session and the actions; no network) at 1440 and 375: coupons of every kind and status, no coupons, created (row marked), used up and expired, code taken (message in New coupon), Free gallery, selling off, selling not read, no prices, billing role; focus rings checked on Turn off and the scroll pane"
+    - "The preview's live update (changing the discount or Applies to) was not exercised in a browser; its helper is unit-tested and the component only re-renders from select state"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+review: []
+known_gaps:
+  - "The loading skeleton stays the shared one (see decisions)"
+  - "'Sales with it' needs an API change (not built)"

@@ -1,0 +1,156 @@
+/* The photo library: P6-026, built from the approved round 22 boards
+   (StaffEventLibrary*.dc.html; docs/design/approved/pages/library.css) with the 17 December 2026
+   fee update (no plan line or plan warnings). The breadcrumb and the "Photo library" heading come
+   from the event layout; this page adds the lede and the Upload photos link under them. */
+.hm.hm-lib { display: flex; flex-direction: column; gap: var(--space-lg); background: transparent; overflow-x: visible; }
+.hm-lib-ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.hm-lib-bad { color: var(--color-error); }
+
+/* 1. Under the layout's heading: the lede, and one outlined Upload photos link. */
+.hm-lib-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-xl); margin-top: calc(-1 * var(--space-sm)); }
+.hm-lib-head__lede { flex: 1 1 24rem; max-width: 62ch; margin: 0; color: var(--color-muted); }
+.hm .hm-lib-head__upload { padding: 0 var(--space-md); }
+
+/* 2. Where the photos stand, under a heavy rule. */
+.hm-lib-stand { display: flex; flex-direction: column; gap: var(--space-sm); }
+.hm-lib-stand__row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-lib-stand__row > li { display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-md) var(--space-md) var(--space-md) 0; }
+.hm-lib-stand__row > li + li { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.hm-lib-stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); font-variant-numeric: tabular-nums; }
+.hm-lib-stand__what { font-weight: 500; }
+.hm-lib-stand__then { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-lib-stand__key { background: var(--color-paper-2); }
+.hm-lib-stand__proc { justify-content: center; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-lib-stand__proc p { margin: 0; }
+.hm-lib-stand__proc strong { font-weight: 500; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.hm-lib-stand__proc strong.hm-lib-bad { color: var(--color-error); }
+.hm-lib-stand__foot { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* 3. The status tabs, straight under the strip. */
+.hm-lib-photos { display: flex; flex-direction: column; gap: var(--space-md); }
+.hm-lib-tabs { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0; padding: 0; list-style: none; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-lib-tabs a { display: inline-flex; align-items: center; gap: var(--space-2xs); min-height: 40px; margin-bottom: -1px; border-bottom: calc(var(--rule-bar) * 1.5) solid transparent; color: var(--color-muted); font-weight: 500; text-decoration: none; }
+.hm-lib-tabs a:hover { color: var(--color-ink); }
+.hm-lib-tabs a[aria-current="page"] { border-bottom-color: var(--color-ink); color: var(--color-ink); }
+.hm-lib-tabs__n { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.hm-lib-tabs__note { margin: calc(-1 * var(--space-2xs)) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* Status messages: a tone bar on a faint tint. */
+.hm-lib .flash { display: flex; align-items: center; gap: var(--space-xs); margin: 0; padding: var(--space-sm) var(--space-md); border: 0; border-left: calc(var(--rule-bar) * 2) solid var(--color-success); border-radius: 0; background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); }
+.hm-lib .flash.error { border-left-color: var(--color-error); }
+
+/* 4. The photos and the opened photo beside them. */
+.hm-lib-lib { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: var(--space-xl); align-items: start; }
+.hm-lib-main { display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; margin: 0; }
+.hm-lib-side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+
+/* Buttons: one lime Publish; the rest plain, Delete in red. */
+.hm .hm-lib-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2xs); min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.hm .hm-lib-btn:hover { border-color: var(--color-ink); background: var(--color-paper); }
+.hm .hm-lib-btn--danger { border-color: var(--color-error); color: var(--color-error); }
+.hm .hm-lib-btn--danger:hover { border-color: var(--color-error); background: var(--color-paper); }
+.hm .hm-lib-btn--clear { border-color: transparent; color: var(--color-muted); }
+.hm .hm-lib-btn--clear:hover { border-color: var(--color-rule); color: var(--color-ink); }
+.hm .hm-lib-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.hm .hm-lib-btn:disabled:hover { background: transparent; }
+.hm .hm-lib-publish { padding: 0 var(--space-md); }
+
+/* The action bar over the photos. */
+.hm-lib-tbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm-lib-tbar__all { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 40px; font-size: var(--text-sm); cursor: pointer; }
+.hm-lib-tbar__all input, .hm-lib-tile__pick input, .hm-lib-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-ink); cursor: pointer; }
+.hm-lib-tbar__all:focus-within, .hm-lib-tile__pick:focus-within, .hm-lib-check:focus-within { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm-lib-tbar__n { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-lib-tbar__n strong { font: var(--display-weight) var(--text-xl)/1 var(--font-display); color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.hm-lib-tbar__acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-left: auto; }
+.hm-lib-tbar__note { flex-basis: 100%; margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* The grid of thumbnails, in its own scroll pane (40rem); on phones the page scrolls instead. */
+.hm-lib-pane { max-height: 40rem; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); scrollbar-color: var(--color-muted) var(--color-paper-2); scrollbar-gutter: stable; }
+.hm-lib-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); gap: var(--space-md) var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.hm-lib-tile { position: relative; display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
+.hm-lib-tile__open { display: block; width: 100%; aspect-ratio: 3 / 2; overflow: hidden; padding: 0; border: 0; border-radius: var(--radius-card); background: var(--color-paper-3); cursor: pointer; }
+.hm-lib-tile__open img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hm-lib-tile.is-sel .hm-lib-tile__open { box-shadow: 0 0 0 calc(var(--rule-bar) * 1.5) var(--color-ink); }
+.hm-lib-tile.is-cur .hm-lib-tile__meta { box-shadow: 0 calc(-1 * var(--rule-bar) * 1.5) 0 var(--color-accent-deep); }
+.hm-lib-tile__pick { position: absolute; top: var(--space-2xs); left: var(--space-2xs); display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-card); background: var(--color-paper); cursor: pointer; }
+.hm-lib-tile__none { display: grid; place-items: center; height: 100%; padding: calc(32px + var(--space-xs)) var(--space-sm) var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); text-align: center; }
+.hm-lib-tile__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3xs) var(--space-xs); padding-top: var(--space-3xs); }
+.hm-lib-tile__time { font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+
+/* Status tags. */
+.hm-lib-tag { display: inline-flex; align-items: center; gap: var(--space-3xs); padding: 1px var(--space-2xs); border: var(--rule-hair) solid transparent; border-radius: var(--radius-card); font: 500 var(--text-xs)/1.4 var(--font-body); white-space: nowrap; }
+.hm-lib-tag .hm-lib-ico { width: 12px; height: 12px; }
+.hm-lib-tag--published { background: var(--color-ink); color: var(--color-on-ink); }
+.hm-lib-tag--hidden { border-color: var(--color-rule); background: var(--color-paper-2); color: var(--color-muted); }
+.hm-lib-tag--review { border-color: var(--color-ink); color: var(--color-ink); }
+
+/* The pager under the grid. */
+.hm-lib-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.hm-lib-pager__btns { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+
+/* The opened photo. */
+.hm-lib-det, .hm-lib-key, .hm-lib-note { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm-lib-key { border-top-width: var(--rule-hair); }
+.hm .hm-lib-det h2, .hm .hm-lib-key h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-xl)/1 var(--font-display); text-transform: uppercase; }
+.hm-lib-det__img { margin: 0; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--radius-card); background: var(--color-paper-3); }
+.hm-lib-det__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hm-lib-det__img--none { display: grid; place-items: center; font-size: var(--text-sm); color: var(--color-muted); }
+.hm .hm-lib-det__big { display: inline-flex; align-items: center; gap: var(--space-2xs); align-self: flex-start; min-height: 32px; font-size: var(--text-sm); color: var(--color-ink); }
+.hm-lib-det__big .hm-lib-ico { width: 16px; height: 16px; }
+.hm-lib-det__hint { margin: calc(-1 * var(--space-xs)) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+.hm-lib-det__why { margin: 0; padding-left: var(--space-sm); border-left: calc(var(--rule-bar) * 2) solid var(--color-muted); font-size: var(--text-sm); }
+.hm .hm-lib-det__back { display: none; align-self: flex-start; align-items: center; min-height: 44px; font-size: var(--text-sm); color: var(--color-ink); }
+.hm-lib-det__dl { margin: 0; }
+.hm-lib-det__dl > div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-lib-det__dl dt { color: var(--color-muted); }
+.hm-lib-det__dl dd { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); margin: 0; font-variant-numeric: tabular-nums; }
+.hm-lib-det__acts { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; }
+
+/* What the statuses mean. */
+.hm-lib-key dl { display: flex; flex-direction: column; margin: 0; }
+.hm-lib-key dl > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.hm-lib-key dt { font-weight: 500; }
+.hm-lib-key dd { margin: 0; color: var(--color-muted); }
+
+/* An empty list. */
+.hm .hm-lib-note h3 { margin: 0; max-width: none; font: 500 var(--text-md)/1.3 var(--font-body); text-transform: none; }
+.hm-lib-note p { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+
+/* Delete every photo, folded at the foot of the side column. */
+.hm-lib-fold summary { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--color-error); font-size: var(--text-sm); font-weight: 500; list-style: none; cursor: pointer; }
+.hm-lib-fold summary::-webkit-details-marker { display: none; }
+.hm-lib-fold .hm-lib-ico { width: 16px; height: 16px; }
+.hm-lib-fold .hm-lib-ico--open, .hm-lib-fold[open] .hm-lib-ico--closed { display: none; }
+.hm-lib-fold[open] .hm-lib-ico--open { display: block; }
+.hm-lib-fold__body { display: flex; flex-direction: column; gap: var(--space-sm); margin: 0; padding: var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-error); background: var(--color-paper-2); }
+.hm-lib-fold__body p { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.hm-lib-fold__body code { padding: 0 var(--space-3xs); border-radius: var(--radius-card); background: var(--color-paper-3); font: 700 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink); }
+.hm-lib-field { display: flex; flex-direction: column; gap: var(--space-2xs); max-width: 22rem; font-size: var(--text-sm); font-weight: 500; }
+.hm-lib-field input { min-height: 44px; padding: 0 var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-weight: 400; }
+.hm-lib-field input:hover { border-color: var(--color-ink); }
+
+/* The dialogs: what each action does to runners. */
+.hm-lib-dialog ul { display: flex; flex-direction: column; gap: var(--space-2xs); margin: var(--space-xs) 0 0; padding-left: var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
+.hm-lib-check { display: flex; align-items: flex-start; gap: var(--space-xs); margin-top: var(--space-sm); font-size: var(--text-sm); cursor: pointer; }
+.hm-lib-dialog .hm-lib-btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: transparent; font: 500 var(--text-sm)/1 var(--font-body); cursor: pointer; }
+.hm-lib-dialog .hm-lib-btn--danger { border-color: var(--color-error); color: var(--color-error); }
+.hm-lib-dialog .hm-lib-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 75rem) {
+  .hm-lib-lib { grid-template-columns: minmax(0, 1fr); }
+  .hm .hm-lib-det__back { display: inline-flex; }
+  .hm-lib-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; }
+}
+@media (max-width: 60rem) {
+  .hm-lib-stand__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-lib-stand__row > li.hm-lib-stand__proc { grid-column: 1 / -1; padding-left: 0; border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-lib-stand__n { font-size: var(--text-2xl); }
+  .hm-lib-pane { max-height: none; overflow: visible; overscroll-behavior: auto; padding: 0; border: 0; }
+  .hm-lib-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-lib-tbar__acts { margin-left: 0; }
+  .hm-lib-tabs a, .hm .hm-lib-btn, .hm .hm-lib-publish, .hm-lib-tbar__all, .hm .hm-lib-det__big, .hm .hm-lib-head__upload, .hm-lib-dialog .hm-lib-btn { min-height: 44px; }
+  .hm-lib-tile__pick { top: 0; left: 0; width: 44px; height: 44px; }
+  .hm-lib-tile__none { padding-top: calc(44px + var(--space-2xs)); }
+  .hm-lib-det, .hm-lib-key, .hm-lib-note { padding: var(--space-md); }
+}
