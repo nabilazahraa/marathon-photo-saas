@@ -24,7 +24,8 @@ test("button text is white or near-black, whichever reads better", () => {
   for (const dark of ["#000000", "#1D4ED8", "#214E3D"]) assert.equal(brandTheme(dark).onBrand, "#FFFFFF", dark);
 });
 
-test("no or invalid colour falls back to the site green", () => {
+test("no or invalid colour falls back to the fotosho indigo (owner, 16 Dec 2026)", () => {
+  assert.equal(DEFAULT_BRAND, "#151447");
   for (const value of [null, undefined, "", "red", "#12345", "#1234567", "#GGGGGG"]) {
     assert.equal(normalizeHex(value), null);
     assert.equal(brandTheme(value).brand, DEFAULT_BRAND);

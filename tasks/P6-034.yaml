@@ -1,0 +1,57 @@
+id: P6-034
+phase: P6
+title: Organization Payouts page rebuilt from the round 30 boards (display only)
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-017]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 17 December 2026: build every locked design on canvas page 3 into apps/web, with the code changes each page needs made in its own slice. Round 30 (organization Payouts) was locked on 17 December 2026 at 1797523956-2e80."
+decisions:
+  - "Owner note (round 30): no lime button on this page. The page has no buttons at all: nothing on it is an action."
+  - "Owner decision (17 December 2026): fotosho takes 20% of each sale, but the code changes later. The API balance is still paid sales minus confirmed refunds minus payouts, with photo fees invoiced separately (schemas_payouts.py BalanceView). So every 20% line on the boards (all tagged New) is left out, and the page keeps saying 'Platform photo fees are invoiced separately.' Fee rounding and the Free/Prepaid fee question are not settled here."
+  - "Implementation default: only figures the API returns are shown, each in its own currency, never converted: sales, refunded, paid out, balance (may be below zero) and refunds in progress per currency, and the payouts list. 'Paid out in all' uses the API's per-currency paid-out total, not a sum of the (at most 200) listed payouts."
+  - "Implementation default: the bar shows paid out and still owed only, sized from those two API figures (their sum is sales after refunds by the API's definition); the widths are drawing only and the keys print the API amounts, not percentages. No bar below zero or with nothing sold."
+  - "Implementation default: money is shown in whole units with thousands separators, with cents only when not zero (the states board's proposal; exact BigInt arithmetic); a minus sign below zero. Paid-on days as '15 Dec 2026' without a timezone shift."
+  - "Implementation default: a failed load keeps the shared failure handling (server/staff.ts load); the loading skeleton stays the shared P6-013 boundary."
+wording_and_display_changes:
+  - "Head: crumb (organization name), PAYOUTS, lede 'What fotosho owes <organization>, and every transfer made so far. Runners pay fotosho, and every sale is yours. Platform photo fees are invoiced separately.' (the board's 20% sentence is left out)."
+  - "Where your money stands (board): 'Owed to you' (or 'Owed to you in <currency>' per currency) with 'After refunds and payouts', 'Nothing owed right now', or in red below zero 'A refund went through after a payout. It comes off your next payout.'; with one currency 'Refunds in progress' ('Promised back to runners, so not available for payout'); 'Last payout' with 'Paid <day>', or 'None yet' / 'No payouts yet'."
+  - "How your balance adds up / Your <currency> balance (board): 'All your events together, since your first sale. In <currency>.'; the below-zero note 'Fotosho has paid you <amount> more than your sales after refunds, because a refund went through after a payout. It comes off your next payout.'; the bar (Paid out to you, Still owed to you); the signed ledger Runners paid (Paid orders), − Refunded (Refunds the payment provider confirmed), − Paid out to you (Every transfer below), = Owed to you, then Refunds in progress."
+  - "Payouts to you (board): 'Newest first. Check each bank reference against your statement.' (plus 'Showing the latest 200.' when the API's limit is reached); Paid on, Amount, Reference; 'Paid out in all' per currency; 'No payouts yet' with 'Fotosho pays by bank transfer and records each payout here with the bank’s reference.'"
+  - "No sales yet (states board, New wording): 'Your balance appears here after the first runner pays. Turn selling on from an event’s Sales and refunds page.' when there are no balances and no payouts."
+  - "How payouts work (board): Who collects, How you’re paid, Refunds, Who sees this; 'Photo fees: Invoiced separately, not taken from this balance.' replaces the board's 'The 20%' row."
+behaviour_changes:
+  - "None. Same role gate (requireOrg 'billing': owners, admins and billing members), same single read (GET /v1/organizer/organizations/{id}/payouts), no actions or forms. The API and how money moves are unchanged; transfer references are shown as before; no bank details are read or shown."
+not_built:
+  - "Every 20% line (New): the lede's 20% sentence, 'After fotosho’s 20%…', Fotosho’s 20% in the ledger and the bar, 'Refunds return their fee', 'Taking fotosho’s 20% here is new', 'The 20%' key row (which also says Free and Prepaid have none)."
+  - "'Can be paid now' (New): a payout amount the API does not return."
+  - "Net sales: not returned by the API."
+  - "'at what the runner paid after any coupon' under Runners paid: not confirmed against the sales query, so it says 'Paid orders'."
+  - "By event table (New): the API returns no per-event sales."
+  - "The states board's in-page 'Couldn't load the balance' box: the shared failure handling stays."
+acceptance:
+  - "The page matches round 30 at 1440 and 375, apart from the listed changes"
+  - "One currency, two currencies with one below zero, sales with no payouts, and no sales render with real figures only"
+  - "Only owners, admins and billing members reach the page; the API's authorization is unchanged"
+implementation:
+  branch: task/P6-034-org-payouts
+  base: 16b41b7
+  changes:
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/payouts/page.tsx: rebuilt from round 30"
+    - "apps/web/src/app/dashboard/o/[orgId]/(org)/payouts/payouts.css (new): hm-po- classes from the board CSS, no transitions"
+    - "apps/web/src/lib/org-payouts.ts (new): money and day formatting, the newest payout, the bar widths, the owed note, the per-currency paid-out totals"
+    - "apps/web/tests/org-payouts.test.ts (new)"
+    - "docs/design/approved/boards/StaffOrgPayouts-lp90.dc.html, StaffOrgPayoutsTwo-yzya.dc.html, StaffOrgPayoutsStates-zmvs.dc.html (page-3 copies); docs/design/approved/README.md section for round 30"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; node test runner 851 tests, 850 pass (org-payouts.test.ts 14). The one failure is the P6-019 layout regex that fails on this Windows checkout because git writes layout.tsx with CRLF; layout.tsx is not changed here"
+    - "scripts/check_repo.py OK"
+    - "Screens: the real organization layout and page rendered with synthetic data (Node, stand-ins for next/link, next/navigation and the staff session; no network) at 1440 and 375: one currency, two currencies with PKR below zero (billing member), sales with no payouts, no sales"
+    - "next build was not run locally; hosted CI runs npm run build on the PR"
+  hosted_ci: "Recorded in the PR"
+review: []
+known_gaps:
+  - "The 20% fee, 'Can be paid now' and per-event figures wait for API changes (see not_built)"
