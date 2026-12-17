@@ -1,11 +1,14 @@
 import { Flash, type SearchParams } from "../../../../../../../../components/Flash.tsx";
-import { formatDateTime } from "../../../../../../../../components/format.ts";
 import { requireEvent } from "../../../../../../../../server/staff.ts";
 import { removeBranding, saveBrandColor, uploadBranding } from "../../actions.ts";
 import { DetailsTabs } from "../DetailsTabs.tsx";
 import { BrandingWorkspace } from "./BrandingWorkspace.tsx";
+import "../details.css";
 
-/** The Branding tab of "Details and branding": logo, cover and brand colour for runners. */
+/**
+ * The Branding tab of "Details and branding": logo, cover and brand colour for runners.
+ * P6-021 (round 17 board): the three as ticked steps beside the live preview.
+ */
 export default async function EventBrandingPage({
   params,
   searchParams,
@@ -20,7 +23,7 @@ export default async function EventBrandingPage({
   // browser show a just-uploaded picture instead of the one it already has.
   const fresh = `?t=${Date.now()}`;
   return (
-    <>
+    <div className="hm hm-det">
       <DetailsTabs base={base} />
       <Flash params={await searchParams} />
       <BrandingWorkspace
@@ -28,7 +31,8 @@ export default async function EventBrandingPage({
         eventId={event.id}
         eventName={event.name}
         organizerName={org.name}
-        dateLabel={formatDateTime(event.startsAt, event.timezoneName)}
+        startsAt={event.startsAt}
+        timezoneName={event.timezoneName}
         locationLabel={event.locationLabel}
         logoSrc={event.hasLogo ? `${base}/branding/logo${fresh}` : null}
         coverSrc={event.hasCover ? `${base}/branding/cover${fresh}` : null}
@@ -37,6 +41,6 @@ export default async function EventBrandingPage({
         remove={removeBranding}
         saveColor={saveBrandColor}
       />
-    </>
+    </div>
   );
 }
