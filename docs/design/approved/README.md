@@ -249,3 +249,15 @@ differs only in writing 'fotosho' in lower case and in curly apostrophes). The 2
 the Organizers fee section and About's 'Fair to organizers'; Free and Prepaid read 'still being
 decided'. The New tags are not shipped. The Organizers hero reuses the sign-in start-line photo;
 About adds a greyscale copy of `riverside.jpg` in `apps/web/public/img/public/`.
+
+## Round 34: New event and Invitations (P6-038)
+
+Boards `boards/StaffNewEvent-f4mw`, `StaffNewEventStates-et3r`, `StaffInvitations-dw4l` and
+`StaffInvitationsStates-6wzn`. New event (`(org)/events/new/page.tsx`, `WhenFields.tsx`,
+`new-event.css`, `hm-ne-` classes) keeps its server action, field names and owner/admin gate;
+the gallery select became two radio rows with the same values. Built from the New items: the
+'Runners will see' read-back of the typed start (display only), the invalid-refusal timezone
+hint and the invitation role lines. Invitations (`app/invitations/page.tsx`, `invitations.css`,
+`hm-inv-` classes) sits on the sign-in card's `login.css`; display only, accepting is unchanged;
+the first Accept is lime, later ones ink. Left out: keeping typed values after an error,
+'Signed in as' (the session holds no email) and the proposed 409 wording.
