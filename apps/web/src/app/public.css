@@ -56,6 +56,7 @@
 .hm-pub-fee__big { font: var(--display-weight) clamp(7rem, 14vw, 14rem)/0.85 var(--font-display); letter-spacing: var(--tracking-display); }
 .hm-pub-fee__body { display: flex; flex-direction: column; gap: var(--space-md); }
 .hm-pub-fee__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.hm-pub-fee__note { max-width: 52ch; color: var(--color-muted); }
 .hm-pub-fee__list > li { padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-lead); }
 
 /* The closing ink band: how to reach us, the ribbon as its start line. */
@@ -130,4 +131,11 @@
 @media (max-width: 30rem) {
   .hm-pub-pol > summary { min-height: 56px; }
   .hm-pub-keep__n { font-size: var(--text-2xl); }
+}
+
+/* Printing the privacy policy prints it in full: the closed rows open on paper. */
+@media print {
+  .hm-pub-pol::details-content { display: block; content-visibility: visible; }
+  .hm-pub-pol > :not(summary) { display: flex; }
+  .hm-pub-pol > summary::after { content: none; }
 }

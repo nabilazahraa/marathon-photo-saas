@@ -63,7 +63,7 @@ export default function AboutPage() {
             <ul className="hm-pub-idx hm-pub-idx--values" role="list">
               <li><h3>Privacy first</h3><p>A bib alone never opens a gallery. Selfies are deleted within 24 hours.</p></li>
               <li><h3>Respect for the work</h3><p>Watermarked previews. Clean copies go only to the runner in the photo.</p></li>
-              <li><h3>Fair to organizers</h3><p>We keep 20% of each sale and pay out the rest.</p></li>
+              <li><h3>Fair to organizers</h3><p>We keep 20% of each sale and pay out the rest. Events on an earlier photo plan keep that plan.</p></li>
               <li><h3>Ready for race day</h3><p>Whole batches upload at once. Runners see photos the moment they’re published.</p></li>
             </ul>
           </div>

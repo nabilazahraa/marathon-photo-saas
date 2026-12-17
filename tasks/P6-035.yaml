@@ -20,9 +20,10 @@ wording_and_display_changes:
   - "Organizers: hero 'Give every runner their photos.' with 'Your race-day photos, sorted so each runner finds theirs in seconds.', Talk to us (lime, email) and How photos are found; the course 'From the start line to every runner' (Set up your event, Invite your photographers, Fotosho finds each runner, Publish, Every runner has their photos); 'Built to protect your runners' as four statements with Read the privacy policy; the fee section (New on the board); 'In your workspace' six short lines; 'Run your next race with us' with the email set large and WhatsApp."
   - "About: hero 'Every finish deserves to be remembered.' with 'We help every runner find, buy and keep their race photos.', Find your event (lime) and For organizers; 'One platform, three roles' (Runners, Organizers, Photographers); 'Our mission' with 'Months of training, one unforgettable morning.'; 'What we stand for' four values (Fair to organizers now states the 20%, New on the board, replacing 'Platform fees are agreed with the organizer before the event goes live.'); 'Built for a problem every runner knows' beside the riverside photo; 'Let’s talk about your next race' with the email, WhatsApp and 'please ask your event’s organizer first'."
   - "Privacy: 'Privacy policy' with 'How we handle runners’ data, and how long we keep it.'; 24 hours, 90 days, 10 minutes, 2 hours set large with one-line summaries; 'The policy in full' as five closed rows; 'Questions about your data?' box. The 'PRIVACY' eyebrow is gone."
+  - "Review round 1 (new line, not on the board): under the Organizers fee list, 'This is our new pricing. An event already on an earlier photo plan keeps that plan.'; About's Fair to organizers adds 'Events on an earlier photo plan keep that plan.' The API still bills through the old fee contracts, so the 20% wording is true for new pricing only. No amounts."
   - "Header: the current page (Organizers, About or Privacy) is underlined in lime and marked aria-current."
 behaviour_changes:
-  - "None beyond layout: no new reads, no API calls, no forms. Privacy policy rows start closed (the text is in the page and opens with one click)."
+  - "None beyond layout: no new reads, no API calls, no forms. Privacy policy rows start closed (the text is in the page and opens with one click); printing the page prints every row open (review round 1, checked in headless Chrome with print emulation)."
 acceptance:
   - "The three pages match the round 31 boards at 1440 and 375, apart from the listed changes"
   - "The privacy policy text is unchanged word for word"
@@ -44,7 +45,8 @@ verification:
     - "Screens: the real pages rendered to HTML in Node (stand-in for next/link) and shot in headless Chrome at 1440 and 375; page heights match the boards (Organizers 3134 vs 3163, About 3541, Privacy 1260)"
     - "next build was not run locally; hosted CI runs it"
   hosted_ci: "Recorded in the PR"
-  review: []
+  review:
+    - "Round 1 at d22c87d, fresh Claude subagent: approve with fixes. Fixed: the fee wording ran ahead of billing (the API still bills the old fee contracts), so the Organizers fee section and About's Fair to organizers now say events on an earlier photo plan keep that plan; print CSS opens the closed policy rows (details-content and the row bodies), with a test; the credit tests now check both photos' licence links and 'cropped and tinted'."
 known_gaps:
   - "The 20% is stated as the owner's pricing; the API still runs the old fee contracts until the fee code changes (owner notes, 17 December 2026)"
   - "Free and Prepaid fee is still being decided by the owner"

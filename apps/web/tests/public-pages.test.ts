@@ -96,7 +96,9 @@ describe("public pages, round 31 (P6-035)", () => {
     assert.equal(text(page).match(/20%/g)?.length, 1, "20% appears only in the fee section");
     assert.match(page, /<a class="hm-link" href="\/privacy">Read the privacy policy<\/a>/);
     assert.match(page, /target="_blank" rel="noopener noreferrer">WhatsApp \+92 335 3375048<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/);
-    assert.ok(page.includes("Richard Smith"), "the hero photo is credited");
+    // Review round 1: the fee is the new pricing; events on an earlier photo plan keep it (the API still bills those plans).
+    assert.match(page, /<p class="hm-pub-fee__note">This is our new pricing\. An event already on an earlier photo plan keeps that plan\.<\/p>/);
+    assert.match(page, /Photograph, cropped and tinted: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Chicago_2005_marathon_start\.jpg">Richard Smith<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/2\.0\/">CC BY 2\.0<\/a>\), via Wikimedia Commons\./);
   });
 
   it("About: the roles, the mission line, the values with the 20%, and the problem photo credited", () => {
@@ -105,10 +107,10 @@ describe("public pages, round 31 (P6-035)", () => {
     assert.match(page, /<a class="hm-btn hm-btn--secondary" href="\/organizers">For organizers<\/a>/);
     assert.deepEqual([...page.matchAll(/<ul class="hm-pub-roles"[^>]*>(.*?)<\/ul>/g)].flatMap((m) => [...m[1]!.matchAll(/<h3>([^<]+)<\/h3>/g)].map((h) => h[1])), ["Runners", "Organizers", "Photographers"]);
     assert.ok(page.includes("Months of training, one unforgettable morning."));
-    assert.ok(page.includes("We keep 20% of each sale and pay out the rest."));
+    assert.ok(page.includes("We keep 20% of each sale and pay out the rest. Events on an earlier photo plan keep that plan."));
     assert.equal(text(page).match(/20%/g)?.length, 1, "20% appears only under Fair to organizers");
     assert.match(page, /<img src="\/img\/public\/riverside\.jpg"/);
-    assert.ok(page.includes("gadl"), "the riverside photo is credited");
+    assert.match(page, /Photograph, cropped and tinted: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon\.jpg">gadl<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/">CC BY-SA 2\.0<\/a>\), via Wikimedia Commons\./);
     assert.ok(page.includes("please ask your event’s organizer first"));
   });
 
@@ -146,5 +148,10 @@ describe("public pages, round 31 (P6-035)", () => {
     // Colours come from the tokens.
     assert.doesNotMatch(rules, /#[0-9a-f]{3,8}\b|rgb\(|hsl\(|oklch\(/i);
     for (const file of Object.values(PAGES)) assert.match(read(file), /import "\.\.\/public\.css";/, file);
+    // Review round 1: printing opens the closed policy rows.
+    const print = rules.slice(rules.indexOf("@media print {"));
+    assert.ok(rules.includes("@media print {"), "a print rule");
+    assert.match(print, /\.hm-pub-pol::details-content \{ display: block; content-visibility: visible; \}/);
+    assert.match(print, /\.hm-pub-pol > :not\(summary\) \{ display: flex; \}/);
   });
 });
