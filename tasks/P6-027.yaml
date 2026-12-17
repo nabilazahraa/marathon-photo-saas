@@ -46,7 +46,7 @@ implementation:
     - "apps/web/tests/match-review.test.ts rewritten; loading-states.test.ts follows the runner row's new class"
 verification:
   local:
-    - "apps/web: tsc --noEmit clean; node test runner 772 tests, 771 pass. The one failure (event-overview.test.ts, sidebar card regex) is this Windows checkout's CRLF line endings in layout.tsx, which this task does not touch; hosted CI runs on LF"
+    - "apps/web: tsc --noEmit clean; node test runner 772 tests, 771 pass at 6674b22; after the review fixes and the merge of main (P6-022, P6-024), 813 tests, 812 pass. The one failure (event-overview.test.ts, sidebar card regex) is this Windows checkout's CRLF line endings in layout.tsx, which this task does not touch; hosted CI runs on LF"
     - "scripts/check_repo.py OK"
     - "Screens: the real layout and pages rendered with synthetic data in Node (stand-ins for next/link, next/navigation, the staff session and the actions): the list at 1440 and 375, all runners, no matches, all caught up, re-checking, previews failed, a bad bib, a 409 message; a runner at 1440 and 375, fixing a waiting bib, fixing a tile, history open, a withdrawn runner, nothing waiting, more than 100 matches, an Approved message, previews failed"
     - "next build was not run locally; hosted CI builds the PR"
