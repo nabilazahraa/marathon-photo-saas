@@ -36,12 +36,17 @@ export function PublicHeader({ onPhoto = false, staffSignIn = true, current }: {
   );
 }
 
+/** The footer links that can be marked as the current page (round 32). */
+export type PublicFooterPage = "about" | "organizers" | "photo-discovery" | "privacy" | "terms" | "contact";
+
 /**
  * The public footer (P6-015): one compact ink band with the lockup and the information links,
  * then the copyright and contact address under a hairline. A page that shows photographs passes
- * their credits.
+ * their credits. `current` marks the footer link of the page the visitor is on (round 32: Photo
+ * discovery, Terms, Contact).
  */
-export function PublicFooter({ credits }: { credits?: ReactNode }) {
+export function PublicFooter({ credits, current }: { credits?: ReactNode; current?: PublicFooterPage }) {
+  const here = (page: PublicFooterPage) => (current === page ? "page" : undefined);
   return (
     <footer className="hm-mast">
       <div className="hm-container">
@@ -49,12 +54,12 @@ export function PublicFooter({ credits }: { credits?: ReactNode }) {
           <Brand />
           <nav aria-label="Policies and help">
             <ul className="hm-mast__nav">
-              <li><Link href="/about">About</Link></li>
-              <li><Link href="/organizers">For organizers</Link></li>
-              <li><Link href="/photo-discovery">Photo discovery</Link></li>
-              <li><Link href="/privacy">Privacy</Link></li>
-              <li><Link href="/terms">Terms</Link></li>
-              <li><Link href="/contact">Contact</Link></li>
+              <li><Link href="/about" aria-current={here("about")}>About</Link></li>
+              <li><Link href="/organizers" aria-current={here("organizers")}>For organizers</Link></li>
+              <li><Link href="/photo-discovery" aria-current={here("photo-discovery")}>Photo discovery</Link></li>
+              <li><Link href="/privacy" aria-current={here("privacy")}>Privacy</Link></li>
+              <li><Link href="/terms" aria-current={here("terms")}>Terms</Link></li>
+              <li><Link href="/contact" aria-current={here("contact")}>Contact</Link></li>
             </ul>
           </nav>
         </div>

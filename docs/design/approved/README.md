@@ -152,6 +152,29 @@ the fee) are not built; the refund confirmation states the balance as the code c
 (down by the whole refund once the provider confirms it, held back from payouts until then). The
 event layout keeps the breadcrumb and the "Sales and refunds" heading on both pages.
 
+## Round 31: public Organizers, About and Privacy (P6-035)
+
+P6-035 builds `boards/` page-3 copies `PublicOrganizers-yqp5`, `PublicAbout-s57w` and
+`PublicPrivacy-aa3k` (the page files are `pages/organizers.html`, `about.html`, `privacy.html` and
+`public.css`) into `apps/web/src/app/organizers`, `about` and `privacy`, with `hm-pub-` classes in
+`apps/web/src/app/public.css`. The routes are unchanged; the public header marks the current page.
+The privacy policy keeps the app's approved text word for word in closed rows (the board's copy
+differs only in writing 'fotosho' in lower case and in curly apostrophes). The 20% shows only in
+the Organizers fee section and About's 'Fair to organizers'; Free and Prepaid read 'still being
+decided'. The New tags are not shipped. The Organizers hero reuses the sign-in start-line photo;
+About adds a greyscale copy of `riverside.jpg` in `apps/web/public/img/public/`.
+
+## Round 32: public Photo discovery, Terms and Contact (P6-036)
+
+P6-036 builds `boards/` page-3 copies `PublicPhotoDiscovery-koe8`, `PublicTerms-8her` and
+`PublicContact-mwqk` (the page files are `pages/photo-discovery.html`, `terms.html`, `contact.html`
+and `help.css`) into `apps/web/src/app/photo-discovery`, `terms` and `contact`, on round 31's
+`public.css` with `hm-help-` classes in `apps/web/src/app/help.css`. The routes are unchanged; the
+footer marks the current page. The terms keep the app's approved text word for word (the board
+differs only in a curly apostrophe). Contact stays an email link and WhatsApp, with no form. Photo
+discovery reuses the homepage's bib photo; two step lines add 'Published' and 'where it’s turned
+on' so they match what the code does.
+
 ## Round 27: event Coupons (P6-031)
 
 P6-031 builds `boards/StaffEventCoupons-p0e8`, `boards/StaffEventCouponsNew-7x7g` and

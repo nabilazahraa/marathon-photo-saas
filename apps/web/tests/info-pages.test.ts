@@ -4,17 +4,16 @@ import test from "node:test";
 
 const read = (path: string) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
-test("the photo discovery page uses the information layout; About and For organizers the round 31 layout", () => {
-  assert.match(read("app/photo-discovery/page.tsx"), /<InfoPage\b/);
-  // P6-035: About and For organizers are built from the round 31 boards (tests/public-pages.test.ts).
-  for (const page of ["app/about/page.tsx", "app/organizers/page.tsx"]) {
-    assert.match(read(page), /<div className="hm hm-pub">\s*<PublicHeader current="[a-z]+" \/>\s*<main className="hm-pub-main" id="main-content">/, page);
+test("About, For organizers and the round 32 help pages use the public design-system layout", () => {
+  // P6-035: About and For organizers (tests/public-pages.test.ts); P6-036: Photo discovery, Terms
+  // and Contact (tests/help-pages.test.ts). The old information and policy layouts are gone.
+  for (const page of ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx", "app/terms/page.tsx", "app/contact/page.tsx"]) {
+    assert.match(read(page), /<div className="hm hm-pub">\s*<PublicHeader( current="[a-z]+")? \/>\s*<main className="hm-pub-main" id="main-content">/, page);
+    assert.doesNotMatch(read(page), /InfoPage|PolicyPage/, page);
   }
   for (const page of ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"]) {
     assert.match(read(page), /export const metadata = \{\s*title: "[^"]+ · Fotosho"/, page);
   }
-  // The layout gives the skip link its target.
-  assert.match(read("components/InfoPage.tsx"), /<main className="directory-main info-page" id="main-content">/);
 });
 
 test("the footer links every public information page, and the header links the main ones", () => {
@@ -30,12 +29,12 @@ test("the footer links every public information page, and the header links the m
 test("photo discovery states the owner's retention and review rules as the privacy policy does", () => {
   const page = read("app/photo-discovery/page.tsx");
   const privacy = read("app/privacy/page.tsx");
-  for (const rule of ["deleted within 24 hours", "when its gallery closes or 90 days after the event, whichever comes first"]) {
+  for (const rule of ["deleted within 24 hours", "goes 90 days after the event, or sooner if its gallery closes"]) {
     assert.ok(page.includes(rule), rule);
     assert.ok(privacy.includes(rule), rule);
   }
   // Runners sign in with their registered email, not their bib number.
-  assert.match(page, /Enter the email you registered with/);
+  assert.match(page, /Only the code sent to your registered email opens it\./);
   assert.doesNotMatch(page, /Enter your bib number/);
 });
 

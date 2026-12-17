@@ -144,7 +144,8 @@ describe("staff sign-in (P6-016)", () => {
   it("has a quiet footer with the public footer's six links and an optional credit", () => {
     const quiet = chrome.slice(chrome.indexOf("export function QuietFooter"));
     const publicFooter = chrome.slice(chrome.indexOf("export function PublicFooter"), chrome.indexOf("export function QuietFooter"));
-    const links = (src: string) => [...src.matchAll(/<li><Link href="([^"]+)">([^<]+)<\/Link><\/li>/g)].map((m) => `${m[1]} ${m[2]}`);
+    // P6-036: the public footer can mark the current page's link; the quiet footer does not.
+    const links = (src: string) => [...src.matchAll(/<li><Link href="([^"]+)"(?: aria-current=\{here\("[a-z-]+"\)\})?>([^<]+)<\/Link><\/li>/g)].map((m) => `${m[1]} ${m[2]}`);
     assert.deepEqual(links(quiet), ["/about About", "/organizers For organizers", "/photo-discovery Photo discovery", "/privacy Privacy", "/terms Terms", "/contact Contact"]);
     assert.deepEqual(links(quiet), links(publicFooter));
     assert.match(quiet, /<footer className="hm-foot">/);
