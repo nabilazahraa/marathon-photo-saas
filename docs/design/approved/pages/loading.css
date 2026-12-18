@@ -1,0 +1,75 @@
+/* Hallmark · shape: the dashboard's loading screens: an event section loading inside the locked event sidebar (round 16), and a sheet of every other case (organization page, arriving in the dashboard, a platform admin page, a slow tab or filter) · system: design.md, locked 16 Dec 2026 (Sport on Royal) · genre: editorial · signature: still shapes in the page's own layout, flat paper tones, nothing moving · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E, a loading screen should not be noticed; it echoes the pages (figures, then a list of rows) and holds still */
+/* Hallmark · real content from apps/web/src/components/Skeletons.tsx (EventPageSkeleton, OrgPageSkeleton, ShellSkeleton, AdminPageSkeleton), the loading.tsx files under dashboard, components/LinkPending.tsx and globals.css (P6-013: the 0.12 s delay, the dimmed link, the top bar); the shimmer, moving bar and spinner are dropped for the system's "still" rule */
+
+.bone { display: block; flex: none; width: var(--w); max-width: 100%; border-radius: var(--radius-card); background: var(--color-paper-3); }
+.bone--xs { height: 10px; }
+.bone--sm { height: 12px; }
+.bone--md { height: 16px; }
+.bone--lg { height: 28px; }
+.bone--sq { height: 40px; }
+.bone--btn { height: 32px; }
+
+.bregion { min-height: 320px; }
+.bregion > div { display: flex; flex-direction: column; gap: var(--space-xl); }
+.btiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-paper-3); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.btiles li { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) var(--space-md) var(--space-md) 0; }
+.btiles li + li { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.bcard { display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-paper-3); }
+.brows { display: flex; flex-direction: column; margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
+.brows li { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.brow__l { display: flex; flex-direction: column; gap: var(--space-xs); flex: 1; min-width: 0; }
+.bcard--dim { opacity: 0.55; }
+
+/* the sheet */
+.app--sheet { display: block; }
+.lsheet { max-width: var(--container); margin-inline: auto; padding: var(--space-2xl) var(--gutter) var(--space-3xl); }
+.lsheet h1 { font-size: var(--text-section); line-height: 1.02; text-transform: uppercase; }
+.lsheet__lede { max-width: 60ch; margin-top: var(--space-sm); color: var(--color-muted); }
+.lgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl) var(--gap-columns); margin-top: var(--space-xl); }
+.lstate { display: flex; flex-direction: column; gap: var(--space-sm); padding-top: var(--space-sm); border-top: var(--rule-bar) solid var(--color-ink); min-width: 0; }
+.lstate--wide { grid-column: 1 / -1; }
+.lstate h2 { max-width: none; font-size: var(--text-lg); line-height: 1.1; text-transform: uppercase; }
+.lstate > p { max-width: 56ch; font-size: var(--text-sm); color: var(--color-muted); }
+.lstate .tag { margin-left: var(--space-3xs); }
+.tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 var(--space-xs); border-radius: var(--radius-card); font-size: var(--text-xs); font-weight: 500; }
+.tag--new { border: var(--rule-hair) dashed var(--color-muted); background: transparent; color: var(--color-ink); vertical-align: middle; }
+
+/* a small drawing of the dashboard shell, at its own scale */
+.mshell { display: grid; grid-template-columns: 9rem minmax(0, 1fr); min-height: 22rem; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; background: var(--color-paper); }
+.mshell__side { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm); background: var(--color-ink); }
+.mshell__logo { width: 60%; height: 12px; border-radius: var(--radius-card); background: var(--color-on-ink); }
+.mshell__card { height: 34px; margin-bottom: var(--space-xs); border: var(--rule-hair) solid var(--color-rule-on-ink); border-radius: var(--radius-card); }
+.mshell__nav { width: var(--w); height: 8px; border-radius: var(--radius-card); background: var(--color-on-ink-2); opacity: 0.7; }
+.mshell__side--bones .mshell__logo, .mshell__side--bones .mshell__nav { background: var(--color-on-ink); opacity: 0.16; }
+.mshell__side--bones .mshell__card { border: 0; background: var(--color-on-ink); opacity: 0.16; }
+.mshell__main { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-md); min-width: 0; }
+.mshell__head { display: flex; flex-direction: column; gap: var(--space-xs); }
+.mshell .btiles li { padding: var(--space-xs) var(--space-xs) var(--space-xs) 0; }
+.mshell .btiles li + li { padding-left: var(--space-xs); }
+.mshell .bone--lg { height: 18px; }
+.mshell .brows li { padding: var(--space-xs) 0; gap: var(--space-xs); }
+.mshell .bone--sq { height: 24px; --w: 24px !important; width: 24px; }
+.mshell .bone--btn { height: 20px; }
+
+/* the slow link */
+.slow { position: relative; display: flex; flex-direction: column; gap: var(--space-md); min-height: 22rem; padding: var(--space-lg) var(--space-md) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; background: var(--color-paper); }
+.slow__bar { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--color-ink); }
+.slow__row { display: flex; flex-wrap: wrap; gap: var(--space-2xs); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.slow__tab { padding: var(--space-xs) var(--space-sm); font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); text-decoration: none; }
+.slow__tab--busy { color: var(--color-ink); opacity: 0.6; box-shadow: inset 0 calc(var(--rule-bar) * -1) 0 var(--color-ink); cursor: progress; }
+.slow__tab:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.bswatch { display: flex; flex-direction: column; gap: var(--space-xs); max-width: 24rem; }
+
+@media (max-width: 60rem) {
+  .btiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .btiles li:nth-child(3) { padding-left: 0; border-left: 0; }
+  .lgrid { grid-template-columns: minmax(0, 1fr); }
+}
+.slow__tab--cur { color: var(--color-ink); box-shadow: inset 0 calc(var(--rule-bar) * -1) 0 var(--color-ink); }
+.slow__tab--busy { color: var(--color-muted); box-shadow: none; }
+@media (max-width: 60rem) {
+  .mshell { grid-template-columns: minmax(0, 1fr); }
+  .mshell__side { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .mshell__card, .mshell__nav { display: none; }
+}

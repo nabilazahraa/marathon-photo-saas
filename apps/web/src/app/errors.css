@@ -1,0 +1,33 @@
+/* P6-041 (round 36): the error pages. The course bar broken off sits above each message. Tokens
+   only, nothing moves. The staff error stands alone on paper (the dashboard layout draws no
+   sidebar around it); the event gallery error keeps whatever the route draws around it. */
+
+/* the course bar, broken off */
+.hm-err-brk { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 1fr) minmax(0, 2fr); align-items: center; width: min(100%, 40rem); }
+.hm-err-brk__a, .hm-err-brk__b { height: calc(var(--rule-bar) * 3); background: var(--color-ink); }
+.hm-err-brk__a { position: relative; }
+.hm-err-brk__a::after { content: ""; position: absolute; right: 0; top: 50%; width: calc(var(--rule-bar) * 3); height: var(--space-lg); transform: translateY(-50%); background: var(--color-ink); }
+.hm-err-brk__b { opacity: 0.25; }
+
+.hm-err__h { max-width: 16ch; font-size: var(--text-section); line-height: 1.02; text-transform: uppercase; overflow-wrap: break-word; min-width: 0; }
+.hm-err__p { max-width: 46ch; font-size: var(--text-lead); color: var(--color-muted); }
+.hm-err__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-top: var(--space-sm); }
+.hm-err__acts .hm-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-ink); }
+
+/* public: the message centred in the window */
+.hm.hm-err-page { display: flex; align-items: center; min-height: 100dvh; }
+.hm-err { display: flex; flex-direction: column; gap: var(--space-xl); padding-block: var(--space-2xl); }
+.hm-err__body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); max-width: 40rem; }
+.hm-err__note { max-width: 40rem; padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); color: var(--color-muted); }
+
+/* staff: a card on paper */
+.hm.hm-err-staff { display: flex; flex-direction: column; align-items: center; min-height: 100dvh; padding: var(--space-2xl) var(--gutter); background: var(--color-paper-2); box-sizing: border-box; }
+.hm-err-card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); width: min(100%, 36rem); padding: var(--space-xl); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); box-sizing: border-box; }
+.hm-err-card .hm-err-brk { width: 100%; }
+.hm-err-card .hm-err__h { font-size: var(--text-3xl); }
+.hm-err-card .hm-err__p { font-size: var(--text-md); }
+
+@media (max-width: 40rem) {
+  .hm-err__h { font-size: var(--text-3xl); }
+  .hm-err-card { padding: var(--space-lg); }
+}

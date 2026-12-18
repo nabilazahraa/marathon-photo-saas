@@ -138,7 +138,8 @@ describe("staff shell (P6-017)", () => {
 
   it("restyles the error and no-workspace states with their live wording", () => {
     const error = read("src/app/dashboard/error.tsx");
-    assert.match(error, /<main id="main-content" className="hm hm-state-page">/);
+    assert.match(error, /<main id="main-content" className="hm hm-err-staff">/);
+    assert.doesNotMatch(error, /error\.(message|stack|digest)/);
     assert.match(squash(error), /That did not work\. Try again, or go back to the dashboard\. If you were uploading a roster file, it must be under 5 MB\./);
     assert.match(error, /onClick=\{\(\) => reset\(\)\}>Try again<\/button>/);
     assert.match(error, /href="\/dashboard">Back to the dashboard</);

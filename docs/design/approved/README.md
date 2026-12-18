@@ -329,3 +329,18 @@ fee-contract routes. The 20% is stated in the Sales page's words only: the board
 column and figures, "Can be paid now" and the fee bar segment are not built, because the API does
 not work them out. Invite owner shows only on pending and active organizations, as the database
 requires.
+
+## Round 36: error and loading pages (P6-041)
+
+P6-041 builds `boards/ErrorStaff-fpxj`, `ErrorEvent-pn0w`, `LoadingEvent-pdyv` and
+`LoadingStates-d5i5` (page-3 copies; the page files are `pages/staff-error.html`,
+`event-error.html`, `loading-event.html`, `loading-states.html`, `errors.css` and `loading.css`,
+from `generators/gen_errors.py`) into `apps/web/src/app/dashboard/error.tsx` (a card on paper
+under the broken course bar), `apps/web/src/app/events/[eventId]/me/error.tsx` (the message under
+the bar, with the purchases-kept line), `apps/web/src/app/errors.css` (`hm-err-` classes),
+`apps/web/src/components/Skeletons.tsx` and the loading rules in `globals.css` (`hm-skel-`
+classes). Display only: the same reset and links, no error details shown. Nothing moves for
+anyone: flat paper-tone shapes, a still ink bar after the 0.12 s delay, and sidebar links dim like
+the rest instead of showing a spinner. Not built, because the app has no such boundary:
+`ErrorNotFound-jw9o` (a root `not-found.tsx`; Next.js shows its default 404) and the event page's
+own `events/[eventId]/error.tsx` with the public header and footer.
