@@ -329,3 +329,18 @@ fee-contract routes. The 20% is stated in the Sales page's words only: the board
 column and figures, "Can be paid now" and the fee bar segment are not built, because the API does
 not work them out. Invite owner shows only on pending and active organizations, as the database
 requires.
+
+## Round 36: error and loading pages (P6-041)
+
+P6-041 builds `boards/ErrorNotFound-jw9o`, `ErrorStaff-fpxj`, `ErrorEvent-pn0w`,
+`LoadingEvent-pdyv` and `LoadingStates-d5i5` (page-3 copies; the page files are
+`pages/notfound.html`, `staff-error.html`, `event-error.html`, `loading-event.html`,
+`loading-states.html`, `errors.css` and `loading.css`, from `generators/gen_errors.py`) into a new
+root `apps/web/src/app/not-found.tsx` (one fixed 404 page in the public header and footer, for
+missing addresses and every notFound() refusal; no data reads, static links), a new
+`events/[eventId]/error.tsx` (the event page's error in the public chrome), `dashboard/error.tsx`
+(a card on paper under the broken course bar), `events/[eventId]/me/error.tsx`,
+`apps/web/src/app/errors.css` (`hm-err-` classes), `apps/web/src/components/Skeletons.tsx` and the
+loading rules in `globals.css` (`hm-skel-` classes). The error pages show fixed text only, with the
+same reset and links. Nothing moves for anyone: flat paper-tone shapes, a still ink bar after the
+0.12 s delay, and sidebar links dim like the rest instead of showing a spinner.

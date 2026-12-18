@@ -102,21 +102,6 @@ function declarations(scope: string, selector: string): Record<string, string> {
   );
 }
 
-/** A CSS text without its @media blocks. */
-function withoutMedia(css: string): string {
-  let out = css;
-  for (let start = out.indexOf("@media"); start >= 0; start = out.indexOf("@media")) {
-    let depth = 0;
-    let end = out.indexOf("{", start);
-    for (; end < out.length; end += 1) {
-      if (out[end] === "{") depth += 1;
-      if (out[end] === "}" && --depth === 0) break;
-    }
-    out = out.slice(0, start) + out.slice(end + 1);
-  }
-  return out;
-}
-
 /** The body of the `@media <query> {...}` block of a CSS text that has a rule for `selector`. */
 function mediaBlock(css: string, query: string, selector: string): string {
   for (let start = css.indexOf(`@media ${query} {`); start >= 0; start = css.indexOf(`@media ${query} {`, start + 1)) {
@@ -189,7 +174,7 @@ describe("dashboard loading boundaries", () => {
     assert.equal(mains(skeletons.EventPageSkeleton), 0);
     assert.equal(mains(skeletons.OrgPageSkeleton), 0);
     assert.equal(mains(skeletons.ShellSkeleton), 1);
-    assert.match(skeletons.ShellSkeleton ?? "", /^<aside class="sidebar skel-sidebar" aria-hidden="true">/);
+    assert.match(skeletons.ShellSkeleton ?? "", /^<aside class="sidebar hm-skel-sidebar" aria-hidden="true">/);
     assert.match(skeletons.ShellSkeleton ?? "", /<main id="main-content" class="app-main">/);
     assert.equal(mains(skeletons.AdminPageSkeleton), 1);
     assert.match(skeletons.AdminPageSkeleton ?? "", /^<main id="main-content" class="app-main">/);
@@ -198,7 +183,7 @@ describe("dashboard loading boundaries", () => {
   it("announces loading once and hides the placeholder shapes from assistive technology", () => {
     for (const [name, markup] of Object.entries(render().skeletons)) {
       assert.equal(markup.match(/role="status"/g)?.length, 1, name);
-      assert.match(markup, /<div class="skel-region" role="status"><span class="visually-hidden">Loading page<\/span><div aria-hidden="true">/, name);
+      assert.match(markup, /<div class="hm-skel-region" role="status"><span class="visually-hidden">Loading page<\/span><div aria-hidden="true">/, name);
       // aria-busy would silence the announcement; the skeleton is a placeholder, not content.
       assert.doesNotMatch(markup, /aria-busy/, name);
       assert.doesNotMatch(markup, /<(a|button|form|input|img)\b/, name);
@@ -302,31 +287,29 @@ describe("dashboard link feedback", () => {
     }
   });
 
-  it("shows pending feedback only after a short delay, also with reduced motion", () => {
+  it("shows pending feedback only after a short delay, and nothing moves (P6-041)", () => {
     const css = read("src/app/globals.css");
     assert.equal(declarations(css, ".link-pending").display, "none");
     const dim = declarations(css, "a:has(> .link-pending.is-pending)");
-    assert.equal(dim.animation, "link-pending-dim .15s ease .12s forwards");
+    assert.equal(dim.animation, "link-pending-dim 0s .12s forwards");
     // The progress cursor is part of the delayed animation, not of the rule.
     assert.equal(dim.cursor, undefined);
     assert.deepEqual(declarations(css, "@keyframes link-pending-dim { to"), { opacity: ".6", cursor: "progress" });
     const bar = declarations(css, "body:has(.link-pending.is-pending)::before");
     assert.equal(bar.position, "fixed");
     assert.equal(bar.opacity, "0");
-    assert.match(bar.animation ?? "", /^link-pending-bar-in \.15s ease \.12s forwards, /);
-    // Wide screens: the sidebar shows a spinner after the same delay, instead of dimming. Narrow
-    // sidebars have no room for it (long labels), so the spinner exists only in that media query.
-    assert.doesNotMatch(withoutMedia(css), /\.sidebar-nav \.link-pending/);
-    const wide = mediaBlock(css, "(min-width: 861px)", ".sidebar-nav .link-pending.is-pending");
-    assert.equal(declarations(wide, ".sidebar-nav a:has(> .link-pending.is-pending)").animation, "none");
-    assert.match(declarations(wide, ".sidebar-nav .link-pending.is-pending").animation ?? "", /^link-pending-spinner \.15s ease \.12s forwards, spin /);
+    // Round 36: the bar holds still, in ink, and appears after the same delay.
+    assert.equal(bar.background, "var(--color-ink)");
+    assert.equal(bar.animation, "link-pending-bar-in 0s .12s forwards");
+    // No spinner: sidebar links dim like every other link. No shimmer on the shapes.
+    assert.doesNotMatch(css, /\.sidebar-nav \.link-pending|link-pending-spinner|link-pending-bar \d|skel-shimmer/);
+    const bone = declarations(css, ".hm-skel");
+    assert.equal(bone.background, "var(--color-paper-3)");
+    assert.equal(bone.animation, undefined);
     // The global reduced-motion rule stops every animation; zero-length ones keep the delay.
     const reduced = mediaBlock(css, "(prefers-reduced-motion: reduce)", "body:has(.link-pending.is-pending)::before");
-    assert.equal(declarations(reduced, ".skel").background, "#e9eee2");
     assert.equal(declarations(reduced, "a:has(> .link-pending.is-pending)").animation, "link-pending-dim 0s .12s forwards !important");
     assert.equal(declarations(reduced, "body:has(.link-pending.is-pending)::before").animation, "link-pending-bar-in 0s .12s forwards !important");
-    const reducedWide = mediaBlock(css, "(prefers-reduced-motion: reduce) and (min-width: 861px)", ".sidebar-nav .link-pending.is-pending");
-    assert.equal(declarations(reducedWide, ".sidebar-nav .link-pending.is-pending").animation, "link-pending-spinner 0s .12s forwards !important");
   });
 });
 

@@ -483,7 +483,7 @@ form.stack.plain { border: 0; padding: 0; background: none; box-shadow: none; ma
   .sidebar-nav { order: 4; flex-basis: 100%; display: flex; flex-direction: column; gap: var(--space-xs); }
   /* The padding keeps the focus ring inside the scrolling row, which would otherwise clip it. */
   .sidebar-group ul { display: flex; overflow-x: auto; padding: 4px; margin: -4px; }
-  .skel-sidebar { flex-direction: column; align-items: stretch; }
+  .hm-skel-sidebar { flex-direction: column; align-items: stretch; }
   .sidebar-group-label { display: none; }
   .sidebar-nav a { white-space: nowrap; }
   .sidebar-foot { margin: 0 0 0 auto; padding: 0; border: 0; }
@@ -736,43 +736,44 @@ button.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
 /* P6-013: loading states. A loading.tsx skeleton (Skeletons.tsx) fills the page the moment a link is
    clicked. A link whose page cannot show a skeleton at once (tabs, filters and pagers keep the page
    on screen; a link without prefetch waits for the server) carries a hidden LinkPending marker: after
-   0.12 s the link dims and a thin bar runs along the top of the window, and on wide screens a sidebar
-   link shows a spinner instead of dimming. Faster loads show nothing. */
-.skel { display: block; flex: none; max-width: 100%; border-radius: 7px; background: linear-gradient(90deg, #e9eee2 25%, #f3f6ee 50%, #e9eee2 75%); background-size: 200% 100%; animation: skel-shimmer 1.4s ease-in-out infinite; }
-@keyframes skel-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.skel-region { min-height: 320px; }
-.skel-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 0 0 22px; min-height: 64px; }
-.skel-card { display: grid; gap: 8px; }
-.skel-rows { display: grid; gap: 14px; margin-top: 14px; }
-.skel-row { display: flex; align-items: center; gap: 14px; }
-.skel-lines { display: grid; gap: 7px; flex: 1; min-width: 0; }
-.skel-nav { display: grid; gap: 12px; padding: 4px 10px; }
-.skel-sidebar .skel { opacity: .16; }
+   0.12 s the link dims and a thin bar shows along the top of the window. Faster loads show nothing.
+   P6-041 (round 36d/e): nothing moves, for everyone: flat shapes in paper tones, the bar holds still
+   in ink, and sidebar links dim like the rest instead of showing a spinner. The zero-length
+   animations only jump to their end state after the delay. */
+.hm-skel { display: block; flex: none; width: var(--w); max-width: 100%; border-radius: var(--radius-card); background: var(--color-paper-3); }
+.hm-skel--xs { height: 10px; }
+.hm-skel--sm { height: 12px; }
+.hm-skel--md { height: 16px; }
+.hm-skel--lg { height: 28px; }
+.hm-skel--sq { height: 40px; }
+.hm-skel--btn { height: 32px; }
+.hm-skel-region { min-height: 320px; }
+.hm-skel-region > div { display: flex; flex-direction: column; gap: var(--space-xl); }
+.hm-skel-head { display: flex; flex-direction: column; gap: var(--space-xs); min-height: 64px; }
+.hm-skel-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-paper-3); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-skel-tiles li { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) var(--space-md) var(--space-md) 0; }
+.hm-skel-tiles li + li { padding-left: var(--space-md); border-left: var(--rule-hair) solid var(--color-rule); }
+.hm-skel-card { display: flex; flex-direction: column; gap: var(--space-xs); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-paper-3); }
+.hm-skel-rows { display: flex; flex-direction: column; margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
+.hm-skel-rows li { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-sm) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-skel-lines { display: flex; flex-direction: column; gap: var(--space-xs); flex: 1; min-width: 0; }
+.hm-skel-sidecard { display: block; height: 64px; border-radius: var(--radius-card); background: var(--color-on-ink); opacity: .16; }
+.hm-skel-nav { display: grid; gap: 12px; padding: 4px 10px; }
+.hm-skel-sidebar .hm-skel { background: var(--color-on-ink); opacity: .16; }
 .link-pending { display: none; }
-a:has(> .link-pending.is-pending) { animation: link-pending-dim .15s ease .12s forwards; }
-body:has(.link-pending.is-pending)::before { content: ""; position: fixed; z-index: 200; top: 0; left: 0; width: 100%; height: 3px; background: linear-gradient(#3f8f5a, #3f8f5a) no-repeat; background-size: 40% 100%; opacity: 0; pointer-events: none; animation: link-pending-bar-in .15s ease .12s forwards, link-pending-bar 1.2s ease-in-out .12s infinite; }
+a:has(> .link-pending.is-pending) { animation: link-pending-dim 0s .12s forwards; }
+body:has(.link-pending.is-pending)::before { content: ""; position: fixed; z-index: 200; top: 0; left: 0; width: 100%; height: 3px; background: var(--color-ink); opacity: 0; pointer-events: none; animation: link-pending-bar-in 0s .12s forwards; }
 @keyframes link-pending-dim { to { opacity: .6; cursor: progress; } }
 @keyframes link-pending-bar-in { to { opacity: 1; } }
-@keyframes link-pending-bar { from { background-position: -70% 0; } to { background-position: 170% 0; } }
-@keyframes link-pending-spinner { to { opacity: .75; } }
-@media (min-width: 861px) {
-  .sidebar-nav a { position: relative; }
-  .sidebar-nav .link-pending { display: block; position: absolute; top: 50%; right: 10px; width: 10px; height: 10px; margin-top: -5px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: 0; pointer-events: none; }
-  .sidebar-nav a:has(> .link-pending.is-pending) { animation: none; }
-  .sidebar-nav .link-pending.is-pending { animation: link-pending-spinner .15s ease .12s forwards, spin .7s linear infinite; }
+@media (max-width: 860px) { .hm-skel-nav { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
+@media (max-width: 60rem) {
+  .hm-skel-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-skel-tiles li:nth-child(3) { padding-left: 0; border-left: 0; }
 }
-@media (max-width: 860px) { .skel-nav { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
-/* Reduced motion: still shapes and nothing moves, but the same 0.12 s delay, so fast loads still show
-   nothing. The global rule above stops every animation; these zero-length ones only jump to their end
-   state after the delay, so they override it. */
+/* The global reduced-motion rule stops every animation; these keep the same 0.12 s delay. */
 @media (prefers-reduced-motion: reduce) {
-  .skel { background: #e9eee2; }
   a:has(> .link-pending.is-pending) { animation: link-pending-dim 0s .12s forwards !important; }
-  body:has(.link-pending.is-pending)::before { background-size: 100% 100%; animation: link-pending-bar-in 0s .12s forwards !important; }
-}
-@media (prefers-reduced-motion: reduce) and (min-width: 861px) {
-  .sidebar-nav a:has(> .link-pending.is-pending) { animation: none !important; }
-  .sidebar-nav .link-pending.is-pending { animation: link-pending-spinner 0s .12s forwards !important; }
+  body:has(.link-pending.is-pending)::before { animation: link-pending-bar-in 0s .12s forwards !important; }
 }
 
 /* Prices and usage: one currency, a row per product with a tick to sell it, plan usage tiles. */

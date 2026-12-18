@@ -1,0 +1,49 @@
+id: P6-041
+phase: P6
+title: Error and loading pages from the round 36 boards
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-013, P6-040]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 18 December 2026: round 36 on canvas page 3 (one of the last rounds), implement it as well."
+decisions:
+  - "Boards: ErrorNotFound-jw9o, ErrorEvent-pn0w, ErrorStaff-fpxj, LoadingEvent-pdyv, LoadingStates-d5i5 (page-3 copies)."
+  - "Scope: dashboard/error.tsx, events/[eventId]/me/error.tsx, the eight dashboard loading.tsx files (unchanged; they render Skeletons.tsx) and Skeletons.tsx; plus, on the owner's request for round 36 in full (coordinator, 18 Dec 2026), a new root not-found.tsx and a new events/[eventId]/error.tsx."
+  - "not-found.tsx: one fixed page for a missing address and every notFound() refusal, staff ones included; no data reads, no viewer lookup, static links only; Next keeps the 404 status. It renders inside the root layout only, so no staff chrome. PublicHeader and PublicFooter are plain components with no data, so both new pages use them (the event error as a client boundary)."
+  - "Error boundaries keep their reset, links and fixed wording; no error message, stack or digest is shown."
+  - "Loading: no animation for anyone. The P6-013 reduced-motion look (flat shapes, still bar) becomes the look for everyone; the 0.12 s delay, the dimmed link and the single 'Loading page' announcement stay."
+wording_and_display_changes:
+  - "Staff error (36c): card on paper-2 under the broken course bar; 'Try again' is the one lime button (now full size, 48px); 'Back to the dashboard' is a 44px link."
+  - "Gallery error (36b): message under the broken course bar in hm- styling."
+  - "New on the board, built (wording): 'Nothing you bought is lost. Your orders and downloads are kept.' on the gallery error."
+  - "New on the board, built (display): the pending bar holds still, in ink, and sidebar links dim like the rest instead of showing a spinner."
+  - "New on the board, built (display): the still, reduced-motion loading look for everyone (no shimmer)."
+  - "New on the board, built (the whole 404 page, wording): 'Page not found', 'The address may be wrong, or the event is not public yet.', 'Find your event' (lime), 'fotosho home', 'Got a link in an email? Open your event from the list, then sign in with your email.', 'Staff: Staff sign in opens your dashboard.' The board's 'Proposal: ...' caption is not shipped."
+  - "New on the board, built: the event page error in the public header and footer, with the gallery error's wording and the purchases-kept line."
+  - "Skeleton shapes follow round 36d/e: paper-3 bones, figure tiles between a heavy paper-3 rule and a hairline, a card of rows with hairlines; the admin skeleton keeps heading plus six rows."
+behaviour_changes:
+  - "Unknown addresses and notFound() refusals (public and staff) show fotosho's 404 page instead of Next.js's default; the status stays 404."
+  - "A failure on the public event page shows the new event error boundary (Try again resets) instead of Next.js's default error page. notFound() still goes to the 404 page; /me keeps its own boundary."
+not_built: []
+acceptance:
+  - "The 404 page, the event error, the staff error and the gallery error match the boards; skeletons match 36d/e and nothing moves."
+implementation:
+  branch: task/P6-041-error-loading
+  base: 4cee4b1
+  changes:
+    - "apps/web/src/app/not-found.tsx (new), apps/web/src/app/events/[eventId]/error.tsx (new), apps/web/src/app/dashboard/error.tsx, apps/web/src/app/events/[eventId]/me/error.tsx, apps/web/src/app/errors.css (new)"
+    - "apps/web/src/components/Skeletons.tsx; apps/web/src/app/globals.css (shared: the P6-013 loading block replaced, one media-query selector renamed)"
+    - "apps/web/tests/error-pages.test.ts (new), loading-states.test.ts, staff-events.test.ts, design-system.test.ts (allowlist gains errors.css)"
+    - "docs/design/approved/: boards, pages and generator for round 36; README section"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; npm test 1080 tests, 1079 pass; the one failure (help-pages import regex) is pre-existing, from CRLF checkouts on this Windows worktree, untouched by this change"
+    - "scripts/check_repo.py OK"
+    - "No screenshots taken (token budget); next build not run locally (node_modules is a junction); hosted CI builds"
+  hosted_ci: "Recorded in the PR"
+  review: []
+review: []
+known_gaps: []

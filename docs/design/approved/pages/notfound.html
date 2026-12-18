@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · fotosho</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="public.css">
+<link rel="stylesheet" href="errors.css">
+</head>
+<body class="errpage">
+<a class="skip" href="#main">Skip to content</a>
+<header class="pnav">
+  <div class="container">
+    <nav class="pill" aria-label="Main">
+      <a class="lockup" href="index.html" aria-label="fotosho home"><svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg><span class="lockup__word">fotosho<span class="lockup__dot">.</span></span></a>
+      <ul class="pill__links"><li><a href="index.html#events">Events</a></li><li><a href="organizers.html">Organizers</a></li><li><a href="about.html">About</a></li><li><a href="privacy.html">Privacy</a></li></ul>
+      <a class="btn btn--secondary" href="signin.html">Staff sign in</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="container err">
+  <div class="brk" aria-hidden="true"><span class="brk__a"></span><span class="brk__gap"></span><span class="brk__b"></span></div>
+  <div class="err__body">
+    <p class="err__code">Proposal: fotosho’s own 404 page <span class="tag tag--new">New</span></p>
+    <h1 class="err__h">Page not found</h1>
+    <p class="err__p">The address may be wrong, or the event is not public yet.</p>
+    <div class="err__acts"><a class="btn btn--primary" href="index.html#events">Find your event</a><a class="link" href="index.html">fotosho home</a></div>
+  </div>
+  <dl class="err__more">
+    <div><dt>Got a link in an email?</dt><dd>Open your event from the list, then sign in with your email.</dd></div>
+    <div><dt>Staff</dt><dd><a class="link" href="signin.html">Staff sign in</a> opens your dashboard.</dd></div>
+  </dl>
+</div>
+</main>
+<footer class="mast">
+  <div class="container">
+    <div class="mast__top">
+      <a class="mast__lockup" href="index.html" aria-label="fotosho home"><svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg><span class="mast__word">fotosho<span class="mast__dot">.</span></span></a>
+      <ul class="mast__nav"><li><a href="about.html">About</a></li><li><a href="organizers.html">For organizers</a></li><li><a href="photo-discovery.html">Photo discovery</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="terms.html">Terms</a></li><li><a href="contact.html">Contact</a></li></ul>
+    </div>
+    <div class="mast__legal"><span>© 2026 fotosho <a href="mailto:hello@fotosho.co">hello@fotosho.co</a></span></div>
+  </div>
+</footer>
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+</body>
+</html>
