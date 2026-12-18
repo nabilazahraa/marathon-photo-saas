@@ -5,8 +5,8 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Dashboard · Fotosho", robots: { index: false } };
 
 /**
- * P6-008: organization pages draw their own sidebar shell; platform admin and the
- * no-workspace page keep the top bar (StaffTopbar).
+ * P6-008: organization pages draw their own sidebar shell, and platform admin too (P6-040);
+ * the no-workspace page keeps the top bar (StaffTopbar).
  */
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   await requireViewer();

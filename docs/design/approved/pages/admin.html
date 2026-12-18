@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Platform admin · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="The fotosho platform admin: organizations, what needs attention and money by currency.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="event-admin.css">
+<link rel="stylesheet" href="payouts.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="admin.html" aria-label="fotosho platform admin">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <details class="ws">
+    <summary><span class="ws__tile" aria-hidden="true">PA</span><span class="ws__copy"><strong>Platform admin</strong><span>All organizations</span></span><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg><span class="visually-hidden">Switch workspace</span></summary>
+    <ul>
+      <li><a href="dashboard.html">Rivertown Runners</a></li>
+      <li><a href="#">Invitations</a></li>
+    </ul>
+  </details>
+  <nav class="side__nav" aria-label="Platform administration">
+    <ul><li><a href="admin.html" aria-current="page">Overview and organizations</a></li><li><a href="admin-events.html">All events</a></li><li><a href="admin-activity.html">Activity</a></li><li><a href="admin-jobs.html">Failed jobs</a></li><li><a href="admin-payouts.html">Organizer payouts</a></li></ul>
+  </nav>
+  <div class="side__foot">
+    <span class="side__who">sana.m@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div><p class="head__crumb">Platform admin</p><div class="phead"><h1>Platform admin</h1><p class="phead__lede">Every organization on fotosho, what needs you, and the money by currency.</p></div></div>
+    
+    <section class="stand" aria-labelledby="nd-t"><h2 id="nd-t" class="visually-hidden">What needs you</h2><ul class="stand__row stand__row--4"><li class="stand__c is-key"><span class="stand__n">2</span><span class="stand__what">Waiting for approval <span class="tag tag--new">New</span></span><span class="stand__then">New organizations start as pending</span><a class="link" href="#orgs">See them</a></li><li class="stand__c"><span class="stand__n">3</span><span class="stand__what">Failed processing / validation</span><span class="stand__then">Processing and validation jobs; neither has a safe retry</span><a class="link" href="admin-jobs.html">Failed jobs</a></li><li class="stand__c"><span class="stand__n">PKR 428,800</span><span class="stand__what">Owed to organizers <span class="tag tag--new">New</span></span><span class="stand__then">After fotosho’s 20%, refunds and payouts; and USD 60</span><a class="link" href="admin-payouts.html">Organizer payouts</a></li><li class="stand__c"><span class="stand__n">4</span><span class="stand__what">Live events</span><span class="stand__then">Runners can find their photos now</span><a class="link" href="admin-events.html">All events</a></li></ul></section>
+    <section class="sec" aria-labelledby="mo-t"><div class="sec__head"><div><h2 id="mo-t">Sales and balances</h2><p class="sec__note">Recorded platform collections, by currency. Includes 38 test-mode orders; these are simulated payments.</p></div></div><div class="twrap"><table class="tbl tbl--money"><caption class="visually-hidden">Recorded sales and balances by currency</caption><thead><tr><th scope="col">Currency</th><th scope="col" class="num">Sales</th><th scope="col" class="num">Refunded</th><th scope="col" class="num">Refunds in progress</th><th scope="col" class="num">Fotosho’s 20% <span class="tag tag--new">New</span></th><th scope="col" class="num">Paid out</th><th scope="col" class="num">Owed to organizers</th></tr></thead><tbody><tr><th scope="row">PKR</th><td class="num">PKR 2,368,000</td><td class="num">PKR 82,000</td><td class="num">PKR 6,000</td><td class="num">PKR 457,200</td><td class="num">PKR 1,400,000</td><td class="num"><strong>PKR 428,800</strong></td></tr><tr><th scope="row">USD</th><td class="num">USD 1,200</td><td class="num">USD 0</td><td class="num">USD 0</td><td class="num">USD 240</td><td class="num">USD 900</td><td class="num"><strong>USD 60</strong></td></tr></tbody></table></div></section>
+    <section class="sec" id="orgs" aria-labelledby="or-t"><div class="sec__head"><div><h2 id="or-t">Organizations</h2><p class="sec__note">Approve a pending one, then invite its owner. The invitation waits until they sign in and accept it.</p></div>
+        <form class="afind" method="get" action="#"><label class="ofind"><span>Search organizations</span><input type="search" maxlength="100" value=""></label><button type="submit" class="btn btn--plain">Search</button><a class="link" href="#">Clear</a><a class="btn btn--plain" href="#new-org">New organization</a></form></div>
+      <div class="opane opane--org" tabindex="0" role="region" aria-label="Organizations, scrolls"><table class="tbl tbl--org"><caption class="visually-hidden">Organizations</caption>
+        <thead><tr><th scope="col">Name and slug</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col">Status change</th><th scope="col">Owner</th></tr></thead><tbody><tr><td><a class="link" href="admin-org.html">Karachi Coastal Run</a><span class="meta">karachi-coastal-run</span><span class="meta aid">c4e1a7d2-6b0f-4f3a-9e21-8d5c0b7a1f64</span></td><td><span class="tag tag--wait">Pending</span></td><td class="tm__added">15 Dec 2026</td><td><div class="aacts"><button type="submit" class="btn btn--ink">Approve</button><button type="submit" class="btn btn--plain">Close</button></div></td><td><form class="ainv" action="#" method="post"><input type="email" required maxlength="320" placeholder="Owner email" aria-label="Owner email for Karachi Coastal Run"><button type="submit" class="btn btn--plain">Invite owner</button></form></td></tr><tr><td><a class="link" href="admin-org.html">Islamabad Trail Club</a><span class="meta">islamabad-trail-club</span><span class="meta aid">0b9d3e58-2c71-4a8e-b6f4-1e7a9c3d5b20</span></td><td><span class="tag tag--wait">Pending</span></td><td class="tm__added">16 Dec 2026</td><td><div class="aacts"><button type="submit" class="btn btn--ink">Approve</button><button type="submit" class="btn btn--plain">Close</button></div></td><td><form class="ainv" action="#" method="post"><input type="email" required maxlength="320" placeholder="Owner email" aria-label="Owner email for Islamabad Trail Club"><button type="submit" class="btn btn--plain">Invite owner</button></form></td></tr><tr><td><a class="link" href="admin-org.html">Rivertown Runners</a><span class="meta">rivertown-runners</span><span class="meta aid">7a3f9c1e-5d24-4b86-a0e7-3c9b2f6d8e15</span></td><td><span class="tag tag--ok">Active</span></td><td class="tm__added">2 Sep 2026</td><td><div class="aacts"><button type="submit" class="btn btn--plain">Suspend</button><button type="submit" class="btn btn--plain">Close</button></div></td><td><form class="ainv" action="#" method="post"><input type="email" required maxlength="320" placeholder="Owner email" aria-label="Owner email for Rivertown Runners"><button type="submit" class="btn btn--plain">Invite owner</button></form></td></tr><tr><td><a class="link" href="admin-org.html">Demo Sports Pakistan</a><span class="meta">demo-sports-pk</span><span class="meta aid">e2c8b4f0-9a13-4d5e-8f62-7b1d0a4c3e98</span></td><td><span class="tag tag--ok">Active</span></td><td class="tm__added">14 Aug 2026</td><td><div class="aacts"><button type="submit" class="btn btn--plain">Suspend</button><button type="submit" class="btn btn--plain">Close</button></div></td><td><form class="ainv" action="#" method="post"><input type="email" required maxlength="320" placeholder="Owner email" aria-label="Owner email for Demo Sports Pakistan"><button type="submit" class="btn btn--plain">Invite owner</button></form></td></tr><tr><td><a class="link" href="admin-org.html">Lahore Striders</a><span class="meta">lahore-striders</span><span class="meta aid">5f0a2d7c-8e46-4b19-93c5-2a6e1f8b0d37</span></td><td><span class="tag tag--bad">Suspended</span></td><td class="tm__added">3 Oct 2026</td><td><div class="aacts"><button type="submit" class="btn btn--ink">Reactivate</button><button type="submit" class="btn btn--plain">Close</button></div></td><td><span class="meta">Reactivate it first to invite an owner <span class="tag tag--new">New</span></span></td></tr><tr><td><a class="link" href="admin-org.html">Old Town 5K</a><span class="meta">old-town-5k</span><span class="meta aid">9d6b1c3a-4f82-4e07-b5a9-6c2d8e0f7a41</span></td><td><span class="tag tag--off">Closed</span></td><td class="tm__added">21 Jul 2026</td><td><div class="aacts"></div></td><td><span class="meta">Closed: no changes <span class="tag tag--new">New</span></span></td></tr></tbody></table></div></section>
+    <div class="rv">
+      <div class="rv__main">
+        <section class="sec" aria-labelledby="pl-t"><div class="sec__head"><div><h2 id="pl-t">The platform</h2><p class="sec__note">Counts across every organization, drafts and archived events included.</p></div></div><div class="agrps"><div class="agrp"><h3>Organizations and events</h3><dl><div><dt>Organizations</dt><dd>6</dd></div><div><dt>Events</dt><dd>14</dd></div><div><dt>Live events</dt><dd>4</dd></div><div><dt>Drafts</dt><dd>7</dd></div><div><dt>Archived</dt><dd>3</dd></div></dl></div><div class="agrp"><h3>People</h3><dl><div><dt>Active staff</dt><dd>23</dd></div><div><dt>Active registrations</dt><dd>4,812</dd></div></dl></div><div class="agrp"><h3>Photos</h3><dl><div><dt>Photo records</dt><dd>38,410</dd></div><div><dt>Published photos</dt><dd>31,905</dd></div><div><dt>Processing jobs</dt><dd>12</dd></div><div><dt>Failed processing / validation</dt><dd>3</dd></div></dl></div><div class="agrp"><h3>Orders</h3><dl><div><dt>Orders</dt><dd>1,206</dd></div></dl></div></div></section></div>
+      <div class="rv__side"><section class="side2" id="new-org" aria-labelledby="no-t"><h2 id="no-t">New organization</h2>
+        <form class="pform" action="#" method="post">
+          <label class="field"><span>Name</span><input name="name" required maxlength="200" placeholder="Karachi Coastal Run"></label>
+          <label class="field"><span>Slug</span><input name="slug" required maxlength="63" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="karachi-coastal-run"><span class="hint">Lowercase letters, digits and single hyphens. <span class="tag tag--new">New</span></span></label>
+          <div><button type="submit" class="btn btn--primary btn--app">Create as pending</button></div>
+        </form>
+        <p class="side2__foot">Then approve it in the list and invite its owner by email. <span class="tag tag--new">New</span></p></section></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

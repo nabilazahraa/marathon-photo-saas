@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rivertown Runners, platform admin · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="One organization in the fotosho platform admin.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="event-admin.css">
+<link rel="stylesheet" href="payouts.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="admin.html" aria-label="fotosho platform admin">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <details class="ws">
+    <summary><span class="ws__tile" aria-hidden="true">PA</span><span class="ws__copy"><strong>Platform admin</strong><span>All organizations</span></span><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg><span class="visually-hidden">Switch workspace</span></summary>
+    <ul>
+      <li><a href="dashboard.html">Rivertown Runners</a></li>
+      <li><a href="#">Invitations</a></li>
+    </ul>
+  </details>
+  <nav class="side__nav" aria-label="Platform administration">
+    <ul><li><a href="admin.html" aria-current="page">Overview and organizations</a></li><li><a href="admin-events.html">All events</a></li><li><a href="admin-activity.html">Activity</a></li><li><a href="admin-jobs.html">Failed jobs</a></li><li><a href="admin-payouts.html">Organizer payouts</a></li></ul>
+  </nav>
+  <div class="side__foot">
+    <span class="side__who">sana.m@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div><p class="head__crumb"><a class="link link--in" href="admin.html">Platform admin</a> / Organization</p><div class="phead"><h1>Rivertown Runners</h1><div class="phead__acts"><a class="btn btn--plain btn--app" href="admin-activity.html">Organization activity</a><a class="btn btn--plain btn--app" href="admin-payouts.html">Balances and payouts</a></div></div></div>
+    <dl class="amet"><div><dt>Status</dt><dd><span class="tag tag--ok">Active</span></dd></div><div><dt>Address name</dt><dd>rivertown-runners</dd></div><div><dt>Created</dt><dd>2 Sep 2026 UTC</dd></div></dl>
+    <section class="sec" aria-labelledby="mo-to"><div class="sec__head"><div><h2 id="mo-to">Sales and balances</h2><p class="sec__note">Recorded platform collections, by currency. Includes 14 test-mode orders; these are simulated payments.</p></div></div><div class="twrap"><table class="tbl tbl--money"><caption class="visually-hidden">Recorded sales and balances by currency</caption><thead><tr><th scope="col">Currency</th><th scope="col" class="num">Sales</th><th scope="col" class="num">Refunded</th><th scope="col" class="num">Refunds in progress</th><th scope="col" class="num">Fotosho’s 20% <span class="tag tag--new">New</span></th><th scope="col" class="num">Paid out</th><th scope="col" class="num">Owed to organizers</th></tr></thead><tbody><tr><th scope="row">PKR</th><td class="num">PKR 1,184,000</td><td class="num">PKR 41,000</td><td class="num">PKR 6,000</td><td class="num">PKR 228,600</td><td class="num">PKR 700,000</td><td class="num"><strong>PKR 214,400</strong></td></tr></tbody></table></div></section>
+    <div class="rv">
+      <div class="rv__main">
+        <section class="sec" aria-labelledby="ev-to"><div class="sec__head"><div><h2 id="ev-to">Events</h2></div><form class="afind" method="get" action="#"><label class="ofind"><span>Search this organization’s events</span><input type="search" maxlength="100" value=""></label><button type="submit" class="btn btn--plain">Search</button><a class="link" href="#">Clear</a></form></div><div class="twrap"><table class="tbl tbl--aev"><caption class="visually-hidden">Rivertown Runners events</caption><thead><tr><th scope="col">Event</th><th scope="col">Organization</th><th scope="col">Starts</th><th scope="col">Status</th><th scope="col">Gallery</th></tr></thead><tbody><tr><td><a class="link" href="admin-event.html">City Half Marathon</a><span class="meta">city-half-marathon</span></td><td><a class="link link--in" href="admin-org.html">Rivertown Runners</a></td><td>13 Dec 2026, 06:00<span class="meta">Asia/Karachi</span></td><td><span class="tag tag--ok">Live</span></td><td>Paid</td></tr><tr><td><a class="link" href="admin-event.html">Lahore Night Run 2027</a><span class="meta">lahore-night-run-2027</span></td><td><a class="link link--in" href="admin-org.html">Rivertown Runners</a></td><td>14 Feb 2027, 19:00<span class="meta">Asia/Karachi</span></td><td><span class="tag tag--plain">Draft</span></td><td>Paid</td></tr><tr><td><a class="link" href="admin-event.html">Autumn 10K</a><span class="meta">autumn-10k</span></td><td><a class="link link--in" href="admin-org.html">Rivertown Runners</a></td><td>26 Oct 2026, 07:30<span class="meta">Asia/Karachi</span></td><td><span class="tag tag--off">Archived</span></td><td>Paid</td></tr></tbody></table></div></section>
+        <section class="sec" aria-labelledby="sf-to"><div class="sec__head"><div><h2 id="sf-to">Staff and invitations</h2><p class="sec__note">Memberships and account status. Contact information and sign-in identifiers are not shown.</p></div></div><div class="twrap"><table class="tbl"><caption class="visually-hidden">Staff memberships</caption><thead><tr><th scope="col">Staff member</th><th scope="col">Role</th><th scope="col">Membership</th><th scope="col">Account</th><th scope="col">Added</th></tr></thead><tbody><tr><td><span class="who">Ayesha Siddiqui</span><span class="meta aid">Membership a91c0f2-6e1b-4c7d-9a38-2f5b8d1e0ca91c</span></td><td>Owner</td><td>Active</td><td>Active</td><td class="tm__added">2 Sep 2026 UTC</td></tr><tr><td><span class="who">Bilal Khan</span><span class="meta aid">Membership b27e0f2-6e1b-4c7d-9a38-2f5b8d1e0cb27e</span></td><td>Photographer</td><td>Invited</td><td>Active</td><td class="tm__added">16 Dec 2026 UTC</td></tr><tr><td><span class="who">Hira Ahmed</span><span class="meta aid">Membership c3d00f2-6e1b-4c7d-9a38-2f5b8d1e0cc3d0</span></td><td>Billing</td><td>Active</td><td>Active</td><td class="tm__added">9 Sep 2026 UTC</td></tr><tr><td><span class="who">Staff member</span><span class="meta aid">Membership d48f0f2-6e1b-4c7d-9a38-2f5b8d1e0cd48f</span></td><td>Photographer</td><td>Active</td><td>Disabled</td><td class="tm__added">12 Oct 2026 UTC</td></tr><tr><td><span class="who">Danish Rauf</span><span class="meta aid">Membership e5a60f2-6e1b-4c7d-9a38-2f5b8d1e0ce5a6</span></td><td>Photographer</td><td>Removed</td><td>Active</td><td class="tm__added">20 Sep 2026 UTC</td></tr></tbody></table></div><nav class="apager" aria-label="Pages"><a class="link" href="#">Next staff page</a></nav></section></div>
+      <div class="rv__side"><section class="side2" aria-labelledby="ct-o"><h2 id="ct-o">In this organization</h2><div class="agrps"><div class="agrp"><h3>Events</h3><dl><div><dt>Events</dt><dd>3</dd></div><div><dt>Live events</dt><dd>1</dd></div><div><dt>Drafts</dt><dd>1</dd></div><div><dt>Archived</dt><dd>1</dd></div></dl></div><div class="agrp"><h3>People</h3><dl><div><dt>Active staff</dt><dd>8</dd></div><div><dt>Active registrations</dt><dd>1,912</dd></div></dl></div><div class="agrp"><h3>Photos</h3><dl><div><dt>Photo records</dt><dd>14,280</dd></div><div><dt>Published photos</dt><dd>12,904</dd></div><div><dt>Processing jobs</dt><dd>0</dd></div><div><dt>Failed processing / validation</dt><dd>1</dd></div></dl></div><div class="agrp"><h3>Orders</h3><dl><div><dt>Orders</dt><dd>482</dd></div></dl></div></div></section></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

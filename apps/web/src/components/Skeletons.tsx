@@ -120,7 +120,7 @@ export function ShellSkeleton() {
 /** Platform admin pages: the top bar stays; the page draws its own main area. */
 export function AdminPageSkeleton() {
   return (
-    <main id="main-content">
+    <main id="main-content" className="app-main">
       <LoadingRegion label="Loading page">
         <HeadBones />
         <CardBones rows={6} />

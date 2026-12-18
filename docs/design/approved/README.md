@@ -313,3 +313,19 @@ page already has its lime button, so its trip rail marks the current step in ink
 outline and an ink underline); the return page has no lime button and marks 'Come back' in lime.
 The copy says 'ready' for the app's 'unlock'. Not built: the hand-off's photo previews and order
 number (tagged New).
+
+## Round 35: platform admin portal (P6-040)
+
+P6-040 builds `boards/AdminOverview-ju1k`, `AdminOrganization-a64o`, `AdminEvents-fco6`,
+`AdminEvent-zyyc`, `AdminActivity-f50l`, `AdminJobs-leqh`, `AdminPayouts-wi1c` and
+`AdminStates-oad3` (page-3 copies; the page files are `pages/admin*.html` and `pages/admin.css`,
+on top of `pages/payouts.css`, from `generators/gen_admin.py`) into
+`apps/web/src/app/dashboard/admin/` (the seven pages, `layout.tsx` with the round 13 ink sidebar as
+a "Platform admin" workspace, `AdminSwitcher.tsx`, `AdminParts.tsx` and `admin.css` with `hm-ad-`
+classes) and `apps/web/src/lib/admin-portal.ts`. Organizer payouts reuses the round 30 ledger
+classes from the organization Payouts page (P6-034). The fee-contract forms are removed from the
+overview (owner decision, 17 December 2026: fotosho takes 20% of each sale); the API keeps its
+fee-contract routes. The 20% is stated in the Sales page's words only: the board's "Fotosho's 20%"
+column and figures, "Can be paid now" and the fee bar segment are not built, because the API does
+not work them out. Invite owner shows only on pending and active organizations, as the database
+requires.

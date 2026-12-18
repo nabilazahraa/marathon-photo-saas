@@ -1,0 +1,50 @@
+id: P6-040
+phase: P6
+title: Platform admin portal rebuilt from the round 35 boards
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: substantive
+depends_on: [P6-017, P6-034, P6-039]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 18 December 2026: build round 35 (the platform admin portal) from canvas page 3 into apps/web. The owner's brief called this slice P6-039; that ID was already taken by Codex's platform-admin API task (#214), so this Claude slice uses P6-040."
+decisions:
+  - "Boards: AdminOverview-ju1k, AdminOrganization-a64o, AdminEvents-fco6, AdminEvent-zyyc, AdminActivity-f50l, AdminJobs-leqh, AdminPayouts-wi1c, AdminStates-oad3 (page-3 copies)."
+  - "Shell: the round 13 ink sidebar as a 'Platform admin' workspace replaces StaffTopbar and AdminNav; five links; the switcher lists viewer.organizations and Invitations. The layout still returns notFound for non-admins and every page still checks for itself."
+  - "Owner decision 17 Dec 2026: fotosho takes 20% of each sale, replacing the fee contract. The 'Saved fee contract' and 'Fee contract (draft)' sections, their server action, FeeContractDetails, lib/fee-contract.ts, the two unused types and their test are removed. API and database untouched."
+  - "The 20% is stated in the Sales page's words (P6-030/P6-020 approach); no fee or payable amount is computed."
+  - "Organizer payouts: the round 30 ledger (P6-034 classes and lib/org-payouts.ts helpers) from fotosho's side; Record payout is the only lime button; the payment simulation section, its read, action and wording are unchanged."
+wording_and_display_changes:
+  - "New on the board, built display-only: 'Waiting for approval' count from the loaded organization list (status pending)."
+  - "New, built: failed-jobs summary row (Can be retried, Failed, Dead letter) counted from the loaded page."
+  - "New, built: slug hint 'Lowercase letters, digits and single hyphens.'"
+  - "New, built: 'Reactivate it first to invite an owner' (suspended) and 'Closed: no changes' (closed)."
+  - "New, built: 'None' instead of a dash for a job with no attempts."
+  - "New, built (wording): 'Then approve it in the list and invite its owner by email.' under New organization."
+  - "New, built from API data: per-currency 'Owed to <organization>' and 'Last payout' cells on Organizer payouts, and 'Owed to organizers' in the needs-you row (the API balance, 'After refunds and payouts')."
+behaviour_changes:
+  - "Fee-contract UI removed from the admin overview (web only)."
+  - "Invite owner is hidden on suspended organizations (it was offered there; the database refuses it on any status but pending and active)."
+not_built:
+  - "'Fotosho's 20%' money column and amounts, the fee segment of the payouts bar, 'After fotosho's 20%' wording and 'Can be paid now': the API does not compute them."
+acceptance:
+  - "All seven admin routes match the round 35 boards apart from the not-built items; tables scroll sideways on phones; long lists in their own scroll pane."
+implementation:
+  branch: task/P6-040-admin-portal
+  base: 8675edd
+  changes:
+    - "apps/web/src/app/dashboard/admin/: layout.tsx, page.tsx, actions.ts, admin.css, AdminSwitcher.tsx (new), AdminParts.tsx (new, replaces Overview.tsx), EventTable.tsx, loading.tsx, organizations/[organizationId]/page.tsx, events/page.tsx, events/[eventId]/page.tsx, activity/page.tsx, jobs/page.tsx, payouts/page.tsx; FeeContractDetails.tsx removed"
+    - "apps/web/src/lib/admin-portal.ts (new); lib/fee-contract.ts removed; lib/types.ts (two fee-contract types removed)"
+    - "apps/web/src/components/Skeletons.tsx (shared): AdminPageSkeleton's <main> gets app-main"
+    - "apps/web/tests/admin-portal.test.ts (new), admin-overview.test.ts, support/admin-render.mjs, loading-states.test.ts, design-system.test.ts; fee-contract.test.ts removed"
+    - "docs/design/approved/: boards, pages and generator for round 35; README section"
+verification:
+  local:
+    - "apps/web: tsc --noEmit clean; npm test 1074 tests, 1073 pass; the one failure (help-pages import regex) is pre-existing and comes from CRLF checkouts on this Windows worktree, untouched by this change"
+    - "scripts/check_repo.py OK"
+    - "Screens: real pages rendered with synthetic data (admin-render.mjs with ADMIN_PREVIEW_DIR) at 1440 and 375, overview and payouts"
+    - "next build not run locally (node_modules is a junction to the shared install); hosted CI builds"
+  hosted_ci: "Recorded in the PR"
+  review: []
+known_gaps: []
