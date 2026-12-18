@@ -63,3 +63,9 @@ describe("P6-040 platform admin portal helpers", () => {
     assert.match(css, /min-height: 100dvh/);
   });
 });
+
+it("round 35: search and owner-email inputs reach 44px on phones (review round 1)", () => {
+  const css = read("src/app/dashboard/admin/admin.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const phone = css.slice(css.indexOf("@media (max-width: 60rem)"));
+  assert.match(phone, /\.hm \.hm-ad-find \.hm-ad-field input, \.hm \.hm-ad-find \.hm-ad-field select, \.hm \.hm-ad-inv input \{ min-height: 44px; \}/);
+});

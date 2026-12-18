@@ -47,4 +47,7 @@ verification:
     - "next build not run locally (node_modules is a junction to the shared install); hosted CI builds"
   hosted_ci: "Recorded in the PR"
   review: []
+review:
+  - "Round 1, security review and QA by a fresh Claude subagent (did not write the change) at 5ab9df15dc350b800d051f6fdafceb7a5858db28: approve with fixes, no security findings. Authorization unchanged (layout notFound, all 7 pages self-check, remaining actions byte-identical; only saveFeeContract removed); same API reads as main minus the fee-contract read; Record payout form and payment simulation identical to main; payout figures per currency from the API, no 20% computed; Invite owner matches 0002_platform_admin.sql (pending, active); merges cleanly with main including #214. Low: search and owner-email inputs were 40px on phones."
+  - "Fix (coordinator session): admin.css phone block raises those inputs to 44px; test added in tests/admin-portal.test.ts. Delta to be re-reviewed by a fresh subagent."
 known_gaps: []

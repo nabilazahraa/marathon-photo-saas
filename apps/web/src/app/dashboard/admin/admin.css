@@ -154,6 +154,7 @@
   .hm .hm-ad-tbl--ev, .hm .hm-ad-tbl--act { min-width: 44rem; }
   .hm-ad-side { padding: var(--space-md); }
   .hm .hm-btn { min-height: 44px; }
+  .hm .hm-ad-find .hm-ad-field input, .hm .hm-ad-find .hm-ad-field select, .hm .hm-ad-inv input { min-height: 44px; }
 }
 @media (max-width: 30rem) {
   .hm-ad-stand, .hm-ad-stand--3 { grid-template-columns: minmax(0, 1fr); }
