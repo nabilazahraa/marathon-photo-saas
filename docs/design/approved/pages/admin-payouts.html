@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Organizer payouts, platform admin · fotosho</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Record bank transfers to fotosho organizers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@800&family=Albert+Sans:wght@400;500&family=Urbanist:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="event-admin.css">
+<link rel="stylesheet" href="payouts.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="app">
+<a class="skip" href="#main">Skip to content</a>
+<aside class="side">
+  <div class="side__brand"><a class="lockup" href="admin.html" aria-label="fotosho platform admin">
+          <svg viewBox="0 0 100 100" width="30" height="30" fill="none" aria-hidden="true"><path class="stroke-ink" d="M49.65 30A20 20 0 0 0 41.55 68.13M50.35 70A20 20 0 0 0 58.45 31.87" stroke-width="12"/><path class="stroke-ink" d="M8 36V22q0-14 14-14h14" stroke-width="12" stroke-linecap="round"/><path class="stroke-accent" d="M92 64v14q0 14-14 14H64" stroke-width="12" stroke-linecap="round"/></svg>
+          <span class="lockup__word">fotosho<span class="lockup__dot">.</span></span>
+        </a></div>
+  <details class="ws">
+    <summary><span class="ws__tile" aria-hidden="true">PA</span><span class="ws__copy"><strong>Platform admin</strong><span>All organizations</span></span><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg><span class="visually-hidden">Switch workspace</span></summary>
+    <ul>
+      <li><a href="dashboard.html">Rivertown Runners</a></li>
+      <li><a href="#">Invitations</a></li>
+    </ul>
+  </details>
+  <nav class="side__nav" aria-label="Platform administration">
+    <ul><li><a href="admin.html">Overview and organizations</a></li><li><a href="admin-events.html">All events</a></li><li><a href="admin-activity.html">Activity</a></li><li><a href="admin-jobs.html">Failed jobs</a></li><li><a href="admin-payouts.html" aria-current="page">Organizer payouts</a></li></ul>
+  </nav>
+  <div class="side__foot">
+    <span class="side__who">sana.m@example.invalid</span>
+    <button type="button" class="btn btn--quiet">Sign out</button>
+  </div>
+</aside>
+<main class="main" id="main">
+  <div class="main__inner">
+    <div><p class="head__crumb">Platform admin</p><div class="phead"><h1>Organizer payouts</h1><p class="phead__lede">Runners pay into the platform’s account. Each organizer is owed their paid sales minus fotosho’s 20% and confirmed refunds; record every bank transfer here so their balance stays right. <span class="tag tag--new">New</span></p><div class="phead__acts"><form class="afind" method="get" action="#"><label class="pcur pcur--inline"><span>Organization</span><select><option>Karachi Coastal Run</option><option>Islamabad Trail Club</option><option selected>Rivertown Runners</option><option>Demo Sports Pakistan</option><option>Lahore Striders</option><option>Old Town 5K</option></select></label><button type="submit" class="btn btn--plain">Show</button></form></div></div></div>
+    
+    <section class="stand" aria-labelledby="ps-t"><h2 id="ps-t" class="visually-hidden">Rivertown Runners balance</h2><ul class="stand__row stand__row--3"><li class="stand__c is-key"><span class="stand__n">PKR 214,400</span><span class="stand__what">Owed to Rivertown Runners <span class="tag tag--new">New</span></span><span class="stand__then">After fotosho’s 20%, refunds and payouts</span></li><li class="stand__c"><span class="stand__n">PKR 208,400</span><span class="stand__what">Can be paid now <span class="tag tag--new">New</span></span><span class="stand__then">PKR 6,000 is held for refunds still in progress</span></li><li class="stand__c"><span class="stand__n">PKR 300,000</span><span class="stand__what">Last payout <span class="tag tag--new">New</span></span><span class="stand__then">Paid 15 Dec 2026</span></li></ul></section>
+    <div class="rv">
+      <div class="rv__main">
+        <section class="sec" aria-labelledby="bal-t"><div class="sec__head"><div><h2 id="bal-t">How the balance is worked out</h2><p class="sec__note">In PKR, since their first sale.</p></div></div><figure class="mbar"><div class="mbar__bar" aria-hidden="true"><span class="mbar__s mbar__s--paid" style="--w: 61.24%"></span><span class="mbar__s mbar__s--owed" style="--w: 18.76%"></span><span class="mbar__s mbar__s--fee" style="--w: 20.00%"></span></div>
+        <figcaption><span class="visually-hidden">Shares of PKR 1,143,000 in net sales: </span><ul class="mbar__keys"><li><span class="mbar__k mbar__k--paid" aria-hidden="true"></span><span>Paid out</span><strong>61%</strong></li><li><span class="mbar__k mbar__k--owed" aria-hidden="true"></span><span>Still owed</span><strong>19%</strong></li><li><span class="mbar__k mbar__k--fee" aria-hidden="true"></span><span>Fotosho’s 20%</span><strong>20%</strong></li></ul></figcaption></figure><dl class="bk"><div class="bk__r"><dt><span class="bk__op" aria-hidden="true"></span><span class="bk__l"><span class="bk__t">Runners paid</span><small>Paid orders, at what the runner paid after any coupon</small></span></dt><dd>PKR 1,184,000</dd></div><div class="bk__r"><dt><span class="bk__op" aria-hidden="true">−</span><span class="bk__l"><span class="bk__t">Refunded</span><small>Refunds the payment provider confirmed</small></span></dt><dd>PKR 41,000</dd></div><div class="bk__r is-sub"><dt><span class="bk__op" aria-hidden="true">=</span><span class="bk__l"><span class="bk__t">Net sales</span></span></dt><dd>PKR 1,143,000</dd></div><div class="bk__r"><dt><span class="bk__op" aria-hidden="true">−</span><span class="bk__l"><span class="bk__t">Fotosho’s 20% <span class="tag tag--new">New</span></span><small>Refunds return their fee</small></span></dt><dd>PKR 228,600</dd></div><div class="bk__r"><dt><span class="bk__op" aria-hidden="true">−</span><span class="bk__l"><span class="bk__t">Paid out</span><small>Every transfer recorded below</small></span></dt><dd>PKR 700,000</dd></div><div class="bk__r is-total"><dt><span class="bk__op" aria-hidden="true">=</span><span class="bk__l"><span class="bk__t">Owed to the organizer</span></span></dt><dd>PKR 214,400</dd></div><div class="bk__r"><dt><span class="bk__op" aria-hidden="true">−</span><span class="bk__l"><span class="bk__t">Refunds in progress</span><small>Promised back to runners, so held back</small></span></dt><dd>PKR 6,000</dd></div><div class="bk__r is-sub"><dt><span class="bk__op" aria-hidden="true">=</span><span class="bk__l"><span class="bk__t">Can be paid now <span class="tag tag--new">New</span></span></span></dt><dd>PKR 208,400</dd></div></dl></section>
+        <section class="sec" aria-labelledby="pl-tp"><div class="sec__head"><div><h2 id="pl-tp">Payouts</h2></div></div>
+          <div class="opane opane--po" tabindex="0" role="region" aria-label="Payouts, scrolls"><table class="tbl tbl--po"><thead><tr><th scope="col">Paid on</th><th scope="col" class="num">Amount</th><th scope="col">Transfer reference</th></tr></thead><tbody><tr><td class="po__date">15 Dec 2026</td><td class="num">PKR 300,000</td><td class="po__ref">IBFT 2026121500419</td></tr><tr><td class="po__date">1 Dec 2026</td><td class="num">PKR 250,000</td><td class="po__ref">IBFT 2026120100877</td></tr><tr><td class="po__date">17 Nov 2026</td><td class="num">PKR 150,000</td><td class="po__ref">IBFT 2026111700213</td></tr></tbody></table></div></section>
+      </div>
+      <div class="rv__side"><section class="side2" id="record" aria-labelledby="rp-t"><h2 id="rp-t">Record a payout</h2>
+        <form class="pform" action="#" method="post">
+          <label class="pcur"><span>Currency</span><select required><option>PKR</option></select></label>
+          <label class="field"><span>Amount</span><input required inputmode="decimal" placeholder="1500.00"><span class="hint">In the currency’s main unit with up to two decimals, for example 1500.00. Never more than the balance minus refunds in progress.</span></label>
+          <label class="field"><span>Paid on</span><input type="date" required></label>
+          <label class="field"><span>Transfer reference</span><input required maxlength="120"><span class="hint">The reference on the bank transfer. Never an account number.</span></label>
+          <div><button type="submit" class="btn btn--primary btn--app">Record payout</button></div>
+        </form></section><section class="side2" aria-labelledby="sm-tapproved"><h2 id="sm-tapproved">Payment simulation</h2>
+        <p class="side2__foot">This stack runs a pretend PayFast: no money moves. Refund requests are approved by themselves a few seconds after an organizer asks. To test a refusal, make the simulation decline the next one. The switch covers one refund, in any organization, and is forgotten when the service restarts.</p>
+        <p>The next refund request will be <strong>approved</strong>.</p>
+        <form action="#" method="post"><button type="submit" class="btn btn--plain">Decline the next refund</button></form></section></div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

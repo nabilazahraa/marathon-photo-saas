@@ -1,18 +1,30 @@
 import Link from "next/link";
+import { statusLabel } from "../../../components/format.ts";
 import { adminDate, type AdminEvent } from "../../../lib/admin-overview.ts";
-import { statusLabel, statusTone } from "../../../components/format.ts";
-export function EventTable({ items }: { items: AdminEvent[] }) {
-  return items.length ? <div className="table-wrap"><table>
-    <caption className="sr-only">Events across organizations</caption>
-    <thead><tr><th scope="col">Event</th><th scope="col">Organization</th><th scope="col">Starts</th>
-      <th scope="col">Status</th><th scope="col">Gallery</th></tr></thead>
-    <tbody>{items.map(event => <tr key={event.id}>
-      <td><Link href={`/dashboard/admin/events/${event.id}`}>{event.name}</Link><br/><small>{event.slug}</small></td>
-      <td><Link href={`/dashboard/admin/organizations/${event.organizationId}`}>{event.organizationName}</Link>
-        {event.organizationStatus !== "active" && <small className="admin-block">{statusLabel(event.organizationStatus)}</small>}</td>
-      <td>{adminDate(event.startsAt, event.timezoneName)}<small className="admin-block">{event.timezoneName}</small></td>
-      <td><span className={`badge ${statusTone(event.status)}`}>{statusLabel(event.status)}</span></td>
-      <td>{statusLabel(event.galleryMode)}</td>
-    </tr>)}</tbody>
-  </table></div> : <p className="admin-empty">No events match these filters.</p>;
+import { StatusTag } from "./AdminParts.tsx";
+
+export function EventTable({ items, caption = "Events across organizations" }: { items: AdminEvent[]; caption?: string }) {
+  return items.length ? (
+    <div className="hm-ad-wrap">
+      <table className="hm-ad-tbl hm-ad-tbl--ev">
+        <caption className="visually-hidden">{caption}</caption>
+        <thead>
+          <tr><th scope="col">Event</th><th scope="col">Organization</th><th scope="col">Starts</th>
+            <th scope="col">Status</th><th scope="col">Gallery</th></tr>
+        </thead>
+        <tbody>
+          {items.map((event) => (
+            <tr key={event.id}>
+              <td><Link className="hm-link" href={`/dashboard/admin/events/${event.id}`}>{event.name}</Link><span className="hm-ad-meta">{event.slug}</span></td>
+              <td><Link className="hm-link" href={`/dashboard/admin/organizations/${event.organizationId}`}>{event.organizationName}</Link>
+                {event.organizationStatus !== "active" && <span className="hm-ad-meta">{statusLabel(event.organizationStatus)}</span>}</td>
+              <td>{adminDate(event.startsAt, event.timezoneName)}<span className="hm-ad-meta">{event.timezoneName}</span></td>
+              <td><StatusTag status={event.status} /></td>
+              <td>{statusLabel(event.galleryMode)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p className="hm-ad-empty">No events match these filters.</p>;
 }

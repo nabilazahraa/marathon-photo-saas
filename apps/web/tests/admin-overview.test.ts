@@ -30,7 +30,7 @@ describe("actual platform administrator pages", () => {
   assert.equal(result.status, 0, result.stderr);
   const data = JSON.parse(result.stdout);
   it("refuses organizer-only viewers before making any oversight request", () => {
-    assert.deepEqual(data.denied.sort(), ["activity", "event", "events", "organization"]);
+    assert.deepEqual(data.denied.sort(), ["activity", "event", "events", "jobs", "organization", "overview", "payouts"]);
     assert.equal(data.unauthorizedCalls, 0);
   });
   it("links organizations to their events and retains event-list pagination", () => {
@@ -42,7 +42,7 @@ describe("actual platform administrator pages", () => {
   });
   it("shows operating counts, exact money, test-mode wording and the audited editor", () => {
     assert.match(data.html.event, /1,250/);
-    assert.match(data.html.event, /PKR 120050.00/);
+    assert.match(data.html.event, /PKR 120,050/);
     assert.match(data.html.event, /test-mode orders/);
     assert.match(data.html.event, /name="expectedVersion" value="a{32}"/);
     assert.match(data.html.event, /Start date and time \(UTC\)/);
@@ -54,5 +54,77 @@ describe("actual platform administrator pages", () => {
     assert.match(data.html.emptyEvents, /No events match/);
     assert.match(data.html.emptyOrganization, /No staff memberships/);
     assert.match(data.html.emptyActivity, /No activity matches/);
+  });
+  it("P6-040: overview order, needs-you counts from loaded data, and no fee-contract forms", () => {
+    const html = data.html.overview;
+    const at = (text: string) => html.indexOf(text);
+    assert.ok(at("Waiting for approval") > 0 && at("Waiting for approval") < at("Sales and balances"));
+    assert.ok(at("Sales and balances") < at("Organizations, scrolls") && at("Organizations, scrolls") < at("The platform"));
+    assert.ok(at("The platform") < at("Create as pending"));
+    // One organization in the synthetic list is pending; the failed count and balance are the API's.
+    assert.match(html, /hm-ad-stand__n">1<\/span><span class="hm-ad-stand__what">Waiting for approval/);
+    assert.match(html, /hm-ad-stand__n">2<\/span><span class="hm-ad-stand__what">Failed processing/);
+    assert.match(html, /PKR 9,550<\/span><span class="hm-ad-stand__what">Owed to organizers/);
+    assert.match(html, /href="\/dashboard\/admin\/jobs"/);
+    assert.match(html, /Fotosho’s fee is 20% of each sale/);
+    assert.doesNotMatch(html, /[Ff]ee contract|fixedFeeMinor|participantTierLimit|Fotosho’s 20%<|Can be paid now/);
+    assert.equal(html.match(/hm-btn--primary/g)?.length, 1, "one lime button");
+    assert.match(html, /Lowercase letters, digits and single hyphens\./);
+    assert.match(html, /Then approve it in the list and invite its owner by email\./);
+    assert.doesNotMatch(html, />New</);
+  });
+  it("P6-040: Approve and Reactivate are ink; Invite owner only on pending and active organizations", () => {
+    const html = data.html.overview;
+    assert.match(html, /hm-ad-ink">Approve</);
+    assert.match(html, /hm-ad-ink">Reactivate</);
+    assert.match(html, /hm-btn--secondary">Suspend</);
+    assert.equal(html.match(/>Invite owner</g)?.length, 2);
+    assert.match(html, /aria-label="Owner email for Synthetic Sports"/);
+    assert.match(html, /aria-label="Owner email for Synthetic Pending"/);
+    assert.doesNotMatch(html, /Owner email for Synthetic (Suspended|Closed)/);
+    assert.match(html, /Reactivate it first to invite an owner/);
+    assert.match(html, /Closed: no changes/);
+    assert.match(data.html.emptyOverview, /No organizations match that search\./);
+    assert.match(data.html.emptyOverview, /No recorded platform collections or payouts yet\./);
+    assert.match(data.html.emptyOverview, /None yet<\/span><span class="hm-ad-stand__what">Owed to organizers/);
+  });
+  it("P6-040: failed jobs keep the API order, count the loaded page and retry only an eligible cleanup", () => {
+    const html = data.html.jobs;
+    assert.ok(html.indexOf("Bib rematch") < html.indexOf("Processing") && html.indexOf("Processing") < html.indexOf("Upload cleanup"));
+    assert.match(html, /hm-ad-stand__n">1<\/span><span class="hm-ad-stand__what">Can be retried/);
+    assert.match(html, /hm-ad-stand__n">1<\/span><span class="hm-ad-stand__what">Failed/);
+    assert.match(html, /hm-ad-stand__n">2<\/span><span class="hm-ad-stand__what">Dead letter/);
+    assert.equal(html.match(/Reset attempts and retry/g)?.length, 1);
+    assert.equal(html.match(/>Retry<\/button>/g)?.length, 1);
+    assert.match(html, /hm-ad-num">None<\/td>/);
+    assert.match(html, /hm-ad-num">5 \/ 5<\/td>/);
+    assert.doesNotMatch(html, /hm-btn--primary/);
+    assert.match(data.html.emptyJobs, /No failed or dead-lettered jobs\./);
+  });
+  it("P6-040: organizer payouts show the API ledger, one lime button and the simulation as before", () => {
+    const html = data.html.payouts;
+    assert.match(html, /How the balance is worked out/);
+    assert.match(html, /Owed to the organizer/);
+    assert.match(html, /PKR 9,550/);
+    assert.match(html, /SYNTHETIC-REF-1/);
+    assert.match(html, /Last payout/);
+    assert.equal(html.match(/hm-btn--primary/g)?.length, 1);
+    assert.match(html, /hm-btn--primary">Record payout</);
+    assert.match(html, /name="amount"/);
+    assert.match(html, /name="transferReference"/);
+    assert.match(html, /The next refund request will be <strong>approved<\/strong>/);
+    assert.match(html, /name="outcome" value="declined"/);
+    assert.match(html, /Decline the next refund/);
+    assert.doesNotMatch(html, /Fotosho’s 20%<|Can be paid now|More than|>New</);
+    assert.doesNotMatch(data.html.payoutsPicker, /Record payout/);
+    assert.match(data.html.payoutsPicker, /Payment simulation/);
+    assert.match(data.html.emptyPayouts, /No sales yet\./);
+    assert.match(data.html.emptyPayouts, /Nothing to pay out yet\./);
+    assert.match(data.html.emptyPayouts, /No payouts yet\./);
+  });
+  it("P6-040: activity shows Platform only without an organization and the org staff table hides contact details", () => {
+    assert.doesNotMatch(data.html.activity, />Platform</);
+    assert.doesNotMatch(data.html.organization, /@|example\.invalid/);
+    assert.match(data.html.organization, /Contact information and sign-in identifiers are not shown/);
   });
 });

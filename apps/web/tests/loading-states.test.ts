@@ -192,7 +192,7 @@ describe("dashboard loading boundaries", () => {
     assert.match(skeletons.ShellSkeleton ?? "", /^<aside class="sidebar skel-sidebar" aria-hidden="true">/);
     assert.match(skeletons.ShellSkeleton ?? "", /<main id="main-content" class="app-main">/);
     assert.equal(mains(skeletons.AdminPageSkeleton), 1);
-    assert.match(skeletons.AdminPageSkeleton ?? "", /^<main id="main-content">/);
+    assert.match(skeletons.AdminPageSkeleton ?? "", /^<main id="main-content" class="app-main">/);
   });
 
   it("announces loading once and hides the placeholder shapes from assistive technology", () => {

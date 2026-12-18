@@ -44,13 +44,6 @@ export interface AdminOrganization {
   createdAt: string;
 }
 
-export interface AdminFeeContractView {
-  feeContractId: string;
-  organizationId: string;
-  eventId: string;
-  status: string;
-}
-
 export interface Member {
   membershipId: string;
   userId: string;
@@ -147,20 +140,6 @@ export interface Usage {
   /** P3-013: null when there is no fee contract. */
   allowanceWarning?: "none" | "warning" | "notice" | "exceeded" | null;
   estimatedOverageMinor: string | null;
-}
-
-export interface AdminSavedFeeContract {
-  feeContractId: string;
-  organizationId: string;
-  eventId: string;
-  participantTierLimit: number;
-  registeredParticipantCount: number;
-  fixedFeeMinor: string;
-  includedUniquePhotoCount: number;
-  perExtraPhotoMinor: string;
-  currency: string;
-  status: "draft" | "accepted" | "billed" | "closed";
-  acceptedAt: string | null;
 }
 
 export interface PublicEvent {
