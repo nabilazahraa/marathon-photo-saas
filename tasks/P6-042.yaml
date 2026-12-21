@@ -12,7 +12,7 @@ requested_by: "Project owner (nabilazahraa), 21 December 2026: asked why every p
 decisions:
   - "The design system's rule 'photos are grayscale under an ink duotone' (P6-015, round 11) is lifted. Photos show in full colour; the homepage hero alone keeps the grayscale ink duotone, through a new hm-photo--duotone class."
   - "The sample photographs in apps/web/public/img had been saved as greyscale files, so removing the CSS filter alone would not bring colour back. They are rebuilt from the colour Commons originals in docs/design/approved/img with the same recipe (plain resize; the 240x300 picks are centre crops), checked against the old files. hero-stride.jpg stays greyscale, as the hero is."
-  - "Dark gradient fades that keep white text readable over a photo (sign-in, invitations, the Organizers hero, the event hero) stay. The flat 45% ink wash over the About and Photo discovery pictures, which carry no text, is removed. The archived-event dimming in the old organizer grid (globals.css) is a state signal and stays."
+  - "Dark gradient fades that keep white text readable over a photo (sign-in, invitations, the Organizers hero, the event hero) stay. The flat 45% ink wash over the About and Photo discovery pictures, which carry no text, is removed. The old organizer grid's archived-event grayscale in globals.css is left alone: no page renders those classes any more, so it greys nothing."
   - "Credits: 'cropped and tinted' becomes 'cropped' where a photo is no longer tinted (About, Photo discovery) and 'cropped, the hero also tinted' on the homepage; pages that keep a dark fade over the photo keep 'cropped and tinted'."
 wording_and_display_changes:
   - "Display: event covers (public event hero and strip, organizer dashboard, event overview, event details previews), homepage event cards, example and showcase photos, sign-in and invitation photos, Organizers, About and Photo discovery photos now show in colour."
@@ -34,5 +34,6 @@ verification:
   local:
     - "npm run typecheck: pass. npm test: 1081 of 1082 pass; the one failure (help pages: style only through hm- classes, on src/app/terms/page.tsx, untouched) comes from CRLF line endings in this Windows checkout and does not occur on CI."
     - "npm run build: pass. Headless Chrome at 1440 px: homepage (hero duotone, photos below in colour), sign-in, Organizers, Photo discovery, About."
+    - "Fresh-subagent review at e8be901: APPROVE; its low findings (a narrow grayscale scan in the new test, this record's archived-dimming wording) are fixed in the follow-up commit."
   remaining:
     - "Fresh-subagent review at the final head, hosted CI, merge and hosted-dev deploy under the owner's standing design-rollout permission (17 December 2026)."
