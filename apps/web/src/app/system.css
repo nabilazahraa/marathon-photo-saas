@@ -12,7 +12,8 @@
  *      :where(.hm) so they weigh no more than the old element rules (this file loads after
  *      globals.css, so they still win) and any component class overrides them.
  * Rules: lime stays under 5% of a screen (the primary button, one live state, the mark's
- * bracket); hover changes colour only; photos are grayscale under an ink duotone.
+ * bracket); hover changes colour only; photos show in full colour (P6-042), except the homepage
+ * hero, which keeps the grayscale ink duotone (hm-photo--duotone).
  */
 
 :root {
@@ -157,10 +158,12 @@ body { font-family: var(--font-body); }
 /* The checkered ribbon as an element (decorative). */
 .hm-ribbon { height: var(--space-md); background: var(--checker); }
 
-/* Photographs: grayscale under an ink duotone, in a figure that clips them. */
+/* Photographs in full colour, in a figure that clips them. The owner kept the grayscale ink
+   duotone for the homepage hero only (P6-042, 21 Dec 2026): add hm-photo--duotone for it. */
 .hm-photo { position: relative; overflow: hidden; margin: 0; isolation: isolate; background: var(--color-paper); outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); outline-offset: -1px; }
-.hm-photo > img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }
-.hm-photo::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--color-ink); mix-blend-mode: lighten; pointer-events: none; }
+.hm-photo > img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.hm-photo--duotone > img { filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }
+.hm-photo--duotone::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--color-ink); mix-blend-mode: lighten; pointer-events: none; }
 
 /* The text field of the system: paper, a muted hairline, the focus ring inside. */
 .hm .hm-input { flex: 1; min-width: 0; min-height: 52px; padding: 0 var(--space-md); border: 1px solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; font-size: var(--text-md); outline: 2px solid transparent; outline-offset: -3px; }

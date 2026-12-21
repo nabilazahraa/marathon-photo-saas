@@ -8,7 +8,7 @@ import { formatDateTime } from "./format.ts";
 import { Icon } from "./Icon.tsx";
 import { publicBrandingSrc } from "./EventBranding.tsx";
 
-/** The event's cover in the duotone, behind the hero or the strip; nothing without a cover. */
+/** The event's cover in full colour, behind the hero or the strip; nothing without a cover. */
 function CoverPhoto({ event }: { event: PublicEvent }) {
   const cover = publicBrandingSrc(event, "cover");
   if (!cover) return null;

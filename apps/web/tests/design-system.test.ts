@@ -169,7 +169,7 @@ describe("homepage (P6-015)", () => {
       const after = credits.slice(credits.indexOf(`>${author}</a>`));
       assert.match(after, new RegExp(`^>${author}</a>\\{" "\\}\\s*\\(<a href="https://creativecommons\\.org/licenses/${path}/">${name}</a>\\)`), author);
     }
-    assert.match(credits, /cropped and tinted/);
+    assert.match(credits, /cropped, the hero also tinted/);
     assert.match(page, /<PublicFooter credits=\{<PhotoCredits \/>\} \/>/);
     // The board's hero was a 612 px stock preview without a licence; it must not come back.
     const hero = readFileSync(join(WEB, "public/img/home/hero-stride.jpg"));
@@ -179,5 +179,45 @@ describe("homepage (P6-015)", () => {
   it("gives the skip link its target and keeps the photo nav", () => {
     assert.match(page, /<PublicHeader onPhoto \/>/);
     assert.match(page, /<main className="hm-home__main" id="main-content">/);
+  });
+});
+
+/** The number of colour components in a baseline or progressive JPEG's frame header (1 = grey). */
+function jpegComponents(bytes: Buffer): number {
+  for (let i = 2; i < bytes.length - 9; ) {
+    assert.equal(bytes[i], 0xff, "JPEG marker");
+    const marker = bytes[i + 1]!;
+    if (marker === 0xc0 || marker === 0xc2) return bytes[i + 9]!;
+    i += 2 + bytes.readUInt16BE(i + 2);
+  }
+  throw new Error("no frame header");
+}
+
+describe("photos in full colour (P6-042, owner decision 21 Dec 2026)", () => {
+  it("shows photos in colour; only the homepage hero keeps the grayscale ink duotone", () => {
+    const system = read("src/app/system.css");
+    assert.deepEqual(declarations(system, ".hm-photo > img").filter, undefined);
+    assert.deepEqual(declarations(system, ".hm-photo > img")["mix-blend-mode"], undefined);
+    assert.equal(declarations(system, ".hm-photo--duotone > img").filter, "grayscale(1) contrast(1.2)");
+    assert.ok(selectors(system).includes(".hm-photo--duotone::before"));
+    assert.ok(!selectors(system).includes(".hm-photo::before"), "no ink layer on every photo");
+    for (const file of sources(join(WEB, "src"))) {
+      const text = readFileSync(file, "utf8");
+      // The duotone rule itself, and the hero's own grayscale under it.
+      if (file.endsWith("home.css") || file.endsWith("system.css")) continue;
+      assert.doesNotMatch(text, /grayscale\(\s*(1|100%)\s*\)|saturate\(\s*0(%|\.0+)?\s*\)/, file);
+      if (file.endsWith(".tsx")) assert.ok(!text.includes("hm-photo--duotone") || file.endsWith(join("app", "page.tsx")), file);
+    }
+    assert.match(read("src/app/page.tsx"), /<figure className="hm-hero__photo hm-photo hm-photo--duotone">/);
+    // In home.css only the hero's own image rule may gray its photo.
+    const home = read("src/app/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const grays = [...home.matchAll(/([^{}]+)\{[^{}]*grayscale\([^{}]*\}/g)].map((m) => m[1]!.trim());
+    assert.deepEqual(grays, [".hm-hero__photo > img"]);
+  });
+
+  it("ships the sample photographs as colour files", () => {
+    for (const file of ["home/bib-read.jpg", "home/pick-1.jpg", "home/pick-2.jpg", "home/pick-3.jpg", "auth/start-line.jpg", "auth/start-line-800.jpg", "public/riverside.jpg"]) {
+      assert.equal(jpegComponents(readFileSync(join(WEB, "public/img", file))), 3, file);
+    }
   });
 });

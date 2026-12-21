@@ -104,7 +104,7 @@ describe("help pages, round 32 (P6-036)", () => {
       "Your gallery: Add a selfie for more, where it’s turned on.",
     ]);
     assert.match(page, /<a class="hm-link" href="\/privacy">Privacy policy<\/a>/);
-    assert.match(page, /Photograph, cropped and tinted: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:David_Bizet_-_Marathon_de_Paris_2014\.jpg">Marie-Lan Nguyen<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/3\.0\/">CC BY 3\.0<\/a>\), via Wikimedia Commons\./);
+    assert.match(page, /Photograph, cropped: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:David_Bizet_-_Marathon_de_Paris_2014\.jpg">Marie-Lan Nguyen<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/3\.0\/">CC BY 3\.0<\/a>\), via Wikimedia Commons\./);
     // No claim the code does not back: no instant face results without the organizer, no bib sign-in.
     assert.doesNotMatch(t, /right away|instantly|sign in with your bib/i);
   });
