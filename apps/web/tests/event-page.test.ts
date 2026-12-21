@@ -147,7 +147,7 @@ describe("the runner's gallery (P6-018 keeps P4-002, P5-011 and the selfie searc
 });
 
 describe("event header (round 14 and 14b boards)", () => {
-  it("draws the hero: cover in the duotone, All events, organizer, name, facts and the panel", () => {
+  it("draws the hero: cover in colour, All events, organizer, name, facts and the panel", () => {
     const html = renderHeader("EventHero", EVENT);
     assert.match(html, /<section class="hm-evhero hm-on-ink" aria-labelledby="event-title"><figure class="hm-photo hm-evhero__photo"><img src="\/events\/10000000-0000-4000-8000-000000000001\/branding\/cover\?v=v1" alt="" decoding="async" fetchPriority="high"\/><\/figure>/);
     assert.match(html, /<a class="hm-evback" href="\/#events">All events<\/a><p class="hm-evorg">Organized by Test Club<\/p><h1 id="event-title">Test Event<\/h1>/);

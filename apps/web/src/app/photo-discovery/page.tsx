@@ -113,7 +113,7 @@ export default function PhotoDiscoveryPage() {
 function PhotoCredit() {
   return (
     <>
-      Photograph, cropped and tinted:{" "}
+      Photograph, cropped:{" "}
       <a href="https://commons.wikimedia.org/wiki/File:David_Bizet_-_Marathon_de_Paris_2014.jpg">Marie-Lan Nguyen</a>{" "}
       (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), via Wikimedia Commons.
     </>

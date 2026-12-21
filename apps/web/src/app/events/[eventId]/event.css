@@ -1,7 +1,7 @@
 /*
  * P6-018: the public event page from the approved round 14 boards (docs/design/approved:
  * EventPageSignedOut-3f1v, EventPageGallery-7q1a, EventPageStates-ilmc; event.css there). The
- * board's classes carry an hm- prefix here; the photo duotone, buttons, links, header and footer
+ * board's classes carry an hm- prefix here; the photo frame, buttons, links, header and footer
  * come from system.css. The gallery's photos, buy bar and pop-up are styled in me/gallery.module.css.
  */
 
@@ -9,10 +9,10 @@
 .hm.hm-event { display: flex; flex-direction: column; min-height: 100dvh; }
 .hm-event__main { flex: 1 0 auto; width: 100%; max-width: none; margin: 0; padding: 0; }
 
-/* The hero: the event's cover in the duotone with the nav on it, its facts, and the panel. */
+/* The hero: the event's cover in full colour with the nav on it, its facts, and the panel. */
 .hm-evhero { position: relative; display: flex; flex-direction: column; background: var(--color-ink); color: var(--color-on-ink); }
 .hm-evhero__photo { position: absolute; inset: 0 0 0 30%; margin: 0; }
-.hm-evhero__photo > img { object-position: 50% 35%; filter: grayscale(1) contrast(1.25) brightness(1.1); }
+.hm-evhero__photo > img { object-position: 50% 35%; }
 .hm-evhero__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(90deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 55%, transparent) 40%, color-mix(in oklab, var(--color-ink) 20%, transparent) 100%), linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 60%, transparent) 0%, transparent 25%); pointer-events: none; }
 .hm-evhero__ribbon { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; }
 .hm-evhero__body { position: relative; z-index: 5; padding-top: calc(var(--space-2xl) + var(--space-xl)); }

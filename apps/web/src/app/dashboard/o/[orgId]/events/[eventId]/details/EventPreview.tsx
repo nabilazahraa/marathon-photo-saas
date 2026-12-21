@@ -7,7 +7,7 @@ import { brandTheme, eventInitials } from "../../../../../../../lib/brand-color.
 /**
  * P6-021 (round 17): the small drawings of what runners see, shared by the Event details and
  * Branding tabs. They draw what the runner pages really draw today (review round 1): the cover
- * in the ink duotone or a plain ink header, the logo or initials in ink on a white tile, and the
+ * in full colour or a plain ink header, the logo or initials in ink on a white tile, and the
  * homepage's event card. Runner pages do not use the brand colour, so these never do; the colour
  * shows only in the colour step's swatches and sample (brandVars).
  */
@@ -25,7 +25,7 @@ export function Tile({ src, name, size }: { src: string | null; name: string; si
   );
 }
 
-/** The cover in the ink duotone, or the plain ink header the event page shows without one. */
+/** The cover in full colour, or the plain ink header the event page shows without one. */
 export function Cover({ src, className, children }: { src: string | null; className?: string; children?: ReactNode }) {
   const classes = ["hm-det-cover", src ? "hm-photo" : "hm-det-cover--none", className ?? ""].filter(Boolean).join(" ");
   return (

@@ -110,7 +110,7 @@ describe("public pages, round 31 (P6-035)", () => {
     assert.ok(page.includes("We keep 20% of each sale and pay out the rest. Events on an earlier photo plan keep that plan."));
     assert.equal(text(page).match(/20%/g)?.length, 1, "20% appears only under Fair to organizers");
     assert.match(page, /<img src="\/img\/public\/riverside\.jpg"/);
-    assert.match(page, /Photograph, cropped and tinted: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon\.jpg">gadl<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/">CC BY-SA 2\.0<\/a>\), via Wikimedia Commons\./);
+    assert.match(page, /Photograph, cropped: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon\.jpg">gadl<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/">CC BY-SA 2\.0<\/a>\), via Wikimedia Commons\./);
     assert.ok(page.includes("please ask your event’s organizer first"));
   });
 

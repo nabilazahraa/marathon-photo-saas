@@ -67,7 +67,7 @@
 .hm-det-panel__head .hm-link { font-size: var(--text-sm); }
 .hm-det-quiet { font-size: var(--text-sm); color: var(--color-muted); }
 
-/* A cover: the photo in the ink duotone, or the brand colour. */
+/* A cover: the photo in full colour, or the brand colour. */
 .hm-det-cover { position: relative; display: block; margin: 0; border-radius: var(--radius-card); }
 .hm-det-cover--none { background: var(--color-ink); color: var(--color-on-ink); }
 .hm-det-cover .hm-det-tile { position: absolute; z-index: 3; left: var(--space-sm); bottom: var(--space-sm); }

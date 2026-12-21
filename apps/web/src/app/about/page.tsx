@@ -106,7 +106,7 @@ export default function AboutPage() {
 function PhotoCredit() {
   return (
     <>
-      Photograph, cropped and tinted:{" "}
+      Photograph, cropped:{" "}
       <a href="https://commons.wikimedia.org/wiki/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon.jpg">gadl</a>{" "}
       (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>), via Wikimedia Commons.
     </>

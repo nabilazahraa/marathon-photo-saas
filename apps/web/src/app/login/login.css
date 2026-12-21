@@ -6,13 +6,13 @@
 .hm-auth { flex: 1 0 auto; display: grid; place-items: center; padding: clamp(var(--space-md), 4vh, var(--space-xl)) var(--gutter); }
 .hm-auth__card { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); width: min(100%, 1176px); min-height: min(660px, 100%); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); overflow: hidden; }
 
-/* The photo half: the start photo in the duotone, the lockup, the app's line. The checkered strip
+/* The photo half: the start photo in full colour, the lockup, the app's line. The checkered strip
    runs down the seam as a start line. */
 .hm-auth__side { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-2xl); padding: var(--space-md) calc(var(--space-xl) + var(--space-md)) var(--space-xl) var(--space-xl); background: var(--color-ink); color: var(--color-on-ink); overflow: hidden; }
 .hm-auth__side::after { content: ""; position: absolute; z-index: 3; top: 0; bottom: 0; right: 0; width: var(--space-md); background: conic-gradient(var(--color-paper) 25%, var(--color-ink) 0 50%, var(--color-paper) 0 75%, var(--color-ink) 0) 0 0 / var(--space-md) var(--space-md); }
 .hm .hm-auth__side :focus-visible { outline-color: var(--color-focus-on-ink); }
 .hm-auth__photo { position: absolute; inset: 0; margin: 0; }
-.hm-auth__photo > img { object-position: 50% 28%; filter: grayscale(1) contrast(1.25) brightness(1.1); }
+.hm-auth__photo > img { object-position: 50% 28%; }
 .hm-auth__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 92%, transparent) 0%, color-mix(in oklab, var(--color-ink) 70%, transparent) 14%, transparent 34%, transparent 40%, color-mix(in oklab, var(--color-ink) 92%, transparent) 68%, var(--color-ink) 100%); }
 .hm-auth__bar { position: relative; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; }
 .hm-auth__bar .brand { color: var(--color-on-ink); --brand-accent: var(--color-accent); }

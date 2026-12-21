@@ -38,7 +38,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       <PublicHeader onPhoto />
       <main className="hm-home__main" id="main-content">
         <section className="hm-hero hm-on-ink" aria-labelledby="hero-title">
-          <figure className="hm-hero__photo hm-photo">
+          <figure className="hm-hero__photo hm-photo hm-photo--duotone">
             <img src="/img/home/hero-stride.jpg" width={1600} height={1050} alt="" fetchPriority="high" decoding="async" />
             <svg className="hm-corner hm-corner--tl" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false"><path d="M10 60V30q0-20 20-20h30" strokeWidth="7" strokeLinecap="round" /></svg>
             <svg className="hm-corner hm-corner--br" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false"><path d="M90 40v30q0 20-20 20H40" strokeWidth="7" strokeLinecap="round" /></svg>
@@ -180,7 +180,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   );
 }
 
-/** One published event: its cover (duotone), else its logo, else its initials; name and day. */
+/** One published event: its cover (in colour), else its logo, else its initials; name and day. */
 function EventCard({ event }: { event: PublicEvent }) {
   const cover = publicBrandingSrc(event, "cover");
   const logo = cover ? null : publicBrandingSrc(event, "logo");
@@ -203,7 +203,7 @@ function EventCard({ event }: { event: PublicEvent }) {
 function PhotoCredits() {
   return (
     <>
-      Photographs, cropped and tinted:{" "}
+      Photographs, cropped, the hero also tinted:{" "}
       <a href="https://commons.wikimedia.org/wiki/File:Human_running_gait_-_terminal_swing_to_heel_strike_(runner_with_Asics_Metaspeed_Edge_Paris_-_2024_Ljubljana_Marathon).jpg">Petar Milošević</a>{" "}
       (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>);{" "}
       <a href="https://commons.wikimedia.org/wiki/File:David_Bizet_-_Marathon_de_Paris_2014.jpg">Marie-Lan Nguyen</a>{" "}
