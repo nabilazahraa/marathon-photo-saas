@@ -152,7 +152,9 @@ describe("homepage (P6-015)", () => {
       "pick-1.jpg": "gadl",
       "pick-2.jpg": "DanHuddleston",
     };
-    const shown = [...page.matchAll(/src="\/img\/home\/([a-z0-9-]+\.jpg)"/g)].map((m) => m[1]!);
+    // The hero's photos are listed in lib/hero-slides.ts (P6-043); its hero/ stock photos are not Commons ones.
+    const slides = read("src/lib/hero-slides.ts");
+    const shown = [...page.matchAll(/src="\/img\/home\/([a-z0-9-]+\.jpg)"/g), ...slides.matchAll(/src: "\/img\/home\/([a-z0-9-]+\.jpg)"/g)].map((m) => m[1]!);
     assert.deepEqual([...new Set(shown)].sort(), Object.keys(authors).sort());
     const credits = page.slice(page.indexOf("function PhotoCredits"));
     for (const [file, author] of Object.entries(authors)) {
@@ -206,13 +208,14 @@ describe("photos in full colour (P6-042, owner decision 21 Dec 2026)", () => {
       // The duotone rule itself, and the hero's own grayscale under it.
       if (file.endsWith("home.css") || file.endsWith("system.css")) continue;
       assert.doesNotMatch(text, /grayscale\(\s*(1|100%)\s*\)|saturate\(\s*0(%|\.0+)?\s*\)/, file);
-      if (file.endsWith(".tsx")) assert.ok(!text.includes("hm-photo--duotone") || file.endsWith(join("app", "page.tsx")), file);
+      if (file.endsWith(".tsx")) assert.ok(!text.includes("hm-photo--duotone") || file.endsWith(join("components", "HeroSlideshow.tsx")), file);
     }
-    assert.match(read("src/app/page.tsx"), /<figure className="hm-hero__photo hm-photo hm-photo--duotone">/);
-    // In home.css only the hero's own image rule may gray its photo.
+    assert.match(read("src/components/HeroSlideshow.tsx"), /<figure ref=\{figure\} className="hm-hero__photo hm-photo hm-photo--duotone">/);
+    assert.match(read("src/app/page.tsx"), /<HeroSlideshow slides=\{HERO_SLIDES\} \/>/);
+    // In home.css only the hero's slide images may be grayed.
     const home = read("src/app/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const grays = [...home.matchAll(/([^{}]+)\{[^{}]*grayscale\([^{}]*\}/g)].map((m) => m[1]!.trim());
-    assert.deepEqual(grays, [".hm-hero__photo > img"]);
+    assert.deepEqual(grays, [".hm-slide > img"]);
   });
 
   it("ships the sample photographs as colour files", () => {

@@ -1,0 +1,39 @@
+id: P6-043
+phase: P6
+title: Homepage hero slideshow with face brackets
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-015, P6-042]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 22 December 2026: add five more photos to the hero banner, with the logo's white and green bracket box on people's faces as if detecting them and none on photos without faces; preview first (canvas 'Homepage hero slides with face brackets'); then 'remove the white and green box from this image as its not a face' (the stride) and 'implement these changes and make the website change the picture in the 3 seconds and once the user hovers their mouse on it the picture stays', then 'after the changes, open pr, merge and deploy'."
+decisions:
+  - "Six slides in this order: the Commons stride (unchanged, now without the foot brackets), celebrate, finish, forest, park, crowd. The next fades in (600 ms) every 3 seconds."
+  - "The photo holds while the pointer is over the hero (the text sits on the photo, so the whole hero section counts), while focus is inside it, while the tab is hidden, and while a small pause button is pressed. With reduced motion the first photo stays and no button shows. The pause button was not asked for: it lets keyboard and touch users stop the motion (WCAG 2.2.2)."
+  - "Brackets: the logo's paper top-left and lime bottom-right corners of a square box around each clear face, drawn above the hero's fade so they stay visible; no brackets on the stride or the crowd. Face positions were placed by eye on each photo; positions are percentages of the photo, so the brackets follow the photo's crop at any width."
+  - "The new photos keep the hero's grayscale ink duotone, like the stride (P6-042 kept the duotone for the hero)."
+  - "Phones: the hero photo is a square fading into ink below its top third, so each slide carries its own placement putting its faces (or the stride's foot, as before) in that clear band."
+  - "The new photos are the files the owner supplied, re-encoded (metadata stripped) at their supplied 612 px size. They are stock previews whose licence is the owner's to confirm; the PR is not merged until she does."
+wording_and_display_changes:
+  - "Display: the hero cycles through six photos with face brackets; the stride's foot brackets are removed; a 40 px pause/play button sits at the hero's lower right (top right of the photo on phones)."
+behaviour_changes:
+  - "The homepage hero changes photo every 3 seconds and holds on hover or focus."
+not_built: []
+acceptance:
+  - "The hero shows each photo for 3 seconds in turn, holds while hovered, and marks faces only; it stays still for reduced motion; layout and brackets hold on desktop and phone widths."
+implementation:
+  branch: task/P6-043-hero-slideshow
+  base: 97a4a3f
+  changes:
+    - "apps/web/src/lib/hero-slides.ts (new: slides, faces, phone placement, faceMarks), apps/web/src/components/HeroSlideshow.tsx (new client component)"
+    - "apps/web/src/app/page.tsx (hero uses HeroSlideshow), apps/web/src/app/home.css (slide, bracket and pause styles; the old hm-corner rules removed)"
+    - "apps/web/public/img/home/hero/celebrate.jpg, finish.jpg, forest.jpg, park.jpg, crowd.jpg (new)"
+    - "apps/web/tests/hero-slideshow.test.ts (new), apps/web/tests/design-system.test.ts (hero now in HeroSlideshow and lib/hero-slides.ts)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF failure in help-pages.test.ts on an untouched file (photo-discovery/page.tsx in this checkout), which does not occur on CI."
+    - "npm run build: pass. Headless Chrome against a stub API: all six slides at 1440 px and 600 px wide, rotating every 3 s; colours match the live hero."
+  remaining:
+    - "Owner's confirmation that the five stock photos are licensed for the site; fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the owner's instruction (22 December 2026)."
