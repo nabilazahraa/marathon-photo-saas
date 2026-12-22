@@ -83,6 +83,8 @@ export default async function RosterPage({
   const cursor = parseUuid(query.cursor) ?? undefined;
   const q = rosterSearch(query.q);
   const runnerId = parseUuid(query.runner);
+  // Runners redesign (22 Dec 2026): the import and the add form open on request, kept in the URL.
+  const panel = query.panel === "import" || query.panel === "add" ? query.panel : null;
   const [batch, roster, races] = await Promise.all([
     importId ? load(client.get<ImportBatch>(`${api}/registrations/imports/${importId}`)) : null,
     load(client.get<Page<Registration>>(`${api}/registrations`, { cursor, q })),
@@ -113,6 +115,12 @@ export default async function RosterPage({
   const guide = (
     <div className="hm-ros-spec">
       <h3>What the file needs</h3>
+      <p>
+        <a className="hm-link" href="/templates/runner-list-template.csv" download="runner-list-template.csv">
+          Download the CSV template
+        </a>{" "}
+        with these column headings, then add one row per runner.
+      </p>
       <table>
         <thead>
           <tr><th scope="col">Column</th><th scope="col">Needed</th><th scope="col">What goes in it</th></tr>
@@ -169,6 +177,9 @@ export default async function RosterPage({
         <input type="file" name="file" accept=".csv,text/csv" required />
       </label>
       <button type="submit" className="hm-btn hm-btn--primary hm-btn--small">Check file</button>
+      <a className="hm-link hm-ros-drop__tpl" href="/templates/runner-list-template.csv" download="runner-list-template.csv">
+        Download the CSV template
+      </a>
       {stage === "choose" ? (
         <p className="hm-ros-drop__note">
           One row with a problem stops the whole file, and the check lists every problem so you can fix them all at
@@ -419,7 +430,6 @@ export default async function RosterPage({
   } else {
     importBody = drop("Roster CSV file");
   }
-  const guideBeside = stage === "choose" || stage === "imported" || stage === "discarded";
   const importNote =
     stage === "check" ? "Nothing has changed yet" : stage === "failed" || stage === "unreadable" || stage === "discarded" ? "Nothing was imported" : stage === "imported" ? "The roster was updated" : "The whole file is checked first";
 
@@ -431,35 +441,49 @@ export default async function RosterPage({
     </tr>
   );
 
+  const empty = roster.items.length === 0 && !q && !cursor;
+  // The import opens on request, while a file is being checked or was just handled, and on an empty roster.
+  const importOpen = panel === "import" || stage !== "choose" || empty;
+  const addOpen = panel === "add";
+  const closeHref = rosterPath(base, { q, cursor });
+  const importSection = importOpen ? (
+    <section className="hm-ros-sec hm-ros-sec--import" id="import" aria-labelledby="import-title">
+      <div className="hm-ros-sec__head">
+        <h2 id="import-title">Import runners from a CSV</h2>
+        <p>{importNote}</p>
+        {stage === "choose" && !empty ? (
+          <Link className="hm-ros-plain" href={closeHref}>Close<LinkPending /></Link>
+        ) : null}
+      </div>
+      <div className="hm-ros-imp__main">
+        {stepBar}
+        {importBody}
+      </div>
+      {guideFolded}
+    </section>
+  ) : null;
+
   return (
     <div className="hm hm-ros">
       <div className="hm-ros-lede">
-        <p>The runners who can find their photos. Each signs in with their own email, so no two runners share one.</p>
-        <a className="hm-btn hm-btn--secondary hm-btn--small" href="#add-runner">Add a runner</a>
+        <p>The runners who can find their photos. Each signs in with their own email.</p>
+        <div className="hm-ros-lede__actions">
+          {/* One main action a screen: while the import is open, its own button leads. */}
+          {importOpen ? null : (
+            <Link className="hm-btn hm-btn--primary hm-btn--small" href={`${base}/roster?panel=import#import`}>Import runners<LinkPending /></Link>
+          )}
+          <Link className="hm-btn hm-btn--secondary hm-btn--small" href={`${base}/roster?panel=add#add-runner`}>Add a runner<LinkPending /></Link>
+        </div>
       </div>
       {/* A failed check is a notice in the app's codes but reads as a problem (round 19). */}
       <Flash params={failedCheck ? { ...query, notice: undefined } : query} />
       {failedCheck ? <p className="flash error" role="alert">{NOTICES.import_failed}</p> : null}
 
-      <section className="hm-ros-sec" aria-labelledby="import-title">
-        <div className="hm-ros-sec__head">
-          <h2 id="import-title">Import a CSV</h2>
-          <p>{importNote}</p>
-        </div>
-        <div className={guideBeside ? "hm-ros-imp" : "hm-ros-imp hm-ros-imp--check"}>
-          <div className="hm-ros-imp__main">
-            {stepBar}
-            {importBody}
-          </div>
-          {guideBeside ? guide : null}
-        </div>
-        {guideBeside ? null : guideFolded}
-      </section>
+      {importSection}
 
       <section className="hm-ros-sec" aria-labelledby="runners-title">
-        <div className="hm-ros-sec__head">
-          <h2 id="runners-title">Runners</h2>
-        </div>
+        {/* The page heading already says Runners; the list keeps a heading for screen readers. */}
+        <h2 id="runners-title" className="visually-hidden">Runner list</h2>
         <form className="hm-ros-tools" method="get" action={`${base}/roster`} role="search">
           <label className="hm-ros-search">
             <span>Search by bib, name or email</span>
@@ -470,14 +494,13 @@ export default async function RosterPage({
           {q ? <Link className="hm-ros-plain" href={`${base}/roster`}>Clear search<LinkPending /></Link> : null}
         </form>
 
-        <details className="hm-ros-fold hm-ros-add">
-          <summary>
-            <span className="hm-ros-fold__closed"><Ico d={PLUS} /></span>
-            <span className="hm-ros-fold__open"><Ico d={MINUS} /></span>
-            Add a runner
-          </summary>
-          <div id="add-runner" className="hm-ros-add__body">
-            <p>For a runner missing from the roster. The same checks as a CSV row apply; a bib already on the roster is refused.</p>
+        {addOpen ? (
+          <div id="add-runner" className="hm-ros-add__body hm-ros-addcard">
+            <div className="hm-ros-addcard__head">
+              <h3>Add a runner</h3>
+              <Link className="hm-ros-plain" href={closeHref}>Cancel<LinkPending /></Link>
+            </div>
+            <p>For a runner missing from the list. The same checks as a CSV row apply; a bib already on the list is refused.</p>
             <form action={addRegistration} className="hm-ros-frow">
               {ids}
               <label className="hm-ros-field hm-ros-field--n">
@@ -508,10 +531,10 @@ export default async function RosterPage({
                   <option value="withdrawn">Withdrawn</option>
                 </select>
               </label>
-              <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small">Add runner</button>
+              <button type="submit" className="hm-btn hm-btn--primary hm-btn--small">Add runner</button>
             </form>
           </div>
-        </details>
+        ) : null}
 
         {roster.items.length === 0 ? (
           q ? (
@@ -522,7 +545,7 @@ export default async function RosterPage({
           ) : (
             <div className="hm-state">
               <h3>No runners yet</h3>
-              <p>Import a roster CSV or add a runner above to add this event’s registered runners.</p>
+              <p>Import your registration list above, or add runners one at a time.</p>
             </div>
           )
         ) : (

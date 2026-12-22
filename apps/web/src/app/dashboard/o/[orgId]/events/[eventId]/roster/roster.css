@@ -256,3 +256,13 @@
   .hm-ros-ledger__then { grid-column: 2; }
 }
 /* ConfirmDialog's consequences, one a line (round 19 states). */
+
+/* Runners redesign (22 Dec 2026): the list leads; the import and the add form open on request. */
+.hm-ros-lede__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.hm-ros-sec--import { padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm-ros-sec--import .hm-ros-sec__head { align-items: baseline; }
+.hm-ros-sec--import .hm-ros-sec__head > p { margin-left: auto; }
+.hm-ros-drop__tpl { flex-basis: 100%; }
+.hm-ros-addcard { display: grid; gap: var(--space-sm); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm-ros-addcard__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); }
+.hm .hm-ros-addcard__head h3 { margin: 0; font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); color: var(--color-ink); }
