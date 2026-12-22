@@ -1,0 +1,31 @@
+id: P6-046
+phase: P6
+title: Homepage events band centred between the two ribbons
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-015]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 22 December 2026, with a screenshot of the live homepage: 'make the find your event sextion in the middle of white space between both blue borders above and below. its more towards up side at the moment. implement the change, merge and deploy asap'."
+decisions:
+  - "The 'Find your event' band had 40 px above its heading (under the hero's ribbon) and 144 px below its cards (above the steps' ribbon). It now has the same space on both sides: half of the two added together, so the band's height is unchanged (92 px each on desktop, 68 px to 60rem, 56 px on phones)."
+  - "The space is the events section's own padding on both sides; the steps band no longer carries a top margin. Both ribbons sit inside their own ink sections, so the paper band is exactly the events section."
+wording_and_display_changes:
+  - "Display only: the events band sits in the middle of the paper band. No wording changed."
+behaviour_changes: []
+acceptance:
+  - "On the homepage the distance from the hero's ribbon to the 'Find your event' heading equals the distance from the last card (or the More events button, or the empty state) to the steps' ribbon, at every width."
+implementation:
+  branch: task/P6-046-events-centred
+  base: 4bf8c0c
+  changes:
+    - "apps/web/src/app/home.css (.hm-events padding-block; .hm-steps margin-top removed)"
+    - "apps/web/tests/home-events-spacing.test.ts (new)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm run build: pass. npm test: 1110 of 1111 pass; the one failure is the known Windows CRLF failure in help-pages.test.ts, which does not occur on CI."
+    - "Headless Chrome against a stub API at 320, 390, 768, 1024, 1440 and 1920 px: the space above the heading equals the space below the band's content (92, 92, 92, 68, 56, 56 px), with no sideways scroll."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction (22 December 2026)."
