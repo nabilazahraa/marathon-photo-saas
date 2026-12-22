@@ -58,8 +58,11 @@ jobs:
       - run: uv run --project apps/api python scripts/db.py test
         env:
           MARATHON_TEST_SHARD: ${{ matrix.shard }}/4
+      # CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9): Pillow ImageMath division/modulo can crash. No fixed
+      # release exists (13.0.0 is the latest; 12.x carries many more advisories) and nothing here
+      # uses ImageMath. Skipped by decision of Shaheer Tariq, 22 Dec 2026; remove when Pillow ships a fix.
       - if: matrix.shard == 1
-        run: uv run --project apps/api pip-audit --skip-editable
+        run: uv run --project apps/api pip-audit --skip-editable --ignore-vuln CVE-2026-137940
   web:
     runs-on: ubuntu-latest
     defaults:
