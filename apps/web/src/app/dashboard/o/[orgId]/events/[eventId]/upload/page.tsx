@@ -111,7 +111,7 @@ export default async function UploadPage({
   return (
     <div className="hm hm-up">
       <p className="hm-up-lede">
-        Add race photos to {event.name}. Choose up to 2,000 at a time; they upload from this browser.
+        Add race photos to {event.name}. They upload from this browser.
       </p>
       <Flash params={await searchParams} />
       <UploadRefresh />

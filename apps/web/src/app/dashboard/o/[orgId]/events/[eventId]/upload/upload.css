@@ -226,3 +226,18 @@
 .hm-up-drop--big .hm-up-drop__cap { flex-basis: auto; }
 .hm-up-needsfold { margin-top: var(--space-sm); }
 .hm-up-earlier { margin-top: var(--space-xl); }
+
+/* Simpler upload (owner, 22 Dec 2026): one column, no step bar, results as a row of counts, and the
+   event totals and earlier batches together at the end. Explanations stay for screen readers. */
+.hm-up-grid { grid-template-columns: minmax(0, 1fr); }
+.hm-up-win__state > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hm-up-res .hm-up-ledger { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--space-xs); border: 0; }
+.hm-up-res .hm-up-ledger > li { display: inline-flex; align-items: baseline; gap: var(--space-2xs); padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); }
+.hm-up-res .hm-up-ledger > li.is-zero { display: none; }
+.hm-up-res .hm-up-ledger > li.is-warn { border-color: var(--color-error); }
+.hm-up-res .hm-up-ledger .hm-up-ledger__then { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hm-up-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-lg); align-items: start; margin-top: var(--space-xl); }
+.hm-up-more .hm-up-earlier { margin-top: 0; }
+.hm-up-res .hm-up-ledger > li, .hm-up-res .hm-up-ledger > li:first-child, .hm-up-res .hm-up-ledger > li.is-warn { border-top: var(--rule-hair) solid var(--color-rule); box-shadow: none; }
+.hm-up-res .hm-up-ledger > li.is-warn { border-color: var(--color-error); background: var(--color-paper); }
+.hm-up-res .hm-up-ledger .hm-up-ledger__n { font-size: var(--text-lg); }

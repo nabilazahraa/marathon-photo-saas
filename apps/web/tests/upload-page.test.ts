@@ -223,11 +223,11 @@ describe("upload page rendering (P6-025)", () => {
     assert.match(html["notloaded-batch"]!, />Refresh results</);
   });
 
-  it("draws a batch being uploaded: the steps, the count, the to-fix jump, the ledger and the list", () => {
+  it("draws a batch being uploaded: the count, the to-fix jump, the ledger and the list", () => {
     const page = html.uploading!;
     assert.match(page, /aria-labelledby="upload-heading"/);
-    assert.match(page, /<li class="is-done"><span class="hm-up-mark"[^>]*>.*?Choose photos<span class="visually-hidden"> \(done\)/);
-    assert.match(page, /<li class="is-now" aria-current="step">.*?Upload<span class="visually-hidden"> \(now\)/);
+    // Simpler upload (owner, 22 Dec 2026): no step bar; the batch shows where it stands.
+    assert.doesNotMatch(page, /hm-up-steps/);
     assert.match(page, /<span class="hm-up-big">28<\/span><span>of 46 photos uploaded<\/span>/);
     assert.match(page, />Pause all</);
     assert.match(page, /2 photos to fix/);

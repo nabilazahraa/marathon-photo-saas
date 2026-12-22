@@ -7,7 +7,6 @@ import {
   FILTERS,
   SELECTION_MESSAGE,
   PHOTO_NEEDS,
-  STEPS,
   batchLedger,
   batchStep,
   earlierBatch,
@@ -113,28 +112,6 @@ function Bar({ value, max, label, small }: { value: number; max: number; label: 
     <span className={small ? "hm-up-bar hm-up-bar--sm" : "hm-up-bar"} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={max || 1} aria-valuenow={Math.min(value, max)}>
       <span style={{ width: `${(pct * 100).toFixed(1)}%` }} />
     </span>
-  );
-}
-
-function Steps({ step }: { step: number }) {
-  return (
-    <ol className="hm-up-steps" aria-label="Uploading a batch">
-      {STEPS.map((s, i) => {
-        const n = i + 1;
-        const done = n < step;
-        const now = n === step;
-        return (
-          <li key={s.title} className={done ? "is-done" : now ? "is-now" : undefined} aria-current={now ? "step" : undefined}>
-            <span className="hm-up-mark" aria-hidden="true">{done ? <Ico name="tick" /> : n}</span>
-            <strong>
-              {s.title}
-              <span className="visually-hidden">{done ? " (done)" : now ? " (now)" : ""}</span>
-            </strong>
-            <span>{s.note}</span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
@@ -286,7 +263,6 @@ export function UploadView({
               <h2 id="upload-heading">This batch</h2>
               {m.batch ? <p>{sealed ? "Finished on this browser" : "Started on this browser"}</p> : null}
             </div>
-            <Steps step={step} />
 
             {m.loaded && !m.ready && !m.initError ? (
               <div className="hm-up-note">
@@ -474,29 +450,6 @@ export function UploadView({
           </section>
         </div>
 
-        <div className="hm-up-side">
-          {eventSoFar ? (
-            <section className="hm-up-box" aria-labelledby="hm-up-event-heading">
-              <h2 id="hm-up-event-heading">This event so far</h2>
-              <p>Every batch, from every photographer. As of {eventSoFar.asOf}; {m.batch ? "Refresh results updates it too." : "reload the page to update it."}</p>
-              {eventSoFar.lines ? (
-                <ul className="hm-up-ledger hm-up-ledger--mini">
-                  {eventSoFar.lines.map((line) => (
-                    <li key={line.what} className={line.warn ? "is-warn" : undefined}>
-                      <span className="hm-up-ledger__n">{count(line.n)}</span>
-                      <span className="hm-up-ledger__what">{line.what}</span>
-                      {line.warn && eventSoFar.libraryHref ? (
-                        <span className="hm-up-ledger__then"><a className="hm-up-link" href={eventSoFar.libraryHref}>See them in the photo library</a></span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="hm-up-quiet"><strong>Not loaded.</strong> {m.batch ? "Refresh results to try again." : "Reload the page to try again."}</p>
-              )}
-            </section>
-          ) : null}
-        </div>
       </div>
 
       {m.rows.length ? (
@@ -573,25 +526,48 @@ export function UploadView({
           </button>
         </div>
       </dialog>
-          <section className="hm-up-box hm-up-box--quiet hm-up-earlier" aria-labelledby="previous-batches-heading">
-        <div className="hm-up-box__head">
-          <h2 id="previous-batches-heading">Earlier batches</h2>
-          <button type="button" className="hm-up-plain" disabled={!m.loaded || m.busy || m.reviewingPrevious} onClick={() => a.reviewPrevious()}>
-            <Ico name="refresh" />
-            {m.reviewingPrevious ? "Checking…" : "Refresh"}
-          </button>
-        </div>
-        <p>A batch moves here when you start the next one. This browser keeps the last 5 for 7 days, and their photos keep being checked.</p>
-        {m.previousBatches.length ? (
-          <ul className="hm-up-pbs" aria-label="Earlier batches">
-            {m.previousBatches.map((batch) => (
-              <EarlierBatchEntry key={batch.id} batch={batch} movedAt={m.previousTimes[batch.id] ?? null} />
-            ))}
-          </ul>
-        ) : (
-          <p className="hm-up-quiet">{m.reviewingPrevious ? "Checking them with the server…" : "Select Refresh to see how they did."}</p>
-        )}
-      </section>
+          <div className="hm-up-more">
+          {eventSoFar ? (
+            <section className="hm-up-box" aria-labelledby="hm-up-event-heading">
+              <h2 id="hm-up-event-heading">This event so far</h2>
+              <p>Every batch, from every photographer. As of {eventSoFar.asOf}; {m.batch ? "Refresh results updates it too." : "reload the page to update it."}</p>
+              {eventSoFar.lines ? (
+                <ul className="hm-up-ledger hm-up-ledger--mini">
+                  {eventSoFar.lines.map((line) => (
+                    <li key={line.what} className={line.warn ? "is-warn" : undefined}>
+                      <span className="hm-up-ledger__n">{count(line.n)}</span>
+                      <span className="hm-up-ledger__what">{line.what}</span>
+                      {line.warn && eventSoFar.libraryHref ? (
+                        <span className="hm-up-ledger__then"><a className="hm-up-link" href={eventSoFar.libraryHref}>See them in the photo library</a></span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="hm-up-quiet"><strong>Not loaded.</strong> {m.batch ? "Refresh results to try again." : "Reload the page to try again."}</p>
+              )}
+            </section>
+          ) : null}
+        <section className="hm-up-box hm-up-box--quiet hm-up-earlier" aria-labelledby="previous-batches-heading">
+          <div className="hm-up-box__head">
+            <h2 id="previous-batches-heading">Earlier batches</h2>
+            <button type="button" className="hm-up-plain" disabled={!m.loaded || m.busy || m.reviewingPrevious} onClick={() => a.reviewPrevious()}>
+              <Ico name="refresh" />
+              {m.reviewingPrevious ? "Checking…" : "Refresh"}
+            </button>
+          </div>
+          <p>A batch moves here when you start the next one. This browser keeps the last 5 for 7 days, and their photos keep being checked.</p>
+          {m.previousBatches.length ? (
+            <ul className="hm-up-pbs" aria-label="Earlier batches">
+              {m.previousBatches.map((batch) => (
+                <EarlierBatchEntry key={batch.id} batch={batch} movedAt={m.previousTimes[batch.id] ?? null} />
+              ))}
+            </ul>
+          ) : (
+            <p className="hm-up-quiet">{m.reviewingPrevious ? "Checking them with the server…" : "Select Refresh to see how they did."}</p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
