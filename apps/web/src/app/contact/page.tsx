@@ -1,4 +1,8 @@
+/* eslint-disable @next/next/no-img-element -- the band photo is a small static file; the Next image
+   optimizer is not used. */
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Icon } from "../../components/Icon.tsx";
 import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
 import "../public.css";
@@ -6,12 +10,30 @@ import "../help.css";
 
 export const metadata = { title: "Contact · Fotosho" };
 
+/** The quick answers, in the order runners meet the problems: photos, sign-in, downloads, privacy. */
+const ANSWERS: { q: string; a: ReactNode }[] = [
+  { q: "My photos aren’t there yet", a: "Photographers upload during and after the race, so new photos keep arriving. Check back later, or ask your organizer when uploads finish." },
+  { q: "A photo isn’t me", a: "Choose “This isn’t me” on the photo and it leaves your gallery. If a photo has no such button, ask your organizer." },
+  { q: "No code arrived", a: "Check your spam folder, then ask for a new code on the event’s sign-in page. Codes last 10 minutes." },
+  { q: "Too many attempts", a: "Sign-in pauses after repeated wrong codes. Try again later." },
+  { q: "Where are my downloads?", a: "Sign in to your event and open Your orders. Your downloads are there, full quality, until the gallery closes." },
+  { q: "What happens to my selfie?", a: <>It is deleted within 24 hours. Face data for an event goes when its gallery closes, or after 90 days. <Link className="hm-link" href="/privacy">Privacy policy</Link></> },
+];
+
+/** What helps us answer in one reply. */
+const SEND = ["Your event’s name", "Your bib number", "Your order details, for a payment question"];
+
 /*
- * Contact and support (P6-036), built from the owner's locked round 32 board
- * (docs/design/approved/pages/contact.html, page-3 copy PublicContact-mwqk): split by who is
- * asking, runners first with the common fixes, then the ink 'Contact fotosho' band with the email
- * set large. Contact stays an email link and a WhatsApp link (owner decision, 15 December 2026);
- * there is no message form, since the site sends no outbound messages for visitors.
+ * Contact and support (P6-048, the user's choice of 23 December 2026 from the canvas 'Contact and
+ * support page layouts': layout C with layout D's quick answers in place of the answer cards).
+ * Quick answers that open and close, a search box that sends runners to their race, then the
+ * photo and ink band with the email set large, WhatsApp and what to send, and a strip for
+ * organizers and photographers. It replaces the round 32 board (P6-036).
+ *
+ * Contact stays an email link and a WhatsApp link (owner decision, 15 December 2026): there is
+ * still no message form, since the site sends no outbound messages for visitors. The one form on
+ * the page is the homepage's event search, a GET to /#events. No reply time or opening hours are
+ * stated: none has been decided.
  */
 export default function ContactPage() {
   return (
@@ -21,43 +43,85 @@ export default function ContactPage() {
         <section className="hm-pub-dhead" aria-labelledby="contact-title">
           <div className="hm-container">
             <h1 id="contact-title">Contact and support</h1>
-            <p className="hm-pub-dhead__lead">Runners, start with your event’s organizer. Everyone else, write to us.</p>
+            <p className="hm-pub-dhead__lead">Most answers are on this page. If yours isn’t, write to us.</p>
           </div>
         </section>
 
-        <section className="hm-pub-band hm-help-tight" id="runners" aria-labelledby="runners-title">
+        <section className="hm-help-qa" id="runners" aria-labelledby="answers-title">
           <div className="hm-container">
-            <div className="hm-help-runners">
-              <div className="hm-help-runners__who">
-                <h2 id="runners-title">Runners</h2>
-                <p>For a missing or wrong photo, a sign-in problem or a question about your data, ask your event’s organizer, named on the event page.</p>
-                <p className="hm-help-runners__note">Include the event name and your bib. Never share your code.</p>
+            <div className="hm-help-qa__in">
+              <div className="hm-help-qa__side">
+                <h2 id="answers-title">Quick answers</h2>
+                <p>For anything about one race, ask your event’s organizer, named on the event page.</p>
+                <p className="hm-help-qa__note">Never share your sign-in code.</p>
               </div>
-              <dl className="hm-help-fixes">
-                <div><dt>No code arrived</dt><dd>Check your spam folder, then ask for a new code on the event’s sign-in page.</dd></div>
-                <div><dt>Too many attempts</dt><dd>Sign-in pauses after repeated wrong codes. Try again later.</dd></div>
-              </dl>
+              <div className="hm-pub-pols">
+                {ANSWERS.map((item, index) => (
+                  <details className="hm-pub-pol hm-help-q" key={item.q} open={index === 0}>
+                    <summary><h3>{item.q}</h3></summary>
+                    <div className="hm-pub-pol__b"><p>{item.a}</p></div>
+                  </details>
+                ))}
+              </div>
+            </div>
+            <div className="hm-help-find">
+              <h2 id="find-title">Looking for your photos?</h2>
+              <form className="hm-help-find__form" method="get" action="/#events" role="search" aria-labelledby="find-title">
+                <label className="visually-hidden" htmlFor="contact-event-search">Search for an event</label>
+                <input className="hm-input" id="contact-event-search" name="name" type="search" placeholder="Search events" autoComplete="off" maxLength={100} />
+                <button className="hm-btn hm-btn--primary" type="submit">Search</button>
+              </form>
             </div>
           </div>
         </section>
 
-        <section className="hm-pub-talk hm-on-ink" id="contact-us" aria-labelledby="talk-title">
-          <div className="hm-ribbon hm-pub-ribbon hm-pub-ribbon--top" aria-hidden="true" />
-          <div className="hm-container hm-pub-talk__in">
-            <div className="hm-help-talk__head">
-              <h2 id="talk-title">Contact fotosho</h2>
-              <p className="hm-help-talk__lead">Questions, partnerships, or running your event with us.</p>
+        <section className="hm-help-split hm-on-ink" id="contact-us" aria-labelledby="talk-title">
+          <figure className="hm-photo hm-help-split__photo">
+            <img src="/img/home/hero/runners-above.jpg" width={1600} height={1050} alt="" loading="lazy" decoding="async" />
+          </figure>
+          <div className="hm-help-split__b">
+            <h2 id="talk-title">Still stuck? Write to us.</h2>
+            <a className="hm-pub-talk__mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hm-help-split__wa">
+              <Icon name="chat" size={22} />
+              WhatsApp {WHATSAPP_DISPLAY}
+              <span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
+            <div className="hm-help-send">
+              <h3>Before you write</h3>
+              {/* role="list" keeps list semantics in Safari, which drops them with list-style: none. */}
+              <ul role="list">
+                {SEND.map((line) => (
+                  <li key={line}><span className="hm-help-tick" aria-hidden="true"><Icon name="check" size={16} /></span>{line}</li>
+                ))}
+                <li className="hm-help-send__never"><span className="hm-help-tick hm-help-tick--no" aria-hidden="true">!</span>Never send us your sign-in code.</li>
+              </ul>
             </div>
-            <div className="hm-pub-talk__ways">
-              <a className="hm-pub-talk__mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hm-link">
-                WhatsApp {WHATSAPP_DISPLAY}
-                <span className="visually-hidden"> (opens in a new tab)</span>
-              </a>
-            </div>
-            <p className="hm-pub-talk__note">
-              Never send us your sign-in code. Organizers: see <Link className="hm-link" href="/organizers">how it works for organizers</Link>.
-            </p>
+          </div>
+        </section>
+
+        <section className="hm-pub-band" id="staff" aria-labelledby="staff-title">
+          <div className="hm-container">
+            <h2 className="visually-hidden" id="staff-title">Organizers and photographers</h2>
+            <ul className="hm-pub-roles hm-help-roles" role="list">
+              <li>
+                <span className="hm-help-kicker"><Icon name="flag" size={18} /> Organizers</span>
+                <h3>Bring your race to fotosho</h3>
+                <p>One workspace for runners, photographers, uploads, sales and payouts.</p>
+                <div className="hm-pub-acts hm-help-roles__acts">
+                  <a className="hm-btn hm-btn--secondary" href={`mailto:${CONTACT_EMAIL}`}>Talk to us</a>
+                  <Link className="hm-link" href="/organizers">How it works for organizers</Link>
+                </div>
+              </li>
+              <li>
+                <span className="hm-help-kicker"><Icon name="camera" size={18} /> Photographers</span>
+                <h3>Upload to your events</h3>
+                <p>Your organizer invites you. Sign in to upload to the events you are assigned.</p>
+                <div className="hm-pub-acts hm-help-roles__acts">
+                  <Link className="hm-btn hm-btn--secondary" href="/login">Staff sign in</Link>
+                </div>
+              </li>
+            </ul>
           </div>
         </section>
       </main>

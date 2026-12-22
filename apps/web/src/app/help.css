@@ -3,7 +3,7 @@
  * (docs/design/approved/pages/photo-discovery.html, terms.html, contact.html and help.css, page-3
  * copies PublicPhotoDiscovery-koe8, PublicTerms-8her and PublicContact-mwqk). These rules layer on
  * public.css (round 31, hm-pub- classes), which the pages import first. Tokens and hm- classes
- * only; no animation.
+ * only; no animation. The Contact page was rebuilt in P6-048 (its block is below).
  */
 
 /* The current page in the compact footer, underlined in lime (round 32). */
@@ -51,28 +51,45 @@
 .hm-help-term p { font-size: var(--text-lead); line-height: 1.55; }
 .hm-help-term--ask { padding-bottom: 0; }
 
-/* Contact: runners first, then the common fixes. */
-.hm-help-tight { padding-block: var(--section-gap-s) var(--section-gap-l); }
-.hm-help-runners { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap-columns); align-items: start; padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
-.hm-help-runners__who { display: flex; flex-direction: column; gap: var(--space-md); }
-.hm-help-runners__who p { max-width: 44ch; font-size: var(--text-lead); }
-.hm .hm-help-runners__who .hm-help-runners__note { font-size: var(--text-md); color: var(--color-muted); }
-.hm-help-fixes { display: flex; flex-direction: column; margin: 0; }
-.hm-help-fixes > div { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
-.hm-help-fixes > div:first-child { padding-top: 0; }
-.hm-help-fixes dt { font: var(--display-weight) var(--text-title)/1.2 var(--font-display); text-transform: uppercase; }
-.hm-help-fixes dd { margin: 0; max-width: 44ch; color: var(--color-muted); }
-.hm-help-talk__head { display: flex; flex-direction: column; gap: var(--space-md); }
-.hm-help-talk__lead { max-width: 36ch; font-size: var(--text-lead); color: var(--color-on-ink-2); }
+/* Contact (P6-048): quick answers that open and close, the search box, the photo and ink band
+   with what to send, and the strip for organizers and photographers. */
+.hm-help-qa { padding-block: var(--space-2xl) var(--section-gap-s); }
+.hm-help-qa__in { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-xl) calc(var(--gap-columns) * 2); align-items: start; }
+.hm-help-qa__side { display: flex; flex-direction: column; gap: var(--space-md); }
+.hm-help-qa__side p { max-width: 32ch; font-size: var(--text-lead); }
+.hm .hm-help-qa__side .hm-help-qa__note { font-size: var(--text-md); color: var(--color-muted); }
+.hm .hm-help-q h3 { font: 600 var(--text-lg)/1.3 var(--font-body); letter-spacing: 0; text-transform: none; }
+.hm-help-q > summary { min-height: 56px; }
+.hm .hm-help-q .hm-pub-pol__b p { font-size: var(--text-md); color: var(--color-muted); }
+.hm-help-find { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-md) var(--gap-columns); align-items: center; margin-top: var(--space-2xl); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.hm .hm-help-find h2 { font-size: var(--text-2xl); }
+.hm-help-find__form { display: flex; gap: var(--space-xs); }
+.hm-help-find__form .hm-btn { min-height: 52px; }
+.hm-help-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--color-ink); color: var(--color-on-ink); }
+.hm-help-split__photo { min-height: 560px; background: var(--color-ink); }
+.hm-help-split__b { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); box-sizing: border-box; max-width: calc(var(--container) / 2); padding: var(--space-3xl) var(--gutter) var(--space-3xl) var(--space-2xl); }
+.hm .hm-help-split h2 { margin-bottom: var(--space-sm); }
+.hm .hm-help-split__wa { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--color-on-ink); font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: var(--rule-bar); text-underline-offset: 0.18em; }
+.hm .hm-help-split__wa:hover { text-decoration-color: var(--color-on-ink); }
+.hm-help-send { align-self: stretch; display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-md); padding-top: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule-on-ink); }
+.hm .hm-help-send h3 { font-size: var(--text-title); }
+.hm-help-send ul { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.hm-help-send li { display: flex; align-items: center; gap: var(--space-sm); font-weight: 500; }
+.hm-help-send__never { margin-top: var(--space-xs); padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule-on-ink); }
+.hm-help-tick { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border-radius: var(--radius-card); background: var(--color-on-ink); color: var(--color-ink); font: var(--display-weight) var(--text-md)/1 var(--font-display); }
+.hm-help-tick--no { border: var(--rule-bar) solid var(--color-on-ink); background: transparent; color: var(--color-on-ink); }
+.hm-help-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
+.hm-help-roles__acts { align-items: center; gap: var(--space-md); }
+.hm-help-kicker { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
 
 @media (max-width: 60rem) {
-  .hm-help-hero__in, .hm-help-ways, .hm-help-runners, .hm-help-term { grid-template-columns: minmax(0, 1fr); }
+  .hm-help-hero__in, .hm-help-ways, .hm-help-term, .hm-help-qa__in, .hm-help-find, .hm-help-split, .hm-help-roles { grid-template-columns: minmax(0, 1fr); }
   .hm-help-course4 { grid-template-columns: minmax(0, 1fr); }
   .hm-help-term { gap: var(--space-sm); }
   .hm-help-ways__dl > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
   .hm-help-read__tag { left: auto; right: var(--space-xs); }
-  .hm-help-fixes { margin-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
-  .hm-help-fixes > div:first-child { padding-top: var(--space-md); }
+  .hm-help-split__photo { min-height: 260px; }
+  .hm-help-split__b { max-width: none; padding: var(--space-2xl) var(--gutter); }
   /* 44px tap targets on phones and tablets for the links in the Terms rows. */
   .hm .hm-help-term .hm-link { display: inline-flex; align-items: center; min-height: 44px; }
 }

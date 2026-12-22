@@ -1,0 +1,41 @@
+id: P6-048
+phase: P6
+title: Contact and support page with quick answers, event search and a photo contact band
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-015, P6-035, P6-036, P6-047]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 23 December 2026. With a screenshot of the contact page: 'the contact page looks too dull. do competitor analysis and find out which how can we make our contact and support page better'; then 'yes put the layouts on a canvas' (canvas 'Contact and support page layouts', layouts A, B and C); 'simplify it' (layout D added); then, with a screenshot of layout C's answer cards: 'previous one is good but only intsead of the picture I attached, put the d one for the quick answers . implement it, merge and deploy'."
+decisions:
+  - "Layout: layout C of the canvas, with its eight answer cards (and the three jump chips above them) replaced by layout D's quick answers: a heading and one line on the left, six questions that open and close on the right. The rest of C stays: the 'Looking for your photos?' search box, the half-photo, half-ink band with the email, WhatsApp and 'Before you write', and the strip for organizers and photographers."
+  - "It replaces the round 32 Contact board of P6-036 (docs/design/approved/pages/contact.html). The old 'Runners' block with two fixes and the ink 'Contact fotosho' band are gone; their classes are removed from help.css."
+  - "No reply time and no WhatsApp hours are shown. The canvas mocks carried example values ('We reply within 1 working day', 'Mon to Sat, 10am to 7pm PKT') and the user was told they were examples; none has been decided, so the page promises neither. A test keeps such wording off the page."
+  - "Contact stays an email link and a WhatsApp link (owner decision, 15 December 2026): there is still no message form. The one form on the page is the homepage's event search, a GET to /#events that takes an event name and sends nothing. The two tests that said 'no form on the contact page' now say: exactly one form, the GET search; no textarea, fieldset, POST or server action."
+  - "Six answers, not the ten of the canvas drafts: 'My photos aren't there yet', 'A photo isn't me', 'No code arrived', 'Too many attempts', 'Where are my downloads?', 'What happens to my selfie?' (layout D's six). 'I paid but can't download' is left out: who handles it (fotosho or the organizer) was put to the user and is not decided."
+  - "Two answers differ from the canvas drafts so they match the product. 'A photo isn't me' names the gallery's button, 'This isn't me' (the draft said 'Hide'), and says to ask the organizer where a photo has no such button (the button shows only on photos shown without staff approval and not on bought ones). 'Where are my downloads?' says to open 'Your orders', the gallery's link to the page that holds 'Your downloads'."
+  - "The band photo is /img/home/hero/runners-above.jpg, already on the homepage hero (Unsplash License; see lib/hero-slides.ts). It is decorative (empty alt). No new image is added."
+wording_and_display_changes:
+  - "Lead: 'Most answers are on this page. If yours isn't, write to us.' (was 'Runners, start with your event's organizer. Everyone else, write to us.')."
+  - "New: 'Quick answers' with the six answers; 'For anything about one race, ask your event's organizer, named on the event page.'; 'Never share your sign-in code.'; 'Looking for your photos?' with the event search; 'Still stuck? Write to us.'; 'Before you write' (event name, bib number, order details for a payment question, 'Never send us your sign-in code.'); 'Bring your race to fotosho' and 'Upload to your events' for organizers and photographers, with Talk to us, How it works for organizers and Staff sign in."
+  - "Removed: the 'Runners' heading and its paragraph, 'Include the event name and your bib. Never share your code.', and 'Contact fotosho' with 'Questions, partnerships, or running your event with us.'"
+behaviour_changes:
+  - "The contact page has an event search that opens the homepage's event list filtered by name, and answers that open and close (native details; the first starts open; printing opens them all, as on the privacy policy)."
+acceptance:
+  - "/contact shows the page as the user chose it at desktop, tablet and phone widths, with no sideways scroll. Terms, Photo discovery and Privacy, which share its stylesheets, look exactly as before."
+implementation:
+  branch: task/P6-048-contact-page
+  base: 862b1b0
+  changes:
+    - "apps/web/src/app/contact/page.tsx (rebuilt), apps/web/src/app/help.css (the Contact block replaced; hm-help-qa, hm-help-q, hm-help-find, hm-help-split, hm-help-send, hm-help-tick, hm-help-roles, hm-help-kicker)"
+    - "apps/web/src/components/Icon.tsx (three icons added: chat, flag, check)"
+    - "apps/web/tests/help-pages.test.ts (the Contact test rewritten; two new tests: the answers agree with the privacy policy and the gallery's wording, and the two-column parts stack at 60rem), apps/web/tests/contact-form.test.ts (the one form is the GET event search)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm run build: pass. npm test: 1120 of 1121 pass; the one failure is the known Windows CRLF failure in help-pages.test.ts ('style only through hm- classes and tokens'), which does not occur on CI."
+    - "Looked at /contact in headless Chrome at 1440, 768 and 390 px: it matches the chosen layout, and the page is exactly as wide as the screen at each width (no sideways scroll)."
+    - "Other pages unchanged: Terms, Photo discovery and Privacy captured from this branch at 1440 and 390 px are pixel-identical to the same pages on fotosho.co (main, 862b1b0)."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction (23 December 2026)."
