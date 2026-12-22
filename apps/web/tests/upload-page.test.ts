@@ -243,7 +243,9 @@ describe("upload page rendering (P6-025)", () => {
 
   it("lists earlier batches in counts only, with a Why fold", () => {
     const page = html.uploading!;
-    const earlier = page.slice(page.indexOf('id="previous-batches-heading"'), page.indexOf('id="hm-up-files"'));
+    // Upload redesign (22 Dec 2026): earlier batches sit at the end of the page, after the batch's photos.
+    const earlier = page.slice(page.indexOf('id="previous-batches-heading"'));
+    assert.ok(page.indexOf('id="hm-up-files"') < page.indexOf('id="previous-batches-heading"'));
     assert.match(earlier, /<strong>1<\/strong> of 6 accepted/);
     assert.match(earlier, /Why 3 weren’t accepted/);
     assert.match(earlier, /Not a readable JPEG: 1\. Too big: 1\. Check didn’t finish: 1\./);
@@ -283,9 +285,14 @@ describe("upload page rendering (P6-025)", () => {
     assert.match(html.loading!, /Getting the upload ready/);
     assert.match(html.loading!, /id="photo-files"[^>]*disabled/);
     assert.match(html.loading!, /aria-live="polite"/);
-    assert.match(html.new!, /Choose the photos for this batch/);
+    assert.match(html.new!, /Drop photos here, or choose them/);
     assert.match(html.new!, /0 of 2,000 places used in this batch/);
-    assert.doesNotMatch(html.new!, /hm-btn--primary/, "nothing chosen: no lime yet");
+    // Upload redesign (22 Dec 2026): with nothing chosen, Choose photos is the one main action.
+    assert.equal((html.new!.match(/hm-btn--primary/g) ?? []).length, 1);
+    assert.match(html.new!, /<label class="hm-btn hm-btn--primary hm-up-pick"><input id="photo-files"/);
+    // The photo rules fold under the drop area; the side column keeps only this event so far.
+    assert.match(html.new!, /<details class="hm-up-why hm-up-needsfold"><summary id="hm-up-needs-heading">/);
+    assert.doesNotMatch(html.new!.slice(html.new!.indexOf('class="hm-up-side"'), html.new!.indexOf("</section></div></div>")), /previous-batches-heading|hm-up-needs-heading/);
   });
 
   it("words every upload problem with its raw code", () => {

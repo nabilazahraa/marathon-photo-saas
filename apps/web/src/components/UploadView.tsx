@@ -89,7 +89,7 @@ export interface EventSoFar {
 
 const PAGE = 50;
 
-function Ico({ name }: { name: "lock" | "unlock" | "warn" | "tick" | "refresh" | "plus" | "minus" }) {
+function Ico({ name }: { name: "lock" | "unlock" | "warn" | "tick" | "refresh" | "plus" | "minus" | "upload" }) {
   const paths = {
     lock: "M6 9V6.5a4 4 0 0 1 8 0V9M4.5 9h11v8h-11z",
     unlock: "M6 9V6.5a4 4 0 0 1 7.6-1.7M4.5 9h11v8h-11z",
@@ -98,6 +98,7 @@ function Ico({ name }: { name: "lock" | "unlock" | "warn" | "tick" | "refresh" |
     refresh: "M15.5 7.5A6 6 0 1 0 16 12M15.5 3.5v4h-4",
     plus: "M10 4.5v11M4.5 10h11",
     minus: "M4.5 10h11",
+    upload: "M10 13V3.5M6 7.5l4-4 4 4M3.5 13v3.5h13V13",
   } as const;
   return (
     <svg className="hm-up-ico" viewBox="0 0 20 20" aria-hidden="true">
@@ -236,11 +237,12 @@ export function UploadView({
         choose(e.dataTransfer.files);
       }}
     >
+      {big ? <Ico name="upload" /> : null}
       <div className="hm-up-drop__copy">
-        <strong>{big ? "Choose the photos for this batch" : "Add more photos to this batch"}</strong>
-        <span>Drop JPEG or MPO photos here, or choose them. Up to 50 MB and 40 megapixels each.</span>
+        <strong>{big ? "Drop photos here, or choose them" : "Add more photos to this batch"}</strong>
+        <span>JPEG or MPO originals, up to 50 MB and 40 megapixels each.</span>
       </div>
-      {picker("Choose photos")}
+      {picker("Choose photos", big)}
       <label htmlFor="photo-files" className="visually-hidden">JPEG or MPO original files</label>
       <p className="hm-up-drop__cap">{count(m.capacityUsed)} of {count(MAX_FILES)} places used in this batch</p>
     </div>
@@ -306,6 +308,18 @@ export function UploadView({
             ) : null}
 
             {step === 1 ? drop(true) : null}
+            {step === 1 ? (
+              <details className="hm-up-why hm-up-needsfold">
+                <summary id="hm-up-needs-heading">
+                  <Ico name="plus" />
+                  <Ico name="minus" />
+                  What a photo needs
+                </summary>
+                <ul className="hm-up-rules">
+                  {PHOTO_NEEDS.map((rule) => <li key={rule}>{rule}</li>)}
+                </ul>
+              </details>
+            ) : null}
 
             {step === 2 || step === 3 ? (
               <div className="hm-up-send">
@@ -482,31 +496,6 @@ export function UploadView({
               )}
             </section>
           ) : null}
-          <section className="hm-up-box hm-up-box--quiet" aria-labelledby="hm-up-needs-heading">
-            <h2 id="hm-up-needs-heading">What a photo needs</h2>
-            <ul className="hm-up-rules">
-              {PHOTO_NEEDS.map((rule) => <li key={rule}>{rule}</li>)}
-            </ul>
-          </section>
-          <section className="hm-up-box hm-up-box--quiet" aria-labelledby="previous-batches-heading">
-            <div className="hm-up-box__head">
-              <h2 id="previous-batches-heading">Earlier batches</h2>
-              <button type="button" className="hm-up-plain" disabled={!m.loaded || m.busy || m.reviewingPrevious} onClick={() => a.reviewPrevious()}>
-                <Ico name="refresh" />
-                {m.reviewingPrevious ? "Checking…" : "Refresh"}
-              </button>
-            </div>
-            <p>A batch moves here when you start the next one. This browser keeps the last 5 for 7 days, and their photos keep being checked.</p>
-            {m.previousBatches.length ? (
-              <ul className="hm-up-pbs" aria-label="Earlier batches">
-                {m.previousBatches.map((batch) => (
-                  <EarlierBatchEntry key={batch.id} batch={batch} movedAt={m.previousTimes[batch.id] ?? null} />
-                ))}
-              </ul>
-            ) : (
-              <p className="hm-up-quiet">{m.reviewingPrevious ? "Checking them with the server…" : "Select Refresh to see how they did."}</p>
-            )}
-          </section>
         </div>
       </div>
 
@@ -584,6 +573,25 @@ export function UploadView({
           </button>
         </div>
       </dialog>
+          <section className="hm-up-box hm-up-box--quiet hm-up-earlier" aria-labelledby="previous-batches-heading">
+        <div className="hm-up-box__head">
+          <h2 id="previous-batches-heading">Earlier batches</h2>
+          <button type="button" className="hm-up-plain" disabled={!m.loaded || m.busy || m.reviewingPrevious} onClick={() => a.reviewPrevious()}>
+            <Ico name="refresh" />
+            {m.reviewingPrevious ? "Checking…" : "Refresh"}
+          </button>
+        </div>
+        <p>A batch moves here when you start the next one. This browser keeps the last 5 for 7 days, and their photos keep being checked.</p>
+        {m.previousBatches.length ? (
+          <ul className="hm-up-pbs" aria-label="Earlier batches">
+            {m.previousBatches.map((batch) => (
+              <EarlierBatchEntry key={batch.id} batch={batch} movedAt={m.previousTimes[batch.id] ?? null} />
+            ))}
+          </ul>
+        ) : (
+          <p className="hm-up-quiet">{m.reviewingPrevious ? "Checking them with the server…" : "Select Refresh to see how they did."}</p>
+        )}
+      </section>
     </div>
   );
 }

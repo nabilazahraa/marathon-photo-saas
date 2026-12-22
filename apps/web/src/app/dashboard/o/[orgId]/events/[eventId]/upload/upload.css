@@ -216,3 +216,13 @@
   .hm-up-drop { padding: var(--space-md); }
   .hm-up-flist { max-height: 26rem; padding: 0 var(--space-sm); }
 }
+
+/* Upload redesign (22 Dec 2026): the drop area is the page's centre; rules fold under it; earlier
+   batches sit below the batch, so the side column holds only this event so far. */
+.hm-up-drop--big { flex-direction: column; justify-content: center; text-align: center; gap: var(--space-sm); min-height: 18rem; padding: var(--space-2xl) var(--space-lg); background: var(--color-paper-2); }
+.hm-up-drop--big .hm-up-ico { width: 40px; height: 40px; color: var(--color-ink-2); }
+.hm-up-drop--big .hm-up-drop__copy { flex: none; align-items: center; }
+.hm-up-drop--big .hm-up-drop__copy strong { font: var(--display-weight) var(--text-2xl)/1.1 var(--font-display); }
+.hm-up-drop--big .hm-up-drop__cap { flex-basis: auto; }
+.hm-up-needsfold { margin-top: var(--space-sm); }
+.hm-up-earlier { margin-top: var(--space-xl); }
