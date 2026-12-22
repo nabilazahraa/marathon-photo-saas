@@ -122,7 +122,8 @@
 .hm-course__shot::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--color-ink); mix-blend-mode: lighten; }
 .hm-course__shot::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 92%, transparent) 8%, color-mix(in oklab, var(--color-ink) 80%, transparent) 44%, color-mix(in oklab, var(--color-ink) 10%, transparent) 55%, color-mix(in oklab, var(--color-ink) 10%, transparent) 78%, color-mix(in oklab, var(--color-ink) 88%, transparent) 85%, var(--color-ink) 100%); }
 .hm-course__shot > .hm-face { z-index: 3; }
-.hm-course__shot > .hm-face path { stroke-width: 3px; }
+/* the corners shrink with the panel, so the stroke does too: 3px at desktop, 1.5px on phones */
+.hm-course__shot > .hm-face path { stroke-width: clamp(1.5px, 0.55cqw, 3px); }
 .hm-course__stages { --n: 48px; position: relative; display: flex; flex-direction: column; gap: var(--space-xl); margin: 0; padding: 0 0 0 var(--gap-columns); list-style: none; }
 .hm-course__stages::before { content: ""; position: absolute; left: calc(var(--gap-columns) + var(--n) / 2 - var(--rule-bar) * 1.5); top: calc(var(--n) / 2); bottom: calc(var(--n) / 2); width: calc(var(--rule-bar) * 3); background: var(--color-ink); }
 .hm-course__stage { position: relative; display: grid; grid-template-columns: var(--n) minmax(0, 1fr); column-gap: var(--gap-columns); row-gap: var(--space-md); }
@@ -145,6 +146,13 @@
   .hm-course__stages { --n: 40px; padding-left: 0; }
   .hm-course__stages::before { left: calc(var(--n) / 2 - var(--rule-bar) * 1.5); }
   .hm-course__stage { column-gap: var(--space-md); }
+}
+/* The two buttons stay on one 48px row (--course-foot counts one), so where the panel is
+   narrowest (small phones, and the two-column layout just above 60rem) they slim down. */
+@media (max-width: 22.5rem), (min-width: 60.0625rem) and (max-width: 64rem) {
+  .hm-course__acts .hm-btn { padding-inline: var(--space-md); }
+}
+@media (max-width: 60rem) {
   .hm-steps__list { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
   .hm-mock { height: 14rem; }
 

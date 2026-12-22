@@ -168,6 +168,18 @@ describe("organizer panel photo (P6-044)", () => {
     assert.match(page, /<figure className="hm-course__photo" aria-hidden="true">\s*<span className="hm-course__shot">\s*<img src=\{COURSE_PHOTO\.src\} width=\{COURSE_PHOTO\.width\} height=\{COURSE_PHOTO\.height\} alt="" loading="lazy" decoding="async" \/>/);
     assert.match(page, /<\/figure>\s*<h2 id="staff-title">Bring your race to fotosho<\/h2>\s*<div className="hm-course__acts">\s*<Link className="hm-btn hm-btn--primary" href="\/contact">Talk to us<\/Link>\s*<Link className="hm-btn hm-btn--on-ink" href="\/login">Staff sign in<\/Link>/);
     assert.match(page, /<section className="hm-staff" id="organizers" aria-labelledby="staff-title">/);
+    // An ink surface: focus rings take the on-ink colour.
+    assert.match(page, /<div className="hm-course__panel hm-on-ink">/);
+  });
+
+  it("keeps the heading above the faces and the buttons below them, on one row", () => {
+    // --course-foot is the panel's bottom padding plus one 48px button row; the photo hangs from it.
+    assert.match(css, /\.hm-course__panel \{ --course-foot: calc\(var\(--space-2xl\) \+ var\(--space-sm\) \+ 48px\);[^}]*gap: var\(--space-2xl\); padding: [^;]* calc\(var\(--space-2xl\) \+ var\(--space-sm\)\);/);
+    assert.match(css, /\.hm-course__panel \{ --course-foot: calc\(var\(--space-xl\) \+ var\(--space-md\) \+ 48px\); gap: 44vw; padding: var\(--space-xl\) var\(--space-lg\) calc\(var\(--space-xl\) \+ var\(--space-md\)\); \}/);
+    assert.match(css, /\.hm-course__acts \{[^}]*display: flex;[^}]*\}/);
+    assert.doesNotMatch(css, /\.hm-course__acts \{[^}]*flex-wrap/);
+    assert.match(css, /@media \(max-width: 22\.5rem\), \(min-width: 60\.0625rem\) and \(max-width: 64rem\) \{\s*\.hm-course__acts \.hm-btn \{ padding-inline: var\(--space-md\); \}/);
+    assert.match(css, /\.hm-course__shot > \.hm-face path \{ stroke-width: clamp\(1\.5px, 0\.55cqw, 3px\); \}/);
   });
 
   it("keeps the three stages and their copy, as a list", () => {

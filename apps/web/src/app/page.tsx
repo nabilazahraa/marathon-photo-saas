@@ -146,7 +146,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
 
         <section className="hm-staff" id="organizers" aria-labelledby="staff-title">
           <div className="hm-container hm-course">
-            <div className="hm-course__panel">
+            <div className="hm-course__panel hm-on-ink">
               {/* The hero's last photo, decorative, with the logo's brackets on its faces. */}
               <figure className="hm-course__photo" aria-hidden="true">
                 <span className="hm-course__shot">
