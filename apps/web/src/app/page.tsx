@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- the homepage photos are small static files and
    event covers are streamed by this site's own routes; the Next image optimizer is not used. */
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ApiError } from "../lib/api-client.ts";
 import { eventInitials } from "../lib/brand-color.ts";
@@ -12,6 +13,7 @@ import { PublicHeader, PublicFooter } from "../components/PublicChrome.tsx";
 import { publicClient } from "../server/public-api.ts";
 import { HeroSlideshow } from "../components/HeroSlideshow.tsx";
 import { COURSE_PHOTO, faceCorners, HERO_SLIDES } from "../lib/hero-slides.ts";
+import { findCorners, findLine, SHOWCASE_FINDS, SHOWCASE_PHOTO, zoomStyle } from "../lib/showcase.ts";
 import "./home.css";
 
 export const dynamic = "force-dynamic";
@@ -133,14 +135,40 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
         </section>
 
         <section className="hm-showcase" aria-labelledby="showcase-title">
-          <div className="hm-container">
-            <div className="hm-headrow">
+          <div className="hm-container hm-showcase__box">
+            <div className="hm-showcase__head">
               <h2 id="showcase-title">Every frame you are in</h2>
-              <p className="lead">We read the number on your chest in every photo from the course.</p>
+              <p className="lead">We read the number on your chest in every photo from the course. Bib hidden? A selfie finds your face.</p>
             </div>
-            <figure className="hm-showcase__photo hm-photo">
-              <img src="/img/home/bib-read.jpg" width={1600} height={982} alt="A runner wearing bib 6331, mid-race, in a crowd of runners" loading="lazy" decoding="async" />
-            </figure>
+            <div className="hm-find">
+              {/* One race photo with the hero's detection box on a face and on a bib (an illustration). */}
+              <figure className="hm-find__photo hm-photo">
+                <img src={SHOWCASE_PHOTO.src} width={SHOWCASE_PHOTO.width} height={SHOWCASE_PHOTO.height} alt={SHOWCASE_PHOTO.alt} loading="lazy" decoding="async" />
+                {SHOWCASE_FINDS.map((find) => <span key={find.key} className="hm-find__line" style={findLine(find)} aria-hidden="true" />)}
+                {SHOWCASE_FINDS.flatMap((find) =>
+                  findCorners(find).map((mark) => (
+                    <FindCorner key={`${find.key}-${mark.corner}`} corner={mark.corner} edge style={{ left: mark.left, top: mark.top, width: mark.width }} />
+                  )),
+                )}
+              </figure>
+              {/* role="list" keeps list semantics in Safari, which drops them with list-style: none. */}
+              <ul className="hm-find__list" role="list">
+                {SHOWCASE_FINDS.map((find) => (
+                  <li key={find.key} className="hm-find__item" style={{ top: find.box[1] + "%" }}>
+                    <span className="hm-find__zoom" aria-hidden="true">
+                      <span className="hm-find__crop"><img src={SHOWCASE_PHOTO.src} width={SHOWCASE_PHOTO.width} height={SHOWCASE_PHOTO.height} alt="" loading="lazy" decoding="async" style={zoomStyle(find)} /></span>
+                      <FindCorner corner="tl" />
+                      <FindCorner corner="br" />
+                    </span>
+                    <p className="hm-find__text">
+                      <span className="hm-find__label">{find.label}</span>
+                      <strong className="hm-find__value">{find.value}</strong>
+                      <span className="hm-find__note">{find.note}</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -230,13 +258,22 @@ function PhotoCredits() {
       Photographs, cropped, the hero also tinted:{" "}
       <a href="https://commons.wikimedia.org/wiki/File:Human_running_gait_-_terminal_swing_to_heel_strike_(runner_with_Asics_Metaspeed_Edge_Paris_-_2024_Ljubljana_Marathon).jpg">Petar Milošević</a>{" "}
       (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>);{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:David_Bizet_-_Marathon_de_Paris_2014.jpg">Marie-Lan Nguyen</a>{" "}
-      (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>);{" "}
       <a href="https://commons.wikimedia.org/wiki/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon.jpg">gadl</a>{" "}
       (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>);{" "}
       <a href="https://commons.wikimedia.org/wiki/File:2021_London_Marathon.jpg">DanHuddleston</a>{" "}
       (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); all via Wikimedia Commons.
     </>
+  );
+}
+
+/** One corner of the hero's detection box (the logo's bracket); `edge` adds the dark outline it needs on a colour photo. */
+function FindCorner({ corner, edge = false, style }: { corner: "tl" | "br"; edge?: boolean; style?: CSSProperties }) {
+  const d = corner === "tl" ? "M10 60V30q0-20 20-20h30" : "M90 40v30q0 20-20 20H40";
+  return (
+    <svg className={`hm-face hm-face--${corner}`} viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false" style={style}>
+      {edge ? <path className="hm-find__edge" d={d} strokeLinecap="round" vectorEffect="non-scaling-stroke" /> : null}
+      <path d={d} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 

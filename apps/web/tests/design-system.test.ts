@@ -148,12 +148,13 @@ describe("homepage (P6-015)", () => {
     const authors: Record<string, string> = {
       "hero-stride.jpg": "Petar Milošević",
       "pick-3.jpg": "Petar Milošević",
-      "bib-read.jpg": "Marie-Lan Nguyen",
       "pick-1.jpg": "gadl",
       "pick-2.jpg": "DanHuddleston",
     };
     // The hero's photos are listed in lib/hero-slides.ts (P6-043). Its hero/ photos are from Unsplash,
     // whose licence needs no credit; hero-slides.ts names each photographer and photo.
+    // The showcase photo (P6-045, lib/showcase.ts, in showcase/) is from Pexels, whose licence needs no
+    // credit either. bib-read.jpg left the homepage with it; the photo discovery page still credits it.
     const slides = read("src/lib/hero-slides.ts");
     const shown = [...page.matchAll(/src="\/img\/home\/([a-z0-9-]+\.jpg)"/g), ...slides.matchAll(/src: "\/img\/home\/([a-z0-9-]+\.jpg)"/g)].map((m) => m[1]!);
     assert.deepEqual([...new Set(shown)].sort(), Object.keys(authors).sort());
@@ -164,7 +165,6 @@ describe("homepage (P6-015)", () => {
     }
     const licences: Record<string, [string, string]> = {
       "Petar Milošević": ["by-sa/4.0", "CC BY-SA 4.0"],
-      "Marie-Lan Nguyen": ["by/3.0", "CC BY 3.0"],
       gadl: ["by-sa/2.0", "CC BY-SA 2.0"],
       DanHuddleston: ["by-sa/4.0", "CC BY-SA 4.0"],
     };

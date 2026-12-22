@@ -1,0 +1,43 @@
+id: P6-045
+phase: P6
+title: Homepage showcase redesign, found by selfie and by bib number
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-015, P6-042, P6-043, P6-044]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 22 December 2026. On the 'Every frame you are in' section: 'now we need this section to look better as well. design me some ideas on a canvas' (canvas 'Every frame you are in: section ideas', options A to D); 'show me with the picture that is already in the website'; 'use any other free picture that looks appropriate. use the most appropriate picture from the internet'; 'show the face recognition feature there as well'; 'c design looks good. The text placement doesnt look good' (artboards C2 and C3); 'c2c is good. make the text look more bold'; 'make the text in the previous colour. also make the detection box excactly like in the header. this one looks very thin'; then 'lock the c2c design. implement it. MERGE AND DEPLOY'."
+decisions:
+  - "Design: artboard C2 ('C with the words grouped'), locked on the canvas at the user's request. The heading 'Every frame you are in' with one sentence under it; one race photo on eight of twelve columns; the detection box on the right-hand runner's face and on his bib 471; a lime line from each box across the gutter to a square zoomed crop level with it; beside each crop a small label, a large word and a note."
+  - "Photo: 'Men Running' by RUN 4 FFWPU on Pexels (photo 2567036, https://www.pexels.com/photo/men-running-2567036/), cropped to 1500 by 1042, in colour (P6-042), stored at apps/web/public/img/home/showcase/two-runners.jpg. The Pexels licence allows commercial use without credit, so the footer credits do not list it; lib/showcase.ts names the photographer and source. It replaces bib-read.jpg on the homepage. That photo's CC BY 3.0 credit (Marie-Lan Nguyen) is removed from the homepage footer because the homepage no longer shows it; the photo discovery page still shows and credits it."
+  - "Detection box: the user asked for it 'exactly like in the header'. Taken to mean the hero banner's face boxes (not the logo mark in the header bar), and said so to the user. It reuses the hero's two corner paths and faceCorners geometry (lib/hero-slides.ts), paper top-left and lime bottom-right, with a stroke of about 6% of the box and a dark edge 3 px wider so it shows on a light colour photo. On the zoom tiles, which sit on the paper ground, the top-left corner is ink."
+  - "Illustration only: the boxes, lines and the words 'Match' and '471' are static markup drawn on a stock photo. Nothing on the page detects, reads or matches anything, no biometric processing happens, and no face code is touched. Face search in the product is unchanged: it works only from a selfie a runner uploads with consent, and only for events where the organizer has turned it on."
+  - "Caution raised with the user before implementation, and the user's decision to proceed ('lock the c2c design. implement it. MERGE AND DEPLOY'): the two runners are identifiable strangers and their kit shows brand marks (Joma, Kalenji; the bibs name the race). The Pexels licence forbids implying that people or brands shown endorse a product and showing identifiable people in a bad light. Marking a stranger's face as a match goes a step beyond marking a bib. Follow-up for the owner: replace this with a photo of consenting people from a fotosho event before commercial launch, as already planned for the hero photos."
+  - "Layout: the stroke, tile and word sizes follow the section's width (container query units), so the boxes keep the same weight relative to the photo from 961 px to wide screens. Each zoom is positioned at its box's height. From 961 px to 1088 px the label drops a size so it stays on one line; the large word never breaks. Below 60rem the photo is full width with the two zooms stacked under it and the connecting lines hidden."
+wording_and_display_changes:
+  - "Lead sentence: 'We read the number on your chest in every photo from the course.' gains a second sentence, 'Bib hidden? A selfie finds your face.', which is the photo discovery page's existing line."
+  - "New labels: 'By selfie', 'Match', 'Found from your selfie'; 'By bib number', '471', 'Read off your chest'."
+  - "Photo alt text: 'Two runners side by side mid-race, wearing bibs 1190 and 471'. The zoomed crops and the boxes are hidden from screen readers."
+  - "Homepage footer credits: the Marie-Lan Nguyen (CC BY 3.0) entry is removed with the photo."
+behaviour_changes: []
+not_built:
+  - "The other canvas options (A, B, D, C3). Any change to bib reading or face search."
+acceptance:
+  - "The homepage section shows the colour photo with the hero-style boxes on the face and on bib 471, each joined by a line to its zoom and words, as on the locked C2 artboard, from 320 px to wide screens with no sideways scroll; on phones the zooms stack under the photo."
+implementation:
+  branch: task/P6-045-showcase-zoom
+  base: 8ea39ab
+  changes:
+    - "apps/web/public/img/home/showcase/two-runners.jpg (new)"
+    - "apps/web/src/lib/showcase.ts (new: the photo, the two finds, box, line and zoom geometry)"
+    - "apps/web/src/app/page.tsx (section markup, FindCorner, homepage credit removed), apps/web/src/app/home.css (hm-showcase and hm-find rules)"
+    - "apps/web/src/app/photo-discovery/page.tsx (two comments only)"
+    - "apps/web/tests/showcase.test.ts (new), apps/web/tests/design-system.test.ts (credits list), apps/web/tests/event-page.test.ts (comment)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: 1108 of 1109 pass; the one failure is the known Windows CRLF failure in help-pages.test.ts, which does not occur on CI."
+    - "npm run build: pass. Headless Chrome against a stub API: the section at 320, 390, 768, 960, 961, 1000, 1024, 1088, 1089, 1152, 1280, 1440 and 1920 px. No sideways scroll, the words stay inside the container, the large word and the labels stay on one line, the lines meet the middle of each zoom, and the two rows never meet."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction (22 December 2026)."

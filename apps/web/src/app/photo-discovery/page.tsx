@@ -34,7 +34,7 @@ export default function PhotoDiscoveryPage() {
               <p className="hm-help-hero__lead">We read your bib, or your selfie where it’s turned on.</p>
               <div className="hm-pub-acts"><Link className="hm-btn hm-btn--primary" href="/#events">Find your event</Link></div>
             </div>
-            {/* The homepage's example photo; the box marks the number as it is read on the runner. */}
+            {/* The example photo; the box marks the number as it is read on the runner. */}
             <figure className="hm-help-read">
               <img src="/img/home/bib-read.jpg" width={1600} height={982} alt="A runner wearing bib 6331, mid-race, with the bib number boxed" fetchPriority="high" decoding="async" />
               <span className="hm-help-read__box" aria-hidden="true" />
@@ -109,7 +109,7 @@ export default function PhotoDiscoveryPage() {
   );
 }
 
-/** Credit for the bib photograph, from Wikimedia Commons (the homepage shows it too). */
+/** Credit for the bib photograph, from Wikimedia Commons. */
 function PhotoCredit() {
   return (
     <>
