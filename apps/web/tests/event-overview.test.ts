@@ -91,7 +91,8 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     for (const text of [
       'draft: [{ status: "published", label: "Publish event" }]',
       'confirm: { title: "Unpublish this event?", body: "It will disappear from the public event directory until you publish it again." }',
-      'confirm: { title: "Archive this event?", body: "It will be removed from the public event directory." }',
+      'title: "Archive this event?",',
+      '"It leaves the public event list, and runners can no longer sign in, buy or download, including photos they already bought. The event’s face data is deleted. This can’t be undone."',
       '"This event is a private draft. Publishing lists it in the public event directory; a start time is required first."',
       '"This event is archived and no longer listed publicly."',
     ]) assert.ok(page.includes(text), text);

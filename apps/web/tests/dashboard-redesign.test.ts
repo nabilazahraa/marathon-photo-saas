@@ -21,3 +21,19 @@ describe("runner list template", () => {
     assert.equal(page.match(/href="\/templates\/runner-list-template\.csv" download="runner-list-template\.csv"/g)?.length, 2);
   });
 });
+
+describe("organizer help (dashboard redesign)", () => {
+  const page = read("src/app/dashboard/o/[orgId]/(org)/help/page.tsx");
+
+  it("checks membership and states the rules the product enforces", () => {
+    assert.match(page, /await requireOrg\(\(await params\)\.orgId\);/);
+    for (const text of [
+      "Only photos that pass checks after it is on are scanned.",
+      "Required columns: bib, email and status (active or withdrawn).",
+      "including photos they already bought",
+      "An archived event can’t be published again.",
+      "It is taken off when fotosho pays you.",
+    ]) assert.ok(page.includes(text), text);
+    assert.doesNotMatch(page, /invoiced separately/i);
+  });
+});

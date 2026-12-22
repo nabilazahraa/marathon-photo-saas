@@ -66,6 +66,7 @@ export function organizationNav(role: MembershipRole, orgBase: string): NavItem[
   ];
   if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Team" });
   if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts" });
+  items.push({ href: `${orgBase}/help`, label: "Help" });
   return items;
 }
 

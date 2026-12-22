@@ -59,12 +59,12 @@ describe("navigation", () => {
   it("photographer navigation has no roster, staff or commerce links", () => {
     const org = labels(organizationNav("photographer", "/o"));
     const event = labels(eventNav("photographer", "/e"));
-    assert.deepEqual(org, ["Your events"]);
+    assert.deepEqual(org, ["Your events", "Help"]);
     assert.deepEqual(event, ["Overview", "Upload photos"]);
   });
 
   it("owners see the full workspace", () => {
-    assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Team", "Payouts"]);
+    assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Team", "Payouts", "Help"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
       ["Overview", "Runners", "Photos", "Upload photos", "Photo review", "Sales", "Coupons", "Event team", "Event settings"]);
     assert.deepEqual(labels(eventSettingsTabs("owner", "/e")), ["Details and branding", "Races", "Prices", "Gallery", "Face search"]);
@@ -78,7 +78,7 @@ describe("navigation", () => {
     assert.equal(eventNav("billing", "/e").at(-1)?.href, "/e/pricing");
     assert.deepEqual(labels(eventSettingsTabs("billing", "/e")), ["Prices", "Gallery"]);
     assert.deepEqual(eventSettingsTabs("photographer", "/e"), []);
-    assert.deepEqual(labels(organizationNav("billing", "/o")), ["Events", "Payouts"]);
+    assert.deepEqual(labels(organizationNav("billing", "/o")), ["Events", "Payouts", "Help"]);
   });
 
   it("admins cannot invite owners or admins", () => {

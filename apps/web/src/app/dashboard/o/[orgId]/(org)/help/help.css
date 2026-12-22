@@ -1,0 +1,18 @@
+/* Organizer Help (dashboard redesign, 22 Dec 2026): guides and common questions as folding cards. */
+.hm.hm-help { display: flex; flex-direction: column; gap: var(--space-xl); background: transparent; }
+.hm .hm-help-head h1 { max-width: none; font-size: var(--text-3xl); line-height: 1.1; }
+.hm-help-head p { margin: var(--space-xs) 0 0; color: var(--color-muted); }
+.hm .hm-help h2 { max-width: none; margin: 0 0 var(--space-sm); font-size: var(--text-xl); line-height: 1.2; }
+.hm-help-list { display: flex; flex-direction: column; gap: var(--space-xs); max-width: 52rem; }
+.hm-help-item { border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); }
+.hm-help-item > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); min-height: 52px; padding: var(--space-sm) var(--space-md); cursor: pointer; list-style: none; }
+.hm-help-item > summary::-webkit-details-marker { display: none; }
+.hm-help-item > summary::after { content: "+"; margin-left: auto; font-size: var(--text-lg); line-height: 1; color: var(--color-ink-2); }
+.hm-help-item[open] > summary::after { content: "−"; }
+.hm-help-item > summary:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-card); }
+.hm-help-item__title { font-weight: 600; color: var(--color-ink); }
+.hm-help-item__note { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-help-steps { margin: 0; padding: 0 var(--space-md) var(--space-md) calc(var(--space-md) + 1.25rem); display: grid; gap: var(--space-xs); }
+.hm-help-steps li { padding-left: var(--space-2xs); line-height: 1.5; }
+.hm-help-answer { padding: 0 var(--space-md) var(--space-md); display: grid; gap: var(--space-xs); }
+.hm-help-answer p { margin: 0; line-height: 1.5; max-width: 68ch; }

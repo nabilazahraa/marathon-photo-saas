@@ -33,7 +33,11 @@ const NEXT_STATUS: Record<string, Transition[]> = {
     {
       status: "archived",
       label: "Archive",
-      confirm: { title: "Archive this event?", body: "It will be removed from the public event directory." },
+      confirm: {
+        title: "Archive this event?",
+        body:
+          "It leaves the public event list, and runners can no longer sign in, buy or download, including photos they already bought. The event’s face data is deleted. This can’t be undone.",
+      },
     },
   ],
 };
