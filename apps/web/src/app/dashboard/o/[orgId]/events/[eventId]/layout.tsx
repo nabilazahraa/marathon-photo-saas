@@ -33,7 +33,7 @@ export default async function EventLayout({
   const { org, event } = await requireEvent(orgId, eventId);
   const orgBase = `/dashboard/o/${org.id}`;
   const groups = eventNavGroups(org.role, `${orgBase}/events/${event.id}`);
-  const eventsLabel = org.role === "photographer" ? "Assigned events" : "Events";
+  const eventsLabel = org.role === "photographer" ? "Your events" : "Events";
   const card = (
     <div className="sidebar-top">
       <Link className="sidebar-back" href={orgBase} prefetch={false}>

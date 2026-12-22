@@ -36,7 +36,7 @@ describe("staff events page (P6-017)", () => {
     assert.match(page, /const status = eventFilter\(query\.status\);/);
     assert.match(page, /const term = searchTerm\(query\.q\);/);
     assert.match(page, /const canManage = roleAllows\(org\.role, "manage"\);/);
-    assert.match(page, /const title = org\.role === "photographer" \? "Assigned events" : "Events";/);
+    assert.match(page, /const title = org\.role === "photographer" \? "Your events" : "Events";/);
     assert.match(page, /<Flash params=\{query\} \/>/);
   });
 
@@ -129,7 +129,7 @@ describe("staff shell (P6-017)", () => {
     assert.match(rule(globals, ".sidebar"), /background: var\(--color-ink\); color: var\(--color-on-ink\)/);
     assert.match(rule(globals, ".sidebar :focus-visible"), /outline: 2px solid var\(--color-focus-on-ink\)/);
     assert.match(rule(globals, ".sidebar-nav a"), /color: var\(--color-on-ink-2\)/);
-    assert.match(rule(globals, '.sidebar-nav a[aria-current="page"]'), /color: var\(--color-on-ink\); font-weight: 500/);
+    assert.match(rule(globals, '.sidebar-nav a[aria-current="page"]'), /background: var\(--color-ink-2\); color: var\(--color-on-ink\); font-weight: 600/);
     assert.match(rule(globals, ".sidebar .brand"), /color: var\(--color-on-ink\); --brand-accent: var\(--color-accent\)/);
     assert.match(rule(globals, ".app-shell"), /background: var\(--color-paper\)/);
     // The old light sidebar is gone.

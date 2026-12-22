@@ -67,7 +67,7 @@ export default async function NewEventPage({
             </label>
           </section>
           <section className="hm-ne-sec" aria-labelledby="ne-gallery">
-            <div className="hm-ne-sec__head"><h2 id="ne-gallery">Gallery</h2><p>Change it later under Gallery mode</p></div>
+            <div className="hm-ne-sec__head"><h2 id="ne-gallery">Gallery</h2><p>Change it later in Event settings, under Gallery</p></div>
             <div className="hm-ne-grows" role="radiogroup" aria-labelledby="ne-gallery">
               <label className="hm-ne-grow">
                 <input type="radio" name="galleryMode" value="paid" defaultChecked />

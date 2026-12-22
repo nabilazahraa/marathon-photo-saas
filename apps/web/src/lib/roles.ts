@@ -60,47 +60,52 @@ export interface NavGroup {
 
 export function organizationNav(role: MembershipRole, orgBase: string): NavItem[] {
   const items: NavItem[] = [
-    { href: orgBase, label: role === "photographer" ? "Assigned events" : "Events" },
+    { href: orgBase, label: role === "photographer" ? "Your events" : "Events" },
   ];
-  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Staff and invitations" });
+  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Team" });
   if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts" });
   return items;
 }
 
-/** P6-008: the event sidebar, grouped as set up, photos, selling and privacy. Empty groups are left out. */
+/**
+ * The event sidebar (dashboard redesign, 22 December 2026): the everyday pages first, without a
+ * heading, then Manage, then the event's settings. Empty groups are left out.
+ */
 export function eventNavGroups(role: MembershipRole, eventBase: string): NavGroup[] {
   const can = (capability: Capability) => roleAllows(role, capability);
   const pick = (entries: [Capability, string, string][]): NavItem[] =>
     entries.filter(([capability]) => can(capability)).map(([, path, label]) => ({ href: `${eventBase}/${path}`, label }));
   const groups: NavGroup[] = [
-    { label: null, items: [{ href: eventBase, label: "Overview" }] },
     {
-      label: "Set up",
+      label: null,
+      items: [
+        { href: eventBase, label: "Overview" },
+        ...pick([
+          ["roster", "roster", "Runners"],
+          ["review", "photos", "Photos"],
+          ["upload", "upload", "Upload photos"],
+          ["review", "review", "Photo review"],
+          ["billing", "sales", "Sales"],
+        ]),
+      ],
+    },
+    {
+      label: "Manage",
+      items: pick([
+        ["billing", "coupons", "Coupons"],
+        ["staff", "staff", "Event team"],
+      ]),
+    },
+    {
+      label: "Event settings",
       items: pick([
         ["manage", "details", "Details and branding"],
-        ["manage", "races", "Races and checkpoints"],
-        ["roster", "roster", "Roster"],
-        ["staff", "staff", "Staff"],
+        ["manage", "races", "Races"],
+        ["billing", "pricing", "Prices"],
+        ["billing", "gallery-mode", "Gallery"],
+        ["manage", "face-search", "Face search"],
       ]),
     },
-    {
-      label: "Photos",
-      items: pick([
-        ["upload", "upload", "Upload"],
-        ["review", "photos", "Photo library"],
-        ["review", "review", "Bib match review"],
-      ]),
-    },
-    {
-      label: "Selling",
-      items: pick([
-        ["billing", "pricing", "Prices and fees"],
-        ["billing", "gallery-mode", "Gallery mode"],
-        ["billing", "sales", "Sales and refunds"],
-        ["billing", "coupons", "Coupons"],
-      ]),
-    },
-    { label: "Privacy", items: pick([["manage", "face-search", "Face search"]]) },
   ];
   return groups.filter((group) => group.items.length > 0);
 }

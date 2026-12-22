@@ -105,16 +105,17 @@ describe("payouts page", () => {
     assert.doesNotMatch(page, /hm-btn|<button/);
   });
 
-  it("shows no 20% figure, split or New tag, and says fees are invoiced separately", () => {
+  it("shows no fee amount, split or New tag, and says the fee comes off payouts (owner decision, 22 Dec 2026)", () => {
     assert.doesNotMatch(page, /20%|\b0\.2\b|\* ?20|80%|tag--new|>New</);
-    assert.match(squash(page), /Platform photo fees are invoiced separately\./);
-    assert.match(page, /<dt>Photo fees<\/dt><dd>Invoiced separately, not taken from this balance\.<\/dd>/);
+    assert.match(squash(page), /fotosho takes its \{FEE_PERCENT\}% fee off when it pays you\./);
+    assert.match(page, /<dt>Fotosho’s fee<\/dt><dd>\{FEE_PERCENT\}% of each sale, taken off when fotosho pays you\. The amounts on this page are before the fee\.<\/dd>/);
+    assert.doesNotMatch(page, /invoiced separately/i);
   });
 
   it("carries the board wording it builds", () => {
     const text = squash(page);
     for (const phrase of [
-      "What fotosho owes {org.name}, and every transfer made so far.",
+      "What fotosho owes {org.name} before its fee, and every transfer made so far.",
       "Where your money stands",
       "Owed to you in ${balance.currency}",
       "Last payout",
@@ -132,7 +133,7 @@ describe("payouts page", () => {
       "No payouts yet",
       "Fotosho pays by bank transfer and records each payout here with the bank’s reference.",
       "No sales yet",
-      "Your balance appears here after the first runner pays. Turn selling on from an event’s Sales and refunds page.",
+      "Your balance appears here after the first runner pays. Turn selling on from an event’s Sales page.",
       "How payouts work",
       "Owners, admins and billing members.",
     ]) {

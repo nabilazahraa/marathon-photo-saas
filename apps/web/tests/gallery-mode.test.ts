@@ -188,7 +188,7 @@ describe("what runners see (the gallery's own words, GalleryShopView.tsx)", () =
 describe("switching: what changes for runners", () => {
   const pairs: [GalleryMode, GalleryMode][] = MODES.flatMap((from) => MODES.filter((to) => to !== from).map((to) => [from, to] as [GalleryMode, GalleryMode]));
   const NOT_STARTED = "An order whose payment hasn’t started can’t go on to payment: the runner is told “The organizer changed how this gallery is sold. Reload the page.”";
-  const STARTED = "A runner already on the payment page can still finish paying, and gets those photos once the payment is confirmed. Refund them on Sales and refunds if you need to.";
+  const STARTED = "A runner already on the payment page can still finish paying, and gets those photos once the payment is confirmed. Refund them on Sales if you need to.";
 
   it("nothing for the same mode", () => {
     for (const mode of MODES) assert.deepEqual(switchLines(mode, mode, facts()), []);
@@ -196,7 +196,7 @@ describe("switching: what changes for runners", () => {
 
   it("Paid to Free", () => {
     assert.deepEqual(switchLines("paid", "free", facts()), [
-      "Runners who bought photos keep them. Switching doesn’t refund anyone; refunds are on Sales and refunds.",
+      "Runners who bought photos keep them. Switching doesn’t refund anyone; refunds are on Sales.",
       "Every registered runner can tap Get my photos and get all their photos, including any added later.",
       NOT_STARTED,
       STARTED,
@@ -207,7 +207,7 @@ describe("switching: what changes for runners", () => {
 
   it("Paid to Prepaid: vouchers aren't available, so no runner can buy or get photos", () => {
     assert.deepEqual(switchLines("paid", "prepaid", facts()), [
-      "Runners who bought photos keep them. Switching doesn’t refund anyone; refunds are on Sales and refunds.",
+      "Runners who bought photos keep them. Switching doesn’t refund anyone; refunds are on Sales.",
       "Runners see “Photos for this event are prepaid. Access comes with your race voucher.” Race vouchers aren’t available yet, so no runner can buy photos or get them free.",
       NOT_STARTED,
       STARTED,
@@ -221,15 +221,15 @@ describe("switching: what changes for runners", () => {
     assert.deepEqual(switchLines("free", "paid", facts({ mode: "free" })), [keep, "Everyone else buys at your prices: PKR 500 a photo, or PKR 2,500 for all of them.", fee]);
     assert.deepEqual(switchLines("free", "paid", facts({ mode: "free", selling: off })), [
       keep,
-      "Selling is off, so runners see previews only until you turn it on in Sales and refunds.",
+      "Selling is off, so runners see previews only until you turn it on in Sales.",
       fee,
     ]);
     assert.deepEqual(switchLines("free", "paid", facts({ mode: "free", prices: none })), [
       keep,
-      "No prices are set, so runners see previews only until you set them on Prices and fees.",
+      "No prices are set, so runners see previews only until you set them on Prices.",
       fee,
     ]);
-    assert.equal(switchLines("free", "paid", facts({ mode: "free", prices: null }))[1], "Everyone else buys at the prices on Prices and fees, while selling is on.");
+    assert.equal(switchLines("free", "paid", facts({ mode: "free", prices: null }))[1], "Everyone else buys at the prices on Prices, while selling is on.");
     assert.equal(switchLines("prepaid", "paid", facts({ mode: "prepaid" }))[1], "Runners buy at your prices: PKR 500 a photo, or PKR 2,500 for all of them.");
   });
 

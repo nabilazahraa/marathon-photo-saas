@@ -49,7 +49,7 @@ async function optional<T>(request: Promise<T>): Promise<T | null> {
 }
 
 /**
- * P6-028: Prices and fees, built from the round 24 boards. Owners, admins and assigned billing
+ * P6-028: Prices, built from the round 24 boards. Owners, admins and assigned billing
  * members (the "billing" gate). Fotosho's 20% fee (owner decision, 17 December 2026) is shown
  * as words with the real sales the API reports; no fee, take-home or "yours" amount is worked
  * out, because the API still runs the old fee contracts and the fee's rounding, and whether
@@ -122,7 +122,7 @@ export default async function PricingPage({
             </p>
             {sellHref ? (
               <p>
-                <Link className="hm-link" href={sellHref}>{sell.link === "sales" ? "Sales and refunds" : "Gallery mode"}</Link>
+                <Link className="hm-link" href={sellHref}>{sell.link === "sales" ? "Sales" : "Gallery"}</Link>
               </p>
             ) : null}
           </li>
@@ -165,7 +165,7 @@ export default async function PricingPage({
                 {sales === null ? (
                   <p className="hm-pr-note">
                     This event’s sales didn’t load. Prices still save
-                    {salesHref ? <>; see <Link className="hm-link" href={salesHref}>Sales and refunds</Link>.</> : "."}
+                    {salesHref ? <>; see <Link className="hm-link" href={salesHref}>Sales</Link>.</> : "."}
                   </p>
                 ) : totals.length === 0 ? (
                   <p className="hm-pr-note">No sales yet. Once runners buy, this shows what they paid and what was refunded.</p>

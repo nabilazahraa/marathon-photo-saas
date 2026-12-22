@@ -143,7 +143,7 @@ export default async function EventDetailsPage({
 
           <section className="hm-det-panel" aria-labelledby="det-gallery-title">
             <div className="hm-det-panel__head">
-              <h2 id="det-gallery-title">Gallery mode</h2>
+              <h2 id="det-gallery-title">Gallery</h2>
               <Link className="hm-link" href={`${base}/gallery-mode`}>Open gallery mode</Link>
             </div>
             <p>

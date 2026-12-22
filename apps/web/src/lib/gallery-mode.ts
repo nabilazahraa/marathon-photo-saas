@@ -138,12 +138,12 @@ export function modeWarnings(facts: ModeFacts): { key: "unpublished" | "no-price
   return out;
 }
 
-const KEEP_BOUGHT = "Runners who bought photos keep them. Switching doesn’t refund anyone; refunds are on Sales and refunds.";
+const KEEP_BOUGHT = "Runners who bought photos keep them. Switching doesn’t refund anyone; refunds are on Sales.";
 const KEEP_ALL = "Runners who already have photos keep them, whether they bought them or got them free. Switching doesn’t refund anyone.";
 const NOT_STARTED =
   "An order whose payment hasn’t started can’t go on to payment: the runner is told “The organizer changed how this gallery is sold. Reload the page.”";
 const STARTED =
-  "A runner already on the payment page can still finish paying, and gets those photos once the payment is confirmed. Refund them on Sales and refunds if you need to.";
+  "A runner already on the payment page can still finish paying, and gets those photos once the payment is confirmed. Refund them on Sales if you need to.";
 
 /** What changes for runners when the gallery switches from one mode to another. */
 export function switchLines(from: GalleryMode, to: GalleryMode, facts: Pick<ModeFacts, "prices" | "selling">): string[] {
@@ -160,11 +160,11 @@ export function switchLines(from: GalleryMode, to: GalleryMode, facts: Pick<Mode
     const who = from === "free" ? "Everyone else buys" : "Runners buy";
     const { prices, selling } = facts;
     if (prices === null || selling === null) {
-      lines.push(`${who} at the prices on Prices and fees, while selling is on.`);
+      lines.push(`${who} at the prices on Prices, while selling is on.`);
     } else if (!hasPrices(prices)) {
-      lines.push("No prices are set, so runners see previews only until you set them on Prices and fees.");
+      lines.push("No prices are set, so runners see previews only until you set them on Prices.");
     } else if (!selling.enabled) {
-      lines.push("Selling is off, so runners see previews only until you turn it on in Sales and refunds.");
+      lines.push("Selling is off, so runners see previews only until you turn it on in Sales.");
     } else {
       lines.push(`${who} at your prices: ${priceText(prices)}.`);
     }

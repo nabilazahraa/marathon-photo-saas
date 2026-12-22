@@ -164,7 +164,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
 
   it("shows fotosho's fee as the rule and the real net sales, never a worked-out fee (17 December 2026)", () => {
     assert.match(page, /<h2 id="fee-title">Fotosho’s fee<\/h2>/);
-    assert.match(page, />Prices and fees<\/Link>/);
+    assert.match(page, />Prices<\/Link>/);
     assert.match(page, /const sells = event\.galleryMode === "paid";/);
     for (const text of [
       "<strong>No fee</strong>",
@@ -178,7 +178,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     ]) assert.ok(page.includes(text), text);
     // Fee rounding is still open: nothing multiplies or divides money for the fee.
     assert.doesNotMatch(page, /\* 0\.8|\* 0\.2|\/ 5n|\* 20n|80n|yours after/i);
-    assert.match(roles, /\["billing", "pricing", "Prices and fees"\]/);
+    assert.match(roles, /\["billing", "pricing", "Prices"\]/);
   });
 
   it("shows sales one line per currency, never added together, and 'Not loaded' for a failed figure", () => {
@@ -192,7 +192,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     assert.match(page, /const uploadOnly = can\.upload && !can\.review;/);
     assert.match(page, /const team = can\.staff \|\| can\.review \|\| can\.manage \? \(/);
     assert.match(page, /const runnerPage = !uploadOnly \? \(/);
-    for (const text of ["<dt>Bib match review</dt>", "<dt>Face search</dt>", "<dt>Selfies deleted</dt><dd>Within 24 hours</dd>", "<dt>Cover photo</dt>", "<dt>Logo</dt>", "<dt>Brand colour</dt>", "What runners see on the event page."]) {
+    for (const text of ["<dt>Photo review</dt>", "<dt>Face search</dt>", "<dt>Selfies deleted</dt><dd>Within 24 hours</dd>", "<dt>Cover photo</dt>", "<dt>Logo</dt>", "<dt>Brand colour</dt>", "What runners see on the event page."]) {
       assert.ok(page.includes(text), text);
     }
     assert.match(page, /\{uploadOnly \? \(/);
@@ -341,7 +341,7 @@ describe("event shell (round 15)", () => {
     assert.doesNotMatch(layout, /sidebar-event-logo|branding\/logo|<img| · /);
     assert.match(layout, /<div className="main-head main-head--event">/);
     assert.match(layout, /if \(!iso\) return "Date not set";/);
-    assert.match(layout, /const eventsLabel = org\.role === "photographer" \? "Assigned events" : "Events";/);
+    assert.match(layout, /const eventsLabel = org\.role === "photographer" \? "Your events" : "Events";/);
     assert.match(layout, /<PageTitle items=\{groups\.flatMap\(\(group\) => group\.items\)\} fallback=\{event\.name\} \/>/);
   });
 

@@ -92,7 +92,7 @@ describe("New event: the page", () => {
     for (const text of [
       ">Name<", "On the event page, the event card and runners’ emails",
       ">When and where<", "A start time is required before publishing",
-      ">Gallery<", "Change it later under Gallery mode",
+      ">Gallery<", "Change it later in Event settings, under Gallery",
       "Runners buy their photos.", "fotosho keeps 20% of each sale.", "Runners get their photos at no cost.",
       "Owners and admins can create events.", ">After you create it<",
     ]) assert.ok(newPage.includes(text), text);

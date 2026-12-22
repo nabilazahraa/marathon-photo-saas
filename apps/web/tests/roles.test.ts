@@ -59,18 +59,18 @@ describe("navigation", () => {
   it("photographer navigation has no roster, staff or commerce links", () => {
     const org = labels(organizationNav("photographer", "/o"));
     const event = labels(eventNav("photographer", "/e"));
-    assert.deepEqual(org, ["Assigned events"]);
-    assert.deepEqual(event, ["Overview", "Upload"]);
+    assert.deepEqual(org, ["Your events"]);
+    assert.deepEqual(event, ["Overview", "Upload photos"]);
   });
 
   it("owners see the full workspace", () => {
-    assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff and invitations", "Payouts"]);
+    assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Team", "Payouts"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Details and branding", "Races and checkpoints", "Roster", "Staff", "Upload", "Photo library", "Bib match review", "Prices and fees", "Gallery mode", "Sales and refunds", "Coupons", "Face search"]);
+      ["Overview", "Runners", "Photos", "Upload photos", "Photo review", "Sales", "Coupons", "Event team", "Details and branding", "Races", "Prices", "Gallery", "Face search"]);
   });
 
   it("billing members see commerce pages only", () => {
-    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Prices and fees", "Gallery mode", "Sales and refunds", "Coupons"]);
+    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Sales", "Coupons", "Prices", "Gallery"]);
     assert.deepEqual(labels(organizationNav("billing", "/o")), ["Events", "Payouts"]);
   });
 

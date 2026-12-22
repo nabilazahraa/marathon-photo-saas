@@ -11,6 +11,7 @@ import {
   paidOutTotals,
 } from "../../../../../../lib/org-payouts.ts";
 import type { Balance, OrganizerPayouts, Payout } from "../../../../../../lib/payouts.ts";
+import { FEE_PERCENT } from "../../../../../../lib/pricing.ts";
 import { load, requireOrg } from "../../../../../../server/staff.ts";
 import "./payouts.css";
 
@@ -129,7 +130,8 @@ function PayoutsSection({ data, orgName }: { data: OrganizerPayouts; orgName: st
 /**
  * P5-005 / P6-034 (round 30): what Fotosho owes the organization and the payouts it has made.
  * Owners, admins and billing members only. Display only: every figure is one the API returns,
- * in its own currency; platform photo fees are invoiced separately.
+ * in its own currency, before fotosho's fee (owner decision, 22 December 2026: the fee is taken
+ * off payouts). No fee amount is worked out here; the backend does not compute one yet.
  */
 export default async function PayoutsPage({
   params,
@@ -151,8 +153,8 @@ export default async function PayoutsPage({
         <p className="hm-po-head__crumb">{org.name}</p>
         <h1>Payouts</h1>
         <p className="hm-po-head__lede">
-          What fotosho owes {org.name}, and every transfer made so far. Runners pay fotosho, and every sale is yours.
-          Platform photo fees are invoiced separately.
+          What fotosho owes {org.name} before its fee, and every transfer made so far. Runners pay fotosho, and
+          fotosho takes its {FEE_PERCENT}% fee off when it pays you.
         </p>
       </div>
       <Flash params={await searchParams} />
@@ -160,7 +162,7 @@ export default async function PayoutsPage({
       {nothing ? (
         <div className="hm-state">
           <h2>No sales yet</h2>
-          <p>Your balance appears here after the first runner pays. Turn selling on from an event’s Sales and refunds page.</p>
+          <p>Your balance appears here after the first runner pays. Turn selling on from an event’s Sales page.</p>
         </div>
       ) : (
         <>
@@ -201,7 +203,7 @@ export default async function PayoutsPage({
                   <div><dt>Who collects</dt><dd>Runners pay fotosho, and every sale is yours.</dd></div>
                   <div><dt>How you’re paid</dt><dd>By bank transfer. Fotosho records each one here with the bank’s reference.</dd></div>
                   <div><dt>Refunds</dt><dd>One in progress is held back. One that goes through after a payout comes off the next.</dd></div>
-                  <div><dt>Photo fees</dt><dd>Invoiced separately, not taken from this balance.</dd></div>
+                  <div><dt>Fotosho’s fee</dt><dd>{FEE_PERCENT}% of each sale, taken off when fotosho pays you. The amounts on this page are before the fee.</dd></div>
                   <div><dt>Who sees this</dt><dd>Owners, admins and billing members.</dd></div>
                 </dl>
               </section>
