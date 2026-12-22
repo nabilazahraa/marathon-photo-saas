@@ -12,12 +12,12 @@ export const metadata = { title: "Contact · Fotosho" };
 
 /** The quick answers, in the order runners meet the problems: photos, sign-in, downloads, privacy. */
 const ANSWERS: { q: string; a: ReactNode }[] = [
-  { q: "My photos aren’t there yet", a: "Photographers upload during and after the race, so new photos keep arriving. Check back later, or ask your organizer when uploads finish." },
+  { q: "My photos aren’t there yet", a: "Photos appear once the organizer has matched and published them, and more can arrive after the race. Check back later, or ask your organizer." },
   { q: "A photo isn’t me", a: "Choose “This isn’t me” on the photo and it leaves your gallery. If a photo has no such button, ask your organizer." },
-  { q: "No code arrived", a: "Check your spam folder, then ask for a new code on the event’s sign-in page. Codes last 10 minutes." },
+  { q: "No code arrived", a: "Check your spam folder and that you used the email you registered with, then ask for a new code on the event’s sign-in page. Codes last 10 minutes." },
   { q: "Too many attempts", a: "Sign-in pauses after repeated wrong codes. Try again later." },
   { q: "Where are my downloads?", a: "Sign in to your event and open Your orders. Your downloads are there, full quality, until the gallery closes." },
-  { q: "What happens to my selfie?", a: <>It is deleted within 24 hours. Face data for an event goes when its gallery closes, or after 90 days. <Link className="hm-link" href="/privacy">Privacy policy</Link></> },
+  { q: "What happens to my selfie?", a: <>It is deleted within 24 hours. Face data for an event goes when its gallery closes or 90 days after the event, whichever comes first. <Link className="hm-link" href="/privacy">Privacy policy</Link></> },
 ];
 
 /** What helps us answer in one reply. */

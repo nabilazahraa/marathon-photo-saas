@@ -141,10 +141,11 @@ describe("help pages, round 32 (P6-036)", () => {
       "For anything about one race, ask your event’s organizer, named on the event page.",
       "Never share your sign-in code.",
       "Choose “This isn’t me” on the photo and it leaves your gallery.",
-      "Check your spam folder, then ask for a new code on the event’s sign-in page. Codes last 10 minutes.",
+      "Photos appear once the organizer has matched and published them, and more can arrive after the race.",
+      "Check your spam folder and that you used the email you registered with, then ask for a new code on the event’s sign-in page. Codes last 10 minutes.",
       "Sign-in pauses after repeated wrong codes. Try again later.",
       "Sign in to your event and open Your orders.",
-      "It is deleted within 24 hours. Face data for an event goes when its gallery closes, or after 90 days.",
+      "It is deleted within 24 hours. Face data for an event goes when its gallery closes or 90 days after the event, whichever comes first.",
       "Still stuck? Write to us.",
       "Before you write",
       "Never send us your sign-in code.",
@@ -168,7 +169,7 @@ describe("help pages, round 32 (P6-036)", () => {
     assert.doesNotMatch(page, /<textarea|method="post"|type="email"/i);
     assert.equal(page.match(/hm-btn--primary/g)?.length, 1, "the one lime button is Search");
     // No reply time or opening hours: none has been decided.
-    assert.doesNotMatch(t, /working day|within \d+ (hours?|days?) we|we reply|\d ?(am|pm)\b/i);
+    assert.doesNotMatch(t, /\brepl(y|ies)\b|\brespon[ds]|working day|business day|opening hours|\b(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b|\d ?(am|pm)\b|\b\d{1,2}:\d{2}\b|\bPKT\b/i);
   });
 
   it("Contact: the answers give the same times as the privacy policy", () => {
@@ -178,7 +179,10 @@ describe("help pages, round 32 (P6-036)", () => {
     assert.match(privacy, /Sign-in codes expire after 10 minutes/);
     const contact = read("src/app/contact/page.tsx");
     assert.match(contact, /deleted within 24 hours/);
-    assert.match(contact, /after 90 days/);
+    assert.match(contact, /when its gallery closes or 90 days after the event, whichever comes first/);
+    assert.match(privacy, /whichever comes first/);
+    // A code is sent only to an email on the roster (the event page says so), so the answer names it.
+    assert.match(contact, /the email you registered with/);
     assert.match(contact, /Codes last 10 minutes/);
     // The gallery's own words for hiding a photo and for the page that holds the downloads.
     assert.match(read("src/app/events/[eventId]/me/GalleryShopView.tsx"), /This isn't me/);
