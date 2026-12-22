@@ -216,12 +216,12 @@ export function UploadView({
     >
       {big ? <Ico name="upload" /> : null}
       <div className="hm-up-drop__copy">
-        <strong>{big ? "Drop photos here, or choose them" : "Add more photos to this batch"}</strong>
+        <strong>{big ? "Drop photos here, or choose them" : "Add more photos"}</strong>
         <span>JPEG or MPO originals, up to 50 MB and 40 megapixels each.</span>
       </div>
       {picker("Choose photos", big)}
       <label htmlFor="photo-files" className="visually-hidden">JPEG or MPO original files</label>
-      <p className="hm-up-drop__cap">{count(m.capacityUsed)} of {count(MAX_FILES)} places used in this batch</p>
+      <p className="hm-up-drop__cap">{m.capacityUsed > 0 ? `${count(m.capacityUsed)} of ${count(MAX_FILES)} photos in this upload` : `Up to ${count(MAX_FILES)} photos at a time`}</p>
     </div>
   );
 
@@ -260,17 +260,16 @@ export function UploadView({
         <div className="hm-up-main">
           <section className="hm-up-sec" aria-labelledby="upload-heading">
             <div className="hm-up-sec__head">
-              <h2 id="upload-heading">This batch</h2>
-              {m.batch ? <p>{sealed ? "Finished on this browser" : "Started on this browser"}</p> : null}
+              <h2 id="upload-heading">Your upload</h2>
             </div>
 
             {m.loaded && !m.ready && !m.initError ? (
               <div className="hm-up-note">
-                <h3>Your saved batch couldn’t be checked</h3>
-                <p>This browser has a note of a batch, but it couldn’t be checked with the server. Try again, or forget it here.</p>
+                <h3>Your last upload couldn’t be checked</h3>
+                <p>This browser remembers an upload but couldn’t check it. Try again, or forget it.</p>
                 <div className="hm-up-note__acts">
                   <button type="button" className="hm-btn hm-btn--secondary" disabled={m.busy} onClick={() => a.restore()}>Try again</button>
-                  <button type="button" className="hm-up-plain" disabled={m.busy} onClick={() => a.forget()}>Forget this batch here</button>
+                  <button type="button" className="hm-up-plain" disabled={m.busy} onClick={() => a.forget()}>Forget it</button>
                 </div>
                 <p className="hm-up-hint">Forgetting only clears this browser’s note; uploads already on the server stay.</p>
               </div>
@@ -278,8 +277,8 @@ export function UploadView({
 
             {needsFile && !sealed ? (
               <div className="hm-up-note">
-                <h3>Your last batch is saved on this browser</h3>
-                <p>Choose the same photos again to carry on. Parts already sent are reused, and photos already uploaded are skipped.</p>
+                <h3>Your last upload was interrupted</h3>
+                <p>Choose the same photos again to carry on. Photos already uploaded are skipped.</p>
               </div>
             ) : null}
 
@@ -303,8 +302,8 @@ export function UploadView({
                   <span className="hm-up-big">{count(totals.uploaded)}</span>
                   <span>of {count(totals.total)} {plural(totals.total, "photo", "photos")} uploaded</span>
                 </p>
-                <Bar value={totals.uploaded} max={totals.total} label="Photos uploaded in this batch" />
-                <p className="hm-up-sub">{sizeLabel(totals.sent)} of {sizeLabel(totals.size)} sent. Uploading is only sending; each photo is checked after it arrives.</p>
+                <Bar value={totals.uploaded} max={totals.total} label="Photos uploaded" />
+                <p className="hm-up-sub">Keep this page open until it finishes.</p>
                 <div className="hm-up-acts">
                   {m.running ? (
                     <button type="button" className="hm-up-plain" onClick={() => a.pauseAll()}>Pause all</button>
@@ -334,23 +333,23 @@ export function UploadView({
                   {(() => {
                     const arrivedN = m.batch.sessions.filter((s) => s.status === "completed").length;
                     const all = m.batch.sessions.length;
-                    return arrivedN === all ? `Batch finished: all ${count(all)} ${plural(all, "photo", "photos")} arrived` : `Batch finished: ${count(arrivedN)} of ${count(all)} ${plural(all, "photo", "photos")} arrived`;
+                    return arrivedN === all ? `Upload finished: ${count(all)} ${plural(all, "photo", "photos")}` : `Upload finished: ${count(arrivedN)} of ${count(all)} ${plural(all, "photo", "photos")} arrived`;
                   })()}
                 </h3>
-                <p>{m.batch.validationPendingCount > 0 ? "Some are still being checked; Refresh results to see how they did." : "These are the results now."}</p>
+                <p>{m.batch.validationPendingCount > 0 ? "Some are still being checked. Refresh to see them." : "Here’s how they did."}</p>
               </div>
             ) : null}
 
             {m.batch ? (
               <div className="hm-up-res">
                 <div className="hm-up-res__head">
-                  <h3>What happened to the photos that arrived</h3>
+                  <h3>Results</h3>
                   <button type="button" className="hm-up-plain" disabled={m.busy || m.running || m.selecting || !m.ready} onClick={() => a.refresh()}>
                     <Ico name="refresh" />
-                    Refresh results
+                    Refresh
                   </button>
                 </div>
-                <ul className="hm-up-ledger" aria-label="What happened to the photos that arrived">
+                <ul className="hm-up-ledger" aria-label="Results">
                   {batchLedger(m.batch, { sealed, reasonsBelow: reasons.length > 0 }).map((line) => (
                     <li key={line.key} className={line.tone === "plain" ? undefined : `is-${line.tone}`}>
                       <span className="hm-up-ledger__n">{count(line.n)}</span>
@@ -384,21 +383,21 @@ export function UploadView({
 
             {step === 3 ? (
               <div className="hm-up-decide">
-                <button type="button" className={lime(true)} disabled={m.busy || !m.canSeal} onClick={() => a.seal()}>Finish this batch</button>
-                <p>Finishing closes the batch to new photos. Photos still being checked carry on, and you can start the next batch straight away.</p>
+                <button type="button" className={lime(true)} disabled={m.busy || !m.canSeal} onClick={() => a.seal()}>Finish upload</button>
+                <p>When every photo has uploaded, finish to start the next upload.</p>
               </div>
             ) : null}
 
             {m.canNewBatch ? (
               <div className="hm-up-decide">
-                <button type="button" className={lime(true)} disabled={m.busy} onClick={() => { a.newBatch(); setPage(0); setFilter("all"); }}>Start a new batch</button>
-                <p>{sealed ? "This batch is closed to new photos. Starting a new batch moves this one to Earlier batches." : "Every photo here was cancelled before it started. Start a new batch to choose again."}</p>
+                <button type="button" className={lime(true)} disabled={m.busy} onClick={() => { a.newBatch(); setPage(0); setFilter("all"); }}>Upload more photos</button>
+                <p>{sealed ? "Start another upload when you have more photos." : "Every photo here was cancelled. Choose photos again to upload."}</p>
               </div>
             ) : null}
 
             {(step === 2 || step === 3) && !full ? drop(false) : null}
             {!sealed && m.batch?.status === "uploading" && full ? (
-              <Alert>This batch holds {count(MAX_FILES)} photos, cancelled ones included. Finish it, then start a new batch for the rest.</Alert>
+              <Alert>This upload is full ({count(MAX_FILES)} photos). Finish it, then upload the rest.</Alert>
             ) : null}
 
             {m.remote.length > 0 ? (
@@ -455,7 +454,7 @@ export function UploadView({
       {m.rows.length ? (
         <section className="hm-up-sec hm-up-files" aria-labelledby="hm-up-files-heading" id="hm-up-files">
           <div className="hm-up-sec__head">
-            <h2 id="hm-up-files-heading">Photos in this batch</h2>
+            <h2 id="hm-up-files-heading">Your photos</h2>
           </div>
           <div className="hm-up-chips" role="group" aria-label="Show photos">
             {FILTERS.map((f) => (
@@ -483,7 +482,7 @@ export function UploadView({
             </div>
             <div className="hm-up-flist" role="region" aria-label="Photos on this page; scroll to see them all" tabIndex={0} ref={filesRef}>
               <table className="hm-up-tbl">
-                <caption className="visually-hidden">Photos in this batch</caption>
+                <caption className="visually-hidden">Your photos</caption>
                 <thead className="hm-up-srhead">
                   <tr>
                     <th scope="col">Photo</th>
@@ -510,7 +509,7 @@ export function UploadView({
         <h2 id="hm-up-cancel-title">Cancel {confirming?.plan.name ?? "this photo"}?</h2>
         <p id="hm-up-cancel-body">Its upload stops and the part already sent is thrown away.</p>
         <ul className="hm-confirm__points">
-          <li>It still takes one of the batch’s {count(MAX_FILES)} places.</li>
+          <li>It still counts toward the 2,000 photos in this upload.</li>
         </ul>
         <div className="hm-confirm__acts">
           <button type="button" className="hm-confirm__cancel" onClick={() => dialog.current?.close()}>Cancel</button>
@@ -530,7 +529,7 @@ export function UploadView({
           {eventSoFar ? (
             <section className="hm-up-box" aria-labelledby="hm-up-event-heading">
               <h2 id="hm-up-event-heading">This event so far</h2>
-              <p>Every batch, from every photographer. As of {eventSoFar.asOf}; {m.batch ? "Refresh results updates it too." : "reload the page to update it."}</p>
+              <p>Everyone’s uploads. As of {eventSoFar.asOf}; {m.batch ? "Refresh updates it too." : "reload the page to update it."}</p>
               {eventSoFar.lines ? (
                 <ul className="hm-up-ledger hm-up-ledger--mini">
                   {eventSoFar.lines.map((line) => (
@@ -544,21 +543,21 @@ export function UploadView({
                   ))}
                 </ul>
               ) : (
-                <p className="hm-up-quiet"><strong>Not loaded.</strong> {m.batch ? "Refresh results to try again." : "Reload the page to try again."}</p>
+                <p className="hm-up-quiet"><strong>Not loaded.</strong> {m.batch ? "Refresh to try again." : "Reload the page to try again."}</p>
               )}
             </section>
           ) : null}
         <section className="hm-up-box hm-up-box--quiet hm-up-earlier" aria-labelledby="previous-batches-heading">
           <div className="hm-up-box__head">
-            <h2 id="previous-batches-heading">Earlier batches</h2>
+            <h2 id="previous-batches-heading">Earlier uploads</h2>
             <button type="button" className="hm-up-plain" disabled={!m.loaded || m.busy || m.reviewingPrevious} onClick={() => a.reviewPrevious()}>
               <Ico name="refresh" />
               {m.reviewingPrevious ? "Checking…" : "Refresh"}
             </button>
           </div>
-          <p>A batch moves here when you start the next one. This browser keeps the last 5 for 7 days, and their photos keep being checked.</p>
+          <p>Your last 5 uploads from this browser.</p>
           {m.previousBatches.length ? (
-            <ul className="hm-up-pbs" aria-label="Earlier batches">
+            <ul className="hm-up-pbs" aria-label="Earlier uploads">
               {m.previousBatches.map((batch) => (
                 <EarlierBatchEntry key={batch.id} batch={batch} movedAt={m.previousTimes[batch.id] ?? null} />
               ))}
