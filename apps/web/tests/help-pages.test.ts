@@ -68,7 +68,9 @@ describe("help pages, round 32 (P6-036)", () => {
       assert.ok(footer.startsWith('<footer class="hm-mast">'), name);
       assert.match(footer, new RegExp(`<a href="/${name}" aria-current="page">`), name);
       assert.doesNotMatch(page, /tag-new|>New</, name);
-      assert.doesNotMatch(page, /Sample|example\.com|<form/, name);
+      assert.doesNotMatch(page, /Sample|example\.com/, name);
+      // Contact has one form, the event search (P6-048); its own test pins it. The others have none.
+      if (name !== "contact") assert.doesNotMatch(page, /<form/, name);
     }
     // The footer of the other public pages marks nothing unless asked.
     const chrome = read("src/components/PublicChrome.tsx");
@@ -126,28 +128,72 @@ describe("help pages, round 32 (P6-036)", () => {
     assert.match(page, /<a class="hm-link" href="\/privacy">privacy policy<\/a> or <a class="hm-link" href="\/contact">contact us<\/a>/);
   });
 
-  it("Contact: runners first with the fixes, then the ink band with the email and WhatsApp, and no form", () => {
+  // P6-048: the user's choice of 23 December 2026 (canvas 'Contact and support page layouts', layout
+  // C with layout D's quick answers), replacing the round 32 board.
+  it("Contact: quick answers, the event search, the photo and ink band with the email and WhatsApp, and no message form", () => {
     const page = html.contact;
-    assert.equal(page.match(/hm-btn--primary/g), null);
-    const fixes = [...page.matchAll(/<div><dt>([^<]+)<\/dt><dd>([^<]+)<\/dd><\/div>/g)].map((m) => m[1]);
-    assert.deepEqual(fixes, ["No code arrived", "Too many attempts"]);
+    const rows = [...page.matchAll(/<details class="hm-pub-pol hm-help-q"( open="")?><summary><h3>([^<]+)<\/h3><\/summary>/g)];
+    assert.deepEqual(rows.map((m) => m[2]), ["My photos aren’t there yet", "A photo isn’t me", "No code arrived", "Too many attempts", "Where are my downloads?", "What happens to my selfie?"]);
+    assert.deepEqual(rows.map((m) => Boolean(m[1])), [true, false, false, false, false, false], "only the first answer starts open");
     const t = text(page);
     for (const line of [
-      "Runners, start with your event’s organizer. Everyone else, write to us.",
-      "For a missing or wrong photo, a sign-in problem or a question about your data, ask your event’s organizer, named on the event page.",
-      "Include the event name and your bib. Never share your code.",
-      "Check your spam folder, then ask for a new code on the event’s sign-in page.",
+      "Most answers are on this page. If yours isn’t, write to us.",
+      "For anything about one race, ask your event’s organizer, named on the event page.",
+      "Never share your sign-in code.",
+      "Choose “This isn’t me” on the photo and it leaves your gallery.",
+      "Photos appear once the organizer has matched and published them, and more can arrive after the race.",
+      "Check your spam folder and that you used the email you registered with, then ask for a new code on the event’s sign-in page. Codes last 10 minutes.",
       "Sign-in pauses after repeated wrong codes. Try again later.",
-      "Questions, partnerships, or running your event with us.",
+      "Sign in to your event and open Your orders.",
+      "It is deleted within 24 hours. Face data for an event goes when its gallery closes or 90 days after the event, whichever comes first.",
+      "Still stuck? Write to us.",
+      "Before you write",
       "Never send us your sign-in code.",
     ]) {
       assert.ok(t.includes(line), line);
     }
-    assert.match(page, /<section class="hm-pub-talk hm-on-ink" id="contact-us"/);
+    assert.match(page, /<a class="hm-link" href="\/privacy">Privacy policy<\/a>/);
+    assert.match(page, /<section class="hm-help-split hm-on-ink" id="contact-us"/);
+    assert.match(page, /<img src="\/img\/home\/hero\/runners-above\.jpg" width="1600" height="1050" alt=""/);
     assert.match(page, /<a class="hm-pub-talk__mail" href="mailto:hello@fotosho\.co">hello@fotosho\.co<\/a>/);
-    assert.match(page, /target="_blank" rel="noopener noreferrer" class="hm-link">WhatsApp \+92 335 3375048<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/);
-    assert.match(page, /<a class="hm-link" href="\/organizers">how it works for organizers<\/a>/);
-    assert.doesNotMatch(page, /<form|<input|<textarea/);
+    assert.match(page, /<a href="https:\/\/wa\.me\/923353375048" target="_blank" rel="noopener noreferrer" class="hm-help-split__wa"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>WhatsApp \+92 335 3375048<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/);
+    assert.match(page, /<a class="hm-btn hm-btn--secondary" href="mailto:hello@fotosho\.co">Talk to us<\/a><a class="hm-link" href="\/organizers">How it works for organizers<\/a>/);
+    assert.match(page, /<a class="hm-btn hm-btn--secondary" href="\/login">Staff sign in<\/a>/);
+    // The one form is the homepage's event search, a GET to /#events; nothing here takes a message.
+    assert.equal(page.match(/<form/g)?.length, 1);
+    const form = page.match(/<form [^>]*>/)![0];
+    for (const attribute of ['class="hm-help-find__form"', 'method="get"', 'action="/#events"', 'role="search"', 'aria-labelledby="find-title"']) assert.ok(form.includes(attribute), attribute);
+    const input = page.match(/<input [^>]*>/)![0];
+    for (const attribute of ['id="contact-event-search"', 'name="name"', 'type="search"']) assert.ok(input.includes(attribute), attribute);
+    assert.equal(page.match(/<input/g)?.length, 1);
+    assert.doesNotMatch(page, /<textarea|method="post"|type="email"/i);
+    assert.equal(page.match(/hm-btn--primary/g)?.length, 1, "the one lime button is Search");
+    // No reply time or opening hours: none has been decided.
+    assert.doesNotMatch(t, /\brepl(y|ies)\b|\brespon[ds]|working day|business day|opening hours|\b(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b|\d ?(am|pm)\b|\b\d{1,2}:\d{2}\b|\bPKT\b/i);
+  });
+
+  it("Contact: the answers give the same times as the privacy policy", () => {
+    const privacy = read("src/app/privacy/page.tsx");
+    assert.match(privacy, /Selfies are deleted within 24 hours\./);
+    assert.match(privacy, /when its gallery closes or 90 days after the event/);
+    assert.match(privacy, /Sign-in codes expire after 10 minutes/);
+    const contact = read("src/app/contact/page.tsx");
+    assert.match(contact, /deleted within 24 hours/);
+    assert.match(contact, /when its gallery closes or 90 days after the event, whichever comes first/);
+    assert.match(privacy, /whichever comes first/);
+    // A code is sent only to an email on the roster (the event page says so), so the answer names it.
+    assert.match(contact, /the email you registered with/);
+    assert.match(contact, /Codes last 10 minutes/);
+    // The gallery's own words for hiding a photo and for the page that holds the downloads.
+    assert.match(read("src/app/events/[eventId]/me/GalleryShopView.tsx"), /This isn't me/);
+    assert.match(read("src/app/events/[eventId]/page.tsx"), /href="\/participant\/orders">Your orders</);
+  });
+
+  it("Contact: the two-column parts stack on tablets and phones", () => {
+    const css = read("src/app/help.css").replace(/\r\n/g, "\n");
+    const narrow = css.slice(css.indexOf("@media (max-width: 60rem)"));
+    assert.match(narrow, /\.hm-help-qa__in, \.hm-help-find, \.hm-help-split, \.hm-help-roles \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    assert.match(narrow, /\.hm-help-split__b \{ max-width: none;/);
   });
 
   it("style only through hm- classes and tokens, with no animation", () => {

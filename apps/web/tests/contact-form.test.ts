@@ -15,7 +15,10 @@ describe("contact details (owner decision 15 Dec 2026)", () => {
   });
 
   it("replace the message form that could not send", () => {
-    assert.doesNotMatch(source, /<form|<fieldset|"use server"/);
+    // P6-048 added the event search, a GET to /#events; it takes no message and sends nothing.
+    assert.doesNotMatch(source, /<fieldset|<textarea|"use server"|method="post"/i);
+    assert.equal(source.match(/<form/g)?.length, 1);
+    assert.match(source, /<form className="hm-help-find__form" method="get" action="\/#events" role="search"/);
     assert.match(source, /href=\{`mailto:\$\{CONTACT_EMAIL\}`\}/);
     assert.match(source, /href=\{WHATSAPP_URL\} target="_blank" rel="noopener noreferrer"/);
     assert.match(source, /Never send us your sign-in code\./);
