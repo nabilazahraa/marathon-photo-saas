@@ -201,7 +201,7 @@ describe("status lines after adding and removing", () => {
   });
 
   it("words the staff errors as the board does, and keeps the shared ones otherwise", () => {
-    assert.equal(staffFlash({ error: "conflict" }, team).error, "This person was removed from your organization, so they can’t be added. Invite them again from Staff and invitations.");
+    assert.equal(staffFlash({ error: "conflict" }, team).error, "This person was removed from your organization, so they can’t be added. Invite them again from Team.");
     assert.equal(staffFlash({ error: "stale" }, team).error, "Their role changed since the page loaded, so nothing was saved. Refresh the page and try again.");
     assert.equal(staffFlash({ error: "forbidden" }, team).error, "You don’t have access to change this event’s staff.");
     assert.equal(staffFlash({ error: "not_found" }, team).error, "That person or event could not be found. Refresh the page.");

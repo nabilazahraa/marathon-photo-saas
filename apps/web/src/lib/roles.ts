@@ -47,9 +47,16 @@ export function uploadWindowControl(
   return open ? { intent: "close", label: "Close upload window" } : { intent: "open", label: "Open upload window" };
 }
 
+export type NavIconName =
+  | "events" | "team" | "payouts" | "overview" | "runners" | "photos" | "upload" | "review" | "sales" | "coupons" | "staff" | "settings";
+
 export interface NavItem {
   href: string;
   label: string;
+  /** The sidebar icon; tabs and page titles leave it out. */
+  icon?: NavIconName;
+  /** Other pages that count as this entry, such as every Event settings tab. */
+  also?: string[];
 }
 
 export interface NavGroup {
@@ -60,49 +67,75 @@ export interface NavGroup {
 
 export function organizationNav(role: MembershipRole, orgBase: string): NavItem[] {
   const items: NavItem[] = [
-    { href: orgBase, label: role === "photographer" ? "Assigned events" : "Events" },
+    { href: orgBase, label: role === "photographer" ? "Your events" : "Events", icon: "events" },
   ];
-  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Staff and invitations" });
-  if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts" });
+  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Team", icon: "team" });
+  if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts", icon: "payouts" });
   return items;
 }
 
-/** P6-008: the event sidebar, grouped as set up, photos, selling and privacy. Empty groups are left out. */
+/**
+ * The event sidebar (dashboard redesign, 22 December 2026): the everyday pages first, without a
+ * heading, then Manage, then the event's settings. Empty groups are left out.
+ */
 export function eventNavGroups(role: MembershipRole, eventBase: string): NavGroup[] {
   const can = (capability: Capability) => roleAllows(role, capability);
-  const pick = (entries: [Capability, string, string][]): NavItem[] =>
-    entries.filter(([capability]) => can(capability)).map(([, path, label]) => ({ href: `${eventBase}/${path}`, label }));
+  const pick = (entries: [Capability, string, string, NavIconName][]): NavItem[] =>
+    entries.filter(([capability]) => can(capability)).map(([, path, label, icon]) => ({ href: `${eventBase}/${path}`, label, icon }));
   const groups: NavGroup[] = [
-    { label: null, items: [{ href: eventBase, label: "Overview" }] },
     {
-      label: "Set up",
-      items: pick([
-        ["manage", "details", "Details and branding"],
-        ["manage", "races", "Races and checkpoints"],
-        ["roster", "roster", "Roster"],
-        ["staff", "staff", "Staff"],
-      ]),
+      label: null,
+      items: [
+        { href: eventBase, label: "Overview", icon: "overview" },
+        ...pick([
+          ["roster", "roster", "Runners", "runners"],
+          ["review", "photos", "Photos", "photos"],
+          ["upload", "upload", "Upload photos", "upload"],
+          ["review", "review", "Photo review", "review"],
+          ["billing", "sales", "Sales", "sales"],
+        ]),
+      ],
     },
     {
-      label: "Photos",
-      items: pick([
-        ["upload", "upload", "Upload"],
-        ["review", "photos", "Photo library"],
-        ["review", "review", "Bib match review"],
-      ]),
+      label: "Manage",
+      items: [
+        ...pick([
+          ["billing", "coupons", "Coupons", "coupons"],
+          ["staff", "staff", "Event team", "staff"],
+        ]),
+        ...settingsEntry(role, eventBase),
+      ],
     },
-    {
-      label: "Selling",
-      items: pick([
-        ["billing", "pricing", "Prices and fees"],
-        ["billing", "gallery-mode", "Gallery mode"],
-        ["billing", "sales", "Sales and refunds"],
-        ["billing", "coupons", "Coupons"],
-      ]),
-    },
-    { label: "Privacy", items: pick([["manage", "face-search", "Face search"]]) },
   ];
   return groups.filter((group) => group.items.length > 0);
+}
+
+/**
+ * The Event settings pages, shown as tabs on each of them. One sidebar entry, Event settings,
+ * stands for all of them and opens the first one the role may use.
+ */
+export function eventSettingsTabs(role: MembershipRole, eventBase: string): NavItem[] {
+  const entries: [Capability, string, string][] = [
+    ["manage", "details", "Details and branding"],
+    ["manage", "races", "Races"],
+    ["billing", "pricing", "Prices"],
+    ["billing", "gallery-mode", "Gallery"],
+    ["manage", "face-search", "Face search"],
+  ];
+  return entries
+    .filter(([capability]) => roleAllows(role, capability))
+    .map(([, path, label]) => ({ href: `${eventBase}/${path}`, label }));
+}
+
+function settingsEntry(role: MembershipRole, eventBase: string): NavItem[] {
+  const tabs = eventSettingsTabs(role, eventBase);
+  const [first, ...rest] = tabs;
+  return first ? [{ href: first.href, label: "Event settings", icon: "settings", also: rest.map((tab) => tab.href) }] : [];
+}
+
+/** Every event page this role reaches from the sidebar, the Event settings tabs included. */
+export function eventPages(role: MembershipRole, eventBase: string): Set<string> {
+  return new Set(eventNav(role, eventBase).flatMap((item) => [item.href, ...(item.also ?? [])]));
 }
 
 export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {

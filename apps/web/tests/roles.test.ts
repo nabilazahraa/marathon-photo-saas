@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { decideAccess } from "../src/lib/access.ts";
-import { eventNav, GRANTABLE_ROLES, invitableRoles, managedRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
+import { eventNav, GRANTABLE_ROLES, invitableRoles, managedRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES, eventSettingsTabs, eventPages } from "../src/lib/roles.ts";
 import { landingPath, type Viewer } from "../src/lib/viewer.ts";
 
 const ORG_A = "10000000-0000-4000-8000-00000000000a";
@@ -59,18 +59,34 @@ describe("navigation", () => {
   it("photographer navigation has no roster, staff or commerce links", () => {
     const org = labels(organizationNav("photographer", "/o"));
     const event = labels(eventNav("photographer", "/e"));
-    assert.deepEqual(org, ["Assigned events"]);
-    assert.deepEqual(event, ["Overview", "Upload"]);
+    assert.deepEqual(org, ["Your events"]);
+    assert.deepEqual(event, ["Overview", "Upload photos"]);
   });
 
   it("owners see the full workspace", () => {
-    assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Staff and invitations", "Payouts"]);
+    assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Team", "Payouts"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Details and branding", "Races and checkpoints", "Roster", "Staff", "Upload", "Photo library", "Bib match review", "Prices and fees", "Gallery mode", "Sales and refunds", "Coupons", "Face search"]);
+      ["Overview", "Runners", "Photos", "Upload photos", "Photo review", "Sales", "Coupons", "Event team", "Event settings"]);
+    assert.deepEqual(labels(eventSettingsTabs("owner", "/e")), ["Details and branding", "Races", "Prices", "Gallery", "Face search"]);
+    const settings = eventNav("owner", "/e").find((item) => item.label === "Event settings");
+    assert.equal(settings?.href, "/e/details");
+    assert.deepEqual(settings?.also, ["/e/races", "/e/pricing", "/e/gallery-mode", "/e/face-search"]);
+  });
+
+  it("counts every Event settings tab as a page the role can open, for in-page links", () => {
+    const owner = eventPages("owner", "/e");
+    for (const path of ["/e/details", "/e/races", "/e/pricing", "/e/gallery-mode", "/e/face-search", "/e/sales"]) assert.ok(owner.has(path), path);
+    const billing = eventPages("billing", "/e");
+    assert.ok(billing.has("/e/gallery-mode") && billing.has("/e/pricing"));
+    assert.ok(!billing.has("/e/face-search") && !billing.has("/e/details"));
+    assert.deepEqual([...eventPages("photographer", "/e")], ["/e", "/e/upload"]);
   });
 
   it("billing members see commerce pages only", () => {
-    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Prices and fees", "Gallery mode", "Sales and refunds", "Coupons"]);
+    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Sales", "Coupons", "Event settings"]);
+    assert.equal(eventNav("billing", "/e").at(-1)?.href, "/e/pricing");
+    assert.deepEqual(labels(eventSettingsTabs("billing", "/e")), ["Prices", "Gallery"]);
+    assert.deepEqual(eventSettingsTabs("photographer", "/e"), []);
     assert.deepEqual(labels(organizationNav("billing", "/o")), ["Events", "Payouts"]);
   });
 

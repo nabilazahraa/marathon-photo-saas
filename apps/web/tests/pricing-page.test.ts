@@ -57,7 +57,7 @@ describe("prices and fees: who sees it and what it reads (P6-028)", () => {
   });
 
   it("links only to pages this role has in its sidebar", () => {
-    assert.match(page, /const pages = new Set\(eventNavGroups\(org\.role, base\)\.flatMap\(\(group\) => group\.items\.map\(\(item\) => item\.href\)\)\);/);
+    assert.match(page, /const pages = eventPages\(org\.role, base\);/);
     assert.match(page, /const sellHref = href\(sell\.link\);/);
     assert.match(page, /const salesHref = href\("sales"\);/);
   });
@@ -184,7 +184,7 @@ describe("prices and fees helpers (P6-028)", () => {
     assert.deepEqual(sellingLine("paid", { on: true, currency: "PKR" }, true), { lead: "Selling is on", rest: "in PKR. The gallery is Paid, so runners buy at these prices.", link: "sales" });
     assert.deepEqual(sellingLine("paid", { on: true, currency: "PKR" }, false), { lead: "Selling is on", rest: "in PKR, but nothing is for sale: runners see previews of their photos only.", link: "sales" });
     assert.equal(sellingLine("paid", { on: false }, true).lead, "Selling is off.");
-    assert.match(sellingLine("paid", { on: false }, true).rest, /^Runners can’t buy until you turn it on in Sales and refunds\./);
+    assert.match(sellingLine("paid", { on: false }, true).rest, /^Runners can’t buy until you turn it on in Sales\./);
     assert.deepEqual(sellingLine("paid", null, true), { lead: null, rest: "Selling status didn’t load. Saving still checks it. The gallery is Paid, so runners buy at these prices.", link: "sales" });
     assert.equal(sellingLine("free", { on: true, currency: "PKR" }, true).link, "gallery-mode");
     assert.match(sellingLine("free", null, true).rest, /^The gallery is Free, so these prices aren’t charged/);

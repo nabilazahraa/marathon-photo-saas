@@ -111,7 +111,7 @@ export default async function EventsPage({
   const shown = filterEvents(events.items, status, term);
   const upcoming = nextUpcoming(events.items, new Date());
   const wholeList = !cursor && !events.nextCursor;
-  const title = org.role === "photographer" ? "Assigned events" : "Events";
+  const title = org.role === "photographer" ? "Your events" : "Events";
   const href = (next: { status?: EventFilter | null; q?: string | null }) => {
     const params = new URLSearchParams();
     if (cursor) params.set("cursor", cursor);

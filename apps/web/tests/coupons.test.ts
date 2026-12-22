@@ -200,13 +200,13 @@ describe("the strip", () => {
       ok: true,
       lead: "Coupons work now:",
       text: "the gallery is Paid and selling is on.",
-      link: { label: "Sales and refunds", page: "sales" },
+      link: { label: "Sales", page: "sales" },
     });
     assert.deepEqual(readiness(live, { enabled: false }), {
       ok: false,
       lead: "Coupons don’t work now:",
       text: "selling is off.",
-      link: { label: "Sales and refunds", page: "sales" },
+      link: { label: "Sales", page: "sales" },
     });
     assert.equal(readiness({ ...live, galleryMode: "free" }, { enabled: true }).text, "the gallery is Free, so nothing is sold.");
     assert.equal(readiness({ ...live, galleryMode: "prepaid" }, null).text, "the gallery is Prepaid, so nothing is sold.");
@@ -216,7 +216,7 @@ describe("the strip", () => {
       ok: false,
       lead: "Selling not checked:",
       text: "it could not be read just now. Coupons work only while selling is on.",
-      link: { label: "Sales and refunds", page: "sales" },
+      link: { label: "Sales", page: "sales" },
     });
   });
 
@@ -265,7 +265,7 @@ describe("the money preview", () => {
     assert.equal(previewNote(100), "A 100% coupon takes no payment: runners get the photos straight away.");
     assert.equal(previewMissing(prices, "any"), null);
     assert.equal(previewMissing([prices[0]!], "any"), null);
-    assert.equal(previewMissing([], "any"), "No prices are set yet. Set them on Prices and fees to see what runners pay.");
+    assert.equal(previewMissing([], "any"), "No prices are set yet. Set them on Prices to see what runners pay.");
     assert.equal(previewMissing([prices[0]!], "all_event_photos"), "No price is set for the all-photos package yet.");
     assert.equal(previewMissing([prices[1]!], "single_photo"), "No price is set for single photos yet.");
     assert.equal(previewMissing(null, "any"), "This event’s prices could not be loaded just now.");

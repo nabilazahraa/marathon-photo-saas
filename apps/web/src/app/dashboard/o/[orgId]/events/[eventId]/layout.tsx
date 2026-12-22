@@ -5,7 +5,8 @@ import { LinkPending } from "../../../../../../components/LinkPending.tsx";
 import { PageTitle } from "../../../../../../components/PageTitle.tsx";
 import { Sidebar } from "../../../../../../components/Sidebar.tsx";
 import { statusLabel } from "../../../../../../components/format.ts";
-import { eventNavGroups } from "../../../../../../lib/roles.ts";
+import { SettingsTabs } from "../../../../../../components/SettingsTabs.tsx";
+import { eventNavGroups, eventSettingsTabs } from "../../../../../../lib/roles.ts";
 import { requireEvent } from "../../../../../../server/staff.ts";
 
 function shortDate(iso: string | null, timeZone: string): string {
@@ -33,7 +34,7 @@ export default async function EventLayout({
   const { org, event } = await requireEvent(orgId, eventId);
   const orgBase = `/dashboard/o/${org.id}`;
   const groups = eventNavGroups(org.role, `${orgBase}/events/${event.id}`);
-  const eventsLabel = org.role === "photographer" ? "Assigned events" : "Events";
+  const eventsLabel = org.role === "photographer" ? "Your events" : "Events";
   const card = (
     <div className="sidebar-top">
       <Link className="sidebar-back" href={orgBase} prefetch={false}>
@@ -67,6 +68,7 @@ export default async function EventLayout({
               <PageTitle items={groups.flatMap((group) => group.items)} fallback={event.name} />
             </div>
           </div>
+          <SettingsTabs items={eventSettingsTabs(org.role, `${orgBase}/events/${event.id}`)} />
         </EventHead>
         {children}
       </main>

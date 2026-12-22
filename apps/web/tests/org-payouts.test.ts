@@ -132,7 +132,7 @@ describe("payouts page", () => {
       "No payouts yet",
       "Fotosho pays by bank transfer and records each payout here with the bank’s reference.",
       "No sales yet",
-      "Your balance appears here after the first runner pays. Turn selling on from an event’s Sales and refunds page.",
+      "Your balance appears here after the first runner pays. Turn selling on from an event’s Sales page.",
       "How payouts work",
       "Owners, admins and billing members.",
     ]) {

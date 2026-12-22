@@ -146,7 +146,7 @@ export default async function MembersPage({
       <div className="hm-os-head">
         <div>
           <p className="hm-os-head__crumb">{org.name}</p>
-          <h1>Staff and invitations</h1>
+          <h1>Team</h1>
         </div>
         <p className="hm-os-head__lede">
           Who can sign in to {org.name}, and what each person can do. Owners and admins work on every event; photographers only on events they’re added to.

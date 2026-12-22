@@ -112,7 +112,7 @@ describe("event sidebar groups", () => {
   it("photographers get only the overview and upload", () => {
     assert.deepEqual(
       eventNavGroups("photographer", "/e").map((g) => [g.label, g.items.map((i) => i.href)]),
-      [[null, ["/e"]], ["Photos", ["/e/upload"]]],
+      [[null, ["/e", "/e/upload"]]],
     );
   });
 
