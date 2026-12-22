@@ -97,8 +97,8 @@ body { font-family: var(--font-body); }
 .hm-nav__social a:hover { color: var(--color-accent); }
 .hm-nav :focus-visible, .hm-mast :focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
 @media (max-width: 60rem) { .hm-nav__links { display: none; } }
-/* P6-047: on phones the header is the lockup and a Menu button (components/PhoneMenu.tsx); the social
-   marks and Staff sign in move into its panel. Above 40rem the menu is display: none, so tablets and
+/* P6-047: on phones the header is the lockup and a Menu button (components/PhoneMenu.tsx); Staff sign in
+   moves into its panel and the social marks are hidden (they have no addresses yet). Above 40rem the menu is display: none, so tablets and
    desktops keep the header as it was. */
 .hm-menu { display: none; }
 @media (max-width: 40rem) {

@@ -73,6 +73,8 @@ describe("homepage on phones (P6-047)", () => {
     assert.match(phone, /\.hm-steps__list > li \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\);/);
     assert.match(phone, /\.hm-steps__title \{ display: contents; \}/);
     assert.match(phone, /\.hm-steps__n \{ grid-row: span 2; \}/);
+    // The phone block comes after the 60rem block, so its gap: 0 wins over gap: var(--space-2xl).
+    assert.ok(home.indexOf("@media (max-width: 40rem) {\n  .hm-steps") > home.indexOf("@media (max-width: 60rem)"));
     // The panels stay in the markup, described for screen readers, and show on wider screens.
     assert.match(read("src/app/page.tsx"), /<div className="hm-mock" role="img" aria-label="The event search finding your race, its photos live">/);
     assert.doesNotMatch(withoutPhone(home), /\.hm-mock \{ display: none/);
@@ -80,10 +82,13 @@ describe("homepage on phones (P6-047)", () => {
 
   it("sets the organizer section apart on a tinted band with the start-line ribbon, on phones", () => {
     const phone = phoneRules(home);
-    assert.match(phone, /\.hm-staff \{ position: relative; margin-top: var\(--section-gap-s\);[^}]*background: var\(--color-paper-3\); \}/);
-    assert.match(phone, /\.hm-staff::before \{ content: ""; position: absolute; left: 0; right: 0; top: 0; height: var\(--space-md\); background: var\(--checker\); \}/);
+    assert.match(phone, /\.hm-home \.hm-staff \{ position: relative; margin-top: var\(--section-gap-s\);[^}]*background: var\(--color-paper-3\); \}/);
+    assert.match(phone, /\.hm-home \.hm-staff::before \{ content: ""; position: absolute; left: 0; right: 0; top: 0; height: var\(--space-md\); background: var\(--checker\); \}/);
     const wide = withoutPhone(home);
+    assert.match(wide, /\n\.hm-staff \{ padding-block: var\(--section-gap-l\) var\(--section-gap-s\); \}/);
     assert.doesNotMatch(wide, /\.hm-staff::before|\.hm-staff \{[^}]*background/);
+    // Only the homepage's section: the dashboard's staff page is also .hm-staff and can inherit this sheet.
+    assert.doesNotMatch(phone, /(^|[\n,]) *\.hm-staff/);
   });
 
   it("makes the hero's face box heavier on phones only", () => {

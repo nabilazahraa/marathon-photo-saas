@@ -207,7 +207,9 @@
 }
 /* P6-047, phones only (40rem and below; owner request 22 December 2026): the three steps without
    their example panels, the number beside the title and line; the organizer section on a tinted band
-   that opens on the start-line ribbon, apart from the showcase above it; the hero's face box heavier,
+   that opens on the start-line ribbon, apart from the showcase above it (scoped to .hm-home: the
+   dashboard's staff page also uses .hm-staff, and this stylesheet stays loaded after a client-side
+   navigation); the hero's face box heavier,
    with a dark edge, so it reads at this size. */
 @media (max-width: 40rem) {
   .hm-steps { padding-block: calc(var(--space-2xl) + var(--space-md)) var(--space-xl); }
@@ -217,8 +219,8 @@
   .hm-steps__n { grid-row: span 2; }
   .hm-mock { display: none; }
   .hm-steps__cta { margin-top: var(--space-lg); }
-  .hm-staff { position: relative; margin-top: var(--section-gap-s); padding-block: calc(var(--section-gap-s) + var(--space-md)) var(--section-gap-s); background: var(--color-paper-3); }
-  .hm-staff::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--space-md); background: var(--checker); }
+  .hm-home .hm-staff { position: relative; margin-top: var(--section-gap-s); padding-block: calc(var(--section-gap-s) + var(--space-md)) var(--section-gap-s); background: var(--color-paper-3); }
+  .hm-home .hm-staff::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--space-md); background: var(--checker); }
   .hm-slide--faces .hm-face path { stroke-width: 5.5px; }
   .hm-slide--faces .hm-face { filter: drop-shadow(0 0 1.5px var(--color-ink)); }
 }
