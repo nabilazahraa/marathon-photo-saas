@@ -99,9 +99,40 @@
 
 /* showcase: the bib read in a photo from the course */
 .hm-showcase { padding-top: var(--section-gap); }
-.hm-showcase .hm-headrow .lead { max-width: 40ch; color: var(--color-muted); }
-.hm-showcase__photo { aspect-ratio: 21 / 9; margin: var(--space-2xl) 0 0; border-radius: var(--radius-card); }
-.hm-showcase__photo > img { object-position: 62% 28%; }
+/* P6-045: one race photo with the hero's detection box on a face and on a bib; beside it a zoom
+   of each, level with its box and tied to it by a line. Sizes follow the section's width (cqw of
+   hm-showcase__box), so the boxes keep the hero's weight (a stroke about 6% of the box) and the
+   zooms shrink with the column. */
+.hm-showcase__box { container-type: inline-size; }
+.hm-showcase__head { display: flex; flex-direction: column; gap: var(--space-md); }
+.hm .hm-showcase__head h2 { font-size: clamp(2rem, 3.4vw + 1.2rem, 4.25rem); }
+.hm .hm-showcase__head .lead { max-width: 48rem; margin: 0; font-weight: 600; color: var(--color-muted); }
+.hm-find { --find-stroke: clamp(4px, 0.65cqw, 8.5px); --find-tile: clamp(104px, 12.8cqw, 168px); --find-out: 14px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap-columns); margin-top: var(--space-2xl); }
+.hm-find__photo { grid-column: span 8; aspect-ratio: 1500 / 1042; border-radius: var(--radius-card); }
+.hm-find__photo > .hm-face { z-index: 2; }
+.hm-find .hm-face path { stroke-width: var(--find-stroke); }
+/* a colour photo has light places where the white corner would vanish, so each has a dark edge */
+.hm-find .hm-face .hm-find__edge { stroke: var(--color-ink); stroke-width: calc(var(--find-stroke) + 3px); }
+.hm-find__line, .hm-find__item::before { height: 3px; background: var(--color-accent); box-shadow: 0 0 0 1.5px var(--color-ink); }
+.hm-find__line { position: absolute; z-index: 1; right: 0; transform: translateY(-50%); }
+.hm-find__list { grid-column: span 4; position: relative; margin: 0; padding: 0; list-style: none; }
+.hm-find__item { position: absolute; left: 12px; right: 0; transform: translateY(-50%); display: flex; align-items: center; gap: clamp(var(--space-md), 2.4cqw, var(--space-xl)); }
+/* the line carries on across the gutter to the zoom */
+.hm-find__item::before { content: ""; position: absolute; left: calc(-12px - var(--gap-columns)); top: 50%; width: calc(var(--gap-columns) + 12px); transform: translateY(-50%); clip-path: inset(-2px 0); }
+.hm-find__zoom { position: relative; flex: none; width: var(--find-tile); aspect-ratio: 1; }
+.hm-find__crop { position: absolute; inset: 0; overflow: hidden; border-radius: var(--radius-card); background: var(--color-paper-3); }
+.hm-find__crop > img { position: absolute; max-width: none; height: auto; }
+.hm-find__zoom > .hm-face { width: calc((100% + 2 * var(--find-out)) * 0.42); }
+.hm-find__zoom > .hm-face--tl { left: calc(-1 * var(--find-out)); top: calc(-1 * var(--find-out)); }
+.hm-find__zoom > .hm-face--br { right: calc(-1 * var(--find-out)); bottom: calc(-1 * var(--find-out)); }
+/* on paper the top-left corner is ink, as in the logo on a light ground */
+.hm-find__zoom > .hm-face--tl path { stroke: var(--color-ink); }
+.hm-find__text { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; margin: 0; }
+.hm-find__label { font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
+.hm-find__value { font: var(--display-weight) clamp(2.25rem, 7.2cqw - 1.15rem, 4.75rem)/0.85 var(--font-display); letter-spacing: var(--tracking-display); text-transform: uppercase; color: var(--color-ink); white-space: nowrap; }
+.hm-find__note { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; color: var(--color-muted); }
+/* just above the phone layout the words column is about 120px wide: the label drops a size to stay on one line */
+@media (60rem < width <= 68rem) { .hm-find__label { font-size: 0.75rem; letter-spacing: 0.06em; } }
 
 /* organizers (P6-044, owner's canvas option C with the hero photo): an ink panel with the heading
    and both actions over the hero's last photo, beside race day as a course running down to the
@@ -154,6 +185,12 @@
   .hm-course__acts .hm-btn { padding-inline: var(--space-md); }
 }
 @media (max-width: 60rem) {
+  /* the zooms sit under the photo, one above the other; the lines have nowhere to go */
+  .hm-find { display: block; --find-tile: 112px; }
+  .hm-find__line, .hm-find__item::before { display: none; }
+  .hm-find__list { display: flex; flex-direction: column; gap: calc(var(--space-xl) + var(--space-xs)); margin-top: calc(var(--space-xl) + var(--find-out)); padding-left: var(--find-out); }
+  .hm .hm-find__item { position: static; transform: none; gap: var(--space-lg); }
+  .hm-find__value { font-size: 3rem; }
   .hm-steps__list { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); }
   .hm-mock { height: 14rem; }
 

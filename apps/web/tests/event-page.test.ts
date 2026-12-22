@@ -207,7 +207,7 @@ describe("event page styles from the board", () => {
   });
 
   it("ships none of the event board's sample content", () => {
-    // The homepage's showcase photo (P6-015) is of bib 6331; the board's signed-in line is a sample.
+    // The photo discovery page's photo is of bib 6331; the board's signed-in line is a sample.
     const samples = /Rivertown Runners|City Half Marathon|Liberty Market|Signed in, bib 6331|PKR 500 each|PKR 2,500|PKR 1,000/;
     for (const path of sources(join(WEB, "src"))) assert.doesNotMatch(readFileSync(path, "utf8"), samples, path);
     assert.doesNotMatch(header + page, /fotosho preview/);
