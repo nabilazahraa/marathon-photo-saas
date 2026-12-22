@@ -88,8 +88,30 @@ body { font-family: var(--font-body); }
 .hm-nav__links a { color: var(--color-on-ink); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
 .hm-nav__links a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.2em; }
 .hm-nav__bar > .hm-btn { margin-left: auto; }
+/* Fotosho's social marks in white, just before Staff sign in (P6-043). */
+.hm-nav__social { display: flex; align-items: center; gap: var(--space-2xs); margin: 0 0 0 auto; padding: 0; list-style: none; }
+.hm-nav__social:has(+ .hm-btn) { margin-right: calc(var(--space-sm) - var(--space-xl)); }
+.hm-nav__social + .hm-btn { margin-left: 0; }
+.hm-nav__social a, .hm-nav__social span { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-card); color: var(--color-on-ink); }
+.hm-nav__social a:hover { color: var(--color-accent); }
 .hm-nav :focus-visible, .hm-mast :focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
 @media (max-width: 60rem) { .hm-nav__links { display: none; } }
+/* Phones: the lockup, the three marks and Staff sign in share one row down to 320px. */
+@media (max-width: 30rem) {
+  .hm-nav__bar { gap: var(--space-xs); }
+  .hm-nav__social { gap: 0; }
+  .hm-nav__social:has(+ .hm-btn) { margin-right: 0; }
+  .hm-nav__social a, .hm-nav__social span { width: 28px; height: 28px; }
+  .hm-nav__social svg { width: 18px; height: 18px; }
+  .hm-nav__bar > .hm-btn { padding-inline: var(--space-sm); }
+}
+@media (max-width: 23rem) {
+  .hm-nav__bar { gap: var(--space-2xs); }
+  .hm-nav .brand-word { font-size: var(--text-lg); }
+  .hm-nav .brand-mark { width: 26px; height: 26px; }
+  .hm-nav__social a, .hm-nav__social span { width: 24px; height: 24px; }
+  .hm-nav__bar > .hm-btn { padding-inline: var(--space-xs); font-size: var(--text-sm); }
+}
 
 /* The public footer: one compact ink band, about 175px at 1440: the lockup, the links on one
    line, then the copyright, contact and credits under a hairline. */

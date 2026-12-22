@@ -10,6 +10,8 @@ import { formatDate } from "../components/format.ts";
 import { publicBrandingSrc } from "../components/EventBranding.tsx";
 import { PublicHeader, PublicFooter } from "../components/PublicChrome.tsx";
 import { publicClient } from "../server/public-api.ts";
+import { HeroSlideshow } from "../components/HeroSlideshow.tsx";
+import { HERO_SLIDES } from "../lib/hero-slides.ts";
 import "./home.css";
 
 export const dynamic = "force-dynamic";
@@ -38,11 +40,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       <PublicHeader onPhoto />
       <main className="hm-home__main" id="main-content">
         <section className="hm-hero hm-on-ink" aria-labelledby="hero-title">
-          <figure className="hm-hero__photo hm-photo hm-photo--duotone">
-            <img src="/img/home/hero-stride.jpg" width={1600} height={1050} alt="" fetchPriority="high" decoding="async" />
-            <svg className="hm-corner hm-corner--tl" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false"><path d="M10 60V30q0-20 20-20h30" strokeWidth="7" strokeLinecap="round" /></svg>
-            <svg className="hm-corner hm-corner--br" viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false"><path d="M90 40v30q0 20-20 20H40" strokeWidth="7" strokeLinecap="round" /></svg>
-          </figure>
+          <HeroSlideshow slides={HERO_SLIDES} />
           <div className="hm-hero__body">
             <div className="hm-container">
               <h1 id="hero-title">The race ends.<br />The story stays.</h1>

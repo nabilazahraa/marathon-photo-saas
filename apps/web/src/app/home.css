@@ -4,6 +4,8 @@
  * values are the board's. The one change: the hero photo is the Commons runner's stride
  * (Petar Milošević, CC BY-SA 4.0) instead of the unlicensed stock preview, so the photo box, its
  * fade and the focus brackets are placed for that picture (the brackets frame the planted foot).
+ * P6-043 (owner, 22 Dec 2026): the hero now cycles through several photos; the brackets mark faces
+ * only, so the stride, which shows none, has none.
  */
 
 .hm-home { position: relative; }
@@ -11,14 +13,24 @@
 
 /* hero: the Banner, about 350px, the nav on the photo, the checkered ribbon at its foot */
 .hm-hero { position: relative; overflow: clip; min-height: clamp(340px, 22vw, 440px); display: flex; flex-direction: column; justify-content: center; background: var(--color-ink); color: var(--color-on-ink); }
-.hm-hero__photo { position: absolute; top: 0; left: 36%; right: 0; bottom: 0; container-type: inline-size; }
-.hm-hero__photo > img { object-position: 40% 66%; filter: grayscale(1) contrast(1.3) brightness(1.2); }
-.hm-hero__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 60%, transparent) 0%, transparent 22%), linear-gradient(90deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 70%, transparent) 14%, transparent 34%); pointer-events: none; }
-.hm-corner { position: absolute; z-index: 3; width: 9cqw; min-width: 48px; height: auto; aspect-ratio: 1; pointer-events: none; }
-.hm-corner--tl { left: 57cqw; top: 36%; }
-.hm-corner--br { left: calc(83cqw - max(9cqw, 48px)); bottom: 9%; }
-.hm-corner--tl path { stroke: var(--color-on-ink); }
-.hm-corner--br path { stroke: var(--color-accent); }
+.hm-hero__photo { position: absolute; top: 0; left: 36%; right: 0; bottom: 0; container-type: size; background: var(--color-ink); }
+/* P6-043: the slides. Each is the photo's own shape, sized to cover the frame and placed by its
+   focus (as object-position does), so its face brackets, in percentages of the photo, follow
+   any crop. One shows at a time; the next fades in. */
+.hm-slide { --w: max(100cqw, 100cqh * var(--ar)); position: absolute; z-index: 0; width: var(--w); height: calc(var(--w) / var(--ar)); left: calc((100cqw - var(--w)) * var(--fx)); top: calc((100cqh - var(--w) / var(--ar)) * var(--fy)); opacity: 0; transition: opacity 600ms var(--ease-out); pointer-events: none; }
+.hm-slide.is-active { opacity: 1; }
+.hm-slide > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; filter: grayscale(1) contrast(1.3) brightness(1.2); }
+.hm-slide--faces { z-index: 3; }
+.hm-face { position: absolute; height: auto; aspect-ratio: 1; overflow: visible; }
+.hm-face path { stroke-width: 3.5px; }
+.hm-face--tl path { stroke: var(--color-on-ink); }
+.hm-face--br path { stroke: var(--color-accent); }
+.hm-hero__pause { position: absolute; z-index: 5; right: var(--space-md); bottom: calc(var(--space-md) * 2); display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: var(--rule-bar) solid var(--color-on-ink); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-ink) 60%, transparent); color: var(--color-on-ink); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.hm-hero__pause:hover { background: var(--color-on-ink); color: var(--color-ink); }
+.hm-hero__pause:focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .hm-slide { transition: none; } }
+/* the top fade is deeper than the board's so the white nav stays legible on the brighter slides (P6-043) */
+.hm-hero__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 85%, transparent) 0%, color-mix(in oklab, var(--color-ink) 55%, transparent) 15%, transparent 30%), linear-gradient(90deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 70%, transparent) 14%, transparent 34%); pointer-events: none; }
 .hm-hero__ribbon { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; }
 .hm-hero__body { position: relative; z-index: 4; padding-top: calc(var(--space-2xl) + var(--space-md)); padding-bottom: calc(var(--space-xl) + var(--space-md)); }
 .hm-hero__body > .hm-container { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); }
@@ -123,11 +135,13 @@
 
   /* the photo moves above the text as a square, fading into the ink under it */
   .hm-hero__photo { top: var(--space-2xl); left: 0; bottom: auto; aspect-ratio: 1; }
-  /* the picture scaled up so the planted foot sits in the clear band above the text */
-  .hm-hero__photo > img { inset: auto; left: -78cqw; top: -60.5cqw; width: 200cqw; height: 131.25cqw; }
+  /* each slide is placed in the square so its subject sits in the clear band above the text
+     (the stride's planted foot, the faces); the fade below covers whatever is left */
+  .hm-slide { --w: var(--mw); left: var(--ml); top: var(--mt); }
+  /* faces outside the clear band keep their brackets for wider screens (lib/hero-slides.ts) */
+  .hm-face--wide { display: none; }
   .hm-hero__photo::after { background: linear-gradient(180deg, var(--color-ink) 0%, transparent 10%, transparent 34%, color-mix(in oklab, var(--color-ink) 92%, transparent) 46%, var(--color-ink) 58%); }
-  .hm-corner--tl { left: 40cqw; top: 10cqw; }
-  .hm-corner--br { left: calc(84cqw - max(9cqw, 48px)); top: calc(42cqw - max(9cqw, 48px)); bottom: auto; }
+  .hm-hero__pause { top: calc(var(--space-2xl) + var(--space-md)); bottom: auto; }
   .hm-hero__body { padding-top: calc(var(--space-3xl) + 40vw); }
 }
 @media (max-width: 40rem) { .hm-cards { gap: var(--space-lg) var(--gap-columns); } .hm .hm-card h3 { font-size: var(--text-lg); } }

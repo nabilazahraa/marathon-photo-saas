@@ -1,0 +1,47 @@
+id: P6-043
+phase: P6
+title: Homepage hero slideshow with face brackets
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-015, P6-042]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Project owner (nabilazahraa), 22 December 2026: add five more photos to the hero banner, with the logo's white and green bracket box on people's faces as if detecting them and none on photos without faces; preview first (canvas 'Homepage hero slides with face brackets'); then 'remove the white and green box from this image as its not a face' (the stride) and 'implement these changes and make the website change the picture in the 3 seconds and once the user hovers their mouse on it the picture stays', then 'after the changes, open pr, merge and deploy'. On licensing she chose free Unsplash photos instead of the stock previews ('yes find free photos on unsplash and out them on the page'), asked for faces to be marked on the photo from above too, then 'yes implement them, merge and deploy' (22 December 2026). Mid-task: 'put the ig, fb, and linekdin logos on the top right in white colour on the top right of the header', then 'dont put the links yet, just keep the buttons'."
+decisions:
+  - "Six slides in this order: the Commons stride (unchanged, now without the foot brackets), then five free Unsplash photos: finish line in Vancouver (Leviosa Hou, kt6GAISxHzk), finish with a flag (Sawyer Griffin, 7MirWRrL-9Y), group run in Jakarta (Cecep Rahmat, H3YvH_LALTc), runners toward the camera (Miguel A Amutio, WivYzpzTJEQ), runners from above in Madrid (Daniel Stiel, fW-drUfhcwc). The next fades in (600 ms) every 3 seconds."
+  - "The photo holds while a mouse pointer is over the hero (the text sits on the photo, so the whole hero section counts; a tap is not a hover), while keyboard focus (focus-visible) is inside it, so focus a click leaves on the pause button holds nothing, while the tab is hidden, and while a small pause button is pressed. With reduced motion the first photo stays and no button shows. The pause button was not asked for: it lets keyboard and touch users stop the motion (WCAG 2.2.2)."
+  - "Brackets: the logo's paper top-left and lime bottom-right corners of a square box around each clear face, drawn above the hero's fade so they stay visible; no brackets on the stride. Faces in the left fade (the first 14% of the photo box) are not marked. Face positions were placed by eye on each photo; positions are percentages of the photo, so the brackets follow the photo's crop at any width."
+  - "The new photos keep the hero's grayscale ink duotone, like the stride (P6-042 kept the duotone for the hero)."
+  - "Phones: the hero photo is a square fading into ink below its top third, so each slide carries its own placement putting its faces (or the stride's foot, as before) in that clear band. Only faces whose whole box lies in the band (10-38% of the square, clear of the pause button) keep their brackets on phones; every slide with faces shows at least one."
+  - "Photos: the Unsplash License allows commercial use with no credit required, so the footer credits are unchanged (the owner wants a compact footer); lib/hero-slides.ts names each photographer and photo. Files are the 1600 px downloads, cut to a landscape band (metadata stripped), in colour; the hero grays them as it does the stride. The owner's own stock previews were not used: they were unlicensed."
+  - "Social marks: white Instagram, Facebook and LinkedIn marks at the right of the public header (every public page), just before Staff sign in; 28 px targets on phones so the row fits from 320 px. No links yet (owner): lib/social.ts holds an optional address per network; a mark without one is a plain picture hidden from screen readers, and one with an address becomes a link opening in a new tab."
+  - "Legibility: the hero's top fade is deeper than the board's (85% ink at the top, 55% at 15%, clear by 30%) and the pause button has a 60% ink backing, so the white nav, marks and button read on the brighter slides."
+  - "Wide screens: faces stay in view and below the 64px nav for photo boxes from 1.8 to 3.75 times as wide as tall (1024 px to 2560 px screens); far faces that would be cut off there are not marked (runners toward the camera 4, from above 9)."
+  - "The next photo fades in only once it has loaded; keyboard focus on the pause button is no hold, so its state is always true."
+  - "Between photos the hero shows ink, not paper, so the crossfade has no pale flash. Photos load one ahead of the one showing, so the page opens with two."
+  - "The figure's paper-multiply tint (hm-photo--duotone > img) no longer applies, since the images sit inside slide boxes; the ink lighten layer still gives the duotone, and the difference is a faint paper tint in the highlights."
+wording_and_display_changes:
+  - "Display: the hero cycles through six photos with face brackets; the stride's foot brackets are removed; a 40 px pause/play button sits at the hero's lower right (top right of the photo on phones)."
+behaviour_changes:
+  - "The homepage hero changes photo every 3 seconds and holds on hover or focus."
+not_built: []
+acceptance:
+  - "The hero shows each photo for 3 seconds in turn, holds while hovered, and marks faces only; it stays still for reduced motion; layout and brackets hold on desktop and phone widths."
+implementation:
+  branch: task/P6-043-hero-slideshow
+  base: 97a4a3f
+  changes:
+    - "apps/web/src/lib/hero-slides.ts (new: slides, faces, phone placement, faceMarks), apps/web/src/components/HeroSlideshow.tsx (new client component)"
+    - "apps/web/src/app/page.tsx (hero uses HeroSlideshow), apps/web/src/app/home.css (slide, bracket and pause styles; the old hm-corner rules removed)"
+    - "apps/web/public/img/home/hero/finish-vancouver.jpg, finish-flag.jpg, group-jakarta.jpg, runners-toward.jpg, runners-above.jpg (new, Unsplash)"
+    - "apps/web/tests/hero-slideshow.test.ts (new), apps/web/tests/design-system.test.ts (hero now in HeroSlideshow and lib/hero-slides.ts)"
+    - "apps/web/src/lib/social.ts (new), apps/web/src/components/PublicChrome.tsx (SocialLinks), apps/web/src/app/system.css (hm-nav__social), apps/web/tests/social-links.test.ts (new)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF failure in help-pages.test.ts on an untouched file (photo-discovery/page.tsx in this checkout), which does not occur on CI."
+    - "npm run build: pass. Headless Chrome against a stub API: all six slides at 1440 px rotating every 3 s; phones at 320, 360, 390 and 430 px (device emulation) with the header on one row and the faces in the clear band."
+    - "AI review at 2fad450 (fresh Claude subagent): APPROVE; lows fixed after it (pause-button focus, load-gated advance, desktop test to 3.75 and below the nav). AI review at 92a65bf: changes requested (header 23 px too wide at 320 px; Shift+Tab onto the pause button kept an earlier focus hold; a photo failing before hydration could stall the slideshow); fixed, the header measured in device emulation at 320-480 px with no overflow; it flagged for the owner that two photos show event sponsor marks and a named elite athlete."
+  remaining:
+    - "Fresh-subagent review at the final head (the first review at 9efe994 asked for changes: touch hold, click focus hold, pale crossfade, phone framing, loose phone test, unlicensed soft photos; all addressed); hosted CI; merge and hosted-dev deploy on the owner's instruction (22 December 2026)."
