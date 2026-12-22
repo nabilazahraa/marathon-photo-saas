@@ -47,14 +47,9 @@ export function uploadWindowControl(
   return open ? { intent: "close", label: "Close upload window" } : { intent: "open", label: "Open upload window" };
 }
 
-export type NavIconName =
-  | "events" | "team" | "payouts" | "overview" | "runners" | "photos" | "upload" | "review" | "sales" | "coupons" | "staff" | "settings";
-
 export interface NavItem {
   href: string;
   label: string;
-  /** The sidebar icon; tabs and page titles leave it out. */
-  icon?: NavIconName;
   /** Other pages that count as this entry, such as every Event settings tab. */
   also?: string[];
 }
@@ -67,10 +62,10 @@ export interface NavGroup {
 
 export function organizationNav(role: MembershipRole, orgBase: string): NavItem[] {
   const items: NavItem[] = [
-    { href: orgBase, label: role === "photographer" ? "Your events" : "Events", icon: "events" },
+    { href: orgBase, label: role === "photographer" ? "Your events" : "Events" },
   ];
-  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Team", icon: "team" });
-  if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts", icon: "payouts" });
+  if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Team" });
+  if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts" });
   return items;
 }
 
@@ -80,19 +75,19 @@ export function organizationNav(role: MembershipRole, orgBase: string): NavItem[
  */
 export function eventNavGroups(role: MembershipRole, eventBase: string): NavGroup[] {
   const can = (capability: Capability) => roleAllows(role, capability);
-  const pick = (entries: [Capability, string, string, NavIconName][]): NavItem[] =>
-    entries.filter(([capability]) => can(capability)).map(([, path, label, icon]) => ({ href: `${eventBase}/${path}`, label, icon }));
+  const pick = (entries: [Capability, string, string][]): NavItem[] =>
+    entries.filter(([capability]) => can(capability)).map(([, path, label]) => ({ href: `${eventBase}/${path}`, label }));
   const groups: NavGroup[] = [
     {
       label: null,
       items: [
-        { href: eventBase, label: "Overview", icon: "overview" },
+        { href: eventBase, label: "Overview" },
         ...pick([
-          ["roster", "roster", "Runners", "runners"],
-          ["review", "photos", "Photos", "photos"],
-          ["upload", "upload", "Upload photos", "upload"],
-          ["review", "review", "Photo review", "review"],
-          ["billing", "sales", "Sales", "sales"],
+          ["roster", "roster", "Runners"],
+          ["review", "photos", "Photos"],
+          ["upload", "upload", "Upload photos"],
+          ["review", "review", "Photo review"],
+          ["billing", "sales", "Sales"],
         ]),
       ],
     },
@@ -100,8 +95,8 @@ export function eventNavGroups(role: MembershipRole, eventBase: string): NavGrou
       label: "Manage",
       items: [
         ...pick([
-          ["billing", "coupons", "Coupons", "coupons"],
-          ["staff", "staff", "Event team", "staff"],
+          ["billing", "coupons", "Coupons"],
+          ["staff", "staff", "Event team"],
         ]),
         ...settingsEntry(role, eventBase),
       ],
@@ -130,7 +125,7 @@ export function eventSettingsTabs(role: MembershipRole, eventBase: string): NavI
 function settingsEntry(role: MembershipRole, eventBase: string): NavItem[] {
   const tabs = eventSettingsTabs(role, eventBase);
   const [first, ...rest] = tabs;
-  return first ? [{ href: first.href, label: "Event settings", icon: "settings", also: rest.map((tab) => tab.href) }] : [];
+  return first ? [{ href: first.href, label: "Event settings", also: rest.map((tab) => tab.href) }] : [];
 }
 
 /** Every event page this role reaches from the sidebar, the Event settings tabs included. */

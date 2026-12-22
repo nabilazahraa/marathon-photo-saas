@@ -411,9 +411,6 @@ details.selfie-panel[open] > summary::after { content: "Hide"; }
 .settings-tabs a[aria-current="page"] { color: var(--color-ink-2); border-bottom-color: var(--color-ink-2); font-weight: 600; }
 /* Dashboard redesign (22 Dec 2026): the current page is a solid indigo row, easy to spot at a glance. */
 .sidebar-nav a[aria-current="page"] { background: var(--color-ink-2); color: var(--color-on-ink); font-weight: 600; }
-.sidebar-nav a { gap: 10px; }
-.sidebar-nav__ico { flex: none; opacity: 0.85; }
-.sidebar-nav a[aria-current="page"] .sidebar-nav__ico { opacity: 1; }
 /* The event sidebar: each named group under a hairline, tighter rows so it fits a 900px window (round 15). */
 .sidebar:has(.sidebar-event) { gap: var(--space-sm); }
 .sidebar:has(.sidebar-event) .sidebar-nav { gap: var(--space-xs); }

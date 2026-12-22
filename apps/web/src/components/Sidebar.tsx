@@ -4,7 +4,6 @@ import { roleLabel, type MembershipRole, type NavGroup } from "../lib/roles.ts";
 import type { Viewer } from "../lib/viewer.ts";
 import { signOut } from "../server/auth-actions.ts";
 import { Brand } from "./Brand.tsx";
-import { NavIcon } from "./NavIcon.tsx";
 import { NavLink } from "./NavLink.tsx";
 import SignOutForm from "./SignOutForm.tsx";
 
@@ -30,10 +29,7 @@ export function Sidebar({ label, top, groups }: { label: string; top: ReactNode;
               {group.items.map((item, itemIndex) => (
                 <li key={item.href}>
                   {/* The first entry is the section root (Events, Overview): exact match only. */}
-                  <NavLink href={item.href} exact={index === 0 && itemIndex === 0} also={item.also}>
-                    {item.icon ? <NavIcon name={item.icon} /> : null}
-                    {item.label}
-                  </NavLink>
+                  <NavLink href={item.href} exact={index === 0 && itemIndex === 0} also={item.also}>{item.label}</NavLink>
                 </li>
               ))}
             </ul>
