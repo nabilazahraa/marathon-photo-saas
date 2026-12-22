@@ -239,7 +239,10 @@ describe("roster page (P6-023 keeps P4-004 and P4-009)", () => {
   });
 
   it("has one lime action a screen: Check file, or Import during a check", () => {
-    assert.equal((page.match(/hm-btn--primary/g) ?? []).length, 3);
+    // Runners redesign (22 Dec 2026): Import runners (hidden while the import is open), Check file,
+    // Import rows (plain or confirmed) and Add runner (only with the add card open).
+    assert.equal((page.match(/hm-btn--primary/g) ?? []).length, 5);
+    assert.match(squash(page), /\{importOpen \? null : \( <Link className="hm-btn hm-btn--primary hm-btn--small" href=\{`\$\{base\}\/roster\?panel=import#import`\}>Import runners/);
     assert.match(page, /<button type="submit" className="hm-btn hm-btn--primary hm-btn--small">Check file<\/button>/);
     // The file picker is not drawn during a check, so Import is the only lime there.
     assert.match(squash(page), /if \(batch && stage === "check"\) \{/);
@@ -248,8 +251,8 @@ describe("roster page (P6-023 keeps P4-004 and P4-009)", () => {
 
   it("uses the board's words", () => {
     for (const text of [
-      "The runners who can find their photos. Each signs in with their own email, so no two runners share one.",
-      "Import a CSV", "What the file needs", "Any other column stops the file.", "Choose the CSV", "Up to 5 MB, 20,000 rows",
+      "The runners who can find their photos. Each signs in with their own email.",
+      "Import runners from a CSV", "What the file needs", "Download the CSV template", "Any other column stops the file.", "Choose the CSV", "Up to 5 MB, 20,000 rows",
       "Check it", "Nothing is imported yet", "You confirm what changes", "already up to date", "On the roster and unchanged by the file.",
       "Nothing has changed yet. If the roster changes before you import, check the file again.",
       "The file could not be read, so nothing was imported", "The fixed CSV file", "Check another file to change the roster again.",
@@ -294,5 +297,22 @@ describe("roster styles (P6-023)", () => {
     for (const focus of [".hm-ros-fold summary:focus-visible", ".hm-ros-runlist:focus-visible", '.hm-ros-drop input[type="file"]:focus-visible', ".hm-ros-search input:focus-visible"]) {
       assert.ok(css.includes(focus), focus);
     }
+  });
+});
+
+describe("runners redesign (22 Dec 2026)", () => {
+  const src = readFileSync(new URL("../src/app/dashboard/o/[orgId]/events/[eventId]/roster/page.tsx", import.meta.url), "utf8");
+
+  it("leads with the list and opens the import and the add form on request, kept in the URL", () => {
+    assert.match(src, /const panel = query\.panel === "import" \|\| query\.panel === "add" \? query\.panel : null;/);
+    assert.match(src, /const importOpen = panel === "import" \|\| stage !== "choose" \|\| empty;/);
+    assert.match(src, /const addOpen = panel === "add";/);
+    assert.ok(src.indexOf("{importSection}") < src.indexOf('aria-labelledby="runners-title"'));
+  });
+
+  it("offers a template with the column headings only", () => {
+    const csv = readFileSync(new URL("../public/templates/runner-list-template.csv", import.meta.url), "utf8");
+    assert.equal(csv, "bib,email,status,display_name,race_category\r\n");
+    assert.equal(src.match(/href="\/templates\/runner-list-template\.csv" download="runner-list-template\.csv"/g)?.length, 2);
   });
 });
