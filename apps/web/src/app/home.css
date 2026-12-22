@@ -38,8 +38,9 @@
 
 .hm-headrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-lg); }
 
-/* events: the catalogue straight under the hero */
-.hm-events { padding-top: var(--space-xl); }
+/* events: the catalogue straight under the hero, centred between the hero's ribbon and the steps'
+   ribbon: the same space above the heading as below the cards (P6-046) */
+.hm-events { padding-block: calc((var(--space-xl) + var(--section-gap)) / 2); }
 .hm .hm-events h2 { font-size: clamp(2rem, 2vw + 1rem, 2.75rem); }
 .hm-results { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
 .hm-results__count { margin-left: var(--space-xs); padding: 0 var(--space-xs); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); color: var(--color-ink); }
@@ -62,7 +63,7 @@
 .hm-state .hm-btn { margin-top: var(--space-xs); }
 
 /* three steps: an ink band that opens on the start-line ribbon */
-.hm-steps { position: relative; margin-top: var(--section-gap); padding-block: calc(var(--space-3xl) + var(--space-md)) var(--space-2xl); background: var(--color-ink); color: var(--color-on-ink); }
+.hm-steps { position: relative; padding-block: calc(var(--space-3xl) + var(--space-md)) var(--space-2xl); background: var(--color-ink); color: var(--color-on-ink); }
 .hm-steps::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: var(--space-md); background: var(--checker); }
 .hm .hm-steps h2 { color: var(--color-on-ink); }
 .hm-steps__lead { margin-top: var(--space-sm); max-width: 44ch; font-size: var(--text-lead); color: var(--color-on-ink); }
