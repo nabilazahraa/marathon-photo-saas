@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
-import { faceMarks, HERO_INTERVAL_MS, HERO_SLIDES, onPhone, PHONE_BAND, phoneBox } from "../src/lib/hero-slides.ts";
+import { COURSE_PHOTO, faceCorners, faceMarks, HERO_INTERVAL_MS, HERO_SLIDES, onPhone, PHONE_BAND, phoneBox } from "../src/lib/hero-slides.ts";
 
 // P6-043: the homepage hero cycles through photos every three seconds, holds on hover, and the
-// logo's bracket box marks faces only (owner request, 22 December 2026).
+// logo's bracket box marks faces only (owner request, 22 December 2026). P6-044 removed its pause
+// button and put the last photo behind the organizer panel's heading (requests of the same day).
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(join(WEB, path), "utf8");
 
@@ -98,7 +99,6 @@ describe("homepage hero slides (P6-043)", () => {
       for (const face of shown) {
         const box = phoneBox(slide, face);
         assert.ok(box.left >= 2 && box.right <= 98 && box.top >= 10 && box.bottom <= 38, `${slide.src} face ${face.join(",")}`);
-        assert.ok(!(box.right > 84 && box.top < 16), `${slide.src} face ${face.join(",")} clears the pause button`);
       }
       const marks = faceMarks(slide);
       assert.deepEqual(marks.map((m) => m.phone), slide.faces.flatMap((face) => [onPhone(slide, face), onPhone(slide, face)]));
@@ -117,22 +117,21 @@ describe("homepage hero slides (P6-043)", () => {
     assert.match(css, /\.hm-face--br path \{ stroke: var\(--color-accent\); \}/);
   });
 
-  it("holds the photo on hover, on focus, when paused, in a hidden tab and for reduced motion", () => {
+  it("holds the photo on hover, on focus, in a hidden tab and for reduced motion", () => {
     const view = read("src/components/HeroSlideshow.tsx");
     assert.match(view, /^"use client";/);
     for (const event of ["pointerenter", "pointerleave", "focusin", "focusout"]) assert.match(view, new RegExp(`hero\\.addEventListener\\("${event}"`), event);
-    // A tap is not a hover, and focus left on the pause button by a click is not a hold.
+    // A tap is not a hover, and focus a click leaves behind is not a hold.
     assert.match(view, /if \(event\.pointerType === "mouse"\) setHovered\(true\);/);
-    assert.match(view, /setFocused\(target\.matches\(":focus-visible"\) && !target\.closest\("\.hm-hero__pause"\)\);/);
+    assert.match(view, /if \(target instanceof Element\) setFocused\(target\.matches\(":focus-visible"\)\);/);
     assert.match(view, /if \(img\?\.complete\) markLoaded\(i\);/);
     // The next photo fades in only once it has loaded.
     assert.match(view, /if \(paused \|\| slides\.length < 2 \|\| !nextReady\) return;/);
     assert.match(view, /onLoad=\{\(\) => markLoaded\(i\)\}/);
     assert.match(view, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
     assert.match(view, /addEventListener\("visibilitychange"/);
-    assert.match(view, /const paused = hovered \|\| focused \|\| stopped \|\| hidden \|\| still;/);
+    assert.match(view, /const paused = hovered \|\| focused \|\| hidden \|\| still;/);
     assert.match(view, /const next = \(index \+ 1\) % slides\.length;\s+setIndex\(next\);\s+setReach\(\(r\) => Math\.max\(r, next \+ 1\)\);\s+\}, HERO_INTERVAL_MS\);/);
-    assert.match(view, /aria-pressed=\{stopped\} aria-label="Pause the photo slideshow"/);
     assert.match(read("src/app/home.css"), /@media \(prefers-reduced-motion: reduce\) \{ \.hm-slide \{ transition: none; \} \}/);
   });
 
@@ -147,9 +146,66 @@ describe("homepage hero slides (P6-043)", () => {
     assert.match(read("src/app/home.css"), /\.hm-hero__photo \{[^}]*background: var\(--color-ink\); \}/);
   });
 
-  it("keeps the nav and the pause button legible on bright photos", () => {
+  it("has no pause button (P6-044)", () => {
+    const view = read("src/components/HeroSlideshow.tsx");
+    assert.doesNotMatch(view, /<button|aria-pressed|stopped/);
+    assert.doesNotMatch(read("src/app/home.css"), /hm-hero__pause/);
+  });
+
+  it("keeps the nav legible on bright photos", () => {
     const css = read("src/app/home.css");
     assert.match(css, /\.hm-hero__photo::after \{[^}]*linear-gradient\(180deg, color-mix\(in oklab, var\(--color-ink\) 85%, transparent\) 0%, color-mix\(in oklab, var\(--color-ink\) 55%, transparent\) 15%, transparent 30%\)/);
-    assert.match(css, /\.hm-hero__pause \{[^}]*background: color-mix\(in oklab, var\(--color-ink\) 60%, transparent\);/);
+  });
+});
+
+describe("organizer panel photo (P6-044)", () => {
+  const page = read("src/app/page.tsx");
+  const css = read("src/app/home.css");
+
+  it("shows the hero's last photo, decorative, behind the heading and the two buttons", () => {
+    const last = HERO_SLIDES.at(-1)!;
+    assert.deepEqual([COURSE_PHOTO.src, COURSE_PHOTO.width, COURSE_PHOTO.height], [last.src, last.width, last.height]);
+    assert.match(page, /<figure className="hm-course__photo" aria-hidden="true">\s*<span className="hm-course__shot">\s*<img src=\{COURSE_PHOTO\.src\} width=\{COURSE_PHOTO\.width\} height=\{COURSE_PHOTO\.height\} alt="" loading="lazy" decoding="async" \/>/);
+    assert.match(page, /<\/figure>\s*<h2 id="staff-title">Bring your race to fotosho<\/h2>\s*<div className="hm-course__acts">\s*<Link className="hm-btn hm-btn--primary" href="\/contact">Talk to us<\/Link>\s*<Link className="hm-btn hm-btn--on-ink" href="\/login">Staff sign in<\/Link>/);
+    assert.match(page, /<section className="hm-staff" id="organizers" aria-labelledby="staff-title">/);
+  });
+
+  it("keeps the three stages and their copy, as a list", () => {
+    assert.match(page, /<ol className="hm-course__stages" role="list">/);
+    assert.equal(page.match(/<li className="hm-course__stage">/g)?.length, 3);
+    for (const text of ["Before the start", "On the course", "After the finish", "Publish your event and upload the roster", "Invite your team, each limited to their own events", "Upload straight to the events you’re assigned", "Bib matches appear as you upload", "See only your own events, never the roster", "Your participants buy their photos", "Follow sales, payouts and invoices"]) {
+      assert.ok(page.includes(text), text);
+    }
+    assert.match(page, /<li className="hm-course__flag" aria-hidden="true" \/>/);
+  });
+
+  it("marks only faces inside the clear band the panel shows at every width", () => {
+    // home.css: the photo is 185% of the panel's width, pulled left by 28.4%, and the line 80% down
+    // it hangs just above the buttons; its fade is clear between 55% and 78%.
+    assert.match(css, /\.hm-course__shot \{ --w: 185cqw; --h: calc\(var\(--w\) \* 1050 \/ 1600\);[^}]*left: -28\.4cqw; top: calc\(100cqh - var\(--course-foot\) - var\(--space-xs\) - var\(--h\) \* 0\.8\);/);
+    assert.equal(COURSE_PHOTO.band[1], 80);
+    const [shownLeft, shownRight] = [(28.4 / 185) * 100, (128.4 / 185) * 100];
+    const ratio = COURSE_PHOTO.width / COURSE_PHOTO.height;
+    assert.ok(COURSE_PHOTO.faces.length >= 6);
+    for (const [cx, cy, size] of COURSE_PHOTO.faces) {
+      const half = (size * ratio) / 2;
+      assert.ok(cy - half >= COURSE_PHOTO.band[0] && cy + half <= COURSE_PHOTO.band[1], `face ${cx},${cy} in the band`);
+      assert.ok(cx - size / 2 >= shownLeft + 1 && cx + size / 2 <= shownRight - 1, `face ${cx},${cy} inside the panel`);
+    }
+  });
+
+  it("draws the same square bracket box as the hero, without the phone flag", () => {
+    assert.deepEqual(faceCorners({ width: 200, height: 100 }, [50, 50, 20]), [
+      { corner: "tl", left: "40%", top: "30%", width: "8.4%" },
+      { corner: "br", left: "51.6%", top: "53.2%", width: "8.4%" },
+    ]);
+    assert.match(page, /faceCorners\(COURSE_PHOTO, face\)\.map\(\(mark\) => \(\s*<svg key=\{`\$\{f\}-\$\{mark\.corner\}`\} className=\{`hm-face hm-face--\$\{mark\.corner\}`\}/);
+  });
+
+  it("uses the hero's ink duotone, fading to solid ink at the photo's top and bottom edges", () => {
+    assert.match(css, /\.hm-course__shot > img \{[^}]*filter: grayscale\(1\) contrast\(1\.3\) brightness\(1\.2\); \}/);
+    assert.match(css, /\.hm-course__shot::before \{[^}]*background: var\(--color-ink\); mix-blend-mode: lighten; \}/);
+    assert.match(css, /\.hm-course__shot::after \{[^}]*linear-gradient\(180deg, var\(--color-ink\) 0%,[^;]*var\(--color-ink\) 100%\); \}/);
+    assert.match(css, /\.hm-course__panel \{[^}]*overflow: hidden;[^}]*background: var\(--color-ink\);/);
   });
 });
