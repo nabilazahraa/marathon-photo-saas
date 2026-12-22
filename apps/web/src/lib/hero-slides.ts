@@ -43,11 +43,10 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
 
 /**
  * On phones the photo is a square above the text (home.css, below 60rem): it is clear from 10%
- * to 34% of its height and mostly ink by 46%, and the pause button sits in its top right corner.
- * A face's brackets show there only if its whole box lies in that band, clear of the button;
- * the rest are drawn on wider screens alone.
+ * to 34% of its height and mostly ink by 46%. A face's brackets show there only if its whole box
+ * lies in that band; the rest are drawn on wider screens alone.
  */
-export const PHONE_BAND = { top: 10, bottom: 38, left: 2, right: 98, button: { left: 84, bottom: 16 } } as const;
+export const PHONE_BAND = { top: 10, bottom: 38, left: 2, right: 98 } as const;
 
 /** A face's box in the phone square, as percentages of the square's side. */
 export function phoneBox(slide: HeroSlide, [cx, cy, size]: HeroFace) {
@@ -62,9 +61,7 @@ export function phoneBox(slide: HeroSlide, [cx, cy, size]: HeroFace) {
 export function onPhone(slide: HeroSlide, face: HeroFace): boolean {
   const box = phoneBox(slide, face);
   const band = PHONE_BAND;
-  const inBand = box.left >= band.left && box.right <= band.right && box.top >= band.top && box.bottom <= band.bottom;
-  const underButton = box.right > band.button.left && box.top < band.button.bottom;
-  return inBand && !underButton;
+  return box.left >= band.left && box.right <= band.right && box.top >= band.top && box.bottom <= band.bottom;
 }
 
 export interface FaceMark {
@@ -81,19 +78,41 @@ const BRACKET = 0.42;
 
 const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
 
-/** The two corners of the logo's box around each face: paper top left, lime bottom right. */
+/** A bracket corner placed in percentages of its photo. */
+export type FaceCorner = Omit<FaceMark, "phone">;
+
+/** The two corners of the logo's box around one face: paper top left, lime bottom right. */
+export function faceCorners(photo: { readonly width: number; readonly height: number }, [cx, cy, size]: HeroFace): [FaceCorner, FaceCorner] {
+  const ratio = photo.width / photo.height;
+  const boxHeight = size * ratio;
+  const left = cx - size / 2;
+  const top = cy - boxHeight / 2;
+  const bracket = size * BRACKET;
+  return [
+    { corner: "tl", left: pct(left), top: pct(top), width: pct(bracket) },
+    { corner: "br", left: pct(left + size - bracket), top: pct(top + boxHeight - bracket * ratio), width: pct(bracket) },
+  ];
+}
+
+/** Every face's corners on a hero slide, each saying whether it shows on phones. */
 export function faceMarks(slide: HeroSlide): FaceMark[] {
-  const ratio = slide.width / slide.height;
   return slide.faces.flatMap((face) => {
-    const [cx, cy, size] = face;
     const phone = onPhone(slide, face);
-    const boxHeight = size * ratio;
-    const left = cx - size / 2;
-    const top = cy - boxHeight / 2;
-    const bracket = size * BRACKET;
-    return [
-      { corner: "tl" as const, left: pct(left), top: pct(top), width: pct(bracket), phone },
-      { corner: "br" as const, left: pct(left + size - bracket), top: pct(top + boxHeight - bracket * ratio), width: pct(bracket), phone },
-    ];
+    return faceCorners(slide, face).map((corner) => ({ ...corner, phone }));
   });
 }
+
+/**
+ * P6-044: the organizer panel under the homepage ("Bring your race to fotosho") shows the hero's
+ * last photo behind its heading, in the same ink duotone, with brackets on the faces in the clear
+ * band between the heading and the buttons. home.css sizes the photo from the panel's width and
+ * hangs it from the buttons, so these faces sit in that band at every width: `band` is the part
+ * of the photo's height left clear, and every box lies inside it.
+ */
+export const COURSE_PHOTO = {
+  src: "/img/home/hero/runners-above.jpg",
+  width: 1600,
+  height: 1050,
+  band: [48, 80],
+  faces: [[24.5, 74, 3.3], [37.9, 76.6, 3.1], [50.7, 76, 3.1], [61.8, 77.3, 3.1], [44.9, 60.4, 2.8], [32.3, 55.9, 2.8], [53.7, 62, 2.8], [23.4, 67.7, 2.8], [21.4, 56.3, 2.8], [40, 54.4, 2.6], [50.3, 53.1, 2.6], [55.9, 50.4, 2.6]],
+} as const satisfies { src: string; width: number; height: number; band: readonly [number, number]; faces: readonly HeroFace[] };

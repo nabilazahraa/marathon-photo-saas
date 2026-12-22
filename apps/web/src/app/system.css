@@ -13,7 +13,8 @@
  *      globals.css, so they still win) and any component class overrides them.
  * Rules: lime stays under 5% of a screen (the primary button, one live state, the mark's
  * bracket); hover changes colour only; photos show in full colour (P6-042), except the homepage
- * hero, which keeps the grayscale ink duotone (hm-photo--duotone).
+ * hero, which keeps the grayscale ink duotone (hm-photo--duotone), and the same photo in the
+ * homepage organizer panel (P6-044, home.css hm-course__shot).
  */
 
 :root {
@@ -181,7 +182,8 @@ body { font-family: var(--font-body); }
 .hm-ribbon { height: var(--space-md); background: var(--checker); }
 
 /* Photographs in full colour, in a figure that clips them. The owner kept the grayscale ink
-   duotone for the homepage hero only (P6-042, 21 Dec 2026): add hm-photo--duotone for it. */
+   duotone for the homepage hero only (P6-042, 21 Dec 2026): add hm-photo--duotone for it. The
+   hero's photo in the organizer panel (P6-044) has its own duotone in home.css. */
 .hm-photo { position: relative; overflow: hidden; margin: 0; isolation: isolate; background: var(--color-paper); outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); outline-offset: -1px; }
 .hm-photo > img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .hm-photo--duotone > img { filter: grayscale(1) contrast(1.2); mix-blend-mode: multiply; }

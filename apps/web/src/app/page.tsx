@@ -11,7 +11,7 @@ import { publicBrandingSrc } from "../components/EventBranding.tsx";
 import { PublicHeader, PublicFooter } from "../components/PublicChrome.tsx";
 import { publicClient } from "../server/public-api.ts";
 import { HeroSlideshow } from "../components/HeroSlideshow.tsx";
-import { HERO_SLIDES } from "../lib/hero-slides.ts";
+import { COURSE_PHOTO, faceCorners, HERO_SLIDES } from "../lib/hero-slides.ts";
 import "./home.css";
 
 export const dynamic = "force-dynamic";
@@ -145,31 +145,57 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
         </section>
 
         <section className="hm-staff" id="organizers" aria-labelledby="staff-title">
-          <div className="hm-container">
-            <h2 id="staff-title">Bring your race to fotosho</h2>
-            <div className="hm-course">
-              <ol className="hm-course__stages">
-                <li className="hm-course__stage">
-                  <h3>Before the start</h3>
-                  <p className="hm-course__who">Organizers</p>
-                  <ul><li>Publish your event and upload the roster</li><li>Invite your team, each limited to their own events</li></ul>
-                </li>
-                <li className="hm-course__stage">
-                  <h3>On the course</h3>
-                  <p className="hm-course__who">Photographers</p>
-                  <ul><li>Upload straight to the events you’re assigned</li><li>Bib matches appear as you upload</li><li>See only your own events, never the roster</li></ul>
-                </li>
-                <li className="hm-course__stage">
-                  <h3>After the finish</h3>
-                  <p className="hm-course__who">Organizers</p>
-                  <ul><li>Your participants buy their photos</li><li>Follow sales, payouts and invoices</li></ul>
-                </li>
-              </ol>
-              <div className="hm-course__finish">
+          <div className="hm-container hm-course">
+            <div className="hm-course__panel hm-on-ink">
+              {/* The hero's last photo, decorative, with the logo's brackets on its faces. */}
+              <figure className="hm-course__photo" aria-hidden="true">
+                <span className="hm-course__shot">
+                  <img src={COURSE_PHOTO.src} width={COURSE_PHOTO.width} height={COURSE_PHOTO.height} alt="" loading="lazy" decoding="async" />
+                  {COURSE_PHOTO.faces.flatMap((face, f) =>
+                    faceCorners(COURSE_PHOTO, face).map((mark) => (
+                      <svg key={`${f}-${mark.corner}`} className={`hm-face hm-face--${mark.corner}`} viewBox="0 0 100 100" fill="none" focusable="false" style={{ left: mark.left, top: mark.top, width: mark.width }}>
+                        <path d={mark.corner === "tl" ? "M10 60V30q0-20 20-20h30" : "M90 40v30q0 20-20 20H40"} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                      </svg>
+                    )),
+                  )}
+                </span>
+              </figure>
+              <h2 id="staff-title">Bring your race to fotosho</h2>
+              <div className="hm-course__acts">
                 <Link className="hm-btn hm-btn--primary" href="/contact">Talk to us</Link>
-                <Link className="hm-btn hm-btn--secondary" href="/login">Staff sign in</Link>
+                <Link className="hm-btn hm-btn--on-ink" href="/login">Staff sign in</Link>
               </div>
+              <div className="hm-ribbon hm-course__ribbon" aria-hidden="true" />
             </div>
+            {/* role="list" keeps list semantics in Safari, which drops them with list-style: none. */}
+            <ol className="hm-course__stages" role="list">
+              <li className="hm-course__stage">
+                <span className="hm-course__n" aria-hidden="true">1</span>
+                <div className="hm-course__head"><h3>Before the start</h3><p className="hm-course__who"><FlagGlyph />Organizers</p></div>
+                <ul role="list">
+                  <li><Tick />Publish your event and upload the roster</li>
+                  <li><Tick />Invite your team, each limited to their own events</li>
+                </ul>
+              </li>
+              <li className="hm-course__stage">
+                <span className="hm-course__n" aria-hidden="true">2</span>
+                <div className="hm-course__head"><h3>On the course</h3><p className="hm-course__who"><CameraGlyph />Photographers</p></div>
+                <ul role="list">
+                  <li><Tick />Upload straight to the events you’re assigned</li>
+                  <li><Tick />Bib matches appear as you upload</li>
+                  <li><Tick />See only your own events, never the roster</li>
+                </ul>
+              </li>
+              <li className="hm-course__stage">
+                <span className="hm-course__n" aria-hidden="true">3</span>
+                <div className="hm-course__head"><h3>After the finish</h3><p className="hm-course__who"><FlagGlyph />Organizers</p></div>
+                <ul role="list">
+                  <li><Tick />Your participants buy their photos</li>
+                  <li><Tick />Follow sales, payouts and invoices</li>
+                </ul>
+              </li>
+              <li className="hm-course__flag" aria-hidden="true" />
+            </ol>
           </div>
         </section>
       </main>
@@ -212,6 +238,19 @@ function PhotoCredits() {
       (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); all via Wikimedia Commons.
     </>
   );
+}
+
+/** A list tick in the organizer section: a lime tick on an ink tile. */
+function Tick() {
+  return <span className="hm-course__tick" aria-hidden="true"><TickGlyph /></span>;
+}
+
+function FlagGlyph() {
+  return <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 14V2.5M3.5 3h8.5l-2 2.75 2 2.75H3.5" /></svg>;
+}
+
+function CameraGlyph() {
+  return <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M2 5.5h2.5l1-1.5h5l1 1.5H14v7H2z" /><circle cx="8" cy="8.75" r="2.25" /></svg>;
 }
 
 function SearchGlyph() {

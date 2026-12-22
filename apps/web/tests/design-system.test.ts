@@ -197,7 +197,7 @@ function jpegComponents(bytes: Buffer): number {
 }
 
 describe("photos in full colour (P6-042, owner decision 21 Dec 2026)", () => {
-  it("shows photos in colour; only the homepage hero keeps the grayscale ink duotone", () => {
+  it("shows photos in colour; only the homepage hero and its photo in the organizer panel keep the grayscale ink duotone", () => {
     const system = read("src/app/system.css");
     assert.deepEqual(declarations(system, ".hm-photo > img").filter, undefined);
     assert.deepEqual(declarations(system, ".hm-photo > img")["mix-blend-mode"], undefined);
@@ -213,10 +213,11 @@ describe("photos in full colour (P6-042, owner decision 21 Dec 2026)", () => {
     }
     assert.match(read("src/components/HeroSlideshow.tsx"), /<figure ref=\{figure\} className="hm-hero__photo hm-photo hm-photo--duotone">/);
     assert.match(read("src/app/page.tsx"), /<HeroSlideshow slides=\{HERO_SLIDES\} \/>/);
-    // In home.css only the hero's slide images may be grayed.
+    // In home.css only the hero's slide images and the same photo in the organizer panel (P6-044,
+    // request of 22 December 2026) may be grayed.
     const home = read("src/app/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const grays = [...home.matchAll(/([^{}]+)\{[^{}]*grayscale\([^{}]*\}/g)].map((m) => m[1]!.trim());
-    assert.deepEqual(grays, [".hm-slide > img"]);
+    assert.deepEqual(grays, [".hm-slide > img", ".hm-course__shot > img"]);
   });
 
   it("ships the sample photographs as colour files", () => {
