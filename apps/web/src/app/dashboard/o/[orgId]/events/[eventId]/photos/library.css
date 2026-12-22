@@ -92,7 +92,7 @@
 /* The opened photo. */
 .hm-lib-det, .hm-lib-key, .hm-lib-note { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
 .hm-lib-key { border-top-width: var(--rule-hair); }
-.hm .hm-lib-det h2, .hm .hm-lib-key h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-xl)/1 var(--font-display); text-transform: uppercase; }
+.hm .hm-lib-det h2, .hm .hm-lib-key h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-xl)/1 var(--font-display); }
 .hm-lib-det__img { margin: 0; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--radius-card); background: var(--color-paper-3); }
 .hm-lib-det__img img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .hm-lib-det__img--none { display: grid; place-items: center; font-size: var(--text-sm); color: var(--color-muted); }

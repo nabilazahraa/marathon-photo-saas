@@ -33,7 +33,7 @@
 
 /* Sections under a heavy rule. */
 .hm-face-sec { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
-.hm .hm-face-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-face-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; }
 .hm-face-sec h2 + .hm-face-note { margin-top: var(--space-2xs); }
 
 /* Face data, from confirming to deletion: five steps. */
@@ -46,7 +46,7 @@
 .hm-face-life__s--done .hm-face-life__m { background: var(--color-ink); color: var(--color-on-ink); }
 .hm-face-life__s--now .hm-face-life__m { background: var(--color-accent); color: var(--color-accent-ink); }
 .hm-face-life__s--next .hm-face-life__m { border-color: var(--color-muted); color: var(--color-muted); }
-.hm-face-life__s strong { font: var(--display-weight) var(--text-lg)/1.05 var(--font-display); text-transform: uppercase; overflow-wrap: anywhere; }
+.hm-face-life__s strong { font: var(--display-weight) var(--text-lg)/1.05 var(--font-display); overflow-wrap: anywhere; }
 .hm-face-life__when { font-weight: 500; }
 .hm-face-life__d { color: var(--color-muted); }
 
@@ -88,7 +88,7 @@
 
 /* The side: what runners agree to, and what each switch does. */
 .hm-face-box { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
-.hm .hm-face-box h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-face-box h2 { max-width: none; font-size: var(--text-xl); line-height: 1; }
 .hm-face-key { display: flex; flex-direction: column; margin: 0; }
 .hm-face-key > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
 .hm-face-key dt { font-weight: 500; }

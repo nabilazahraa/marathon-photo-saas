@@ -8,7 +8,7 @@
 .hm-ad-head { display: flex; flex-direction: column; gap: var(--space-2xs); }
 .hm-ad-head__crumb { font-size: var(--text-sm); color: var(--color-muted); }
 .hm-ad-head__row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
-.hm .hm-ad-head h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; text-transform: uppercase; overflow-wrap: anywhere; }
+.hm .hm-ad-head h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; overflow-wrap: anywhere; }
 .hm-ad-head__acts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-xs); }
 .hm-ad-head__lede { margin-top: var(--space-xs); max-width: 70ch; color: var(--color-muted); }
 
@@ -27,7 +27,7 @@
 /* Sections under a heavy rule. */
 .hm-ad-sec { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); min-width: 0; }
 .hm-ad-sec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
-.hm .hm-ad-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-ad-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; }
 .hm-ad-sec__note { margin-top: var(--space-2xs); max-width: 70ch; font-size: var(--text-sm); color: var(--color-muted); }
 
 /* Main column beside the side panel. */
@@ -35,7 +35,7 @@
 .hm-ad-rv__main { display: flex; flex-direction: column; gap: var(--space-2xl); min-width: 0; }
 .hm-ad-rv__side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
 .hm-ad-side { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
-.hm .hm-ad-side h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-ad-side h2 { max-width: none; font-size: var(--text-xl); line-height: 1; }
 .hm-ad-side > p { font-size: var(--text-sm); }
 .hm-ad-side strong { font-weight: 500; }
 .hm-ad-side__foot { color: var(--color-muted); }
@@ -128,7 +128,7 @@
 
 /* The event editor, folded. */
 .hm-ad-fold { border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
-.hm-ad-fold > summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font: var(--display-weight) var(--text-xl)/1 var(--font-display); text-transform: uppercase; }
+.hm-ad-fold > summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; font: var(--display-weight) var(--text-xl)/1 var(--font-display); }
 .hm-ad-fold__body { display: flex; flex-direction: column; gap: var(--space-md); max-width: 40rem; padding-top: var(--space-sm); }
 .hm-ad-fold__body > p { font-size: var(--text-sm); }
 
