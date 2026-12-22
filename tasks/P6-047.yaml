@@ -1,0 +1,40 @@
+id: P6-047
+phase: P6
+title: Homepage on phones, menu, shorter steps, organizer band and hero face box
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-015, P6-043, P6-044, P6-046]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 22 December 2026. Sharing a phone screenshot of the homepage: 'This is the phone view of the main home page. need your opinion.' On the review: 'yeah make those changes only for the phone view, and put it on cavnas. start with 1,2,4, and 5. first put it on canvas so I can approve. make sure that it doesnt change the view of dekstop version and only changes the phone view' (canvas 'Homepage phone view changes'); 'show how will events show by adding the 4 events'; 'if I approve, it wont change the dekstop version design right?'; then 'approved, implement it, merge and deploy.'"
+decisions:
+  - "Scope: phones only, 40rem (640 px) and below, as asked. Every new rule sits in a max-width: 40rem block, and the menu is display: none above it. Tablets from 641 to 960 px still hide the header links without a menu, as before; extending the menu to them was offered and is left for the owner."
+  - "1. Menu: on phones the header shows the lockup and a Menu button (components/PhoneMenu.tsx, a native details/summary), in place of the social marks and Staff sign in. It opens a panel over the page with Events, Organizers, About, Privacy and Contact, and Staff sign in where the header shows it (not for a runner signed in to their gallery). The header is shared, so the menu shows on every public page on phones. Following a link or pressing Escape closes it; Escape puts focus back on the button. The menu sits after Staff sign in in the markup so the desktop rules that pair the marks with the button still apply."
+  - "2. Three steps: on phones the three example panels are hidden and each step is its number beside its title and one line. The panels stay in the markup (each is role=img with a description) and show on wider screens. The page is about 980 px shorter on a 390 px phone."
+  - "4. Separation: on phones the organizer section ('Bring your race to fotosho') sits on a paper-3 band that opens on the start-line ribbon, set apart from 'Every frame you are in' (option C of the separation canvas, applied to phones only). The rule is scoped to .hm-home: the dashboard's event staff page is also .hm-staff, and home.css stays loaded after a client-side navigation from the homepage (review finding at 71fcb44). The older all-widths .hm-staff padding rule has the same reach and is left as it was, to keep desktop unchanged in this task."
+  - "5. Hero face box: on phones its stroke is 5.5 px (3.5 px before) with a 1.5 px ink drop-shadow edge so it reads at that size. The steps band's bottom padding is 40 px on phones (64 px before), so the gap under Find my photos is smaller."
+  - "Item 3 of the review (demo and test events listed on the public homepage) is content, not code, and is not part of this task."
+wording_and_display_changes:
+  - "New words: 'Menu' and 'Close' on the phone menu button. The menu's links reuse the header's and footer's existing labels."
+  - "Display, phones only: the header, the three steps, the organizer section's band and the hero face box as above."
+behaviour_changes:
+  - "On phones the header's Menu button opens and closes a panel of links."
+acceptance:
+  - "At 640 px and below the homepage matches the approved canvas: Menu button, compact steps, organizer section on a tinted band with the ribbon, heavier hero face box. At 641 px and above every public page looks exactly as before."
+implementation:
+  branch: task/P6-047-phone-home
+  base: 8c7efe7
+  changes:
+    - "apps/web/src/components/PhoneMenu.tsx (new), apps/web/src/components/PublicChrome.tsx (the menu after Staff sign in)"
+    - "apps/web/src/app/system.css (menu rules), apps/web/src/app/home.css (phone block for the steps, organizer band and hero face box)"
+    - "apps/web/tests/phone-view.test.ts (new), apps/web/tests/design-system.test.ts and apps/web/tests/public-pages.test.ts (the header now ends with the phone menu, which repeats the links)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm run build: pass. npm test: 1118 of 1119 pass; the one failure is the known Windows CRLF failure in help-pages.test.ts, which does not occur on CI."
+    - "Desktop and tablet unchanged: built main (8c7efe7) and this branch and captured the homepage (with the live site's four events added to the local copy), About, Organizers, Privacy, Contact and Photo discovery at 1440, 1024, 768 and 641 px in headless Chrome against a stub API. All 24 captures are pixel-identical between main and the branch. The phone captures (390 and 320 px) changed as intended; the 390 px homepage went from 5,227 to 4,245 CSS px tall."
+    - "Phone: the homepage at 390 and 320 px matches the approved canvas, with no sideways scroll; the menu opens by its button and shows the six entries."
+    - "AI review at 71fcb44 (fresh Claude subagent): APPROVE. Fixed after it: the phone organizer band scoped to .hm-home (it would have added a ribbon and margin to the dashboard staff page on phones after navigating from the homepage); the system.css comment corrected (the social marks are hidden on phones, not moved into the menu); tests now check the phone block's order after the 60rem block and the desktop .hm-staff rule. Not changed: tapping outside the open menu leaves it open (native details behaviour)."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction (22 December 2026)."

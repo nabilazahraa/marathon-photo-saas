@@ -102,7 +102,8 @@ describe("design system (P6-015)", () => {
     for (const href of ["/#events", "/organizers", "/about", "/privacy"]) assert.match(header, new RegExp(`href="${href}"`), href);
     // P6-018: shown by default; only a runner signed in to their gallery gets the header without it.
     assert.match(header, /export function PublicHeader\(\{ onPhoto = false, staffSignIn = true, current \}/);
-    assert.match(header, /\{staffSignIn \? <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="\/login">Staff sign in<\/Link> : null\}\s*<\/nav>/);
+    // P6-047: the phone menu follows it, hidden above 40rem.
+    assert.match(header, /\{staffSignIn \? <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="\/login">Staff sign in<\/Link> : null\}\s*<PhoneMenu staffSignIn=\{staffSignIn\} current=\{current\} \/>\s*<\/nav>/);
   });
 });
 

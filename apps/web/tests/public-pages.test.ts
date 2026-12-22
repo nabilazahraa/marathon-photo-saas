@@ -63,8 +63,14 @@ describe("public pages, round 31 (P6-035)", () => {
       assert.match(page, /<main class="hm-pub-main" id="main-content">/, name);
       assert.match(page, /<header class="hm-nav">/, name);
       assert.match(page, /<footer class="hm-mast">/, name);
-      // Exactly one header link is marked, and it is this page.
-      assert.deepEqual([...page.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map((m) => m[1]), [`/${name}`], name);
+      // Exactly one header link is marked, and it is this page. The phone menu (P6-047, hidden above
+      // 40rem) repeats the links, and marks the same page in its own list.
+      const menuAt = page.indexOf('<details class="hm-menu">');
+      const menuEnd = page.indexOf("</details>", menuAt);
+      assert.ok(menuAt > 0 && menuEnd > menuAt, name);
+      const bar = page.slice(0, menuAt) + page.slice(menuEnd);
+      assert.deepEqual([...bar.matchAll(/<a href="([^"]+)" aria-current="page">/g)].map((m) => m[1]), [`/${name}`], name);
+      assert.deepEqual([...page.slice(menuAt, menuEnd).matchAll(/<a href="([^"]+)" aria-current="page">/g)].map((m) => m[1]), [`/${name}`], name);
     }
     // The existing URLs stay: the header still links all three, and the footer every public page.
     const chrome = read("src/components/PublicChrome.tsx");

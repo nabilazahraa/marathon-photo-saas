@@ -97,6 +97,23 @@ body { font-family: var(--font-body); }
 .hm-nav__social a:hover { color: var(--color-accent); }
 .hm-nav :focus-visible, .hm-mast :focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
 @media (max-width: 60rem) { .hm-nav__links { display: none; } }
+/* P6-047: on phones the header is the lockup and a Menu button (components/PhoneMenu.tsx); Staff sign in
+   moves into its panel and the social marks are hidden (they have no addresses yet). Above 40rem the menu is display: none, so tablets and
+   desktops keep the header as it was. */
+.hm-menu { display: none; }
+@media (max-width: 40rem) {
+  .hm-nav__social, .hm-nav__bar > .hm-btn { display: none; }
+  .hm-menu { display: block; margin-left: auto; }
+  .hm-menu > summary { list-style: none; gap: var(--space-xs); cursor: pointer; }
+  .hm-menu > summary::-webkit-details-marker { display: none; }
+  .hm-menu__close, .hm-menu[open] .hm-menu__open { display: none; }
+  .hm-menu[open] .hm-menu__close { display: inline; }
+  .hm-menu__panel { position: absolute; left: 0; right: 0; top: 100%; padding: var(--space-xs) var(--gutter) var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule-on-ink); background: var(--color-ink); box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6); }
+  .hm-menu__panel ul { margin: 0; padding: 0; list-style: none; }
+  .hm-menu__panel li a { display: block; padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule-on-ink); color: var(--color-on-ink); font: var(--display-weight) 1.75rem/1.1 var(--font-display); letter-spacing: var(--tracking-display); text-transform: uppercase; text-decoration: none; }
+  .hm-menu__panel li a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: var(--rule-bar); text-underline-offset: 0.2em; }
+  .hm-menu__panel .hm-btn { width: 100%; margin-top: var(--space-lg); }
+}
 /* Phones: the lockup, the three marks and Staff sign in share one row down to 320px. */
 @media (max-width: 30rem) {
   .hm-nav__bar { gap: var(--space-xs); }
