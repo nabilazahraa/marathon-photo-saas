@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand, StrideMark } from "./Brand.tsx";
+import { PhoneMenu } from "./PhoneMenu.tsx";
 import { CONTACT_EMAIL } from "../lib/contact.ts";
 import { SOCIAL_LINKS, type SocialNetwork } from "../lib/social.ts";
 
@@ -15,6 +16,7 @@ export type PublicHeaderPage = "organizers" | "about" | "privacy";
  * the button out, for a runner signed in to their gallery (owner decision, 16 December 2026).
  * `current` marks the page the visitor is on (round 31: Organizers, About, Privacy). Fotosho's
  * Instagram, Facebook and LinkedIn marks sit before the button, in white (P6-043).
+ * On phones (40rem and below) a Menu button takes the place of the marks and the button (P6-047).
  */
 export function PublicHeader({ onPhoto = false, staffSignIn = true, current }: { onPhoto?: boolean; staffSignIn?: boolean; current?: PublicHeaderPage }) {
   const here = (page: PublicHeaderPage) => (current === page ? "page" : undefined);
@@ -33,6 +35,7 @@ export function PublicHeader({ onPhoto = false, staffSignIn = true, current }: {
           </ul>
           <SocialLinks />
           {staffSignIn ? <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="/login">Staff sign in</Link> : null}
+          <PhoneMenu staffSignIn={staffSignIn} current={current} />
         </nav>
       </header>
     </>
