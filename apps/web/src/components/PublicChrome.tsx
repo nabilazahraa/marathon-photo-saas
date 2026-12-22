@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Brand, StrideMark } from "./Brand.tsx";
 import { CONTACT_EMAIL } from "../lib/contact.ts";
+import { SOCIAL_LINKS, type SocialNetwork } from "../lib/social.ts";
 
 /** The header links that can be marked as the current page. */
 export type PublicHeaderPage = "organizers" | "about" | "privacy";
@@ -12,7 +13,8 @@ export type PublicHeaderPage = "organizers" | "about" | "privacy";
  * over a hero photo (the homepage, the event page); elsewhere it is an ink bar. Below 60rem only
  * the lockup and "Staff sign in" stay; the footer carries every link. `staffSignIn={false}` leaves
  * the button out, for a runner signed in to their gallery (owner decision, 16 December 2026).
- * `current` marks the page the visitor is on (round 31: Organizers, About, Privacy).
+ * `current` marks the page the visitor is on (round 31: Organizers, About, Privacy). Fotosho's
+ * Instagram, Facebook and LinkedIn marks sit before the button, in white (P6-043).
  */
 export function PublicHeader({ onPhoto = false, staffSignIn = true, current }: { onPhoto?: boolean; staffSignIn?: boolean; current?: PublicHeaderPage }) {
   const here = (page: PublicHeaderPage) => (current === page ? "page" : undefined);
@@ -29,10 +31,58 @@ export function PublicHeader({ onPhoto = false, staffSignIn = true, current }: {
             <li><Link href="/about" aria-current={here("about")}>About</Link></li>
             <li><Link href="/privacy" aria-current={here("privacy")}>Privacy</Link></li>
           </ul>
+          <SocialLinks />
           {staffSignIn ? <Link className="hm-btn hm-btn--on-ink hm-btn--small" href="/login">Staff sign in</Link> : null}
         </nav>
       </header>
     </>
+  );
+}
+
+/**
+ * The social marks (P6-043, owner request 22 December 2026). Until the owner gives the profile
+ * addresses (lib/social.ts) they are pictures only, hidden from screen readers, since there is
+ * nothing to follow yet; a mark with an address becomes a link that opens in a new tab.
+ */
+function SocialLinks() {
+  const linked = SOCIAL_LINKS.some((link) => link.href);
+  return (
+    <ul className="hm-nav__social" aria-label={linked ? "Fotosho on social media" : undefined} aria-hidden={linked ? undefined : true}>
+      {SOCIAL_LINKS.map(({ name, href }) => (
+        <li key={name}>
+          {href ? (
+            <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Fotosho on ${name} (opens in a new tab)`}><SocialGlyph name={name} /></a>
+          ) : (
+            <span title={name}><SocialGlyph name={name} /></span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One-colour marks drawn in currentColor, so they take the header's white. */
+function SocialGlyph({ name }: { name: SocialNetwork }) {
+  if (name === "Instagram") {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4.1" />
+        <circle cx="17.3" cy="6.7" r="1.15" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (name === "Facebook") {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M13.6 21.5v-8.2h2.8l.4-3.3h-3.2V7.9c0-.9.3-1.6 1.6-1.6h1.7V3.4c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V10H7.4v3.3h2.8v8.2z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d="M5.2 3.3a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM3.4 9.2h3.6v11.5H3.4zM9.3 9.2h3.4v1.6h.1c.5-.9 1.7-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.3z" />
+    </svg>
   );
 }
 

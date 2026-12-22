@@ -1,7 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- the hero photos are small static files; the Next
    image optimizer is not used on the homepage. */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { faceMarks, HERO_INTERVAL_MS, type HeroSlide } from "../lib/hero-slides.ts";
 
@@ -24,12 +24,17 @@ function slideStyle(slide: HeroSlide): CSSProperties {
  * while a mouse is over the hero or keyboard focus is inside it, while the pause button is
  * pressed, while the tab is hidden, and always for people who ask for reduced motion. A tap is
  * not a hover, and a click leaves no hold behind: only a mouse pointer and focus-visible count.
- * Each photo loads when it is next, so the page opens with the first two only.
+ * Each photo loads when it is next, so the page opens with the first two only, and the next
+ * photo fades in only once it has loaded (a slow connection holds the current one longer).
+ * Keyboard focus on the pause button itself is no hold, so the button never shows "playing"
+ * while nothing moves.
  */
 export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
   const figure = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
   const [reach, setReach] = useState(1);
+  const [loaded, setLoaded] = useState<ReadonlySet<number>>(() => new Set());
+  const markLoaded = useCallback((i: number) => setLoaded((prev) => (prev.has(i) ? prev : new Set(prev).add(i))), []);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -45,7 +50,8 @@ export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
     };
     const leave = () => setHovered(false);
     const focusIn = (event: FocusEvent) => {
-      if (event.target instanceof Element && event.target.matches(":focus-visible")) setFocused(true);
+      const target = event.target;
+      if (target instanceof Element && target.matches(":focus-visible") && !target.closest(".hm-hero__pause")) setFocused(true);
     };
     const focusOut = (event: FocusEvent) => {
       if (!(event.relatedTarget instanceof Node) || !hero.contains(event.relatedTarget)) setFocused(false);
@@ -77,22 +83,38 @@ export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
   }, []);
 
   const paused = hovered || focused || stopped || hidden || still;
+  const nextReady = loaded.has((index + 1) % slides.length);
   useEffect(() => {
-    if (paused || slides.length < 2) return;
+    if (paused || slides.length < 2 || !nextReady) return;
     const timer = window.setTimeout(() => {
       const next = (index + 1) % slides.length;
       setIndex(next);
       setReach((r) => Math.max(r, next + 1));
     }, HERO_INTERVAL_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, slides.length]);
+  }, [index, paused, slides.length, nextReady]);
 
   return (
     <>
       <figure ref={figure} className="hm-hero__photo hm-photo hm-photo--duotone">
         {slides.map((slide, i) => (
           <span key={slide.src} className={i === index ? "hm-slide is-active" : "hm-slide"} style={slideStyle(slide)}>
-            {i <= reach ? <img src={slide.src} width={slide.width} height={slide.height} alt="" decoding="async" fetchPriority={i === 0 ? "high" : "low"} /> : null}
+            {i <= reach ? (
+              <img
+                src={slide.src}
+                width={slide.width}
+                height={slide.height}
+                alt=""
+                decoding="async"
+                fetchPriority={i === 0 ? "high" : "low"}
+                // A photo the browser finished before hydration fires no load event, so check it too.
+                ref={(img) => {
+                  if (img?.complete && img.naturalWidth > 0) markLoaded(i);
+                }}
+                onLoad={() => markLoaded(i)}
+                onError={() => markLoaded(i)}
+              />
+            ) : null}
           </span>
         ))}
         {slides.map((slide, i) =>

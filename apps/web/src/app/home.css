@@ -25,11 +25,12 @@
 .hm-face path { stroke-width: 3.5px; }
 .hm-face--tl path { stroke: var(--color-on-ink); }
 .hm-face--br path { stroke: var(--color-accent); }
-.hm-hero__pause { position: absolute; z-index: 5; right: var(--space-md); bottom: calc(var(--space-md) * 2); display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: var(--rule-bar) solid var(--color-on-ink); border-radius: var(--radius-card); background: transparent; color: var(--color-on-ink); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.hm-hero__pause { position: absolute; z-index: 5; right: var(--space-md); bottom: calc(var(--space-md) * 2); display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: var(--rule-bar) solid var(--color-on-ink); border-radius: var(--radius-card); background: color-mix(in oklab, var(--color-ink) 60%, transparent); color: var(--color-on-ink); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .hm-hero__pause:hover { background: var(--color-on-ink); color: var(--color-ink); }
 .hm-hero__pause:focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .hm-slide { transition: none; } }
-.hm-hero__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 60%, transparent) 0%, transparent 22%), linear-gradient(90deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 70%, transparent) 14%, transparent 34%); pointer-events: none; }
+/* the top fade is deeper than the board's so the white nav stays legible on the brighter slides (P6-043) */
+.hm-hero__photo::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 85%, transparent) 0%, color-mix(in oklab, var(--color-ink) 55%, transparent) 15%, transparent 30%), linear-gradient(90deg, var(--color-ink) 0%, color-mix(in oklab, var(--color-ink) 70%, transparent) 14%, transparent 34%); pointer-events: none; }
 .hm-hero__ribbon { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; }
 .hm-hero__body { position: relative; z-index: 4; padding-top: calc(var(--space-2xl) + var(--space-md)); padding-bottom: calc(var(--space-xl) + var(--space-md)); }
 .hm-hero__body > .hm-container { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-md); }

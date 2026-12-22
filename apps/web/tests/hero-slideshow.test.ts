@@ -48,7 +48,7 @@ describe("homepage hero slides (P6-043)", () => {
 
   it("marks faces only: none on the stride, every box inside its photo", () => {
     const faces = Object.fromEntries(HERO_SLIDES.map((s) => [s.src.split("/").pop(), s.faces.length]));
-    assert.deepEqual(faces, { "hero-stride.jpg": 0, "finish-vancouver.jpg": 2, "finish-flag.jpg": 1, "group-jakarta.jpg": 5, "runners-toward.jpg": 5, "runners-above.jpg": 12 });
+    assert.deepEqual(faces, { "hero-stride.jpg": 0, "finish-vancouver.jpg": 2, "finish-flag.jpg": 1, "group-jakarta.jpg": 5, "runners-toward.jpg": 4, "runners-above.jpg": 9 });
     for (const slide of HERO_SLIDES) {
       const ratio = slide.width / slide.height;
       for (const [cx, cy, size] of slide.faces) {
@@ -59,10 +59,11 @@ describe("homepage hero slides (P6-043)", () => {
   });
 
   it("keeps every face in view and clear of the left fade on wide screens", () => {
-    // home.css: the photo box is 64% of the hero's width; across laptop to wide desktop its shape
-    // runs from about 1.8 to 2.8 times as wide as tall. The slide covers it, placed by `focus`;
-    // the fade on its left is heaviest over the first 14%.
-    for (const aspect of [1.8, 2.1, 2.43, 2.8]) {
+    // home.css: the photo box is 64% of the hero's width and the hero is at most 440px tall, so
+    // from a 1024px laptop to a 2560px screen its shape runs from about 1.8 to 3.75 times as wide
+    // as tall. The slide covers it, placed by `focus`; the fade on its left is heaviest over the
+    // first 14%, and the 64px nav lies over its top (64 / 440 of its height).
+    for (const aspect of [1.8, 2.1, 2.43, 2.8, 3.3, 3.75]) {
       for (const slide of HERO_SLIDES) {
         const ratio = slide.width / slide.height;
         const width = Math.max(aspect, ratio);
@@ -75,7 +76,7 @@ describe("homepage hero slides (P6-043)", () => {
           const y = top + (cy / 100) * height - side / 2;
           const where = `${slide.src} face ${cx},${cy} at ${aspect}`;
           assert.ok(x >= 0.14 * aspect && x + side <= 0.99 * aspect, `${where}: x`);
-          assert.ok(y >= 0.01 && y + side <= 0.99, `${where}: y`);
+          assert.ok(y >= 64 / 440 && y + side <= 0.99, `${where}: y`);
         }
       }
     }
@@ -122,7 +123,10 @@ describe("homepage hero slides (P6-043)", () => {
     for (const event of ["pointerenter", "pointerleave", "focusin", "focusout"]) assert.match(view, new RegExp(`hero\\.addEventListener\\("${event}"`), event);
     // A tap is not a hover, and focus left on the pause button by a click is not a hold.
     assert.match(view, /if \(event\.pointerType === "mouse"\) setHovered\(true\);/);
-    assert.match(view, /event\.target\.matches\(":focus-visible"\)\) setFocused\(true\);/);
+    assert.match(view, /target\.matches\(":focus-visible"\) && !target\.closest\("\.hm-hero__pause"\)\) setFocused\(true\);/);
+    // The next photo fades in only once it has loaded.
+    assert.match(view, /if \(paused \|\| slides\.length < 2 \|\| !nextReady\) return;/);
+    assert.match(view, /onLoad=\{\(\) => markLoaded\(i\)\}/);
     assert.match(view, /matchMedia\("\(prefers-reduced-motion: reduce\)"\)/);
     assert.match(view, /addEventListener\("visibilitychange"/);
     assert.match(view, /const paused = hovered \|\| focused \|\| stopped \|\| hidden \|\| still;/);
@@ -133,12 +137,18 @@ describe("homepage hero slides (P6-043)", () => {
 
   it("keeps the photos decorative and the brackets hidden from screen readers", () => {
     const view = read("src/components/HeroSlideshow.tsx");
-    assert.match(view, /\{i <= reach \? <img src=\{slide\.src\} width=\{slide\.width\} height=\{slide\.height\} alt="" /);
+    assert.match(view, /\{i <= reach \? \(\s*<img\s+src=\{slide\.src\}\s+width=\{slide\.width\}\s+height=\{slide\.height\}\s+alt=""/);
     assert.match(view, /className=\{i === index \? "hm-slide hm-slide--faces is-active" : "hm-slide hm-slide--faces"\} style=\{slideStyle\(slide\)\} aria-hidden="true"/);
     assert.match(view, /fetchPriority=\{i === 0 \? "high" : "low"\}/);
   });
 
   it("crossfades over ink, so no pale paper shows between photos", () => {
     assert.match(read("src/app/home.css"), /\.hm-hero__photo \{[^}]*background: var\(--color-ink\); \}/);
+  });
+
+  it("keeps the nav and the pause button legible on bright photos", () => {
+    const css = read("src/app/home.css");
+    assert.match(css, /\.hm-hero__photo::after \{[^}]*linear-gradient\(180deg, color-mix\(in oklab, var\(--color-ink\) 85%, transparent\) 0%, color-mix\(in oklab, var\(--color-ink\) 55%, transparent\) 15%, transparent 30%\)/);
+    assert.match(css, /\.hm-hero__pause \{[^}]*background: color-mix\(in oklab, var\(--color-ink\) 60%, transparent\);/);
   });
 });

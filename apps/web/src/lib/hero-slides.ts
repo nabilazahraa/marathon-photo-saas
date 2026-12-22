@@ -36,9 +36,9 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
   // Cecep Rahmat, unsplash.com/photos/H3YvH_LALTc
   { src: "/img/home/hero/group-jakarta.jpg", width: 1600, height: 1066, focus: [0.5, 0.3], mobile: { width: 150, left: -20, top: -8 }, faces: [[18.1, 35.9, 5.3], [26.8, 36.6, 5.9], [48.3, 30.3, 6.2], [63.5, 36.6, 6.2], [69.2, 36.6, 5.6]] },
   // Miguel A Amutio, unsplash.com/photos/WivYzpzTJEQ
-  { src: "/img/home/hero/runners-toward.jpg", width: 1600, height: 937, focus: [0.5, 0.6], mobile: { width: 150, left: -25, top: -34 }, faces: [[41.1, 67.2, 5.3], [52.8, 69.4, 5.3], [67.2, 55.8, 5], [84.8, 59.4, 5], [32.2, 39.5, 3.8]] },
+  { src: "/img/home/hero/runners-toward.jpg", width: 1600, height: 937, focus: [0.5, 0.6], mobile: { width: 150, left: -25, top: -34 }, faces: [[41.1, 67.2, 5.3], [52.8, 69.4, 5.3], [67.2, 55.8, 5], [84.8, 59.4, 5]] },
   // Daniel Stiel, unsplash.com/photos/fW-drUfhcwc
-  { src: "/img/home/hero/runners-above.jpg", width: 1600, height: 1050, focus: [0.5, 0.83], mobile: { width: 200, left: -30, top: -66 }, faces: [[24.5, 74, 3.3], [37.9, 76.6, 3.1], [50.7, 76, 3.1], [61.8, 77.3, 3.1], [44.9, 60.4, 2.8], [32.3, 55.9, 2.8], [53.7, 62, 2.8], [23.4, 67.7, 2.8], [79.6, 48.7, 2.6], [95, 49.4, 2.6], [88.8, 51.8, 2.5], [81.5, 83.5, 2.9]] },
+  { src: "/img/home/hero/runners-above.jpg", width: 1600, height: 1050, focus: [0.5, 0.8], mobile: { width: 200, left: -30, top: -66 }, faces: [[24.5, 74, 3.3], [37.9, 76.6, 3.1], [50.7, 76, 3.1], [61.8, 77.3, 3.1], [44.9, 60.4, 2.8], [32.3, 55.9, 2.8], [53.7, 62, 2.8], [23.4, 67.7, 2.8], [81.5, 83.5, 2.9]] },
 ];
 
 /**
