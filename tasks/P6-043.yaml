@@ -42,6 +42,6 @@ verification:
   local:
     - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF failure in help-pages.test.ts on an untouched file (photo-discovery/page.tsx in this checkout), which does not occur on CI."
     - "npm run build: pass. Headless Chrome against a stub API: all six slides at 1440 px rotating every 3 s; phones at 320, 360, 390 and 430 px (device emulation) with the header on one row and the faces in the clear band."
-    - "AI review at 2fad450 (fresh Claude subagent): APPROVE; lows fixed after it (pause-button focus, load-gated advance, desktop test to 3.75 and below the nav); it flagged for the owner that two photos show event sponsor marks and a named elite athlete."
+    - "AI review at 2fad450 (fresh Claude subagent): APPROVE; lows fixed after it (pause-button focus, load-gated advance, desktop test to 3.75 and below the nav). AI review at 92a65bf: changes requested (header 23 px too wide at 320 px; Shift+Tab onto the pause button kept an earlier focus hold; a photo failing before hydration could stall the slideshow); fixed, the header measured in device emulation at 320-480 px with no overflow; it flagged for the owner that two photos show event sponsor marks and a named elite athlete."
   remaining:
     - "Fresh-subagent review at the final head (the first review at 9efe994 asked for changes: touch hold, click focus hold, pale crossfade, phone framing, loose phone test, unlicensed soft photos; all addressed); hosted CI; merge and hosted-dev deploy on the owner's instruction (22 December 2026)."

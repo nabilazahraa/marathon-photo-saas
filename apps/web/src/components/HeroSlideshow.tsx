@@ -51,7 +51,7 @@ export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
     const leave = () => setHovered(false);
     const focusIn = (event: FocusEvent) => {
       const target = event.target;
-      if (target instanceof Element && target.matches(":focus-visible") && !target.closest(".hm-hero__pause")) setFocused(true);
+      if (target instanceof Element) setFocused(target.matches(":focus-visible") && !target.closest(".hm-hero__pause"));
     };
     const focusOut = (event: FocusEvent) => {
       if (!(event.relatedTarget instanceof Node) || !hero.contains(event.relatedTarget)) setFocused(false);
@@ -107,9 +107,10 @@ export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
                 alt=""
                 decoding="async"
                 fetchPriority={i === 0 ? "high" : "low"}
-                // A photo the browser finished before hydration fires no load event, so check it too.
+                // A photo the browser finished (or failed) before hydration fires no event, so check it too;
+                // a failed photo counts as ready so the slideshow never stalls on it.
                 ref={(img) => {
-                  if (img?.complete && img.naturalWidth > 0) markLoaded(i);
+                  if (img?.complete) markLoaded(i);
                 }}
                 onLoad={() => markLoaded(i)}
                 onError={() => markLoaded(i)}

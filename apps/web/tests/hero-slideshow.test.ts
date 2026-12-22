@@ -123,7 +123,8 @@ describe("homepage hero slides (P6-043)", () => {
     for (const event of ["pointerenter", "pointerleave", "focusin", "focusout"]) assert.match(view, new RegExp(`hero\\.addEventListener\\("${event}"`), event);
     // A tap is not a hover, and focus left on the pause button by a click is not a hold.
     assert.match(view, /if \(event\.pointerType === "mouse"\) setHovered\(true\);/);
-    assert.match(view, /target\.matches\(":focus-visible"\) && !target\.closest\("\.hm-hero__pause"\)\) setFocused\(true\);/);
+    assert.match(view, /setFocused\(target\.matches\(":focus-visible"\) && !target\.closest\("\.hm-hero__pause"\)\);/);
+    assert.match(view, /if \(img\?\.complete\) markLoaded\(i\);/);
     // The next photo fades in only once it has loaded.
     assert.match(view, /if \(paused \|\| slides\.length < 2 \|\| !nextReady\) return;/);
     assert.match(view, /onLoad=\{\(\) => markLoaded\(i\)\}/);

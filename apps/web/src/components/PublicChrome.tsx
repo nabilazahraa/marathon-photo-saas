@@ -53,7 +53,7 @@ function SocialLinks() {
           {href ? (
             <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Fotosho on ${name} (opens in a new tab)`}><SocialGlyph name={name} /></a>
           ) : (
-            <span title={name}><SocialGlyph name={name} /></span>
+            <span title={name} aria-hidden="true"><SocialGlyph name={name} /></span>
           )}
         </li>
       ))}
