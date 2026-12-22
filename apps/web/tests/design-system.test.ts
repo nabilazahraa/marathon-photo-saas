@@ -152,7 +152,8 @@ describe("homepage (P6-015)", () => {
       "pick-1.jpg": "gadl",
       "pick-2.jpg": "DanHuddleston",
     };
-    // The hero's photos are listed in lib/hero-slides.ts (P6-043); its hero/ stock photos are not Commons ones.
+    // The hero's photos are listed in lib/hero-slides.ts (P6-043). Its hero/ photos are from Unsplash,
+    // whose licence needs no credit; hero-slides.ts names each photographer and photo.
     const slides = read("src/lib/hero-slides.ts");
     const shown = [...page.matchAll(/src="\/img\/home\/([a-z0-9-]+\.jpg)"/g), ...slides.matchAll(/src: "\/img\/home\/([a-z0-9-]+\.jpg)"/g)].map((m) => m[1]!);
     assert.deepEqual([...new Set(shown)].sort(), Object.keys(authors).sort());

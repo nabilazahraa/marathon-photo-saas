@@ -28,18 +28,52 @@ export const HERO_SLIDES: readonly HeroSlide[] = [
   // The Commons runner's stride (credited in the footer). On phones the picture is scaled up so
   // the planted foot sits in the clear band above the text, as before.
   { src: "/img/home/hero-stride.jpg", width: 1600, height: 1050, focus: [0.4, 0.66], mobile: { width: 200, left: -78, top: -60.5 }, faces: [] },
-  { src: "/img/home/hero/celebrate.jpg", width: 612, height: 383, focus: [0.5, 0.57], mobile: { width: 130, left: -19, top: -22 }, faces: [[48, 41.6, 14], [20.6, 64.7, 13], [72.5, 56.8, 12], [86.5, 66.3, 12.5]] },
-  { src: "/img/home/hero/finish.jpg", width: 612, height: 344, focus: [0.5, 0.33], mobile: { width: 150, left: -10, top: -16.5 }, faces: [[40, 45.7, 9.5]] },
-  { src: "/img/home/hero/forest.jpg", width: 612, height: 408, focus: [0.5, 0.54], mobile: { width: 130, left: -21.5, top: -20 }, faces: [[19.3, 38.3, 10.2], [60.4, 34.9, 8.7], [90.8, 62.2, 7.9], [45.1, 66.8, 7.4]] },
-  { src: "/img/home/hero/park.jpg", width: 612, height: 408, focus: [0.5, 0.26], mobile: { width: 150, left: 0, top: -8 }, faces: [[10.1, 24.5, 7.6], [20.9, 30.9, 5.3], [34.3, 30.4, 5.9], [41, 24.8, 7.6], [54.2, 30.7, 5], [59.2, 38.2, 3.8]] },
-  { src: "/img/home/hero/crowd.jpg", width: 612, height: 408, focus: [0.5, 0.5], mobile: { width: 150, left: -25, top: -30 }, faces: [] },
+  // The rest are free photos from Unsplash (Unsplash License: commercial use allowed, no credit
+  // required), cut to 1600 px wide. Leviosa Hou, unsplash.com/photos/kt6GAISxHzk
+  { src: "/img/home/hero/finish-vancouver.jpg", width: 1600, height: 900, focus: [0.5, 1], mobile: { width: 200, left: -60, top: -58 }, faces: [[43.8, 72.8, 7.5], [90.8, 82.6, 4.1]] },
+  // Sawyer Griffin, unsplash.com/photos/7MirWRrL-9Y
+  { src: "/img/home/hero/finish-flag.jpg", width: 1600, height: 1100, focus: [0.5, 0.5], mobile: { width: 130, left: -15, top: -23 }, faces: [[50, 52.3, 10.6]] },
+  // Cecep Rahmat, unsplash.com/photos/H3YvH_LALTc
+  { src: "/img/home/hero/group-jakarta.jpg", width: 1600, height: 1066, focus: [0.5, 0.3], mobile: { width: 150, left: -20, top: -8 }, faces: [[18.1, 35.9, 5.3], [26.8, 36.6, 5.9], [48.3, 30.3, 6.2], [63.5, 36.6, 6.2], [69.2, 36.6, 5.6]] },
+  // Miguel A Amutio, unsplash.com/photos/WivYzpzTJEQ
+  { src: "/img/home/hero/runners-toward.jpg", width: 1600, height: 937, focus: [0.5, 0.6], mobile: { width: 150, left: -25, top: -34 }, faces: [[41.1, 67.2, 5.3], [52.8, 69.4, 5.3], [67.2, 55.8, 5], [84.8, 59.4, 5], [32.2, 39.5, 3.8]] },
+  // Daniel Stiel, unsplash.com/photos/fW-drUfhcwc
+  { src: "/img/home/hero/runners-above.jpg", width: 1600, height: 1050, focus: [0.5, 0.83], mobile: { width: 200, left: -30, top: -66 }, faces: [[24.5, 74, 3.3], [37.9, 76.6, 3.1], [50.7, 76, 3.1], [61.8, 77.3, 3.1], [44.9, 60.4, 2.8], [32.3, 55.9, 2.8], [53.7, 62, 2.8], [23.4, 67.7, 2.8], [79.6, 48.7, 2.6], [95, 49.4, 2.6], [88.8, 51.8, 2.5], [81.5, 83.5, 2.9]] },
 ];
+
+/**
+ * On phones the photo is a square above the text (home.css, below 60rem): it is clear from 10%
+ * to 34% of its height and mostly ink by 46%, and the pause button sits in its top right corner.
+ * A face's brackets show there only if its whole box lies in that band, clear of the button;
+ * the rest are drawn on wider screens alone.
+ */
+export const PHONE_BAND = { top: 10, bottom: 38, left: 2, right: 98, button: { left: 84, bottom: 16 } } as const;
+
+/** A face's box in the phone square, as percentages of the square's side. */
+export function phoneBox(slide: HeroSlide, [cx, cy, size]: HeroFace) {
+  const { width, left, top } = slide.mobile;
+  const height = width / (slide.width / slide.height);
+  const side = (size / 100) * width;
+  const x = left + (cx / 100) * width - side / 2;
+  const y = top + (cy / 100) * height - side / 2;
+  return { left: x, top: y, right: x + side, bottom: y + side };
+}
+
+export function onPhone(slide: HeroSlide, face: HeroFace): boolean {
+  const box = phoneBox(slide, face);
+  const band = PHONE_BAND;
+  const inBand = box.left >= band.left && box.right <= band.right && box.top >= band.top && box.bottom <= band.bottom;
+  const underButton = box.right > band.button.left && box.top < band.button.bottom;
+  return inBand && !underButton;
+}
 
 export interface FaceMark {
   readonly corner: "tl" | "br";
   readonly left: string;
   readonly top: string;
   readonly width: string;
+  /** False when the face falls outside the clear band of the phone layout. */
+  readonly phone: boolean;
 }
 
 /** The bracket share of a face box's side. */
@@ -50,14 +84,16 @@ const pct = (n: number) => `${Math.round(n * 100) / 100}%`;
 /** The two corners of the logo's box around each face: paper top left, lime bottom right. */
 export function faceMarks(slide: HeroSlide): FaceMark[] {
   const ratio = slide.width / slide.height;
-  return slide.faces.flatMap(([cx, cy, size]) => {
+  return slide.faces.flatMap((face) => {
+    const [cx, cy, size] = face;
+    const phone = onPhone(slide, face);
     const boxHeight = size * ratio;
     const left = cx - size / 2;
     const top = cy - boxHeight / 2;
     const bracket = size * BRACKET;
     return [
-      { corner: "tl" as const, left: pct(left), top: pct(top), width: pct(bracket) },
-      { corner: "br" as const, left: pct(left + size - bracket), top: pct(top + boxHeight - bracket * ratio), width: pct(bracket) },
+      { corner: "tl" as const, left: pct(left), top: pct(top), width: pct(bracket), phone },
+      { corner: "br" as const, left: pct(left + size - bracket), top: pct(top + boxHeight - bracket * ratio), width: pct(bracket), phone },
     ];
   });
 }

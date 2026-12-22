@@ -13,7 +13,7 @@
 
 /* hero: the Banner, about 350px, the nav on the photo, the checkered ribbon at its foot */
 .hm-hero { position: relative; overflow: clip; min-height: clamp(340px, 22vw, 440px); display: flex; flex-direction: column; justify-content: center; background: var(--color-ink); color: var(--color-on-ink); }
-.hm-hero__photo { position: absolute; top: 0; left: 36%; right: 0; bottom: 0; container-type: size; }
+.hm-hero__photo { position: absolute; top: 0; left: 36%; right: 0; bottom: 0; container-type: size; background: var(--color-ink); }
 /* P6-043: the slides. Each is the photo's own shape, sized to cover the frame and placed by its
    focus (as object-position does), so its face brackets, in percentages of the photo, follow
    any crop. One shows at a time; the next fades in. */
@@ -137,6 +137,8 @@
   /* each slide is placed in the square so its subject sits in the clear band above the text
      (the stride's planted foot, the faces); the fade below covers whatever is left */
   .hm-slide { --w: var(--mw); left: var(--ml); top: var(--mt); }
+  /* faces outside the clear band keep their brackets for wider screens (lib/hero-slides.ts) */
+  .hm-face--wide { display: none; }
   .hm-hero__photo::after { background: linear-gradient(180deg, var(--color-ink) 0%, transparent 10%, transparent 34%, color-mix(in oklab, var(--color-ink) 92%, transparent) 46%, var(--color-ink) 58%); }
   .hm-hero__pause { top: calc(var(--space-2xl) + var(--space-md)); bottom: auto; }
   .hm-hero__body { padding-top: calc(var(--space-3xl) + 40vw); }

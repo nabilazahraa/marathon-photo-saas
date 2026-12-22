@@ -21,12 +21,15 @@ function slideStyle(slide: HeroSlide): CSSProperties {
 
 /**
  * P6-043: the homepage hero's photos. The next fades in every three seconds; the photo stays
- * while the pointer is over the hero or focus is inside it, while the pause button is pressed,
- * while the tab is hidden, and always for people who ask for reduced motion.
+ * while a mouse is over the hero or keyboard focus is inside it, while the pause button is
+ * pressed, while the tab is hidden, and always for people who ask for reduced motion. A tap is
+ * not a hover, and a click leaves no hold behind: only a mouse pointer and focus-visible count.
+ * Each photo loads when it is next, so the page opens with the first two only.
  */
 export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
   const figure = useRef<HTMLElement>(null);
   const [index, setIndex] = useState(0);
+  const [reach, setReach] = useState(1);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -37,19 +40,23 @@ export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
   useEffect(() => {
     const hero = figure.current?.parentElement;
     if (!hero) return;
-    const enter = () => setHovered(true);
+    const enter = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") setHovered(true);
+    };
     const leave = () => setHovered(false);
-    const focusIn = () => setFocused(true);
+    const focusIn = (event: FocusEvent) => {
+      if (event.target instanceof Element && event.target.matches(":focus-visible")) setFocused(true);
+    };
     const focusOut = (event: FocusEvent) => {
       if (!(event.relatedTarget instanceof Node) || !hero.contains(event.relatedTarget)) setFocused(false);
     };
-    hero.addEventListener("mouseenter", enter);
-    hero.addEventListener("mouseleave", leave);
+    hero.addEventListener("pointerenter", enter);
+    hero.addEventListener("pointerleave", leave);
     hero.addEventListener("focusin", focusIn);
     hero.addEventListener("focusout", focusOut);
     return () => {
-      hero.removeEventListener("mouseenter", enter);
-      hero.removeEventListener("mouseleave", leave);
+      hero.removeEventListener("pointerenter", enter);
+      hero.removeEventListener("pointerleave", leave);
       hero.removeEventListener("focusin", focusIn);
       hero.removeEventListener("focusout", focusOut);
     };
@@ -72,7 +79,11 @@ export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
   const paused = hovered || focused || stopped || hidden || still;
   useEffect(() => {
     if (paused || slides.length < 2) return;
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % slides.length), HERO_INTERVAL_MS);
+    const timer = window.setTimeout(() => {
+      const next = (index + 1) % slides.length;
+      setIndex(next);
+      setReach((r) => Math.max(r, next + 1));
+    }, HERO_INTERVAL_MS);
     return () => window.clearTimeout(timer);
   }, [index, paused, slides.length]);
 
@@ -81,14 +92,14 @@ export function HeroSlideshow({ slides }: { slides: readonly HeroSlide[] }) {
       <figure ref={figure} className="hm-hero__photo hm-photo hm-photo--duotone">
         {slides.map((slide, i) => (
           <span key={slide.src} className={i === index ? "hm-slide is-active" : "hm-slide"} style={slideStyle(slide)}>
-            <img src={slide.src} width={slide.width} height={slide.height} alt="" decoding="async" fetchPriority={i === 0 ? "high" : "low"} />
+            {i <= reach ? <img src={slide.src} width={slide.width} height={slide.height} alt="" decoding="async" fetchPriority={i === 0 ? "high" : "low"} /> : null}
           </span>
         ))}
         {slides.map((slide, i) =>
           slide.faces.length === 0 ? null : (
             <span key={`${slide.src}#faces`} className={i === index ? "hm-slide hm-slide--faces is-active" : "hm-slide hm-slide--faces"} style={slideStyle(slide)} aria-hidden="true">
               {faceMarks(slide).map((mark, m) => (
-                <svg key={m} className={`hm-face hm-face--${mark.corner}`} viewBox="0 0 100 100" fill="none" focusable="false" style={{ left: mark.left, top: mark.top, width: mark.width }}>
+                <svg key={m} className={`hm-face hm-face--${mark.corner}${mark.phone ? "" : " hm-face--wide"}`} viewBox="0 0 100 100" fill="none" focusable="false" style={{ left: mark.left, top: mark.top, width: mark.width }}>
                   <path d={mark.corner === "tl" ? TL : BR} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
                 </svg>
               ))}
