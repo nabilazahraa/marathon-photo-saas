@@ -57,7 +57,7 @@ describe("prices and fees: who sees it and what it reads (P6-028)", () => {
   });
 
   it("links only to pages this role has in its sidebar", () => {
-    assert.match(page, /const pages = new Set\(eventNavGroups\(org\.role, base\)\.flatMap\(\(group\) => group\.items\.map\(\(item\) => item\.href\)\)\);/);
+    assert.match(page, /const pages = eventPages\(org\.role, base\);/);
     assert.match(page, /const sellHref = href\(sell\.link\);/);
     assert.match(page, /const salesHref = href\("sales"\);/);
   });

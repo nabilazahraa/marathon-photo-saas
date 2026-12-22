@@ -26,7 +26,9 @@ describe("organizer help (dashboard redesign)", () => {
   const page = read("src/app/dashboard/o/[orgId]/(org)/help/page.tsx");
 
   it("checks membership and states the rules the product enforces", () => {
-    assert.match(page, /await requireOrg\(\(await params\)\.orgId\);/);
+    assert.match(page, /const \{ org \} = await requireOrg\(\(await params\)\.orgId\);/);
+    assert.match(page, /if \(!roleAllows\(org\.role, "manage"\) && !roleAllows\(org\.role, "billing"\)\) notFound\(\);/);
+    assert.match(page, /Uploads work only while the event’s upload window is open, for everyone\./);
     for (const text of [
       "Only photos that pass checks after it is on are scanned.",
       "Required columns: bib, email and status (active or withdrawn).",

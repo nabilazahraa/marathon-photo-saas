@@ -87,13 +87,13 @@
 .hm-det-card__logo > img { position: absolute; inset: 15%; width: 70%; height: 70%; max-width: none; object-fit: contain; }
 .hm-det-card__type { display: flex; align-items: flex-end; padding: 0 var(--space-md) var(--space-xs); background: var(--color-paper-3); overflow: hidden; }
 .hm-det-card__type > span { font: var(--display-weight) 42cqw/0.82 var(--font-display); letter-spacing: 0; color: var(--color-ink); }
-.hm-det-card strong { font: var(--display-weight) var(--text-title)/1.2 var(--font-display); overflow-wrap: break-word; }
+.hm-det-card strong { font: var(--display-weight) var(--text-title)/1.2 var(--font-display); text-transform: uppercase; overflow-wrap: break-word; }
 .hm-det-card > span:last-child { font-size: var(--text-sm); color: var(--color-muted); }
 
 /* On narrow screens the aside sits below Save, so a small card leads the form. */
 .hm-det-peek { display: none; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-sm); align-items: center; margin-bottom: var(--space-lg); padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); }
 .hm-det-peek .hm-det-cover { width: 96px; height: 54px; }
-.hm-det-peek strong { display: block; font: var(--display-weight) var(--text-lg)/1.05 var(--font-display); overflow-wrap: break-word; }
+.hm-det-peek strong { display: block; font: var(--display-weight) var(--text-lg)/1.05 var(--font-display); text-transform: uppercase; overflow-wrap: break-word; }
 .hm-det-peek span { font-size: var(--text-xs); color: var(--color-muted); }
 
 /* Status rows: a thumbnail or swatch, what it is, its state. */
@@ -156,7 +156,7 @@
 .hm-det-check__ratio { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); }
 .hm-det-check__ratio strong { font: var(--display-weight) var(--text-2xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .hm-det-check p { font-size: var(--text-sm); }
-.hm-det-sample { display: inline-flex; align-items: center; justify-content: center; max-width: 14rem; min-height: 40px; padding: 0 var(--space-md); border-radius: var(--radius-card); background: var(--hm-det-brand); color: var(--hm-det-on-brand); font: var(--display-weight) var(--text-sm)/1 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-det-sample { display: inline-flex; align-items: center; justify-content: center; max-width: 14rem; min-height: 40px; padding: 0 var(--space-md); border-radius: var(--radius-card); background: var(--hm-det-brand); color: var(--hm-det-on-brand); font: var(--display-weight) var(--text-sm)/1 var(--font-display); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* The live preview. */
 .hm-det-seg { display: flex; flex-wrap: wrap; gap: var(--space-2xs); padding: var(--space-2xs); border-radius: var(--radius-card); background: var(--color-paper-2); }
@@ -165,15 +165,15 @@
 .hm .hm-det-seg button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-on-ink); font-weight: 500; }
 .hm-det-pv { overflow: hidden; border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); }
 .hm-det-pv .hm-det-cover { aspect-ratio: 2.4 / 1; border-radius: 0; }
-.hm-det-pv__title { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xl) var(--space-md) var(--space-md); background: linear-gradient(to top, color-mix(in oklab, var(--color-ink) 88%, transparent), transparent); color: var(--color-on-ink); font: var(--display-weight) var(--text-xl)/1 var(--font-display); min-width: 0; }
+.hm-det-pv__title { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xl) var(--space-md) var(--space-md); background: linear-gradient(to top, color-mix(in oklab, var(--color-ink) 88%, transparent), transparent); color: var(--color-on-ink); font: var(--display-weight) var(--text-xl)/1 var(--font-display); text-transform: uppercase; min-width: 0; }
 .hm-det-pv__title > span:last-child { min-width: 0; overflow-wrap: break-word; }
 .hm-det-cover--none .hm-det-pv__title { background: none; }
 .hm-det-pv__title .hm-det-tile { position: static; }
 .hm-det-pv__find { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); }
-.hm-det-pv__find strong { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); }
+.hm-det-pv__find strong { font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; }
 .hm-det-pv__input { height: 40px; border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); }
 /* As on the event page: the system's lime, never the brand colour (owner, 17 Dec 2026). */
-.hm-det-pv__button { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: var(--radius-card); background: var(--color-accent); color: var(--color-accent-ink); font: var(--display-weight) var(--text-sm)/1 var(--font-display); }
+.hm-det-pv__button { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: var(--radius-card); background: var(--color-accent); color: var(--color-accent-ink); font: var(--display-weight) var(--text-sm)/1 var(--font-display); text-transform: uppercase; }
 .hm-det-pv--phone { width: 260px; max-width: 100%; margin-inline: auto; border: var(--rule-bar) solid var(--color-ink); border-radius: var(--space-md); }
 .hm-det-pv--phone .hm-det-cover { aspect-ratio: 4 / 3; }
 .hm-det-pv--phone .hm-det-pv__title { font-size: var(--text-lg); }
@@ -191,3 +191,7 @@
   .hm .hm-det-plain, .hm .hm-det-remove, .hm .hm-det-btn, .hm .hm-det-seg button, .hm-det .tabs a { min-height: 44px; }
   .hm-det-panel { padding: var(--space-md); }
 }
+
+/* Dashboard redesign (22 Dec 2026): the staff shell uses the body face for headings, but these
+   previews show what runners see, so they keep the public page's condensed capitals and corners. */
+.hm-det-pv, .hm-det-card, .hm-det-peek, .hm-det-sample { --font-display: var(--font-saira-condensed), "Saira Condensed", sans-serif; --display-weight: 800; --tracking-display: -0.015em; --radius-card: 4px; }

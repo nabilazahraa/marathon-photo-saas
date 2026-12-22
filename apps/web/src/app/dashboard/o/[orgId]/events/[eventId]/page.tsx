@@ -10,7 +10,7 @@ import { courseOf, daysUntil, journeyStages, photoFunnel } from "../../../../../
 import { galleryModeLabel } from "../../../../../../lib/gallery-mode-label.ts";
 import { formatMoneyShort, setupChecklist } from "../../../../../../lib/organizer-dashboard.ts";
 import type { PipelineProgress } from "../../../../../../lib/photo-library.ts";
-import { eventNavGroups, roleAllows } from "../../../../../../lib/roles.ts";
+import { eventPages, roleAllows } from "../../../../../../lib/roles.ts";
 import type { Page, Price, Race, StaffAssignment, Usage } from "../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../server/staff.ts";
 import { changeEventStatus } from "./actions.ts";
@@ -116,7 +116,7 @@ export default async function EventOverview({
   const base = `/dashboard/o/${org.id}/events/${event.id}`;
   const orgBase = `/dashboard/o/${org.id}`;
   // A link is shown only when this role has that page in its sidebar.
-  const pages = new Set(eventNavGroups(org.role, base).flatMap((group) => group.items.map((item) => item.href)));
+  const pages = eventPages(org.role, base);
   const href = (path: string) => (pages.has(`${base}/${path}`) ? `${base}/${path}` : null);
   const eventsLabel = org.role === "photographer" ? "Your events" : "Events";
   const transitions = can.manage ? (NEXT_STATUS[event.status] ?? []) : [];

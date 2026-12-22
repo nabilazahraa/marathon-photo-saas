@@ -16,7 +16,7 @@ import {
   sellingLine,
   type Selling,
 } from "../../../../../../../lib/pricing.ts";
-import { eventNavGroups } from "../../../../../../../lib/roles.ts";
+import { eventPages } from "../../../../../../../lib/roles.ts";
 import type { SalesSummary } from "../../../../../../../lib/sales.ts";
 import type { Page, Price } from "../../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../../server/staff.ts";
@@ -83,7 +83,7 @@ export default async function PricingPage({
 
   const base = `/dashboard/o/${org.id}/events/${event.id}`;
   // A link is shown only when this role has that page in its sidebar.
-  const pages = new Set(eventNavGroups(org.role, base).flatMap((group) => group.items.map((item) => item.href)));
+  const pages = eventPages(org.role, base);
   const href = (path: string) => (pages.has(`${base}/${path}`) ? `${base}/${path}` : null);
 
   const mode = event.galleryMode;

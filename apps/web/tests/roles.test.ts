@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { decideAccess } from "../src/lib/access.ts";
-import { eventNav, GRANTABLE_ROLES, invitableRoles, managedRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES, eventSettingsTabs } from "../src/lib/roles.ts";
+import { eventNav, GRANTABLE_ROLES, invitableRoles, managedRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES, eventSettingsTabs, eventPages } from "../src/lib/roles.ts";
 import { landingPath, type Viewer } from "../src/lib/viewer.ts";
 
 const ORG_A = "10000000-0000-4000-8000-00000000000a";
@@ -59,7 +59,7 @@ describe("navigation", () => {
   it("photographer navigation has no roster, staff or commerce links", () => {
     const org = labels(organizationNav("photographer", "/o"));
     const event = labels(eventNav("photographer", "/e"));
-    assert.deepEqual(org, ["Your events", "Help"]);
+    assert.deepEqual(org, ["Your events"]);
     assert.deepEqual(event, ["Overview", "Upload photos"]);
   });
 
@@ -71,6 +71,15 @@ describe("navigation", () => {
     const settings = eventNav("owner", "/e").find((item) => item.label === "Event settings");
     assert.equal(settings?.href, "/e/details");
     assert.deepEqual(settings?.also, ["/e/races", "/e/pricing", "/e/gallery-mode", "/e/face-search"]);
+  });
+
+  it("counts every Event settings tab as a page the role can open, for in-page links", () => {
+    const owner = eventPages("owner", "/e");
+    for (const path of ["/e/details", "/e/races", "/e/pricing", "/e/gallery-mode", "/e/face-search", "/e/sales"]) assert.ok(owner.has(path), path);
+    const billing = eventPages("billing", "/e");
+    assert.ok(billing.has("/e/gallery-mode") && billing.has("/e/pricing"));
+    assert.ok(!billing.has("/e/face-search") && !billing.has("/e/details"));
+    assert.deepEqual([...eventPages("photographer", "/e")], ["/e", "/e/upload"]);
   });
 
   it("billing members see commerce pages only", () => {

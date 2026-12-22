@@ -64,7 +64,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
   });
 
   it("links only to pages this role has in its sidebar", () => {
-    assert.match(page, /const pages = new Set\(eventNavGroups\(org\.role, base\)\.flatMap\(\(group\) => group\.items\.map\(\(item\) => item\.href\)\)\);/);
+    assert.match(page, /const pages = eventPages\(org\.role, base\);/);
     assert.match(page, /const href = \(path: string\) => \(pages\.has\(`\$\{base\}\/\$\{path\}`\) \? `\$\{base\}\/\$\{path\}` : null\);/);
     for (const path of ["pricing", "photos", "upload", "sales", "coupons", "staff", "review", "details", "face-search"]) {
       assert.ok(page.includes(`href("${path}")`), path);

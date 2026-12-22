@@ -66,7 +66,8 @@ export function organizationNav(role: MembershipRole, orgBase: string): NavItem[
   ];
   if (roleAllows(role, "staff")) items.push({ href: `${orgBase}/members`, label: "Team" });
   if (roleAllows(role, "billing")) items.push({ href: `${orgBase}/payouts`, label: "Payouts" });
-  items.push({ href: `${orgBase}/help`, label: "Help" });
+  // The guides are for organizers (owners, admins and billing), not photographers or viewers.
+  if (roleAllows(role, "manage") || roleAllows(role, "billing")) items.push({ href: `${orgBase}/help`, label: "Help" });
   return items;
 }
 
@@ -127,6 +128,11 @@ function settingsEntry(role: MembershipRole, eventBase: string): NavItem[] {
   const tabs = eventSettingsTabs(role, eventBase);
   const [first, ...rest] = tabs;
   return first ? [{ href: first.href, label: "Event settings", also: rest.map((tab) => tab.href) }] : [];
+}
+
+/** Every event page this role reaches from the sidebar, the Event settings tabs included. */
+export function eventPages(role: MembershipRole, eventBase: string): Set<string> {
+  return new Set(eventNav(role, eventBase).flatMap((item) => [item.href, ...(item.also ?? [])]));
 }
 
 export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {

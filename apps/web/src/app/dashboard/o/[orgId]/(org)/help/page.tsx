@@ -1,4 +1,6 @@
+import { notFound } from "next/navigation";
 import { FEE_PERCENT } from "../../../../../../lib/pricing.ts";
+import { roleAllows } from "../../../../../../lib/roles.ts";
 import { requireOrg } from "../../../../../../server/staff.ts";
 import "./help.css";
 
@@ -89,12 +91,14 @@ const QUESTIONS: { q: string; a: string[] }[] = [
   },
   {
     q: "Who can upload photos?",
-    a: ["Owners and admins can upload to any event. Photographers can upload only to events they’ve been added to, while the upload window is open."],
+    a: ["Uploads work only while the event’s upload window is open, for everyone. Owners and admins can upload to any event; photographers only to events they’ve been added to."],
   },
 ];
 
 export default async function HelpPage({ params }: { params: Promise<{ orgId: string }> }) {
-  await requireOrg((await params).orgId);
+  // Organizers only, like the sidebar entry: owners, admins and billing members.
+  const { org } = await requireOrg((await params).orgId);
+  if (!roleAllows(org.role, "manage") && !roleAllows(org.role, "billing")) notFound();
   return (
     <div className="hm hm-help">
       <div className="hm-help-head">
