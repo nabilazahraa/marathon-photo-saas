@@ -16,7 +16,7 @@
 /* Sections under a heavy rule. */
 .hm-staff-sec { container: hm-staff-sec / inline-size; display: flex; flex-direction: column; gap: var(--space-lg); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
 .hm-staff-sec__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
-.hm .hm-staff-sec h2 { max-width: none; font-size: var(--text-2xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-staff-sec h2 { max-width: none; font-size: var(--text-2xl); line-height: 1; }
 .hm-staff-sec__head p { font-size: var(--text-sm); color: var(--color-muted); }
 
 /* Who can do what: the access ledger. */

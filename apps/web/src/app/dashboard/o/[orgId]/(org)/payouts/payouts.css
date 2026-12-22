@@ -7,7 +7,7 @@
 /* The head: crumb, title and lede. */
 .hm-po-head { display: flex; flex-direction: column; gap: var(--space-2xs); }
 .hm-po-head__crumb { font-size: var(--text-sm); color: var(--color-muted); }
-.hm .hm-po-head h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; text-transform: uppercase; overflow-wrap: break-word; }
+.hm .hm-po-head h1 { max-width: none; font-size: var(--text-3xl); line-height: 1; overflow-wrap: break-word; }
 .hm-po-head__lede { margin-top: var(--space-xs); max-width: 62ch; color: var(--color-muted); }
 
 /* Where your money stands: one cell per currency's balance, then the last payout. */
@@ -28,7 +28,7 @@
 /* Sections under a heavy rule. */
 .hm-po-sec { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); min-width: 0; }
 .hm-po-sec__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-sm) var(--space-lg); }
-.hm .hm-po-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-po-sec h2 { max-width: none; font-size: var(--text-xl); line-height: 1; }
 .hm-po-sec__note { margin-top: var(--space-2xs); max-width: 60ch; font-size: var(--text-sm); color: var(--color-muted); }
 
 /* Below zero: a red bar on a faint tint. */
@@ -78,7 +78,7 @@
 
 /* How payouts work. */
 .hm-po-side { display: flex; flex-direction: column; gap: var(--space-sm); padding: var(--space-lg); border-top: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
-.hm .hm-po-side h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-po-side h2 { max-width: none; font-size: var(--text-xl); line-height: 1; }
 .hm-po-key { display: flex; flex-direction: column; margin: 0; }
 .hm-po-key > div { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
 .hm-po-key dt { font-weight: 500; }

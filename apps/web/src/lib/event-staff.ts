@@ -258,7 +258,7 @@ export function removeCopy(person: StaffPerson): { title: string; body: string; 
 
 /** The page's own wording for the shared error codes the staff actions return. */
 export const STAFF_ERRORS: Partial<Record<keyof typeof ERRORS, string>> = {
-  conflict: "This person was removed from your organization, so they can’t be added. Invite them again from Staff and invitations.",
+  conflict: "This person was removed from your organization, so they can’t be added. Invite them again from Team.",
   stale: "Their role changed since the page loaded, so nothing was saved. Refresh the page and try again.",
   forbidden: "You don’t have access to change this event’s staff.",
   not_found: "That person or event could not be found. Refresh the page.",

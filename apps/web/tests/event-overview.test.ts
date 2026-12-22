@@ -56,7 +56,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     assert.match(page, /const fee = can\.billing \? \(/);
     assert.match(page, /const photos = can\.review \? \(/);
     assert.match(page, /const salesPanel = can\.billing \? \(/);
-    assert.match(squash(page), /<h2 id="team-title">Team and privacy<\/h2> \{href\("staff"\) \? <Link className="hm-link" href=\{href\("staff"\) as string\}>Staff<\/Link> : null\} <\/div> \{can\.staff \? \(/);
+    assert.match(squash(page), /<h2 id="team-title">Team and privacy<\/h2> \{href\("staff"\) \? <Link className="hm-link" href=\{href\("staff"\) as string\}>Event team<\/Link> : null\} <\/div> \{can\.staff \? \(/);
     assert.match(page, /\{face \? \(\s*<div>\s*<dt>Face search<\/dt>/);
     assert.match(page, /\{single \? <div><dt>Each photo<\/dt>/);
     assert.match(page, /const raceDayAhead = event\.startsAt !== null && daysUntil\(event\.startsAt, event\.timezoneName, now\) > 0;/);
@@ -64,7 +64,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
   });
 
   it("links only to pages this role has in its sidebar", () => {
-    assert.match(page, /const pages = new Set\(eventNavGroups\(org\.role, base\)\.flatMap\(\(group\) => group\.items\.map\(\(item\) => item\.href\)\)\);/);
+    assert.match(page, /const pages = eventPages\(org\.role, base\);/);
     assert.match(page, /const href = \(path: string\) => \(pages\.has\(`\$\{base\}\/\$\{path\}`\) \? `\$\{base\}\/\$\{path\}` : null\);/);
     for (const path of ["pricing", "photos", "upload", "sales", "coupons", "staff", "review", "details", "face-search"]) {
       assert.ok(page.includes(`href("${path}")`), path);
@@ -164,7 +164,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
 
   it("shows fotosho's fee as the rule and the real net sales, never a worked-out fee (17 December 2026)", () => {
     assert.match(page, /<h2 id="fee-title">Fotosho’s fee<\/h2>/);
-    assert.match(page, />Prices and fees<\/Link>/);
+    assert.match(page, />Prices<\/Link>/);
     assert.match(page, /const sells = event\.galleryMode === "paid";/);
     for (const text of [
       "<strong>No fee</strong>",
@@ -178,7 +178,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     ]) assert.ok(page.includes(text), text);
     // Fee rounding is still open: nothing multiplies or divides money for the fee.
     assert.doesNotMatch(page, /\* 0\.8|\* 0\.2|\/ 5n|\* 20n|80n|yours after/i);
-    assert.match(roles, /\["billing", "pricing", "Prices and fees"\]/);
+    assert.match(roles, /\["billing", "pricing", "Prices"\]/);
   });
 
   it("shows sales one line per currency, never added together, and 'Not loaded' for a failed figure", () => {
@@ -192,7 +192,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     assert.match(page, /const uploadOnly = can\.upload && !can\.review;/);
     assert.match(page, /const team = can\.staff \|\| can\.review \|\| can\.manage \? \(/);
     assert.match(page, /const runnerPage = !uploadOnly \? \(/);
-    for (const text of ["<dt>Bib match review</dt>", "<dt>Face search</dt>", "<dt>Selfies deleted</dt><dd>Within 24 hours</dd>", "<dt>Cover photo</dt>", "<dt>Logo</dt>", "<dt>Brand colour</dt>", "What runners see on the event page."]) {
+    for (const text of ["<dt>Photo review</dt>", "<dt>Face search</dt>", "<dt>Selfies deleted</dt><dd>Within 24 hours</dd>", "<dt>Cover photo</dt>", "<dt>Logo</dt>", "<dt>Brand colour</dt>", "What runners see on the event page."]) {
       assert.ok(page.includes(text), text);
     }
     assert.match(page, /\{uploadOnly \? \(/);
@@ -341,7 +341,7 @@ describe("event shell (round 15)", () => {
     assert.doesNotMatch(layout, /sidebar-event-logo|branding\/logo|<img| · /);
     assert.match(layout, /<div className="main-head main-head--event">/);
     assert.match(layout, /if \(!iso\) return "Date not set";/);
-    assert.match(layout, /const eventsLabel = org\.role === "photographer" \? "Assigned events" : "Events";/);
+    assert.match(layout, /const eventsLabel = org\.role === "photographer" \? "Your events" : "Events";/);
     assert.match(layout, /<PageTitle items=\{groups\.flatMap\(\(group\) => group\.items\)\} fallback=\{event\.name\} \/>/);
   });
 
@@ -352,7 +352,12 @@ describe("event shell (round 15)", () => {
     assert.match(rule(globals, ".sidebar:has(.sidebar-event) .sidebar-nav a"), /min-height: 32px/);
     // Only the event layout's heading changes; OrgHeader's pages keep theirs.
     assert.match(rule(globals, ".main-head h1"), /font-size: 30px/);
-    assert.match(rule(globals, ".main-head--event h1"), /font: var\(--display-weight\) var\(--text-3xl\)\/1 var\(--font-display\);[^}]*text-transform: uppercase/);
+    assert.match(rule(globals, ".main-head--event h1"), /font: var\(--display-weight\) var\(--text-3xl\)\/1 var\(--font-display\);/);
+    // Dashboard redesign (22 Dec 2026): sentence-case headings in the body face inside the staff shell.
+    assert.doesNotMatch(rule(globals, ".main-head--event h1"), /uppercase/);
+    // Main's heading face (Saira Condensed) stays; only the capitals go.
+    assert.doesNotMatch(rule(globals, ".app-shell"), /--font-display/);
+    assert.match(globals, /\.app-shell :where\(\.hm\) :is\(h1, h2, h3\) \{ text-transform: none; \}/);
     assert.match(rule(globals, ".main-crumb.crumbs li + li::before"), /content: "\/"/);
     // OrgHeader still uses the plain breadcrumb line.
     assert.match(rule(globals, ".main-crumb"), /font-size: 12px/);
@@ -372,7 +377,7 @@ describe("event overview styles from the board (round 16)", () => {
   it("lays out the head as cover, name and actions", () => {
     assert.match(rule(css, ".hm-ov-head"), /grid-template-columns: 136px minmax\(0, 1fr\) auto/);
     assert.match(rule(css, ".hm-ov-head__cover"), /width: 136px; height: 96px/);
-    assert.match(rule(css, ".hm .hm-ov-head h1"), /text-transform: uppercase/);
+    assert.doesNotMatch(rule(css, ".hm .hm-ov-head h1"), /uppercase/);
   });
 
   it("draws the journey: done stages in ink, the current one in the accent, the finish checkered", () => {

@@ -160,7 +160,7 @@ export default async function PayoutsPage({
       {nothing ? (
         <div className="hm-state">
           <h2>No sales yet</h2>
-          <p>Your balance appears here after the first runner pays. Turn selling on from an event’s Sales and refunds page.</p>
+          <p>Your balance appears here after the first runner pays. Turn selling on from an event’s Sales page.</p>
         </div>
       ) : (
         <>

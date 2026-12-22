@@ -207,7 +207,7 @@ describe("the page (P6-033)", () => {
 
   it("shows the board's wording", () => {
     for (const text of [
-      "Staff and invitations",
+      "<h1>Team</h1>",
       "and what each person can do. Owners and admins work on every event; photographers only on events they’re added to.",
       "Can sign in and work now",
       "Waiting to accept",

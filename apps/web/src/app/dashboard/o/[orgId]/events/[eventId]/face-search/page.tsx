@@ -255,7 +255,7 @@ export default async function FaceSearchPage({
                 <dt>One runner’s face</dt>
                 <dd>
                   To clear one runner’s enrolled face, use{" "}
-                  <Link className="hm-link" href={`${base}/roster`} prefetch={false}>Roster<LinkPending /></Link>.
+                  <Link className="hm-link" href={`${base}/roster`} prefetch={false}>Runners<LinkPending /></Link>.
                 </dd>
               </div>
             </dl>

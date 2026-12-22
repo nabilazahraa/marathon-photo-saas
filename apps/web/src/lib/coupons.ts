@@ -166,18 +166,18 @@ export function readiness(
   const no = "Coupons don’t work now:";
   if (event.galleryMode !== "paid") {
     const mode = event.galleryMode === "prepaid" ? "Prepaid" : "Free";
-    return { ok: false, lead: no, text: `the gallery is ${mode}, so nothing is sold.`, link: { label: "Gallery mode", page: "gallery-mode" } };
+    return { ok: false, lead: no, text: `the gallery is ${mode}, so nothing is sold.`, link: { label: "Gallery", page: "gallery-mode" } };
   }
   if (event.status !== "published") {
     return { ok: false, lead: no, text: "the event isn’t live, so runners can’t buy.", link: { label: "Overview", page: "overview" } };
   }
   if (payments === null) {
-    return { ok: false, lead: "Selling not checked:", text: "it could not be read just now. Coupons work only while selling is on.", link: { label: "Sales and refunds", page: "sales" } };
+    return { ok: false, lead: "Selling not checked:", text: "it could not be read just now. Coupons work only while selling is on.", link: { label: "Sales", page: "sales" } };
   }
   if (!payments.enabled) {
-    return { ok: false, lead: no, text: "selling is off.", link: { label: "Sales and refunds", page: "sales" } };
+    return { ok: false, lead: no, text: "selling is off.", link: { label: "Sales", page: "sales" } };
   }
-  return { ok: true, lead: "Coupons work now:", text: "the gallery is Paid and selling is on.", link: { label: "Sales and refunds", page: "sales" } };
+  return { ok: true, lead: "Coupons work now:", text: "the gallery is Paid and selling is on.", link: { label: "Sales", page: "sales" } };
 }
 
 export interface PreviewPrice {
@@ -238,7 +238,7 @@ export function previewMissing(prices: readonly PreviewPrice[] | null, appliesTo
   const missing = kinds.filter((kind) => !prices.some((p) => p.productKind === kind));
   if (missing.length === kinds.length) {
     return appliesTo === "any"
-      ? "No prices are set yet. Set them on Prices and fees to see what runners pay."
+      ? "No prices are set yet. Set them on Prices to see what runners pay."
       : `No price is set for ${appliesTo === "single_photo" ? "single photos" : "the all-photos package"} yet.`;
   }
   return null;

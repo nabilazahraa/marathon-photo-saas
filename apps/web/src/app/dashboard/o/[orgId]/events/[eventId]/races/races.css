@@ -29,7 +29,7 @@
 .hm-races-race__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2xs) var(--space-md); align-items: start; }
 .hm-races-race__pos { display: grid; place-items: center; width: var(--space-xl); height: var(--space-xl); border: var(--rule-bar) solid var(--color-ink); border-radius: var(--radius-card); font: var(--display-weight) var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .hm-races-race__title { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
-.hm .hm-races-race__title :is(h2, h3) { max-width: none; font: var(--display-weight) var(--text-2xl)/1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.hm .hm-races-race__title :is(h2, h3) { max-width: none; font: var(--display-weight) var(--text-2xl)/1 var(--font-display); color: var(--color-ink); }
 .hm-races-meta { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); margin: 0; font-size: var(--text-sm); }
 .hm-races-meta div { display: flex; align-items: baseline; gap: var(--space-2xs); }
 .hm-races-meta dt { color: var(--color-muted); }
@@ -120,7 +120,7 @@
 
 /* Archived races, folded into one list. */
 .hm-races-arch { display: flex; flex-direction: column; gap: var(--space-sm); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-muted); }
-.hm .hm-races-arch > h2 { max-width: none; font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-muted); }
+.hm .hm-races-arch > h2 { max-width: none; font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); color: var(--color-muted); }
 .hm-races-arch ul { margin: 0; padding: 0; list-style: none; }
 .hm-races-arch li { border-top: var(--rule-hair) solid var(--color-rule); }
 .hm-races-arch__row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-md); align-items: center; padding: var(--space-xs) 0; font-size: var(--text-sm); }
@@ -131,7 +131,7 @@
 
 /* Adding a race. */
 .hm-races-add { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-xl); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
-.hm .hm-races-add h2 { max-width: none; font: var(--display-weight) var(--text-2xl)/1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.hm .hm-races-add h2 { max-width: none; font: var(--display-weight) var(--text-2xl)/1 var(--font-display); color: var(--color-ink); }
 .hm-races-add__why { display: flex; flex-direction: column; gap: var(--space-sm); }
 .hm-races-add__why p { max-width: 40ch; font-size: var(--text-sm); color: var(--color-muted); }
 .hm-races-add form { display: flex; flex-direction: column; gap: var(--space-md); }

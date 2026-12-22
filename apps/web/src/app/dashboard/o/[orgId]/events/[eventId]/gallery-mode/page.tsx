@@ -112,7 +112,7 @@ export default async function GalleryModePage({
           </li>
           <li className="hm-gm-stand__sell">
             <p><strong>{sell.strong}</strong>{sell.rest}</p>
-            <p><Link className="hm-link" href={`${base}/pricing`}>Prices and fees<LinkPending /></Link></p>
+            <p><Link className="hm-link" href={`${base}/pricing`}>Prices<LinkPending /></Link></p>
           </li>
         </ul>
       </section>
@@ -123,7 +123,7 @@ export default async function GalleryModePage({
           <span>
             {note.text}
             {note.key === "no-prices" ? <> <Link className="hm-link" href={`${base}/pricing`}>Set prices<LinkPending /></Link></> : null}
-            {note.key === "selling-off" ? <> <Link className="hm-link" href={`${base}/sales`}>Sales and refunds<LinkPending /></Link></> : null}
+            {note.key === "selling-off" ? <> <Link className="hm-link" href={`${base}/sales`}>Sales<LinkPending /></Link></> : null}
           </span>
         </p>
       ))}

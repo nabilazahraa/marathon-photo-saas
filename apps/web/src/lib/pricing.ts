@@ -1,5 +1,5 @@
 /**
- * P6-028 (round 24, Prices and fees): the sentences the prices page builds from real data, as
+ * P6-028 (round 24, Prices): the sentences the prices page builds from real data, as
  * pure functions. Amounts are minor units (strings from the API, or bigints from typed
  * prices). Fotosho's 20% fee (owner decision, 17 December 2026) appears only as words: no fee
  * or payout amount is worked out here, because the API still runs the old fee contracts and
@@ -158,7 +158,7 @@ export interface SellingLine {
   /** Set in bold: "Selling is on", "Selling is off." or null. */
   lead: string | null;
   rest: string;
-  /** The page to go to: Sales and refunds (selling) or Gallery mode. */
+  /** The page to go to: Sales (selling) or Gallery mode. */
   link: "sales" | "gallery-mode";
 }
 
@@ -172,7 +172,7 @@ export function sellingLine(mode: GalleryMode, selling: Selling, offered: boolea
   }
   const paid = "The gallery is Paid, so runners buy at these prices.";
   if (selling === null) return { lead: null, rest: `Selling status didn’t load. Saving still checks it. ${paid}`, link: "sales" };
-  if (!selling.on) return { lead: "Selling is off.", rest: `Runners can’t buy until you turn it on in Sales and refunds. ${paid}`, link: "sales" };
+  if (!selling.on) return { lead: "Selling is off.", rest: `Runners can’t buy until you turn it on in Sales. ${paid}`, link: "sales" };
   if (!offered) return { lead: "Selling is on", rest: `in ${selling.currency}, but nothing is for sale: runners see previews of their photos only.`, link: "sales" };
   return { lead: "Selling is on", rest: `in ${selling.currency}. ${paid}`, link: "sales" };
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { FACE_ATTESTATION_POINTS, FACE_ATTESTATION_VERSION, faceSettingsBody } from "../src/lib/face-attestation.ts";
 import { NOTICES } from "../src/lib/notices.ts";
-import { eventNav } from "../src/lib/roles.ts";
+import { eventNav, eventSettingsTabs } from "../src/lib/roles.ts";
 
 describe("face settings (P4-004 part 2)", () => {
   it("sends the attestation version only when turning on, and only after the tick", () => {
@@ -25,10 +25,11 @@ describe("face settings (P4-004 part 2)", () => {
 
   it("shows the face search page to owners and admins only", () => {
     for (const role of ["owner", "admin"] as const) {
-      assert.ok(eventNav(role, "/e").some((item) => item.href === "/e/face-search"));
+      assert.ok(eventSettingsTabs(role, "/e").some((item) => item.href === "/e/face-search"));
     }
     for (const role of ["photographer", "billing", "viewer"] as const) {
-      assert.ok(!eventNav(role, "/e").some((item) => item.href === "/e/face-search"));
+      assert.ok(!eventSettingsTabs(role, "/e").some((item) => item.href === "/e/face-search"));
+      assert.ok(!eventNav(role, "/e").some((item) => [item.href, ...(item.also ?? [])].includes("/e/face-search")));
     }
   });
 });

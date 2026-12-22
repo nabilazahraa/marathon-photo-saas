@@ -10,7 +10,7 @@ import { courseOf, daysUntil, journeyStages, photoFunnel } from "../../../../../
 import { galleryModeLabel } from "../../../../../../lib/gallery-mode-label.ts";
 import { formatMoneyShort, setupChecklist } from "../../../../../../lib/organizer-dashboard.ts";
 import type { PipelineProgress } from "../../../../../../lib/photo-library.ts";
-import { eventNavGroups, roleAllows } from "../../../../../../lib/roles.ts";
+import { eventPages, roleAllows } from "../../../../../../lib/roles.ts";
 import type { Page, Price, Race, StaffAssignment, Usage } from "../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../server/staff.ts";
 import { changeEventStatus } from "./actions.ts";
@@ -112,9 +112,9 @@ export default async function EventOverview({
   const base = `/dashboard/o/${org.id}/events/${event.id}`;
   const orgBase = `/dashboard/o/${org.id}`;
   // A link is shown only when this role has that page in its sidebar.
-  const pages = new Set(eventNavGroups(org.role, base).flatMap((group) => group.items.map((item) => item.href)));
+  const pages = eventPages(org.role, base);
   const href = (path: string) => (pages.has(`${base}/${path}`) ? `${base}/${path}` : null);
-  const eventsLabel = org.role === "photographer" ? "Assigned events" : "Events";
+  const eventsLabel = org.role === "photographer" ? "Your events" : "Events";
   const transitions = can.manage ? (NEXT_STATUS[event.status] ?? []) : [];
   const needsDate = (t: Transition) => t.status === "published" && !event.startsAt;
   const activeRaces = races.items.filter((race) => race.status === "active");
@@ -230,7 +230,7 @@ export default async function EventOverview({
     <section className="hm-ov-panel" aria-labelledby="fee-title">
       <div className="hm-ov-panel__head">
         <h2 id="fee-title">Fotosho’s fee</h2>
-        {href("pricing") ? <Link className="hm-link" href={href("pricing") as string}>Prices and fees</Link> : null}
+        {href("pricing") ? <Link className="hm-link" href={href("pricing") as string}>Prices</Link> : null}
       </div>
       {!sells ? (
         <>
@@ -317,7 +317,7 @@ export default async function EventOverview({
     <section className="hm-ov-panel" aria-labelledby="sales-title">
       <div className="hm-ov-panel__head">
         <h2 id="sales-title">Sales</h2>
-        {href("sales") ? <Link className="hm-link" href={href("sales") as string}>Sales and refunds</Link> : null}
+        {href("sales") ? <Link className="hm-link" href={href("sales") as string}>Sales</Link> : null}
       </div>
       {sales === null ? (
         <NotLoaded />
@@ -347,7 +347,7 @@ export default async function EventOverview({
     <section className="hm-ov-panel" aria-labelledby="team-title">
       <div className="hm-ov-panel__head">
         <h2 id="team-title">Team and privacy</h2>
-        {href("staff") ? <Link className="hm-link" href={href("staff") as string}>Staff</Link> : null}
+        {href("staff") ? <Link className="hm-link" href={href("staff") as string}>Event team</Link> : null}
       </div>
       {can.staff ? (
         photographers === null ? (
@@ -358,7 +358,7 @@ export default async function EventOverview({
       ) : null}
       <dl className="hm-ov-kv">
         {href("review") ? (
-          <div><dt>Bib match review</dt><dd><Link className="hm-link" href={href("review") as string}>Open<span className="visually-hidden"> bib match review</span></Link></dd></div>
+          <div><dt>Photo review</dt><dd><Link className="hm-link" href={href("review") as string}>Open<span className="visually-hidden"> photo review</span></Link></dd></div>
         ) : null}
         {face ? (
           <div>
