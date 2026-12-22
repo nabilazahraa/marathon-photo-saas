@@ -113,6 +113,12 @@ export default async function RosterPage({
   const guide = (
     <div className="hm-ros-spec">
       <h3>What the file needs</h3>
+      <p>
+        <a className="hm-link" href="/templates/runner-list-template.csv" download="runner-list-template.csv">
+          Download the template
+        </a>{" "}
+        (a CSV with the column headings below). Add one row per runner, then choose it above.
+      </p>
       <table>
         <thead>
           <tr><th scope="col">Column</th><th scope="col">Needed</th><th scope="col">What goes in it</th></tr>
@@ -169,6 +175,7 @@ export default async function RosterPage({
         <input type="file" name="file" accept=".csv,text/csv" required />
       </label>
       <button type="submit" className="hm-btn hm-btn--primary hm-btn--small">Check file</button>
+      <a className="hm-link" href="/templates/runner-list-template.csv" download="runner-list-template.csv">Download the CSV template</a>
       {stage === "choose" ? (
         <p className="hm-ros-drop__note">
           One row with a problem stops the whole file, and the check lists every problem so you can fix them all at
