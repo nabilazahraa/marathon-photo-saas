@@ -103,7 +103,7 @@
 .hm-ros-alert .hm-ros-ico { color: var(--color-error); margin-top: 1px; }
 
 /* A failed check: the problems grouped, and a file that could not be read. */
-.hm .hm-ros-sec h3.hm-ros-bad { font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); text-transform: uppercase; color: var(--color-ink); }
+.hm .hm-ros-sec h3.hm-ros-bad { font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); color: var(--color-ink); }
 .hm-ros-filebad { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .hm-ros-filebad li { display: flex; flex-direction: column; gap: var(--space-3xs); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
 .hm-ros-filebad strong { font-weight: 500; }
@@ -188,7 +188,7 @@
 .hm-ros-runwrap--open .hm-ros-runners th:nth-child(3), .hm-ros-runwrap--open .hm-ros-runners td:nth-child(3) { display: none; }
 .hm-ros-panel { position: sticky; top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); min-width: 0; scroll-margin-top: var(--space-lg); }
 .hm-ros-panel__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); }
-.hm .hm-ros-sec h3.hm-ros-panel__bib { font: var(--display-weight) var(--text-2xl)/1 var(--font-display); text-transform: uppercase; }
+.hm .hm-ros-sec h3.hm-ros-panel__bib { font: var(--display-weight) var(--text-2xl)/1 var(--font-display); }
 .hm-ros-panel__head p { margin-top: var(--space-2xs); font-weight: 500; }
 .hm-ros-facts { display: flex; flex-direction: column; margin: 0; font-size: var(--text-sm); }
 .hm-ros-facts > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }

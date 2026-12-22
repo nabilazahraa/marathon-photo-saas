@@ -29,7 +29,7 @@
 .hm-det-sec, .hm-det-step { display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-sm); border-top: var(--rule-bar) solid var(--color-ink); }
 .hm-det-sec + .hm-det-sec, .hm-det-step + .hm-det-step { margin-top: var(--space-xl); }
 .hm-det-sec__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
-.hm .hm-det-sec h2, .hm .hm-det-step h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); letter-spacing: 0; text-transform: uppercase; color: var(--color-ink); }
+.hm .hm-det-sec h2, .hm .hm-det-step h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-xl)/1.1 var(--font-display); letter-spacing: 0; color: var(--color-ink); }
 .hm-det-sec__head p { font-size: var(--text-sm); color: var(--color-muted); }
 .hm .hm-det-field { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; font-size: var(--text-md); font-weight: 400; color: var(--color-ink); }
 .hm-det-field > span:first-child { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
@@ -63,7 +63,7 @@
 .hm-det-aside { position: sticky; top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
 .hm-det-panel { display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); min-width: 0; }
 .hm-det-panel__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2xs) var(--space-md); }
-.hm .hm-det-panel h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); letter-spacing: 0; text-transform: uppercase; color: var(--color-ink); }
+.hm .hm-det-panel h2 { margin: 0; max-width: none; font: var(--display-weight) var(--text-lg)/1.1 var(--font-display); letter-spacing: 0; color: var(--color-ink); }
 .hm-det-panel__head .hm-link { font-size: var(--text-sm); }
 .hm-det-quiet { font-size: var(--text-sm); color: var(--color-muted); }
 
@@ -191,3 +191,7 @@
   .hm .hm-det-plain, .hm .hm-det-remove, .hm .hm-det-btn, .hm .hm-det-seg button, .hm-det .tabs a { min-height: 44px; }
   .hm-det-panel { padding: var(--space-md); }
 }
+
+/* Usability review, finding 2 (22 Dec 2026): the staff shell uses the body face for headings, but these
+   previews show what runners see, so they keep the public page's condensed capitals. */
+.hm-det-pv, .hm-det-card, .hm-det-peek, .hm-det-sample { --font-display: var(--font-saira-condensed), "Saira Condensed", sans-serif; --display-weight: 800; --tracking-display: -0.015em; }

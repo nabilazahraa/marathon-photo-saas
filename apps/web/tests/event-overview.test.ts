@@ -352,7 +352,10 @@ describe("event shell (round 15)", () => {
     assert.match(rule(globals, ".sidebar:has(.sidebar-event) .sidebar-nav a"), /min-height: 32px/);
     // Only the event layout's heading changes; OrgHeader's pages keep theirs.
     assert.match(rule(globals, ".main-head h1"), /font-size: 30px/);
-    assert.match(rule(globals, ".main-head--event h1"), /font: var\(--display-weight\) var\(--text-3xl\)\/1 var\(--font-display\);[^}]*text-transform: uppercase/);
+    assert.match(rule(globals, ".main-head--event h1"), /font: var\(--display-weight\) var\(--text-3xl\)\/1 var\(--font-display\);/);
+    // Dashboard redesign (22 Dec 2026): sentence-case headings in the body face inside the staff shell.
+    assert.doesNotMatch(rule(globals, ".main-head--event h1"), /uppercase/);
+    assert.match(rule(globals, ".app-shell"), /--font-display: var\(--font-body\); --display-weight: 700/);
     assert.match(rule(globals, ".main-crumb.crumbs li + li::before"), /content: "\/"/);
     // OrgHeader still uses the plain breadcrumb line.
     assert.match(rule(globals, ".main-crumb"), /font-size: 12px/);
@@ -372,7 +375,7 @@ describe("event overview styles from the board (round 16)", () => {
   it("lays out the head as cover, name and actions", () => {
     assert.match(rule(css, ".hm-ov-head"), /grid-template-columns: 136px minmax\(0, 1fr\) auto/);
     assert.match(rule(css, ".hm-ov-head__cover"), /width: 136px; height: 96px/);
-    assert.match(rule(css, ".hm .hm-ov-head h1"), /text-transform: uppercase/);
+    assert.doesNotMatch(rule(css, ".hm .hm-ov-head h1"), /uppercase/);
   });
 
   it("draws the journey: done stages in ink, the current one in the accent, the finish checkered", () => {

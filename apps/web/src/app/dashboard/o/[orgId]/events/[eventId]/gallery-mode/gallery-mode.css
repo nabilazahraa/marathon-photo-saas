@@ -16,7 +16,7 @@
 .hm-gm-stand__row > li { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; padding: var(--space-md); }
 .hm-gm-stand__row > li + li { border-left: var(--rule-hair) solid var(--color-rule); }
 .hm-gm-stand__c.is-key { background: var(--color-paper-2); }
-.hm-gm-stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); font-variant-numeric: tabular-nums; text-transform: uppercase; }
+.hm-gm-stand__n { font: var(--display-weight) var(--text-3xl)/0.95 var(--font-display); font-variant-numeric: tabular-nums; }
 .hm-gm-stand__n--text { font-size: var(--text-2xl); }
 .hm-gm-stand__what { font-weight: 500; }
 .hm-gm-stand__then { font-size: var(--text-sm); color: var(--color-muted); }
@@ -33,7 +33,7 @@
 .hm-gm-side { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
 .hm-gm-sec { container: hm-gm-sec / inline-size; display: flex; flex-direction: column; gap: var(--space-md); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); min-width: 0; }
 .hm-gm-sec__head p { margin-top: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
-.hm .hm-gm-sec h2, .hm .hm-gm-key h2, .hm .hm-gm-chg h2 { max-width: none; font-size: var(--text-xl); line-height: 1; text-transform: uppercase; }
+.hm .hm-gm-sec h2, .hm .hm-gm-key h2, .hm .hm-gm-chg h2 { max-width: none; font-size: var(--text-xl); line-height: 1; }
 .hm-gm-pick { font-size: var(--text-sm); color: var(--color-muted); }
 
 /* The three modes as bordered radio rows. */
@@ -43,7 +43,7 @@
 .hm-gm-opt__pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--color-ink); font-size: var(--text-md); font-weight: 400; cursor: pointer; }
 .hm-gm-opt__pick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--color-ink); cursor: pointer; }
 .hm .hm-gm-opt__pick input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
-.hm-gm-opt__name { font: var(--display-weight) var(--text-xl)/1 var(--font-display); text-transform: uppercase; }
+.hm-gm-opt__name { font: var(--display-weight) var(--text-xl)/1 var(--font-display); }
 .hm-gm-tag { display: inline-flex; align-items: center; padding: 1px var(--space-2xs); border-radius: var(--radius-card); background: var(--color-accent); color: var(--color-accent-ink); font: 500 var(--text-xs)/1.4 var(--font-body); white-space: nowrap; }
 .hm-gm-opt__body { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
 .hm-gm-opt__what { font-size: var(--text-md); }
