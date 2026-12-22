@@ -50,6 +50,8 @@ export function uploadWindowControl(
 export interface NavItem {
   href: string;
   label: string;
+  /** Other pages that count as this entry, such as every Event settings tab. */
+  also?: string[];
 }
 
 export interface NavGroup {
@@ -91,23 +93,39 @@ export function eventNavGroups(role: MembershipRole, eventBase: string): NavGrou
     },
     {
       label: "Manage",
-      items: pick([
-        ["billing", "coupons", "Coupons"],
-        ["staff", "staff", "Event team"],
-      ]),
-    },
-    {
-      label: "Event settings",
-      items: pick([
-        ["manage", "details", "Details and branding"],
-        ["manage", "races", "Races"],
-        ["billing", "pricing", "Prices"],
-        ["billing", "gallery-mode", "Gallery"],
-        ["manage", "face-search", "Face search"],
-      ]),
+      items: [
+        ...pick([
+          ["billing", "coupons", "Coupons"],
+          ["staff", "staff", "Event team"],
+        ]),
+        ...settingsEntry(role, eventBase),
+      ],
     },
   ];
   return groups.filter((group) => group.items.length > 0);
+}
+
+/**
+ * The Event settings pages, shown as tabs on each of them. One sidebar entry, Event settings,
+ * stands for all of them and opens the first one the role may use.
+ */
+export function eventSettingsTabs(role: MembershipRole, eventBase: string): NavItem[] {
+  const entries: [Capability, string, string][] = [
+    ["manage", "details", "Details and branding"],
+    ["manage", "races", "Races"],
+    ["billing", "pricing", "Prices"],
+    ["billing", "gallery-mode", "Gallery"],
+    ["manage", "face-search", "Face search"],
+  ];
+  return entries
+    .filter(([capability]) => roleAllows(role, capability))
+    .map(([, path, label]) => ({ href: `${eventBase}/${path}`, label }));
+}
+
+function settingsEntry(role: MembershipRole, eventBase: string): NavItem[] {
+  const tabs = eventSettingsTabs(role, eventBase);
+  const [first, ...rest] = tabs;
+  return first ? [{ href: first.href, label: "Event settings", also: rest.map((tab) => tab.href) }] : [];
 }
 
 export function eventNav(role: MembershipRole, eventBase: string): NavItem[] {

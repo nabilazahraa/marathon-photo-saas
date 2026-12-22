@@ -18,16 +18,20 @@ import { LinkPending } from "./LinkPending.tsx";
 export function NavLink({
   href,
   exact = false,
+  also = [],
   className,
   children,
 }: {
   href: string;
   exact?: boolean;
+  /** Other pages on which this link also counts as current. */
+  also?: string[];
   className?: string;
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const current = pathname === href || (!exact && pathname.startsWith(`${href}/`));
+  const under = (target: string) => pathname === target || pathname.startsWith(`${target}/`);
+  const current = pathname === href || (!exact && pathname.startsWith(`${href}/`)) || also.some(under);
   return (
     <Link href={href} className={className} aria-current={current ? "page" : undefined}>
       {children}

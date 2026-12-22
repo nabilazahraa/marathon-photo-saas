@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { decideAccess } from "../src/lib/access.ts";
-import { eventNav, GRANTABLE_ROLES, invitableRoles, managedRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES } from "../src/lib/roles.ts";
+import { eventNav, GRANTABLE_ROLES, invitableRoles, managedRoles, organizationNav, roleAllows, uploadWindowControl, MEMBERSHIP_ROLES, eventSettingsTabs } from "../src/lib/roles.ts";
 import { landingPath, type Viewer } from "../src/lib/viewer.ts";
 
 const ORG_A = "10000000-0000-4000-8000-00000000000a";
@@ -66,11 +66,18 @@ describe("navigation", () => {
   it("owners see the full workspace", () => {
     assert.deepEqual(labels(organizationNav("owner", "/o")), ["Events", "Team", "Payouts"]);
     assert.deepEqual(labels(eventNav("owner", "/e")),
-      ["Overview", "Runners", "Photos", "Upload photos", "Photo review", "Sales", "Coupons", "Event team", "Details and branding", "Races", "Prices", "Gallery", "Face search"]);
+      ["Overview", "Runners", "Photos", "Upload photos", "Photo review", "Sales", "Coupons", "Event team", "Event settings"]);
+    assert.deepEqual(labels(eventSettingsTabs("owner", "/e")), ["Details and branding", "Races", "Prices", "Gallery", "Face search"]);
+    const settings = eventNav("owner", "/e").find((item) => item.label === "Event settings");
+    assert.equal(settings?.href, "/e/details");
+    assert.deepEqual(settings?.also, ["/e/races", "/e/pricing", "/e/gallery-mode", "/e/face-search"]);
   });
 
   it("billing members see commerce pages only", () => {
-    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Sales", "Coupons", "Prices", "Gallery"]);
+    assert.deepEqual(labels(eventNav("billing", "/e")), ["Overview", "Sales", "Coupons", "Event settings"]);
+    assert.equal(eventNav("billing", "/e").at(-1)?.href, "/e/pricing");
+    assert.deepEqual(labels(eventSettingsTabs("billing", "/e")), ["Prices", "Gallery"]);
+    assert.deepEqual(eventSettingsTabs("photographer", "/e"), []);
     assert.deepEqual(labels(organizationNav("billing", "/o")), ["Events", "Payouts"]);
   });
 
