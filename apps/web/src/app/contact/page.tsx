@@ -26,8 +26,8 @@ const SEND = ["Your event’s name", "Your bib number", "Your order details, for
 /*
  * Contact and support (P6-048, the user's choice of 23 December 2026 from the canvas 'Contact and
  * support page layouts': layout C with layout D's quick answers in place of the answer cards).
- * Quick answers that open and close, a search box that sends runners to their race, then the
- * photo and ink band with the email set large, WhatsApp and what to send, and a strip for
+ * Quick answers that open and close, a search band that sends runners to their race (a
+ * full-width tinted band since P6-049), then the photo and ink band with the email set large, WhatsApp and what to send, and a strip for
  * organizers and photographers. It replaces the round 32 board (P6-036).
  *
  * Contact stays an email link and a WhatsApp link (owner decision, 15 December 2026): there is
@@ -64,6 +64,12 @@ export default function ContactPage() {
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* P6-049: the search is a full-width tinted band that sits directly on the contact band. */}
+        <section className="hm-help-findband" aria-labelledby="find-title">
+          <div className="hm-container">
             <div className="hm-help-find">
               <h2 id="find-title">Looking for your photos?</h2>
               <form className="hm-help-find__form" method="get" action="/#events" role="search" aria-labelledby="find-title">

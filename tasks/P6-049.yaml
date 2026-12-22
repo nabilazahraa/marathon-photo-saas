@@ -1,0 +1,33 @@
+id: P6-049
+phase: P6
+title: Contact page search as a full-width band with no gap under it
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-048]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 23 December 2026. With a screenshot of the gap between the 'Looking for your photos?' box and the photo band on the live contact page: 'the space between these looks off. fill it' and 'and show me'; shown three boards on the canvas 'Contact and support page layouts' (live now, 1 even gaps, 2 filled band), then 'filled band is good, implement it, merge and deploy'."
+decisions:
+  - "Option 2 of the canvas, 'Filled band': the search box becomes a full-width paper-2 band in its own section, placed directly on the photo and ink band, so the 120 px white gap under it is gone. The box loses its own ink top rule, rounded corners and card tint (the band carries the tint); its padding is 40 px top and bottom and 24 px at the sides, as on the approved board."
+  - "The quick answers' section now ends 64 px below the last answer (was 120 px, plus the box's own 64 px top margin)."
+  - "Phones and tablets get the same band; the heading and the search stack as before."
+wording_and_display_changes:
+  - "Display only: the search band's position and look. No words change."
+behaviour_changes: []
+acceptance:
+  - "The live contact page shows the search as a full-width tinted band sitting on the photo band, matching board 'Spacing 2 · Filled band'."
+implementation:
+  branch: task/P6-049-contact-search-band
+  base: 1408144
+  changes:
+    - "apps/web/src/app/contact/page.tsx (the search moved out of the answers section into its own section, hm-help-findband)"
+    - "apps/web/src/app/help.css (hm-help-findband added; hm-help-find without margin, rule, radius or tint; hm-help-qa bottom padding 64 px)"
+    - "apps/web/tests/help-pages.test.ts (new test: the band sits between the answers and the contact band, carries the tint, and the box has no gap, rule or card of its own)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: 1121 of 1122 pass; the one failure is the known Windows CRLF failure in help-pages.test.ts, which does not occur on CI."
+    - "Captured /contact at 1440, 768 and 390 px in headless Chrome. At 1440 and 390 px it matches the approved board: same page height (2,143 and 2,819 CSS px), and the only pixel differences are text anti-aliasing inside the band. No sideways scroll."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction (23 December 2026)."

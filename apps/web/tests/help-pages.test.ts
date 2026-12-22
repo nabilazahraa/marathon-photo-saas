@@ -189,6 +189,17 @@ describe("help pages, round 32 (P6-036)", () => {
     assert.match(read("src/app/events/[eventId]/page.tsx"), /href="\/participant\/orders">Your orders</);
   });
 
+  it("Contact: the search is a full-width tinted band directly above the contact band (P6-049)", () => {
+    const page = html.contact;
+    assert.match(page, /<\/section><section class="hm-help-findband" aria-labelledby="find-title"><div class="hm-container"><div class="hm-help-find"><h2 id="find-title">Looking for your photos\?<\/h2><form /);
+    assert.match(page, /<\/form><\/div><\/div><\/section><section class="hm-help-split hm-on-ink" id="contact-us"/);
+    const css = read("src/app/help.css").replace(/\r\n/g, "\n");
+    assert.match(css, /\.hm-help-findband \{ background: var\(--color-paper-2\); \}/);
+    const find = css.match(/\.hm-help-find \{[^}]*\}/)![0];
+    assert.doesNotMatch(find, /margin|border|background/, "the band carries the tint; the box has no gap, rule or card of its own");
+    assert.match(css, /\.hm-help-qa \{ padding-block: var\(--space-2xl\); \}/);
+  });
+
   it("Contact: the two-column parts stack on tablets and phones", () => {
     const css = read("src/app/help.css").replace(/\r\n/g, "\n");
     const narrow = css.slice(css.indexOf("@media (max-width: 60rem)"));
