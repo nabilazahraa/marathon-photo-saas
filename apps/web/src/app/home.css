@@ -148,8 +148,9 @@
   .hm-course__stage { column-gap: var(--space-md); }
 }
 /* The two buttons stay on one 48px row (--course-foot counts one), so where the panel is
-   narrowest (small phones, and the two-column layout just above 60rem) they slim down. */
-@media (max-width: 22.5rem), (min-width: 60.0625rem) and (max-width: 64rem) {
+   narrowest (small phones, and the two-column layout just above 60rem, with room for a wider
+   fallback font) they slim down. */
+@media (max-width: 22.5rem), (60rem < width <= 66rem) {
   .hm-course__acts .hm-btn { padding-inline: var(--space-md); }
 }
 @media (max-width: 60rem) {

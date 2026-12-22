@@ -178,7 +178,7 @@ describe("organizer panel photo (P6-044)", () => {
     assert.match(css, /\.hm-course__panel \{ --course-foot: calc\(var\(--space-xl\) \+ var\(--space-md\) \+ 48px\); gap: 44vw; padding: var\(--space-xl\) var\(--space-lg\) calc\(var\(--space-xl\) \+ var\(--space-md\)\); \}/);
     assert.match(css, /\.hm-course__acts \{[^}]*display: flex;[^}]*\}/);
     assert.doesNotMatch(css, /\.hm-course__acts \{[^}]*flex-wrap/);
-    assert.match(css, /@media \(max-width: 22\.5rem\), \(min-width: 60\.0625rem\) and \(max-width: 64rem\) \{\s*\.hm-course__acts \.hm-btn \{ padding-inline: var\(--space-md\); \}/);
+    assert.match(css, /@media \(max-width: 22\.5rem\), \(60rem < width <= 66rem\) \{\s*\.hm-course__acts \.hm-btn \{ padding-inline: var\(--space-md\); \}/);
     assert.match(css, /\.hm-course__shot > \.hm-face path \{ stroke-width: clamp\(1\.5px, 0\.55cqw, 3px\); \}/);
   });
 
