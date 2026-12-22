@@ -367,7 +367,7 @@ details.selfie-panel[open] > summary::after { content: "Hide"; }
 /* P6-008 organizer dashboard: sidebar shell, events table, overview and photo library. */
 /* P6-017: the staff shell from the round 13 board: an ink sidebar beside the paper workspace, on
    every organization and event page. The pages beside it keep their own look until their slices land. */
-.app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; background: var(--color-paper); --font-display: var(--font-body); --display-weight: 700; --tracking-display: -0.01em; }
+.app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; background: var(--color-paper); }
 .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-lg); padding: var(--space-md) var(--space-sm); background: var(--color-ink); color: var(--color-on-ink); }
 .sidebar :focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
 .sidebar-brand { padding: var(--space-2xs) var(--space-xs); }
@@ -409,11 +409,11 @@ details.selfie-panel[open] > summary::after { content: "Hide"; }
 .settings-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--color-muted); font-size: var(--text-sm); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .settings-tabs a:hover { color: var(--color-ink); border-bottom-color: var(--color-rule); }
 .settings-tabs a[aria-current="page"] { color: var(--color-ink-2); border-bottom-color: var(--color-ink-2); font-weight: 600; }
-/* Usability review, finding 2 (owner, 22 Dec 2026): the staff workspace uses sentence-case headings
-   and button labels in the body face instead of the public site's condensed capitals. Scoped to
-   .app-shell, so public and runner pages are unchanged. */
+/* Usability review, finding 2 (owner, 22 Dec 2026): the staff workspace keeps main's heading face,
+   Saira Condensed, but in sentence case instead of capitals, for headings and button labels. Scoped
+   to .app-shell, so public and runner pages are unchanged. */
 .app-shell :where(.hm) :is(h1, h2, h3) { text-transform: none; }
-.app-shell .hm-btn { text-transform: none; font-weight: 600; }
+.app-shell .hm-btn { text-transform: none; }
 /* Dashboard redesign (22 Dec 2026): the current page is a solid indigo row, easy to spot at a glance. */
 .sidebar-nav a[aria-current="page"] { background: var(--color-ink-2); color: var(--color-on-ink); font-weight: 600; }
 /* The event sidebar: each named group under a hairline, tighter rows so it fits a 900px window (round 15). */

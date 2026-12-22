@@ -355,7 +355,9 @@ describe("event shell (round 15)", () => {
     assert.match(rule(globals, ".main-head--event h1"), /font: var\(--display-weight\) var\(--text-3xl\)\/1 var\(--font-display\);/);
     // Dashboard redesign (22 Dec 2026): sentence-case headings in the body face inside the staff shell.
     assert.doesNotMatch(rule(globals, ".main-head--event h1"), /uppercase/);
-    assert.match(rule(globals, ".app-shell"), /--font-display: var\(--font-body\); --display-weight: 700/);
+    // Main's heading face (Saira Condensed) stays; only the capitals go.
+    assert.doesNotMatch(rule(globals, ".app-shell"), /--font-display/);
+    assert.match(globals, /\.app-shell :where\(\.hm\) :is\(h1, h2, h3\) \{ text-transform: none; \}/);
     assert.match(rule(globals, ".main-crumb.crumbs li + li::before"), /content: "\/"/);
     // OrgHeader still uses the plain breadcrumb line.
     assert.match(rule(globals, ".main-crumb"), /font-size: 12px/);
