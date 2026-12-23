@@ -1,27 +1,32 @@
+/* eslint-disable @next/next/no-img-element -- the band photo is a small static file; the Next image
+   optimizer is not used. */
 import Link from "next/link";
+import { Icon } from "../../components/Icon.tsx";
 import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
+import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
 import "../public.css";
 import "../help.css";
 
 export const metadata = { title: "Terms · Fotosho" };
 
 /*
- * Terms of use (P6-036), laid out as the owner's locked round 32 board
- * (docs/design/approved/pages/terms.html, page-3 copy PublicTerms-8her): the terms as numbered
- * rows with the numbers set large.
+ * Terms of use. The owner approved the text on 8 December 2026 (P4-002, FR-PUB-04); the sign-in
+ * sentence in the first term was reworded on 15 December 2026 (8d5910f). Any change to the terms
+ * needs her approval, and the last-updated date below must move with it.
  *
- * The terms text is the text the owner approved on 8 December 2026 (P4-002, FR-PUB-04), word for
- * word; a change to it needs her approval. Only the layout and the one-line lead are new.
+ * Layout (P6-050, 23 December 2026, replacing the round 32 board's large numerals): compact rows
+ * with each title beside its text, then the contact page's photo and ink band.
  */
 export default function TermsPage() {
   return (
     <div className="hm hm-pub">
       <PublicHeader />
       <main className="hm-pub-main" id="main-content">
-        <section className="hm-pub-dhead hm-help-dhead-gap" aria-labelledby="terms-title">
+        <section className="hm-pub-dhead hm-help-terms-head" aria-labelledby="terms-title">
           <div className="hm-container">
             <h1 id="terms-title">Terms of use</h1>
             <p className="hm-pub-dhead__lead">The rules for using a race photo gallery.</p>
+            <p className="hm-help-updated">Last updated <time dateTime="2026-12-15">15 December 2026</time></p>
           </div>
         </section>
 
@@ -56,7 +61,7 @@ export default function TermsPage() {
                 </p>
               </div>
             </div>
-            <div className="hm-help-term hm-help-term--ask">
+            <div className="hm-help-term">
               <span className="hm-help-term__n" aria-hidden="true">4</span>
               <div className="hm-help-term__b">
                 <h2>Questions</h2>
@@ -65,6 +70,21 @@ export default function TermsPage() {
                 </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="hm-help-split hm-help-split--short hm-on-ink" id="contact-us" aria-labelledby="talk-title">
+          <figure className="hm-photo hm-help-split__photo">
+            <img src="/img/home/hero/runners-above.jpg" width={1600} height={1050} alt="" loading="lazy" decoding="async" />
+          </figure>
+          <div className="hm-help-split__b">
+            <h2 id="talk-title">A question about these terms? Write to us.</h2>
+            <a className="hm-pub-talk__mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hm-help-split__wa">
+              <Icon name="chat" size={22} />
+              WhatsApp {WHATSAPP_DISPLAY}
+              <span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
           </div>
         </section>
       </main>

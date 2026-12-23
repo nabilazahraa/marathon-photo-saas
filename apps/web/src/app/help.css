@@ -41,15 +41,19 @@
 .hm .hm-help-go h2 { max-width: 22ch; }
 .hm-help-go__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-lg); }
 
-/* Terms: numbered rows with the numbers set large. */
-.hm-help-dhead-gap { padding-bottom: calc(var(--space-2xl) + var(--space-lg)); }
-.hm-help-terms { padding-block: 0 var(--section-gap-s); }
-.hm-help-term { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); gap: var(--gap-columns); padding-block: var(--space-xl) var(--section-gap); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
-.hm-help-term__n { font: var(--display-weight) clamp(4rem, 6vw + 1rem, 7.5rem)/0.85 var(--font-display); font-variant-numeric: tabular-nums; }
-.hm-help-term__b { display: flex; flex-direction: column; gap: var(--space-md); max-width: 32rem; }
-.hm .hm-help-term h2 { font-size: var(--text-section); }
-.hm-help-term p { font-size: var(--text-lead); line-height: 1.55; }
-.hm-help-term--ask { padding-bottom: 0; }
+/* Terms (P6-050): compact rows, a small number and the title beside the text, ruled apart. */
+.hm-help-terms-head { padding-bottom: var(--space-xl); }
+.hm-help-updated { margin-top: var(--space-sm); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
+.hm-help-terms { padding-block: 0 var(--space-2xl); }
+.hm-help-term { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-help-term:first-child { border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-help-term:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-help-term__n { font: var(--display-weight) var(--text-xl)/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.hm-help-term__b { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-sm) var(--gap-columns); align-items: baseline; }
+.hm .hm-help-term h2 { font-size: var(--text-xl); }
+.hm-help-term p { max-width: 44rem; font-size: var(--text-lead); line-height: 1.55; }
+.hm-help-split--short .hm-help-split__photo { min-height: 380px; }
+.hm-help-split--short .hm-help-split__b { justify-content: center; padding-block: var(--space-2xl); }
 
 /* Contact (P6-048): quick answers that open and close, the search box, the photo and ink band
    with what to send, and the strip for organizers and photographers. */
@@ -85,12 +89,12 @@
 .hm-help-kicker { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-muted); }
 
 @media (max-width: 60rem) {
-  .hm-help-hero__in, .hm-help-ways, .hm-help-term, .hm-help-qa__in, .hm-help-find, .hm-help-split, .hm-help-roles { grid-template-columns: minmax(0, 1fr); }
+  .hm-help-hero__in, .hm-help-ways, .hm-help-qa__in, .hm-help-find, .hm-help-split, .hm-help-roles { grid-template-columns: minmax(0, 1fr); }
   .hm-help-course4 { grid-template-columns: minmax(0, 1fr); }
-  .hm-help-term { gap: var(--space-sm); }
+  .hm-help-term__b { grid-template-columns: minmax(0, 1fr); }
   .hm-help-ways__dl > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
   .hm-help-read__tag { left: auto; right: var(--space-xs); }
-  .hm-help-split__photo { min-height: 260px; }
+  .hm-help-split__photo, .hm-help-split--short .hm-help-split__photo { min-height: 260px; }
   .hm-help-split__b { max-width: none; padding: var(--space-2xl) var(--gutter); }
   /* 44px tap targets on phones and tablets for the links in the Terms rows. */
   .hm .hm-help-term .hm-link { display: inline-flex; align-items: center; min-height: 44px; }
