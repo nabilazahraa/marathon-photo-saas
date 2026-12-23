@@ -10,16 +10,12 @@ import "../help.css";
 export const metadata = { title: "Terms · Fotosho" };
 
 /*
- * Terms of use (P6-036), laid out as the owner's locked round 32 board
- * (docs/design/approved/pages/terms.html, page-3 copy PublicTerms-8her): the terms as numbered
- * rows with the numbers set large.
+ * Terms of use. The owner approved the text on 8 December 2026 (P4-002, FR-PUB-04); the sign-in
+ * sentence in the first term was reworded on 15 December 2026 (8d5910f). Any change to the terms
+ * needs her approval, and the last-updated date below must move with it.
  *
- * The terms text is the text the owner approved on 8 December 2026 (P4-002, FR-PUB-04), word for
- * word; a change to it needs her approval. Only the layout and the one-line lead are new.
- *
- * P6-050 (23 December 2026): the rows are compact, with each title beside its text, a last-updated
- * line under the title, and the contact page's photo and ink band at the end. The terms text is
- * unchanged.
+ * Layout (P6-050, 23 December 2026, replacing the round 32 board's large numerals): compact rows
+ * with each title beside its text, then the contact page's photo and ink band.
  */
 export default function TermsPage() {
   return (
@@ -30,7 +26,7 @@ export default function TermsPage() {
           <div className="hm-container">
             <h1 id="terms-title">Terms of use</h1>
             <p className="hm-pub-dhead__lead">The rules for using a race photo gallery.</p>
-            <p className="hm-help-updated">Last updated <time dateTime="2026-12-08">8 December 2026</time></p>
+            <p className="hm-help-updated">Last updated <time dateTime="2026-12-15">15 December 2026</time></p>
           </div>
         </section>
 
@@ -65,7 +61,7 @@ export default function TermsPage() {
                 </p>
               </div>
             </div>
-            <div className="hm-help-term hm-help-term--ask">
+            <div className="hm-help-term">
               <span className="hm-help-term__n" aria-hidden="true">4</span>
               <div className="hm-help-term__b">
                 <h2>Questions</h2>

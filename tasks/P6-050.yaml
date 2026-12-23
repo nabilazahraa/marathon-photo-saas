@@ -11,11 +11,11 @@ process: docs/exec-plans/p4-p6-fast-track.md
 requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 23 December 2026: 'the terms page https://fotosho.co/terms also has the same problem. Do a competitor research and discuss with me what can we fix in this page.' After the research, recommending the layout fix now and the content gaps as a separate proposal for nabilazahraa: 'lets do it'."
 decisions:
   - "Layout only. The rows drop the large numerals: a small number, the title beside the text (4:8 columns), 24 px above and below, hairline rules between rows and an ink bar above the first. Phones keep the number beside a stacked title and text."
-  - "A 'Last updated 8 December 2026' line under the lead: the date the owner approved the current text."
+  - "A 'Last updated 15 December 2026' line under the lead: the date the terms text last changed (8d5910f reworded the sign-in sentence in the first term, on the user's request)."
   - "The contact page's photo and ink band follows the terms, with the email and WhatsApp and the heading 'A question about these terms? Write to us.' (shorter photo, 380 px)."
   - "Terms and privacy stay separate pages (user's question, 23 December 2026; every competitor reviewed keeps them apart, and the privacy policy needs its own URL)."
 wording_and_display_changes:
-  - "The terms text is unchanged, word for word (approved by the owner on 8 December 2026, P4-002, FR-PUB-04)."
+  - "This task does not change the terms text. The owner approved the text on 8 December 2026 (P4-002, FR-PUB-04); the sign-in sentence was reworded on 15 December 2026 (8d5910f), and no record of her approving that sentence was found, so she should confirm it."
   - "New interface text outside the terms: the last-updated line and the contact band heading."
   - "Not in this task: new terms content (personal-use licence, payments and refunds, roles, face search, removal, changes, liability, governing law). That needs nabilazahraa's approval and is a separate proposal."
 behaviour_changes: []

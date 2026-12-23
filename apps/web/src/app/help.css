@@ -41,7 +41,6 @@
 .hm .hm-help-go h2 { max-width: 22ch; }
 .hm-help-go__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-lg); }
 
-/* Terms: numbered rows with the numbers set large. */
 /* Terms (P6-050): compact rows, a small number and the title beside the text, ruled apart. */
 .hm-help-terms-head { padding-bottom: var(--space-xl); }
 .hm-help-updated { margin-top: var(--space-sm); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }

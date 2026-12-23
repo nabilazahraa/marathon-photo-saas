@@ -131,7 +131,7 @@ describe("help pages, round 32 (P6-036)", () => {
   // P6-050: the user's request of 23 December 2026 to fix the empty Terms layout, keeping the text.
   it("Terms: compact rows, a last-updated line and the contact band", () => {
     const page = html.terms;
-    assert.match(page, /<p class="hm-help-updated">Last updated <time dateTime="2026-12-08">8 December 2026<\/time><\/p>/i);
+    assert.match(page, /<p class="hm-help-updated">Last updated <time dateTime="2026-12-15">15 December 2026<\/time><\/p>/i);
     assert.match(page, /<section class="hm-help-split hm-help-split--short hm-on-ink" id="contact-us"/);
     assert.match(page, /href="mailto:hello@fotosho\.co"/);
     const css = read("src/app/help.css").replace(/\r\n/g, "\n");
@@ -140,6 +140,9 @@ describe("help pages, round 32 (P6-036)", () => {
     const term = css.match(/\.hm-help-term__n \{[^}]*\}/)?.[0] ?? "";
     assert.doesNotMatch(term, /clamp\(/, "the row numbers are no longer set large");
     assert.match(css, /\.hm-help-term__b \{ display: grid; grid-template-columns: minmax\(0, 4fr\) minmax\(0, 8fr\);/);
+    const narrow = css.slice(css.indexOf("@media (max-width: 60rem)"));
+    assert.match(narrow, /\.hm-help-term__b \{ grid-template-columns: minmax\(0, 1fr\); \}/, "the title stacks over its text on narrow screens");
+    assert.match(narrow, /\.hm-help-split--short \.hm-help-split__photo \{ min-height: 260px; \}/);
   });
 
   // P6-048: the user's choice of 23 December 2026 (canvas 'Contact and support page layouts', layout
