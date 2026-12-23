@@ -7,7 +7,7 @@ import { faceCorners, type FaceCorner, type HeroFace } from "./hero-slides.ts";
  * drawn on a stock photo; nothing on the page reads or matches anything.
  *
  * Photo: "Men Running" by RUN 4 FFWPU on Pexels (photo 2567036), cropped. The Pexels licence
- * allows commercial use with no credit, so the footer credits do not list it.
+ * allows commercial use with no credit, so the photo credits page does not list it.
  */
 export const SHOWCASE_PHOTO = {
   src: "/img/home/showcase/two-runners.jpg",

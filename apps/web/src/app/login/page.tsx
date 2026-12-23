@@ -29,16 +29,6 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function PhotoCredit() {
-  return (
-    <>
-      Photograph, cropped and tinted:{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:Chicago_2005_marathon_start.jpg">Chicago 2005 marathon start</a> by Richard Smith{" "}
-      (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), via Wikimedia Commons.
-    </>
-  );
-}
-
 export default async function LoginPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   if (await currentSession()) redirect("/dashboard");
   const params = await searchParams;
@@ -164,7 +154,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </main>
         </div>
       </div>
-      <QuietFooter credits={<PhotoCredit />} />
+      <QuietFooter />
     </div>
   );
 }

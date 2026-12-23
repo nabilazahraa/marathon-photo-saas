@@ -25,7 +25,7 @@ export interface HeroSlide {
 export const HERO_INTERVAL_MS = 3000;
 
 export const HERO_SLIDES: readonly HeroSlide[] = [
-  // The Commons runner's stride (credited in the footer). On phones the picture is scaled up so
+  // The Commons runner's stride (credited on /photo-credits). On phones the picture is scaled up so
   // the planted foot sits in the clear band above the text, as before.
   { src: "/img/home/hero-stride.jpg", width: 1600, height: 1050, focus: [0.4, 0.66], mobile: { width: 200, left: -78, top: -60.5 }, faces: [] },
   // The rest are free photos from Unsplash (Unsplash License: commercial use allowed, no credit

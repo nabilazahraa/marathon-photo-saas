@@ -127,9 +127,7 @@ describe("homepage showcase: found by selfie and by bib (P6-045)", () => {
     // No face code, upload or network call: the section is static markup.
     assert.doesNotMatch(lib, /fetch\(|use client|rekognition/i);
     assert.doesNotMatch(section, /<form|<input|onClick|href=/);
-    // The Pexels licence needs no credit, and the earlier bib photo is no longer on the homepage.
-    const credits = page.slice(page.indexOf("function PhotoCredits"), page.indexOf("function FindCorner"));
-    assert.doesNotMatch(credits, /Pexels|Marie-Lan Nguyen/);
+    // The earlier bib photo is no longer on the homepage.
     assert.doesNotMatch(page, /bib-read\.jpg/);
   });
 });

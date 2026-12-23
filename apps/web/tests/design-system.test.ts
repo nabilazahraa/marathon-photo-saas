@@ -145,36 +145,9 @@ describe("homepage (P6-015)", () => {
     for (const path of sources(join(WEB, "src"))) assert.doesNotMatch(readFileSync(path, "utf8"), samples, path);
   });
 
-  it("credits every photograph it shows, and never the unlicensed stock preview", () => {
-    const authors: Record<string, string> = {
-      "hero-stride.jpg": "Petar Milošević",
-      "pick-3.jpg": "Petar Milošević",
-      "pick-1.jpg": "gadl",
-      "pick-2.jpg": "DanHuddleston",
-    };
-    // The hero's photos are listed in lib/hero-slides.ts (P6-043). Its hero/ photos are from Unsplash,
-    // whose licence needs no credit; hero-slides.ts names each photographer and photo.
-    // The showcase photo (P6-045, lib/showcase.ts, in showcase/) is from Pexels, whose licence needs no
-    // credit either. bib-read.jpg left the homepage with it; the photo discovery page still credits it.
-    const slides = read("src/lib/hero-slides.ts");
-    const shown = [...page.matchAll(/src="\/img\/home\/([a-z0-9-]+\.jpg)"/g), ...slides.matchAll(/src: "\/img\/home\/([a-z0-9-]+\.jpg)"/g)].map((m) => m[1]!);
-    assert.deepEqual([...new Set(shown)].sort(), Object.keys(authors).sort());
-    const credits = page.slice(page.indexOf("function PhotoCredits"));
-    for (const [file, author] of Object.entries(authors)) {
-      assert.ok(existsSync(join(WEB, "public/img/home", file)), file);
-      assert.ok(credits.includes(`>${author}</a>`), `${file} is credited to ${author}`);
-    }
-    const licences: Record<string, [string, string]> = {
-      "Petar Milošević": ["by-sa/4.0", "CC BY-SA 4.0"],
-      gadl: ["by-sa/2.0", "CC BY-SA 2.0"],
-      DanHuddleston: ["by-sa/4.0", "CC BY-SA 4.0"],
-    };
-    for (const [author, [path, name]] of Object.entries(licences)) {
-      const after = credits.slice(credits.indexOf(`>${author}</a>`));
-      assert.match(after, new RegExp(`^>${author}</a>\\{" "\\}\\s*\\(<a href="https://creativecommons\\.org/licenses/${path}/">${name}</a>\\)`), author);
-    }
-    assert.match(credits, /cropped, the hero also tinted/);
-    assert.match(page, /<PublicFooter credits=\{<PhotoCredits \/>\} \/>/);
+  it("shows no unlicensed stock preview, and leaves the credits to the photo credits page", () => {
+    assert.match(page, /<PublicFooter \/>/);
+    assert.doesNotMatch(page, /creativecommons\.org|PhotoCredit/);
     // The board's hero was a 612 px stock preview without a licence; it must not come back.
     const hero = readFileSync(join(WEB, "public/img/home/hero-stride.jpg"));
     assert.ok(hero.length > 100_000, "the hero is the 1600 px Commons photo, not the 31 KB stock preview");

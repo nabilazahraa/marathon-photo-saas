@@ -17,16 +17,6 @@ import "./invitations.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Organization invitations · Fotosho", robots: { index: false } };
 
-function PhotoCredit() {
-  return (
-    <>
-      Photograph, cropped and tinted:{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:Chicago_2005_marathon_start.jpg">Chicago 2005 marathon start</a> by Richard Smith{" "}
-      (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), via Wikimedia Commons.
-    </>
-  );
-}
-
 /**
  * P6-038: the round 34 boards (StaffInvitations-dw4l, StaffInvitationsStates-6wzn) on the staff
  * sign-in card (P6-016). Display only: the reads, the accept form (membershipId and
@@ -97,7 +87,7 @@ export default async function InvitationsPage({ searchParams }: { searchParams: 
           </main>
         </div>
       </div>
-      <QuietFooter credits={<PhotoCredit />} />
+      <QuietFooter />
     </div>
   );
 }
