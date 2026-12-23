@@ -15,6 +15,13 @@
 /* Section bands under a heavy rule. */
 .hm-pub-band { padding-block: var(--section-gap-s); }
 .hm-pub-band--tint { background: var(--color-paper-2); }
+/* A band over a darkened race photo (P6-052, the organizers privacy statements). */
+.hm-pub-band--photo { position: relative; isolation: isolate; overflow: clip; background: var(--color-ink); color: var(--color-on-ink); }
+.hm .hm-pub-band__photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+.hm-pub-band--photo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in oklab, var(--color-ink) 78%, transparent); }
+.hm-pub-band--photo .hm-pub-head, .hm-pub-band--photo .hm-pub-facts > li { border-color: var(--color-on-ink); }
+.hm .hm-pub-band--photo .hm-link { color: var(--color-on-ink); text-decoration-color: var(--color-on-ink-2); }
+.hm .hm-pub-band--photo .hm-link:hover { text-decoration-color: var(--color-accent); }
 .hm-pub-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-xs) var(--space-xl); margin-bottom: var(--space-xl); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
 .hm-pub-head p { max-width: 48ch; color: var(--color-muted); }
 .hm-pub-acts { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
@@ -84,6 +91,7 @@
 .hm-pub-why__text { display: flex; flex-direction: column; gap: var(--space-md); }
 .hm-pub-why__text p { max-width: 52ch; font-size: var(--text-lead); }
 .hm-pub-why__text p + p { color: var(--color-muted); }
+.hm .hm-pub-why__credits { align-self: flex-start; font-size: var(--text-sm); color: var(--color-muted); }
 
 /* Privacy: the four retention times set large, then the policy in closed rows. */
 .hm-pub-dhead { padding-block: var(--space-2xl) 0; }
@@ -111,6 +119,17 @@
 .hm-pub-ask { position: sticky; top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
 .hm .hm-pub-ask h2 { font-size: var(--text-title); }
 
+/* Photo credits (P6-052): one row a photo, the picture beside its author and licence. */
+.hm-pub-credits { padding-block: var(--space-xl) var(--section-gap-s); }
+.hm-pub-credits__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-pub-credits__list > li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-lg); align-items: center; padding-block: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm .hm-pub-credits__list img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius-card); background: var(--color-ink); }
+.hm-pub-credits__list > li > div { display: flex; flex-direction: column; gap: var(--space-xs); }
+.hm .hm-pub-credits h2 { font-size: var(--text-title); overflow-wrap: anywhere; }
+.hm-pub-credits__use, .hm-pub-credits__rest { font-size: var(--text-sm); color: var(--color-muted); }
+.hm .hm-pub-credits p .hm-link { white-space: nowrap; }
+.hm-pub-credits__rest { margin-top: var(--space-lg); }
+
 @media (max-width: 60rem) {
   .hm-pub-hero__photo { inset: 0; }
   .hm-pub-hero__photo::after { background: color-mix(in oklab, var(--color-ink) 78%, transparent); }
@@ -125,7 +144,10 @@
   .hm-pub-keep > li:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
   .hm-pub-ask { position: static; }
   /* 44px tap targets on phones and tablets. */
-  .hm .hm-pub-talk .hm-link, .hm .hm-pub-roles .hm-link, .hm .hm-pub-head .hm-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .hm .hm-pub-talk .hm-link, .hm .hm-pub-roles .hm-link, .hm .hm-pub-head .hm-link, .hm .hm-pub-why__credits { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 40rem) {
+  .hm-pub-credits__list > li { grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-md); align-items: start; }
 }
 @media (max-width: 30rem) {
   .hm-pub-pol > summary { min-height: 56px; }

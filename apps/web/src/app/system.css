@@ -132,7 +132,7 @@ body { font-family: var(--font-body); }
 }
 
 /* The public footer: one compact ink band, about 175px at 1440: the lockup, the links on one
-   line, then the copyright, contact and credits under a hairline. */
+   line, then the copyright and contact under a hairline. */
 .hm-mast { padding-block: var(--space-xl) var(--space-md); background: var(--color-ink); color: var(--color-on-ink); font-family: var(--font-body); }
 .hm-mast__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md) var(--space-xl); }
 .hm-mast .brand-mark { width: 34px; height: 34px; }
@@ -142,15 +142,14 @@ body { font-family: var(--font-body); }
 .hm-mast__nav a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.2em; }
 .hm-mast__legal { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--space-md) var(--gap-columns); margin-top: var(--space-lg); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule-on-ink); font-size: var(--text-sm); line-height: 1.55; color: var(--color-on-ink-2); }
 .hm-mast__legal > span { grid-column: 1 / span 4; }
-.hm-mast__legal p { grid-column: 5 / span 8; justify-self: end; max-width: 100ch; margin: 0; text-align: right; }
 .hm-mast .hm-mast__legal a { color: var(--color-on-ink); text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
 @media (max-width: 60rem) {
-  .hm-mast__legal > span, .hm-mast__legal p { grid-column: 1 / -1; justify-self: start; text-align: left; }
+  .hm-mast__legal > span { grid-column: 1 / -1; justify-self: start; text-align: left; }
   .hm-mast__nav { gap: var(--space-xs) var(--space-md); }
 }
 
 /* The quiet footer on single-task pages (staff sign-in): one line on paper, a hairline above it
-   inside the container: the lockup tile, the copyright, the links, the photo credit right. */
+   inside the container: the lockup tile, the copyright, the links. */
 .hm-foot { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); font-family: var(--font-body); color: var(--color-ink); }
 .hm-foot__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
 .hm-foot :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -161,13 +160,10 @@ body { font-family: var(--font-body); }
 .hm-foot__dot { color: var(--color-accent-deep); }
 .hm-foot__small { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
 .hm-foot__nav { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); margin: 0; padding: 0; list-style: none; }
-.hm-foot__nav a, .hm-foot__credit a { font-size: var(--text-sm); color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.25em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
-.hm-foot .hm-foot__credit a { font-size: inherit; color: var(--color-muted); }
-.hm-foot__nav a:hover, .hm-foot__credit a:hover { text-decoration-color: var(--color-accent-deep); }
-.hm-foot__credit { margin-left: auto; text-align: right; }
+.hm-foot__nav a { font-size: var(--text-sm); color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.25em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.hm-foot__nav a:hover { text-decoration-color: var(--color-accent-deep); }
 @media (max-height: 760px) and (min-width: 60.01rem) { .hm-foot__row { padding-block: var(--space-md); } }
 @media (max-width: 60rem) {
-  .hm-foot__credit { flex-basis: 100%; margin-left: 0; text-align: left; }
   .hm-foot__row { gap: var(--space-xs) var(--space-md); padding-block: var(--space-md); }
 }
 @media (prefers-reduced-motion: reduce) { .hm-foot a { transition: none; } }

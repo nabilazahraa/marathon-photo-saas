@@ -146,7 +146,7 @@ describe("Invitations: display only", () => {
     assert.match(invPage, /import "\.\.\/login\/login\.css";/);
     assert.match(invPage, /<div className="hm hm-auth-page">/);
     assert.match(invPage, /<div className="hm-auth__card">/);
-    assert.match(invPage, /<QuietFooter credits=\{<PhotoCredit \/>\} \/>/);
+    assert.match(invPage, /<QuietFooter \/>/);
   });
 
   it("offers Back to dashboard only to someone who already has a dashboard", () => {

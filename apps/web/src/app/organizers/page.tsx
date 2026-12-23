@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- the hero photo is a small static file; the Next image
+/* eslint-disable @next/next/no-img-element -- the photos are small static files; the Next image
    optimizer is not used. */
 import Link from "next/link";
 import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
@@ -14,7 +14,7 @@ export const metadata = {
  * For organizers (P6-035), built from the owner's locked round 31 board
  * (docs/design/approved/pages/organizers.html, page-3 copy PublicOrganizers-yqp5): the ink hero
  * with the start-line photo, the four stages as a course ending on the checkered finish, four
- * statements on privacy, the fee set large, the six workspace lines and the ink contact band.
+ * statements on privacy (over a darkened race photo since P6-052), the fee set large, the six workspace lines and the ink contact band.
  * The 20% fee is the owner's decision of 17 December 2026; whether the other gallery modes
  * carry a fee is still open, and the page says so.
  */
@@ -52,7 +52,8 @@ export default function OrganizersPage() {
           </div>
         </section>
 
-        <section className="hm-pub-band hm-pub-band--tint" id="privacy" aria-labelledby="privacy-title">
+        <section className="hm-pub-band hm-pub-band--photo hm-on-ink" id="privacy" aria-labelledby="privacy-title">
+          <img className="hm-pub-band__photo" src="/img/home/hero/runners-above.jpg" width={1600} height={1050} alt="" loading="lazy" decoding="async" />
           <div className="hm-container">
             <div className="hm-pub-head">
               <h2 id="privacy-title">Built to protect your runners</h2>
@@ -111,18 +112,7 @@ export default function OrganizersPage() {
           </div>
         </section>
       </main>
-      <PublicFooter credits={<PhotoCredit />} />
+      <PublicFooter />
     </div>
-  );
-}
-
-/** Credit for the hero photograph, from Wikimedia Commons (the sign-in page shows it too). */
-function PhotoCredit() {
-  return (
-    <>
-      Photograph, cropped and tinted:{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:Chicago_2005_marathon_start.jpg">Richard Smith</a>{" "}
-      (<a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>), via Wikimedia Commons.
-    </>
   );
 }

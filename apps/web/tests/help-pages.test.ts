@@ -74,7 +74,7 @@ describe("help pages, round 32 (P6-036)", () => {
     }
     // The footer of the other public pages marks nothing unless asked.
     const chrome = read("src/components/PublicChrome.tsx");
-    assert.match(chrome, /export function PublicFooter\(\{ credits, current \}: \{ credits\?: ReactNode; current\?: PublicFooterPage \}\)/);
+    assert.match(chrome, /export function PublicFooter\(\{ current \}: \{ current\?: PublicFooterPage \}\)/);
   });
 
   it("Photo discovery: the read photo, the two ways, the steps to the finish and what is kept", () => {
@@ -106,7 +106,6 @@ describe("help pages, round 32 (P6-036)", () => {
       "Your gallery: Add a selfie for more, where it’s turned on.",
     ]);
     assert.match(page, /<a class="hm-link" href="\/privacy">Privacy policy<\/a>/);
-    assert.match(page, /Photograph, cropped: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:David_Bizet_-_Marathon_de_Paris_2014\.jpg">Marie-Lan Nguyen<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/3\.0\/">CC BY 3\.0<\/a>\), via Wikimedia Commons\./);
     // No claim the code does not back: no instant face results without the organizer, no bib sign-in.
     assert.doesNotMatch(t, /right away|instantly|sign in with your bib/i);
   });

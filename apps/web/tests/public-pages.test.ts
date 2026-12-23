@@ -104,10 +104,11 @@ describe("public pages, round 31 (P6-035)", () => {
     assert.match(page, /target="_blank" rel="noopener noreferrer">WhatsApp \+92 335 3375048<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/);
     // Review round 1: the fee is the new pricing; events on an earlier photo plan keep it (the API still bills those plans).
     assert.match(page, /<p class="hm-pub-fee__note">This is our new pricing\. An event already on an earlier photo plan keeps that plan\.<\/p>/);
-    assert.match(page, /Photograph, cropped and tinted: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Chicago_2005_marathon_start\.jpg">Richard Smith<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/2\.0\/">CC BY 2\.0<\/a>\), via Wikimedia Commons\./);
+    // P6-052: the privacy statements sit over a darkened race photo.
+    assert.match(page, /<section class="hm-pub-band hm-pub-band--photo hm-on-ink" id="privacy" aria-labelledby="privacy-title"><img class="hm-pub-band__photo" src="\/img\/home\/hero\/runners-above\.jpg"[^>]* alt=""/);
   });
 
-  it("About: the roles, the mission line, the values with the 20%, and the problem photo credited", () => {
+  it("About: the roles, the mission line, the values with the 20%, and the link to the photo credits", () => {
     const page = html.about;
     assert.match(page, /<a class="hm-btn hm-btn--primary" href="\/#events">Find your event<\/a>/);
     assert.match(page, /<a class="hm-btn hm-btn--secondary" href="\/organizers">For organizers<\/a>/);
@@ -116,7 +117,7 @@ describe("public pages, round 31 (P6-035)", () => {
     assert.ok(page.includes("We keep 20% of each sale and pay out the rest. Events on an earlier photo plan keep that plan."));
     assert.equal(text(page).match(/20%/g)?.length, 1, "20% appears only under Fair to organizers");
     assert.match(page, /<img src="\/img\/public\/riverside\.jpg"/);
-    assert.match(page, /Photograph, cropped: <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon\.jpg">gadl<\/a> \(<a href="https:\/\/creativecommons\.org\/licenses\/by-sa\/2\.0\/">CC BY-SA 2\.0<\/a>\), via Wikimedia Commons\./);
+    assert.match(page, /<a class="hm-link hm-pub-why__credits" href="\/photo-credits">Photo credits<\/a>/);
     assert.ok(page.includes("please ask your event’s organizer first"));
   });
 

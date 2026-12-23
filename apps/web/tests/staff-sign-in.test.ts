@@ -130,18 +130,17 @@ describe("staff sign-in (P6-016)", () => {
     assert.match(page, /Runners don’t need a staff account\. Find your event, then verify the email you registered with\./);
     assert.match(page, /href="\/#events">Find your event</);
     assert.ok(!page.includes("later release"), "the old runner note is gone");
-    assert.match(page, /<QuietFooter credits=\{<PhotoCredit \/>\} \/>/);
+    assert.match(page, /<QuietFooter \/>/);
   });
 
-  it("credits the photograph and ships it", () => {
-    assert.match(squash(page), /Photograph, cropped and tinted:\{" "\} <a href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Chicago_2005_marathon_start\.jpg">Chicago 2005 marathon start<\/a> by Richard Smith\{" "\} \(<a href="https:\/\/creativecommons\.org\/licenses\/by\/2\.0\/">CC BY 2\.0<\/a>\), via Wikimedia Commons\./);
+  it("ships the photograph (credited on /photo-credits, P6-052)", () => {
     const photo = join(WEB, "public/img/auth/start-line.jpg");
     assert.ok(existsSync(photo) && statSync(photo).size > 100_000);
     assert.match(page, /src="\/img\/auth\/start-line\.jpg" srcSet="\/img\/auth\/start-line-800\.jpg 800w, \/img\/auth\/start-line\.jpg 1600w" sizes="[^"]+" width=\{1600\} height=\{1200\} alt="Marathon runners filling a city street, seen from above"/);
     assert.ok(existsSync(join(WEB, "public/img/auth/start-line-800.jpg")));
   });
 
-  it("has a quiet footer with the public footer's six links and an optional credit", () => {
+  it("has a quiet footer with the public footer's six links and no photo credit", () => {
     const quiet = chrome.slice(chrome.indexOf("export function QuietFooter"));
     const publicFooter = chrome.slice(chrome.indexOf("export function PublicFooter"), chrome.indexOf("export function QuietFooter"));
     // P6-036: the public footer can mark the current page's link; the quiet footer does not.
@@ -151,6 +150,6 @@ describe("staff sign-in (P6-016)", () => {
     assert.match(quiet, /<footer className="hm-foot">/);
     assert.match(quiet, /<Link className="hm-foot__lockup" href="\/" aria-label="Fotosho home">/);
     assert.match(quiet, /© \{new Date\(\)\.getFullYear\(\)\} fotosho/);
-    assert.match(quiet, /\{credits \? <p className="hm-foot__small hm-foot__credit">\{credits\}<\/p> : null\}/);
+    assert.doesNotMatch(chrome, /\{credits/);
   });
 });

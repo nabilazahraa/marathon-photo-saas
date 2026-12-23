@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Brand, StrideMark } from "./Brand.tsx";
 import { PhoneMenu } from "./PhoneMenu.tsx";
 import { CONTACT_EMAIL } from "../lib/contact.ts";
@@ -94,11 +93,11 @@ export type PublicFooterPage = "about" | "organizers" | "photo-discovery" | "pri
 
 /**
  * The public footer (P6-015): one compact ink band with the lockup and the information links,
- * then the copyright and contact address under a hairline. A page that shows photographs passes
- * their credits. `current` marks the footer link of the page the visitor is on (round 32: Photo
+ * then the copyright and contact address under a hairline. Photo credits are on /photo-credits
+ * (P6-052). `current` marks the footer link of the page the visitor is on (round 32: Photo
  * discovery, Terms, Contact).
  */
-export function PublicFooter({ credits, current }: { credits?: ReactNode; current?: PublicFooterPage }) {
+export function PublicFooter({ current }: { current?: PublicFooterPage }) {
   const here = (page: PublicFooterPage) => (current === page ? "page" : undefined);
   return (
     <footer className="hm-mast">
@@ -118,7 +117,6 @@ export function PublicFooter({ credits, current }: { credits?: ReactNode; curren
         </div>
         <div className="hm-mast__legal">
           <span>© {new Date().getFullYear()} fotosho · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></span>
-          {credits ? <p>{credits}</p> : null}
         </div>
       </div>
     </footer>
@@ -127,10 +125,9 @@ export function PublicFooter({ credits, current }: { credits?: ReactNode; curren
 
 /**
  * The quiet footer for single-task pages such as staff sign-in (P6-016, round 12 board): one
- * line on paper with the lockup tile, the copyright, the same six links as the public footer
- * and, when the page shows a photograph, its credit on the right.
+ * line on paper with the lockup tile, the copyright and the same six links as the public footer.
  */
-export function QuietFooter({ credits }: { credits?: ReactNode }) {
+export function QuietFooter() {
   return (
     <footer className="hm-foot">
       <div className="hm-foot__row">
@@ -149,7 +146,6 @@ export function QuietFooter({ credits }: { credits?: ReactNode }) {
             <li><Link href="/contact">Contact</Link></li>
           </ul>
         </nav>
-        {credits ? <p className="hm-foot__small hm-foot__credit">{credits}</p> : null}
       </div>
     </footer>
   );

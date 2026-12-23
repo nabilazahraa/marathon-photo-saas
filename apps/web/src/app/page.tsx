@@ -227,7 +227,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           </div>
         </section>
       </main>
-      <PublicFooter credits={<PhotoCredits />} />
+      <PublicFooter />
     </div>
   );
 }
@@ -248,21 +248,6 @@ function EventCard({ event }: { event: PublicEvent }) {
       <h3><Link href={`/events/${event.id}`}>{event.name}</Link></h3>
       <time dateTime={event.startsAt ?? undefined}>{formatDate(event.startsAt, event.timezoneName)}</time>
     </li>
-  );
-}
-
-/** Credits for the photographs this page shows, all from Wikimedia Commons. */
-function PhotoCredits() {
-  return (
-    <>
-      Photographs, cropped, the hero also tinted:{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:Human_running_gait_-_terminal_swing_to_heel_strike_(runner_with_Asics_Metaspeed_Edge_Paris_-_2024_Ljubljana_Marathon).jpg">Petar Milošević</a>{" "}
-      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>);{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon.jpg">gadl</a>{" "}
-      (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>);{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:2021_London_Marathon.jpg">DanHuddleston</a>{" "}
-      (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>); all via Wikimedia Commons.
-    </>
   );
 }
 

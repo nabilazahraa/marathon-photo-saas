@@ -1,0 +1,34 @@
+id: P6-052
+phase: P6
+title: Dark photo behind the organizers privacy statements, and one photo credits page
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-051]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 23 December 2026: 'on https://fotosho.co/organizers put an image with low transparency over here and show me first' (the 'Built to protect your runners' section) and 'also I want ypu to remove all these and similar text from the footers of all pages'. Shown the options on the canvas 'Organizers page photo background and footers', then 'use the dark background and move the credits to a separate page'."
+decisions:
+  - "The Dark option: runners-above.jpg under a 78% ink tint, with light text and rules. The photo is from Unsplash and needs no credit."
+  - "The photo credits leave every footer for one page, /photo-credits, linked from the About page. Creative Commons licences require the credits, so they are moved, not dropped."
+wording_and_display_changes:
+  - "New page: Photo credits, with each photo's title, author, source, licence, changes and the pages that show it."
+  - "New link on About: Photo credits."
+behaviour_changes: []
+acceptance:
+  - "The live section matches the Dark option on desktop and phone, no footer shows a photo credit, and /photo-credits lists all five credited photos."
+implementation:
+  branch: task/P6-052-organizers-photo-credits
+  base: 941a86a
+  changes:
+    - "apps/web/src/app/organizers/page.tsx, public.css (hm-pub-band--photo)"
+    - "apps/web/src/app/photo-credits/page.tsx, src/lib/photo-credits.ts (new); about/page.tsx (link)"
+    - "apps/web/src/components/PublicChrome.tsx, system.css and the six pages (footer credits removed)"
+    - "apps/web/tests/photo-credits.test.ts (new: every photo the site shows is credited or comes from Unsplash or Pexels) and the tests that pinned footer credits"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF failure in help-pages.test.ts, which does not occur on CI."
+    - "Captured in headless Chrome: /organizers at 390, 1440 and 2865 px; /photo-credits and /about at 390 and 1440 px; / and /login at 1440 px."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction."

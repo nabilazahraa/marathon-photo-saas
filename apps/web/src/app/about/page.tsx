@@ -16,6 +16,7 @@ export const metadata = {
  * (docs/design/approved/pages/about.html, page-3 copy PublicAbout-s57w): the hero, the three
  * roles, the mission as one display line, the four values (Fair to organizers carries the owner's
  * 20% of 17 December 2026), the riverside photo with the problem text, and the contact band.
+ * The link to the photo credits page is under the problem text (P6-052).
  */
 export default function AboutPage() {
   return (
@@ -78,6 +79,7 @@ export default function AboutPage() {
               <h2 id="why-title">Built for a problem every runner knows</h2>
               <p>A big race can mean tens of thousands of photos, and runners scrolling for hours to find themselves.</p>
               <p>Fotosho sorts them by runner and tracks every sale.</p>
+              <Link className="hm-link hm-pub-why__credits" href="/photo-credits">Photo credits</Link>
             </div>
           </div>
         </section>
@@ -97,18 +99,7 @@ export default function AboutPage() {
           </div>
         </section>
       </main>
-      <PublicFooter credits={<PhotoCredit />} />
+      <PublicFooter />
     </div>
-  );
-}
-
-/** Credit for the riverside photograph, from Wikimedia Commons (the homepage shows it too). */
-function PhotoCredit() {
-  return (
-    <>
-      Photograph, cropped:{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:Runners_along_the_Seine_in_the_2007_Paris_Marathon.jpg">gadl</a>{" "}
-      (<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a>), via Wikimedia Commons.
-    </>
   );
 }

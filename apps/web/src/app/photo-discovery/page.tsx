@@ -104,18 +104,7 @@ export default function PhotoDiscoveryPage() {
           </div>
         </section>
       </main>
-      <PublicFooter current="photo-discovery" credits={<PhotoCredit />} />
+      <PublicFooter current="photo-discovery" />
     </div>
-  );
-}
-
-/** Credit for the bib photograph, from Wikimedia Commons. */
-function PhotoCredit() {
-  return (
-    <>
-      Photograph, cropped:{" "}
-      <a href="https://commons.wikimedia.org/wiki/File:David_Bizet_-_Marathon_de_Paris_2014.jpg">Marie-Lan Nguyen</a>{" "}
-      (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>), via Wikimedia Commons.
-    </>
   );
 }
