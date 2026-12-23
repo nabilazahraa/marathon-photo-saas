@@ -1,0 +1,36 @@
+id: P6-050
+phase: P6
+title: Terms page in compact rows with a last-updated line and the contact band
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-036]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 23 December 2026: 'the terms page https://fotosho.co/terms also has the same problem. Do a competitor research and discuss with me what can we fix in this page.' After the research, recommending the layout fix now and the content gaps as a separate proposal for nabilazahraa: 'lets do it'."
+decisions:
+  - "Layout only. The rows drop the large numerals: a small number, the title beside the text (4:8 columns), 24 px above and below, hairline rules between rows and an ink bar above the first. Phones keep the number beside a stacked title and text."
+  - "A 'Last updated 8 December 2026' line under the lead: the date the owner approved the current text."
+  - "The contact page's photo and ink band follows the terms, with the email and WhatsApp and the heading 'A question about these terms? Write to us.' (shorter photo, 380 px)."
+  - "Terms and privacy stay separate pages (user's question, 23 December 2026; every competitor reviewed keeps them apart, and the privacy policy needs its own URL)."
+wording_and_display_changes:
+  - "The terms text is unchanged, word for word (approved by the owner on 8 December 2026, P4-002, FR-PUB-04)."
+  - "New interface text outside the terms: the last-updated line and the contact band heading."
+  - "Not in this task: new terms content (personal-use licence, payments and refunds, roles, face search, removal, changes, liability, governing law). That needs nabilazahraa's approval and is a separate proposal."
+behaviour_changes: []
+acceptance:
+  - "The live terms page shows the four terms in compact rows, the last-updated line and the contact band; the page is shorter than before."
+implementation:
+  branch: task/P6-050-terms-layout
+  base: c0ab927
+  changes:
+    - "apps/web/src/app/terms/page.tsx (last-updated line; contact band; header class)"
+    - "apps/web/src/app/help.css (compact term rows; hm-help-updated; hm-help-split--short; unused hm-help-dhead-gap removed)"
+    - "apps/web/tests/help-pages.test.ts (new test for the layout, date line and band)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: help-pages passes except the known Windows CRLF failure, which does not occur on CI."
+    - "Captured /terms at 1440 and 390 px in headless Chrome: page height 1,477 CSS px at 1440 (was about 1,800 with no contact band); no sideways scroll."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction."

@@ -128,6 +128,20 @@ describe("help pages, round 32 (P6-036)", () => {
     assert.match(page, /<a class="hm-link" href="\/privacy">privacy policy<\/a> or <a class="hm-link" href="\/contact">contact us<\/a>/);
   });
 
+  // P6-050: the user's request of 23 December 2026 to fix the empty Terms layout, keeping the text.
+  it("Terms: compact rows, a last-updated line and the contact band", () => {
+    const page = html.terms;
+    assert.match(page, /<p class="hm-help-updated">Last updated <time dateTime="2026-12-08">8 December 2026<\/time><\/p>/i);
+    assert.match(page, /<section class="hm-help-split hm-help-split--short hm-on-ink" id="contact-us"/);
+    assert.match(page, /href="mailto:hello@fotosho\.co"/);
+    const css = read("src/app/help.css").replace(/\r\n/g, "\n");
+    assert.match(page, /WhatsApp \+92 335 3375048/);
+    assert.ok(page.indexOf('class="hm-help-terms"') < page.indexOf("hm-help-split--short"), "the terms come before the contact band");
+    const term = css.match(/\.hm-help-term__n \{[^}]*\}/)?.[0] ?? "";
+    assert.doesNotMatch(term, /clamp\(/, "the row numbers are no longer set large");
+    assert.match(css, /\.hm-help-term__b \{ display: grid; grid-template-columns: minmax\(0, 4fr\) minmax\(0, 8fr\);/);
+  });
+
   // P6-048: the user's choice of 23 December 2026 (canvas 'Contact and support page layouts', layout
   // C with layout D's quick answers), replacing the round 32 board.
   it("Contact: quick answers, the event search, the photo and ink band with the email and WhatsApp, and no message form", () => {
