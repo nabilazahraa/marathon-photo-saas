@@ -144,7 +144,7 @@
   .hm-pub-keep > li:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
   .hm-pub-ask { position: static; }
   /* 44px tap targets on phones and tablets. */
-  .hm .hm-pub-talk .hm-link, .hm .hm-pub-roles .hm-link, .hm .hm-pub-head .hm-link, .hm .hm-pub-why__credits { display: inline-flex; align-items: center; min-height: 44px; }
+  .hm .hm-pub-talk .hm-link, .hm .hm-pub-roles .hm-link, .hm .hm-pub-head .hm-link, .hm .hm-pub-why__credits, .hm .hm-pub-credits h2 .hm-link { display: inline-flex; align-items: center; min-height: 44px; }
 }
 @media (max-width: 40rem) {
   .hm-pub-credits__list > li { grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-md); align-items: start; }

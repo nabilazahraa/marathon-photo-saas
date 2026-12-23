@@ -47,6 +47,16 @@ describe("photo credits (P6-052)", () => {
     ]);
   });
 
+  it("lists every page that shows each photo, and how it was changed", () => {
+    // The homepage's hero photos are listed in lib/hero-slides.ts.
+    const route = (path: string) => (path === "src/lib/hero-slides.ts" ? "/" : path.replace(/^src\/app/, "").replace(/\/?page\.tsx$/, "") || "/");
+    for (const photo of CC_PHOTOS) {
+      const shownOn = new Set(sources.filter((path) => photo.files.some((file) => read(path).includes(file))).map(route));
+      assert.deepEqual(photo.pages.map((page) => page.href).sort(), [...shownOn].sort(), photo.title);
+    }
+    assert.deepEqual(CC_PHOTOS.map((photo) => photo.changes), ["Cropped, and tinted at the top of the homepage.", "Cropped.", "Cropped.", "Cropped and tinted.", "Cropped."]);
+  });
+
   it("shows the author, source, licence and changes, and no footer carries a credit", () => {
     const page = read("src/app/photo-credits/page.tsx");
     for (const field of ["href={photo.source}", "{photo.title}", "{photo.author}", "href={photo.licence.url}", "{photo.licence.name}", "{photo.changes}"]) assert.ok(page.includes(field), field);

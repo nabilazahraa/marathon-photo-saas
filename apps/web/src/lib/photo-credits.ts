@@ -56,7 +56,7 @@ export const CC_PHOTOS: readonly CreditedPhoto[] = [
     changes: "Cropped and tinted.",
     thumb: "/img/auth/start-line-800.jpg",
     files: ["/img/auth/start-line.jpg", "/img/auth/start-line-800.jpg"],
-    pages: [{ name: "For organizers", href: "/organizers" }, { name: "Staff sign-in", href: "/login" }],
+    pages: [{ name: "For organizers", href: "/organizers" }, { name: "Staff sign-in", href: "/login" }, { name: "Staff invitations", href: "/invitations" }],
   },
   {
     title: "David Bizet, Marathon de Paris 2014",

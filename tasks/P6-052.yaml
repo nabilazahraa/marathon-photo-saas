@@ -30,5 +30,7 @@ verification:
   local:
     - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF failure in help-pages.test.ts, which does not occur on CI."
     - "Captured in headless Chrome: /organizers at 390, 1440 and 2865 px; /photo-credits and /about at 390 and 1440 px; / and /login at 1440 px."
+  review:
+    - "Fresh Claude subagent at eb75b0c: APPROVE. Its low findings were fixed after it: the staff invitations page added to the Chicago photo's list, the page lists and change notes pinned by the test, and 44 px title links on phones."
   remaining:
-    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction."
+    - "Re-review of that delta; hosted CI; merge and hosted-dev deploy on the user's instruction."
