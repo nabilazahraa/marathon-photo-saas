@@ -41,19 +41,21 @@
 .hm .hm-help-go h2 { max-width: 22ch; }
 .hm-help-go__in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-lg); }
 
-/* Terms (P6-050): compact rows, a small number and the title beside the text, ruled apart. */
-.hm-help-terms-head { padding-bottom: var(--space-xl); }
-.hm-help-updated { margin-top: var(--space-sm); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
-.hm-help-terms { padding-block: 0 var(--space-2xl); }
-.hm-help-term { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-lg); border-top: var(--rule-hair) solid var(--color-rule); }
-.hm-help-term:first-child { border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
-.hm-help-term:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }
-.hm-help-term__n { font: var(--display-weight) var(--text-xl)/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
-.hm-help-term__b { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--space-sm) var(--gap-columns); align-items: baseline; }
-.hm .hm-help-term h2 { font-size: var(--text-xl); }
-.hm-help-term p { max-width: 44rem; font-size: var(--text-lead); line-height: 1.55; }
-.hm-help-split--short .hm-help-split__photo { min-height: 380px; }
-.hm-help-split--short .hm-help-split__b { justify-content: center; padding-block: var(--space-2xl); }
+/* Terms (P6-051): the photo and title fill the left side to the window's edge, with the title on the
+   header's left line; the terms read down the right. */
+.hm-terms { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.hm-terms__side { position: relative; display: flex; background: var(--color-ink); color: var(--color-on-ink); }
+.hm .hm-terms__side img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 38% 50%; }
+.hm-terms__side::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, color-mix(in oklab, var(--color-ink) 94%, transparent) 12%, color-mix(in oklab, var(--color-ink) 10%, transparent) 75%); }
+.hm-terms__title { position: relative; z-index: 1; align-self: end; display: flex; flex-direction: column; gap: var(--space-md); padding: var(--space-2xl) var(--space-xl) var(--space-2xl) max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))); }
+.hm-terms__title p { font-size: var(--text-lead); }
+.hm-terms__title .hm-terms__date { font-size: var(--text-md); color: var(--color-on-ink-2); }
+.hm-terms__list { display: flex; flex-direction: column; gap: var(--space-2xl); padding: var(--space-3xl) var(--gutter) var(--space-3xl) var(--space-3xl); }
+.hm-terms__s { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 38rem; }
+.hm .hm-terms__s h2 { font-size: var(--text-2xl); }
+.hm-terms__s p { font-size: var(--text-lead); line-height: 1.6; }
+.hm .hm-terms__mail { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-2xs); font: var(--display-weight) var(--text-2xl)/1 var(--font-display); color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent-deep); text-decoration-thickness: var(--rule-bar); text-underline-offset: 0.18em; }
+.hm .hm-terms__mail:hover { text-decoration-color: var(--color-ink); }
 
 /* Contact (P6-048): quick answers that open and close, the search box, the photo and ink band
    with what to send, and the strip for organizers and photographers. */
@@ -91,11 +93,23 @@
 @media (max-width: 60rem) {
   .hm-help-hero__in, .hm-help-ways, .hm-help-qa__in, .hm-help-find, .hm-help-split, .hm-help-roles { grid-template-columns: minmax(0, 1fr); }
   .hm-help-course4 { grid-template-columns: minmax(0, 1fr); }
-  .hm-help-term__b { grid-template-columns: minmax(0, 1fr); }
+  .hm-terms { grid-template-columns: minmax(0, 1fr); }
+  .hm-terms__side { min-height: 340px; }
+  .hm-terms__side::after { background: linear-gradient(to top, color-mix(in oklab, var(--color-ink) 94%, transparent) 25%, color-mix(in oklab, var(--color-ink) 20%, transparent) 90%); }
+  .hm-terms__title { padding: var(--space-xl) var(--gutter); }
+  .hm-terms__list { gap: var(--space-xl); padding: var(--space-2xl) var(--gutter); }
   .hm-help-ways__dl > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-2xs); }
   .hm-help-read__tag { left: auto; right: var(--space-xs); }
-  .hm-help-split__photo, .hm-help-split--short .hm-help-split__photo { min-height: 260px; }
+  .hm-help-split__photo { min-height: 260px; }
   .hm-help-split__b { max-width: none; padding: var(--space-2xl) var(--gutter); }
-  /* 44px tap targets on phones and tablets for the links in the Terms rows. */
-  .hm .hm-help-term .hm-link { display: inline-flex; align-items: center; min-height: 44px; }
+  /* 44px tap targets on phones and tablets for the links in the terms. */
+  .hm .hm-terms__s .hm-link { display: inline-flex; align-items: center; min-height: 44px; }
+}
+
+/* Printing the terms leaves out the photo and prints the title in ink. */
+@media print {
+  .hm-terms { display: block; }
+  .hm-terms__side { min-height: 0; background: none; color: var(--color-ink); }
+  .hm-terms__side::after, .hm .hm-terms__side img { display: none; }
+  .hm-terms__title .hm-terms__date { color: inherit; }
 }
