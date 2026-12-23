@@ -111,11 +111,12 @@ describe("help pages, round 32 (P6-036)", () => {
     assert.doesNotMatch(t, /right away|instantly|sign in with your bib/i);
   });
 
-  it("Terms: the approved terms word for word, as four numbered rows", () => {
+  it("Terms: the terms word for word, in four sections", () => {
     const page = html.terms;
     assert.equal(page.match(/hm-btn--primary/g), null);
-    const rows = [...page.matchAll(/<span class="hm-help-term__n" aria-hidden="true">(\d)<\/span><div class="hm-help-term__b"><h2>([^<]+)<\/h2>/g)].map((m) => `${m[1]} ${m[2]}`);
-    assert.deepEqual(rows, ["1 Using the gallery", "2 Photos", "3 Availability", "4 Questions"]);
+    const heads = [...page.matchAll(/<section class="hm-terms__s" aria-labelledby="(\w+)"><h2 id="(\w+)">([^<]+)<\/h2>/g)];
+    assert.deepEqual(heads.map((m) => m[3]), ["Using the gallery", "Photos", "Availability", "Questions"]);
+    assert.ok(heads.every((m) => m[1] === m[2]), "each section is named by its own heading");
     const t = text(page);
     for (const sentence of [
       "Sign in only with the email address you registered with, using the one-time code we send to it, and never share your code. Do not try to reach other runners' photos or data, or to get around the limits on sign-in attempts.",
@@ -128,21 +129,20 @@ describe("help pages, round 32 (P6-036)", () => {
     assert.match(page, /<a class="hm-link" href="\/privacy">privacy policy<\/a> or <a class="hm-link" href="\/contact">contact us<\/a>/);
   });
 
-  // P6-050: the user's request of 23 December 2026 to fix the empty Terms layout, keeping the text.
-  it("Terms: compact rows, a last-updated line and the contact band", () => {
+  // P6-051: the user's choice of 23 December 2026 (canvas 'Terms of use page layouts', layout A,
+  // 'Split photo'), replacing the P6-050 rows and contact band.
+  it("Terms: the photo and title on the left, the terms on the right, stacked on narrow screens", () => {
     const page = html.terms;
-    assert.match(page, /<p class="hm-help-updated">Last updated <time dateTime="2026-12-15">15 December 2026<\/time><\/p>/i);
-    assert.match(page, /<section class="hm-help-split hm-help-split--short hm-on-ink" id="contact-us"/);
-    assert.match(page, /href="mailto:hello@fotosho\.co"/);
+    assert.match(page, /Last updated <time dateTime="2026-12-15">15 December 2026<\/time>/);
+    assert.match(page, /<img src="\/img\/home\/hero\/runners-toward\.jpg"[^>]* alt=""/, "the photo is decoration");
+    assert.ok(page.indexOf("<h1>Terms of use</h1>") < page.indexOf('class="hm-terms__list"'), "the title is read before the terms");
+    assert.match(page, /<a class="hm-terms__mail" href="mailto:hello@fotosho\.co">hello@fotosho\.co<\/a>/);
     const css = read("src/app/help.css").replace(/\r\n/g, "\n");
-    assert.match(page, /WhatsApp \+92 335 3375048/);
-    assert.ok(page.indexOf('class="hm-help-terms"') < page.indexOf("hm-help-split--short"), "the terms come before the contact band");
-    const term = css.match(/\.hm-help-term__n \{[^}]*\}/)?.[0] ?? "";
-    assert.doesNotMatch(term, /clamp\(/, "the row numbers are no longer set large");
-    assert.match(css, /\.hm-help-term__b \{ display: grid; grid-template-columns: minmax\(0, 4fr\) minmax\(0, 8fr\);/);
-    const narrow = css.slice(css.indexOf("@media (max-width: 60rem)"));
-    assert.match(narrow, /\.hm-help-term__b \{ grid-template-columns: minmax\(0, 1fr\); \}/, "the title stacks over its text on narrow screens");
-    assert.match(narrow, /\.hm-help-split--short \.hm-help-split__photo \{ min-height: 260px; \}/);
+    assert.match(css, /\.hm-terms \{ display: grid; grid-template-columns: minmax\(0, 5fr\) minmax\(0, 7fr\); \}/);
+    const narrow = css.slice(css.indexOf("@media (max-width: 60rem)"), css.indexOf("@media print"));
+    assert.match(narrow, /\.hm-terms \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    assert.match(narrow, /\.hm-terms__side \{ min-height: 340px; \}/);
+    assert.match(css.slice(css.indexOf("@media print")), /\.hm-terms__side img \{ display: none; \}/);
   });
 
   // P6-048: the user's choice of 23 December 2026 (canvas 'Contact and support page layouts', layout

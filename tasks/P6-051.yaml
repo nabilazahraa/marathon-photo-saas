@@ -1,0 +1,35 @@
+id: P6-051
+phase: P6
+title: Terms page as a split photo layout
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-050]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, who identified as Shaheer Tariq, 23 December 2026. With a screenshot of the live P6-050 page: 'the terms of use page looks very off. redesign it professionally and put it on a canvas'; shown layouts A, B and C on the canvas 'Terms of use page layouts', then 'a: split photo looks nice'."
+decisions:
+  - "Layout A of the canvas: a race photo with the title, lead and last-updated date fills the left side to the window's edge; the terms read down the right, with the email address after the last one."
+  - "It replaces the P6-050 numbered rows and the photo and ink contact band. The WhatsApp link stays on the contact page."
+  - "Up to 60rem the photo becomes a band on top, 340 px or taller, with the terms under it."
+  - "Two small differences from the board: the email and, up to 60rem, the links in the terms have 44 px tap targets; the shading over the photo is darker up to 60rem so the title stays readable."
+wording_and_display_changes:
+  - "This task does not change the terms text. The sign-in sentence reworded on 15 December 2026 (8d5910f) still has no record of the owner's approval; she should confirm it."
+  - "The numbers 1 to 4 and the line 'A question about these terms? Write to us.' are gone."
+behaviour_changes: []
+acceptance:
+  - "The live terms page matches layout A on desktop and phone."
+implementation:
+  branch: task/P6-051-terms-split-photo
+  base: 79d39d2
+  changes:
+    - "apps/web/src/app/terms/page.tsx (split layout)"
+    - "apps/web/src/app/help.css (hm-terms rules, with a print rule; the P6-050 row rules and hm-help-split--short removed)"
+    - "apps/web/tests/help-pages.test.ts (Terms tests rewritten for the new layout; the exact terms sentences are still pinned)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF failure in help-pages.test.ts, which does not occur on CI."
+    - "Captured /terms at 390, 768, 961, 1440 and 2865 px in headless Chrome: no sideways scroll. /contact, which shares help.css, is pixel-identical to the live site at 1440 and 390 px."
+  remaining:
+    - "Fresh-subagent review at the final head; hosted CI; merge and hosted-dev deploy on the user's instruction."
