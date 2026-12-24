@@ -196,8 +196,10 @@ describe("upload page rendering (P6-025)", () => {
     assert.match(html.chosen!, /class="hm-btn hm-btn--primary"[^>]*>Start uploading</);
     assert.match(html.finish!, /class="hm-btn hm-btn--primary"[^>]*>Done</);
     assert.match(html.done!, /class="hm-btn hm-btn--primary"[^>]*>Upload more photos</);
-    // Window shut, owner: the lime is Open upload window.
-    assert.match(html.closed!, /hm-btn--primary hm-btn--small">Open upload window</);
+    // Owner decision (24 Dec 2026): uploads open and close with a switch; closing still asks first.
+    assert.match(html.closed!, /<button type="submit" role="switch" aria-checked="false" class="hm-up-switch" title="Open upload window"><span class="visually-hidden">Uploads<\/span><\/button>/);
+    assert.match(html.uploading!, /class="hm-up-switch" aria-haspopup="dialog" role="switch" aria-checked="true"><span class="visually-hidden">Uploads<\/span>/);
+    assert.equal(lime(html.closed!), 0);
   });
 
   it("gives owners the window buttons and This event so far; photographers are told to ask", () => {

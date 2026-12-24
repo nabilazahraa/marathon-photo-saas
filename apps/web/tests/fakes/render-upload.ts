@@ -17,8 +17,8 @@ export function renderScenario(name: string): string {
   const { model, owner, eventSoFar } = scenario(name);
   const windowControl = owner
     ? {
-        open: h("form", { className: "hm-up-winform" }, h("button", { type: "submit", className: "hm-btn hm-btn--primary hm-btn--small" }, "Open upload window")),
-        close: h("form", { className: "hm-up-winform" }, h(ConfirmDialog, { label: "Close upload window", title: CLOSE_WINDOW_CONFIRM.title, body: CLOSE_WINDOW_CONFIRM.body, points: CLOSE_WINDOW_CONFIRM.points, className: "hm-up-plain" })),
+        open: h("form", { className: "hm-up-winform" }, h("button", { type: "submit", role: "switch", "aria-checked": false, className: "hm-up-switch", title: "Open upload window" }, h("span", { className: "visually-hidden" }, "Uploads"))),
+        close: h("form", { className: "hm-up-winform" }, h(ConfirmDialog, { label: "", hiddenLabel: "Uploads", switchOn: true, confirmLabel: "Close upload window", title: CLOSE_WINDOW_CONFIRM.title, body: CLOSE_WINDOW_CONFIRM.body, points: CLOSE_WINDOW_CONFIRM.points, className: "hm-up-switch" })),
       }
     : null;
   return renderToStaticMarkup(h(UploadView, { model, actions, windowControl, eventSoFar }));

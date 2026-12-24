@@ -71,7 +71,9 @@ export default async function UploadPage({
             <form action={changeUploadWindow} className="hm-up-winform">
               {hidden}
               <input type="hidden" name="intent" value={openControl.intent} />
-              <button type="submit" className="hm-btn hm-btn--primary hm-btn--small">{openControl.label}</button>
+              <button type="submit" role="switch" aria-checked={false} className="hm-up-switch" title={openControl.label}>
+                <span className="visually-hidden">Uploads</span>
+              </button>
             </form>
           ),
           close: (
@@ -79,11 +81,14 @@ export default async function UploadPage({
               {hidden}
               <input type="hidden" name="intent" value={closeControl.intent} />
               <ConfirmDialog
-                label={closeControl.label}
+                label=""
+                hiddenLabel="Uploads"
+                switchOn
+                confirmLabel={closeControl.label}
                 title={CLOSE_WINDOW_CONFIRM.title}
                 body={CLOSE_WINDOW_CONFIRM.body}
                 points={CLOSE_WINDOW_CONFIRM.points}
-                className="hm-up-plain"
+                className="hm-up-switch"
               />
             </form>
           ),

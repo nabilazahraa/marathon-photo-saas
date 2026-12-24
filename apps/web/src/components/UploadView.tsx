@@ -161,8 +161,8 @@ export function UploadView({
 
   const canControl = windowControl !== null;
   const bar = windowBar(m.open, canControl);
-  // One lime button a screen: while the window is shut, an owner's lime is Open upload window.
-  const limeFree = m.open || !canControl;
+  // One lime button a screen; while uploads are closed, Choose photos is disabled, so it isn't lime.
+  const limeFree = m.open;
   const lime = (wanted: boolean) => (wanted && limeFree ? "hm-btn hm-btn--primary" : "hm-btn hm-btn--secondary");
 
   const step = m.loaded ? batchStep({ rows: m.rows.length, batch: m.batch, canSeal: m.canSeal }) : 1;

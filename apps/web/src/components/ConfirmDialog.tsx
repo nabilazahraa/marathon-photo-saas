@@ -9,7 +9,8 @@ import { useId, useRef } from "react";
  * did when it could not run. The server action still validates and authorizes everything.
  * P6-024 added the optional `points` (a list under the sentence), `confirmLabel` (the box's
  * button when it differs from the trigger) and `hiddenLabel` (said only to screen readers after
- * the trigger's label); without them the box is unchanged.
+ * the trigger's label); without them the box is unchanged. `switchOn` draws the trigger as an
+ * on/off switch (role="switch") that asks before it turns off.
  */
 export function ConfirmDialog({
   label,
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   points,
   confirmLabel,
   hiddenLabel,
+  switchOn,
 }: {
   label: string;
   title: string;
@@ -27,6 +29,7 @@ export function ConfirmDialog({
   points?: readonly string[];
   confirmLabel?: string;
   hiddenLabel?: string;
+  switchOn?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -36,6 +39,8 @@ export function ConfirmDialog({
         type="submit"
         className={className}
         aria-haspopup="dialog"
+        role={switchOn === undefined ? undefined : "switch"}
+        aria-checked={switchOn}
         onClick={(event) => {
           const dialog = ref.current;
           if (dialog && typeof dialog.showModal === "function") {
