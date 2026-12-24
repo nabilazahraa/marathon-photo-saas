@@ -146,6 +146,14 @@ export function UploadView({
   const [confirming, setConfirming] = useState<UploadRow | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const filesRef = useRef<HTMLDivElement>(null);
+  // Photos start uploading as soon as they are chosen: no separate Start click.
+  const wasSelecting = useRef(false);
+  useEffect(() => {
+    const done = wasSelecting.current && !m.selecting;
+    wasSelecting.current = m.selecting;
+    if (!done || !m.ready || m.busy || m.running || !m.open) return;
+    if (m.rows.some((r) => r.state === "queued" && !!r.file && !r.plan.cancelRequested)) a.start();
+  }, [m.selecting, m.ready, m.busy, m.running, m.open, m.rows, a]);
   useEffect(() => {
     const box = dialog.current;
     if (confirming && box && typeof box.showModal === "function" && !box.open) box.showModal();
@@ -216,12 +224,12 @@ export function UploadView({
     >
       {big ? <Ico name="upload" /> : null}
       <div className="hm-up-drop__copy">
-        <strong>{big ? "Drop photos here, or choose them" : "Add more photos"}</strong>
-        <span>JPEG or MPO originals, up to 50 MB and 40 megapixels each.</span>
+        <strong>{big ? "Drop photos here" : "Add more photos"}</strong>
+        <span>JPEG, up to 50 MB each</span>
       </div>
       {picker("Choose photos", big)}
       <label htmlFor="photo-files" className="visually-hidden">JPEG or MPO original files</label>
-      <p className="hm-up-drop__cap">{m.capacityUsed > 0 ? `${count(m.capacityUsed)} of ${count(MAX_FILES)} photos in this upload` : `Up to ${count(MAX_FILES)} photos at a time`}</p>
+      {m.capacityUsed > MAX_FILES / 2 ? <p className="hm-up-drop__cap">{count(m.capacityUsed)} of {count(MAX_FILES)} photos</p> : null}
     </div>
   );
 
@@ -231,14 +239,14 @@ export function UploadView({
         <p className="hm-up-win__state">
           <Ico name={m.open ? "unlock" : "lock"} />
           <strong>{bar.title}</strong>
-          <span>{bar.text}</span>
+          {bar.text ? <span>{bar.text}</span> : null}
         </p>
         {windowControl ? (m.open ? windowControl.close : windowControl.open) : null}
       </div>
 
       <div role="status" aria-live="polite" aria-atomic="true" className="hm-up-live">
-        {!m.loaded && !m.initError ? <Notice>Getting the upload ready…</Notice> : null}
-        {m.selecting ? <Notice>Checking {m.chosen > 0 ? `${count(m.chosen)} ${plural(m.chosen, "photo", "photos")}` : "the chosen photos"} before they upload. Large selections take a little while.</Notice> : null}
+        {!m.loaded && !m.initError ? <Notice>Loading…</Notice> : null}
+        {m.selecting ? <Notice>Getting {m.chosen > 0 ? `${count(m.chosen)} ${plural(m.chosen, "photo", "photos")}` : "your photos"} ready…</Notice> : null}
         {notice ? <Notice>{notice}</Notice> : null}
         {chosenNow ? <Notice>{chosenNow.ok}</Notice> : null}
       </div>
@@ -260,41 +268,27 @@ export function UploadView({
         <div className="hm-up-main">
           <section className="hm-up-sec" aria-labelledby="upload-heading">
             <div className="hm-up-sec__head">
-              <h2 id="upload-heading">Your upload</h2>
+              <h2 id="upload-heading" className="visually-hidden">Your upload</h2>
             </div>
 
             {m.loaded && !m.ready && !m.initError ? (
               <div className="hm-up-note">
-                <h3>Your last upload couldn’t be checked</h3>
-                <p>This browser remembers an upload but couldn’t check it. Try again, or forget it.</p>
+                <h3>Your last upload couldn’t be loaded</h3>
                 <div className="hm-up-note__acts">
                   <button type="button" className="hm-btn hm-btn--secondary" disabled={m.busy} onClick={() => a.restore()}>Try again</button>
                   <button type="button" className="hm-up-plain" disabled={m.busy} onClick={() => a.forget()}>Forget it</button>
                 </div>
-                <p className="hm-up-hint">Forgetting only clears this browser’s note; uploads already on the server stay.</p>
               </div>
             ) : null}
 
             {needsFile && !sealed ? (
               <div className="hm-up-note">
                 <h3>Your last upload was interrupted</h3>
-                <p>Choose the same photos again to carry on. Photos already uploaded are skipped.</p>
+                <p>Choose the same photos again to carry on.</p>
               </div>
             ) : null}
 
             {step === 1 ? drop(true) : null}
-            {step === 1 ? (
-              <details className="hm-up-why hm-up-needsfold">
-                <summary id="hm-up-needs-heading">
-                  <Ico name="plus" />
-                  <Ico name="minus" />
-                  What a photo needs
-                </summary>
-                <ul className="hm-up-rules">
-                  {PHOTO_NEEDS.map((rule) => <li key={rule}>{rule}</li>)}
-                </ul>
-              </details>
-            ) : null}
 
             {step === 2 || step === 3 ? (
               <div className="hm-up-send">
@@ -303,12 +297,12 @@ export function UploadView({
                   <span>of {count(totals.total)} {plural(totals.total, "photo", "photos")} uploaded</span>
                 </p>
                 <Bar value={totals.uploaded} max={totals.total} label="Photos uploaded" />
-                <p className="hm-up-sub">Keep this page open until it finishes.</p>
+                {step === 2 ? <p className="hm-up-sub">Keep this page open.</p> : null}
                 <div className="hm-up-acts">
                   {m.running ? (
                     <button type="button" className="hm-up-plain" onClick={() => a.pauseAll()}>Pause all</button>
                   ) : unfinished ? (
-                    <button type="button" className={lime(true)} disabled={!canStart} onClick={() => a.start()}>Start uploading</button>
+                    <button type="button" className={lime(true)} disabled={!canStart} onClick={() => a.start()}>{m.rows.some((r) => r.state === "paused" || r.loaded > 0) ? "Resume" : "Start uploading"}</button>
                   ) : null}
                   {counts.fix > 0 ? (
                     <a
@@ -333,17 +327,17 @@ export function UploadView({
                   {(() => {
                     const arrivedN = m.batch.sessions.filter((s) => s.status === "completed").length;
                     const all = m.batch.sessions.length;
-                    return arrivedN === all ? `Upload finished: ${count(all)} ${plural(all, "photo", "photos")}` : `Upload finished: ${count(arrivedN)} of ${count(all)} ${plural(all, "photo", "photos")} arrived`;
+                    return arrivedN === all ? `Done: ${count(all)} ${plural(all, "photo", "photos")} uploaded` : `Done: ${count(arrivedN)} of ${count(all)} ${plural(all, "photo", "photos")} uploaded`;
                   })()}
                 </h3>
-                <p>{m.batch.validationPendingCount > 0 ? "Some are still being checked. Refresh to see them." : "Here’s how they did."}</p>
+                {m.batch.validationPendingCount > 0 ? <p>Some are still being checked. Refresh to see them.</p> : null}
               </div>
             ) : null}
 
             {m.batch ? (
               <div className="hm-up-res">
                 <div className="hm-up-res__head">
-                  <h3>Results</h3>
+                  <h3 className="visually-hidden">Results</h3>
                   <button type="button" className="hm-up-plain" disabled={m.busy || m.running || m.selecting || !m.ready} onClick={() => a.refresh()}>
                     <Ico name="refresh" />
                     Refresh
@@ -365,7 +359,7 @@ export function UploadView({
               <table className="hm-up-probs">
                 <caption className="visually-hidden">Photos that weren’t accepted, grouped by reason</caption>
                 <thead>
-                  <tr><th scope="col">Why</th><th scope="col">Photos</th><th scope="col">What to do</th></tr>
+                  <tr><th scope="col">Problem</th><th scope="col">Photos</th><th scope="col">Fix</th></tr>
                 </thead>
                 <tbody>
                   {reasons.map((group) => (
@@ -383,21 +377,21 @@ export function UploadView({
 
             {step === 3 ? (
               <div className="hm-up-decide">
-                <button type="button" className={lime(true)} disabled={m.busy || !m.canSeal} onClick={() => a.seal()}>Finish upload</button>
-                <p>When every photo has uploaded, finish to start the next upload.</p>
+                <p>All photos are uploaded.</p>
+                <button type="button" className={lime(true)} disabled={m.busy || !m.canSeal} onClick={() => a.seal()}>Done</button>
               </div>
             ) : null}
 
             {m.canNewBatch ? (
               <div className="hm-up-decide">
                 <button type="button" className={lime(true)} disabled={m.busy} onClick={() => { a.newBatch(); setPage(0); setFilter("all"); }}>Upload more photos</button>
-                <p>{sealed ? "Start another upload when you have more photos." : "Every photo here was cancelled. Choose photos again to upload."}</p>
+                {sealed ? null : <p>Every photo was cancelled.</p>}
               </div>
             ) : null}
 
             {(step === 2 || step === 3) && !full ? drop(false) : null}
             {!sealed && m.batch?.status === "uploading" && full ? (
-              <Alert>This upload is full ({count(MAX_FILES)} photos). Finish it, then upload the rest.</Alert>
+              <Alert>This upload is full ({count(MAX_FILES)} photos). Select Done, then upload the rest.</Alert>
             ) : null}
 
             {m.remote.length > 0 ? (
@@ -407,13 +401,13 @@ export function UploadView({
                     {count(m.remote.length)} {plural(m.remote.length, "upload", "uploads")} started in another tab or on another device
                   </strong>
                 </p>
-                <p>They take places in this batch. Finish them there{remoteOpen ? ", or cancel the ones that haven’t finished" : ""}.</p>
+                <p>Finish them there{remoteOpen ? ", or cancel them here" : ""}.</p>
                 {remoteOpen ? (
                   <details className="hm-up-why">
                     <summary>
                       <Ico name="plus" />
                       <Ico name="minus" />
-                      Cancel the ones that haven’t finished
+                      Cancel unfinished ones
                     </summary>
                     <ul className="hm-up-others">
                       {m.remote.slice(currentRemote * PAGE, (currentRemote + 1) * PAGE).map((s, i) => {
@@ -452,10 +446,10 @@ export function UploadView({
       </div>
 
       {m.rows.length ? (
-        <section className="hm-up-sec hm-up-files" aria-labelledby="hm-up-files-heading" id="hm-up-files">
-          <div className="hm-up-sec__head">
-            <h2 id="hm-up-files-heading">Your photos</h2>
-          </div>
+        <details className="hm-up-sec hm-up-files" id="hm-up-files" open={counts.fix > 0 && !sealed}>
+          <summary className="hm-up-files__sum">
+            <h2 id="hm-up-files-heading">Each photo ({count(counts.all)})</h2>
+          </summary>
           <div className="hm-up-chips" role="group" aria-label="Show photos">
             {FILTERS.map((f) => (
               <button key={f.key} type="button" className="hm-up-chip" aria-pressed={filter === f.key} onClick={() => showFilter(f.key)}>
@@ -463,15 +457,15 @@ export function UploadView({
               </button>
             ))}
           </div>
+          {pages > 1 ? (
           <div className="hm-up-pager">
             <span>{pageLine(current, PAGE, listed.length)}</span>
-            {pages > 1 ? (
               <span className="hm-up-pager__btns">
                 <button type="button" className="hm-up-plain" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous {PAGE}</button>
                 <button type="button" className="hm-up-plain" disabled={current + 1 >= pages} onClick={() => setPage(current + 1)}>Next {PAGE}</button>
               </span>
-            ) : null}
           </div>
+          ) : null}
           <div className="hm-up-fcol">
             <div className="hm-up-fhead" aria-hidden="true">
               <table className="hm-up-tbl">
@@ -502,15 +496,12 @@ export function UploadView({
               </table>
             </div>
           </div>
-        </section>
+        </details>
       ) : null}
 
       <dialog ref={dialog} className="hm-confirm" aria-labelledby="hm-up-cancel-title" aria-describedby="hm-up-cancel-body" onClose={() => setConfirming(null)}>
         <h2 id="hm-up-cancel-title">Cancel {confirming?.plan.name ?? "this photo"}?</h2>
-        <p id="hm-up-cancel-body">Its upload stops and the part already sent is thrown away.</p>
-        <ul className="hm-confirm__points">
-          <li>It still counts toward the 2,000 photos in this upload.</li>
-        </ul>
+        <p id="hm-up-cancel-body">It stops uploading. It still counts toward the {count(MAX_FILES)} photos in this upload.</p>
         <div className="hm-confirm__acts">
           <button type="button" className="hm-confirm__cancel" onClick={() => dialog.current?.close()}>Cancel</button>
           <button
@@ -529,7 +520,7 @@ export function UploadView({
           {eventSoFar ? (
             <section className="hm-up-box" aria-labelledby="hm-up-event-heading">
               <h2 id="hm-up-event-heading">This event so far</h2>
-              <p>Everyone’s uploads. As of {eventSoFar.asOf}; {m.batch ? "Refresh updates it too." : "reload the page to update it."}</p>
+              <p>Everyone’s uploads, as of {eventSoFar.asOf}.</p>
               {eventSoFar.lines ? (
                 <ul className="hm-up-ledger hm-up-ledger--mini">
                   {eventSoFar.lines.map((line) => (
@@ -555,7 +546,6 @@ export function UploadView({
               {m.reviewingPrevious ? "Checking…" : "Refresh"}
             </button>
           </div>
-          <p>Your last 5 uploads from this browser.</p>
           {m.previousBatches.length ? (
             <ul className="hm-up-pbs" aria-label="Earlier uploads">
               {m.previousBatches.map((batch) => (
@@ -563,7 +553,7 @@ export function UploadView({
               ))}
             </ul>
           ) : (
-            <p className="hm-up-quiet">{m.reviewingPrevious ? "Checking them with the server…" : "Select Refresh to see how they did."}</p>
+            <p className="hm-up-quiet">{m.reviewingPrevious ? "Loading…" : "Select Refresh to see them."}</p>
           )}
         </section>
       </div>
@@ -621,26 +611,26 @@ export function EarlierBatchEntry({ batch, movedAt }: { batch: UploadBatch; move
     }
   }
   const rest = [
-    `${count(e.duplicate)} already here`,
-    e.rejected ? <span key="r" className="hm-up-bad">{count(e.rejected)} rejected</span> : "0 rejected",
-    `${count(e.failed)} check didn’t finish`,
-    ...(e.checking ? [`${count(e.checking)} being checked`] : []),
+    ...(e.duplicate ? [`${count(e.duplicate)} already added`] : []),
+    ...(e.rejected ? [<span key="r" className="hm-up-bad">{count(e.rejected)} can’t be used</span>] : []),
+    ...(e.failed ? [`${count(e.failed)} couldn’t be checked`] : []),
+    ...(e.checking ? [`${count(e.checking)} checking`] : []),
   ];
   return (
     <li>
-      {when ? <p className="hm-up-pb__when">Moved here {when}</p> : null}
-      <p className="hm-up-pb__n"><strong>{count(e.accepted)}</strong> of {count(e.arrived)} accepted</p>
-      <p className="hm-up-pb__rest">
+      {when ? <p className="hm-up-pb__when">{when}</p> : null}
+      <p className="hm-up-pb__n"><strong>{count(e.accepted)}</strong> of {count(e.arrived)} added</p>
+      {rest.length ? <p className="hm-up-pb__rest">
         {rest.map((part, i) => (
           <span key={i}>{i ? ", " : ""}{part}</span>
         ))}
-      </p>
+      </p> : null}
       {e.notAccepted > 0 && e.reasons ? (
         <details className="hm-up-why">
           <summary>
             <Ico name="plus" />
             <Ico name="minus" />
-            Why {count(e.notAccepted)} {plural(e.notAccepted, "wasn’t", "weren’t")} accepted
+            Why {count(e.notAccepted)} {plural(e.notAccepted, "wasn’t", "weren’t")} added
           </summary>
           <p>{e.reasons}</p>
         </details>

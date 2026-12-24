@@ -24,7 +24,7 @@ export const PROBLEMS: Record<UploadErrorCode, { title: string; todo: string }> 
   unavailable: { title: "Upload service busy", todo: "Pause and try again in a few minutes." },
   conflict: { title: "The window closed, or the upload changed", todo: "Refresh, then retry." },
   mismatch: { title: "This isn’t the same photo", todo: "Choose the exact original you started with." },
-  capacity: { title: "This upload is full", todo: "An upload holds 2,000 photos, cancelled ones included. Finish it and start another." },
+  capacity: { title: "This upload is full", todo: "An upload holds 2,000 photos. Select Done, then upload the rest." },
   persistence: { title: "Your browser can’t save your place", todo: "Uploading paused. Allow this site to store data, then retry." },
   permission: { title: "You no longer have access to this event", todo: "Your role or event assignment may have changed. Ask the organizer." },
   authentication: { title: "You’ve been signed out", todo: "Sign in again, then come back to this event." },
@@ -83,7 +83,7 @@ export const CHECKS: Record<ValidationCode, CheckWording> = {
   unsupported_format: { why: "Not a supported JPEG", todo: "Export it as a standard JPEG (greyscale, RGB or CMYK).", todoMany: "Export them as standard JPEGs (greyscale, RGB or CMYK).", row: "Not a supported JPEG. Export it as a standard JPEG (greyscale, RGB or CMYK) and upload it again." },
   image_too_large: { why: "Too big", todo: "Over 40 megapixels, or saved in too many passes. Export it again as a standard JPEG of 40 megapixels or less.", todoMany: "Over 40 megapixels, or saved in too many passes. Export them again as standard JPEGs of 40 megapixels or less.", row: "Too big: over 40 megapixels, or saved in too many passes. Export it again as a standard JPEG of 40 megapixels or less and upload it again." },
   duplicate: { why: "Already added", todo: "Nothing to do.", todoMany: "Nothing to do.", row: "The same photo was uploaded before. Nothing to do." },
-  authority_revoked: { why: "Your access to this event changed before it was checked", todo: "Ask the organizer to add you again, then upload it again.", todoMany: "Ask the organizer to add you again, then upload them again.", row: "Your access to this event changed before it was checked. Ask the organizer to add you again, then upload it in a new batch." },
+  authority_revoked: { why: "Your access to this event changed before it was checked", todo: "Ask the organizer to add you again, then upload it again.", todoMany: "Ask the organizer to add you again, then upload them again.", row: "Your access to this event changed before it was checked. Ask the organizer to add you again, then upload it again." },
   missing_original: { why: "The upload went missing before it was checked", todo: "Upload it again.", todoMany: "Upload them again.", row: "The upload went missing before it was checked. Upload it again." },
   object_changed: { why: "The file changed while it was being checked", todo: "Upload it again.", todoMany: "Upload them again.", row: "The file changed while it was being checked. Upload it again." },
   processing_failed: DIDNT_FINISH,
@@ -180,8 +180,7 @@ export function pageLine(page: number, pageSize: number, total: number): string 
   if (!total) return "No photos here.";
   const first = page * pageSize + 1;
   const last = Math.min(total, (page + 1) * pageSize);
-  const shown = last - first + 1;
-  return `Photos ${count(first)} to ${count(last)} of ${count(total)}, the ones to fix first.${shown > 8 ? ` Scroll the list to see all ${count(shown)}.` : ""}`;
+  return `${count(first)} to ${count(last)} of ${count(total)}`;
 }
 
 /** The batch's numbers: photos uploaded of the photos in it, and bytes sent. Cancelled photos are left out. */
@@ -266,13 +265,11 @@ export const STEPS = [
 /** The upload window bar: what it means for this person. */
 export function windowBar(open: boolean, canControl: boolean): { title: string; text: string } {
   if (open) {
-    return { title: "Upload window open", text: canControl ? "Photographers added to this event, owners and admins can upload now." : "You can upload to this event now." };
+    return { title: "Uploads open", text: "" };
   }
   return {
-    title: "Upload window closed",
-    text: canControl
-      ? "Nobody can upload photos, owners and admins included."
-      : "Nobody can upload photos. Ask the event’s organizer to open it.",
+    title: "Uploads closed",
+    text: canControl ? "" : "Ask the organizer to open them.",
   };
 }
 
@@ -315,13 +312,13 @@ export interface Selection {
 /** What happened to the photos just chosen. */
 export function selectionLines(selection: Selection, issues: readonly { name: string; reason: string }[]): { ok: string; problem: string | null } {
   const parts = [`${count(selection.added)} ${plural(selection.added, "photo", "photos")} added.`];
-  if (selection.matched) parts.push(`${count(selection.matched)} matched to your saved batch.`);
-  if (selection.skipped) parts.push(`${count(selection.skipped)} already uploaded in this batch.`);
+  if (selection.matched) parts.push(`${count(selection.matched)} picked up where they left off.`);
+  if (selection.skipped) parts.push(`${count(selection.skipped)} already in this upload.`);
   const refused = issues.length + selection.full;
   if (!refused) return { ok: parts.join(" "), problem: null };
   const shown = issues.slice(0, 10).map((issue) => `${issue.name} ${issuePhrase(issue.reason)}`);
   if (issues.length > 10) shown.push(`${count(issues.length - 10)} more`);
-  if (selection.full) shown.push(`${count(selection.full)} didn’t fit: this upload is full; finish it and start another`);
+  if (selection.full) shown.push(`${count(selection.full)} didn’t fit: this upload is full`);
   return { ok: parts.join(" "), problem: `${count(refused)} ${plural(refused, "photo wasn’t", "photos weren’t")} added: ${shown.join("; ")}.` };
 }
 
@@ -395,8 +392,8 @@ const NOTICES: Record<string, string | null> = {
   "This transfer already completed. Its validation result can be refreshed.": "This photo had already arrived, so it wasn’t cancelled. Refresh to see how it did.",
   "Upload cancelled. Cancelled sessions still consume batch capacity.": "Upload cancelled.",
   "Upload window and validation results refreshed.": "Results refreshed.",
-  "Batch sealed. Background validation and processing may still be pending.": "Upload finished.",
-  "Ready for a new batch. Earlier results remain available through previous-batch review.": "Ready for more photos. The last upload is in Earlier uploads.",
+  "Batch sealed. Background validation and processing may still be pending.": null,
+  "Ready for a new batch. Earlier results remain available through previous-batch review.": null,
   "Some previous batches are no longer available to you. Their saved data was not displayed.": "Some earlier uploads are no longer available to you, so they aren’t shown.",
   "Previous batch results refreshed from the server.": "Earlier uploads refreshed.",
 };

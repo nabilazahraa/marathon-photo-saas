@@ -102,10 +102,11 @@ describe("upload page wording (P6-025)", () => {
   });
 
   it("words the window bar for each role, and the close confirmation", () => {
-    assert.deepEqual(windowBar(true, true), { title: "Upload window open", text: "Photographers added to this event, owners and admins can upload now." });
-    assert.deepEqual(windowBar(true, false), { title: "Upload window open", text: "You can upload to this event now." });
-    assert.match(windowBar(false, true).text, /^Nobody can upload photos, owners and admins included\.$/);
-    assert.match(windowBar(false, false).text, /^Nobody can upload photos\. Ask the event’s organizer to open it\.$/);
+    // Simpler wording (owner, 24 Dec 2026): the bar says open or closed; only people who can't open it get a line.
+    assert.deepEqual(windowBar(true, true), { title: "Uploads open", text: "" });
+    assert.deepEqual(windowBar(true, false), { title: "Uploads open", text: "" });
+    assert.deepEqual(windowBar(false, true), { title: "Uploads closed", text: "" });
+    assert.deepEqual(windowBar(false, false), { title: "Uploads closed", text: "Ask the organizer to open them." });
     assert.equal(CLOSE_WINDOW_CONFIRM.title, "Close the upload window?");
     assert.equal(CLOSE_WINDOW_CONFIRM.points.length, 3);
     assert.match(CLOSE_WINDOW_CONFIRM.points[2], /doesn’t change whether the event is published/);
@@ -115,15 +116,15 @@ describe("upload page wording (P6-025)", () => {
     assert.equal(sizeLabel(0), "0 MB");
     assert.equal(sizeLabel(14.2 * MB), "14.2 MB");
     assert.equal(sizeLabel(2.1 * 1024 * MB), "2.1 GB");
-    assert.equal(pageLine(0, 50, 1500), "Photos 1 to 50 of 1,500, the ones to fix first. Scroll the list to see all 50.");
-    assert.equal(pageLine(1, 50, 60), "Photos 51 to 60 of 60, the ones to fix first. Scroll the list to see all 10.");
-    assert.equal(pageLine(0, 50, 3), "Photos 1 to 3 of 3, the ones to fix first.");
+    assert.equal(pageLine(0, 50, 1500), "1 to 50 of 1,500");
+    assert.equal(pageLine(1, 50, 60), "51 to 60 of 60");
+    assert.equal(pageLine(0, 50, 3), "1 to 3 of 3");
     assert.equal(tooManyChosen(2500), "You chose 2,500 photos; one upload takes 2,000, so none were added. Choose 2,000 or fewer.");
     assert.equal(issuePhrase("Choose JPEG or MPO originals (.jpg, .jpeg or .mpo)."), "isn’t JPEG or MPO");
     assert.equal(issuePhrase("This file exceeds 50 MiB."), "is over 50 MB");
     assert.equal(issuePhrase(uploadMessage("mismatch")), "isn’t the same photo you started with");
     const lines = selectionLines({ added: 1497, matched: 0, skipped: 1, full: 0 }, [{ name: "IMG_2210.heic", reason: "Choose JPEG or MPO originals (.jpg, .jpeg or .mpo)." }, { name: "SAMPLE_0999.jpg", reason: "This file exceeds 50 MiB." }]);
-    assert.equal(lines.ok, "1,497 photos added. 1 already uploaded in this batch.");
+    assert.equal(lines.ok, "1,497 photos added. 1 already in this upload.");
     assert.equal(lines.problem, "2 photos weren’t added: IMG_2210.heic isn’t JPEG or MPO; SAMPLE_0999.jpg is over 50 MB.");
     assert.equal(selectionLines({ added: 1, matched: 0, skipped: 0, full: 0 }, []).problem, null);
     assert.match(selectionLines({ added: 0, matched: 0, skipped: 0, full: 3 }, []).problem!, /^3 photos weren’t added: 3 didn’t fit/);
@@ -193,7 +194,7 @@ describe("upload page rendering (P6-025)", () => {
     for (const [name, page] of Object.entries(html)) assert.ok(lime(page) <= 1, `${name}: ${lime(page)} lime buttons`);
     assert.equal(lime(html.chosen!), 1);
     assert.match(html.chosen!, /class="hm-btn hm-btn--primary"[^>]*>Start uploading</);
-    assert.match(html.finish!, /class="hm-btn hm-btn--primary"[^>]*>Finish upload</);
+    assert.match(html.finish!, /class="hm-btn hm-btn--primary"[^>]*>Done</);
     assert.match(html.done!, /class="hm-btn hm-btn--primary"[^>]*>Upload more photos</);
     // Window shut, owner: the lime is Open upload window.
     assert.match(html.closed!, /hm-btn--primary hm-btn--small">Open upload window</);
@@ -202,21 +203,20 @@ describe("upload page rendering (P6-025)", () => {
   it("gives owners the window buttons and This event so far; photographers are told to ask", () => {
     assert.match(html.uploading!, /Close upload window/);
     assert.match(html.uploading!, /This event so far/);
-    assert.match(html.uploading!, /As of 10:42; Refresh updates it too\./);
+    assert.match(html.uploading!, /Everyone’s uploads, as of 10:42\./);
     assert.match(html.uploading!, /See them in the photo library/);
     for (const name of ["uploading-photographer", "closed-photographer", "done-photographer", "new-photographer"]) {
       assert.doesNotMatch(html[name]!, /This event so far|Open upload window|Close upload window/, name);
     }
-    assert.match(html["closed-photographer"]!, /Upload window closed/);
-    assert.match(html["closed-photographer"]!, /Ask the event’s organizer to open it\./);
-    assert.match(html["uploading-photographer"]!, /You can upload to this event now\./);
+    assert.match(html["closed-photographer"]!, /Uploads closed/);
+    assert.match(html["closed-photographer"]!, /Ask the organizer to open them\./);
+    assert.match(html["uploading-photographer"]!, /Uploads open/);
     assert.match(html.closed!, /hm-up-win hm-up-win--shut/);
-    assert.match(html.closed!, /owners and admins included/);
+    assert.doesNotMatch(html.closed!, /Ask the organizer/);
   });
 
   it("points to Refresh only when it is on the page (review round 1)", () => {
-    assert.match(html.new!, /As of 10:42; reload the page to update it\./);
-    assert.doesNotMatch(html.new!, /Refresh updates it too/);
+    assert.match(html.new!, /as of 10:42\./);
     assert.match(html.notloaded!, /Not loaded\.<\/strong> Reload the page to try again\./);
     assert.doesNotMatch(html.notloaded!, /Refresh to try again/);
     assert.match(html["notloaded-batch"]!, /Not loaded\.<\/strong> Refresh to try again\./);
@@ -238,7 +238,12 @@ describe("upload page rendering (P6-025)", () => {
     assert.match(page, /Not a readable JPEG\. Export it again as JPEG and upload it again\./);
     assert.match(page, /Waiting its turn/);
     assert.match(page, /Add more photos/);
-    assert.match(page, /46 of 2,000 photos in this upload/);
+    // The count toward the 2,000 limit shows only once an upload is over half full.
+    assert.doesNotMatch(page, /of 2,000 photos/);
+    assert.match(html.full!, /2,000 of 2,000 photos|This upload is full/);
+    // The per-photo list folds away unless a photo needs fixing.
+    assert.match(page, /<details class="hm-up-sec hm-up-files" id="hm-up-files" open="">/);
+    assert.match(html.done!, /<details class="hm-up-sec hm-up-files" id="hm-up-files"/);
   });
 
   it("lists earlier batches in counts only, with a Why fold", () => {
@@ -246,17 +251,19 @@ describe("upload page rendering (P6-025)", () => {
     // Upload redesign (22 Dec 2026): earlier batches sit at the end of the page, after the batch's photos.
     const earlier = page.slice(page.indexOf('id="previous-batches-heading"'));
     assert.ok(page.indexOf('id="hm-up-files"') < page.indexOf('id="previous-batches-heading"'));
-    assert.match(earlier, /<strong>1<\/strong> of 6 accepted/);
-    assert.match(earlier, /Why 3 weren’t accepted/);
+    assert.match(earlier, /<strong>1<\/strong> of 6 added/);
+    assert.match(earlier, /Why 3 weren’t added/);
     assert.match(earlier, /Not a readable JPEG: 1\. Too big: 1\. Couldn’t be checked: 1\./);
-    assert.match(earlier, /Moved here 13 Dec 2026/);
+    assert.match(earlier, /13 Dec 2026/);
+    assert.doesNotMatch(earlier, /Moved here/);
     assert.doesNotMatch(earlier, /SAMPLE_|\.jpg|50000000-|60000000-/);
   });
 
   it("finishes a batch and words why photos weren't accepted", () => {
-    assert.match(html.finish!, /When every photo has uploaded, finish to start the next upload\./);
+    assert.match(html.finish!, /All photos are uploaded\./);
     const done = html.done!;
-    assert.match(done, /Upload finished: 7 photos/);
+    assert.match(done, /Done: 7 photos uploaded/);
+    assert.doesNotMatch(done, /Here’s how they did/);
     assert.match(done, /<td>Not a readable JPEG<\/td><td>SAMPLE_0803\.jpg, SAMPLE_0804\.jpg<\/td><td>Export them again as JPEG\.<\/td>/);
     assert.match(done, /<td>Couldn’t be checked<\/td>/);
     assert.match(done, /Not usable; the reasons are below\./);
@@ -270,27 +277,28 @@ describe("upload page rendering (P6-025)", () => {
     assert.match(html.restored!, /Ran out of time/);
     assert.doesNotMatch(html.restored!, />Start uploading</, "nothing to send until the files are chosen again");
     assert.match(html.restored!, /Cancelled/);
-    assert.match(html["verify-failed"]!, /Your last upload couldn’t be checked/);
+    assert.match(html["verify-failed"]!, /Your last upload couldn’t be loaded/);
     assert.match(html["verify-failed"]!, /Forget it/);
     assert.match(html.remote!, /1 upload started in another tab or on another device|2 uploads started in another tab or on another device/);
-    assert.match(html.remote!, /Cancel the ones that haven’t finished/);
+    assert.match(html.remote!, /Cancel unfinished ones/);
     assert.doesNotMatch(html.remote!, /70000000-/);
-    assert.match(html.full!, /This upload is full \(2,000 photos\)\. Finish it, then upload the rest\./);
+    assert.match(html.full!, /This upload is full \(2,000 photos\)\. Select Done, then upload the rest\./);
     assert.doesNotMatch(html.full!, /Add more photos/);
     assert.match(html.toomany!, /You chose 2,500 photos; one upload takes 2,000, so none were added\./);
     assert.match(html.persist!, /This browser won’t let fotosho save your place/);
-    assert.match(html.issues!, /4 photos added\. 1 already uploaded in this batch\./);
+    assert.match(html.issues!, /4 photos added\. 1 already in this upload\./);
     assert.match(html.issues!, /2 photos weren’t added: IMG_2210\.heic isn’t JPEG or MPO; SAMPLE_0999\.jpg is over 50 MB\./);
-    assert.match(html.loading!, /Getting the upload ready/);
+    assert.match(html.loading!, /Loading…/);
     assert.match(html.loading!, /id="photo-files"[^>]*disabled/);
     assert.match(html.loading!, /aria-live="polite"/);
-    assert.match(html.new!, /Drop photos here, or choose them/);
-    assert.match(html.new!, /Up to 2,000 photos at a time/);
+    assert.match(html.new!, /Drop photos here/);
+    assert.match(html.new!, /JPEG, up to 50 MB each/);
+    assert.doesNotMatch(html.new!, /Up to 2,000 photos at a time|What a photo needs/);
     // Upload redesign (22 Dec 2026): with nothing chosen, Choose photos is the one main action.
     assert.equal((html.new!.match(/hm-btn--primary/g) ?? []).length, 1);
     assert.match(html.new!, /<label class="hm-btn hm-btn--primary hm-up-pick"><input id="photo-files"/);
-    // The photo rules fold under the drop area; the side column keeps only this event so far.
-    assert.match(html.new!, /<details class="hm-up-why hm-up-needsfold"><summary id="hm-up-needs-heading">/);
+    // Simpler wording (owner, 24 Dec 2026): no photo-rules fold; problems explain themselves.
+    assert.doesNotMatch(html.new!, /hm-up-needsfold/);
     assert.doesNotMatch(html.new!.slice(html.new!.indexOf('class="hm-up-side"'), html.new!.indexOf("</section></div></div>")), /previous-batches-heading|hm-up-needs-heading/);
   });
 
