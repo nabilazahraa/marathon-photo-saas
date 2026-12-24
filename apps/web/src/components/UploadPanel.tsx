@@ -51,7 +51,7 @@ export default function UploadPanel({
     // The window's state only seeds the engine; a later change is synced below, so a
     // reloaded page or a window change keeps the chosen files.
   }, [ownerScope, orgId, eventId]);
-  // A new window state from the server (after Open or Close, or Refresh results) reaches the
+  // A new window state from the server (after Open or Close, or Refresh) reaches the
   // engine once it is not sending, even if it changed while photos were sending.
   const running = engine?.running ?? false;
   useEffect(() => {

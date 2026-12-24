@@ -216,3 +216,49 @@
   .hm-up-drop { padding: var(--space-md); }
   .hm-up-flist { max-height: 26rem; padding: 0 var(--space-sm); }
 }
+
+/* Upload redesign (22 Dec 2026): the drop area is the page's centre; rules fold under it; earlier
+   batches sit below the batch, so the side column holds only this event so far. */
+.hm-up-drop--big { flex-direction: column; justify-content: center; text-align: center; gap: var(--space-sm); min-height: 18rem; padding: var(--space-2xl) var(--space-lg); background: var(--color-paper-2); }
+.hm-up-drop--big .hm-up-ico { width: 40px; height: 40px; color: var(--color-ink-2); }
+.hm-up-drop--big .hm-up-drop__copy { flex: none; align-items: center; }
+.hm-up-drop--big .hm-up-drop__copy strong { font: var(--display-weight) var(--text-2xl)/1.1 var(--font-display); }
+.hm-up-drop--big .hm-up-drop__cap { flex-basis: auto; }
+.hm-up-earlier { margin-top: var(--space-xl); }
+
+/* Simpler upload (owner, 22 Dec 2026): one column, no step bar, results as a row of counts, and the
+   event totals and earlier batches together at the end. Explanations stay for screen readers. */
+.hm-up-grid { grid-template-columns: minmax(0, 1fr); }
+.hm-up-win__state > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hm-up-res .hm-up-ledger { display: flex; flex-direction: row; flex-wrap: wrap; gap: var(--space-xs); border: 0; }
+.hm-up-res .hm-up-ledger > li { display: inline-flex; align-items: baseline; gap: var(--space-2xs); padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); }
+.hm-up-res .hm-up-ledger > li.is-zero { display: none; }
+.hm-up-res .hm-up-ledger > li.is-warn { border-color: var(--color-error); }
+.hm-up-res .hm-up-ledger .hm-up-ledger__then { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hm-up-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--space-lg); align-items: start; margin-top: var(--space-xl); }
+.hm-up-more .hm-up-earlier { margin-top: 0; }
+.hm-up-res .hm-up-ledger > li, .hm-up-res .hm-up-ledger > li:first-child, .hm-up-res .hm-up-ledger > li.is-warn { border-top: var(--rule-hair) solid var(--color-rule); box-shadow: none; }
+.hm-up-res .hm-up-ledger > li.is-warn { border-color: var(--color-error); background: var(--color-paper); }
+.hm-up-res .hm-up-ledger .hm-up-ledger__n { font-size: var(--text-lg); }
+
+/* Each photo: folded unless a photo needs fixing (owner, 24 Dec 2026). */
+.hm-up-files__sum { display: flex; align-items: center; gap: var(--space-xs); cursor: pointer; list-style: none; padding-block: var(--space-2xs); }
+.hm-up-files__sum::-webkit-details-marker { display: none; }
+.hm-up-files__sum::before { content: "+"; inline-size: 1.25rem; font-weight: 600; color: var(--color-muted); }
+.hm-up-files[open] > .hm-up-files__sum::before { content: "−"; }
+.hm-up-files__sum h2 { margin: 0; }
+.hm-up-files__sum:focus-visible { outline: 2px solid var(--color-focus, currentColor); outline-offset: 2px; }
+.hm-up-files[open] > .hm-up-files__sum { margin-bottom: var(--space-sm); }
+.hm-up-main > .hm-up-sec { border-top: 0; padding-top: 0; }
+/* Results: the chips and Refresh on one row; the finished line set as large as the count. */
+.hm-up-res { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.hm-up-res__head { order: 2; }
+.hm .hm-up-check h3 { font-family: var(--font-display); font-size: var(--text-2xl); line-height: 1.1; }
+
+/* The uploads switch (owners and admins): on is open, off is closed (owner, 24 Dec 2026). */
+.hm .hm-up-switch { box-sizing: border-box; position: relative; flex: none; inline-size: 3.25rem; block-size: 1.875rem; min-block-size: 0; min-inline-size: 0; margin: 0; padding: 0; border: 0; border-radius: 999px; background: var(--color-muted); cursor: pointer; }
+.hm-up-switch::after { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 1.5rem; block-size: 1.5rem; border-radius: 50%; background: var(--color-paper); box-shadow: 0 1px 2px var(--color-rule); }
+.hm .hm-up-switch[aria-checked="true"] { background: var(--color-success); }
+.hm-up-switch[aria-checked="true"]::after { transform: translateX(1.375rem); }
+.hm .hm-up-switch:hover { outline: var(--rule-hair) solid var(--color-ink); outline-offset: 2px; }
+.hm-up-switch:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

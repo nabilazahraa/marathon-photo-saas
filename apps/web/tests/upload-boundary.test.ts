@@ -34,7 +34,7 @@ describe("upload client and rendering boundaries", () => {
     assert.equal(result.status, 0, result.stderr);
     const html = result.stdout;
     // P6-025 (round 21): the window bar words the closed window; transfer controls stay disabled.
-    assert.match(html, /Upload window closed/); assert.match(html, /Nobody can start a batch or send photos/); assert.match(html, /You can still finish your batch/);
+    assert.match(html, /Uploads closed/); assert.match(html, /Ask the organizer to open them\./);
     assert.match(html, /aria-labelledby="upload-heading"/); assert.match(html, /aria-live="polite"/); assert.match(html, /for="photo-files"/); assert.match(html, /id="photo-files"[^>]*disabled/);
     assert.doesNotMatch(html, /Bearer|accessToken|temporary=|storage\.example/);
   });
@@ -48,7 +48,7 @@ describe("upload client and rendering boundaries", () => {
       process.stdout.write(renderToStaticMarkup(createElement(EarlierBatchEntry, { movedAt: null, batch: { id: "synthetic-batch", status: "processing", originalCount: 1, validationPendingCount: 1, duplicateCount: 1, rejectedCount: 1, validationFailedCount: 1, sessions } })));
     `], { cwd: fileURLToPath(new URL("..", import.meta.url)), encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    for (const label of ["1 being checked", "<strong>1</strong> of 5 accepted", "1 already here", "1 rejected", "1 check didn’t finish", "Why 2 weren’t accepted", "Not a readable JPEG: 1. Check didn’t finish: 1."]) assert.ok(result.stdout.includes(label), label);
+    for (const label of ["1 checking", "<strong>1</strong> of 5 added", "1 already added", "1 can’t be used", "1 couldn’t be checked", "Why 2 weren’t added", "Not a readable JPEG: 1. Couldn’t be checked: 1."]) assert.ok(result.stdout.includes(label), label);
     assert.doesNotMatch(result.stdout, /session-|synthetic-batch|Bearer|accessToken|https:/);
   });
 });
