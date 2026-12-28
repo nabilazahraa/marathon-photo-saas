@@ -93,6 +93,21 @@
 .hm-pub-why__text p + p { color: var(--color-muted); }
 .hm .hm-pub-why__credits { align-self: flex-start; font-size: var(--text-sm); color: var(--color-muted); }
 
+/* About: who runs fotosho (P6-053), the founders' portraits in the logo's corner brackets. */
+.hm-pub-crew { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-md) var(--gap-columns); }
+.hm-pub-crew::before { content: ""; grid-column: 1 / -1; border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-pub-crew__intro { display: flex; flex-direction: column; gap: var(--space-md); }
+.hm-pub-crew__intro p { font-size: var(--text-lead); }
+.hm-pub-crew__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); margin: 0; padding: 0; list-style: none; }
+.hm-pub-crew__list > li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2xs); }
+.hm-pub-crew__list p { color: var(--color-muted); }
+.hm .hm-pub-crew__list .hm-link { display: inline-flex; align-items: center; gap: var(--space-xs); max-width: 100%; min-height: 44px; overflow-wrap: anywhere; }
+.hm-pub-crew__photo { position: relative; box-sizing: border-box; width: 100%; margin-bottom: var(--space-lg); padding: var(--space-sm); }
+.hm .hm-pub-crew__photo img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius-card); background: var(--color-paper-3); }
+.hm-pub-crew__photo::before, .hm-pub-crew__photo::after { content: ""; position: absolute; width: var(--space-xl); height: var(--space-xl); border: 0 solid var(--color-ink); pointer-events: none; }
+.hm-pub-crew__photo::before { top: 0; left: 0; border-width: 6px 0 0 6px; border-top-left-radius: 14px; }
+.hm-pub-crew__photo::after { right: 0; bottom: 0; border-width: 0 6px 6px 0; border-color: var(--color-accent); border-bottom-right-radius: 14px; }
+
 /* Privacy: the four retention times set large, then the policy in closed rows. */
 .hm-pub-dhead { padding-block: var(--space-2xl) 0; }
 .hm-pub-dhead > .hm-container { display: flex; flex-direction: column; gap: var(--space-md); }
@@ -138,10 +153,11 @@
   .hm-pub-course__s::before { top: 0; bottom: 0; left: 15px; right: auto; width: var(--rule-bar); height: auto; }
   .hm-pub-course__s--fin::before { display: none; }
   .hm-pub-idx, .hm-pub-idx--values, .hm-pub-roles, .hm-pub-facts { grid-template-columns: minmax(0, 1fr); }
-  .hm-pub-fee, .hm-pub-talk__in, .hm-pub-ahero__in, .hm-pub-why, .hm-pub-doc__in { grid-template-columns: minmax(0, 1fr); }
+  .hm-pub-fee, .hm-pub-talk__in, .hm-pub-ahero__in, .hm-pub-why, .hm-pub-crew, .hm-pub-doc__in { grid-template-columns: minmax(0, 1fr); }
   .hm-pub-keep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-pub-keep > li:nth-child(3) { padding-left: 0; border-left: 0; }
   .hm-pub-keep > li:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-pub-crew__list { margin-top: var(--space-lg); }
   .hm-pub-ask { position: static; }
   /* 44px tap targets on phones and tablets. */
   .hm .hm-pub-talk .hm-link, .hm .hm-pub-roles .hm-link, .hm .hm-pub-head .hm-link, .hm .hm-pub-why__credits, .hm .hm-pub-credits h2 .hm-link { display: inline-flex; align-items: center; min-height: 44px; }

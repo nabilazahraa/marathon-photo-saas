@@ -63,8 +63,8 @@ function SocialLinks() {
   );
 }
 
-/** One-colour marks drawn in currentColor, so they take the header's white. */
-function SocialGlyph({ name }: { name: SocialNetwork }) {
+/** One-colour marks drawn in currentColor, so they take the header's white. About uses LinkedIn's too (P6-053). */
+export function SocialGlyph({ name }: { name: SocialNetwork }) {
   if (name === "Instagram") {
     return (
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">

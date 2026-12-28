@@ -1,0 +1,32 @@
+id: P6-053
+phase: P6
+title: About page, who runs fotosho
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-052]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, acting as Shaheer Tariq, 29 December 2026: 'we should add the founders linekdin profiles with linkedin logo and their email', with the two portraits, then 'co-founder for both, use the portraits layout and open the PR, merge and deploy. use the B. With portraits'."
+decisions:
+  - "Layout B, With portraits, from the canvas 'Fotosho About page: who we are'."
+  - "The founders' own photos, supplied by the user; they need no photo credit."
+wording_and_display_changes:
+  - "New section on About, before the contact band: Who runs fotosho, Based in Pakistan, and each co-founder's portrait, name, role, email and LinkedIn."
+behaviour_changes: []
+acceptance:
+  - "The section matches layout B on desktop and phone, and each email and LinkedIn link opens the right address."
+implementation:
+  branch: task/P6-053-about-founders
+  base: bbe1c88
+  changes:
+    - "apps/web/src/app/about/page.tsx, public.css (hm-pub-crew), src/lib/founders.ts (new), public/img/team/ (new)"
+    - "apps/web/src/components/PublicChrome.tsx (SocialGlyph exported for the LinkedIn mark)"
+    - "apps/web/tests/public-pages.test.ts (the section), photo-credits.test.ts (team portraits need no credit)"
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: 1127 of 1128 pass; the one failure is the known Windows CRLF check in help-pages.test.ts, which does not occur on CI."
+    - "Captured in headless Chrome: /about at 390, 820 and 1440 px."
+  remaining:
+    - "Fresh-subagent review; hosted CI; merge and hosted-dev deploy on the user's instruction."

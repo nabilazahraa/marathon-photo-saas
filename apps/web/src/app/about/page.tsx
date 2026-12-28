@@ -1,8 +1,9 @@
-/* eslint-disable @next/next/no-img-element -- the photo is a small static file; the Next image
+/* eslint-disable @next/next/no-img-element -- the photos are small static files; the Next image
    optimizer is not used. */
 import Link from "next/link";
-import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
+import { PublicFooter, PublicHeader, SocialGlyph } from "../../components/PublicChrome.tsx";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
+import { FOUNDERS } from "../../lib/founders.ts";
 import "../public.css";
 
 export const metadata = {
@@ -16,7 +17,8 @@ export const metadata = {
  * (docs/design/approved/pages/about.html, page-3 copy PublicAbout-s57w): the hero, the three
  * roles, the mission as one display line, the four values (Fair to organizers carries the owner's
  * 20% of 17 December 2026), the riverside photo with the problem text, and the contact band.
- * The link to the photo credits page is under the problem text (P6-052).
+ * The link to the photo credits page is under the problem text (P6-052). Who runs fotosho, with
+ * the founders' portraits, email and LinkedIn, sits before the contact band (P6-053).
  */
 export default function AboutPage() {
   return (
@@ -81,6 +83,31 @@ export default function AboutPage() {
               <p>Fotosho sorts them by runner and tracks every sale.</p>
               <Link className="hm-link hm-pub-why__credits" href="/photo-credits">Photo credits</Link>
             </div>
+          </div>
+        </section>
+
+        <section className="hm-pub-band" id="who" aria-labelledby="who-title">
+          <div className="hm-container hm-pub-crew">
+            <div className="hm-pub-crew__intro">
+              <h2 id="who-title">Who runs fotosho</h2>
+              <p>Based in Pakistan.</p>
+            </div>
+            <ul className="hm-pub-crew__list" role="list">
+              {FOUNDERS.map((founder) => (
+                <li key={founder.email}>
+                  <div className="hm-pub-crew__photo">
+                    <img src={founder.photo} width={400} height={400} alt={`Portrait of ${founder.name}`} loading="lazy" decoding="async" />
+                  </div>
+                  <h3>{founder.name}</h3>
+                  <p>{founder.role}</p>
+                  <a className="hm-link" href={`mailto:${founder.email}`}>{founder.email}</a>
+                  <a className="hm-link" href={founder.linkedin} target="_blank" rel="noopener noreferrer">
+                    <SocialGlyph name="LinkedIn" />
+                    <span>LinkedIn<span className="visually-hidden">{`: ${founder.name} (opens in a new tab)`}</span></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
