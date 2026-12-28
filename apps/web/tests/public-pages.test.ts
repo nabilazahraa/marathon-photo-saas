@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 
@@ -119,6 +120,22 @@ describe("public pages, round 31 (P6-035)", () => {
     assert.match(page, /<img src="\/img\/public\/riverside\.jpg"/);
     assert.match(page, /<a class="hm-link hm-pub-why__credits" href="\/photo-credits">Photo credits<\/a>/);
     assert.ok(page.includes("please ask your event’s organizer first"));
+  });
+
+  it("About: both founders, each with a portrait, role, email and LinkedIn (P6-053)", () => {
+    const who = html.about.match(/<section class="hm-pub-band" id="who".*?<\/section>/)?.[0] ?? "";
+    const people = [...who.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]!);
+    assert.equal(people.length, 2);
+    const facts = [["Nabila Zahra", "nabila", "nabilazahra17"], ["Shaheer Tariq", "shaheer", "shaheertariq01"]] as const;
+    facts.forEach(([name, key, profile], i) => {
+      const person = people[i]!;
+      assert.match(person, new RegExp(`<img src="/img/team/${key}\\.jpg"[^>]* alt="Portrait of ${name}"`), name);
+      assert.ok(existsSync(join(WEB, "public/img/team", `${key}.jpg`)), name);
+      assert.ok(person.includes(`<h3>${name}</h3><p>Co-founder</p>`), name);
+      assert.ok(person.includes(`href="mailto:${key}@fotosho.co">${key}@fotosho.co</a>`), name);
+      assert.ok(person.includes(`href="https://www.linkedin.com/in/${profile}/" target="_blank" rel="noopener noreferrer"><svg`), name);
+      assert.ok(person.includes(`LinkedIn<span class="visually-hidden">: ${name} (opens in a new tab)</span>`), name);
+    });
   });
 
   it("Privacy: the four retention times, then the live policy word for word in five closed rows", () => {

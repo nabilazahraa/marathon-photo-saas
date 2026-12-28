@@ -12,8 +12,8 @@ const read = (path: string) => readFileSync(join(WEB, path), "utf8");
 const sources = readdirSync(join(WEB, "src"), { recursive: true, encoding: "utf8" })
   .map((path) => `src/${path.replaceAll("\\", "/")}`)
   .filter((path) => /\.(tsx?|css)$/.test(path) && path !== "src/lib/photo-credits.ts");
-/** Unsplash (hero/) and Pexels (showcase/) photos: their licences need no credit. */
-const NO_CREDIT = /^\/img\/home\/(hero|showcase)\//;
+/** Unsplash (hero/) and Pexels (showcase/) photos: their licences need no credit. The founders' own portraits (team/, P6-053) need none either. */
+const NO_CREDIT = /^\/img\/(home\/(hero|showcase)|team)\//;
 
 describe("photo credits (P6-052)", () => {
   it("credits every photo the site shows that needs it", () => {
