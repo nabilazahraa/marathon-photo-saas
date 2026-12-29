@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
+import { SocialGlyph } from "./SocialGlyph.tsx";
+import { SOCIAL_LINKS } from "../lib/social.ts";
 
 /**
  * The public header's menu on phones (P6-047, owner request 22 December 2026). At 40rem and
  * below the header shows the lockup and this Menu button in place of the social marks and Staff
- * sign in; it opens the main links, Contact and, where the header has it, Staff sign in. Above
- * 40rem it is display: none, so wider screens keep the header exactly as it was.
+ * sign in; it opens the main links, Contact, Staff sign in where the header has it, and fotosho's
+ * Instagram and Facebook (P6-058). Above 40rem it is display: none, so wider screens keep the header exactly as it was.
  *
  * A native <details>, so it opens and closes without script; the script only closes it after a
  * link is followed (a link to /#events stays on the page) and on Escape, returning focus to the
@@ -43,6 +45,14 @@ export function PhoneMenu({ staffSignIn, current }: { staffSignIn: boolean; curr
           <li><Link onClick={close} href="/contact">Contact</Link></li>
         </ul>
         {staffSignIn ? <Link className="hm-btn hm-btn--on-ink" onClick={close} href="/login">Staff sign in</Link> : null}
+        <div className="hm-menu__social">
+          {SOCIAL_LINKS.map(({ name, href }) => href ? (
+            <a key={name} href={href} target="_blank" rel="noopener noreferrer" onClick={close} aria-label={`Fotosho on ${name} (opens in a new tab)`}>
+              <SocialGlyph name={name} />
+              {name}
+            </a>
+          ) : null)}
+        </div>
       </div>
     </details>
   );

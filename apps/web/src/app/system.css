@@ -98,7 +98,7 @@ body { font-family: var(--font-body); }
 .hm-nav :focus-visible, .hm-mast :focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
 @media (max-width: 60rem) { .hm-nav__links { display: none; } }
 /* P6-047: on phones the header is the lockup and a Menu button (components/PhoneMenu.tsx); Staff sign in
-   moves into its panel and the social marks are hidden (they have no addresses yet). Above 40rem the menu is display: none, so tablets and
+   and the social links move into its panel (P6-058). Above 40rem the menu is display: none, so tablets and
    desktops keep the header as it was. */
 .hm-menu { display: none; }
 @media (max-width: 40rem) {
@@ -113,6 +113,8 @@ body { font-family: var(--font-body); }
   .hm-menu__panel li a { display: block; padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule-on-ink); color: var(--color-on-ink); font: var(--display-weight) 1.75rem/1.1 var(--font-display); letter-spacing: var(--tracking-display); text-transform: uppercase; text-decoration: none; }
   .hm-menu__panel li a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: var(--rule-bar); text-underline-offset: 0.2em; }
   .hm-menu__panel .hm-btn { width: 100%; margin-top: var(--space-lg); }
+  .hm-menu__social { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin-top: var(--space-md); }
+  .hm-menu__social a { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; color: var(--color-on-ink); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
 }
 /* Phones: the lockup, the three marks and Staff sign in share one row down to 320px. */
 @media (max-width: 30rem) {

@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- the photos are small static files; the Next image
    optimizer is not used. */
 import Link from "next/link";
-import { PublicFooter, PublicHeader, SocialGlyph } from "../../components/PublicChrome.tsx";
+import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
+import { SocialGlyph } from "../../components/SocialGlyph.tsx";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
 import { FOUNDERS } from "../../lib/founders.ts";
 import "../public.css";

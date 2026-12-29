@@ -1,0 +1,25 @@
+id: P6-058
+phase: P6
+title: Instagram and Facebook in the phone menu
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-047, P6-057]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, 29 December 2026: 'add the links to phone menu'."
+wording_and_display_changes:
+  - "Phones (40rem and below): the Menu panel ends with Instagram and Facebook, icon and name, under Staff sign in. Each opens fotosho's profile in a new tab. Wider screens are unchanged."
+behaviour_changes: []
+code_changes:
+  - "SocialGlyph moves from PublicChrome.tsx to its own file, so the phone menu can use it without a circular import. The drawings are unchanged."
+  - "Two comments that still said the addresses were missing are corrected."
+implementation:
+  branch: task/P6-058-phone-menu-social
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: 1130 of 1131 pass; the one failure is the known Windows CRLF check in help-pages.test.ts, which does not occur on CI."
+    - "The real About page rendered with the site's styles in a headless browser with the menu open at 320, 390 and 640 px: both links 44px high, no sideways overflow. At 1280 px the menu stays hidden."
+  remaining:
+    - "Hosted CI; fresh-subagent review; exact-head human approval; merge and hosted-dev deploy."
