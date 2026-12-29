@@ -11,6 +11,7 @@ import { MessagingStack } from '../lib/messaging-stack';
 import { ApplicationStack } from '../lib/application-stack';
 import { ProcessingStack } from '../lib/processing-stack';
 import { MonitoringStack } from '../lib/monitoring-stack';
+import { withoutP6058 } from './p6-058-delta';
 import { TransitionalConsumerStack } from '../lib/transitional-consumer-stack';
 import { exportName } from '../lib/stack-contracts';
 import { acceptP3021 } from './p3-021-accepted';
@@ -35,6 +36,7 @@ function seven() {
 }
 const { app, stacks, before } = seven();
 const templates: Record<string, Doc> = Object.fromEntries(Object.entries(stacks).map(([n,s]) => [n, Template.fromStack(s).toJSON()]));
+templates.Monitoring = withoutP6058(templates.Monitoring!);
 const baseline: Doc = JSON.parse(readFileSync(resolve(__dirname, '../../test/fixtures/ms04-baseline.json'), 'utf8'));
 const legacy: Doc = Template.fromStack(new TransitionalConsumerStack(new App(), 'MarathonPhotoDev')).toJSON();
 const rows = readFileSync(resolve(__dirname, '../../../docs/architecture/adr/0001-seven-stack-resource-ownership-v1.csv'), 'utf8').trim().split(/\r?\n/).slice(1).map(l => l.split(',').slice(0,4));

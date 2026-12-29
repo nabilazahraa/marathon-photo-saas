@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { acceptP3021, foundationWithoutP3021, P3021_SCHEDULE, P3021_WORKER_POLICY, withoutP3021 } from './p3-021-accepted';
 import { acceptP4008, foundationWithoutP4008, P4008_SCHEDULE, P4008_WORKER_POLICY, withoutP4008 } from './p4-008-accepted';
 import { acceptP4012, foundationWithoutP4012, P4012_WORKER_POLICY, withoutP4012 } from './p4-012-accepted';
+import { withoutP6058 } from './p6-058-delta';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -44,6 +45,7 @@ export function loadAssembly(directory?: string): { templates: Doc; manifest: Do
   const manifest=read(join(directory,'manifest.json'));
   const names=readdirSync(directory).filter(n=>n.endsWith('.template.json'));
   const templates=Object.fromEntries(names.map(n=>[n.replace(prefix,'').replace('.template.json',''),read(join(directory!,n))]));
+  templates.Monitoring=withoutP6058(templates.Monitoring);
   return {templates,manifest};
 }
 export function catalog(templates: Doc): Doc {
