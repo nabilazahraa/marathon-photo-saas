@@ -1,0 +1,45 @@
+id: P6-056
+phase: P6
+title: Withdrawing face permission does not take back paid photos
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-054]
+approvals_required: [biometric_policy, schema_or_security_invariant, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, 29 December 2026: 'if a runner withdraws their face permission, they should keep paid photos that were found only by their selfie'."
+decisions:
+  - "biometric_policy, 29 December 2026. The user, who had identified as Shaheer Tariq earlier that day, was asked: 'Does nabilazahraa approve letting runners keep paid selfie-found photos after withdrawing face permission, except after a staff email correction, and may I build it, merge it and deploy it to the live fotosho.co site, including the database change?' and answered 'yes'. nabilazahraa's approval is recorded as confirmed by the user."
+behaviour_changes:
+  - "A photo paid for, singly or through the all-photos package, that only the runner's face found stays downloadable until the gallery closes after the runner withdraws face consent."
+  - "The selfie page says so where a runner withdraws."
+exception:
+  - "After staff correct the registration's email, on the screen or by a roster import, photos found by a face enrolled before the correction stay blocked, also when staff had already cleared that face or the runner had already withdrawn."
+  - "An order placed after the withdrawal, such as the package, does not bring back photos the withdrawal hid: only what was ordered before it is kept."
+limits:
+  - "The package bought before the withdrawal covers photos published later (P5-003), so it also covers one the face had matched before the withdrawal and that is published after it."
+unchanged:
+  - "Withdrawal still stops searches, deletes the face template and hides unpaid face matches. Free and manual grants still end with it."
+  - "The recorded consent wording and its policy version: 'hides your face matches' describes the gallery and stays true. The privacy page says nothing about withdrawal."
+notes:
+  - "An expired consent no longer stops a paid download either; nothing sets an expiry."
+implementation:
+  branch: task/P6-056-withdrawn-paid-photos
+  base: 602e2c2
+  changes:
+    - "db/migrations/0038_withdrawn_paid_photos.sql: marathon.photo_downloadable replaced, one index on audit_events"
+    - "apps/api/src/marathon_api/initialize_hosted.py (EXPECTED_HEAD), entitlements_routes.py (comment)"
+    - "apps/api/src/marathon_api/audit.py, routers/privacy_staff.py: the email-change audit event carries the clock time under the runner's lock"
+    - "apps/web/src/lib/face.ts, src/app/events/[eventId]/me/face/SelfiePanel.tsx (wording)"
+    - "apps/api/tests/test_paid_downloads_p6_054.py"
+verification:
+  local:
+    - "test_paid_downloads_p6_054.py on disposable PostgreSQL 17: 47 pass. With the audit-event check removed, the cases where staff had already cleared the face fail; the clearance check is a second safeguard and no test depends on it alone."
+    - "db/tests/370, ruff, mypy --strict, check_repo and web typecheck: pass. npm test: only the known Windows CRLF check in help-pages.test.ts fails, which does not occur on CI."
+  review:
+    - "Fresh Claude subagent, security, at 5626b3f: CHANGES REQUESTED. A package bought after withdrawing brought hidden photos back, and an email change that waited for a lock could be stamped before a consent it replaced. Both fixed with tests."
+    - "Fresh Claude subagent, QA, at 5626b3f: CHANGES REQUESTED for the same package case; 31 of its 32 scenarios through the real API passed. It asked for the roster-import test, added."
+    - "At f842ce8: QA PASS (36 scenarios), hosted CI finished. Security confirmed both fixes and asked for one more: an old withdrawal counted against a newer selfie enrolled under the same consent, refusing a paid photo. The withdrawal is now compared with the enrollment it ended, with a test."
+  remaining:
+    - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval record; merge and hosted-dev deploy as instructed."
