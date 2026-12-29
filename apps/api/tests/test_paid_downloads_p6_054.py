@@ -22,13 +22,18 @@ from test_entitlements import bought, download
 from test_entitlements import ent_case as _ent_case  # noqa: F401
 from test_orders import PACKAGE, _as_app, manual_entitlement, participant, session_for
 from test_orders import orders_case as _orders_case  # noqa: F401
+from test_payment_webhooks import checked_out, deliver
 from test_payment_webhooks import pay_case as _pay_case  # noqa: F401
 from test_previews import preview_case as _preview_case  # noqa: F401
 from test_upload_workflow import call
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
-from marathon_api.routers.privacy_staff import ATTESTATION_VERSION
+from marathon_api.routers.privacy_staff import (
+    ATTESTATION_VERSION,
+    apply_email_change,
+    lock_runner,
+)
 from marathon_api.worker.pipeline import PipelineWorker
 from marathon_api.worker.queue import LocalQueue
 
@@ -215,6 +220,68 @@ def test_a_staff_email_correction_stops_photos_the_earlier_face_found(paid, befo
     consent(w, ali, "face_enrollment")
     consent(w, ali, "face_search")
     assert download(w, token).status_code == 404
+
+
+def test_a_roster_import_that_corrects_the_email_stops_them_too(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    bought(w, [PACKAGE], token)
+    assert call(w, "POST", f"registrations/{ali}/face-enrollment/clear", actor="owner").is_success
+    path = f"/v1/organizer/events/{w['event']}/registrations/imports"
+    headers = {"Authorization": "Bearer owner"}
+    rows = "bib_number,email,display_name,race_category,registration_status\n"
+    rows += f"0002,{uuid4().hex}@example.invalid,,,active\n"
+    checked = (
+        w["client"]
+        .post(path, content=rows.encode(), headers={**headers, "Content-Type": "text/csv"})
+        .json()
+    )
+    params = {"impact": checked["impact"]}
+    done = w["client"].post(f"{path}/{checked['id']}/commit", params=params, headers=headers)
+    assert done.is_success, done.text
+    token = session_for(w, ali)
+    assert download(w, token).status_code == 404
+    assert package_photos(w, token) == []
+
+
+def test_a_package_bought_after_withdrawing_does_not_bring_hidden_photos_back(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    consent(w, ali, "face_search", "withdrawn")
+    bought(w, [PACKAGE], token)
+    for _ in range(2):
+        assert download(w, token).status_code == 404
+        assert package_photos(w, token) == []
+        drain(w)
+
+
+def test_a_payment_completed_after_withdrawing_delivers_what_was_ordered_before(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    _, attempt, token = checked_out(w, None, token)
+    consent(w, ali, "face_search", "withdrawn")
+    assert deliver(w, attempt).json() == {"status": "processed"}
+    assert download(w, token).status_code == 200
+
+
+def test_an_email_change_is_stamped_after_a_consent_it_waited_for(paid):
+    """A roster import may wait for a lock while the earlier person consents and enrols."""
+    w = paid
+    ali, token = found_by_face(w)
+    bought(w, None, token)
+    assert call(w, "POST", f"registrations/{ali}/face-enrollment/clear", actor="owner").is_success
+    actor = w["users"]["owner"]
+    with w["context"].db.tenant(w["org"]) as session:  # began before this consent is recorded
+        session.execute(text("SELECT now()"))
+        late = sql("SELECT clock_timestamp()")[0][0]
+        lock_runner(session, w["org"], w["event"], ali)
+        apply_email_change(session, w["org"], w["event"], ali, actor)
+    assert sql(
+        """SELECT occurred_at > %s FROM marathon.audit_events
+           WHERE action='registration.email_changed' AND resource_id=%s""",
+        (late, ali),
+    ) == [(True,)]
+    assert not downloadable(w, ali, ali)
 
 
 def test_the_corrected_runners_own_face_counts(paid):

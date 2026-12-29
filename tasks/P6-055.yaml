@@ -16,6 +16,9 @@ behaviour_changes:
   - "The selfie page says so where a runner withdraws."
 exception:
   - "After staff correct the registration's email, on the screen or by a roster import, photos found by a face enrolled before the correction stay blocked, also when staff had already cleared that face or the runner had already withdrawn."
+  - "An order placed after the withdrawal, such as the package, does not bring back photos the withdrawal hid: only what was ordered before it is kept."
+limits:
+  - "The package bought before the withdrawal covers photos published later (P5-003), so it also covers one the face had matched before the withdrawal and that is published after it."
 unchanged:
   - "Withdrawal still stops searches, deletes the face template and hides unpaid face matches. Free and manual grants still end with it."
   - "The recorded consent wording and its policy version: 'hides your face matches' describes the gallery and stays true. The privacy page says nothing about withdrawal."
@@ -27,11 +30,15 @@ implementation:
   changes:
     - "db/migrations/0038_withdrawn_paid_photos.sql: marathon.photo_downloadable replaced, one index on audit_events"
     - "apps/api/src/marathon_api/initialize_hosted.py (EXPECTED_HEAD), entitlements_routes.py (comment)"
+    - "apps/api/src/marathon_api/audit.py, routers/privacy_staff.py: the email-change audit event carries the clock time under the runner's lock"
     - "apps/web/src/lib/face.ts, src/app/events/[eventId]/me/face/SelfiePanel.tsx (wording)"
     - "apps/api/tests/test_paid_downloads_p6_054.py"
 verification:
   local:
-    - "test_paid_downloads_p6_054.py on disposable PostgreSQL 17: 41 pass. With the audit-event check removed, the four cases where staff had already cleared the face fail; the clearance check is a second safeguard and no test depends on it alone."
+    - "test_paid_downloads_p6_054.py on disposable PostgreSQL 17: 45 pass. With the audit-event check removed, the cases where staff had already cleared the face fail; the clearance check is a second safeguard and no test depends on it alone."
     - "db/tests/370, ruff, mypy --strict, check_repo and web typecheck: pass. npm test: only the known Windows CRLF check in help-pages.test.ts fails, which does not occur on CI."
+  review:
+    - "Fresh Claude subagent, security, at 5626b3f: CHANGES REQUESTED. A package bought after withdrawing brought hidden photos back, and an email change that waited for a lock could be stamped before a consent it replaced. Both fixed with tests."
+    - "Fresh Claude subagent, QA, at 5626b3f: CHANGES REQUESTED for the same package case; 31 of its 32 scenarios through the real API passed. It asked for the roster-import test, added."
   remaining:
     - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval record; merge and hosted-dev deploy as instructed."

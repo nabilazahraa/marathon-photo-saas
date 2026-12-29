@@ -188,6 +188,9 @@ def apply_email_change(
         resource_id=registration_id,
         event_id=event_id,
         metadata=metadata,
+        # marathon.photo_downloadable (0038) compares this with the runner's consents. The
+        # caller holds the consent lock, so every earlier consent is committed and older.
+        clock_time=True,
     )
 
 

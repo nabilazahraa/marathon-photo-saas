@@ -6,7 +6,10 @@
 -- biometric_policy decision (nabilazahraa's approval, confirmed by the user in the active
 -- conversation, 29 December 2026): a runner who withdraws face permission keeps the photos they
 -- paid for until the gallery closes. Downloading uses no face data: withdrawal still stops
--- searches, deletes the face template and hides unpaid face matches, exactly as before.
+-- searches, deletes the face template and hides unpaid face matches, exactly as before. Keeping
+-- means keeping what was bought: an order placed after the withdrawal, such as the package, does
+-- not bring back photos the withdrawal hid. The order's time counts, not the payment's, so a
+-- payment that completes after the withdrawal still delivers what was ordered before it.
 --
 -- The exception in that decision: after staff correct the registration's email the face may be
 -- another person's, so face evidence from an enrollment made before the correction never counts.
@@ -15,7 +18,10 @@
 --     cleared on request keeps its first clearance, so this alone would miss a later correction;
 --   * the registration.email_changed audit event, written in the same transaction as every email
 --     change (screen and roster import) and append-only for the API, at or after the consent the
---     enrollment was made under.
+--     enrollment was made under. The API stamps it with the clock while it holds the runner's
+--     consent lock, so a change that waited for a lock never looks older than a consent it
+--     replaced. These rows must outlive the event's gallery: any future purge of audit_events
+--     has to keep them.
 -- An enrollment made after the correction is the corrected runner's own and counts.
 --
 -- Everything else in the rule is as 0037 states, except its paragraph on withdrawn consent. An
@@ -69,7 +75,19 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
                     WHERE a.organization_id = fe.organization_id AND a.event_id = fe.event_id
                       AND a.resource_id = fe.registration_id
                       AND a.action = 'registration.email_changed'
-                      AND a.occurred_at >= gc.recorded_at))
+                      AND a.occurred_at >= gc.recorded_at)
+                  AND NOT EXISTS (
+                    SELECT 1 FROM marathon.participant_consent_events w
+                    JOIN marathon.order_items i ON i.organization_id = d.organization_id
+                     AND i.event_id = d.event_id AND i.registration_id = d.registration_id
+                     AND i.id = d.source_order_item_id
+                    JOIN marathon.orders o ON o.organization_id = i.organization_id
+                     AND o.event_id = i.event_id AND o.id = i.order_id
+                    WHERE w.organization_id = fe.organization_id AND w.event_id = fe.event_id
+                      AND w.registration_id = fe.registration_id AND w.action = 'withdrawn'
+                      AND w.consent_kind IN ('face_enrollment', 'face_search')
+                      AND w.recorded_at >= gc.recorded_at
+                      AND w.recorded_at <= o.created_at))
               WHEN 'bib' THEN (
                 (m.decision = 'approved' AND (d.access_kind = 'photo' OR m.is_active))
                 OR EXISTS (
