@@ -1,4 +1,4 @@
--- 0037 paid downloads: photo_downloadable is an invoker function with a pinned search path that
+-- 0037 and 0038 paid downloads: photo_downloadable is an invoker function with a pinned search path that
 -- only the API may call, and the download guard uses it. Behaviour is tested in
 -- apps/api/tests/test_paid_downloads_p6_054.py.
 BEGIN;
@@ -10,6 +10,9 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM pg_proc WHERE oid = f
       AND proconfig @> ARRAY['search_path=pg_catalog, pg_temp']) THEN
     RAISE EXCEPTION 'photo_downloadable must stay SECURITY INVOKER with a pinned search path';
+  END IF;
+  IF to_regclass('marathon.registration_email_changes') IS NULL THEN
+    RAISE EXCEPTION 'paid downloads after withdrawal require migration 0038';
   END IF;
   IF has_function_privilege('public', f, 'EXECUTE')
     OR NOT has_function_privilege('marathon_app_role', f, 'EXECUTE')

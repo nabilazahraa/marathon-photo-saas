@@ -372,3 +372,11 @@ buying and downloading share one check. Migration 0037 adds `marathon.photo_down
 API and the download guard; `marathon.photo_purchasable` is unchanged. Withdrawn face consent
 still stops photos that only the runner's face found: changing that is a `biometric_policy`
 decision for nabilazahraa and is open. See `tasks/P6-054.yaml`.
+
+### P6-055 withdrawn face consent keeps paid photos, 29 December 2026
+
+`biometric_policy`: nabilazahraa's approval, confirmed by the user in the active conversation.
+Withdrawing face consent no longer stops the download of a paid photo that only the runner's
+face found; the face template is still deleted and unpaid face matches are still hidden. After
+a staff email correction, photos found by a face enrolled before it stay blocked. Migration 0038
+replaces `marathon.photo_downloadable`. See `tasks/P6-055.yaml`.

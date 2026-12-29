@@ -19,7 +19,7 @@ decisions:
   - "Shaheer Tariq, 29 December 2026, revising for paid photos the 7 December 2026 decision that viewing, buying and downloading share one check (P5-003): once a photo is paid for, the runner can download it until the gallery closes, unless it is refunded, deleted or marked as not them. Unpaid photos work as before."
   - "Shaheer Tariq, 29 December 2026: this covers photos bought singly and through the all-photos package, and the downloads page lists the package photos it covers."
 open_questions:
-  - "For nabilazahraa (biometric_policy): should a runner who withdraws face permission keep the paid photos that only their face found? Nothing changes here: they lose the download, as before, also when a staff email correction withdraws it for them. If this is approved later, the email-correction case should stay blocked."
+  - "Answered on 29 December 2026, see P6-055: they keep them, except after a staff email correction. The question was: for nabilazahraa (biometric_policy): should a runner who withdraws face permission keep the paid photos that only their face found? Nothing changes here: they lose the download, as before, also when a staff email correction withdraws it for them. If this is approved later, the email-correction case should stay blocked."
 behaviour_changes:
   - "A photo bought on its own stays downloadable through re-checks, a paused selfie search, face-data deletion and later bib corrections."
   - "The package keeps photos found by the runner's consented face, and photos with a bib number that is still theirs under the event's bib rules and was read on a person or approved by staff."

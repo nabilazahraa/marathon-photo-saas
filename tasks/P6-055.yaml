@@ -1,0 +1,37 @@
+id: P6-055
+phase: P6
+title: Withdrawing face permission does not take back paid photos
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-054]
+approvals_required: [biometric_policy, schema_or_security_invariant, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, 29 December 2026: 'if a runner withdraws their face permission, they should keep paid photos that were found only by their selfie'."
+decisions:
+  - "biometric_policy, 29 December 2026. The user, who had identified as Shaheer Tariq earlier that day, was asked: 'Does nabilazahraa approve letting runners keep paid selfie-found photos after withdrawing face permission, except after a staff email correction, and may I build it, merge it and deploy it to the live fotosho.co site, including the database change?' and answered 'yes'. nabilazahraa's approval is recorded as confirmed by the user."
+behaviour_changes:
+  - "A photo paid for, singly or through the all-photos package, that only the runner's face found stays downloadable until the gallery closes after the runner withdraws face consent."
+  - "The selfie page says so where a runner withdraws."
+exception:
+  - "After staff correct the registration's email, on the screen or by a roster import, photos found by a face enrolled before the correction stay blocked, also when staff had already cleared that face or the runner had already withdrawn."
+unchanged:
+  - "Withdrawal still stops searches, deletes the face template and hides unpaid face matches. Free and manual grants still end with it."
+  - "The recorded consent wording and its policy version: 'hides your face matches' describes the gallery and stays true. The privacy page says nothing about withdrawal."
+notes:
+  - "An expired consent no longer stops a paid download either; nothing sets an expiry."
+implementation:
+  branch: task/P6-055-withdrawn-paid-photos
+  base: 602e2c2
+  changes:
+    - "db/migrations/0038_withdrawn_paid_photos.sql: marathon.photo_downloadable replaced, one index on audit_events"
+    - "apps/api/src/marathon_api/initialize_hosted.py (EXPECTED_HEAD), entitlements_routes.py (comment)"
+    - "apps/web/src/lib/face.ts, src/app/events/[eventId]/me/face/SelfiePanel.tsx (wording)"
+    - "apps/api/tests/test_paid_downloads_p6_054.py"
+verification:
+  local:
+    - "test_paid_downloads_p6_054.py on disposable PostgreSQL 17: 41 pass. With the audit-event check removed, the four cases where staff had already cleared the face fail; the clearance check is a second safeguard and no test depends on it alone."
+    - "db/tests/370, ruff, mypy --strict, check_repo and web typecheck: pass. npm test: only the known Windows CRLF check in help-pages.test.ts fails, which does not occur on CI."
+  remaining:
+    - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval record; merge and hosted-dev deploy as instructed."
