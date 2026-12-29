@@ -9,7 +9,7 @@ Callers write inside the same tenant transaction as the change they audit.
 import re
 from uuid import UUID, uuid4
 
-from sqlalchemy import insert
+from sqlalchemy import func, insert
 from sqlalchemy.orm import Session
 
 from marathon_api.models import AuditEvent
@@ -53,7 +53,10 @@ def record_audit(
     resource_id: UUID | None = None,
     event_id: UUID | None = None,
     metadata: dict[str, MetadataValue] | None = None,
+    clock_time: bool = False,
 ) -> UUID:
+    """clock_time: stamp the row with the database clock now, not the transaction's start, for
+    an event whose order against rows committed while this transaction waited matters."""
     if not ACTION.fullmatch(action) or not RESOURCE_TYPE.fullmatch(resource_type):
         raise ValueError("Unsafe audit action or resource type")
     audit_id = uuid4()
@@ -68,6 +71,7 @@ def record_audit(
             resource_type=resource_type,
             resource_id=resource_id,
             safe_metadata=safe_metadata(metadata),
+            **({"occurred_at": func.clock_timestamp()} if clock_time else {}),
         )
     )
     return audit_id

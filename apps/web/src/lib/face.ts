@@ -221,7 +221,7 @@ const FAILURE_TEXT: Record<Failure, string> = {
 
 const NOTICE_TEXT: Record<Notice, string> = {
   consent_saved: "Thank you. Your consent was recorded.",
-  consent_withdrawn: "Consent withdrawn. Your enrolled selfie face is being deleted and your face matches are hidden.",
+  consent_withdrawn: "Consent withdrawn. Your enrolled selfie face is being deleted and your face matches are hidden. Photos you paid for stay in your orders until the gallery closes.",
   enrolled: "Your selfie is enrolled. The picture itself was not kept.",
   searched: "Search finished.",
 };

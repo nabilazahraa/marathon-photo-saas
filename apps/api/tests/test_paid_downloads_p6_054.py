@@ -2,9 +2,10 @@
 
 Real restricted PostgreSQL, synthetic faces and bibs, no AWS. Covers photos bought singly and
 through the all-photos package while a roster change waits for its re-check, while selfie search
-is paused and after face data is due for deletion; and what still stops a download: withdrawn
-face consent, a rejected match, a refund, a closed gallery, a photo taken down, a banner number
-waiting for staff, another runner, and everything that is not paid for.
+is paused, after face data is due for deletion and after the runner withdraws face consent
+(P6-056, migration 0038); and what still stops a download: a staff email correction for a photo
+the earlier face found, a rejected match, a refund, a closed gallery, a photo taken down, a
+banner number waiting for staff, another runner, and everything that is not paid for.
 """
 
 from dataclasses import replace
@@ -21,13 +22,18 @@ from test_entitlements import bought, download
 from test_entitlements import ent_case as _ent_case  # noqa: F401
 from test_orders import PACKAGE, _as_app, manual_entitlement, participant, session_for
 from test_orders import orders_case as _orders_case  # noqa: F401
+from test_payment_webhooks import checked_out, deliver
 from test_payment_webhooks import pay_case as _pay_case  # noqa: F401
 from test_previews import preview_case as _preview_case  # noqa: F401
 from test_upload_workflow import call
 from test_upload_workflow import workflow as _workflow  # noqa: F401
 from test_worker_runtime import worker_database as _worker_database  # noqa: F401
 
-from marathon_api.routers.privacy_staff import ATTESTATION_VERSION
+from marathon_api.routers.privacy_staff import (
+    ATTESTATION_VERSION,
+    apply_email_change,
+    lock_runner,
+)
 from marathon_api.worker.pipeline import PipelineWorker
 from marathon_api.worker.queue import LocalQueue
 
@@ -41,7 +47,7 @@ def paid(request):
     w["client"].app.state.context = replace(w["client"].app.state.context, queue=queue)
     w["sweeper"] = PipelineWorker(w["db"], {"bib_ocr": w["ocr"]}, queue, lambda o, e: None)
     yield w
-    for table in ("event_face_attestations", "event_ai_configs"):
+    for table in ("face_enrollment_clearances", "event_face_attestations", "event_ai_configs"):
         sql(f"DELETE FROM marathon.{table} WHERE organization_id=%s", (w["org"],))
 
 
@@ -75,9 +81,10 @@ def found_by_face(w):
     return ali, session_for(w, ali)
 
 
-def match_face(w, ali):
-    enrollment_consent = consent(w, ali, "face_enrollment")
-    consent(w, ali, "face_search")
+def match_face(w, ali, enrollment_consent=None):
+    if enrollment_consent is None:
+        enrollment_consent = consent(w, ali, "face_enrollment")
+        consent(w, ali, "face_search")
     enrollment, face = uuid4(), uuid4()
     sql(
         """INSERT INTO marathon.face_enrollments(id,organization_id,event_id,registration_id,
@@ -149,22 +156,170 @@ def test_paid_bib_photo_survives_a_roster_edit(paid, items):
     assert download(w, token).status_code == 200
 
 
+def correct_email(w, registration):
+    body = {"email": f"{uuid4().hex}@example.invalid"}
+    response = call(w, "PUT", f"registrations/{registration}/email", actor="owner", body=body)
+    assert response.status_code == 200, response.text
+    return session_for(w, registration)  # the change ended the earlier session
+
+
 @pytest.mark.parametrize("items", KINDS)
 @pytest.mark.parametrize("kind", ["face_enrollment", "face_search"])
-def test_withdrawn_face_consent_still_stops_a_face_only_photo(paid, kind, items):
-    """Unchanged behaviour. Keeping these needs the project owner's biometric_policy decision."""
+def test_withdrawing_face_consent_keeps_a_paid_face_photo(paid, kind, items):
+    """P6-056, biometric_policy decision of 29 December 2026."""
     w = paid
     ali, token = found_by_face(w)
     bought(w, items, token)
     consent(w, ali, kind, "withdrawn")
+    kept = [str(w["photo"])] if items else []
+    for _ in range(2):  # while the re-check is pending, and after it
+        assert not purchasable(w, ali)  # the gallery hides it and it cannot be bought again
+        assert download(w, token).status_code == 200
+        assert package_photos(w, token) == kept
+        drain(w)
+    sql(
+        "UPDATE marathon.download_entitlements SET revoked_at=now() WHERE registration_id=%s",
+        (ali,),
+    )
     assert download(w, token).status_code == 404
-    edit_roster(w)
-    drain(w)
+
+
+def test_withdrawing_face_consent_still_hides_what_is_not_paid_for(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    manual_entitlement(w, ali)
+    assert download(w, token).status_code == 200
+    consent(w, ali, "face_search", "withdrawn")
     assert download(w, token).status_code == 404
     assert package_photos(w, token) == []
-    # A later new consent does not revive the enrollment made under the withdrawn one.
-    consent(w, ali, kind, "granted")
+
+
+@pytest.mark.parametrize("items", KINDS)
+@pytest.mark.parametrize("before", ["nothing", "withdrawn", "cleared", "cleared_then_withdrawn"])
+def test_a_staff_email_correction_stops_photos_the_earlier_face_found(paid, before, items):
+    """The face may be another person's, whatever happened to the enrollment before it."""
+    w = paid
+    ali, token = found_by_face(w)
+    bought(w, items, token)
+    if before.startswith("cleared"):
+        path = f"registrations/{ali}/face-enrollment/clear"
+        assert call(w, "POST", path, actor="owner").status_code == 200
+    if before.endswith("withdrawn"):
+        consent(w, ali, "face_enrollment", "withdrawn")
+        consent(w, ali, "face_search", "withdrawn")
+    assert download(w, token).status_code == 200
+    token = correct_email(w, ali)
+    reason = "staff_request" if before.startswith("cleared") else "email_change"
+    assert sql(
+        "SELECT reason FROM marathon.face_enrollment_clearances WHERE registration_id=%s", (ali,)
+    ) == [(reason,)]
+    for _ in range(2):
+        assert download(w, token).status_code == 404
+        assert package_photos(w, token) == []
+        drain(w)
+    # The corrected runner consenting does not bring back what the earlier face found.
+    consent(w, ali, "face_enrollment")
+    consent(w, ali, "face_search")
     assert download(w, token).status_code == 404
+
+
+def test_a_roster_import_that_corrects_the_email_stops_them_too(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    bought(w, [PACKAGE], token)
+    assert call(w, "POST", f"registrations/{ali}/face-enrollment/clear", actor="owner").is_success
+    path = f"/v1/organizer/events/{w['event']}/registrations/imports"
+    headers = {"Authorization": "Bearer owner"}
+    rows = "bib_number,email,display_name,race_category,registration_status\n"
+    rows += f"0002,{uuid4().hex}@example.invalid,,,active\n"
+    checked = (
+        w["client"]
+        .post(path, content=rows.encode(), headers={**headers, "Content-Type": "text/csv"})
+        .json()
+    )
+    params = {"impact": checked["impact"]}
+    done = w["client"].post(f"{path}/{checked['id']}/commit", params=params, headers=headers)
+    assert done.is_success, done.text
+    token = session_for(w, ali)
+    assert download(w, token).status_code == 404
+    assert package_photos(w, token) == []
+
+
+def test_a_package_bought_after_withdrawing_does_not_bring_hidden_photos_back(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    consent(w, ali, "face_search", "withdrawn")
+    bought(w, [PACKAGE], token)
+    for _ in range(2):
+        assert download(w, token).status_code == 404
+        assert package_photos(w, token) == []
+        drain(w)
+
+
+@pytest.mark.parametrize("items", KINDS)
+def test_an_old_withdrawal_does_not_count_against_a_newer_selfie(paid, items):
+    """Only face search was withdrawn, so both enrollments rest on the same consent."""
+    w = paid
+    ali, token = found_by_face(w)
+    consent(w, ali, "face_search", "withdrawn")
+    assert call(w, "POST", f"registrations/{ali}/face-enrollment/clear", actor="owner").is_success
+    consent(w, ali, "face_search")
+    [(first,)] = sql(
+        """SELECT id FROM marathon.participant_consent_events
+           WHERE registration_id=%s AND consent_kind='face_enrollment'""",
+        (ali,),
+    )
+    match_face(w, ali, first)
+    drain(w)
+    bought(w, items, token)
+    assert download(w, token).status_code == 200
+    edit_roster(w)
+    assert download(w, token).status_code == 200
+    drain(w)
+    consent(w, ali, "face_search", "withdrawn")
+    for _ in range(2):
+        assert download(w, token).status_code == 200
+        drain(w)
+
+
+def test_a_payment_completed_after_withdrawing_delivers_what_was_ordered_before(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    _, attempt, token = checked_out(w, None, token)
+    consent(w, ali, "face_search", "withdrawn")
+    assert deliver(w, attempt).json() == {"status": "processed"}
+    assert download(w, token).status_code == 200
+
+
+def test_an_email_change_is_stamped_after_a_consent_it_waited_for(paid):
+    """A roster import may wait for a lock while the earlier person consents and enrols."""
+    w = paid
+    ali, token = found_by_face(w)
+    bought(w, None, token)
+    assert call(w, "POST", f"registrations/{ali}/face-enrollment/clear", actor="owner").is_success
+    actor = w["users"]["owner"]
+    with w["context"].db.tenant(w["org"]) as session:  # began before this consent is recorded
+        session.execute(text("SELECT now()"))
+        late = sql("SELECT clock_timestamp()")[0][0]
+        lock_runner(session, w["org"], w["event"], ali)
+        apply_email_change(session, w["org"], w["event"], ali, actor)
+    assert sql(
+        """SELECT occurred_at > %s FROM marathon.audit_events
+           WHERE action='registration.email_changed' AND resource_id=%s""",
+        (late, ali),
+    ) == [(True,)]
+    assert not downloadable(w, ali, ali)
+
+
+def test_the_corrected_runners_own_face_counts(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    bought(w, None, token)
+    token = correct_email(w, ali)
+    assert download(w, token).status_code == 404
+    match_face(w, ali)
+    consent(w, ali, "face_search", "withdrawn")
+    assert download(w, token).status_code == 200
 
 
 @pytest.mark.parametrize("items", KINDS)
@@ -310,7 +465,7 @@ def test_a_match_staff_made_by_hand_survives_a_recheck_and_stops_when_they_leave
         drain(w)
 
 
-def test_a_banner_number_does_not_replace_a_withdrawn_face(paid):
+def test_a_banner_number_does_not_replace_an_earlier_persons_face(paid):
     """Sold because of the face; the runner's number is also on a banner staff never approved."""
     w = paid
     face_settings(w, True, True, ATTESTATION_VERSION)
@@ -325,7 +480,7 @@ def test_a_banner_number_does_not_replace_a_withdrawn_face(paid):
     match_face(w, w["runner"])
     _, _, token = bought(w)
     assert download(w, token).status_code == 200
-    consent(w, w["runner"], "face_search", "withdrawn")
+    token = correct_email(w, w["runner"])
     assert download(w, token).status_code == 404
 
 
@@ -419,5 +574,7 @@ def test_database_guard_applies_the_same_rule(paid):
     values = {"o": w["org"], "e": w["event"], "r": ali, "p": w["photo"], "d": entitlement}
     _as_app(w, insert, values)
     consent(w, ali, "face_search", "withdrawn")
+    _as_app(w, insert, values)
+    correct_email(w, ali)
     with pytest.raises(DBAPIError, match="download requires current entitlement"):
         _as_app(w, insert, values)

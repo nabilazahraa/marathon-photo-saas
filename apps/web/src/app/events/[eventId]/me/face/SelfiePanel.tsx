@@ -162,8 +162,9 @@ export function SelfiePanel({
           <summary>Manage or withdraw your consent</summary>
           <div className="disclosure-body">
             <p>
-              Withdrawing deletes your enrolled selfie face and hides your face matches. To enrol a selfie again
-              afterwards, you would need to contact the event organizer.
+              Withdrawing deletes your enrolled selfie face and hides your face matches. Photos you paid for
+              stay in your orders until the gallery closes. To enrol a selfie again afterwards, you would need to contact
+              the event organizer.
             </p>
             {granted.map((kind) => {
               const date = agreedOn(view, kind);
