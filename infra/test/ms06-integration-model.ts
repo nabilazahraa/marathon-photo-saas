@@ -5,6 +5,7 @@ import { acceptP3021, foundationWithoutP3021, P3021_SCHEDULE, P3021_WORKER_POLIC
 import { acceptP4008, foundationWithoutP4008, P4008_SCHEDULE, P4008_WORKER_POLICY, withoutP4008 } from './p4-008-accepted';
 import { acceptP4012, foundationWithoutP4012, P4012_WORKER_POLICY, withoutP4012 } from './p4-012-accepted';
 import { withoutP6058 } from './p6-058-delta';
+import { acceptP6060, P6060_DATABASE, withoutP6060 } from './p6-060-accepted';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -118,7 +119,7 @@ export function reconcile(templates: Doc): Doc {
       delete expected.Properties.ScalingConfig;
       allowances.push('Remove incompatible SQS maximum concurrency from disabled zero-concurrency worker');
     }
-    const p3021=acceptP3021(id,expected);allowances.push(...p3021);const p4008=acceptP4008(id,expected);allowances.push(...p4008);const p4012=acceptP4012(id,expected);allowances.push(...p4012);
+    const p3021=acceptP3021(id,expected);allowances.push(...p3021);const p4008=acceptP4008(id,expected);allowances.push(...p4008);const p4012=acceptP4012(id,expected);allowances.push(...p4012);allowances.push(...acceptP6060(id,expected));
     assert.deepEqual(expand(stripPath(r),ex),expected,'complete semantic mismatch '+id);
     const prior=accepted.mapping.find((x:Doc)=>x.baseline_logical_id===id);assert.ok(prior);
     // Exact accepted complete-template hashes below bind the complete MS05 resource objects.
@@ -247,6 +248,7 @@ export function verify(directory?:string):Doc {
   assert.equal(Object.hasOwn(historicalMapping,'ScalingConfig'),false);
   historicalMapping.ScalingConfig={MaximumConcurrency:2};
   // Remove exactly the accepted P3-021 additions for the same frozen comparison.
+  withoutP6060(P6060_DATABASE,historicalT.Database.Resources[P6060_DATABASE]);
   withoutP4012(P4012_WORKER_POLICY,historicalT.Processing.Resources[P4012_WORKER_POLICY]);
   for(const id of [P4008_WORKER_POLICY,P4008_SCHEDULE])withoutP4008(id,historicalT.Processing.Resources[id]);
   for(const id of [P3021_WORKER_POLICY,P3021_SCHEDULE])withoutP3021(id,historicalT.Processing.Resources[id]);

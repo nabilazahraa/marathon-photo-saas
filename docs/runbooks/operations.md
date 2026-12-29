@@ -205,10 +205,10 @@ own decision: migrate first, then deploy the API.
 
 ## 4. Backups and restore
 
-Automated RDS backups with point-in-time restore, kept for **1 day** (owner decision,
-nabilazahraa, 11 December 2026: the planned change to 3 days was dropped). Data deleted
-under the retention rules or by staff may remain in these backups for up to about 1 day, and
-a restore can go back at most 1 day. Originals and previews in S3 are **not** in these
+Automated RDS backups with point-in-time restore, kept for **7 days** (owner decision,
+nabilazahraa, 29 December 2026, P6-060; 1 day before that). Data deleted under the
+retention rules or by staff, including face data, may remain in these backups for up to about
+7 days, and a restore can go back at most 7 days (less until 7 days after the change). Originals and previews in S3 are **not** in these
 backups (section 5).
 
 **Restore drill** (timed; under its own decision; a temporary db.t4g.micro costs cents):

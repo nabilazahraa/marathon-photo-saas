@@ -1,0 +1,31 @@
+id: P6-060
+phase: P6
+title: Keep database backups for 7 days
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-002]
+approvals_required: [retention_deletion, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+decisions:
+  - "retention_deletion and production_aws (hosted development stack), 29 December 2026. The user, who had identified as Shaheer Tariq earlier that day, was asked: 'Has nabilazahraa agreed to keep the fotosho.co database backups for 7 days, knowing that deleted runner and face data would stay in them for up to 7 days, and may I make that change on the live database?' and answered 'yes'. nabilazahraa's agreement is recorded as confirmed by the user. It replaces the 1-day decision of 11 December 2026 in tasks/P6-002.yaml."
+behaviour_changes:
+  - "Automated RDS backups (point-in-time restore) are kept for 7 days instead of 1."
+  - "Data deleted from the database, including face data, stays in those backups for up to about 7 days. A real restore must re-apply later deletions (operations.md section 4, step 4)."
+unchanged:
+  - "Encryption, private access, deletion protection, restore drill, S3 files (not in these backups) and the retention sweeps on the live database."
+notes:
+  - "The privacy page does not mention backups. Whether it should is nabilazahraa's wording decision."
+  - "The older dev-stack.ts and the frozen baseline keep 1 day: they are historical definitions and are not deployed."
+implementation:
+  branch: task/P6-060-backups-7-days
+  base: 94d4d57
+  changes:
+    - "infra/lib/database-stack.ts: one value"
+    - "infra/test/p6-060-accepted.ts, ms04-producers.test.ts, ms06-integration-model.ts: accept exactly this change on the frozen baseline"
+    - "docs/runbooks/operations.md section 4"
+deployment: "Merging does not deploy the Database stack. One change set on MarathonPhotoDevDatabase with its existing execution role: it must list exactly one Modify of DatabaseB269D8BB, no replacement, only BackupRetentionPeriod."
+verification:
+  remaining:
+    - "Fresh-subagent security review and QA, hosted CI, exact-head approval record, merge, change set and read-back."
