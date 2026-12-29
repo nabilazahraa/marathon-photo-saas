@@ -1,0 +1,25 @@
+id: P6-057
+phase: P6
+title: New portrait for Shaheer on About; Instagram and Facebook marks linked
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-055]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, 29 December 2026: replace Shaheer's image with the one attached, and link fotosho's Instagram and Facebook to the two addresses given."
+wording_and_display_changes:
+  - "About: Shaheer's portrait is the new photo, cropped to head and shoulders (800x1000, no enlargement or retouching)."
+  - "Public header: the Instagram and Facebook marks open fotosho's profiles in a new tab. Phones (40rem and below) show the Menu button in place of the marks, as before (P6-047)."
+behaviour_changes: []
+unchanged:
+  - "The signed-in dashboard's note that Free and Prepaid fees are undecided stays for now (user, 29 December 2026)."
+implementation:
+  branch: task/P6-057-portrait-social-links
+  base: 5e835e8
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: 1129 of 1130 pass; the one failure is the known Windows CRLF check in help-pages.test.ts, which does not occur on CI. scripts/check_repo.py: pass."
+  remaining:
+    - "Hosted CI; fresh-subagent review; exact-head human approval; merge and hosted-dev deploy."
