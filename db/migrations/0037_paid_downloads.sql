@@ -24,9 +24,13 @@
 --     exactly as before: changing that is a biometric_policy decision for the project owner.
 --     The same consent conditions as refresh_photo_match_validity (0031);
 --   * bought on its own: any other evidence. A later bib correction does not take it back;
---   * the package: only what the runner would be shown without the pending re-check: staff
---     approved (not awaiting a new review), or a bib read on a person, and the bib read must
---     still be the runner's number. A candidate waiting for staff is never released by it.
+--   * the package: the runner's consented face, or a bib read that is still the runner's number
+--     under the event's bib rules and that was read on a person or approved by staff. A staff
+--     approval counts only while the match is active: once a re-check has ended it, the photo
+--     needs a new review like any other. A number waiting for staff is never released by it.
+-- Accepted limits: a runner taken off the roster and put back, without withdrawing consent, gets
+-- a paid photo that only their face found again, although the gallery keeps it hidden; and the
+-- package covers a face match made while the photo was still unpublished and search is now paused.
 -- Free-event and manual grants are not purchases and keep the purchasable rule.
 
 CREATE FUNCTION marathon.photo_downloadable(
@@ -45,8 +49,8 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
       AND (d.valid_until IS NULL OR d.valid_until > now())
       AND (d.access_kind = 'event_all' OR (d.access_kind = 'photo' AND d.photo_id = p_photo_id))
       AND ph.publication_status = 'published' AND ev.status = 'published'
-      AND (marathon.photo_purchasable(p_organization_id, p_event_id, p_registration_id, p_photo_id)
-        OR (d.grant_reason = 'purchase' AND EXISTS (
+      -- The paid test first: it is the cheaper one while a re-check is pending.
+      AND ((d.grant_reason = 'purchase' AND EXISTS (
           SELECT 1 FROM marathon.photo_registration_matches m
           JOIN marathon.registrations g ON g.organization_id = m.organization_id
            AND g.event_id = m.event_id AND g.id = m.registration_id AND g.status = 'active'
@@ -55,8 +59,6 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
           WHERE m.organization_id = p_organization_id AND m.event_id = p_event_id
             AND m.registration_id = p_registration_id AND m.photo_id = p_photo_id
             AND m.decision IN ('approved', 'candidate')
-            AND (d.access_kind = 'photo' OR m.decision = 'candidate'
-              OR m.validity_reason IS DISTINCT FROM 'review_required')
             AND CASE x.source_kind
               WHEN 'face' THEN EXISTS (
                 SELECT 1 FROM marathon.face_enrollments fe
@@ -78,7 +80,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
                   AND c.registration_id = x.registration_id AND c.consent_kind = 'face_search'
                 ORDER BY c.consent_version DESC LIMIT 1), false)
               WHEN 'bib' THEN (
-                m.decision = 'approved'
+                (m.decision = 'approved' AND (d.access_kind = 'photo' OR m.is_active))
                 OR EXISTS (
                   SELECT 1 FROM marathon.detected_bib_placements b
                   WHERE b.organization_id = x.organization_id AND b.event_id = x.event_id
@@ -92,11 +94,17 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
                     AND f.match_id = m.id AND f.source_kind = 'face'))
               ) AND (d.access_kind = 'photo' OR EXISTS (
                 SELECT 1 FROM marathon.detected_bibs t
+                JOIN marathon.event_bib_rules f ON f.organization_id = t.organization_id
+                 AND f.event_id = t.event_id
                 WHERE t.organization_id = x.organization_id AND t.event_id = x.event_id
                   AND t.photo_id = x.photo_id AND t.id = x.detected_bib_id
-                  AND COALESCE(t.corrected_bib_number, t.raw_ocr_text) = g.bib_number))
-              ELSE d.access_kind = 'photo' OR m.decision = 'approved'
-            END)))
+                  AND COALESCE(t.corrected_bib_number, t.raw_ocr_text) = g.bib_number
+                  AND length(g.bib_number) BETWEEN f.min_length AND f.max_length
+                  AND translate(g.bib_number, f.allowed_characters, '') = ''
+                  AND (f.prefix IS NULL OR left(g.bib_number, length(f.prefix)) = f.prefix)))
+              ELSE d.access_kind = 'photo' OR (m.decision = 'approved' AND m.is_active)
+            END))
+        OR marathon.photo_purchasable(p_organization_id, p_event_id, p_registration_id, p_photo_id))
   )
 $fn$;
 REVOKE ALL ON FUNCTION marathon.photo_downloadable(uuid, uuid, uuid, uuid, uuid) FROM PUBLIC;

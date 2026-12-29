@@ -71,6 +71,11 @@ def found_by_face(w):
     face_settings(w, True, True, ATTESTATION_VERSION)
     ali = runner(w, "0002")
     drain(w)
+    match_face(w, ali)
+    return ali, session_for(w, ali)
+
+
+def match_face(w, ali):
     enrollment_consent = consent(w, ali, "face_enrollment")
     consent(w, ali, "face_search")
     enrollment, face = uuid4(), uuid4()
@@ -90,7 +95,6 @@ def found_by_face(w):
         (face, w["org"], w["event"], w["photo"]),
     )
     contribute_face(w, ali, face, enrollment)
-    return ali, session_for(w, ali)
 
 
 def purchasable(w, registration):
@@ -271,6 +275,118 @@ def test_package_never_releases_a_number_waiting_for_staff_or_no_longer_theirs(p
     assert download(w, token).status_code == 404 and package_photos(w, token) == []
     drain(w)
     assert download(w, token).status_code == 404
+
+
+@pytest.mark.parametrize("items", KINDS)
+def test_a_match_staff_made_by_hand_survives_a_recheck_and_stops_when_they_leave(paid, items):
+    w = paid
+    ali = runner(w, "0002")
+    drain(w)
+    sql(
+        """INSERT INTO marathon.photo_registration_matches(organization_id,event_id,photo_id,
+           registration_id,source_kind,decision,reviewed_by_membership_id,reviewed_at)
+           VALUES (%s,%s,%s,%s,'manual','candidate',%s,now())""",
+        (w["org"], w["event"], w["photo"], ali, w["members"]["owner"]),
+    )
+    sql(
+        """UPDATE marathon.photo_registration_matches SET decision='approved'
+           WHERE registration_id=%s""",
+        (ali,),
+    )
+    token = session_for(w, ali)
+    bought(w, items, token)
+    edit_roster(w)
+    assert not purchasable(w, ali)
+    assert download(w, token).status_code == 200
+    drain(w)
+    assert download(w, token).status_code == 200
+    sql("UPDATE marathon.registrations SET status='withdrawn' WHERE id=%s", (ali,))
+    assert not downloadable(w, ali, ali)
+
+
+def test_a_banner_number_does_not_replace_a_withdrawn_face(paid):
+    """Sold because of the face; the runner's number is also on a banner staff never approved."""
+    w = paid
+    face_settings(w, True, True, ATTESTATION_VERSION)
+    drain(w)
+    read_on_person(w, False)
+    sql(
+        """UPDATE marathon.photo_registration_matches SET decision='candidate',
+           reviewed_by_membership_id=NULL, reviewed_at=NULL WHERE registration_id=%s""",
+        (w["runner"],),
+    )
+    assert not purchasable(w, w["runner"])
+    match_face(w, w["runner"])
+    _, _, token = bought(w)
+    assert download(w, token).status_code == 200
+    consent(w, w["runner"], "face_search", "withdrawn")
+    assert download(w, token).status_code == 404
+
+
+def set_bib(w, number):
+    sql("UPDATE marathon.registrations SET bib_number=%s WHERE id=%s", (number, w["runner"]))
+
+
+def read_on_person(w, value):
+    sql("DELETE FROM marathon.detected_bib_placements WHERE photo_id=%s", (w["photo"],))
+    sql(
+        """INSERT INTO marathon.detected_bib_placements
+           (organization_id,event_id,photo_id,detected_bib_id,on_person)
+           SELECT organization_id,event_id,photo_id,id,%s FROM marathon.detected_bibs
+           WHERE photo_id=%s""",
+        (value, w["photo"]),
+    )
+
+
+def test_package_follows_the_events_bib_rules(paid):
+    w = paid
+    drain(w)
+    read_on_person(w, True)
+    _, _, token = bought(w, [PACKAGE])
+    sql("UPDATE marathon.event_bib_rules SET min_length=5 WHERE event_id=%s", (w["event"],))
+    for _ in range(2):  # while the re-check is pending, and after it
+        assert download(w, token).status_code == 404
+        assert package_photos(w, token) == []
+        drain(w)
+
+
+def test_package_does_not_use_an_approval_that_a_recheck_ended(paid):
+    w = paid
+    drain(w)
+    read_on_person(w, False)  # a banner staff approved for this runner
+    _, _, token = bought(w, [PACKAGE])
+    set_bib(w, "0555")
+    drain(w)
+    set_bib(w, "0001")
+    for _ in range(2):
+        assert download(w, token).status_code == 404
+        assert package_photos(w, token) == []
+        drain(w)
+
+
+def test_package_keeps_a_consented_face_photo_when_search_is_paused_and_resumed(paid):
+    w = paid
+    ali, token = found_by_face(w)
+    member = w["members"]["owner"]
+    sql(
+        """UPDATE marathon.photo_registration_matches SET decision='approved',
+           reviewed_by_membership_id=%s, reviewed_at=now() WHERE registration_id=%s""",
+        (member, ali),
+    )
+    bought(w, [PACKAGE], token)
+    face_settings(w, True, False)
+    edit_roster(w)
+    drain(w)
+    assert download(w, token).status_code == 200
+    face_settings(w, True, True)
+    sql(
+        """UPDATE marathon.registrations SET bib_number='0778'
+           WHERE event_id=%s AND bib_number='0777'""",
+        (w["event"],),
+    )
+    drain(w)
+    assert not purchasable(w, ali)  # the ended approval waits for staff; the purchase stands
+    assert download(w, token).status_code == 200
 
 
 def test_a_single_purchase_survives_a_later_bib_correction(paid):
