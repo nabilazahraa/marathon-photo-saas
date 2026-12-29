@@ -3,7 +3,7 @@
 Real restricted PostgreSQL, synthetic faces and bibs, no AWS. Covers photos bought singly and
 through the all-photos package while a roster change waits for its re-check, while selfie search
 is paused, after face data is due for deletion and after the runner withdraws face consent
-(P6-055, migration 0038); and what still stops a download: a staff email correction for a photo
+(P6-056, migration 0038); and what still stops a download: a staff email correction for a photo
 the earlier face found, a rejected match, a refund, a closed gallery, a photo taken down, a
 banner number waiting for staff, another runner, and everything that is not paid for.
 """
@@ -165,7 +165,7 @@ def correct_email(w, registration):
 @pytest.mark.parametrize("items", KINDS)
 @pytest.mark.parametrize("kind", ["face_enrollment", "face_search"])
 def test_withdrawing_face_consent_keeps_a_paid_face_photo(paid, kind, items):
-    """P6-055, biometric_policy decision of 29 December 2026."""
+    """P6-056, biometric_policy decision of 29 December 2026."""
     w = paid
     ali, token = found_by_face(w)
     bought(w, items, token)

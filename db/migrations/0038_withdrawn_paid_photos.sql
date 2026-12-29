@@ -1,4 +1,4 @@
--- 0038 P6-055: a paid photo that only the runner's face found stays downloadable after they
+-- 0038 P6-056: a paid photo that only the runner's face found stays downloadable after they
 -- withdraw face consent. Forward only; replaces the body of marathon.photo_downloadable (0037)
 -- and adds one index. No new role, grant, table or SECURITY DEFINER function. The function keeps
 -- its ACL and stays SECURITY INVOKER; photo_purchasable and the download guard are unchanged.

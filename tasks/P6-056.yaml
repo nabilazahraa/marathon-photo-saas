@@ -1,11 +1,11 @@
-id: P6-055
+id: P6-056
 phase: P6
 title: Withdrawing face permission does not take back paid photos
 status: in_review
 assignee: Claude
 human_owner: nabilazahraa
 risk: protected
-depends_on: [P6-054]
+depends_on: [P6-054, P6-055]
 approvals_required: [biometric_policy, schema_or_security_invariant, production_aws]
 process: docs/exec-plans/p4-p6-fast-track.md
 requested_by: "The user in the active conversation, 29 December 2026: 'if a runner withdraws their face permission, they should keep paid photos that were found only by their selfie'."
@@ -25,7 +25,7 @@ unchanged:
 notes:
   - "An expired consent no longer stops a paid download either; nothing sets an expiry."
 implementation:
-  branch: task/P6-055-withdrawn-paid-photos
+  branch: task/P6-056-withdrawn-paid-photos
   base: 602e2c2
   changes:
     - "db/migrations/0038_withdrawn_paid_photos.sql: marathon.photo_downloadable replaced, one index on audit_events"

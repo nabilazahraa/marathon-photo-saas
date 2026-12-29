@@ -1,4 +1,4 @@
-"""P6-055: withdrawing face consent does not take back a paid photo."""
+"""P6-056: withdrawing face consent does not take back a paid photo."""
 
 from pathlib import Path
 

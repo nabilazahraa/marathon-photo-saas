@@ -7,7 +7,7 @@ the same. The all-event package covers the runner's photos matched or published 
 photo that is paid for stays downloadable while its match is being re-checked or selfie search
 is paused, and after the runner withdraws face consent; a refund, deletion or rejected match
 still stops it, and so does a staff email correction for a photo only the earlier face found
-(P6-054, P6-055, migrations 0037 and 0038).
+(P6-054, P6-056, migrations 0037 and 0038).
 
 Signed links come from S3Storage.presign_get through a storage scoped to the runner's own
 organization and event, whose client is a session of the download role (P5-007) narrowed to
