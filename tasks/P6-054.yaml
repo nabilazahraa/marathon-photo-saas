@@ -51,5 +51,6 @@ verification:
     - "Full API and database suite at 118a1b5: 2316 pass; the nine failures, all in test_bib_benchmark.py, are the same on main on Windows. Hosted CI at 118a1b5: green."
   review:
     - "Fresh Claude subagents, security and QA, at 118a1b5: both CHANGES REQUESTED. The package branch ignored the event's bib rules and read validity_reason, so it could release or refuse the same photo depending on the last re-check. Fixed in 0037 with tests for each case, the listing made cheaper, and the tests and wording QA asked for added."
+    - "At a6d1226: security APPROVE, QA PASS, hosted CI green. QA's two notes (a header comment and one missing test step) are fixed in the commit after it; no executable SQL or application code changed."
   remaining:
     - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval; merge and hosted-dev deploy on Shaheer Tariq's instruction."

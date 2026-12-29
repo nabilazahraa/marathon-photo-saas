@@ -302,6 +302,12 @@ def test_a_match_staff_made_by_hand_survives_a_recheck_and_stops_when_they_leave
     assert download(w, token).status_code == 200
     sql("UPDATE marathon.registrations SET status='withdrawn' WHERE id=%s", (ali,))
     assert not downloadable(w, ali, ali)
+    # Back on the roster after a re-check ended the approval: the package needs a new one.
+    drain(w)
+    sql("UPDATE marathon.registrations SET status='active' WHERE id=%s", (ali,))
+    for _ in range(2):
+        assert downloadable(w, ali, ali) is (items is None)
+        drain(w)
 
 
 def test_a_banner_number_does_not_replace_a_withdrawn_face(paid):

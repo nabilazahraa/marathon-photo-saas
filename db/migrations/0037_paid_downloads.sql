@@ -26,8 +26,9 @@
 --   * bought on its own: any other evidence. A later bib correction does not take it back;
 --   * the package: the runner's consented face, or a bib read that is still the runner's number
 --     under the event's bib rules and that was read on a person or approved by staff. A staff
---     approval counts only while the match is active: once a re-check has ended it, the photo
---     needs a new review like any other. A number waiting for staff is never released by it.
+--     approval counts only while the match is active: once a re-check has ended it, a photo known
+--     only from that approval needs a new review. A number not read on a person is never
+--     released while it waits for staff.
 -- Accepted limits: a runner taken off the roster and put back, without withdrawing consent, gets
 -- a paid photo that only their face found again, although the gallery keeps it hidden; and the
 -- package covers a face match made while the photo was still unpublished and search is now paused.
