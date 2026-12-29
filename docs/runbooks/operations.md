@@ -275,13 +275,15 @@ and again when it is over (P6-058, stack `MarathonPhotoDevMonitoring`). Each nam
 | `WebsiteSlow` | slowest 5% of website requests at 5 s or more, in 2 of 3 five-minute periods | `ApiSlow` first, since pages wait for the API |
 
 What they do not see: a problem before the request reaches AWS, such as an expired domain or a DNS
-fault. The website alarms also need visitors: with no traffic there is nothing to measure.
+fault, or a site that answers only 4xx. All except `ApiDown` need visitors: a fault with fewer than
+3 failed requests in 5 minutes does not ring. A new alarm sends one "OK" email when its data starts.
 Health: `curl` the three addresses in [hosted-dev-operations.md](hosted-dev-operations.md).
 
 The website deploy does not touch this stack. To change an alarm, merge the change, record a
 `production_aws` decision, then from `infra/` run `npm run build` and `npx cdk synth
 MarathonPhotoDevMonitoring --no-lookups`, and update the stack with a change set as in "Changing a
-stack parameter", with `--template-body` in place of `--use-previous-template`. Keep
+stack parameter", with
+`--template-body file://cdk.out/MarathonPhotoDevMonitoring.template.json` in place of `--use-previous-template`. Keep
 `ApprovedAlertEmail` and the other parameters with `UsePreviousValue=true`; never print the email.
 If the API, its load balancer or its target group is ever recreated, read the new values and pass them:
 

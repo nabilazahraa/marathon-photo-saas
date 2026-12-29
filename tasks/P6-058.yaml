@@ -34,5 +34,7 @@ deployment: "Merging does not deploy this stack. One change set on MarathonPhoto
 verification:
   local:
     - "All infra tests pass. The synthesized template differs from the live one only by the five alarms and three parameters."
+  review:
+    - "Fresh Claude subagent (code, security, QA) at d81dbdb: APPROVE, no blocking findings; 1,302 infra tests pass and 12 of 12 mutations caught. Its runbook notes are added after it, with main merged in."
   remaining:
     - "Fresh-subagent check, hosted CI, exact-head approval record, merge, change set and read-back."
