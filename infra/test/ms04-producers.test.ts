@@ -11,6 +11,7 @@ import { StorageStack } from '../lib/storage-stack';
 import { MessagingStack } from '../lib/messaging-stack';
 import { TransitionalConsumerStack } from '../lib/transitional-consumer-stack';
 import { exportName, producerKeys } from '../lib/stack-contracts';
+import { acceptP6060 } from './p6-060-accepted';
 
 type Document = Record<string, any>;
 const app = new App();
@@ -70,6 +71,7 @@ function expectedResource(id: string): Document {
       statement.Condition[op!]['aws:SourceArn'] = { 'Fn::Sub': 'arn:${AWS::Partition}:events:us-east-1:${AWS::AccountId}:rule/marathon-photo-dev-upload-cleanup' };
     }
   }
+  acceptP6060(id, expected);
   if (ownerKey(id) === 'Transitional' && expected.DependsOn) {
     expected.DependsOn = expected.DependsOn.filter((target: string) => owner[target] !== 'Network');
     if (!expected.DependsOn.length) delete expected.DependsOn;
