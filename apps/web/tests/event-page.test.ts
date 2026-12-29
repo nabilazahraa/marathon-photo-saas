@@ -136,6 +136,11 @@ describe("the runner's gallery (P6-018 keeps P4-002, P5-011 and the selfie searc
     assert.match(page, /const base = `\/events\/\$\{eventId\}`;/);
   });
 
+  it("points an empty gallery to the photos the runner already has (P6-054)", () => {
+    assert.match(page, /const paidElsewhere = downloadablePhotos\(offer\?\.entitlements \?\? null, \[\]\)\.length > 0;/);
+    assert.match(squash(page), /\{!cursor && paidElsewhere \? \( <p>Photos you already have are in <Link className="hm-link" href="\/participant\/orders">your orders<\/Link>\.<\/p> \) : null\}/);
+  });
+
   it("keeps the wording of every gallery state", () => {
     assert.match(squash(page), /<h3 id="empty-title">\{cursor \? "No more photos" : "No photos matched your bib yet"\}<\/h3>/);
     assert.match(squash(page), /\? "You have reached the end of your photos\." : "Photos appear here once the organizer has matched and published them\. Check back later\."/);

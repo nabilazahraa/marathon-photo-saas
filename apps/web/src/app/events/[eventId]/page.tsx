@@ -6,7 +6,7 @@ import { ApiError } from "../../../lib/api-client.ts";
 import { readFaceFlash } from "../../../lib/face.ts";
 import { galleryShop } from "../../../lib/gallery-shop.ts";
 import { parseUuid } from "../../../lib/ids.ts";
-import { newOrderId, readOrderFlash, type EntitlementList, type OrderList } from "../../../lib/orders.ts";
+import { downloadablePhotos, newOrderId, readOrderFlash, type EntitlementList, type OrderList } from "../../../lib/orders.ts";
 import {
   participantCookiePolicy,
   unpackChallenge,
@@ -251,6 +251,7 @@ async function RunnerGallery({
   const base = `/events/${eventId}`;
   const countText = `${page.totalCount} ${page.totalCount === 1 ? "photo" : "photos"} found`;
   const shop = galleryShop(offer?.list, offer?.entitlements, page.totalCount);
+  const paidElsewhere = downloadablePhotos(offer?.entitlements ?? null, []).length > 0;
   const flash = readOrderFlash(query);
   const faceFlash = readFaceFlash({ n: first(query.fn), e: first(query.fe), c: first(query.fc), a: first(query.fa) });
   const orderId = newOrderId();
@@ -318,6 +319,9 @@ async function RunnerGallery({
               ? "You have reached the end of your photos."
               : "Photos appear here once the organizer has matched and published them. Check back later."}
           </p>
+          {!cursor && paidElsewhere ? (
+            <p>Photos you already have are in <Link className="hm-link" href="/participant/orders">your orders</Link>.</p>
+          ) : null}
           <p>
             Think a photo of you is missing? <Link className="hm-link" href="/contact">Contact support</Link> with your event and bib number.
           </p>

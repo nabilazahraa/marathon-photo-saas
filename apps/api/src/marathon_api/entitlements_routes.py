@@ -3,7 +3,9 @@
 Participant routes take scope only from the verified participant session (as P5-001).
 Downloads last until the gallery closes (owner decision, 7 December 2026): a link is
 issued only while the event is published, and the database download guard (0023) checks
-the same. The all-event package covers the runner's photos matched or published later.
+the same. The all-event package covers the runner's photos matched or published later. A
+photo that is paid for stays downloadable while its match is being re-checked or selfie search
+is paused; a refund, deletion or rejected match still stops it (P6-054, migration 0037).
 
 Signed links come from S3Storage.presign_get through a storage scoped to the runner's own
 organization and event, whose client is a session of the download role (P5-007) narrowed to
@@ -108,6 +110,15 @@ LIVE_ENTITLEMENT = """e.organization_id=:o AND e.event_id=:e AND e.registration_
     AND e.revoked_at IS NULL AND e.valid_from <= now()
     AND (e.valid_until IS NULL OR e.valid_until > now())"""
 
+# Photos the bought package still covers although the gallery does not show them now.
+PACKAGE_KEPT_PHOTOS = f"""SELECT m.photo_id FROM marathon.photo_registration_matches m
+    WHERE m.organization_id=:o AND m.event_id=:e AND m.registration_id=:r
+      AND NOT marathon.photo_purchasable(:o, :e, :r, m.photo_id)
+      AND EXISTS (SELECT 1 FROM marathon.download_entitlements e
+        WHERE {LIVE_ENTITLEMENT} AND e.access_kind='event_all'
+          AND marathon.photo_downloadable(:o, :e, :r, m.photo_id, e.id))
+    ORDER BY m.photo_id"""
+
 
 # ---------------------------------------------------------------------------------------
 # Participant
@@ -124,9 +135,14 @@ def list_entitlements(request: Request, context: ContextDep) -> EntitlementList:
             ),
             _params(scope),
         ).mappings()
+        entitlements = [EntitlementView(**row) for row in rows]
+        kept: list[UUID] = []
+        if any(e.access_kind == "event_all" for e in entitlements):
+            kept = list(session.scalars(text(PACKAGE_KEPT_PHOTOS), _params(scope)))
         return EntitlementList(
             gallery_open=_gallery_open(session, scope.organization_id, scope.event_id),
-            entitlements=[EntitlementView(**row) for row in rows],
+            entitlements=entitlements,
+            package_photo_ids=kept,
         )
 
 
@@ -151,9 +167,13 @@ def _download(photo_id: UUID, request: Request, context: AppContext) -> Download
         original = (
             session.execute(
                 text(
-                    """SELECT ph.original_object_key, ph.mime_type FROM marathon.photos ph
-                       WHERE ph.organization_id=:o AND ph.event_id=:e AND ph.id=:p
-                         AND marathon.photo_purchasable(:o, :e, :r, :p)"""
+                    f"""SELECT ph.original_object_key, ph.mime_type, e.id AS entitlement_id
+                        FROM marathon.download_entitlements e
+                        JOIN marathon.photos ph ON ph.organization_id = e.organization_id
+                         AND ph.event_id = e.event_id AND ph.id = :p
+                        WHERE {LIVE_ENTITLEMENT}
+                          AND marathon.photo_downloadable(:o, :e, :r, :p, e.id)
+                        ORDER BY (e.access_kind = 'photo') DESC, e.created_at LIMIT 1"""
                 ),
                 params,
             )
@@ -162,18 +182,7 @@ def _download(photo_id: UUID, request: Request, context: AppContext) -> Download
         )
         if original is None:
             raise denied(404)
-        entitlement = session.scalar(
-            text(
-                f"""SELECT e.id FROM marathon.download_entitlements e
-                    WHERE {LIVE_ENTITLEMENT}
-                      AND (e.access_kind = 'event_all'
-                           OR (e.access_kind = 'photo' AND e.photo_id = :p))
-                    ORDER BY (e.access_kind = 'photo') DESC, e.created_at LIMIT 1"""
-            ),
-            params,
-        )
-        if entitlement is None:
-            raise denied(404)
+        entitlement = original["entitlement_id"]
         signer = download_signer(request.app, context, scope.organization_id, scope.event_id)
         if signer is None:
             raise unavailable()

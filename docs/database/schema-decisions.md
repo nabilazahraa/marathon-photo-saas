@@ -362,3 +362,13 @@ of the USD 150 budget belongs in his separately recorded `production_aws` approv
 before cloud changes; Nabila confirmation is no longer required for Phase 3.
 The budget request and ownership decision supply no bootstrap/deployment approval,
 independent review or exact-head human approval.
+
+### P6-054 paid photos stay downloadable, 29 December 2026
+
+Shaheer Tariq decided that a photo that is paid for, on its own or through the all-photos
+package, can be downloaded until the gallery closes unless it is refunded, deleted or marked as
+not the runner's. This revises, for paid photos only, the 7 December 2026 decision that viewing,
+buying and downloading share one check. Migration 0037 adds `marathon.photo_downloadable` for the
+API and the download guard; `marathon.photo_purchasable` is unchanged. Withdrawn face consent
+still stops photos that only the runner's face found: changing that is a `biometric_policy`
+decision for nabilazahraa and is open. See `tasks/P6-054.yaml`.
