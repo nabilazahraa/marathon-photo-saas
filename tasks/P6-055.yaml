@@ -1,4 +1,4 @@
-id: P6-054
+id: P6-055
 phase: P6
 title: About page photos, tighter portrait, LinkedIn mark off the header, open fee line removed
 status: in_review
@@ -19,8 +19,8 @@ wording_and_display_changes:
   - "Organizers: the fee line about Free and Prepaid galleries is gone. No fee rule was decided."
 behaviour_changes: []
 implementation:
-  branch: task/P6-054-about-photos
-  base: 8abf9f0
+  branch: task/P6-054-about-photos  # opened as P6-054; renumbered when #235 merged under that ID
+  base: 602e2c2
 verification:
   local:
     - "npm run typecheck: pass. npm test: 1127 of 1128 pass; the one failure is the known Windows CRLF check in help-pages.test.ts, which does not occur on CI."

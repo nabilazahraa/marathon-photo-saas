@@ -19,7 +19,7 @@ export const metadata = {
  * 20% of 17 December 2026), the riverside photo with the problem text, and the contact band.
  * The link to the photo credits page is under the problem text (P6-052). Who runs fotosho, with
  * the founders' portraits, email and LinkedIn, sits before the contact band (P6-053). The hero and
- * the mission each have a race photo beside the words (P6-054), both from Unsplash (Unsplash
+ * the mission each have a race photo beside the words (P6-055), both from Unsplash (Unsplash
  * License: commercial use allowed, no credit required): Felix yu, unsplash.com/photos/GOm2Q40oWeU,
  * and Jefferson Sees, unsplash.com/photos/gilCd9_Jjv0.
  */

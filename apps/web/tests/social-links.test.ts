@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { SOCIAL_LINKS } from "../src/lib/social.ts";
 
-// P6-043: white Instagram and Facebook marks (LinkedIn came off on 29 December 2026, P6-054) at the right of the public header, without
+// P6-043: white Instagram and Facebook marks (LinkedIn came off on 29 December 2026, P6-055) at the right of the public header, without
 // links until the owner gives the profile addresses (owner, 22 December 2026).
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(join(WEB, path), "utf8");

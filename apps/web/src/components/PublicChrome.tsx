@@ -14,7 +14,7 @@ export type PublicHeaderPage = "organizers" | "about" | "privacy";
  * the lockup and "Staff sign in" stay; the footer carries every link. `staffSignIn={false}` leaves
  * the button out, for a runner signed in to their gallery (owner decision, 16 December 2026).
  * `current` marks the page the visitor is on (round 31: Organizers, About, Privacy). Fotosho's
- * Instagram, Facebook and LinkedIn marks sit before the button, in white (P6-043).
+ * Instagram and Facebook marks sit before the button, in white (P6-043, P6-055).
  * On phones (40rem and below) a Menu button takes the place of the marks and the button (P6-047).
  */
 export function PublicHeader({ onPhoto = false, staffSignIn = true, current }: { onPhoto?: boolean; staffSignIn?: boolean; current?: PublicHeaderPage }) {
