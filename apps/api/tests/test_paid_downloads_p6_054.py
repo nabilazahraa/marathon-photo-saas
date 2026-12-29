@@ -81,9 +81,10 @@ def found_by_face(w):
     return ali, session_for(w, ali)
 
 
-def match_face(w, ali):
-    enrollment_consent = consent(w, ali, "face_enrollment")
-    consent(w, ali, "face_search")
+def match_face(w, ali, enrollment_consent=None):
+    if enrollment_consent is None:
+        enrollment_consent = consent(w, ali, "face_enrollment")
+        consent(w, ali, "face_search")
     enrollment, face = uuid4(), uuid4()
     sql(
         """INSERT INTO marathon.face_enrollments(id,organization_id,event_id,registration_id,
@@ -252,6 +253,32 @@ def test_a_package_bought_after_withdrawing_does_not_bring_hidden_photos_back(pa
     for _ in range(2):
         assert download(w, token).status_code == 404
         assert package_photos(w, token) == []
+        drain(w)
+
+
+@pytest.mark.parametrize("items", KINDS)
+def test_an_old_withdrawal_does_not_count_against_a_newer_selfie(paid, items):
+    """Only face search was withdrawn, so both enrollments rest on the same consent."""
+    w = paid
+    ali, token = found_by_face(w)
+    consent(w, ali, "face_search", "withdrawn")
+    assert call(w, "POST", f"registrations/{ali}/face-enrollment/clear", actor="owner").is_success
+    consent(w, ali, "face_search")
+    [(first,)] = sql(
+        """SELECT id FROM marathon.participant_consent_events
+           WHERE registration_id=%s AND consent_kind='face_enrollment'""",
+        (ali,),
+    )
+    match_face(w, ali, first)
+    drain(w)
+    bought(w, items, token)
+    assert download(w, token).status_code == 200
+    edit_roster(w)
+    assert download(w, token).status_code == 200
+    drain(w)
+    consent(w, ali, "face_search", "withdrawn")
+    for _ in range(2):
+        assert download(w, token).status_code == 200
         drain(w)
 
 

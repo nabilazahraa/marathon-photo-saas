@@ -35,10 +35,11 @@ implementation:
     - "apps/api/tests/test_paid_downloads_p6_054.py"
 verification:
   local:
-    - "test_paid_downloads_p6_054.py on disposable PostgreSQL 17: 45 pass. With the audit-event check removed, the cases where staff had already cleared the face fail; the clearance check is a second safeguard and no test depends on it alone."
+    - "test_paid_downloads_p6_054.py on disposable PostgreSQL 17: 47 pass. With the audit-event check removed, the cases where staff had already cleared the face fail; the clearance check is a second safeguard and no test depends on it alone."
     - "db/tests/370, ruff, mypy --strict, check_repo and web typecheck: pass. npm test: only the known Windows CRLF check in help-pages.test.ts fails, which does not occur on CI."
   review:
     - "Fresh Claude subagent, security, at 5626b3f: CHANGES REQUESTED. A package bought after withdrawing brought hidden photos back, and an email change that waited for a lock could be stamped before a consent it replaced. Both fixed with tests."
     - "Fresh Claude subagent, QA, at 5626b3f: CHANGES REQUESTED for the same package case; 31 of its 32 scenarios through the real API passed. It asked for the roster-import test, added."
+    - "At f842ce8: QA PASS (36 scenarios), hosted CI finished. Security confirmed both fixes and asked for one more: an old withdrawal counted against a newer selfie enrolled under the same consent, refusing a paid photo. The withdrawal is now compared with the enrollment it ended, with a test."
   remaining:
     - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval record; merge and hosted-dev deploy as instructed."

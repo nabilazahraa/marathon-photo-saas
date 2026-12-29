@@ -377,6 +377,7 @@ decision for nabilazahraa and is open. See `tasks/P6-054.yaml`.
 
 `biometric_policy`: nabilazahraa's approval, confirmed by the user in the active conversation.
 Withdrawing face consent no longer stops the download of a paid photo that only the runner's
-face found; the face template is still deleted and unpaid face matches are still hidden. After
-a staff email correction, photos found by a face enrolled before it stay blocked. Migration 0038
+face found, if it was ordered before the withdrawal. The face template is still deleted, unpaid
+face matches are still hidden, and an order placed later does not bring them back. After a staff
+email correction, photos found by a face enrolled before it stay blocked. Migration 0038
 replaces `marathon.photo_downloadable`. See `tasks/P6-056.yaml`.

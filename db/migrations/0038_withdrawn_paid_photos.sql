@@ -9,7 +9,10 @@
 -- searches, deletes the face template and hides unpaid face matches, exactly as before. Keeping
 -- means keeping what was bought: an order placed after the withdrawal, such as the package, does
 -- not bring back photos the withdrawal hid. The order's time counts, not the payment's, so a
--- payment that completes after the withdrawal still delivers what was ordered before it.
+-- payment that completes after the withdrawal still delivers what was ordered before it. A
+-- withdrawal counts against the enrollment it ended, not against one the runner made after it:
+-- the runner may withdraw only face search, and a new enrollment then points to the same older
+-- enrollment consent. revoked_at covers a withdrawal that began before the enrollment existed.
 --
 -- The exception in that decision: after staff correct the registration's email the face may be
 -- another person's, so face evidence from an enrollment made before the correction never counts.
@@ -86,7 +89,7 @@ LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $f
                     WHERE w.organization_id = fe.organization_id AND w.event_id = fe.event_id
                       AND w.registration_id = fe.registration_id AND w.action = 'withdrawn'
                       AND w.consent_kind IN ('face_enrollment', 'face_search')
-                      AND w.recorded_at >= gc.recorded_at
+                      AND w.recorded_at >= LEAST(fe.created_at, COALESCE(fe.revoked_at, fe.created_at))
                       AND w.recorded_at <= o.created_at))
               WHEN 'bib' THEN (
                 (m.decision = 'approved' AND (d.access_kind = 'photo' OR m.is_active))
