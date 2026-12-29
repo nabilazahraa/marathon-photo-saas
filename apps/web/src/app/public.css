@@ -78,11 +78,13 @@
 
 /* About: the hero on paper, the mission, the riverside photo. */
 .hm-pub-ahero { position: relative; padding-block: var(--space-3xl) calc(var(--space-3xl) + var(--space-md)); }
-.hm-pub-ahero__in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-lg) var(--gap-columns); align-items: end; }
+.hm-pub-ahero__in { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-xl) var(--gap-columns); align-items: center; }
 .hm .hm-pub-ahero h1 { max-width: 14ch; }
 .hm-pub-ahero__side { display: flex; flex-direction: column; gap: var(--space-lg); }
 .hm-pub-ahero__lead { font-size: var(--text-lead); }
-.hm-pub-mission { display: flex; flex-direction: column; gap: var(--space-lg); padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-pub-mission { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-xl) var(--gap-columns); align-items: start; padding-top: var(--space-md); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); }
+.hm-pub-mission__words { display: flex; flex-direction: column; gap: var(--space-lg); }
+.hm-pub-mission .hm-pub-why__photo { aspect-ratio: 6 / 5; margin-top: var(--space-xs); }
 .hm-pub-mission__big { max-width: 18ch; font: var(--display-weight) clamp(2.5rem, 4.5vw + 1rem, 5.5rem)/1 var(--font-display); letter-spacing: var(--tracking-display); text-transform: uppercase; overflow-wrap: break-word; min-width: 0; }
 .hm-pub-mission__text { max-width: 44ch; font-size: var(--text-lead); }
 .hm-pub-why { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap-columns); align-items: center; }
@@ -153,7 +155,7 @@
   .hm-pub-course__s::before { top: 0; bottom: 0; left: 15px; right: auto; width: var(--rule-bar); height: auto; }
   .hm-pub-course__s--fin::before { display: none; }
   .hm-pub-idx, .hm-pub-idx--values, .hm-pub-roles, .hm-pub-facts { grid-template-columns: minmax(0, 1fr); }
-  .hm-pub-fee, .hm-pub-talk__in, .hm-pub-ahero__in, .hm-pub-why, .hm-pub-crew, .hm-pub-doc__in { grid-template-columns: minmax(0, 1fr); }
+  .hm-pub-fee, .hm-pub-talk__in, .hm-pub-ahero__in, .hm-pub-mission, .hm-pub-why, .hm-pub-crew, .hm-pub-doc__in { grid-template-columns: minmax(0, 1fr); }
   .hm-pub-keep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-pub-keep > li:nth-child(3) { padding-left: 0; border-left: 0; }
   .hm-pub-keep > li:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }

@@ -1,0 +1,29 @@
+id: P6-054
+phase: P6
+title: About page photos, tighter portrait, LinkedIn mark off the header, open fee line removed
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-053]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, 29 December 2026: crop Shaheer's photo, remove the LinkedIn logo for now, remove 'Free and Prepaid galleries: still being decided' from the organizers page, and put relevant free stock images in the empty right side of the About hero and mission."
+decisions:
+  - "The Instagram and Facebook marks stay as pictures until the user gives the profile addresses."
+  - "Both photos are from Unsplash (Unsplash License: commercial use allowed, no credit required): Felix yu, GOm2Q40oWeU (hero), and Jefferson Sees, gilCd9_Jjv0 (mission)."
+wording_and_display_changes:
+  - "About: a race photo beside the hero and one beside the mission; on phones and tablets each sits under its words. The hero's sentence and buttons move under the headline."
+  - "About: Shaheer's portrait is cropped closer, which takes the company sign behind out of the picture."
+  - "Public header: no LinkedIn mark. The founders' own LinkedIn links on About stay."
+  - "Organizers: the fee line about Free and Prepaid galleries is gone. No fee rule was decided."
+behaviour_changes: []
+implementation:
+  branch: task/P6-054-about-photos
+  base: 8abf9f0
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: 1127 of 1128 pass; the one failure is the known Windows CRLF check in help-pages.test.ts, which does not occur on CI."
+    - "The real About and Organizers components rendered to HTML with the site's styles and captured in a headless browser: About at 390, 820, 1280, 1440 and 1920 px, Organizers at 1280 px."
+  remaining:
+    - "Fresh-subagent review; hosted CI; exact-head human approval; merge and hosted-dev deploy."

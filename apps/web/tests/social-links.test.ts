@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 import { SOCIAL_LINKS } from "../src/lib/social.ts";
 
-// P6-043: white Instagram, Facebook and LinkedIn marks at the right of the public header, without
+// P6-043: white Instagram and Facebook marks (LinkedIn came off on 29 December 2026, P6-054) at the right of the public header, without
 // links until the owner gives the profile addresses (owner, 22 December 2026).
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(join(WEB, path), "utf8");
 
 describe("social marks in the public header (P6-043)", () => {
-  it("shows Instagram, Facebook and LinkedIn, with no address yet", () => {
-    assert.deepEqual(SOCIAL_LINKS.map((link) => link.name), ["Instagram", "Facebook", "LinkedIn"]);
+  it("shows Instagram and Facebook, with no address yet", () => {
+    assert.deepEqual(SOCIAL_LINKS.map((link) => link.name), ["Instagram", "Facebook"]);
     assert.ok(SOCIAL_LINKS.every((link) => link.href === undefined), "the owner has not given the profile addresses");
   });
 

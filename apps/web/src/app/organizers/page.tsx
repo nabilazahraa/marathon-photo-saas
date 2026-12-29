@@ -77,7 +77,6 @@ export default function OrganizersPage() {
                 <li>Taken from what the runner paid, after any coupon.</li>
                 <li>A refund returns its fee.</li>
                 <li>No charge per upload, photo or runner.</li>
-                <li>Free and Prepaid galleries: still being decided.</li>
               </ul>
               <p className="hm-pub-fee__note">This is our new pricing. An event already on an earlier photo plan keeps that plan.</p>
             </div>

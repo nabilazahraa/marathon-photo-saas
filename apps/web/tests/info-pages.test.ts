@@ -40,10 +40,8 @@ test("photo discovery states the owner's retention and review rules as the priva
 
 test("the pages promise only what works today: no prepaid downloads, photos shown once published", () => {
   const pages = ["app/about/page.tsx", "app/organizers/page.tsx", "app/photo-discovery/page.tsx"].map(read).join("\n");
-  // P6-035: the one mention allowed is the round 31 fee line, which leaves Prepaid's fee open.
-  const FEE_LINE = "<li>Free and Prepaid galleries: still being decided.</li>";
-  assert.ok(read("app/organizers/page.tsx").includes(FEE_LINE));
-  assert.doesNotMatch(pages.replace(FEE_LINE, ""), /prepaid/i);
+  // P6-054: the round 31 fee line that left Free and Prepaid open came off the page.
+  assert.doesNotMatch(pages, /prepaid|still being decided/i);
   assert.doesNotMatch(pages, /right away/);
   // The course's publish stage, and runners see photos once they are published.
   assert.match(read("app/organizers/page.tsx"), /<h3>Publish<\/h3><p>Runners sign in with an emailed code\.<\/p>/);
