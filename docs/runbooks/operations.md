@@ -258,7 +258,40 @@ first:
   aborted after 1 day).
 - Recovery for lost originals is therefore: the photographer uploads the photos again.
 
-## 6. Failed jobs and failed indexing
+## 6. Alerts and failed jobs
+
+### Website and API alerts
+
+Five alarms email the owner through `MarathonPhotoDev-Alerts-v1` when fotosho.co has a problem,
+and again when it is over (P6-058, stack `MarathonPhotoDevMonitoring`). Each name starts with
+`marathon-photo-dev-`.
+
+| Alarm | Rings when | First thing to check |
+| --- | --- | --- |
+| `ApiDown` | no healthy API copy for 3 minutes | a running deploy or maintenance; else the ECS service events and the API log; roll back (section 2) |
+| `ApiErrors` | 3 or more API server errors in 5 minutes | the API log at that time; a recent deploy → roll back |
+| `ApiSlow` | slowest 5% of API requests at 2 s or more, in 2 of 3 five-minute periods | `DatabaseCpu`, then one slow request in the API log |
+| `WebsiteErrors` | 3 or more website server errors in 5 minutes | the Amplify log; a recent deploy → roll back |
+| `WebsiteSlow` | slowest 5% of website requests at 5 s or more, in 2 of 3 five-minute periods | `ApiSlow` first, since pages wait for the API |
+
+What they do not see: a problem before the request reaches AWS, such as an expired domain or a DNS
+fault. The website alarms also need visitors: with no traffic there is nothing to measure.
+Health: `curl` the three addresses in [hosted-dev-operations.md](hosted-dev-operations.md).
+
+The website deploy does not touch this stack. To change an alarm, merge the change, record a
+`production_aws` decision, then from `infra/` run `npm run build` and `npx cdk synth
+MarathonPhotoDevMonitoring --no-lookups`, and update the stack with a change set as in "Changing a
+stack parameter", with `--template-body` in place of `--use-previous-template`. Keep
+`ApprovedAlertEmail` and the other parameters with `UsePreviousValue=true`; never print the email.
+If the API, its load balancer or its target group is ever recreated, read the new values and pass them:
+
+```bash
+aws apigatewayv2 get-apis $T --query "Items[?Name=='marathon-photo-dev-api'].ApiId" --output text   # HostedApiId
+aws elbv2 describe-load-balancers $T --names marathon-photo-dev-api --query 'LoadBalancers[0].LoadBalancerArn' --output text   # HostedApiLoadBalancer: after "loadbalancer/"
+aws elbv2 describe-target-groups $T --names marathon-photo-dev-api --query 'TargetGroups[0].TargetGroupArn' --output text   # HostedApiTargetGroup: from "targetgroup/"
+```
+
+### Failed jobs and failed indexing
 
 Photo processing (preview, bib OCR, face indexing) runs from the processing queue. A message
 that fails 20 times goes to the dead-letter queue `MarathonPhotoDev-ProcessingDeadLetter-v1`

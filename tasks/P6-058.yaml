@@ -1,0 +1,38 @@
+id: P6-058
+phase: P6
+title: Email alerts when fotosho.co is down, failing or slow
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: standard
+depends_on: [P6-001]
+approvals_required: [production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq, who identified themselves earlier the same day), 29 December 2026: 'yes, lets do the alerts thing now', then 'after doing th work, make a subagent to check if everything done is correct, if everything is ok to proceed, open and merge the pr and deploy'."
+ownership: "infra/ and the runbooks belong to the Codex tracks. This task edits them on that direct instruction. It delivers part of the monitoring work deferred in P6-001."
+behaviour_changes:
+  - "Five CloudWatch alarms in MarathonPhotoDevMonitoring: ApiDown, ApiErrors, ApiSlow, WebsiteErrors, WebsiteSlow. They email the existing confirmed subscription of MarathonPhotoDev-Alerts-v1 when a problem starts and when it is over."
+thresholds:
+  basis: "Live metrics of the 14 days to 29 December 2026, read-only: 7,370 API and 20,381 website requests."
+  ApiDown: "No healthy target for 3 minutes. The minimum never fell below 1, also during deploys."
+  ApiErrors: "3 or more 5xx in 5 minutes. Highest seen: 2, once."
+  ApiSlow: "p95 of 2 s or more in 2 of 3 five-minute periods. Highest seen: 1.02 s; median 19 ms."
+  WebsiteErrors: "3 or more 5xx in 5 minutes. None seen."
+  WebsiteSlow: "p95 of 5 s or more in 2 of 3 five-minute periods. Highest seen: 3.02 s; median 1.3 s."
+limits:
+  - "A fault before the request reaches AWS (domain expiry, DNS) is not seen. That needs an outside check; Route 53 health checks are not in the deploy permissions."
+  - "The website alarms need visitors: with no traffic there is nothing to measure. ApiDown does not need visitors."
+  - "The hosted dashboard is unchanged."
+implementation:
+  branch: task/P6-058-slow-or-failing-alerts
+  base: 39105c8
+  changes:
+    - "infra/lib/monitoring-stack.ts: five alarms, parameters HostedApiId, HostedApiLoadBalancer, HostedApiTargetGroup"
+    - "infra/test/p6-058-site-alarms.test.ts, p6-058-delta.ts; ms05-consumers.test.ts and ms06-integration-model.ts compare the frozen baseline without exactly these additions"
+    - "docs/runbooks/operations.md section 6"
+deployment: "Merging does not deploy this stack. One change set on MarathonPhotoDevMonitoring with its existing execution role; it must list exactly five Adds of AWS::CloudWatch::Alarm."
+verification:
+  local:
+    - "All infra tests pass. The synthesized template differs from the live one only by the five alarms and three parameters."
+  remaining:
+    - "Fresh-subagent check, hosted CI, exact-head approval record, merge, change set and read-back."
