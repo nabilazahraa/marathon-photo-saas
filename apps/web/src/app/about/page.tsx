@@ -18,7 +18,10 @@ export const metadata = {
  * roles, the mission as one display line, the four values (Fair to organizers carries the owner's
  * 20% of 17 December 2026), the riverside photo with the problem text, and the contact band.
  * The link to the photo credits page is under the problem text (P6-052). Who runs fotosho, with
- * the founders' portraits, email and LinkedIn, sits before the contact band (P6-053).
+ * the founders' portraits, email and LinkedIn, sits before the contact band (P6-053). The hero and
+ * the mission each have a race photo beside the words (P6-055), both from Unsplash (Unsplash
+ * License: commercial use allowed, no credit required): Felix yu, unsplash.com/photos/GOm2Q40oWeU,
+ * and Jefferson Sees, unsplash.com/photos/gilCd9_Jjv0.
  */
 export default function AboutPage() {
   return (
@@ -27,14 +30,17 @@ export default function AboutPage() {
       <main className="hm-pub-main" id="main-content">
         <section className="hm-pub-ahero" aria-labelledby="about-title">
           <div className="hm-container hm-pub-ahero__in">
-            <h1 id="about-title">Every finish deserves to be remembered.</h1>
             <div className="hm-pub-ahero__side">
+              <h1 id="about-title">Every finish deserves to be remembered.</h1>
               <p className="hm-pub-ahero__lead">We help every runner find, buy and keep their race photos.</p>
               <div className="hm-pub-acts">
                 <Link className="hm-btn hm-btn--primary" href="/#events">Find your event</Link>
                 <Link className="hm-btn hm-btn--secondary" href="/organizers">For organizers</Link>
               </div>
             </div>
+            <figure className="hm-pub-why__photo">
+              <img src="/img/about/finish-arms.jpg" width={1280} height={944} alt="" decoding="async" />
+            </figure>
           </div>
           <div className="hm-ribbon hm-pub-ribbon" aria-hidden="true" />
         </section>
@@ -53,9 +59,14 @@ export default function AboutPage() {
         <section className="hm-pub-band hm-pub-band--tint" id="mission" aria-labelledby="mission-title">
           <div className="hm-container">
             <div className="hm-pub-mission">
-              <h2 id="mission-title">Our mission</h2>
-              <p className="hm-pub-mission__big">Months of training, one unforgettable morning.</p>
-              <p className="hm-pub-mission__text">Every runner should get the photos from it, and every organizer a fair, simple way to deliver them.</p>
+              <div className="hm-pub-mission__words">
+                <h2 id="mission-title">Our mission</h2>
+                <p className="hm-pub-mission__big">Months of training, one unforgettable morning.</p>
+                <p className="hm-pub-mission__text">Every runner should get the photos from it, and every organizer a fair, simple way to deliver them.</p>
+              </div>
+              <figure className="hm-pub-why__photo">
+                <img src="/img/about/morning-run.jpg" width={1280} height={960} alt="" loading="lazy" decoding="async" />
+              </figure>
             </div>
           </div>
         </section>

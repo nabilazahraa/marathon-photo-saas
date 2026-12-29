@@ -95,9 +95,9 @@ describe("public pages, round 31 (P6-035)", () => {
     const course = [...page.matchAll(/<li class="hm-pub-course__s[^"]*">.*?<h3>([^<]+)<\/h3>/g)].map((m) => m[1]);
     assert.deepEqual(course, ["Set up your event", "Invite your photographers", "Fotosho finds each runner", "Publish", "Every runner has their photos"]);
     assert.match(page, /<span class="hm-pub-course__flag" aria-hidden="true"><\/span><h3>Every runner has their photos<\/h3>/);
-    // The fee as the owner decided it; Free and Prepaid are left open, with no fee stated for them.
+    // The fee as the owner decided it; the page does not mention the undecided Free and Prepaid fees.
     assert.match(page, /<p class="hm-pub-fee__big">20%<\/p>/);
-    for (const line of ["One fee, only when you sell", "Taken from what the runner paid, after any coupon.", "A refund returns its fee.", "No charge per upload, photo or runner.", "Free and Prepaid galleries: still being decided."]) {
+    for (const line of ["One fee, only when you sell", "Taken from what the runner paid, after any coupon.", "A refund returns its fee.", "No charge per upload, photo or runner."]) {
       assert.ok(page.includes(line), line);
     }
     assert.equal(text(page).match(/20%/g)?.length, 1, "20% appears only in the fee section");

@@ -16,7 +16,7 @@ export const metadata = {
  * with the start-line photo, the four stages as a course ending on the checkered finish, four
  * statements on privacy (over a darkened race photo since P6-052), the fee set large, the six workspace lines and the ink contact band.
  * The 20% fee is the owner's decision of 17 December 2026; whether the other gallery modes
- * carry a fee is still open, and the page says so.
+ * carry a fee is still open, and the page no longer mentions it (P6-055).
  */
 export default function OrganizersPage() {
   return (
@@ -77,7 +77,6 @@ export default function OrganizersPage() {
                 <li>Taken from what the runner paid, after any coupon.</li>
                 <li>A refund returns its fee.</li>
                 <li>No charge per upload, photo or runner.</li>
-                <li>Free and Prepaid galleries: still being decided.</li>
               </ul>
               <p className="hm-pub-fee__note">This is our new pricing. An event already on an earlier photo plan keeps that plan.</p>
             </div>
