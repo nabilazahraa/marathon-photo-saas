@@ -31,6 +31,7 @@ describe("social marks in the public header (P6-043)", () => {
     const chrome = read("src/components/PublicChrome.tsx");
     assert.match(chrome, /aria-hidden=\{linked \? undefined : true\}/);
     assert.match(chrome, /<a href=\{href\} target="_blank" rel="noopener noreferrer" aria-label=\{`Fotosho on \$\{name\} \(opens in a new tab\)`\}>/);
-    for (const name of ["Instagram", "Facebook"]) assert.match(chrome, new RegExp(`if \\(name === "${name}"\\)`), name);
+    const glyph = read("src/components/SocialGlyph.tsx");
+    for (const name of ["Instagram", "Facebook"]) assert.match(glyph, new RegExp(`if \\(name === "${name}"\\)`), name);
   });
 });
