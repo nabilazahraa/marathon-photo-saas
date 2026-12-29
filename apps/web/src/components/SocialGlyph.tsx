@@ -1,7 +1,7 @@
 import type { SocialNetwork } from "../lib/social.ts";
 
 /** One-colour marks drawn in currentColor, so they take the colour around them: the public header, the phone
- * menu (P6-058) and the founders on About (LinkedIn, P6-053). */
+ * menu (P6-059) and the founders on About (LinkedIn, P6-053). */
 export function SocialGlyph({ name }: { name: SocialNetwork }) {
   if (name === "Instagram") {
     return (

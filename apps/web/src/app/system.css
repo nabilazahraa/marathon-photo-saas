@@ -98,7 +98,7 @@ body { font-family: var(--font-body); }
 .hm-nav :focus-visible, .hm-mast :focus-visible { outline: 2px solid var(--color-focus-on-ink); outline-offset: 2px; }
 @media (max-width: 60rem) { .hm-nav__links { display: none; } }
 /* P6-047: on phones the header is the lockup and a Menu button (components/PhoneMenu.tsx); Staff sign in
-   and the social links move into its panel (P6-058). Above 40rem the menu is display: none, so tablets and
+   and the social links move into its panel (P6-059). Above 40rem the menu is display: none, so tablets and
    desktops keep the header as it was. */
 .hm-menu { display: none; }
 @media (max-width: 40rem) {

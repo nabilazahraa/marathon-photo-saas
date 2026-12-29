@@ -9,7 +9,7 @@ import { SOCIAL_LINKS } from "../lib/social.ts";
  * The public header's menu on phones (P6-047, owner request 22 December 2026). At 40rem and
  * below the header shows the lockup and this Menu button in place of the social marks and Staff
  * sign in; it opens the main links, Contact, Staff sign in where the header has it, and fotosho's
- * Instagram and Facebook (P6-058). Above 40rem it is display: none, so wider screens keep the header exactly as it was.
+ * Instagram and Facebook (P6-059). Above 40rem it is display: none, so wider screens keep the header exactly as it was.
  *
  * A native <details>, so it opens and closes without script; the script only closes it after a
  * link is followed (a link to /#events stays on the page) and on Escape, returning focus to the

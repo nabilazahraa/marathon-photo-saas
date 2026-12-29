@@ -1,4 +1,4 @@
-id: P6-058
+id: P6-059
 phase: P6
 title: Instagram and Facebook in the phone menu
 status: in_review
@@ -16,7 +16,7 @@ code_changes:
   - "SocialGlyph moves from PublicChrome.tsx to its own file, so the phone menu can use it without a circular import. The drawings are unchanged."
   - "Two comments that still said the addresses were missing are corrected."
 implementation:
-  branch: task/P6-058-phone-menu-social
+  branch: task/P6-058-phone-menu-social  # opened as P6-058; renumbered when #240 merged under that ID
 verification:
   local:
     - "npm run typecheck: pass. npm test: 1130 of 1131 pass; the one failure is the known Windows CRLF check in help-pages.test.ts, which does not occur on CI."

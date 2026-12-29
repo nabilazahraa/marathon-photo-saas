@@ -53,7 +53,7 @@ describe("homepage on phones (P6-047)", () => {
     assert.match(menu, /<svg [^>]*aria-hidden="true" focusable="false">/);
   });
 
-  it("lists fotosho's Instagram and Facebook in the menu, where the header's marks are hidden (P6-058)", () => {
+  it("lists fotosho's Instagram and Facebook in the menu, where the header's marks are hidden (P6-059)", () => {
     assert.match(menu, /<div className="hm-menu__social">\s*\{SOCIAL_LINKS\.map\(/);
     assert.match(menu, /<a key=\{name\} href=\{href\} target="_blank" rel="noopener noreferrer" onClick=\{close\} aria-label=\{`Fotosho on \$\{name\} \(opens in a new tab\)`\}>/);
     assert.match(phoneRules(system), /\.hm-menu__social a \{[^}]*min-height: 44px;/);
