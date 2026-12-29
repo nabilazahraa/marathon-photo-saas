@@ -229,6 +229,16 @@ describe("downloadable photos (P5-008)", () => {
     assert.deepEqual(downloadablePhotos(entitled(true, "event_all", outside), []), [{ photoId: outside, thumbnailUrl: null }]);
   });
 
+  it("lists package photos the gallery hides for now, only for the package (P6-054)", () => {
+    const hidden = "40000000-0000-4000-8000-000000000008";
+    const all = { ...entitled(true, "event_all"), packagePhotoIds: [hidden, GPHOTO(1)] };
+    assert.deepEqual(downloadablePhotos(all, gallery), [...gallery, { photoId: hidden, thumbnailUrl: null }]);
+    assert.deepEqual(downloadablePhotos(all, []).map((photo) => photo.photoId), [hidden, GPHOTO(1)]);
+    const one = { ...entitled(true, GPHOTO(2)), packagePhotoIds: [hidden] };
+    assert.deepEqual(downloadablePhotos(one, gallery).map((photo) => photo.photoId), [GPHOTO(2)]);
+    assert.deepEqual(downloadablePhotos({ ...all, galleryOpen: false }, gallery), []);
+  });
+
   it("offers only single purchases otherwise, with a thumbnail when the gallery has one", () => {
     const outside = "40000000-0000-4000-8000-000000000009";
     assert.deepEqual(downloadablePhotos(entitled(true, GPHOTO(2), outside, GPHOTO(2)), gallery), [

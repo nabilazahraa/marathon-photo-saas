@@ -23,10 +23,13 @@ class EntitlementView(ResponseModel):
 
 class EntitlementList(ResponseModel):
     """The runner's live entitlements. Downloads work only while the gallery is open
-    (owner decision, 7 December 2026: downloads last until the gallery closes)."""
+    (owner decision, 7 December 2026: downloads last until the gallery closes).
+    packagePhotoIds: photos the bought all-photos package still covers although the gallery
+    does not show them now, such as while matches are re-checked (P6-054)."""
 
     gallery_open: bool
     entitlements: list[EntitlementView]
+    package_photo_ids: list[UUID] = Field(default_factory=list)
 
 
 class DownloadLink(ResponseModel):
