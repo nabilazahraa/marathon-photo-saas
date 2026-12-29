@@ -1,0 +1,46 @@
+id: P6-054
+phase: P6
+title: Paid photos stay downloadable until the gallery closes
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-003, P6-053]
+approvals_required: [schema_or_security_invariant, product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "Shaheer Tariq in the active conversation, 29 December 2026: 'i would go with your pick. im shaheer. Yes, build the fix, open a pull request, merge it, and deploy it to the live fotosho.co site, including the database change'."
+problem: >-
+  Downloading used the same check as viewing and buying (photo_purchasable), which accepts a match
+  only at the event's current match revision. Any roster change therefore refused every paid
+  download until the re-check finished, and a paid photo found by a selfie stayed refused after it
+  when the event's selfie search was paused or its face data was due for deletion. The order still
+  said paid and the entitlement was live.
+decisions:
+  - "Shaheer Tariq, 29 December 2026, revising for paid photos the 7 December 2026 decision that viewing, buying and downloading share one check (P5-003): once a photo is paid for, the runner can download it until the gallery closes, unless it is refunded, deleted or marked as not them. Unpaid photos work as before."
+  - "Shaheer Tariq, 29 December 2026: this covers photos bought singly and through the all-photos package, and the downloads page lists the package photos it covers."
+open_questions:
+  - "For nabilazahraa (biometric_policy): should a runner who withdraws face permission keep the paid photos that only their face found? Nothing changes here: they lose the download, as before, also when a staff email correction withdraws it for them. If this is approved later, the email-correction case should stay blocked."
+behaviour_changes:
+  - "A photo bought on its own stays downloadable through re-checks, a paused selfie search, face-data deletion and later bib corrections."
+  - "The package keeps the photos the runner would be shown without the pending re-check. A number waiting for staff review, or no longer the runner's, is never released by it."
+  - "Participant entitlements gain packagePhotoIds (contract 0.40), the package photos the gallery hides for now; the downloads page lists them."
+unchanged:
+  - "photo_purchasable, the gallery, buying, free and manual grants, refunds, unpublished or deleted photos, closed galleries, rejected matches."
+acceptance:
+  - "A paid photo downloads while a roster edit waits for its re-check and after selfie search is paused."
+  - "Withdrawn consent, a rejected match, a refund, a closed gallery and a photo taken down still stop it."
+implementation:
+  branch: task/P6-054-paid-downloads
+  base: 8abf9f0
+  changes:
+    - "db/migrations/0037_paid_downloads.sql: marathon.photo_downloadable (invoker, API role only) and the download guard that uses it; additive for the API version running before it"
+    - "apps/api/src/marathon_api/entitlements_routes.py, schemas_entitlements.py, initialize_hosted.py (EXPECTED_HEAD)"
+    - "docs/api/marathon_photo_openapi_v0_40.yaml and update_p6_054_contract.py"
+    - "apps/web/src/lib/orders.ts"
+    - "tests: apps/api/tests/test_paid_downloads_p6_054.py, db/tests/370_paid_downloads.sql, apps/web/tests/orders.test.ts"
+verification:
+  local:
+    - "test_paid_downloads_p6_054.py on disposable PostgreSQL 17: 25 pass; against main at 8abf9f0 24 of the 25 fail, the paid downloads with 404."
+    - "ruff format and check, mypy --strict and scripts/check_repo.py: pass. Web typecheck: pass; npm test: only the known Windows CRLF check in help-pages.test.ts fails, which does not occur on CI."
+  remaining:
+    - "Fresh-subagent security review and QA at the final head; hosted CI; exact-head approval; merge and hosted-dev deploy on Shaheer Tariq's instruction."

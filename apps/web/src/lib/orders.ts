@@ -73,7 +73,13 @@ export interface Entitlement {
   grantReason: "purchase" | "free_event" | "manual";
   validUntil: string | null;
 }
-export interface EntitlementList { galleryOpen: boolean; entitlements: Entitlement[] }
+export interface EntitlementList {
+  galleryOpen: boolean;
+  entitlements: Entitlement[];
+  /** P6-054: photos the bought package still covers although the gallery hides them now, such
+   * as while matches are re-checked. Absent from an API older than this field. */
+  packagePhotoIds?: string[];
+}
 export interface DownloadLink { url: string; expiresAt: string }
 
 /** A photo the runner may download, with its watermarked thumbnail when the gallery has it. */
@@ -81,7 +87,8 @@ export interface DownloadablePhoto { photoId: string; thumbnailUrl: string | nul
 
 /**
  * P5-008: the photos that get a Download button. "All my photos" covers every photo in the
- * runner's gallery; single purchases cover their own photos (and are listed in both cases). Nothing while the gallery is
+ * runner's gallery, and those the API says it still covers while the gallery hides them
+ * (P6-054); single purchases cover their own photos (and are listed in both cases). Nothing while the gallery is
  * closed. The API still checks ownership on every download; this only decides what to show.
  */
 export function downloadablePhotos(
@@ -96,7 +103,9 @@ export function downloadablePhotos(
   );
   // "All my photos" covers the gallery; single purchases stay listed even if the gallery
   // could not be loaded.
-  const chosen = all ? [...gallery.map((photo) => photo.photoId), ...singles] : singles;
+  const chosen = all
+    ? [...gallery.map((photo) => photo.photoId), ...(entitlements.packagePhotoIds ?? []), ...singles]
+    : singles;
   return [...new Set(chosen)].map((photoId) => ({ photoId, thumbnailUrl: thumbnails.get(photoId) ?? null }));
 }
 
