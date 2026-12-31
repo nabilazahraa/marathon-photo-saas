@@ -24,6 +24,6 @@ deployment: "Hosted development stack through the normal pipeline; website only.
 verification:
   local:
     - "Before the change, on the production build with scripts off: the fault was reproduced and the server log named the origin 'null'."
-    - "After it, scripts off at 390 px and on at 1440 px: email, code step and gallery reached. A post naming another site or 'null' as its origin still gets 500; this site's own origin gets 303. Typecheck, 1,152 web tests and the production build passed."
+    - "After it, with scripts off and with scripts on (one window size): email, code step and gallery reached. A post naming another site or 'null' as its origin still gets 500; this site's own origin gets 303. Typecheck, 1,152 web tests and the production build passed."
   remaining:
     - "Review, hosted CI, exact-head approval record, merge, deployment and read-back."
