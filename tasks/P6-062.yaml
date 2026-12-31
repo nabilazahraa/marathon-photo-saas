@@ -1,0 +1,27 @@
+id: P6-062
+phase: P6
+title: Replace the minimatch copies bundled in aws-cdk-lib
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: []
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, 1 January 2027: 'yes, merge and deploy it. and after we fix the sever tools safety check'. It goes first because GitHub requires the failing check before any merge. infra/ is normally Codex's; this instruction covers the change."
+problem:
+  - "New npm advisories (moderate) for minimatch and @isaacs/nonrecursive-glob-match, which aws-cdk-lib carries inside its own package. npm audit fails, so the required checks job fails on every pull request."
+  - "No aws-cdk-lib release helps yet: 2.277.0, 2.278.0 and 2.280.1 all have moderate advisories. npm overrides do not reach bundled packages."
+code_changes:
+  - "infra depends on minimatch 11.0.31 (within aws-cdk-lib's ^11.0.9). A postinstall script deletes the three bundled copies, so aws-cdk-lib loads the patched ones."
+  - "The lockfile no longer lists the deleted copies. test/bundled-minimatch.test.ts checks the files really installed, because npm audit reads only the lockfile."
+remove_when: "An aws-cdk-lib release passes npm audit by itself: delete the script, its test and the minimatch dependency."
+behaviour_changes: []
+implementation:
+  branch: task/P6-062-cdk-minimatch
+verification:
+  local:
+    - "npm ci, then npm audit --audit-level=moderate: 0 vulnerabilities."
+    - "cdk synth with the bundled and with the patched copies: all 7 stack templates and asset manifests are byte-identical."
+  remaining:
+    - "Hosted CI; fresh-subagent review; exact-head human approval; merge. Nothing to deploy."
