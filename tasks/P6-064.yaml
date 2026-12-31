@@ -24,5 +24,8 @@ deployment: "Hosted development stack through the normal pipeline; website only.
 verification:
   local:
     - "Typecheck, all web tests and the production build. The built page in a browser at 320, 390 and 1440 px: typing, the pause, the keyboard, accepting, ignoring and sending, a real domain and a very long address."
+  review:
+    - "Fresh Claude subagent (code, security, QA) at c43451d: APPROVE, nothing blocking. Fixed after it: a suggestion appearing during a tap could swallow the tap on the submit button; poor suggestions for some real short domains; missed typos such as hotmail.co; thin tests."
+    - "It also found an older fault, not part of this change: a sign-in form sent before the page's script is ready fails, most likely because of the site-wide Referrer-Policy no-referrer. Reported to the user as separate work."
   remaining:
-    - "Fresh-subagent review, hosted CI, exact-head approval record, merge, deployment and read-back."
+    - "Delta review, hosted CI, exact-head approval record, merge, deployment and read-back."

@@ -13,6 +13,7 @@ describe("email provider suggestion (P6-064)", () => {
       ["gmail.com.pk", "gmail.com"], ["yaho.com", "yahoo.com"], ["yahoo.co", "yahoo.com"], ["yhaoo.com", "yahoo.com"],
       ["hotmial.com", "hotmail.com"], ["hotmail.con", "hotmail.com"], ["hotnail.com", "hotmail.com"], ["outlok.com", "outlook.com"],
       ["outlook.cm", "outlook.com"], ["iclod.com", "icloud.com"],
+      ["gmal.con", "gmail.com"], ["hotmail.co", "hotmail.com"], ["yahoo.com.com", "yahoo.com"], ["hotmail.con.pk", "hotmail.com"], ["outlook.om", "outlook.com"],
     ]) assert.equal(suggestEmail(`Run.Ner+1@${typed}`), `Run.Ner+1@${meant}`, typed);
     assert.equal(suggestEmail("  runner@gmal.com "), "runner@gmail.com");
   });
@@ -23,6 +24,7 @@ describe("email provider suggestion (P6-064)", () => {
       "googlemail.com", "live.com", "me.com", "gmx.com", "gmx.net", "aol.com", "zoho.com", "proton.me", "protonmail.com",
       "yahoo.co.uk", "yahoo.com.pk", "yahoo.fr", "yahoo.in", "hotmail.co.uk", "hotmail.fr", "outlook.sa", "yandex.com",
       "fotosho.co", "example.com", "example.invalid", "nust.edu.pk", "karachiclub.com", "hushmail.com", "qq.com",
+      "yahoo.ca", "hotmail.it", "yahoo.co.in", "mailo.com", "ismail.com", "kumail.com", "inmail.com", "yahya.com", "gamma.com", "ymail.co",
     ]) assert.equal(suggestEmail(`runner@${domain}`), null, domain);
   });
 
@@ -37,6 +39,14 @@ describe("email provider suggestion (P6-064)", () => {
     const component = read("src/components/EmailSuggestion.tsx");
     assert.match(component, /<div className="hm-suggest" role="status">/);
     assert.match(component, /<button type="button" onClick=\{accept\}>/);
+    // Listens to the field, waits for a pause and for the finger to lift, and fills the field in.
+    assert.match(component, /const PAUSE_MS = 500;/);
+    assert.match(component, /if \(!pressed\) setSuggestion\(suggestEmail\(input\.value\)\);/);
+    for (const event of ["input", "pointerdown", "pointerup", "pointercancel"]) {
+      assert.match(component, new RegExp(`\\.addEventListener\\("${event}", `), event);
+      assert.match(component, new RegExp(`\\.removeEventListener\\("${event}", `), event);
+    }
+    assert.match(component, /input\.value = suggestion;\n\s*setSuggestion\(null\);\n\s*input\.focus\(\);/);
     assert.doesNotMatch(component + read("src/lib/email-suggestion.ts"), /fetch\(|submit\(|preventDefault|localStorage|sessionStorage|console\./);
   });
 });

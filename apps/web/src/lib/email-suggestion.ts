@@ -8,7 +8,7 @@
 const PROVIDERS = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "icloud.com"];
 /** Real providers that look like a typo of one above. */
 const REAL = new Set([
-  "mail.com", "email.com", "ymail.com", "rocketmail.com", "googlemail.com", "hotmail.co", "gmx.com", "live.com", "msn.com",
+  "mail.com", "email.com", "ymail.com", "rocketmail.com", "googlemail.com", "gmx.com", "mailo.com", "yahya.com", "live.com", "msn.com",
   "me.com", "mac.com", "aol.com", "zoho.com", "cloud.com", "hushmail.com", "tutamail.com", "fastmail.com",
 ]);
 /** Providers with real addresses in other countries, such as yahoo.co.uk; Gmail has none. */
@@ -42,8 +42,9 @@ export function suggestEmail(value: string): string | null {
   // "gmail", or the right name with another ending: "gmail.co", "yahoo.con", "gmail.pk".
   const name = domain.split(".")[0];
   const named = PROVIDERS.find((provider) => provider.split(".")[0] === name);
-  if (named && (domain === name || name === "gmail" || distance(domain, named) <= 2)) return fix(named);
+  if (named) return fix(named);
   const [closest, away] = PROVIDERS.map((provider) => [provider, distance(domain, provider)] as const)
     .reduce((best, next) => (next[1] < best[1] ? next : best));
-  return away <= 2 ? fix(closest) : null;
+  // Two slips count only from the right first letter: "ismail.com" is not a mistyped "gmail.com".
+  return away <= 1 || (away === 2 && domain[0] === closest[0]) ? fix(closest) : null;
 }

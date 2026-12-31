@@ -19,7 +19,18 @@ export function EmailSuggestion({ inputId }: { inputId: string }) {
   useEffect(() => {
     const input = field();
     if (!input) return;
-    const check = () => setSuggestion(suggestEmail(input.value));
+    // The suggestion moves the submit button down, so it never appears during a tap or click:
+    // the button would slip away from under the finger and the tap would be lost.
+    let pressed = false;
+    const check = () => {
+      if (!pressed) setSuggestion(suggestEmail(input.value));
+    };
+    const press = () => { pressed = true; };
+    const release = () => {
+      pressed = false;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(check, PAUSE_MS);
+    };
     const typed = () => {
       clearTimeout(timer.current);
       const next = suggestEmail(input.value);
@@ -30,9 +41,15 @@ export function EmailSuggestion({ inputId }: { inputId: string }) {
     // Typed or filled in by the browser before the script was ready.
     timer.current = setTimeout(check, PAUSE_MS);
     input.addEventListener("input", typed);
+    document.addEventListener("pointerdown", press);
+    document.addEventListener("pointerup", release);
+    document.addEventListener("pointercancel", release);
     return () => {
       clearTimeout(timer.current);
       input.removeEventListener("input", typed);
+      document.removeEventListener("pointerdown", press);
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inputId]);
