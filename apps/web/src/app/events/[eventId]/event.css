@@ -43,6 +43,11 @@
 .hm-field input:hover { border-color: var(--color-ink); }
 .hm .hm-field input:focus-visible { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 1px; border-color: var(--color-ink); }
 .hm-field input[aria-invalid="true"], .hm-field input[aria-invalid="true"]:hover { border-color: var(--color-error); }
+/* P6-064: "Did you mean name@gmail.com?" under the email. Takes no room while empty. */
+.hm-suggest:empty { display: contents; }
+.hm-suggest button { display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: var(--space-xs) var(--space-sm); border: 0; border-radius: var(--radius-card); box-shadow: none; background: var(--color-ink); color: var(--color-on-ink); font: 400 var(--text-sm)/1.4 var(--font-body); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.hm-suggest button:hover { background: var(--color-ink-2); color: var(--color-on-ink); }
+.hm-suggest b { font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: var(--rule-bar); text-underline-offset: 0.2em; }
 .hm-field input.hm-field__code { font-size: var(--text-xl); font-variant-numeric: tabular-nums; letter-spacing: 0.2em; }
 
 /* Messages, from the board: a hairline card; an error takes the error colour. */
