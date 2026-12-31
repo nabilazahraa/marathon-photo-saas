@@ -133,6 +133,11 @@
 .hm-pub-pol__b { display: flex; flex-direction: column; gap: var(--space-sm); max-width: 44rem; padding-bottom: var(--space-lg); }
 .hm-pub-pol__b p, .hm-pub-pol__b li { font-size: var(--text-lead); line-height: 1.55; }
 .hm-pub-pol__b ul { display: flex; flex-direction: column; gap: var(--space-xs); margin: 0; padding-left: var(--space-lg); }
+/* Cookies (P6-061): three times across, then short plain sections. */
+@media (min-width: 60.01rem) { .hm-pub-keep--three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hm-pub-cookies { display: flex; flex-direction: column; gap: var(--space-xl); }
+.hm-pub-cookies section { display: flex; flex-direction: column; gap: var(--space-xs); max-width: 44rem; }
+.hm-pub-cookies p { font-size: var(--text-lead); line-height: 1.55; }
 .hm-pub-ask { position: sticky; top: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-lg); border-top: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); }
 .hm .hm-pub-ask h2 { font-size: var(--text-title); }
 
@@ -159,6 +164,7 @@
   .hm-pub-keep { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hm-pub-keep > li:nth-child(3) { padding-left: 0; border-left: 0; }
   .hm-pub-keep > li:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
+  .hm-pub-keep--three > li:nth-child(3) { grid-column: 1 / -1; }
   .hm-pub-crew__list { margin-top: var(--space-lg); }
   .hm-pub-ask { position: static; }
   /* 44px tap targets on phones and tablets. */

@@ -1,0 +1,29 @@
+id: P6-061
+phase: P6
+title: Cookie notice, cookies page and the homepage empty box
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: routine
+depends_on: [P6-036, P6-018]
+approvals_required: [product_scope]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user in the active conversation, 1 January 2027: 'add a a banner', then, on canvas design A with the cookies page: 'yes, finish it, merge and deploy the one I attached'. The question answered also asked whether nabilazahraa had agreed to the wording."
+wording_and_display_changes:
+  - "A slim bar at the bottom of the public, sign-in and runner pages: 'We use cookies only to sign you in and keep you signed in. No ads, no tracking.', a Read more link and a Got it button. It is not shown in the staff dashboard."
+  - "New page /cookies: how long people stay signed in, what we don't do, what else the browser saves, and how to block cookies."
+  - "Both footers gain a Cookies link."
+  - "Homepage: the text in the box shown when there are no events (or they fail to load) no longer touches the border."
+behaviour_changes:
+  - "Got it is remembered in this browser's localStorage (fotosho:cookie-notice). Nothing is sent to the server and no cookie is added."
+notes:
+  - "This is a notice, not a consent choice: the site sets only sign-in cookies. Adding analytics, ads or an embedded player needs a real consent choice first."
+implementation:
+  branch: task/P6-061-cookie-notice
+verification:
+  local:
+    - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF check in help-pages.test.ts, which does not occur on CI."
+    - "Headless browser at 1440, 390 and 320 px: the bar shows on a first visit, Got it hides it and it stays hidden after a reload; the page makes room for it; no sideways overflow on /, /cookies or /login (/login at 1440 and 390 only)."
+    - "The gallery's buy bar styles on a test page at the same widths: the buy bar always stays 12 px above the notice. Not tried in a signed-in runner's gallery."
+  remaining:
+    - "Hosted CI; fresh-subagent review; exact-head human approval; merge and hosted-dev deploy."

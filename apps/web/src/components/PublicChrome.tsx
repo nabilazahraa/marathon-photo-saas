@@ -64,7 +64,7 @@ function SocialLinks() {
 }
 
 /** The footer links that can be marked as the current page (round 32). */
-export type PublicFooterPage = "about" | "organizers" | "photo-discovery" | "privacy" | "terms" | "contact";
+export type PublicFooterPage = "about" | "organizers" | "photo-discovery" | "privacy" | "cookies" | "terms" | "contact";
 
 /**
  * The public footer (P6-015): one compact ink band with the lockup and the information links,
@@ -85,6 +85,7 @@ export function PublicFooter({ current }: { current?: PublicFooterPage }) {
               <li><Link href="/organizers" aria-current={here("organizers")}>For organizers</Link></li>
               <li><Link href="/photo-discovery" aria-current={here("photo-discovery")}>Photo discovery</Link></li>
               <li><Link href="/privacy" aria-current={here("privacy")}>Privacy</Link></li>
+              <li><Link href="/cookies" aria-current={here("cookies")}>Cookies</Link></li>
               <li><Link href="/terms" aria-current={here("terms")}>Terms</Link></li>
               <li><Link href="/contact" aria-current={here("contact")}>Contact</Link></li>
             </ul>
@@ -100,7 +101,7 @@ export function PublicFooter({ current }: { current?: PublicFooterPage }) {
 
 /**
  * The quiet footer for single-task pages such as staff sign-in (P6-016, round 12 board): one
- * line on paper with the lockup tile, the copyright and the same six links as the public footer.
+ * line on paper with the lockup tile, the copyright and the same seven links as the public footer.
  */
 export function QuietFooter() {
   return (
@@ -117,6 +118,7 @@ export function QuietFooter() {
             <li><Link href="/organizers">For organizers</Link></li>
             <li><Link href="/photo-discovery">Photo discovery</Link></li>
             <li><Link href="/privacy">Privacy</Link></li>
+            <li><Link href="/cookies">Cookies</Link></li>
             <li><Link href="/terms">Terms</Link></li>
             <li><Link href="/contact">Contact</Link></li>
           </ul>
