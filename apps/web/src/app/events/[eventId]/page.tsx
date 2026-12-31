@@ -20,9 +20,12 @@ import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx
 import { currentParticipant, participantApi } from "../../../server/participant.ts";
 import { faceState } from "../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
+import { helpOrders } from "../../../lib/help-orders.ts";
 import { publicClient } from "../../../server/public-api.ts";
 import { buyNow, buyPackage, checkCoupon, downloadPhoto, hidePhoto, startCheckout } from "../../participant/orders/actions.ts";
+import { sendMessage } from "../../contact/actions.ts";
 import { SelfiePanel } from "./me/face/SelfiePanel.tsx";
+import { HelpPanel } from "../../../components/HelpPanel.tsx";
 import { GallerySignOut, GalleryShopView } from "./me/GalleryShopView.tsx";
 import styles from "./me/gallery.module.css";
 import { requestCode, signOut, verifyCode } from "./sign-in/actions.ts";
@@ -103,7 +106,7 @@ export default async function PublicEventPage({
         {participant && api ? (
           <>
             <EventStrip event={event} />
-            <RunnerGallery eventId={eventId} participant={participant} api={api} query={query} />
+            <RunnerGallery eventId={eventId} eventName={event.name} participant={participant} api={api} query={query} />
           </>
         ) : (
           <>
@@ -120,6 +123,7 @@ export default async function PublicEventPage({
                 </ul>
               </div>
             </section>
+            <HelpPanel place="sign-in" event={{ id: eventId, name: event.name }} action={sendMessage} />
           </>
         )}
       </main>
@@ -211,11 +215,13 @@ function Terms() {
 /** Signed in: the runner's photos (P4-002), buying (P5-011) and selfie search, in place. */
 async function RunnerGallery({
   eventId,
+  eventName,
   participant,
   api,
   query,
 }: {
   eventId: string;
+  eventName: string;
   participant: ParticipantContext;
   api: ParticipantApi;
   query: Awaited<SearchParams>;
@@ -245,6 +251,7 @@ async function RunnerGallery({
           {who}
           <p className="flash error" role="alert">Your sign-in has ended. Sign out and ask for a new code.</p>
         </section>
+        <HelpPanel place="sign-in" event={{ id: eventId, name: eventName }} action={sendMessage} />
       </div>
     );
   }
@@ -328,6 +335,7 @@ async function RunnerGallery({
           {cursor ? <p><Link className="hm-link" href={base}>Back to the first page</Link></p> : null}
         </section>
       )}
+      <HelpPanel place="gallery" event={{ id: eventId, name: eventName }} orders={helpOrders(offer?.list)} action={sendMessage} />
     </div>
   );
 }

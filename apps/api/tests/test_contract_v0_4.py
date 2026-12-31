@@ -38,10 +38,11 @@ from marathon_api.routers import (
     public,
     roster,
     staff,
+    support,
 )
 
 SPEC = yaml.safe_load(
-    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_40.yaml").read_text()
+    (Path(__file__).resolve().parents[3] / "docs/api/marathon_photo_openapi_v0_41.yaml").read_text()
 )
 COMPONENTS = SPEC["components"]
 
@@ -74,6 +75,7 @@ def runtime_routes() -> set[tuple[str, str]]:
         public,
         roster,
         staff,
+        support,
     )
     app = FastAPI()
     for module in modules:

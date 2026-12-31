@@ -120,6 +120,17 @@ def test_ses_sender_sends_one_plain_text_message_without_leaking():
     assert "runner@" not in str(raised.value) and "123456" not in str(raised.value)
 
 
+def test_ses_sender_sets_reply_to_only_when_given():
+    client = _FakeSes()
+    settings = config(environment="development", email_sender_address="no-reply@example.invalid")
+    to = "help@example.invalid"
+    SesEmailSender(settings, client).send(EmailMessage(to, "Help", "x", "visitor@example.invalid"))
+    assert client.requests[0]["ReplyToAddresses"] == ["visitor@example.invalid"]
+    with pytest.raises(ValueError):
+        EmailMessage(to, "Help", "x", "visitor@example.invalid\r\nBcc: other@example.invalid")
+    assert "visitor@" not in repr(EmailMessage(to, "Help", "x", "visitor@example.invalid"))
+
+
 def test_ses_sender_display_name_keeps_the_address_and_fails_generically():
     message = EmailMessage(to="runner@example.invalid", subject="Code", text_body="123456")
     plus = config(environment="development", email_sender_address="login+codes@example.invalid")

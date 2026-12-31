@@ -75,7 +75,7 @@ describe("event page data and sign-in (P6-018 keeps P4-010)", () => {
   it("shows the gallery only with a session, and hides Staff sign in from a signed-in runner", () => {
     assert.match(page, /const signedIn = participant !== null && api !== null;/);
     assert.match(page, /<PublicHeader onPhoto staffSignIn=\{!signedIn\} \/>/);
-    assert.match(squash(page), /\{participant && api \? \( <> <EventStrip event=\{event\} \/> <RunnerGallery eventId=\{eventId\} participant=\{participant\} api=\{api\} query=\{query\} \/> <\/> \) : \( <> <EventHero event=\{event\}> <FindPhotos eventId=\{eventId\} query=\{query\} \/> <\/EventHero>/);
+    assert.match(squash(page), /\{participant && api \? \( <> <EventStrip event=\{event\} \/> <RunnerGallery eventId=\{eventId\} eventName=\{event\.name\} participant=\{participant\} api=\{api\} query=\{query\} \/> <\/> \) : \( <> <EventHero event=\{event\}> <FindPhotos eventId=\{eventId\} query=\{query\} \/> <\/EventHero>/);
     assert.match(page, /<main className="hm-event__main" id="main-content">/);
     assert.match(page, /<PublicFooter \/>/);
   });

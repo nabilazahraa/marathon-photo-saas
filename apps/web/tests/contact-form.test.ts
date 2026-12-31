@@ -14,14 +14,15 @@ describe("contact details (owner decision 15 Dec 2026)", () => {
     assert.equal(WHATSAPP_DISPLAY.replace(/\s/g, ""), "+923353375048");
   });
 
-  it("replace the message form that could not send", () => {
-    // P6-048 added the event search, a GET to /#events; it takes no message and sends nothing.
-    assert.doesNotMatch(source, /<fieldset|<textarea|"use server"|method="post"/i);
+  it("stand under the message form, which goes through the site's own action (P6-063)", () => {
+    // The page's own <form> is the event search, a GET to /#events (P6-048).
+    assert.match(source, /<HelpForm action=\{sendMessage\} \/>/);
+    assert.match(source, /import \{ sendMessage \} from "\.\/actions\.ts";/);
     assert.equal(source.match(/<form/g)?.length, 1);
     assert.match(source, /<form className="hm-help-find__form" method="get" action="\/#events" role="search"/);
     assert.match(source, /href=\{`mailto:\$\{CONTACT_EMAIL\}`\}/);
     assert.match(source, /href=\{WHATSAPP_URL\} target="_blank" rel="noopener noreferrer"/);
-    assert.match(source, /Never send us your sign-in code\./);
+    assert.match(read("components/HelpForm.tsx"), /Never send us your sign-in code\./);
   });
 
   it("show on every public page and the organizers page", () => {

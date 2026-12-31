@@ -3,10 +3,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "../../components/Icon.tsx";
+import { HelpForm } from "../../components/HelpForm.tsx";
 import { PublicFooter, PublicHeader } from "../../components/PublicChrome.tsx";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, WHATSAPP_URL } from "../../lib/contact.ts";
+import { sendMessage } from "./actions.ts";
 import "../public.css";
 import "../help.css";
+import "../help-panel.css";
 
 export const metadata = { title: "Contact · Fotosho" };
 
@@ -20,20 +23,17 @@ const ANSWERS: { q: string; a: ReactNode }[] = [
   { q: "What happens to my selfie?", a: <>It is deleted within 24 hours. Face data for an event goes when its gallery closes or 90 days after the event, whichever comes first. <Link className="hm-link" href="/privacy">Privacy policy</Link></> },
 ];
 
-/** What helps us answer in one reply. */
-const SEND = ["Your event’s name", "Your bib number", "Your order details, for a payment question"];
-
 /*
  * Contact and support (P6-048, the user's choice of 23 December 2026 from the canvas 'Contact and
  * support page layouts': layout C with layout D's quick answers in place of the answer cards).
  * Quick answers that open and close, a search band that sends runners to their race (a
- * full-width tinted band since P6-049), then the photo and ink band with the email set large, WhatsApp and what to send, and a strip for
- * organizers and photographers. It replaces the round 32 board (P6-036).
+ * full-width tinted band since P6-049), then the photo and ink band with the message form, WhatsApp
+ * and the email (P6-063), and a strip for organizers and photographers. It replaces the round 32 board (P6-036).
  *
- * Contact stays an email link and a WhatsApp link (owner decision, 15 December 2026): there is
- * still no message form, since the site sends no outbound messages for visitors. The one form on
- * the page is the homepage's event search, a GET to /#events. No reply time or opening hours are
- * stated: none has been decided.
+ * The message form came with P6-063 (owner decision, 1 January 2027, replacing the 15 December
+ * 2026 "no message form"): it emails fotosho's own address and nobody else. The other form is the
+ * homepage's event search, a GET to /#events. No reply time or opening hours are stated: none has
+ * been decided.
  */
 export default function ContactPage() {
   return (
@@ -87,21 +87,15 @@ export default function ContactPage() {
           </figure>
           <div className="hm-help-split__b">
             <h2 id="talk-title">Still stuck? Write to us.</h2>
-            <a className="hm-pub-talk__mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hm-help-split__wa">
-              <Icon name="chat" size={22} />
-              WhatsApp {WHATSAPP_DISPLAY}
-              <span className="visually-hidden"> (opens in a new tab)</span>
-            </a>
-            <div className="hm-help-send">
-              <h3>Before you write</h3>
-              {/* role="list" keeps list semantics in Safari, which drops them with list-style: none. */}
-              <ul role="list">
-                {SEND.map((line) => (
-                  <li key={line}><span className="hm-help-tick" aria-hidden="true"><Icon name="check" size={16} /></span>{line}</li>
-                ))}
-                <li className="hm-help-send__never"><span className="hm-help-tick hm-help-tick--no" aria-hidden="true">!</span>Never send us your sign-in code.</li>
-              </ul>
+            <div className="hm-ask-band"><HelpForm action={sendMessage} /></div>
+            <div className="hm-ask-or">
+              <p>Or reach us directly</p>
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                <Icon name="chat" size={22} />
+                WhatsApp {WHATSAPP_DISPLAY}
+                <span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
+              <a href={`mailto:${CONTACT_EMAIL}`}><Icon name="mail" size={22} />{CONTACT_EMAIL}</a>
             </div>
           </div>
         </section>

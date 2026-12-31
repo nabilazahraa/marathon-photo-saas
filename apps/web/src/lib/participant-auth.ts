@@ -98,7 +98,8 @@ export function isOpaque(value: string | undefined | null): value is string {
   return typeof value === "string" && OPAQUE.test(value);
 }
 
-async function post(api: ParticipantApi, path: string, init: { body?: unknown; session?: string }) {
+/** A POST to the API as this site: its Origin and, when configured, the proven client source. */
+export async function postToApi(api: ParticipantApi, path: string, init: { body?: unknown; session?: string }) {
   const headers: Record<string, string> = { Accept: "application/json", Origin: api.webOrigin };
   // With a configured secret it is always sent: if no usable address is known the API
   // refuses the call (503) instead of counting it against this server's shared address.
@@ -125,7 +126,7 @@ export async function requestSignInCode(
   if (!UUID.test(input.eventId)) return { ok: false, reason: "invalid" };
   let response: Response;
   try {
-    response = await post(api, "/v1/participant/auth/challenges", {
+    response = await postToApi(api, "/v1/participant/auth/challenges", {
       body: { eventId: input.eventId, registeredEmail: input.email },
     });
   } catch {
@@ -166,7 +167,7 @@ export async function consumeSignInCode(api: ParticipantApi, handle: string, cod
   if (!isOpaque(handle) || !CODE.test(code)) return { ok: false, reason: "refused" };
   let response: Response;
   try {
-    response = await post(api, "/v1/participant/auth/consume", { body: { challenge: handle, code } });
+    response = await postToApi(api, "/v1/participant/auth/consume", { body: { challenge: handle, code } });
   } catch {
     return { ok: false, reason: "unavailable" };
   }
@@ -201,6 +202,6 @@ export async function loadParticipant(api: ParticipantApi, session: string | und
 export async function signOutParticipant(api: ParticipantApi, session: string | undefined): Promise<void> {
   if (!isOpaque(session)) return;
   try {
-    await post(api, "/v1/participant/auth/logout", { session });
+    await postToApi(api, "/v1/participant/auth/logout", { session });
   } catch { /* The local cookie is still removed. */ }
 }
