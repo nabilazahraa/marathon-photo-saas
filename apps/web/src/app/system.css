@@ -133,6 +133,19 @@ body { font-family: var(--font-body); }
   .hm-nav__bar > .hm-btn { padding-inline: var(--space-xs); font-size: var(--text-sm); }
 }
 
+/* P6-061: the cookie notice (components/CookieNotice.tsx), fixed to the bottom under menus and
+   dialogs. It sets --cookie-notice-h while it shows; the page and keyboard focus make room for it. */
+body { padding-bottom: var(--cookie-notice-h, 0px); }
+.hm-cookie { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky); padding-block: var(--space-sm) max(var(--space-sm), env(safe-area-inset-bottom)); border-top: var(--rule-bar) solid var(--color-ink); background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); }
+.hm-cookie__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+.hm-cookie p { display: flex; align-items: center; gap: var(--space-sm); margin: 0; font-size: var(--text-sm); line-height: 1.4; text-wrap: pretty; }
+.hm-cookie__mark { flex: none; color: var(--color-ink-2); }
+.hm-cookie a { color: var(--color-ink); font-weight: 600; text-underline-offset: 0.16em; }
+.hm-cookie .hm-btn { flex: none; }
+@media (max-width: 40rem) { .hm-cookie .hm-btn { min-height: 44px; } }
+@media print { .hm-cookie { display: none; } body { padding-bottom: 0; } }
+.hm-cookie :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
 /* The public footer: one compact ink band, about 175px at 1440: the lockup, the links on one
    line, then the copyright and contact under a hairline. */
 .hm-mast { padding-block: var(--space-xl) var(--space-md); background: var(--color-ink); color: var(--color-on-ink); font-family: var(--font-body); }

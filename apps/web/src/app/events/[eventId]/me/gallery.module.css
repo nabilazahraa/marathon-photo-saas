@@ -197,7 +197,7 @@
 /* The buy bar: ink, kept at the bottom of the screen while the runner picks photos. */
 .bar {
   position: sticky;
-  bottom: var(--space-sm);
+  bottom: calc(var(--cookie-notice-h, 0px) + var(--space-sm));
   z-index: 6;
   display: flex;
   flex-direction: column;
