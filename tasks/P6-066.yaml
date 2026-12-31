@@ -11,7 +11,9 @@ process: docs/exec-plans/p4-p6-fast-track.md
 requested_by: "The user (Shaheer Tariq), 1 January 2027: 'yes, fix the sign-in error, then merge and deploy'."
 problem: "With scripts off or not loaded yet, sending event sign-in gave 'Internal Server Error' and no code was sent. The site-wide Referrer-Policy: no-referrer makes the browser send 'Origin: null' with a plain form post, and Next refuses it as cross-site. It affects every plain form on the site (first recorded in P5-011)."
 behaviour_changes:
-  - "Event sign-in, the code step and the site's other plain forms work before the page's script is ready."
+  - "Event sign-in and the code step work before the page's script is ready. The site's other plain forms are no longer refused either; only sign-in, the gallery and the contact form were tried."
+  - "Buttons that ask 'are you sure?' in script (the ConfirmDialog box, the photo library's box and the gallery's 'This isn't me') are disabled until the script is ready. The old 500 used to stop an early press; without this it would run the action unasked. With scripts off for good these actions are unavailable, as before."
+  - "The help form no longer says it needs JavaScript."
   - "The browser now sends the page address as the referrer to this site itself. Other sites still get no referrer."
 limits:
   - "Next's cross-site check on server actions is unchanged: a form posted from another site is still refused, and the origin 'null' is not allowed."
@@ -20,10 +22,14 @@ implementation:
   base: 91eff1d
   changes:
     - "apps/web: next.config.ts (Referrer-Policy same-origin), tests/security-headers.test.ts"
+    - "apps/web: lib/script-ready.ts (new), ConfirmDialog.tsx, PhotoLibrary.tsx, GalleryShopView.tsx, HelpForm.tsx; the unused ConfirmButton.tsx, which had the same gap, removed"
 deployment: "Hosted development stack through the normal pipeline; website only."
 verification:
   local:
     - "Before the change, on the production build with scripts off: the fault was reproduced and the server log named the origin 'null'."
-    - "After it, with scripts off and with scripts on (one window size): email, code step and gallery reached. A post naming another site or 'null' as its origin still gets 500; this site's own origin gets 303. Typecheck, 1,152 web tests and the production build passed."
+    - "After it, with scripts off and with scripts on (one window size): email, code step and gallery reached. A post naming another site or 'null' as its origin still gets 500; this site's own origin gets 303. Typecheck, 1,155 web tests and the production build passed."
+    - "ConfirmDialog on a temporary page and 'This isn't me' in the gallery: with scripts off the buttons are disabled and a tap or Enter sends nothing; with scripts on they ask, Cancel sends nothing and only confirming sends."
+  review:
+    - "Fresh Claude subagent (code, security, QA) at c058b3c: CHANGES REQUIRED. Header right and cross-site protection unchanged, but script-only confirmations would be skipped before the script loads. Fixed as above. It also noted, not from this change and not verified, that recording a payout has no repeat-submit key in the web action or API route."
   remaining:
-    - "Review, hosted CI, exact-head approval record, merge, deployment and read-back."
+    - "Delta review, hosted CI, exact-head approval record, merge, deployment and read-back."

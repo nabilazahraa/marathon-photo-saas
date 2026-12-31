@@ -170,7 +170,6 @@ export function HelpForm({ action, event, orders = [], topic: startTopic, done }
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
         </p>
       ) : null}
-      <noscript><p className="hm-ask__fine">This form needs JavaScript. Without it, use WhatsApp or email {CONTACT_EMAIL}.</p></noscript>
       <button type="submit" className="hm-btn hm-btn--primary" aria-disabled={pending || undefined}>
         {pending ? "Sending…" : "Send message"}
       </button>

@@ -18,6 +18,7 @@ import {
 import { couponDiscount, type CouponQuote } from "../../../../lib/orders.ts";
 import type { CouponCheck } from "../../../participant/orders/actions.ts";
 import { opensInPlace, shownIndex } from "../../../../lib/gallery-lightbox.ts";
+import { useScriptReady } from "../../../../lib/script-ready.ts";
 import { GalleryLightbox } from "./GalleryLightbox.tsx";
 
 type FormAction = string | ((formData: FormData) => void | Promise<void>);
@@ -92,6 +93,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const [orderId, setOrderId] = useState(props.newOrderId);
   const [packageOrderId, setPackageOrderId] = useState(props.packageOrderId);
   const [ready, setReady] = useState(false);
+  const scriptReady = useScriptReady();
   const [couponText, setCouponText] = useState("");
   const [quote, setQuote] = useState<CouponQuote | null>(null);
   const [couponNote, setCouponNote] = useState<string | null>(null);
@@ -326,6 +328,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                   <button
                     type="submit"
                     className="secondary"
+                    disabled={!scriptReady}
                     aria-label={`This isn't me: remove photo ${position} from your gallery`}
                     onClick={(event) => {
                       if (!window.confirm("Remove this photo from your gallery? Only the organizer can put it back.")) event.preventDefault();

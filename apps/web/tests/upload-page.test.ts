@@ -202,6 +202,11 @@ describe("upload page rendering (P6-025)", () => {
     assert.equal(lime(html.closed!), 0);
   });
 
+  it("sends the confirmation's buttons disabled, so nothing runs unasked before the script is ready (P6-066)", () => {
+    assert.match(html.uploading!, /<button type="submit" disabled="" class="hm-up-switch"/);
+    assert.match(html.uploading!, /<button type="submit" disabled="" class="hm-btn hm-btn--secondary hm-btn--small">Close upload window<\/button>/);
+  });
+
   it("gives owners the window buttons and This event so far; photographers are told to ask", () => {
     assert.match(html.uploading!, /Close upload window/);
     assert.match(html.uploading!, /This event so far/);

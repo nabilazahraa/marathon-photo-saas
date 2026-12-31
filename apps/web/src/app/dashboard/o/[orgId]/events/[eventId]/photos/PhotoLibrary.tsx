@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { confirmText, count, detailActions, toolbarState, type ConfirmText, type LibraryStatus } from "../../../../../../../lib/library-page.ts";
+import { useScriptReady } from "../../../../../../../lib/script-ready.ts";
 import { changePublication, deletePhotos } from "./actions.ts";
 
 /** One photo on the page, built by the server page: metadata and a signed thumbnail URL only. */
@@ -66,7 +67,8 @@ function ViewFields({ view }: { view: LibraryView }) {
  * A submit button that, when `text` is given, first asks in a box on the page what the action
  * does to runners (round 22 dialogs). The box sits inside the action's form, so its confirm
  * button submits the same form with the same name, value and action. Deleting also needs the
- * form's confirmDelete tick box, which the server action checks.
+ * form's confirmDelete tick box, which the server action checks. P6-066: a button that asks is
+ * disabled until the page's script can open the box.
  */
 function ConfirmSubmit({
   label,
@@ -88,6 +90,7 @@ function ConfirmSubmit({
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [checked, setChecked] = useState(false);
+  const ready = useScriptReady();
   const danger = className.includes("hm-lib-btn--danger");
   return (
     <>
@@ -97,7 +100,7 @@ function ConfirmSubmit({
         name={name}
         value={value}
         formAction={formAction}
-        disabled={disabled}
+        disabled={disabled || (text !== null && !ready)}
         aria-haspopup={text ? "dialog" : undefined}
         onClick={(event) => {
           const dialog = ref.current;
@@ -139,7 +142,7 @@ function ConfirmSubmit({
               name={name}
               value={value}
               formAction={formAction}
-              disabled={text.check !== null && !checked}
+              disabled={!ready || (text.check !== null && !checked)}
               onClick={() => ref.current?.close()}
             >
               {text.confirm}
