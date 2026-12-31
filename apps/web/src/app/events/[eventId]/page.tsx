@@ -17,6 +17,7 @@ import { galleryCursor, loadGallery } from "../../../lib/participant-gallery.ts"
 import type { PublicEvent } from "../../../lib/types.ts";
 import { EventHero, EventStrip } from "../../../components/EventHeader.tsx";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
+import { EventCounter } from "../../../components/VisitCounter.tsx";
 import { currentParticipant, participantApi } from "../../../server/participant.ts";
 import { faceState } from "../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
@@ -100,6 +101,7 @@ export default async function PublicEventPage({
   // "Staff sign in" (owner decision, 16 December 2026).
   return (
     <div className="hm hm-event">
+      <EventCounter eventId={eventId} signedIn={signedIn} />
       <PublicHeader onPhoto staffSignIn={!signedIn} />
       <main className="hm-event__main" id="main-content">
         {/* Only published events are public, and a published event's gallery is open

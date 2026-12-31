@@ -60,12 +60,24 @@ const jobs = [job("bib_rematch", "dead_letter", null, null, false), job("process
   job("upload_cleanup", "dead_letter", 5, 5, true)];
 const payouts = { organizationId: org, balances: counts.money.map(({ pendingRefundMinor, ...row }) => ({ ...row, pendingRefundMinor })),
   payouts: [{ id: eventId, currency: "PKR", amountMinor: "11000000", paidOn: "2026-12-15", transferReference: "SYNTHETIC-REF-1", createdAt: "2026-12-15T00:00:00Z" }] };
+const visits = [62,70,75,81,90,104,118,132,160,245,640,520,390,310,255,210,178,150,132,121,110,98,84,71,66,74,80,72,64,58];
+const statistics = { countingSince: "2026-12-03", firstDay: "2026-12-03", lastDay: "2027-01-01", visits: visits.reduce((a, b) => a + b),
+  eventPages: 3100, signIns: 1240, galleries: 1180, ordersStarted: 405, ordersPaid: 312,
+  days: visits.map((n, i) => ({ day: new Date(Date.UTC(2026, 11, 3 + i)).toISOString().slice(0, 10), visits: n })),
+  sources: { unknown: 1980, instagram: 1310, google: 905, facebook: 420, other: 205 },
+  events: [{ id: eventId, name: "Synthetic City Marathon", startsAt: "2026-12-13T03:00:00Z", timezoneName: "Asia/Karachi", visits: 2140, signIns: 890, galleries: 850, ordersPaid: 236 },
+    { id: org, name: "Synthetic Lakeside 10K", startsAt: null, timezoneName: "Asia/Karachi", visits: 960, signIns: 350, galleries: 330, ordersPaid: 76 }],
+  choices: [{ id: eventId, name: "Synthetic City Marathon" }, { id: org, name: "Synthetic Lakeside 10K" }] };
+const noStatistics = { countingSince: null, firstDay: null, lastDay: "2027-01-01", visits: 0, eventPages: 0, signIns: 0, galleries: 0,
+  ordersStarted: 0, ordersPaid: 0, days: [], sources: { unknown: 0, instagram: 0, google: 0, facebook: 0, other: 0 }, events: [], choices: [] };
+const firstDay = { ...noStatistics, countingSince: "2027-01-01", firstDay: "2027-01-01", visits: 3, days: [{ day: "2027-01-01", visits: 3 }] };
 const queries = [];
 let empty = false;
 globalThis.adminFixture = { viewer: { platformAdmin: true, organizations: [] }, client: {
   async get(path, query) {
     queries.push({path,query});
     if (path === "/v1/admin/organizations") return {items: organizations};
+    if (path === "/v1/admin/statistics") return empty === "first day" ? firstDay : empty ? noStatistics : statistics;
     if (path === "/v1/admin/overview") return { ...counts, money: empty ? [] : counts.money };
     if (path === "/v1/admin/failed-jobs") return { items: empty ? [] : jobs, nextCursor: null };
     if (path.endsWith("/payouts")) return empty ? { organizationId: org, balances: [], payouts: [] } : payouts;
@@ -87,13 +99,20 @@ const pages = {
   overview: (await import("../../src/app/dashboard/admin/page.tsx")).default,
   jobs: (await import("../../src/app/dashboard/admin/jobs/page.tsx")).default,
   payouts: (await import("../../src/app/dashboard/admin/payouts/page.tsx")).default,
+  statistics: (await import("../../src/app/dashboard/admin/statistics/page.tsx")).default,
 };
 const html = {};
 const args = { params: Promise.resolve({ eventId, organizationId: org }), searchParams: Promise.resolve({}) };
 const payoutArgs = { ...args, searchParams: Promise.resolve({ organizationId: org }) };
 for (const [name, Page] of Object.entries(pages)) html[name] = renderToStaticMarkup(await Page(name === "payouts" ? payoutArgs : args));
 html.payoutsPicker = renderToStaticMarkup(await pages.payouts(args));
+const asked = async (searchParams) => renderToStaticMarkup(await pages.statistics({ ...args, searchParams: Promise.resolve(searchParams) }));
+html.statisticsTable = await asked({ eventId, days: "90", view: "table" });
+html.statisticsQueries = JSON.stringify(queries.filter((q) => q.path === "/v1/admin/statistics").map((q) => q.query));
+empty = "first day";
+html.statisticsFirstDay = await asked({ days: "nonsense", eventId: "nonsense" });
 empty = true;
+html.emptyStatistics = renderToStaticMarkup(await pages.statistics(args));
 html.emptyEvents = renderToStaticMarkup(await pages.events(args));
 html.emptyOrganization = renderToStaticMarkup(await pages.organization(args));
 html.emptyActivity = renderToStaticMarkup(await pages.activity(args));
@@ -110,7 +129,7 @@ if (process.env.ADMIN_PREVIEW_DIR) {
   const dir = resolve(process.env.ADMIN_PREVIEW_DIR);
   mkdirSync(dir, { recursive: true });
   const web = fileURLToPath(new URL("../..", import.meta.url));
-  const css = ["src/app/globals.css", "src/app/system.css", "src/app/dashboard/o/[orgId]/(org)/payouts/payouts.css", "src/app/dashboard/admin/admin.css"]
+  const css = ["src/app/globals.css", "src/app/system.css", "src/app/dashboard/o/[orgId]/(org)/payouts/payouts.css", "src/app/dashboard/admin/admin.css", "src/app/dashboard/admin/statistics/statistics.css"]
     .map((file) => readFileSync(resolve(web, file), "utf8")).join("\n");
   for (const [name, body] of Object.entries(html)) writeFileSync(resolve(dir, name + ".html"),
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platform admin preview</title><style>${css}</style><body>${body}</body></html>`);

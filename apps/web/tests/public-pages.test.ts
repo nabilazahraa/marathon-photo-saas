@@ -144,7 +144,7 @@ describe("public pages, round 31 (P6-035)", () => {
     const rows = [...page.matchAll(/<details class="hm-pub-pol" id="([a-z]+)"><summary><h3>([^<]+)<\/h3><\/summary>/g)].map((m) => [m[1], m[2]]);
     assert.deepEqual(rows, [["who", "Who handles your data"], ["what", "What we use"], ["keep", "How long we keep it"], ["see", "Who can see your photos"], ["choices", "Your choices"]]);
     assert.doesNotMatch(page, /<details[^>]* open/, "every row starts closed");
-    // The policy the owner approved on 8 December 2026, unchanged.
+    // The policy the owner approved on 8 December 2026, with the one line P6-065 adds.
     const policy = text(page);
     for (const sentence of [
       "Fotosho runs race photo galleries for event organizers. The organizer of your event decides which runners and photos are in its gallery; we process that data on the organizer's behalf.",
@@ -152,6 +152,7 @@ describe("public pages, round 31 (P6-035)", () => {
       "Event photos taken by the organizer's photographers, and the bib numbers read from them.",
       "Sign-in records: one-time codes (stored only in a protected, non-reversible form) and session records.",
       "If you choose selfie search and the organizer has enabled it: your selfie and face data, used only to find your photos at that event.",
+      "Daily totals of visits to the website, event pages and galleries. They hold nothing about you.",
       "Selfies are deleted within 24 hours.",
       "Face data for an event is deleted when its gallery closes or 90 days after the event, whichever comes first.",
       "Sign-in codes expire after 10 minutes and sessions after 2 hours.",

@@ -34,6 +34,7 @@ from marathon_api.schemas_participant import (
     CodeConsumeRequest,
     CodeRequest,
 )
+from marathon_api.statistics import count
 
 router = APIRouter(prefix="/v1/participant")
 log = logging.getLogger("marathon.participant_auth")
@@ -169,12 +170,15 @@ async def consume_code(
     request: Request,
     response: Response,
     context: ContextDep,
+    background: BackgroundTasks,
     source: SourceDep,
 ) -> None:
+    auth = ParticipantAuth(context.db, context.credentials)
+
     async def work() -> str:
         require_origin(request, context)
         return await run_in_threadpool(
-            ParticipantAuth(context.db, context.credentials).consume_code,
+            auth.consume_code,
             body.challenge,
             body.code,
             source,
@@ -190,6 +194,9 @@ async def consume_code(
         samesite="strict",
         path="/v1/participant",
     )
+    # P6-065: one more sign-in today for this event, after the answer; never who signed in.
+    event_id = auth.decode_handle(body.challenge).event_id
+    background.add_task(count, context.db, "sign_in", event_id, None)
 
 
 def participant_token(request: Request) -> str:

@@ -592,6 +592,7 @@ class Database:
                 "admin_organization_staff(uuid,uuid,integer,uuid)",
                 "admin_activity(uuid,uuid,uuid,integer,timestamptz,uuid)",
                 "admin_update_event_details(uuid,uuid,text,text,timestamptz,text,text)",
+                "admin_statistics(uuid,integer,uuid)",  # P6-065
             )
             for signature in overview_functions:
                 if not conn.scalar(

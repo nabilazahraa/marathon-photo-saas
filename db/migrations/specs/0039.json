@@ -1,0 +1,10 @@
+{
+  "revision": "0039",
+  "newRoles": [],
+  "definers": ["marathon_platform_admin_resolver"],
+  "newTables": ["daily_statistics"],
+  "definerFunctions": {
+    "marathon.count_statistic(text,uuid,text)": "marathon_platform_admin_resolver",
+    "marathon.admin_statistics(uuid,integer,uuid)": "marathon_platform_admin_resolver"
+  }
+}

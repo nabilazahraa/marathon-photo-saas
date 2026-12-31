@@ -30,7 +30,7 @@ describe("actual platform administrator pages", () => {
   assert.equal(result.status, 0, result.stderr);
   const data = JSON.parse(result.stdout);
   it("refuses organizer-only viewers before making any oversight request", () => {
-    assert.deepEqual(data.denied.sort(), ["activity", "event", "events", "jobs", "organization", "overview", "payouts"]);
+    assert.deepEqual(data.denied.sort(), ["activity", "event", "events", "jobs", "organization", "overview", "payouts", "statistics"]);
     assert.equal(data.unauthorizedCalls, 0);
   });
   it("links organizations to their events and retains event-list pagination", () => {
@@ -54,6 +54,24 @@ describe("actual platform administrator pages", () => {
     assert.match(data.html.emptyEvents, /No events match/);
     assert.match(data.html.emptyOrganization, /No staff memberships/);
     assert.match(data.html.emptyActivity, /No activity matches/);
+  });
+  it("P6-065: the statistics, their table view for one event, and the first days", () => {
+    const { statistics, statisticsTable, statisticsFirstDay, emptyStatistics, statisticsQueries } = data.html;
+    assert.match(statistics, /4,820<\/span><span class="hm-ad-stand__what">Visits/);
+    assert.match(statistics, /Out of 405 started/);
+    assert.match(statistics, /40% of the step before/);
+    assert.match(statistics, /3 December 2026 to 1 January 2027/);
+    assert.match(statistics, /<strong>640<\/strong> on 13 Dec/);
+    assert.equal(statistics.match(/<title>\d+ \w+: [\d,]+ visits<\/title>/g).length, 30);
+    assert.match(statistics, /href="\/dashboard\/admin\/statistics\?days=30&amp;view=table"/);
+    assert.match(statisticsTable, /<td>1 January 2027<\/td><td class="hm-ad-num">58<\/td>/);
+    assert.doesNotMatch(statisticsTable, /By event|<svg/);
+    assert.match(statisticsTable, /To this event’s page/);
+    assert.deepEqual(JSON.parse(statisticsQueries), [{ days: "30" }, { days: "90", eventId: "13000000-0000-4000-8000-000000000001" }]);
+    assert.match(statisticsFirstDay, /1 January 2027, since counting started/);
+    assert.match(statisticsFirstDay, /No event page was opened in these dates/);
+    assert.match(emptyStatistics, /Nothing has been counted yet/);
+    assert.doesNotMatch(emptyStatistics, /NaN|undefined|<svg/);
   });
   it("P6-040: overview order, needs-you counts from loaded data, and no fee-contract forms", () => {
     const html = data.html.overview;
