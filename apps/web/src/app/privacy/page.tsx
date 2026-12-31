@@ -11,7 +11,7 @@ export const metadata = { title: "Privacy · Fotosho" };
  * times set large, then the policy in five closed rows with a questions box beside them.
  *
  * The policy text in the rows is the text the owner approved on 8 December 2026 (P4-002, FR-PUB-04),
- * word for word; a change to it needs her approval. Only the layout around it is new.
+ * word for word, plus the daily totals line of P6-065; a change to it needs her approval. Only the layout around it is new.
  */
 export default function PrivacyPage() {
   return (
@@ -53,6 +53,7 @@ export default function PrivacyPage() {
                       <li>Event photos taken by the organizer&apos;s photographers, and the bib numbers read from them.</li>
                       <li>Sign-in records: one-time codes (stored only in a protected, non-reversible form) and session records.</li>
                       <li>If you choose selfie search and the organizer has enabled it: your selfie and face data, used only to find your photos at that event.</li>
+                      <li>Daily totals of website visits, event pages, sign-ins and galleries. They hold nothing about you.</li>
                     </ul>
                   </div>
                 </details>

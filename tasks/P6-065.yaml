@@ -1,0 +1,45 @@
+id: P6-065
+phase: P6
+title: Statistics page for platform admins, from daily totals
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-039, P6-040, P6-061, P6-066]
+approvals_required: [product_scope, schema_or_security_invariant, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 1 January 2027, on the canvas 'Fotosho statistics page': 'yes, build the statistics page, merge and deploy'."
+behaviour_changes:
+  - "Platform admin menu: Statistics. Visits, runner sign-ins, galleries opened and orders paid, where runners stop, visits each day (chart or table), where visits came from, and totals by event, for the last 7, 30 or 90 days and for all events or one."
+  - "The website reports a visit, an opened event page and an opened gallery. The API counts a sign-in when a code is accepted. Orders are read from the orders."
+  - "The Cookies page gets a 'What we count' section and the privacy policy one line. The cookie banner is unchanged."
+safeguards:
+  - "marathon.daily_statistics holds day, kind, event, one of five source words and a total. No visitor, runner, address, cookie or time of day. A SQL test fixes its columns."
+  - "Forced RLS and no runtime grant. The API role can only add one through count_statistic; the identity role can only read through admin_statistics, which checks the live platform admin grant."
+  - "Counting uses no cookie and no browser storage. The website relay rebuilds the message from known fields and answers 204 whatever happened, so it does not show whether an event exists."
+  - "The public route needs the web Origin and has hourly limits, 600 per address and 30,000 together, kept in memory only and dropped with the first count of the next hour."
+  - "A failed count is logged without detail and never fails a page or a sign-in."
+limits:
+  - "Counts are visits, not people. A forged count can inflate a total within the limits; the totals are for trends, not for billing."
+  - "Visitors without JavaScript, reloads, signed-in staff and known robots are not counted. The in-memory limits are per API process."
+  - "Test-mode and free orders are left out, so orders stay at zero until a real payment provider is live."
+  - "A move inside the site that loads a full page is recognised by the referrer, so it depends on Referrer-Policy: same-origin (P6-066)."
+  - "Browsers often hide where a visitor came from; those visits are 'Not known, or typed the address'."
+implementation:
+  branch: task/P6-065-statistics
+  changes:
+    - "db/migrations/0039_daily_statistics.sql, its Alembic revision and spec, db/tests/380_daily_statistics.sql"
+    - "apps/api: statistics.py, routers/statistics.py, schemas_statistics.py, /v1/admin/statistics, the sign-in count in routers/participant.py"
+    - "docs/api/marathon_photo_openapi_v0_42.yaml, from update_p6_065_contract.py"
+    - "apps/web: dashboard/admin/statistics, lib/statistics.ts, lib/visit-count.ts, lib/visit-relay.ts, VisitCounter, /api/visits, the Cookies and Privacy text"
+deployment: "Hosted development stack through the normal pipeline, with additive migration 0039. The running API keeps working on the new schema."
+decisions:
+  - "1 January 2027. The user was asked whether nabilazahraa agrees to the two texts (Cookies page 'What we count' and the privacy line) and whether to merge and deploy to fotosho.co, including the new database table, and answered: 'yes nabilazahraa agrees, merge and deploy it'. Her agreement is recorded as confirmed by the user."
+verification:
+  local:
+    - "The site against a stand-in API in Chrome: one visit per arrival; reloads, plain links inside the site, staff pages and a staff session not counted; nothing saved in the browser."
+    - "Security review and QA by a fresh subagent: changes requested at 487926c, approved after the fixes at 3c4b4bd (rebased without changes on P6-066)."
+  not_checked:
+    - "Whether Safari and Firefox send the referrer after the payment return page refreshes; without it each paid order would add one visit. Check before real payments."
+  remaining:
+    - "Hosted CI at the final head, exact-head approval record, merge, deployment and read-back."

@@ -522,6 +522,7 @@ def attacks(victim: Tenant):
         ("GET", "/v1/admin/overview", "/v1/admin/overview", {}, 403),
         ("GET", "/v1/admin/events", "/v1/admin/events", {}, 403),
         ("GET", "/v1/admin/activity", "/v1/admin/activity", {}, 403),
+        ("GET", "/v1/admin/statistics", "/v1/admin/statistics", {}, 403),
         ("GET", f"{at}/overview", f"{a}/overview", {}, 403),
         ("GET", f"{at}/details", f"{a}/details", {}, 403),
         ("GET", f"{at}/staff", f"{a}/staff", {}, 403),

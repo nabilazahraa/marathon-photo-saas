@@ -5,7 +5,7 @@ Only explicit metadata and aggregate counts leave the definer functions.
 """
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query
@@ -29,6 +29,7 @@ from marathon_api.schemas_admin_overview import (
     AdminStaffRow,
     EventStatus,
 )
+from marathon_api.schemas_statistics import AdminStatistics
 
 router = APIRouter()
 Limit = Annotated[int, Query(ge=1, le=100)]
@@ -199,3 +200,20 @@ def activity(
             f"{items[-1].occurred_at.isoformat()}|{items[-1].id}" if len(rows) > limit else None
         )
         return AdminActivityPage(items=items, next_cursor=next_cursor)
+
+
+@router.get("/statistics", response_model=AdminStatistics)
+def statistics(
+    actor: StaffDep,
+    context: ContextDep,
+    days: Annotated[Literal["7", "30", "90"], Query()] = "30",
+    event_id: Annotated[UUID | None, Query(alias="eventId")] = None,
+) -> AdminStatistics:
+    """P6-065: daily totals of visits, sign-ins, galleries and orders."""
+    with admin.admin_session(context.db) as session:
+        mutation_timeouts(session)
+        data = session.scalar(
+            text("SELECT marathon.admin_statistics(:a,:d,:e)"),
+            {"a": actor.user_id, "d": int(days), "e": event_id},
+        )
+        return AdminStatistics.model_validate(data)

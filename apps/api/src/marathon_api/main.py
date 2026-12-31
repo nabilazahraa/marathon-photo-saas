@@ -30,6 +30,7 @@ from marathon_api.routers import (
     public,
     roster,
     staff,
+    statistics,
     support,
 )
 from marathon_api.settings import Settings
@@ -94,4 +95,5 @@ def create_app(
     app.include_router(invoices.router)  # P5-004
     app.include_router(merchant_accounts.router)  # P5-005
     app.include_router(support.router)  # P6-063
+    app.include_router(statistics.router)  # P6-065
     return app

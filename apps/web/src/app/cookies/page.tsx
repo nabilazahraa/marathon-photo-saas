@@ -12,8 +12,9 @@ export const metadata = {
  * Cookies (P6-061), opened from the cookie notice's "Read more" and the footer. Every line matches
  * the code: the runner session (lib/participant-auth.ts, 2 hours), the staff session and pending
  * sign-in (lib/auth/session-store.ts, 8 hours and 10 minutes; a password reset waits 30 minutes)
- * and the browser storage of the gallery, uploads and page settings. New analytics, ads or an
- * embedded player change this page and need a consent choice first.
+ * and the browser storage of the gallery, uploads and page settings. "What we count" is P6-065
+ * (lib/visit-count.ts): totals without cookies or storage. Analytics that recognise a visitor, ads
+ * or an embedded player change this page and need a consent choice first.
  */
 export default function CookiesPage() {
   return (
@@ -42,6 +43,10 @@ export default function CookiesPage() {
               <section aria-labelledby="saved">
                 <h2 id="saved">Other things saved in your browser</h2>
                 <p>The photos you&apos;ve selected, a note that you went to pay for an order, your recent uploads if you&apos;re a photographer, small page settings, and that you closed the cookie message.</p>
+              </section>
+              <section aria-labelledby="counted">
+                <h2 id="counted">What we count</h2>
+                <p>How many visits the website gets each day, how many event pages and galleries are opened, how many runners sign in, and whether visitors came from Instagram, Google, Facebook or another website. We keep daily totals only: no cookies, and nothing about you.</p>
               </section>
               <section aria-labelledby="control">
                 <h2 id="control">Your control</h2>

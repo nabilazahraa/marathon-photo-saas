@@ -9,9 +9,9 @@ import type { AdminFailedJob } from "../src/lib/failed-jobs.ts";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
 describe("P6-040 platform admin portal helpers", () => {
-  it("has the five sidebar links in order", () => {
+  it("has the six sidebar links in order", () => {
     assert.deepEqual(ADMIN_NAV.map((item) => item.label),
-      ["Overview and organizations", "All events", "Activity", "Failed jobs", "Organizer payouts"]);
+      ["Overview and organizations", "All events", "Activity", "Failed jobs", "Statistics", "Organizer payouts"]);
     assert.equal(ADMIN_NAV[0]?.href, "/dashboard/admin");
   });
   it("counts pending organizations and offers the API's transitions, forward moves in ink", () => {

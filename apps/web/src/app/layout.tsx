@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CookieNotice } from "../components/CookieNotice.tsx";
+import { VisitCounter } from "../components/VisitCounter.tsx";
 import { fontVariables } from "./fonts/fonts.ts";
 import "./globals.css";
 import "./system.css";
@@ -12,7 +13,7 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={fontVariables}>
-      <body>{children}<CookieNotice /></body>
+      <body>{children}<CookieNotice /><VisitCounter /></body>
     </html>
   );
 }
