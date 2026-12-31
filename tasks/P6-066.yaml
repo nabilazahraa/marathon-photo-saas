@@ -1,0 +1,29 @@
+id: P6-066
+phase: P6
+title: Forms sent before the page's script is ready
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: standard
+depends_on: [P4-010, P6-064]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 1 January 2027: 'yes, fix the sign-in error, then merge and deploy'."
+problem: "With scripts off or not loaded yet, sending event sign-in gave 'Internal Server Error' and no code was sent. The site-wide Referrer-Policy: no-referrer makes the browser send 'Origin: null' with a plain form post, and Next refuses it as cross-site. It affects every plain form on the site (first recorded in P5-011)."
+behaviour_changes:
+  - "Event sign-in, the code step and the site's other plain forms work before the page's script is ready."
+  - "The browser now sends the page address as the referrer to this site itself. Other sites still get no referrer."
+limits:
+  - "Next's cross-site check on server actions is unchanged: a form posted from another site is still refused, and the origin 'null' is not allowed."
+implementation:
+  branch: task/P6-066-sign-in-before-script
+  base: 91eff1d
+  changes:
+    - "apps/web: next.config.ts (Referrer-Policy same-origin), tests/security-headers.test.ts"
+deployment: "Hosted development stack through the normal pipeline; website only."
+verification:
+  local:
+    - "Before the change, on the production build with scripts off: the fault was reproduced and the server log named the origin 'null'."
+    - "After it, scripts off at 390 px and on at 1440 px: email, code step and gallery reached. A post naming another site or 'null' as its origin still gets 500; this site's own origin gets 303. Typecheck, 1,152 web tests and the production build passed."
+  remaining:
+    - "Review, hosted CI, exact-head approval record, merge, deployment and read-back."
