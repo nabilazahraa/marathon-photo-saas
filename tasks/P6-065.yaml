@@ -33,7 +33,13 @@ implementation:
     - "docs/api/marathon_photo_openapi_v0_42.yaml, from update_p6_065_contract.py"
     - "apps/web: dashboard/admin/statistics, lib/statistics.ts, lib/visit-count.ts, lib/visit-relay.ts, VisitCounter, /api/visits, the Cookies and Privacy text"
 deployment: "Hosted development stack through the normal pipeline, with additive migration 0039. The running API keeps working on the new schema."
+decisions:
+  - "1 January 2027. The user was asked whether nabilazahraa agrees to the two texts (Cookies page 'What we count' and the privacy line) and whether to merge and deploy to fotosho.co, including the new database table, and answered: 'yes nabilazahraa agrees, merge and deploy it'. Her agreement is recorded as confirmed by the user."
 verification:
+  local:
+    - "The site against a stand-in API in Chrome: one visit per arrival; reloads, plain links inside the site, staff pages and a staff session not counted; nothing saved in the browser."
+    - "Security review and QA by a fresh subagent: changes requested at 487926c, approved after the fixes at 3c4b4bd (rebased without changes on P6-066)."
+  not_checked:
+    - "Whether Safari and Firefox send the referrer after the payment return page refreshes; without it each paid order would add one visit. Check before real payments."
   remaining:
-    - "nabilazahraa's agreement to the Cookies and Privacy wording."
-    - "Security review and QA by a fresh subagent, hosted CI, exact-head approval record, merge, deployment and read-back."
+    - "Hosted CI at the final head, exact-head approval record, merge, deployment and read-back."
