@@ -3,6 +3,7 @@
 # ruff: noqa: F811 -- imported pytest fixtures are resolved by their argument names.
 
 import logging
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from uuid import uuid4
@@ -24,6 +25,7 @@ from test_participant_otp import (  # noqa: F401 - fixtures
     otp_client,
     otp_world,
     outbox,
+    owner,
     sign_in,
     submit,
     wrong,
@@ -147,6 +149,18 @@ def test_counts_at_the_same_moment_are_all_kept(otp_client):
     with ThreadPoolExecutor(8) as pool:
         list(pool.map(lambda _: statistics.count(db, "visit", None, "google"), range(40)))
     assert totals() == [("visit", None, "google", 40)]
+
+
+def test_a_stuck_total_is_given_up_soon(otp_client, caplog):
+    db = otp_client.app.state.context.db
+    statistics.count(db, "visit", None, "google")
+    with owner() as conn, conn.transaction():
+        conn.execute("SELECT 1 FROM marathon.daily_statistics FOR UPDATE")
+        started = time.monotonic()
+        statistics.count(db, "visit", None, "google")
+        assert time.monotonic() - started < 2
+    assert "a daily total was not counted" in caplog.text
+    assert totals() == [("visit", None, "google", 1)]
 
 
 def test_a_sign_in_is_counted_once_and_a_wrong_code_is_not(otp_client, outbox):

@@ -53,7 +53,7 @@ export default function PrivacyPage() {
                       <li>Event photos taken by the organizer&apos;s photographers, and the bib numbers read from them.</li>
                       <li>Sign-in records: one-time codes (stored only in a protected, non-reversible form) and session records.</li>
                       <li>If you choose selfie search and the organizer has enabled it: your selfie and face data, used only to find your photos at that event.</li>
-                      <li>Daily totals of visits to the website, event pages and galleries. They hold nothing about you.</li>
+                      <li>Daily totals of website visits, event pages, sign-ins and galleries. They hold nothing about you.</li>
                     </ul>
                   </div>
                 </details>

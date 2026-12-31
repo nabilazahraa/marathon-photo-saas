@@ -23,8 +23,8 @@ TOTAL_COUNTS_PER_HOUR = 30_000
 
 
 class CountLimiter:
-    """Caps the public count route. Kept in this process's memory only, for at most the current
-    hour, so no visitor's address is ever stored."""
+    """Caps the public count route. Kept in this process's memory only, and dropped with the
+    first count of the next hour, so no visitor's address is ever stored."""
 
     def __init__(self) -> None:
         self._lock = Lock()
@@ -49,6 +49,14 @@ def count(db: Database, metric: Metric, event_id: UUID | None, source: Source | 
     """Best effort: a total that could not be written never fails what the visitor is doing."""
     try:
         with Session(db.app) as session, session.begin():
+            # All of a day's visits from one source share a row. If it is stuck, give up soon:
+            # a statistic must never hold the connections that sign-in needs.
+            session.execute(
+                text(
+                    "SELECT pg_catalog.set_config('lock_timeout','500ms',true),"
+                    " pg_catalog.set_config('statement_timeout','1000ms',true)"
+                )
+            )
             session.execute(
                 text("SELECT marathon.count_statistic(:m, :e, :s)"),
                 {"m": metric, "e": event_id, "s": source},

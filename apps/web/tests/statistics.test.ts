@@ -35,7 +35,6 @@ describe("P6-065 what the browser counts", () => {
       { automated: true }, { pathname: "/dashboard/admin" }, { pathname: "/login" }, { pathname: "/participant/orders" }]) {
       const page = open(start);
       page.counter.visit();
-      page.counter.event(EVENT, false);
       assert.deepEqual(page.sent, [], JSON.stringify(start));
     }
     assert.equal(startsVisit("/events/x"), true);
@@ -51,12 +50,45 @@ describe("P6-065 what the browser counts", () => {
   });
 
   it("counts a gallery reached after a reload of the sign-in step, not a reload of the gallery", () => {
-    const signingIn = open({ navigation: "reload" });
+    const signingIn = open({ navigation: "reload", pathname: `/events/${EVENT}` });
     signingIn.counter.event(EVENT, false); signingIn.counter.event(EVENT, true);
     assert.deepEqual(signingIn.sent, [{ kind: "gallery", eventId: EVENT }]);
-    const reloaded = open({ navigation: "reload" });
+    const reloaded = open({ navigation: "reload", pathname: `/events/${EVENT}` });
     reloaded.counter.event(EVENT, true);
     assert.deepEqual(reloaded.sent, []);
+  });
+
+  it("counts an event found by the site's own search or after a reload elsewhere, but no second visit", () => {
+    for (const start of [
+      { referrer: `${ORIGIN}/?q=city`, pathname: `/events/${EVENT}` }, { referrer: `${ORIGIN}/`, pathname: "/" },
+      { navigation: "reload", referrer: "https://www.google.com/", pathname: "/" }, { referrer: `${ORIGIN}/events/${OTHER}`, pathname: `/events/${EVENT}` },
+    ]) {
+      const { sent, counter } = open(start);
+      counter.event(EVENT, false); counter.visit();
+      assert.deepEqual(sent.map((m) => m.kind), ["event_page"], JSON.stringify(start));
+    }
+    const { sent, counter } = open({ referrer: `${ORIGIN}/?q=city`, pathname: `/events/${EVENT}` });
+    counter.event(EVENT, false);
+    assert.deepEqual(sent, [{ kind: "event_page", eventId: EVENT, source: "unknown" }]);
+  });
+
+  it("does not count the event or gallery again on a reload or on coming back from the orders", () => {
+    for (const start of [
+      { navigation: "reload", pathname: `/events/${EVENT}` }, { navigation: "back_forward", pathname: `/events/${EVENT.toUpperCase()}` },
+      { referrer: `${ORIGIN}/participant/orders`, pathname: `/events/${EVENT}` }, { referrer: `${ORIGIN}/events/${EVENT}/me/face`, pathname: `/events/${EVENT}` },
+      { referrer: "https://pay.example/", pathname: "/participant/orders/1/return" }, { automated: true },
+    ]) {
+      const { sent, counter } = open(start);
+      if (!start.pathname?.startsWith("/events")) counter.visit();
+      counter.event(EVENT, true); counter.visit();
+      assert.deepEqual(sent, [], JSON.stringify(start));
+    }
+  });
+
+  it("relies on the browser telling this site, and only this site, where a page load came from", async () => {
+    const { default: config } = await import("../next.config.ts");
+    const site = (await config.headers!()).find((rule) => rule.source === "/:path*");
+    assert.equal(site?.headers.find((header) => header.key === "Referrer-Policy")?.value, "same-origin");
   });
 
   it("saves nothing in the browser, and every page and the event page carry the counter", () => {

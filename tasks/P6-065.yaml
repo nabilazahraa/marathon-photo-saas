@@ -5,7 +5,7 @@ status: in_review
 assignee: Claude
 human_owner: nabilazahraa
 risk: protected
-depends_on: [P6-039, P6-040, P6-061]
+depends_on: [P6-039, P6-040, P6-061, P6-066]
 approvals_required: [product_scope, schema_or_security_invariant, production_aws]
 process: docs/exec-plans/p4-p6-fast-track.md
 requested_by: "The user (Shaheer Tariq), 1 January 2027, on the canvas 'Fotosho statistics page': 'yes, build the statistics page, merge and deploy'."
@@ -17,12 +17,13 @@ safeguards:
   - "marathon.daily_statistics holds day, kind, event, one of five source words and a total. No visitor, runner, address, cookie or time of day. A SQL test fixes its columns."
   - "Forced RLS and no runtime grant. The API role can only add one through count_statistic; the identity role can only read through admin_statistics, which checks the live platform admin grant."
   - "Counting uses no cookie and no browser storage. The website relay rebuilds the message from known fields and answers 204 whatever happened, so it does not show whether an event exists."
-  - "The public route needs the web Origin and has hourly limits, 600 per address and 30,000 together, kept in memory for the current hour only."
+  - "The public route needs the web Origin and has hourly limits, 600 per address and 30,000 together, kept in memory only and dropped with the first count of the next hour."
   - "A failed count is logged without detail and never fails a page or a sign-in."
 limits:
   - "Counts are visits, not people. A forged count can inflate a total within the limits; the totals are for trends, not for billing."
   - "Visitors without JavaScript, reloads, signed-in staff and known robots are not counted. The in-memory limits are per API process."
   - "Test-mode and free orders are left out, so orders stay at zero until a real payment provider is live."
+  - "A move inside the site that loads a full page is recognised by the referrer, so it depends on Referrer-Policy: same-origin (P6-066)."
   - "Browsers often hide where a visitor came from; those visits are 'Not known, or typed the address'."
 implementation:
   branch: task/P6-065-statistics

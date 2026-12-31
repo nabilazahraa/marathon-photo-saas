@@ -104,9 +104,10 @@ BEGIN
     'orders_paid', (SELECT count(*) FROM bought WHERE paid),
     'days', CASE WHEN since IS NULL THEN '[]'::jsonb ELSE
       (SELECT jsonb_agg(jsonb_build_object('day', d.day, 'visits', d.visits) ORDER BY d.day) FROM (
-        SELECT first_day + n AS day, coalesce((SELECT sum(c.total) FROM counted c
-            WHERE c.metric = visit_metric AND c.day = first_day + n), 0) AS visits
-          FROM generate_series(0, last_day - first_day) AS n) d) END,
+        SELECT first_day + n AS day, coalesce(v.visits, 0) AS visits
+          FROM generate_series(0, last_day - first_day) AS n
+          LEFT JOIN (SELECT c.day, sum(c.total) AS visits FROM counted c
+                      WHERE c.metric = visit_metric GROUP BY c.day) v ON v.day = first_day + n) d) END,
     'sources', coalesce((SELECT jsonb_object_agg(x.source, x.visits) FROM (
       SELECT c.source, sum(c.total) AS visits FROM counted c
        WHERE c.metric = visit_metric GROUP BY c.source) x), '{}'::jsonb),

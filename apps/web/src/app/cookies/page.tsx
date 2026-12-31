@@ -46,7 +46,7 @@ export default function CookiesPage() {
               </section>
               <section aria-labelledby="counted">
                 <h2 id="counted">What we count</h2>
-                <p>How many visits the website gets each day, how many event pages and galleries are opened, and whether visitors came from Instagram, Google, Facebook or another website. We keep daily totals only: no cookies, and nothing about you.</p>
+                <p>How many visits the website gets each day, how many event pages and galleries are opened, how many runners sign in, and whether visitors came from Instagram, Google, Facebook or another website. We keep daily totals only: no cookies, and nothing about you.</p>
               </section>
               <section aria-labelledby="control">
                 <h2 id="control">Your control</h2>

@@ -33,12 +33,26 @@ export function startsVisit(pathname: string): boolean {
 
 export interface PageStart { navigation: string; referrer: string; origin: string; pathname: string; automated: boolean }
 
-/** One counter per page load. A reload or the Back button is not a new visit. */
+/**
+ * One counter per page load. A reload, the Back button or a full page load from inside the site is
+ * not a new visit. The last one is known by the referrer, which the browser gives this site only
+ * under Referrer-Policy: same-origin (next.config.ts, P6-066); with no-referrer every plain link
+ * and search form would count as a visit.
+ */
 export function createCounter(start: PageStart, send: (message: CountMessage) => void) {
-  let own = false;
-  try { own = new URL(start.referrer).origin === start.origin; } catch { /* no referrer */ }
+  let from: URL | null = null;
+  try { from = new URL(start.referrer); } catch { /* no referrer */ }
+  const own = from?.origin === start.origin;
   const visit = !start.automated && start.navigation === "navigate" && !own && startsVisit(start.pathname);
-  const source = visitSource(start.referrer);
+  const source = own ? "unknown" : visitSource(start.referrer);
+  // Coming back to an event already counted: its page reloaded, or a return from paying.
+  const returning = (eventId: string) => {
+    const path = `/events/${eventId}`.toLowerCase();
+    const inEvent = (pathname: string) => pathname.toLowerCase() === path || pathname.toLowerCase().startsWith(`${path}/`);
+    const inOrders = (pathname: string) => /^\/participant(\/|$)/.test(pathname);
+    if (inOrders(start.pathname)) return true;
+    return inEvent(start.pathname) && (start.navigation !== "navigate" || (own && from !== null && (inEvent(from.pathname) || inOrders(from.pathname))));
+  };
   const sent = new Set<string>();
   const signingIn = new Set<string>();
   const once = (message: CountMessage) => {
@@ -51,10 +65,11 @@ export function createCounter(start: PageStart, send: (message: CountMessage) =>
     visit() { if (visit) once({ kind: "visit", source }); },
     event(eventId: string, signedIn: boolean) {
       if (start.automated) return;
-      if (visit) once({ kind: "event_page", eventId, source });
+      const again = returning(eventId);
+      if (!again) once({ kind: "event_page", eventId, source });
       if (!signedIn) signingIn.add(eventId);
       // After signing in here, or on arriving still signed in; a reload shows it again uncounted.
-      else if (visit || signingIn.has(eventId)) once({ kind: "gallery", eventId });
+      else if (!again || signingIn.has(eventId)) once({ kind: "gallery", eventId });
     },
   };
 }
