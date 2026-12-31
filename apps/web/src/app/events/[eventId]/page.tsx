@@ -25,6 +25,7 @@ import { publicClient } from "../../../server/public-api.ts";
 import { buyNow, buyPackage, checkCoupon, downloadPhoto, hidePhoto, startCheckout } from "../../participant/orders/actions.ts";
 import { sendMessage } from "../../contact/actions.ts";
 import { SelfiePanel } from "./me/face/SelfiePanel.tsx";
+import { EmailSuggestion } from "../../../components/EmailSuggestion.tsx";
 import { HelpPanel } from "../../../components/HelpPanel.tsx";
 import { GallerySignOut, GalleryShopView } from "./me/GalleryShopView.tsx";
 import styles from "./me/gallery.module.css";
@@ -192,6 +193,7 @@ async function FindPhotos({ eventId, query }: { eventId: string; query: Awaited<
                 required
                 {...fieldError(errorKey === "invalid")}
               />
+              <EmailSuggestion inputId="find-email" />
             </div>
             <button type="submit" className="hm-btn hm-btn--primary hm-find__submit">Email me a code</button>
           </form>

@@ -1,0 +1,28 @@
+id: P6-064
+phase: P6
+title: Suggest the right email provider on event sign-in
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: standard
+depends_on: [P4-010, P6-018]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 1 January 2027, after a screenshot of another site: 'lets implement it on Event sign-in', then 'after implementin, merge and deploy'."
+behaviour_changes:
+  - "On the event sign-in form, an address such as name@gmail.cpom gets 'Did you mean name@gmail.com?' under the field after a half-second pause. Tapping it corrects the field; ignoring it changes nothing and the form still sends."
+limits:
+  - "Only the provider is checked, against Gmail, Yahoo, Hotmail, Outlook and iCloud. A typo in the name before the @ is not seen."
+  - "It runs in the browser. Nothing is sent, stored or logged, and it says nothing about whether an address exists or is registered."
+  - "Not on staff sign-in, the password reset, invitations, the roster or the help form: the user chose event sign-in only."
+implementation:
+  branch: task/P6-064-email-typo-suggestion
+  base: c893f0b
+  changes:
+    - "apps/web: lib/email-suggestion.ts, components/EmailSuggestion.tsx, the sign-in form in events/[eventId]/page.tsx, event.css, tests/email-suggestion.test.ts"
+deployment: "Hosted development stack through the normal pipeline; website only."
+verification:
+  local:
+    - "Typecheck, all web tests and the production build. The built page in a browser at 320, 390 and 1440 px: typing, the pause, the keyboard, accepting, ignoring and sending, a real domain and a very long address."
+  remaining:
+    - "Fresh-subagent review, hosted CI, exact-head approval record, merge, deployment and read-back."
