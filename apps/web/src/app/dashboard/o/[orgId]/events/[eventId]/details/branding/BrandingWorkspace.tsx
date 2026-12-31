@@ -189,8 +189,8 @@ export function BrandingWorkspace(props: BrandingWorkspaceProps) {
           </div>
           {view === "card" ? <EventCardPreview event={preview} /> : <EventPagePreview event={preview} phone={view === "phone"} />}
           <p className="hm-det-quiet">
-            Your saved cover and logo, as runners see them. Cover and logo changes show on the public page as soon as you
-            save. Runner pages don’t show the brand colour yet.
+            Your saved cover and logo, as runners will see them. fotosho checks each new one before it goes public. Runner
+            pages don’t show the brand colour yet.
           </p>
         </section>
       </aside>

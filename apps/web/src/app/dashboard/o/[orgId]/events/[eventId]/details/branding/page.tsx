@@ -1,4 +1,5 @@
 import { Flash, type SearchParams } from "../../../../../../../../components/Flash.tsx";
+import { ReviewNotices } from "../../../../../../../../components/ReviewNotices.tsx";
 import { requireEvent } from "../../../../../../../../server/staff.ts";
 import { removeBranding, saveBrandColor, uploadBranding } from "../../actions.ts";
 import { DetailsTabs } from "../DetailsTabs.tsx";
@@ -26,6 +27,7 @@ export default async function EventBrandingPage({
     <div className="hm hm-det">
       <DetailsTabs base={base} />
       <Flash params={await searchParams} />
+      <ReviewNotices event={event} only="images" />
       <BrandingWorkspace
         organizationId={org.id}
         eventId={event.id}

@@ -13,6 +13,7 @@ import type { PipelineProgress } from "../../../../../../lib/photo-library.ts";
 import { eventPages, roleAllows } from "../../../../../../lib/roles.ts";
 import type { Page, Price, Race, StaffAssignment, Usage } from "../../../../../../lib/types.ts";
 import { load, requireEvent } from "../../../../../../server/staff.ts";
+import { ReviewNotices } from "../../../../../../components/ReviewNotices.tsx";
 import { changeEventStatus } from "./actions.ts";
 import "./overview.css";
 
@@ -38,7 +39,7 @@ const NEXT_STATUS: Record<string, Transition[]> = {
   ],
 };
 
-const DRAFT_NOTE = "This event is a private draft. Publishing lists it in the public event directory; a start time is required first.";
+const DRAFT_NOTE = "This event is a private draft. Publishing opens its page to anyone who has the link. fotosho checks your first event before it shows on the home page. A start time is required first.";
 const ARCHIVED_NOTE = "This event is archived and no longer listed publicly.";
 
 interface SalesTotals {
@@ -464,6 +465,7 @@ export default async function EventOverview({
       </div>
 
       <Flash params={await searchParams} />
+      {can.manage ? <ReviewNotices event={event} /> : null}
 
       <section aria-labelledby="journey-title">
         <h2 className="visually-hidden" id="journey-title">Where this event is</h2>

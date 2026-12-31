@@ -52,39 +52,39 @@ def approvals(actor: StaffDep, context: ContextDep) -> AdminApprovalList:
 def decide(
     event_id: UUID, body: AdminApprovalDecision, actor: StaffDep, context: ContextDep
 ) -> AdminApprovalResult:
+    parts = body.versions.parts()
     with admin.admin_session(context.db) as session:
         mutation_timeouts(session)
-        decided = session.execute(
-            text("SELECT * FROM marathon.admin_review_event(:a,:e,:p,:v,:ok,:r,:n)"),
-            {
-                "a": actor.user_id,
-                "e": event_id,
-                "p": body.part,
-                "v": body.version,
-                "ok": body.approve,
-                "r": body.reason,
-                "n": body.note,
-            },
-        ).one()
+        # One transaction: a part that changed since the admin looked refuses all of it.
+        decided = [
+            session.execute(
+                text("SELECT * FROM marathon.admin_review_event(:a,:e,:p,:v,:ok,:r,:n)"),
+                {
+                    "a": actor.user_id,
+                    "e": event_id,
+                    "p": part,
+                    "v": version,
+                    "ok": body.approve,
+                    "r": body.reason,
+                    "n": body.note,
+                },
+            ).one()
+            for part, version in parts.items()
+        ]
         owners = session.execute(
             text("SELECT * FROM marathon.admin_event_owner_emails(:a,:e)"),
             {"a": actor.user_id, "e": event_id},
         ).all()
     # Saved: the rest is best effort.
-    if decided.replaced_key is not None:
-        org = decided.organization_id
-        delete_branding_object(
-            optional_branding_storage(context, org, event_id), org, event_id, decided.replaced_key
-        )
+    org = decided[0].organization_id
+    replaced = [row.replaced_key for row in decided if row.replaced_key is not None]
+    if replaced:
+        storage = optional_branding_storage(context, org, event_id)
+        for key in replaced:
+            delete_branding_object(storage, org, event_id, key)
     return AdminApprovalResult(
         owner_emailed=email_owners(
-            context,
-            owners,
-            decided.organization_id,
-            event_id,
-            body.part,
-            body.reason,
-            body.note,
+            context, owners, org, event_id, list(parts), body.reason, body.note
         )
     )
 

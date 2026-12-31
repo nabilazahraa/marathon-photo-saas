@@ -1,0 +1,47 @@
+id: P6-067
+phase: P6
+title: Approve first events, banners and logos before runners see them, and hide an event
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P6-039, P6-040, P6-063, P6-065]
+approvals_required: [product_scope, schema_or_security_invariant, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user, 1 January 2027, on the canvas 'Fotosho approval screen': 'yes build it with the hide button included'. The question was whether they are happy with the design and whether to build it with the Hide button. Merging and deploying were not part of that answer."
+behaviour_changes:
+  - "Platform admin menu: Approvals, with the number waiting. One place to approve or reject an organization's first event and every new banner or logo, oldest first."
+  - "An organization's first published event is not on the home page or in search until it is approved. Its page still opens by its link, and runners can use it. Later events of an approved organization are listed at once."
+  - "A new banner or logo is public only once approved. The one approved before it stays until then. Removing an image removes it for everyone at once."
+  - "Rejecting needs one of four fixed reasons and can carry a note. The organizer sees both on the Overview and Branding pages and gets them by email. A corrected event comes back to the queue by itself."
+  - "Hide event, on the admin's event page: runners can't find it, open it, sign in, use an open session or download until it is shown again. Publishing it again does not undo it. The organizer sees that it is hidden."
+  - "Emails: to hello@fotosho.co when something starts to wait, at most one an hour for one event and 20 an hour in all; to the organization's active owners when an admin decides."
+safeguards:
+  - "marathon.event_reviews has forced RLS. Organizers can read their own rows and have no right to write one; a trigger on marathon.events and the admin functions write them. The API cannot skip the trigger."
+  - "Each admin function checks the live platform admin grant. A decision names the version the admin saw of each part and is refused (409) if that part changed or no longer waits. Several parts are approved in one transaction or not at all. Decisions and hiding are audited."
+  - "Object keys stay in the API. Admin image responses are private and never cached."
+  - "Emails go out after the change is saved and never fail it. The page says so when the owner could not be emailed. Addresses, notes and provider detail are not logged."
+  - "Events published before this change stay as they are, with their images. The first change to such an event is what starts to wait."
+limits:
+  - "A name, date or place changed after approval is not checked again; Hide is the answer to misuse."
+  - "Images already copied by a browser or the content network can still be served for up to a day after hiding or removal, as before (migration 0035)."
+  - "While the new API starts during a deployment, the old one still shows images and first events without approval, for a few minutes."
+  - "The queue shows at most 200 events. Images are not scanned automatically."
+  - "Hiding also stops runners who have paid. The confirmation box says so."
+implementation:
+  branch: task/P6-067-approvals
+  changes:
+    - "db/migrations/0040_event_reviews.sql, its Alembic revision and spec, db/tests/400_event_reviews.sql; 50_public_directory.sql expects the one new policy"
+    - "apps/api: event_reviews.py, routers/admin_reviews.py, schemas_admin_reviews.py; events, public, support, participant and admin routes use the new functions"
+    - "docs/api/marathon_photo_openapi_v0_43.yaml, from update_p6_067_contract.py"
+    - "apps/web: dashboard/admin/approvals, ReviewNotices, lib/approvals.ts, server/approvals.ts, the admin event page and table, and the organizer's Overview and Branding text"
+deployment: "Hosted development stack through the normal pipeline, with additive migration 0040. The running API keeps working on the new schema. Needs a recorded decision first."
+verification:
+  local:
+    - "PostgreSQL 17: all SQL suites, and test_event_approvals.py over the API."
+    - "scripts/stage3/pipeline_migration.py applied 0040 to a disposable cluster at 0039, with catalog_verified and authority_restored true."
+    - "Web type check, tests and production build. The new pages in Chrome at 390, 1024 and 1440 px with synthetic data: no sideways overflow."
+  not_checked:
+    - "The pages against the hosted API with a signed-in admin, and a real email."
+  remaining:
+    - "Security review and QA by fresh subagents, hosted CI, exact-head approval, the deployment decision, deployment and read-back."

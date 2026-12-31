@@ -1,8 +1,19 @@
 "use server";
-import { FormError, text } from "../../../../../lib/forms.ts";
+import { FormError, oneOf, text } from "../../../../../lib/forms.ts";
 import { parseUuid } from "../../../../../lib/ids.ts";
 import { ApiError } from "../../../../../lib/api-client.ts";
 import { act, staffClient } from "../../../../../server/staff.ts";
+
+/** P6-067: takes one event away from runners, or gives it back. */
+export async function setEventHidden(form: FormData) {
+  const id = parseUuid(form.get("eventId"));
+  if (!id) throw new FormError("Invalid event");
+  await act(`/dashboard/admin/events/${id}`, async () => {
+    const hidden = oneOf(form, "hidden", ["yes", "no"] as const) === "yes";
+    await (await staffClient()).send("PUT", `/v1/admin/events/${id}/visibility`, { body: { hidden } });
+    return hidden ? "event_hidden" : "event_shown";
+  });
+}
 
 export async function saveAdminEvent(form: FormData) {
   const id = parseUuid(form.get("eventId"));

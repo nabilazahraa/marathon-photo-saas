@@ -16,6 +16,7 @@ from marathon_api.main import create_app
 SEEDED = [EVENT_A, EVENT_B, EVENT_OTHER]
 ADMIN = "11000000-0000-4000-8000-00000000a067"
 QUEUE = "/v1/admin/approvals"
+EVENT_V, IMAGE_V = "0" * 32, "0" * 16  # well-formed versions of nothing
 
 
 def sql(statement, params=()):
@@ -97,7 +98,7 @@ def waiting(api, event_id):
 
 
 def decide(api, event_id, part, version, *, reason=None, note=None, token="platform-admin"):
-    body = {"part": part, "version": version, "approve": reason is None}
+    body = {"versions": {part: version}, "approve": reason is None}
     if reason:
         body["reason"] = reason
     if note is not None:
@@ -140,7 +141,7 @@ def test_a_first_event_waits_then_is_listed(api, mail):
     assert (answer.status_code, answer.json()) == (200, {"ownerEmailed": True})
     assert listed(api, event_id) and waiting(api, event_id) is None
     told = mail.sent[-1]
-    assert told.to == "a@example.invalid" and "approved" in told.subject
+    assert told.to == "a@example.invalid" and told.subject.startswith("Approved")
     assert f"/dashboard/o/{ORG_A}/events/{event_id}" in told.text_body
     assert decide(api, event_id, "event", row["listingVersion"]).status_code == 409
 
@@ -294,22 +295,56 @@ def test_only_platform_admins_may_look_decide_or_hide(api):
 @pytest.mark.parametrize(
     "body",
     [
-        {"part": "event", "approve": False},
-        {"part": "event", "approve": False, "reason": "quality"},
-        {"part": "cover", "approve": False, "reason": "test_event"},
-        {"part": "event", "approve": True, "reason": "test_event"},
-        {"part": "event", "approve": True, "note": "hello"},
-        {"part": "event", "approve": False, "reason": "test_event", "note": "x" * 501},
-        {"part": "banner", "approve": True},
+        {"versions": {"event": EVENT_V}, "approve": False},
+        {"versions": {"event": EVENT_V}, "approve": False, "reason": "quality"},
+        {"versions": {"cover": IMAGE_V}, "approve": False, "reason": "test_event"},
+        {
+            "versions": {"event": EVENT_V, "cover": IMAGE_V},
+            "approve": False,
+            "reason": "unsuitable",
+        },
+        {"versions": {"event": EVENT_V}, "approve": True, "reason": "test_event"},
+        {"versions": {"event": EVENT_V}, "approve": True, "note": "hello"},
+        {
+            "versions": {"event": EVENT_V},
+            "approve": False,
+            "reason": "test_event",
+            "note": "x" * 501,
+        },
+        {"versions": {"banner": IMAGE_V}, "approve": True},
+        {"versions": {"cover": EVENT_V}, "approve": True},
+        {"versions": {}, "approve": True},
     ],
 )
 def test_a_malformed_decision_is_refused(api, body):
     response = api.post(
-        f"{QUEUE}/{uuid4()}/decisions",
-        json={"version": "0" * 32, **body},
-        headers=headers("platform-admin"),
+        f"{QUEUE}/{uuid4()}/decisions", json=body, headers=headers("platform-admin")
     )
     assert response.status_code == 422
+
+
+def test_an_event_and_its_images_are_approved_together_or_not_at_all(api, mail):
+    event_id = new_event(api, publish=False)
+    upload(api, event_id, "cover")
+    set_status(api, event_id, "published")
+    row = waiting(api, event_id)
+    versions = {"event": row["listingVersion"], "cover": row["coverVersion"]}
+
+    def approve(sent):
+        return api.post(
+            f"{QUEUE}/{event_id}/decisions",
+            json={"versions": sent, "approve": True},
+            headers=headers("platform-admin"),
+        ).status_code
+
+    assert approve({**versions, "cover": IMAGE_V}) == 409
+    assert not listed(api, event_id)  # the event alone was not approved
+    before = len(mail.sent)
+    assert approve(versions) == 200
+    assert listed(api, event_id)
+    assert api.get(f"/v1/events/{event_id}").json()["hasCover"] is True
+    assert len(mail.sent) == before + 1  # one email about both
+    assert "your event and banner" in mail.sent[-1].subject
 
 
 def test_a_failed_email_never_undoes_or_blocks_the_change(api, mail, monkeypatch, caplog):

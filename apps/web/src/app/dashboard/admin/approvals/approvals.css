@@ -1,0 +1,57 @@
+/* P6-067, from the approved canvas "Fotosho approval screen". Tokens only, no animation. */
+.hm-ap { display: grid; grid-template-columns: minmax(17rem, 1fr) minmax(0, 2.6fr); gap: var(--space-xl); align-items: start; }
+.hm-ap-queue ul { margin: 0; padding: 0; list-style: none; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-ap-queue li { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.hm-ap-queue a { display: flex; align-items: center; gap: var(--space-sm); min-height: 84px; padding: var(--space-sm); font-size: var(--text-sm); color: var(--color-ink); text-decoration: none; }
+.hm-ap-queue a:hover { background: var(--color-paper-2); }
+.hm-ap-queue a[aria-current] { background: var(--color-ink); color: var(--color-on-ink); }
+.hm-ap-row { display: flex; flex-direction: column; min-width: 0; }
+.hm-ap-row strong { font-size: var(--text-md); font-weight: 600; overflow-wrap: anywhere; }
+.hm-ap-thumb { flex: none; width: 88px; height: 50px; border-radius: var(--radius-card); object-fit: cover; }
+.hm-ap-thumb--logo { object-fit: contain; background: var(--color-surface, var(--color-paper)); }
+.hm-ap-thumb--ini { display: flex; align-items: flex-end; box-sizing: border-box; padding: 0 var(--space-xs) var(--space-2xs); background: var(--color-paper-3); color: var(--color-ink); font: var(--display-weight) var(--text-2xl)/0.85 var(--font-display); overflow: hidden; }
+
+.hm-ap-title { display: flex; flex-direction: column; gap: var(--space-2xs); }
+.hm-ap-title > p:first-child { font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
+.hm .hm-ap-title h2 { font-size: var(--text-2xl); overflow-wrap: anywhere; }
+.hm-ap-what { max-width: 62ch; }
+.hm-ap-pics { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-md) var(--space-lg); }
+.hm-ap-fig { flex: 999 1 24rem; max-width: 48rem; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: var(--space-xs); }
+.hm-ap-fig--old { flex: 1 1 12rem; max-width: 18rem; }
+.hm-ap-fig figcaption { font-size: var(--text-sm); color: var(--color-muted); }
+.hm-ap-img { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-card); object-fit: cover; background: var(--color-paper-3); }
+.hm-ap-img--logo { box-sizing: border-box; padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule); object-fit: contain; background: var(--color-paper); }
+.hm-ap-ini { display: flex; align-items: flex-end; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; padding: 0 var(--space-md) var(--space-xs); border-radius: var(--radius-card); background: var(--color-paper-3); color: var(--color-ink); font: var(--display-weight) var(--text-3xl)/0.85 var(--font-display); overflow: hidden; }
+
+.hm-ap-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+.hm-ap-reject[open] { order: 1; flex: 1 1 100%; min-width: 0; }
+.hm-ap-reject > summary { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 0 var(--space-lg); border: var(--rule-bar) solid var(--color-error); border-radius: var(--radius-card); font: var(--display-weight) var(--text-md)/1 var(--font-display); color: var(--color-error); cursor: pointer; list-style: none; }
+.hm-ap-reject > summary::-webkit-details-marker { display: none; }
+.hm-ap-reject > form { display: flex; flex-direction: column; gap: var(--space-md); margin-top: var(--space-sm); padding: var(--space-lg); border: var(--rule-bar) solid var(--color-error); border-radius: var(--radius-card); }
+.hm-ap-reject fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.hm-ap-reject legend { padding: 0 0 var(--space-xs); font-weight: 600; }
+.hm-ap-reasons { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.hm-ap-reasons label { position: relative; display: inline-flex; cursor: pointer; }
+.hm-ap-reasons input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.hm-ap-reasons span { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: var(--space-2xs) var(--space-md); border: var(--rule-hair) solid var(--color-ink); border-radius: var(--radius-card); font-size: var(--text-sm); font-weight: 500; }
+.hm-ap-reasons input:checked + span { background: var(--color-ink); color: var(--color-on-ink); }
+.hm-ap-reasons input:focus-visible + span { outline: var(--rule-bar) solid var(--color-focus); outline-offset: 2px; }
+.hm .hm-ap-reject textarea { width: 100%; box-sizing: border-box; padding: var(--space-sm); border: var(--rule-hair) solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: 400 var(--text-md)/1.4 var(--font-body); resize: vertical; }
+.hm .hm-ap-danger { border-color: var(--color-error); background: var(--color-error); color: var(--color-paper); }
+.hm .hm-ap-danger:hover { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-on-ink); }
+
+.hm-ap-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-lg) var(--space-xl); align-items: start; }
+.hm-ap-facts dl { margin: 0; font-size: var(--text-sm); }
+.hm-ap-facts dl > div { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.hm-ap-facts dt { color: var(--color-muted); }
+.hm-ap-facts dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.hm .hm-ap-facts h3 { max-width: none; font-size: var(--text-lg); line-height: 1.1; }
+.hm-ap-facts ul { display: flex; flex-direction: column; gap: var(--space-2xs); margin: 0; padding: 0 0 0 var(--space-md); font-size: var(--text-sm); }
+
+@media (max-width: 75rem) { .hm-ap { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 60rem) {
+  /* Phones: the review first, then the rest of the queue (the approved phone board). */
+  .hm-ap-review { order: -1; }
+  .hm-ap-facts { grid-template-columns: minmax(0, 1fr); }
+  .hm-ap-acts > form, .hm-ap-acts > form .hm-btn { width: 100%; }
+}

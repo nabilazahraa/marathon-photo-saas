@@ -172,9 +172,9 @@ describe("branding page (P6-021)", () => {
     assert.match(preview, /\) : event\.logoSrc \? \(/);
     assert.match(preview, /\{formatDate\(event\.startsAt, event\.timezoneName\)\}/);
     assert.doesNotMatch(preview, /formatDateTime|locationLabel|organizerName|By \{/);
-    // The colour is saved but not shown to runners; cover and logo show at once.
+    // The colour is saved but not shown to runners; a cover or logo is checked first (P6-067).
     assert.match(workspace, /Saved for this event\. Runner pages don’t show the brand colour yet\./);
-    assert.match(squash(workspace), /Cover and logo changes show on the public page as soon as you save\./);
+    assert.match(squash(workspace), /fotosho checks each new one before it goes public\./);
     assert.doesNotMatch(workspace, /Changes show on the public page as soon as you save|the colour you pick/);
     assert.match(framer, /No cover yet: runners see a plain dark header, and your logo or the event’s initials in the event list\./);
     assert.doesNotMatch(framer, /runners see the brand colour/);

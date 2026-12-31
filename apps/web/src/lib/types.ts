@@ -1,3 +1,4 @@
+import type { EventReview } from "./approvals.ts";
 /** Response shapes from docs/api/phase-2-runtime.md (camelCase JSON). */
 
 export interface OrganizationMembership {
@@ -14,6 +15,7 @@ export interface OwnInvitation {
   invitationRevision: number;
 }
 
+
 export interface OrganizerEvent {
   id: string;
   organizationId: string;
@@ -29,6 +31,8 @@ export interface OrganizerEvent {
   brandPrimaryColor: string | null;
   hasLogo: boolean;
   hasCover: boolean;
+  /** P6-067: what fotosho has checked, and whether it has hidden the event. */
+  review?: EventReview | null;
 }
 
 export interface Page<T> {

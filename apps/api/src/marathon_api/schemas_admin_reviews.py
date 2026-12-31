@@ -6,6 +6,7 @@ from uuid import UUID
 
 from pydantic import Field, field_validator, model_validator
 
+from marathon_api.event_reviews import ReviewPartName
 from marathon_api.schemas import RequestModel, ResponseModel
 from marathon_api.schemas_support import plain_text
 
@@ -38,9 +39,26 @@ class AdminApprovalList(ResponseModel):
     items: list[AdminApproval]
 
 
+class ApprovalVersions(RequestModel):
+    """The version the admin saw of each part this decision is about."""
+
+    event: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    logo: str | None = Field(default=None, pattern=r"^[a-f0-9]{16}$")
+    cover: str | None = Field(default=None, pattern=r"^[a-f0-9]{16}$")
+
+    def parts(self) -> dict[ReviewPartName, str]:
+        named: dict[ReviewPartName, str | None] = {
+            "event": self.event,
+            "logo": self.logo,
+            "cover": self.cover,
+        }
+        return {part: version for part, version in named.items() if version is not None}
+
+
 class AdminApprovalDecision(RequestModel):
-    part: Literal["event", "logo", "cover"]
-    version: str = Field(pattern=r"^([a-f0-9]{16}|[a-f0-9]{32})$")
+    """Approves every part named together, or refuses exactly one for a reason."""
+
+    versions: ApprovalVersions
     approve: bool
     reason: (
         Literal[
@@ -62,12 +80,15 @@ class AdminApprovalDecision(RequestModel):
         return plain_text(value) or None if value is not None else None
 
     @model_validator(mode="after")
-    def reason_fits(self) -> Self:
-        allowed = EVENT_REASONS if self.part == "event" else IMAGE_REASONS
+    def fits_its_parts(self) -> Self:
+        parts = self.versions.parts()
         if self.approve:
-            if self.reason is not None or self.note is not None:
-                raise ValueError("an approval has no reason or note")
-        elif self.reason not in allowed:
+            if not parts or self.reason is not None or self.note is not None:
+                raise ValueError("an approval names its parts and has no reason or note")
+            return self
+        if len(parts) != 1:
+            raise ValueError("a refusal is about one part")
+        if self.reason not in (EVENT_REASONS if "event" in parts else IMAGE_REASONS):
             raise ValueError("a refusal needs a reason that fits")
         return self
 

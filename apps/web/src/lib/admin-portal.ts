@@ -13,6 +13,7 @@ import { money } from "./org-payouts.ts";
 /** The admin sidebar: six links, the first one the section root. */
 export const ADMIN_NAV: NavItem[] = [
   { href: "/dashboard/admin", label: "Overview and organizations" },
+  { href: "/dashboard/admin/approvals", label: "Approvals" },
   { href: "/dashboard/admin/events", label: "All events" },
   { href: "/dashboard/admin/activity", label: "Activity" },
   { href: "/dashboard/admin/jobs", label: "Failed jobs" },

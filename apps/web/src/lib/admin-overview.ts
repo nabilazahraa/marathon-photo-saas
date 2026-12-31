@@ -13,6 +13,8 @@ export interface AdminEvent {
   id: string; organizationId: string; organizationName: string; organizationStatus: string;
   name: string; slug: string; status: string; startsAt: string | null; timezoneName: string;
   locationLabel: string | null; galleryMode: string; createdAt: string;
+  /** P6-067: fotosho's check of the event, and whether an admin has hidden it. */
+  listingStatus?: string; hidden?: boolean;
 }
 export interface AdminEventDetail extends AdminEvent {
   publishedAt: string | null; brandPrimaryColor: string | null; version: string;

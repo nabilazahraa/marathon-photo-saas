@@ -381,3 +381,15 @@ face found, if it was ordered before the withdrawal. The face template is still 
 face matches are still hidden, and an order placed later does not bring them back. After a staff
 email correction, photos found by a face enrolled before it stay blocked. Migration 0038
 replaces `marathon.photo_downloadable`. See `tasks/P6-056.yaml`.
+
+## P6-067: approval of first events and images, and hidden events (1 January 2027)
+
+Migration 0040 adds `marathon.event_reviews`, one row per event, written only by a trigger on
+`marathon.events` and by platform-admin functions. Tenant roles read their own rows and cannot write
+them, so an organizer cannot approve its own event. Public reads move to new functions
+(`public_directory_page`, `public_visible_event`, `public_approved_branding`,
+`public_approved_branding_object`, `participant_visible_event_organization`); the older ones stay for
+the API that is still running during a deployment and are not used after it. An event without a row was
+last changed before 0040 and keeps what it showed, so nothing was backfilled. The public resolver's
+policy on the table lets every row through on purpose: a filtered row would read as an event that needs
+no review.

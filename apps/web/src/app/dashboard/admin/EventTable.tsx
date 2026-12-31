@@ -19,7 +19,10 @@ export function EventTable({ items, caption = "Events across organizations" }: {
               <td><Link className="hm-link" href={`/dashboard/admin/organizations/${event.organizationId}`}>{event.organizationName}</Link>
                 {event.organizationStatus !== "active" && <span className="hm-ad-meta">{statusLabel(event.organizationStatus)}</span>}</td>
               <td>{adminDate(event.startsAt, event.timezoneName)}<span className="hm-ad-meta">{event.timezoneName}</span></td>
-              <td><StatusTag status={event.status} /></td>
+              <td><StatusTag status={event.status} />
+                {event.hidden ? <span className="hm-ad-meta">Hidden from runners</span>
+                  : event.status === "published" && event.listingStatus === "pending" ? <span className="hm-ad-meta">Waiting for approval</span>
+                    : event.status === "published" && event.listingStatus === "rejected" ? <span className="hm-ad-meta">Not approved</span> : null}</td>
               <td>{statusLabel(event.galleryMode)}</td>
             </tr>
           ))}

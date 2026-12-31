@@ -12555,17 +12555,8 @@ components:
         is sent back with the decision, so nobody approves something they have not seen.'
     AdminApprovalDecision:
       properties:
-        part:
-          type: string
-          enum:
-          - event
-          - logo
-          - cover
-          title: Part
-        version:
-          type: string
-          pattern: ^([a-f0-9]{16}|[a-f0-9]{32})$
-          title: Version
+        versions:
+          $ref: '#/components/schemas/ApprovalVersions'
         approve:
           type: boolean
           title: Approve
@@ -12589,10 +12580,10 @@ components:
       additionalProperties: false
       type: object
       required:
-      - part
-      - version
+      - versions
       - approve
       title: AdminApprovalDecision
+      description: Approves every part named together, or refuses exactly one for a reason.
     AdminApprovalList:
       properties:
         items:
@@ -12632,6 +12623,27 @@ components:
       required:
       - hidden
       title: AdminEventVisibilityView
+    ApprovalVersions:
+      properties:
+        event:
+          title: Event
+          nullable: true
+          type: string
+          pattern: ^[a-f0-9]{32}$
+        logo:
+          title: Logo
+          nullable: true
+          type: string
+          pattern: ^[a-f0-9]{16}$
+        cover:
+          title: Cover
+          nullable: true
+          type: string
+          pattern: ^[a-f0-9]{16}$
+      additionalProperties: false
+      type: object
+      title: ApprovalVersions
+      description: The version the admin saw of each part this decision is about.
     ReviewPart:
       properties:
         status:

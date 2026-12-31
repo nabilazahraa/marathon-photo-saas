@@ -198,26 +198,27 @@ def _decision_text(
     organization_id: UUID,
     event_id: UUID,
     name: str,
-    part: ReviewPartName,
+    parts: Sequence[ReviewPartName],
     reason: str | None,
     note: str | None,
 ) -> tuple[str, str]:
     origin = context.config.allowed_origin
     dashboard = f"{origin}/dashboard/o/{organization_id}/events/{event_id}"
-    what = PART_NAMES[part]
+    what = " and ".join(PART_NAMES[part] for part in parts)
+    is_event = "event" in parts
     if reason is None:
         shown = (
             "It is now on the fotosho home page and in search."
-            if part == "event"
+            if is_event
             else "Runners can see it now."
         )
-        return f"Your {what} is approved: {name}", "\n".join(
+        return f"Approved: your {what} for {name}", "\n".join(
             [f"We checked your {what} for {name}. {shown}", "", dashboard, ""]
         )
     lines = [f"We checked your {what} for {name} and can't show it yet.", "", REASONS[reason]]
     if note:
         lines += ["", "A note from fotosho:", note]
-    if part == "event":
+    if is_event:
         lines += [
             "",
             "Correct the event's details and it comes back to us by itself. Its page still opens "
@@ -236,7 +237,7 @@ def email_owners(
     owners: Sequence[Any],
     organization_id: UUID,
     event_id: UUID,
-    part: ReviewPartName,
+    parts: Sequence[ReviewPartName],
     reason: str | None,
     note: str | None,
 ) -> bool:
@@ -244,7 +245,7 @@ def email_owners(
     if context.email_sender is None or not owners:
         return False
     subject, body = _decision_text(
-        context, organization_id, event_id, _one_line(owners[0].event_name), part, reason, note
+        context, organization_id, event_id, _one_line(owners[0].event_name), parts, reason, note
     )
     sent = False
     for owner in owners:
