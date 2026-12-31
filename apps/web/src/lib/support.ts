@@ -10,11 +10,14 @@ import { SUPPORT_TOPICS, type HelpFormState, type HelpFormValues, type SupportTo
 /** One plain ASCII address: the same rule as the API, which uses it as the reply address. */
 const EMAIL = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 export const MESSAGE_MAX = 4000;
+/** The API waits for the email provider, which may take this long with its one retry. */
+const SEND_TIMEOUT_MS = 28_000;
 
 function field(form: FormData, name: string, max: number): string {
   const value = form.get(name);
-  // One line: a pasted line break would be refused by the API.
-  return typeof value === "string" ? value.replace(/[\p{Cc}\p{Zl}\p{Zp}\p{Cf}]+/gu, " ").trim().slice(0, max) : "";
+  // One line with ordinary spaces: the API refuses line breaks. The joiners U+200C and U+200D
+  // stay, since Urdu words need them.
+  return typeof value === "string" ? value.replace(/(?![\u200c\u200d])[\p{Cc}\p{Z}\p{Cf}]+/gu, " ").trim().slice(0, max) : "";
 }
 
 export function readHelpForm(form: FormData): HelpFormValues {
@@ -46,7 +49,7 @@ export async function sendHelpMessage(api: ParticipantApi | null, form: FormData
   const eventId = parseUuid(String(form.get("eventId") ?? ""));
   let response: Response;
   try {
-    response = await postToApi(api, "/v1/support/messages", {
+    response = await postToApi({ ...api, timeoutMs: api.timeoutMs ?? SEND_TIMEOUT_MS }, "/v1/support/messages", {
       body: {
         email: values.email,
         topic: values.topic,
@@ -57,8 +60,9 @@ export async function sendHelpMessage(api: ParticipantApi | null, form: FormData
         ...(values.topic === "payment" && values.order ? { orderReference: values.order } : {}),
       },
     });
-  } catch {
-    return failed;
+  } catch (error) {
+    // It may still have gone out, so it is not reported as unsent.
+    return error instanceof Error && error.name === "TimeoutError" ? { ...failed, status: "unsure" } : failed;
   }
   if (response.status === 204) return { status: "sent", errors: {}, values };
   return response.status === 429 ? { ...failed, status: "limited" } : failed;

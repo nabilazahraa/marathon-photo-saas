@@ -16,13 +16,14 @@ behaviour_changes:
   - "The panel has 20px corners and its button 14px, at the user's request; the rest of the site keeps 4px."
 safeguards:
   - "The recipient is fixed in the API. The web Origin is required and the source is proven by the proxy secret, as for sign-in codes."
-  - "Limits per hour: 5 per source, 5 per email address, 60 for everyone together, so the form cannot use up the sending quota of sign-in codes. They reuse the keyed counters of P4-001; no migration."
+  - "Limits per hour: 5 per source, 5 per email address, 60 for everyone together, at most 1,440 of the account's 50,000 a day (P6-011), so sign-in codes always have room. They reuse the keyed counters of P4-001; no migration."
   - "The email says that nothing in it is checked, and marks what the sender typed. One-line fields refuse line breaks, so they cannot imitate another line."
-  - "A message the provider did not take is reported as not sent, with WhatsApp and the email as the way on. The address, message and provider detail are never logged."
+  - "A message the provider did not take is reported as not sent (or as not confirmed, after a timeout), with WhatsApp and the email as the way on. The address, message and provider detail are never logged."
   - "A hidden field that people cannot reach stops simple bots. No reCAPTCHA and no file upload."
 limits:
   - "The privacy policy page is unchanged: its wording needs nabilazahraa's approval of the exact text. The form itself says what the message is used for."
   - "The runner's email is not filled in for them: the session does not carry it."
+  - "The form needs JavaScript; without it the page points to WhatsApp and the email."
   - "The typed email address is not verified. Whoever answers must check who is asking before sharing order or photo details."
 implementation:
   branch: task/P6-063-help-and-messages

@@ -18,7 +18,7 @@ export interface HelpFormValues {
 }
 
 export interface HelpFormState {
-  status: "idle" | "invalid" | "failed" | "limited" | "sent";
+  status: "idle" | "invalid" | "failed" | "limited" | "unsure" | "sent";
   errors: { email?: string; topic?: string; message?: string };
   values: HelpFormValues;
 }

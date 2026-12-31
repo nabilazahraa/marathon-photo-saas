@@ -7,6 +7,7 @@ import pytest
 from conftest import EVENT_A, TestVerifier
 from fastapi.testclient import TestClient
 from pydantic import SecretStr, ValidationError
+from sqlalchemy.exc import OperationalError
 from test_participant_otp import (  # noqa: F401 - otp_world is a fixture
     EVENT_DRAFT,
     ORIGIN,
@@ -16,6 +17,7 @@ from test_participant_otp import (  # noqa: F401 - otp_world is a fixture
     owner,
 )
 
+from marathon_api import participant_auth
 from marathon_api.main import create_app
 from marathon_api.routers import support
 from marathon_api.schemas_support import SupportMessageRequest
@@ -71,6 +73,22 @@ def test_an_unpublished_or_unknown_event_is_not_named(web, outbox):
         assert "Draft" not in outbox[-1].message.text_body
 
 
+def test_the_message_still_goes_when_the_event_cannot_be_looked_up(web, outbox, monkeypatch):
+    class Broken:
+        def connect(self):
+            raise OperationalError("SELECT", {}, Exception("down"))
+
+        def dispose(self):
+            pass
+
+    monkeypatch.setattr(web.app.state.context.db, "public", Broken())
+    assert web.post(URL, json=BODY | {"eventId": str(EVENT_A)}).status_code == 204
+    assert (
+        BODY["message"] in outbox[0].message.text_body
+        and "Event" not in outbox[0].message.text_body
+    )
+
+
 def test_a_typed_event_is_marked_as_typed(web, outbox):
     assert web.post(URL, json=BODY | {"eventName": "Sea View 10K"}).status_code == 204
     assert "Event (typed by the sender): Sea View 10K" in outbox[0].message.text_body
@@ -109,6 +127,19 @@ def test_control_characters_are_dropped_from_the_message():
     assert kept.message == "one\ntwo[2Jthree"
     with pytest.raises(ValidationError):
         SupportMessageRequest.model_validate({"email": EMAIL, "topic": "other"})
+
+
+def test_pasted_spaces_and_joiners_are_kept_readable():
+    typed = {
+        "message": "Rs\u00a0500\u3000paid \u0645\u06cc\u200c\u0631\u0648\u062f",
+        "eventName": "Karachi\u00a0Marathon",
+        "bibNumber": "\u00a0",
+    }
+    kept = SupportMessageRequest.model_validate(BODY | typed)
+    assert kept.message == "Rs 500 paid \u0645\u06cc\u200c\u0631\u0648\u062f"
+    assert kept.event_name == "Karachi Marathon" and kept.bib_number is None
+    with pytest.raises(ValidationError):
+        SupportMessageRequest.model_validate(BODY | {"message": "\u200c \u200d"})
 
 
 def test_other_origins_are_refused(settings, otp_world, outbox):  # noqa: F811
@@ -158,7 +189,10 @@ def test_all_senders_together_are_limited(proxied, outbox, monkeypatch):
     assert codes == [204, 204, 204, 429, 429] and len(outbox) == 3
 
 
-def test_the_help_form_does_not_use_up_sign_in_limits(web, outbox):
+def test_the_help_form_does_not_use_up_sign_in_limits(web, outbox, monkeypatch):
+    # Below the number of help messages, so counting them together would refuse the code.
+    monkeypatch.setattr(participant_auth, "SOURCE_REQUESTS_PER_HOUR", 2)
+    monkeypatch.setattr(participant_auth, "EMAIL_REQUESTS_PER_HOUR", 2)
     for _ in range(support.SOURCE_MESSAGES_PER_HOUR + 1):
         web.post(URL, json=BODY)
     answer = web.post(

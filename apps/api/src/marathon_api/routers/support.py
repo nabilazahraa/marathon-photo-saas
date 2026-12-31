@@ -6,11 +6,13 @@ the sender gets no automatic email. The visitor's address is only the Reply-To.
 """
 
 import logging
+from uuid import UUID
 
 import anyio.to_thread
 from anyio import CapacityLimiter
 from fastapi import APIRouter, Request
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
 from marathon_api.context import AppContext
@@ -28,7 +30,8 @@ SUPPORT_ADDRESS = "hello@fotosho.co"
 WINDOW_SECONDS = 3600
 SOURCE_MESSAGES_PER_HOUR = 5
 EMAIL_MESSAGES_PER_HOUR = 5
-# All senders together, so the form can never use up the sending quota that sign-in codes need.
+# All senders together: at most 1,440 a day of the account's 50,000 (P6-011), so sign-in codes
+# always have room.
 TOTAL_MESSAGES_PER_HOUR = 60
 # Its own small thread budget: help messages never hold up sign-in codes.
 DELIVERY_LIMITER = CapacityLimiter(2)
@@ -54,15 +57,27 @@ def _within_limits(context: AppContext, source: str, email: str) -> bool:
     )
 
 
+def _published_name(context: AppContext, event_id: UUID) -> str | None:
+    """The event's name through the public directory role, which sees published events only."""
+    if context.db.public is None:
+        return None
+    try:
+        with context.db.public.connect() as conn:
+            name = conn.scalar(
+                text("SELECT name FROM marathon.public_get_event(:id)"), {"id": event_id}
+            )
+    except SQLAlchemyError:
+        # The name only helps whoever answers; the message still goes out without it.
+        return None
+    return " ".join(str(name).split()) if name is not None else None
+
+
 def _event_line(context: AppContext, body: SupportMessageRequest) -> str | None:
     """A published event's own name when the page sent its id, else what was typed."""
     if body.event_id is not None:
-        with context.db.app.connect() as conn:
-            row = conn.execute(
-                text("SELECT name FROM marathon.public_get_event(:id)"), {"id": body.event_id}
-            ).first()
-        if row is not None:
-            return f"Event: {' '.join(str(row.name).split())} ({body.event_id})"
+        name = _published_name(context, body.event_id)
+        if name is not None:
+            return f"Event: {name} ({body.event_id})"
     if body.event_name:
         return f"Event (typed by the sender): {body.event_name}"
     return None

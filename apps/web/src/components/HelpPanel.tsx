@@ -15,7 +15,7 @@ const SHEET = "(max-width: 40rem)";
  * The Help button and its panel on the event's sign-in page, the gallery and the orders page
  * (P6-063, canvas 'Help panel and message form', approved 1 January 2027): the answers for that
  * page, then a message form or WhatsApp. Without script the button is a link to Contact, which
- * has the same answers and the same form. What was typed is kept when the panel closes.
+ * has the answers, WhatsApp and the email (the form itself needs script). What was typed is kept when the panel closes.
  */
 export function HelpPanel({ place, event, orders, action }: {
   place: HelpPlace;

@@ -16,6 +16,13 @@ function FieldError({ id, children }: { id: string; children?: string }) {
   return children ? <p className="hm-ask__err" id={id}><Icon name="alert" size={18} />{children}</p> : null;
 }
 
+/** Each ends before "WhatsApp us or email hello@fotosho.co". */
+const PROBLEMS = {
+  failed: "Your message was not sent. Try again, or",
+  limited: "Your message was not sent: too many messages in the last hour. Try again later, or",
+  unsure: "We could not confirm that your message was sent. To be sure,",
+} as const;
+
 /** Points a field at its error message while it has one. */
 const invalid = (id: string, error?: string) => (error ? { "aria-invalid": true, "aria-describedby": id } : {});
 
@@ -90,13 +97,16 @@ export function HelpForm({ action, event, orders = [], topic: startTopic, done }
       </div>
     );
   }
-  const problem = state.status === "failed" || state.status === "limited";
+  const problem = Object.hasOwn(PROBLEMS, state.status) ? PROBLEMS[state.status as keyof typeof PROBLEMS] : null;
   return (
     <form
       ref={form}
       className="hm-ask"
       action={submit}
       noValidate
+      // React resets a form after its action, which puts the browser's first choice back into the
+      // dropdowns while the state keeps the old one: the next send would name the wrong order.
+      onReset={(resetEvent: FormEvent) => resetEvent.preventDefault()}
       onSubmit={(submitEvent: FormEvent) => { if (pending) submitEvent.preventDefault(); }}
     >
       {event ? (
@@ -154,13 +164,13 @@ export function HelpForm({ action, event, orders = [], topic: startTopic, done }
       </p>
       {problem ? (
         <p className="hm-ask__fail" role="alert">
-          {state.status === "limited" ? "Your message was not sent: too many messages in the last hour. " : "Your message was not sent. Try again, or "}
-          {state.status === "limited" ? "Try again later, or " : null}
+          {problem}{" "}
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp us<span className="visually-hidden"> (opens in a new tab)</span></a>
           {" or email "}
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
         </p>
       ) : null}
+      <noscript><p className="hm-ask__fine">This form needs JavaScript. Without it, use WhatsApp or email {CONTACT_EMAIL}.</p></noscript>
       <button type="submit" className="hm-btn hm-btn--primary" aria-disabled={pending || undefined}>
         {pending ? "Sending…" : "Send message"}
       </button>

@@ -1,5 +1,6 @@
 """P6-063 request body of the help message form."""
 
+import unicodedata
 from typing import Literal
 from uuid import UUID
 
@@ -12,8 +13,17 @@ SupportTopic = Literal["photos", "sign_in", "payment", "privacy", "other"]
 EMAIL_PATTERN = r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$"
 
 
-def _printable(value: str) -> bool:
-    return all(c.isprintable() for c in value)
+# Joiners that Urdu and Persian words and some emoji need; they take up no space themselves.
+JOINERS = "\u200c\u200d"
+
+
+def _plain_spaces(value: str) -> str:
+    """Every kind of space, such as a pasted non-breaking one, becomes an ordinary space."""
+    return "".join(" " if unicodedata.category(c) == "Zs" else c for c in value)
+
+
+def _printable(char: str) -> bool:
+    return char.isprintable() or char in JOINERS
 
 
 class SupportMessageRequest(BaseModel):
@@ -30,15 +40,18 @@ class SupportMessageRequest(BaseModel):
     @classmethod
     def single_line(cls, value: str | None) -> str | None:
         """These are printed as one labelled line each; a line break could fake another."""
-        if value is not None and not _printable(value):
+        if value is None:
+            return None
+        value = _plain_spaces(value).strip()
+        if not all(_printable(c) for c in value):
             raise ValueError("must be one line of printable text")
-        return value or None
+        return value if value.strip(JOINERS + " ") else None
 
     @field_validator("message")
     @classmethod
     def plain_text(cls, value: str) -> str:
-        value = value.replace("\r\n", "\n").replace("\r", "\n")
-        kept = "".join(c for c in value if c in "\n\t" or c.isprintable()).strip()
-        if not kept:
+        value = _plain_spaces(value.replace("\r\n", "\n").replace("\r", "\n"))
+        kept = "".join(c for c in value if c in "\n\t" or _printable(c)).strip()
+        if not kept.strip(JOINERS + " \n\t"):
             raise ValueError("must contain text")
         return kept

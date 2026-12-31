@@ -76,9 +76,20 @@ describe("sending a help message", () => {
     }
     assert.equal((await sendHelpMessage(api(() => { throw new Error("down"); }).config, form())).status, "failed");
     assert.equal((await sendHelpMessage(null, form())).status, "failed");
+    // A send that took too long may have arrived, so it is not called unsent.
+    const slow = api(() => { throw new DOMException("slow", "TimeoutError"); });
+    assert.equal((await sendHelpMessage(slow.config, form())).status, "unsure");
     const trapped = api(ok);
     assert.equal((await sendHelpMessage(trapped.config, form({ website: "https://spam.invalid" }))).status, "failed");
     assert.equal(trapped.calls.length, 0);
+  });
+
+  it("turns pasted spaces into plain ones and keeps the joiners Urdu needs", async () => {
+    const { calls, config } = api(ok);
+    await sendHelpMessage(config, form({ event: "Karachi\u00a0Marathon\u200b", bib: "\u0645\u06cc\u200c\u0631" }));
+    const body = JSON.parse(String(calls[0]!.init.body)) as Record<string, string>;
+    assert.equal(body.eventName, "Karachi Marathon");
+    assert.equal(body.bibNumber, "\u0645\u06cc\u200c\u0631");
   });
 
   it("uses the API's own rules for topics, the address and the lengths", () => {
@@ -143,6 +154,18 @@ describe("the Help panel", () => {
       assert.doesNotMatch(html, /name="event"|name="bib"|name="order"/);
       assert.ok(back.startsWith("Back to "));
     }
+  });
+
+  it("keeps the dropdowns after a send, sends once, and closes on Escape", () => {
+    const source = read("src/components/HelpForm.tsx");
+    // Without this React's reset after the action changes the chosen order (review of PR #244).
+    assert.match(source, /onReset=\{\(resetEvent: FormEvent\) => resetEvent\.preventDefault\(\)\}/);
+    assert.match(source, /onSubmit=\{[^\n]*if \(pending\) submitEvent\.preventDefault\(\);/);
+    assert.match(source, /const sent = state\.status === "sent" && !again;/);
+    assert.match(source, /<p className="hm-ask__fail" role="alert">/);
+    assert.match(read("src/components/HelpPanel.tsx"), /if \(key\.key === "Escape" && !key\.defaultPrevented\) \{\n\s*key\.preventDefault\(\);\n\s*close\(\);/);
+    assert.match(read("src/app/events/[eventId]/me/GalleryShopView.tsx"), /else root\.removeProperty\("--buy-bar-h"\);/);
+    assert.match(read("src/app/contact/actions.ts"), /sendHelpMessage\(await participantApi\(\), form\)/);
   });
 
   it("asks which order only about a payment, with a way to say none of them", () => {
