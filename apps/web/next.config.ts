@@ -20,7 +20,10 @@ const simulatorPagePolicy =
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Referrer-Policy", value: "no-referrer" },
+  // P6-066: other sites still get no referrer. It cannot be no-referrer: browsers then send
+  // "Origin: null" with a plain form post (scripts off, or not loaded yet), and Next refuses
+  // the server action as a cross-site request. Never allow the origin "null" instead.
+  { key: "Referrer-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Content-Security-Policy", value: `frame-ancestors 'none'; base-uri 'self'; form-action 'self'${signInOrigin()}; object-src 'none'` },
   // P4-003: camera=(self) on every page, not only the selfie page. Browsers fix the policy

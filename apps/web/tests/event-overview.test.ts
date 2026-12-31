@@ -102,10 +102,10 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
     assert.match(page, /\{event\.status === "published" \? \(\s*<Link className="hm-btn hm-btn--secondary hm-btn--small hm-ov-btn" href=\{`\/events\/\$\{event\.id\}`\}>/);
     assert.match(squash(page), /View runner page<span className="visually-hidden">, opens the public event page<\/span>/);
     assert.match(page, /<Flash params=\{await searchParams\} \/>/);
-    // The box: the trigger still submits when the box cannot open; Cancel closes; the second button submits.
-    assert.match(squash(dialog), /<button type="submit" className=\{className\} aria-haspopup="dialog" role=\{switchOn === undefined \? undefined : "switch"\} aria-checked=\{switchOn\} onClick=\{\(event\) => \{ const dialog = ref\.current; if \(dialog && typeof dialog\.showModal === "function"\) \{ event\.preventDefault\(\); dialog\.showModal\(\); \} \}\} >/);
+    // The box: both submit buttons wait for the script (P6-066); Cancel closes; the second button submits.
+    assert.match(squash(dialog), /<button type="submit" disabled=\{!ready\} className=\{className\} aria-haspopup="dialog" role=\{switchOn === undefined \? undefined : "switch"\} aria-checked=\{switchOn\} onClick=\{\(event\) => \{ const dialog = ref\.current; if \(dialog && typeof dialog\.showModal === "function"\) \{ event\.preventDefault\(\); dialog\.showModal\(\); \} \}\} >/);
     assert.match(dialog, /<dialog ref=\{ref\} className="hm-confirm" aria-labelledby=\{`\$\{id\}-title`\} aria-describedby=\{`\$\{id\}-body`\}>/);
-    assert.match(squash(dialog), /<button type="button" className="hm-confirm__cancel" onClick=\{\(\) => ref\.current\?\.close\(\)\}> Cancel <\/button> \{\/\* Closing first[^}]*\*\/\} <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" onClick=\{\(\) => ref\.current\?\.close\(\)\}> \{confirmLabel \?\? label\} <\/button>/);
+    assert.match(squash(dialog), /<button type="button" className="hm-confirm__cancel" onClick=\{\(\) => ref\.current\?\.close\(\)\}> Cancel <\/button> \{\/\* Closing first[^}]*\*\/\} <button type="submit" disabled=\{!ready\} className="hm-btn hm-btn--secondary hm-btn--small" onClick=\{\(\) => ref\.current\?\.close\(\)\}> \{confirmLabel \?\? label\} <\/button>/);
     assert.doesNotMatch(page, /window\.confirm|ConfirmButton/);
   });
 
