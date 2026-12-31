@@ -25,5 +25,7 @@ verification:
     - "npm run typecheck: pass. npm test: all pass except the known Windows CRLF check in help-pages.test.ts, which does not occur on CI."
     - "Headless browser at 1440, 390 and 320 px: the bar shows on a first visit, Got it hides it and it stays hidden after a reload; the page makes room for it; no sideways overflow on /, /cookies or /login (/login at 1440 and 390 only)."
     - "The gallery's buy bar styles on a test page at the same widths: the buy bar always stays 12 px above the notice. Not tried in a signed-in runner's gallery."
+  review:
+    - "Fresh Claude subagent at 78f5f93: APPROVE, no blocking findings. Its three smaller points are fixed: the notice no longer prints, the list of saved things names recent uploads and the payment note, and Got it is 44px high on phones."
   remaining:
     - "Hosted CI; fresh-subagent review; exact-head human approval; merge and hosted-dev deploy."

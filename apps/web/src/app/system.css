@@ -142,6 +142,8 @@ body { padding-bottom: var(--cookie-notice-h, 0px); }
 .hm-cookie__mark { flex: none; color: var(--color-ink-2); }
 .hm-cookie a { color: var(--color-ink); font-weight: 600; text-underline-offset: 0.16em; }
 .hm-cookie .hm-btn { flex: none; }
+@media (max-width: 40rem) { .hm-cookie .hm-btn { min-height: 44px; } }
+@media print { .hm-cookie { display: none; } body { padding-bottom: 0; } }
 .hm-cookie :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* The public footer: one compact ink band, about 175px at 1440: the lockup, the links on one

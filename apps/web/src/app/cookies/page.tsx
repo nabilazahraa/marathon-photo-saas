@@ -41,7 +41,7 @@ export default function CookiesPage() {
               </section>
               <section aria-labelledby="saved">
                 <h2 id="saved">Other things saved in your browser</h2>
-                <p>The photos you&apos;ve selected, uploads you haven&apos;t finished, small page settings, and that you closed the cookie message.</p>
+                <p>The photos you&apos;ve selected, a note that you went to pay for an order, your recent uploads if you&apos;re a photographer, small page settings, and that you closed the cookie message.</p>
               </section>
               <section aria-labelledby="control">
                 <h2 id="control">Your control</h2>
