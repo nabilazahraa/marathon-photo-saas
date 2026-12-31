@@ -83,6 +83,36 @@ class Event(Base):
         return self.cover_object_key is not None
 
 
+class EventReview(Base):
+    """Migration 0040, read-only here: fotosho's check of an event and its images. The rows
+    are written by the database only; an event without one was last changed before 0040."""
+
+    __tablename__ = "event_reviews"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["organization_id", "event_id"], ["events.organization_id", "events.id"]
+        ),
+    )
+    event_id: Mapped[UUID] = mapped_column(primary_key=True)
+    organization_id: Mapped[UUID]
+    listing_status: Mapped[str] = mapped_column(Text)
+    listing_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    listing_reason: Mapped[str | None] = mapped_column(Text)
+    listing_note: Mapped[str | None] = mapped_column(Text)
+    approved_logo_key: Mapped[str | None] = mapped_column(Text)
+    rejected_logo_key: Mapped[str | None] = mapped_column(Text)
+    logo_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    logo_reason: Mapped[str | None] = mapped_column(Text)
+    logo_note: Mapped[str | None] = mapped_column(Text)
+    approved_cover_key: Mapped[str | None] = mapped_column(Text)
+    rejected_cover_key: Mapped[str | None] = mapped_column(Text)
+    cover_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cover_reason: Mapped[str | None] = mapped_column(Text)
+    cover_note: Mapped[str | None] = mapped_column(Text)
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class EventBibRule(Base):
     """Migration 0010. Full bib length includes the literal optional prefix."""
 

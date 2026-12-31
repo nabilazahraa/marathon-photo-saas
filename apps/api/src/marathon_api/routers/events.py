@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -19,6 +19,11 @@ from marathon_api.auth import Staff, authorize_event, membership
 from marathon_api.context import AppContext
 from marathon_api.deps import ContextDep, StaffDep, event_scope, selected_org
 from marathon_api.errors import denied, unavailable
+from marathon_api.event_reviews import (
+    listing_status,
+    notify_waiting,
+    public_image_key,
+)
 from marathon_api.gallery_modes import event_view
 from marathon_api.models import Event, EventCheckpoint, EventRace
 from marathon_api.onboarding import staff_transaction
@@ -116,7 +121,11 @@ def create_event(body: EventCreate, actor: StaffDep, context: ContextDep) -> Eve
 
 @router.patch("/events/{event_id}", response_model=EventView)
 def update_event(
-    event_id: UUID, body: EventUpdate, actor: StaffDep, context: ContextDep
+    event_id: UUID,
+    body: EventUpdate,
+    actor: StaffDep,
+    context: ContextDep,
+    background: BackgroundTasks,
 ) -> EventView:
     changes = _changed_fields(body, NOT_NULL_EVENT_FIELDS)
     if isinstance(changes.get("brand_primary_color"), str):
@@ -124,6 +133,7 @@ def update_event(
     org, _ = event_scope(context, actor, event_id, "manage")
     with staff_transaction(context.db, actor, org) as (session, _):
         event = _locked_event(session, org, event_id)
+        before = listing_status(session, event)
         for key, value in changes.items():
             setattr(event, key, value)
         session.flush()
@@ -137,12 +147,20 @@ def update_event(
             event_id,
             {key: True for key in changes},
         )
-        return event_view(session, event)
+        view = event_view(session, event)
+    # A refused event waits again once its details change (0040).
+    if before == "rejected":
+        background.add_task(notify_waiting, context, view, "event")
+    return view
 
 
 @router.post("/events/{event_id}/status", response_model=EventView)
 def set_event_status(
-    event_id: UUID, body: EventStatusChange, actor: StaffDep, context: ContextDep
+    event_id: UUID,
+    body: EventStatusChange,
+    actor: StaffDep,
+    context: ContextDep,
+    background: BackgroundTasks,
 ) -> EventView:
     org, _ = event_scope(context, actor, event_id, "manage")
     with staff_transaction(context.db, actor, org) as (session, _):
@@ -168,7 +186,10 @@ def set_event_status(
             event_id,
             {"from": previous, "to": body.status},
         )
-        return event_view(session, event)
+        view = event_view(session, event)
+    if body.status == "published":
+        background.add_task(notify_waiting, context, view)
+    return view
 
 
 def branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectStorage:
@@ -188,14 +209,16 @@ def branding_storage(context: AppContext, org: UUID, event_id: UUID) -> ObjectSt
 
 def _save_branding(
     context: AppContext, actor: Staff, org: UUID, event_id: UUID, kind: str, key: str | None
-) -> tuple[EventView, str | None]:
+) -> tuple[EventView, set[str]]:
     """Point the event at a new image, or at none (`key` None). Returns the event and the
-    key it pointed at before, whose object the caller deletes once this has committed."""
+    keys no longer used, whose objects the caller deletes once this has committed. The image
+    runners still see while the new one waits for approval (0040) is not among them."""
     with staff_transaction(context.db, actor, org) as (session, _):
         event = _locked_event(session, org, event_id)
         previous: str | None = getattr(event, f"{kind}_object_key")
         if previous is None and key is None:
-            return event_view(session, event), None
+            return event_view(session, event), set()
+        public = public_image_key(session, event, kind)
         setattr(event, f"{kind}_object_key", key)
         session.flush()
         _audit(
@@ -208,10 +231,11 @@ def _save_branding(
             event_id,
             {"kind": kind},
         )
-        return event_view(session, event), previous
+        unused = {previous, public} - {None, key, public_image_key(session, event, kind)}
+        return event_view(session, event), {k for k in unused if k is not None}
 
 
-def _delete_branding_object(
+def delete_branding_object(
     storage: ObjectStorage | None, org: UUID, event_id: UUID, key: str | None
 ) -> None:
     """Best effort, after the database no longer points at the object: a failure leaves an
@@ -225,7 +249,7 @@ def _delete_branding_object(
         log.warning("event branding object cleanup failed")
 
 
-def _optional_branding_storage(
+def optional_branding_storage(
     context: AppContext, org: UUID, event_id: UUID
 ) -> ObjectStorage | None:
     try:
@@ -236,7 +260,12 @@ def _optional_branding_storage(
 
 @router.put("/events/{event_id}/branding/{kind}", response_model=EventView)
 async def upload_event_branding(
-    event_id: UUID, kind: BrandingKind, request: Request, actor: StaffDep, context: ContextDep
+    event_id: UUID,
+    kind: BrandingKind,
+    request: Request,
+    actor: StaffDep,
+    context: ContextDep,
+    background: BackgroundTasks,
 ) -> EventView:
     org, _ = await run_in_threadpool(event_scope, context, actor, event_id, "manage")
     # Building the S3 client is blocking work, so it stays off the event loop.
@@ -261,7 +290,7 @@ async def upload_event_branding(
     except StorageError:
         raise unavailable() from None
     try:
-        view, previous = await run_in_threadpool(
+        view, unused = await run_in_threadpool(
             _save_branding, context, actor, org, event_id, kind, key
         )
     except Exception:
@@ -269,9 +298,11 @@ async def upload_event_branding(
         # cancellation (BaseException): the save may have committed, and the row would then
         # point at a deleted file. A commit that succeeds but reports an error leaves the same
         # broken image (a 404, until re-uploaded); accepted as rare.
-        await run_in_threadpool(_delete_branding_object, storage, org, event_id, key)
+        await run_in_threadpool(delete_branding_object, storage, org, event_id, key)
         raise
-    await run_in_threadpool(_delete_branding_object, storage, org, event_id, previous)
+    for old in unused:
+        await run_in_threadpool(delete_branding_object, storage, org, event_id, old)
+    background.add_task(notify_waiting, context, view, kind)
     return view
 
 
@@ -282,11 +313,11 @@ def remove_event_branding(
     """Remove the event's logo or cover and delete its file; removing one that is not set
     changes nothing."""
     org, _ = event_scope(context, actor, event_id, "manage")
-    view, previous = _save_branding(context, actor, org, event_id, kind, None)
-    if previous is not None:
-        _delete_branding_object(
-            _optional_branding_storage(context, org, event_id), org, event_id, previous
-        )
+    view, unused = _save_branding(context, actor, org, event_id, kind, None)
+    if unused:
+        storage = optional_branding_storage(context, org, event_id)
+        for old in unused:
+            delete_branding_object(storage, org, event_id, old)
     return view
 
 

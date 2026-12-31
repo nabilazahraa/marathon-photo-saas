@@ -12,8 +12,9 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from marathon_api.event_reviews import review_views
 from marathon_api.models import Event
-from marathon_api.schemas import EventView
+from marathon_api.schemas import EventReviewView, EventView
 from marathon_api.schemas_orders import GalleryMode
 
 
@@ -46,16 +47,20 @@ def derived_modes(
 
 
 def event_views(session: Session, events: Sequence[Event]) -> list[EventView]:
-    """EventView for each event with its derived gallery mode (one query per organization;
-    callers today pass one organization's events)."""
+    """EventView for each event with its derived gallery mode and review (two queries per
+    organization; callers today pass one organization's events)."""
     by_org: dict[UUID, list[Event]] = {}
     for event in events:
         by_org.setdefault(event.organization_id, []).append(event)
     modes: dict[UUID, GalleryMode] = {}
+    reviews: dict[UUID, EventReviewView] = {}
     for org, group in by_org.items():
         modes.update(derived_modes(session, org, ((e.id, e.gallery_mode) for e in group)))
+        reviews.update(review_views(session, org, group))
     return [
-        EventView.model_validate(event).model_copy(update={"gallery_mode": modes[event.id]})
+        EventView.model_validate(event).model_copy(
+            update={"gallery_mode": modes[event.id], "review": reviews[event.id]}
+        )
         for event in events
     ]
 

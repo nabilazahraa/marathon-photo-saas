@@ -117,6 +117,17 @@ def seeded(settings):
     yield
 
 
+def approve_events():
+    """P6-067: what a platform admin does in Approvals, for tests about something else."""
+    with psycopg.connect(os.environ["MARATHON_TEST_DSN"]) as conn:
+        conn.execute("""
+            UPDATE marathon.event_reviews r SET listing_status='approved', listing_reason=NULL,
+              approved_logo_key=e.logo_object_key, approved_cover_key=e.cover_object_key,
+              rejected_logo_key=NULL, logo_reason=NULL, rejected_cover_key=NULL, cover_reason=NULL
+            FROM marathon.events e WHERE e.id = r.event_id AND e.status='published'
+        """)
+
+
 @pytest.fixture
 def client(settings, seeded):
     with TestClient(

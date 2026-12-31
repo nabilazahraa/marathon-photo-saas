@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, Field, field_validator
 
-from marathon_api.schemas import RequestModel, ResponseModel, _check_timezone
+from marathon_api.schemas import RequestModel, ResponseModel, ReviewStatus, _check_timezone
 
 EventStatus = Literal["draft", "published", "archived"]
 OrganizationStatus = Literal["pending", "active", "suspended", "closed"]
@@ -51,6 +51,9 @@ class AdminEventRow(ResponseModel):
     location_label: str | None
     gallery_mode: Literal["free", "paid", "prepaid"]
     created_at: datetime
+    # P6-067: fotosho's check of the event, and whether an admin has hidden it.
+    listing_status: ReviewStatus = "none"
+    hidden: bool = False
 
 
 class AdminEventPage(ResponseModel):
