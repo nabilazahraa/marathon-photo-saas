@@ -6,6 +6,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "postinstall": "node scripts/drop-bundled-minimatch.mjs",
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test dist/test/*.test.js",
     "synth": "cdk synth --no-lookups --quiet",
@@ -15,7 +16,8 @@
   },
   "dependencies": {
     "aws-cdk-lib": "2.278.0",
-    "constructs": "10.8.1"
+    "constructs": "10.8.1",
+    "minimatch": "11.0.31"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
