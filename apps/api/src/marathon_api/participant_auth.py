@@ -183,6 +183,10 @@ class ParticipantAuth:
                 allowed = allowed and bool(hit)
         return allowed
 
+    def within_limit(self, kind: bytes, value: str, window_seconds: int, limit: int) -> bool:
+        """Counts one hit on a named counter outside sign-in (P6-063 help messages)."""
+        return self._hit(self._buckets(kind, value), window_seconds, limit)
+
     def _failures_since(
         self,
         session: Session,

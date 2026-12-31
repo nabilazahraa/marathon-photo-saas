@@ -1,0 +1,40 @@
+id: P6-063
+phase: P6
+title: Help button with quick answers and a message form
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-001, P6-048]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 1 January 2027, on the canvas 'Help panel and message form': 'yes to both, build it, merge and deploy.' The two questions were whether nabilazahraa is happy to have a message form (replacing the owner decision of 15 December 2026, no message form) and whether fotosho handles 'I paid but can't download'. While it was built the user added that nabilazahraa has approved everything."
+behaviour_changes:
+  - "A Help button on the event sign-in page, the gallery and Your orders. It opens that page's quick answers, then a message form or WhatsApp: a sheet on phones, a corner panel on wider screens."
+  - "The Contact page's photo band has the same form in place of the 'Before you write' list; WhatsApp and the email stay under it."
+  - "POST /v1/support/messages emails the message to hello@fotosho.co with the visitor's address as Reply-To. Nothing is stored and the visitor gets no automatic email."
+  - "The panel has 20px corners and its button 14px, at the user's request; the rest of the site keeps 4px."
+safeguards:
+  - "The recipient is fixed in the API. The web Origin is required and the source is proven by the proxy secret, as for sign-in codes."
+  - "Limits per hour: 5 per source, 5 per email address, 60 for everyone together, so the form cannot use up the sending quota of sign-in codes. They reuse the keyed counters of P4-001; no migration."
+  - "The email says that nothing in it is checked, and marks what the sender typed. One-line fields refuse line breaks, so they cannot imitate another line."
+  - "A message the provider did not take is reported as not sent, with WhatsApp and the email as the way on. The address, message and provider detail are never logged."
+  - "A hidden field that people cannot reach stops simple bots. No reCAPTCHA and no file upload."
+limits:
+  - "The privacy policy page is unchanged: its wording needs nabilazahraa's approval of the exact text. The form itself says what the message is used for."
+  - "The runner's email is not filled in for them: the session does not carry it."
+  - "The typed email address is not verified. Whoever answers must check who is asking before sharing order or photo details."
+implementation:
+  branch: task/P6-063-help-and-messages
+  base: 3b54205
+  changes:
+    - "apps/api: routers/support.py, schemas_support.py, Reply-To in email_sender.py, within_limit in participant_auth.py"
+    - "docs/api/marathon_photo_openapi_v0_41.yaml, from update_p6_063_contract.py"
+    - "apps/web: HelpPanel, HelpForm, help-panel.css, lib/support.ts, lib/support-form.ts, lib/help-orders.ts, contact/actions.ts, and the pages that show them"
+deployment: "Hosted development stack through the normal pipeline: API and website. No migration, permission or setting changes."
+verification:
+  local:
+    - "The built site against a stand-in API at 320, 390, 820 and 1440 px: opening by keyboard, Escape, bad input, a failed send, a limited send, a sent message, correcting the address, the gallery's buy bar and the page end. No sideways overflow and no browser errors."
+  remaining:
+    - "Security review and QA by a fresh subagent, hosted CI, exact-head approval record, merge, deployment and read-back."
+    - "One real message sent by the user, to confirm that it arrives at hello@fotosho.co."

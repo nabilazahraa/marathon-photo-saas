@@ -185,6 +185,33 @@ export function GalleryShopView(props: GalleryShopViewProps) {
   const showSingles = shop.canTick && single !== null && (buyable.size > 0 || count > 0 || props.morePages === true);
   const showForm = shop.kind === "paid" && (showSingles || shop.package !== null);
 
+  // P6-063: the Help button sits above the buy bar while the bar is held at the bottom of the
+  // screen, and goes back to its corner once the bar has scrolled up with the page.
+  const bar = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    const element = bar.current;
+    if (!showForm || !element) return;
+    const root = document.documentElement.style;
+    const place = () => {
+      const { bottom, height } = element.getBoundingClientRect();
+      const below = window.innerHeight - bottom;
+      const notice = parseFloat(root.getPropertyValue("--cookie-notice-h")) || 0;
+      // The button and its margins take up the lowest 80px above the cookie notice.
+      if (below < notice + 80) root.setProperty("--buy-bar-h", `${Math.round(height) + 12}px`);
+      else root.removeProperty("--buy-bar-h");
+    };
+    const observer = new ResizeObserver(place);
+    observer.observe(element);
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+      root.removeProperty("--buy-bar-h");
+    };
+  }, [showForm]);
+
   return (
     <>
       {shop.ownsAll && shop.downloadsOpen ? (
@@ -318,6 +345,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
 
       {showForm ? (
         <form
+          ref={bar}
           id={BUY_FORM}
           action={props.buyNow}
           className={classes.bar}

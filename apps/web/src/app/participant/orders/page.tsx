@@ -2,6 +2,11 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import type { SearchParams } from "../../../components/Flash.tsx";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
+import { HelpPanel } from "../../../components/HelpPanel.tsx";
+import { helpOrders } from "../../../lib/help-orders.ts";
+import type { PublicEvent } from "../../../lib/types.ts";
+import { publicClient } from "../../../server/public-api.ts";
+import { sendMessage } from "../../contact/actions.ts";
 import {
   describeOrderError,
   downloadablePhotos,
@@ -54,13 +59,20 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
   let downloads: { photos: DownloadablePhoto[]; incomplete: boolean } = { photos: [], incomplete: false };
   let signInError = flash.error;
   let galleryHref: string | null = null;
+  let helpEvent: { id: string; name: string | null } | null = null;
   if (orders) {
     try {
       list = await orders.list();
       // P5-011: the way back to the runner's own gallery (the event comes from the session).
       const eventId = await signedInEventId().catch(() => null);
       galleryHref = eventId ? `/events/${eventId}` : null;
-      entitlements = await orders.entitlements().catch(() => null);
+      // P6-063: the Help panel names the event; without its name the panel still works.
+      [entitlements, helpEvent] = await Promise.all([
+        orders.entitlements().catch(() => null),
+        eventId
+          ? publicClient().get<PublicEvent>(`/v1/events/${eventId}`).then(({ name }) => ({ id: eventId, name }), () => ({ id: eventId, name: null }))
+          : null,
+      ]);
       downloads = await downloadsFor(entitlements);
     } catch (error) {
       // An expired, revoked or suspended session (the API answers 401; a closed gallery
@@ -99,6 +111,7 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           </div>
         </main>
       )}
+      <HelpPanel place={orders && list ? "orders" : "sign-in"} event={helpEvent} orders={helpOrders(list)} action={sendMessage} />
       <PublicFooter />
     </>
   );

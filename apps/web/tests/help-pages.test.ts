@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 // boards (docs/design/approved/pages/photo-discovery.html, terms.html, contact.html; page-3 copies
 // PublicPhotoDiscovery-koe8, PublicTerms-8her, PublicContact-mwqk).
 const WEB = fileURLToPath(new URL("..", import.meta.url));
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const PAGES = { "photo-discovery": "src/app/photo-discovery/page.tsx", terms: "src/app/terms/page.tsx", contact: "src/app/contact/page.tsx" } as const;
 type PageName = keyof typeof PAGES;
 
@@ -21,10 +21,13 @@ function renderPages(): Record<PageName, string> {
     registerHooks({
       resolve(specifier, context, next) {
         if (specifier === "next/link") return { url: "stub:link", shortCircuit: true };
+        // The server action reaches the API client; rendering needs only a function here.
+        if (specifier === "./actions.ts") return { url: "stub:action", shortCircuit: true };
         if (specifier.endsWith(".css")) return { url: "stub:css", shortCircuit: true };
         return next(specifier, context);
       },
       load(url, context, next) {
+        if (url === "stub:action") return { format: "module", source: "export async function sendMessage(state) { return state; }", shortCircuit: true };
         if (url === "stub:css") return { format: "module", source: "export default {};", shortCircuit: true };
         if (url === "stub:link") return { format: "module", shortCircuit: true, source: 'import { createElement } from "' + reactUrl + '"; export default function Link({ prefetch, ...props }) { return createElement("a", props); }' };
         return next(url, context);
@@ -69,7 +72,7 @@ describe("help pages, round 32 (P6-036)", () => {
       assert.match(footer, new RegExp(`<a href="/${name}" aria-current="page">`), name);
       assert.doesNotMatch(page, /tag-new|>New</, name);
       assert.doesNotMatch(page, /Sample|example\.com/, name);
-      // Contact has one form, the event search (P6-048); its own test pins it. The others have none.
+      // Contact has the event search (P6-048) and the message form (P6-063); its own test pins them. The others have none.
       if (name !== "contact") assert.doesNotMatch(page, /<form/, name);
     }
     // The footer of the other public pages marks nothing unless asked.
@@ -146,7 +149,7 @@ describe("help pages, round 32 (P6-036)", () => {
 
   // P6-048: the user's choice of 23 December 2026 (canvas 'Contact and support page layouts', layout
   // C with layout D's quick answers), replacing the round 32 board.
-  it("Contact: quick answers, the event search, the photo and ink band with the email and WhatsApp, and no message form", () => {
+  it("Contact: quick answers, the event search, the photo and ink band with the message form, WhatsApp and the email (P6-063)", () => {
     const page = html.contact;
     const rows = [...page.matchAll(/<details class="hm-pub-pol hm-help-q"( open="")?><summary><h3>([^<]+)<\/h3><\/summary>/g)];
     assert.deepEqual(rows.map((m) => m[2]), ["My photos aren’t there yet", "A photo isn’t me", "No code arrived", "Too many attempts", "Where are my downloads?", "What happens to my selfie?"]);
@@ -163,27 +166,31 @@ describe("help pages, round 32 (P6-036)", () => {
       "Sign in to your event and open Your orders.",
       "It is deleted within 24 hours. Face data for an event goes when its gallery closes or 90 days after the event, whichever comes first.",
       "Still stuck? Write to us.",
-      "Before you write",
-      "Never send us your sign-in code.",
+      "Never send us your sign-in code. We use this message only to help you.",
+      "Or reach us directly",
     ]) {
       assert.ok(t.includes(line), line);
     }
     assert.match(page, /<a class="hm-link" href="\/privacy">Privacy policy<\/a>/);
     assert.match(page, /<section class="hm-help-split hm-on-ink" id="contact-us"/);
     assert.match(page, /<img src="\/img\/home\/hero\/runners-above\.jpg" width="1600" height="1050" alt=""/);
-    assert.match(page, /<a class="hm-pub-talk__mail" href="mailto:hello@fotosho\.co">hello@fotosho\.co<\/a>/);
-    assert.match(page, /<a href="https:\/\/wa\.me\/923353375048" target="_blank" rel="noopener noreferrer" class="hm-help-split__wa"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>WhatsApp \+92 335 3375048<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/);
+    assert.match(page, /<a href="mailto:hello@fotosho\.co"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>hello@fotosho\.co<\/a>/);
+    assert.match(page, /<a href="https:\/\/wa\.me\/923353375048" target="_blank" rel="noopener noreferrer"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>WhatsApp \+92 335 3375048<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/);
     assert.match(page, /<a class="hm-btn hm-btn--secondary" href="mailto:hello@fotosho\.co">Talk to us<\/a><a class="hm-link" href="\/organizers">How it works for organizers<\/a>/);
     assert.match(page, /<a class="hm-btn hm-btn--secondary" href="\/login">Staff sign in<\/a>/);
-    // The one form is the homepage's event search, a GET to /#events; nothing here takes a message.
-    assert.equal(page.match(/<form/g)?.length, 1);
+    // Two forms: the homepage's event search, a GET to /#events, then the message form.
+    assert.equal(page.match(/<form/g)?.length, 2);
     const form = page.match(/<form [^>]*>/)![0];
     for (const attribute of ['class="hm-help-find__form"', 'method="get"', 'action="/#events"', 'role="search"', 'aria-labelledby="find-title"']) assert.ok(form.includes(attribute), attribute);
     const input = page.match(/<input [^>]*>/)![0];
     for (const attribute of ['id="contact-event-search"', 'name="name"', 'type="search"']) assert.ok(input.includes(attribute), attribute);
-    assert.equal(page.match(/<input/g)?.length, 1);
-    assert.doesNotMatch(page, /<textarea|method="post"|type="email"/i);
-    assert.equal(page.match(/hm-btn--primary/g)?.length, 1, "the one lime button is Search");
+    const ask = page.slice(page.indexOf('<div class="hm-ask-band">'), page.indexOf('<div class="hm-ask-or">'));
+    assert.deepEqual([...ask.matchAll(/<(?:input|select|textarea)[^>]* name="([^"]+)"/g)].map((m) => m[1]), ["website", "email", "event", "topic", "bib", "message"]);
+    // Every field has its own label, and the trap field is out of reach of people.
+    for (const [, id] of ask.matchAll(/<(?:input|select|textarea)[^>]* id="([^"]+)"/g)) assert.ok(ask.includes(`<label for="${id}">`), id);
+    assert.match(ask, /<div class="hm-ask__trap" aria-hidden="true"><label [^>]*>Leave this empty<\/label><input [^>]*tabindex="-1"/i);
+    assert.doesNotMatch(ask, /type="file"|captcha/i);
+    assert.equal(page.match(/hm-btn--primary/g)?.length, 2, "the lime buttons are Search and Send message");
     // No reply time or opening hours: none has been decided.
     assert.doesNotMatch(t, /\brepl(y|ies)\b|\brespon[ds]|working day|business day|opening hours|\b(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b|\d ?(am|pm)\b|\b\d{1,2}:\d{2}\b|\bPKT\b/i);
   });
@@ -224,7 +231,7 @@ describe("help pages, round 32 (P6-036)", () => {
   });
 
   it("style only through hm- classes and tokens, with no animation", () => {
-    const css = read("src/app/help.css");
+    const css = `${read("src/app/help.css")}\n${read("src/app/help-panel.css")}`;
     for (const selector of selectors(css)) assert.match(selector, /^(\.hm\b|\.hm-)/, selector);
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
     assert.doesNotMatch(rules, /transition|animation|@keyframes/);

@@ -30,6 +30,7 @@ from marathon_api.routers import (
     public,
     roster,
     staff,
+    support,
 )
 from marathon_api.settings import Settings
 from marathon_api.storage import LocalDiskStorage
@@ -92,4 +93,5 @@ def create_app(
     app.include_router(entitlements.router)  # P5-003
     app.include_router(invoices.router)  # P5-004
     app.include_router(merchant_accounts.router)  # P5-005
+    app.include_router(support.router)  # P6-063
     return app

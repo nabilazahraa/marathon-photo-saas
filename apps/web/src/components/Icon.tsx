@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-type IconName = "arrow" | "search" | "calendar" | "pin" | "camera" | "grid" | "lock" | "chevron" | "chat" | "flag" | "check";
+type IconName = "arrow" | "search" | "calendar" | "pin" | "camera" | "grid" | "lock" | "chevron" | "chat" | "flag" | "check" | "help" | "close" | "back" | "down" | "mail" | "alert";
 
 const paths: Record<IconName, string> = {
   arrow: "M5 12h14M13 6l6 6-6 6",
@@ -14,6 +14,12 @@ const paths: Record<IconName, string> = {
   chat: "M21 12a9 9 0 0 1-13.4 7.9L3 21l1.2-4.4A9 9 0 1 1 21 12Z",
   flag: "M5 21V4m0 1h13l-3 4.5 3 4.5H5",
   check: "M5 12.5l4.5 4.5L19 7.5",
+  help: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9.4 9.3a2.7 2.7 0 1 1 3.7 2.6c-.8.4-1.1.9-1.1 1.8M12 16.8v.1",
+  close: "M6 6l12 12M18 6 6 18",
+  back: "M15 5l-7 7 7 7",
+  down: "M6 9l6 6 6-6",
+  mail: "M4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11A1.5 1.5 0 0 1 4.5 5ZM4 7l8 6 8-6",
+  alert: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7.5v5.5M12 16.4v.1",
 };
 
 export function Icon({ name, size = 20, style }: { name: IconName; size?: number; style?: CSSProperties }) {

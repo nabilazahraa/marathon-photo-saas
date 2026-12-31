@@ -23,10 +23,14 @@ class EmailMessage:
     to: str = field(repr=False)
     subject: str
     text_body: str = field(repr=False)
+    # P6-063: where a reply goes, for a help message sent on through our own address.
+    reply_to: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         # Header fields never carry line breaks, whichever SES API P4-001 uses.
-        if any(c in value for value in (self.to, self.subject) for c in "\r\n"):
+        if any(
+            c in value for value in (self.to, self.subject, self.reply_to or "") for c in "\r\n"
+        ):
             raise ValueError("Email header fields must be single-line")
 
 
@@ -92,6 +96,8 @@ class SesEmailSender:
                     }
                 },
             }
+            if message.reply_to:
+                request["ReplyToAddresses"] = [message.reply_to]
             if self.configuration_set:
                 request["ConfigurationSetName"] = self.configuration_set
             client = self._client if self._client is not None else _ses_client(self.region)
