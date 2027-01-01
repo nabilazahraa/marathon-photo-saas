@@ -29,7 +29,7 @@ describe("P6-067 approvals: what the admin reads", () => {
     assert.match(explain(images), /Until you approve, runners don’t see the banner and logo\.$/);
     assert.match(explain({ ...images, currentCoverVersion: "x" }), /Until you approve, the old banner stays up and runners don’t see the new logo\.$/);
     assert.match(explain({ ...images, currentCoverVersion: "x", currentLogoVersion: "y" }), /the old banner and logo stay up\.$/);
-    assert.match(explain({ ...first, earlierEvents: 1 }), /^Synthetic Sports has no event on the home page\. Its link/);
+    assert.match(explain({ ...first, earlierEvents: 1 }), /^This event has not been approved yet\. Its link/);
     assert.equal(checks({ ...base, listingVersion: "a" }).length, 3);
     assert.equal(checks(first).length, 6);
   });

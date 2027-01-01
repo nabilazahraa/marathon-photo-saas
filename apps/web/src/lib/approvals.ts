@@ -82,7 +82,7 @@ export function explain(item: Approval): string {
   const parts = waitingParts(item);
   const images = parts.filter((p) => p.part !== "event").map((p) => PART_WORD[p.part]);
   if (parts[0]?.part === "event") {
-    const why = item.earlierEvents === 0 ? `This is ${owned(item.organizationName)} first event.` : `${item.organizationName} has no event on the home page.`;
+    const why = item.earlierEvents === 0 ? `This is ${owned(item.organizationName)} first event.` : "This event has not been approved yet.";
     return `${why} Its link already works. Approving it adds the event to the home page${images.length ? `, with its ${wordList(images)}` : ""}.`;
   }
   const old = images.filter((word) => (word === PART_WORD.cover ? item.currentCoverVersion : item.currentLogoVersion));
