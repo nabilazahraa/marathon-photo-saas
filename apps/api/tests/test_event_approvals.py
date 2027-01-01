@@ -206,11 +206,11 @@ def test_a_refused_event_says_why_and_comes_back_when_corrected(api, mail):
 def test_a_line_break_counts_once_in_a_note(api):
     event_id = new_event(api)
     version = waiting(api, event_id)["listingVersion"]
-    refuse = lambda note: (
-        decide(  # noqa: E731
-            api, event_id, "event", version, reason="test_event", note=note
-        ).status_code
-    )
+
+    def refuse(note):
+        answer = decide(api, event_id, "event", version, reason="test_event", note=note)
+        return answer.status_code
+
     assert refuse("x" * 501) == 422
     assert refuse("\r\n".join(["x" * 24] * 20)) == 200  # 499 characters, 518 as sent
     assert review(api, event_id)["listing"]["note"] == "\n".join(["x" * 24] * 20)
