@@ -353,6 +353,27 @@ class UploadComplete(UploadRequest):
         return value
 
 
+ReviewStatus = Literal["none", "pending", "approved", "rejected"]
+
+
+class ReviewPart(ResponseModel):
+    """One thing fotosho checks (migration 0040). `status` is none when there is nothing to
+    check: an event never published, or no image. Reason and note only when refused."""
+
+    status: ReviewStatus = "none"
+    reason: str | None = None
+    note: str | None = None
+    # Images only: an image approved earlier is what runners see until this one is approved.
+    earlier_public: bool = False
+
+
+class EventReviewView(ResponseModel):
+    listing: ReviewPart
+    logo: ReviewPart
+    cover: ReviewPart
+    hidden: bool = False
+
+
 class EventView(ResponseModel):
     id: UUID
     organization_id: UUID
@@ -369,6 +390,8 @@ class EventView(ResponseModel):
     brand_primary_color: str | None = None
     has_logo: bool = False
     has_cover: bool = False
+    # P6-067: what fotosho has checked, and whether it has hidden the event.
+    review: EventReviewView | None = None
 
 
 class OrganizationView(ResponseModel):

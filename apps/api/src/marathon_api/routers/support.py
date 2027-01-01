@@ -64,7 +64,7 @@ def _published_name(context: AppContext, event_id: UUID) -> str | None:
     try:
         with context.db.public.connect() as conn:
             name = conn.scalar(
-                text("SELECT name FROM marathon.public_get_event(:id)"), {"id": event_id}
+                text("SELECT name FROM marathon.public_visible_event(:id)"), {"id": event_id}
             )
     except SQLAlchemyError:
         # The name only helps whoever answers; the message still goes out without it.

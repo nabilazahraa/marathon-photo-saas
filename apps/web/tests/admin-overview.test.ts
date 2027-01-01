@@ -30,7 +30,7 @@ describe("actual platform administrator pages", () => {
   assert.equal(result.status, 0, result.stderr);
   const data = JSON.parse(result.stdout);
   it("refuses organizer-only viewers before making any oversight request", () => {
-    assert.deepEqual(data.denied.sort(), ["activity", "event", "events", "jobs", "organization", "overview", "payouts", "statistics"]);
+    assert.deepEqual(data.denied.sort(), ["activity", "approvals", "event", "events", "jobs", "organization", "overview", "payouts", "statistics"]);
     assert.equal(data.unauthorizedCalls, 0);
   });
   it("links organizations to their events and retains event-list pagination", () => {

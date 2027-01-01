@@ -1,0 +1,25 @@
+{
+  "revision": "0040",
+  "newRoles": [],
+  "definers": [
+    "marathon_platform_admin_resolver",
+    "marathon_public_directory_resolver"
+  ],
+  "newTables": [
+    "event_reviews"
+  ],
+  "definerFunctions": {
+    "marathon.record_event_review()": "marathon_platform_admin_resolver",
+    "marathon.admin_event_review_queue(uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_review_event(uuid,uuid,text,text,boolean,text,text)": "marathon_platform_admin_resolver",
+    "marathon.admin_set_event_hidden(uuid,uuid,boolean)": "marathon_platform_admin_resolver",
+    "marathon.admin_event_review_image(uuid,uuid,text,boolean)": "marathon_platform_admin_resolver",
+    "marathon.admin_event_owner_emails(uuid,uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_event_review_states(uuid,uuid[])": "marathon_platform_admin_resolver",
+    "marathon.public_directory_page(text,timestampwithtimezone,timestampwithtimezone,timestampwithtimezone,uuid,integer)": "marathon_public_directory_resolver",
+    "marathon.public_visible_event(uuid)": "marathon_public_directory_resolver",
+    "marathon.public_approved_branding(uuid[])": "marathon_public_directory_resolver",
+    "marathon.public_approved_branding_object(uuid,text)": "marathon_public_directory_resolver",
+    "marathon.participant_visible_event_organization(uuid)": "marathon_public_directory_resolver"
+  }
+}

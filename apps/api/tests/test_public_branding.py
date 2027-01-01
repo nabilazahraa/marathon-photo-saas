@@ -10,7 +10,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
-from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_B, TestVerifier
+from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_B, TestVerifier, approve_events
 from fastapi.testclient import TestClient
 from test_events import JPEG, PNG, headers
 
@@ -60,6 +60,7 @@ def new_event(client, *, token="owner-a", org=None, status="published"):
         status
     ]:
         assert client.post(path, json={"status": step}, headers=headers(token)).status_code == 200
+        approve_events()
     return body["id"]
 
 
@@ -70,6 +71,7 @@ def upload(client, event_id, kind, data=PNG, content_type="image/png", token="ow
         headers={**headers(token), "Content-Type": content_type},
     )
     assert response.status_code == 200, response.text
+    approve_events()
 
 
 def keys(event_id):
@@ -198,6 +200,7 @@ def test_only_this_events_image_of_this_kind_is_ever_served(app_client, tmp_path
         f"branding/{org}/{event_id}/logo-x.png",
     ):
         sql("UPDATE marathon.events SET logo_object_key = %s WHERE id = %s", (stored, event_id))
+        approve_events()
         response = app_client.get(f"/v1/events/{event_id}/branding/logo")
         assert response.status_code == 404, stored
         assert response.headers["cache-control"] == "no-store"
@@ -205,6 +208,7 @@ def test_only_this_events_image_of_this_kind_is_ever_served(app_client, tmp_path
         body.pop("requestId")
         assert body == expected
     sql("UPDATE marathon.events SET logo_object_key = %s WHERE id = %s", (logo_key, event_id))
+    approve_events()
     assert app_client.get(f"/v1/events/{event_id}/branding/logo").status_code == 200
 
 
@@ -324,8 +328,15 @@ def test_replaced_and_removed_files_are_deleted_locally(app_client, tmp_path):
     upload(app_client, event_id, "cover", JPEG, "image/jpeg")
     first_logo = keys(event_id)[0].rsplit("/", 1)[-1]
     assert len(files()) == 2
-    upload(app_client, event_id, "logo")
-    assert first_logo not in files() and len(files()) == 2
+    # Uploaded without the helper's approval: the approved logo stays until the new one is
+    # approved, and an unapproved one that is replaced goes at once.
+    path = f"/v1/organizer/events/{event_id}/branding/logo"
+    for _ in range(2):
+        replaced = app_client.put(
+            path, content=PNG, headers={**headers(), "Content-Type": "image/png"}
+        )
+        assert replaced.status_code == 200
+        assert first_logo in files() and len(files()) == 3
     assert (
         app_client.delete(
             f"/v1/organizer/events/{event_id}/branding/logo", headers=headers()

@@ -15,6 +15,7 @@ from marathon_api import admin
 from marathon_api.database import mutation_timeouts
 from marathon_api.deps import ContextDep, StaffDep
 from marathon_api.errors import denied
+from marathon_api.event_reviews import add_review_states
 from marathon_api.schemas import AdminOrganizationView
 from marathon_api.schemas_admin_overview import (
     AdminActivityPage,
@@ -71,6 +72,7 @@ def events(
             .all()
         )
         items = [AdminEventRow.model_validate(row) for row in rows[:limit]]
+        add_review_states(session, actor.user_id, items)
         return AdminEventPage(items=items, next_cursor=items[-1].id if len(rows) > limit else None)
 
 
@@ -128,8 +130,10 @@ def event_details(event_id: UUID, actor: StaffDep, context: ContextDep) -> Admin
         params = {"a": actor.user_id, "e": event_id}
         event = session.scalar(text("SELECT marathon.admin_event_detail(:a,:e)"), params)
         counts = session.scalar(text("SELECT marathon.admin_overview(:a,NULL,:e)"), params)
+        detail = AdminEventDetail.model_validate(event)
+        add_review_states(session, actor.user_id, [detail])
         return AdminEventDetails(
-            event=AdminEventDetail.model_validate(event),
+            event=detail,
             overview=AdminOverview.model_validate(counts),
         )
 
@@ -152,12 +156,14 @@ def edit_event_details(
                 "l": body.location_label,
             },
         )
-        return AdminEventDetail.model_validate(
+        detail = AdminEventDetail.model_validate(
             session.scalar(
                 text("SELECT marathon.admin_event_detail(:a,:e)"),
                 {"a": actor.user_id, "e": event_id},
             )
         )
+        add_review_states(session, actor.user_id, [detail])
+        return detail
 
 
 @router.get("/activity", response_model=AdminActivityPage)

@@ -7,7 +7,15 @@ from uuid import uuid4
 import psycopg
 import pytest
 import yaml
-from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, ORG_B, TestVerifier
+from conftest import (
+    EVENT_A,
+    EVENT_B,
+    EVENT_OTHER,
+    ORG_A,
+    ORG_B,
+    TestVerifier,
+    approve_events,
+)
 from fastapi.testclient import TestClient
 from openapi_schema_validator import OAS30Validator
 
@@ -49,6 +57,7 @@ def event(client, name, *, org=ORG_A, token="owner-a", starts=None, status="publ
     path = f"/v1/organizer/events/{body['id']}/status"
     if status in {"published", "archived"}:
         assert client.post(path, json={"status": "published"}, headers=auth).status_code == 200
+        approve_events()
     if status == "archived":
         assert client.post(path, json={"status": "archived"}, headers=auth).status_code == 200
     return body["id"]

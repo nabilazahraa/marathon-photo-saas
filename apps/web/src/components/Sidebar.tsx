@@ -29,7 +29,10 @@ export function Sidebar({ label, top, groups }: { label: string; top: ReactNode;
               {group.items.map((item, itemIndex) => (
                 <li key={item.href}>
                   {/* The first entry is the section root (Events, Overview): exact match only. */}
-                  <NavLink href={item.href} exact={index === 0 && itemIndex === 0} also={item.also}>{item.label}</NavLink>
+                  <NavLink href={item.href} exact={index === 0 && itemIndex === 0} also={item.also}>
+                    {item.label}
+                    {item.waiting ? <span className="sidebar-count">{item.waiting}<span className="visually-hidden"> waiting</span></span> : null}
+                  </NavLink>
                 </li>
               ))}
             </ul>

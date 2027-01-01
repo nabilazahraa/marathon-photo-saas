@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ConfirmDialog } from "../../../../../components/ConfirmDialog.tsx";
 import { Flash, type SearchParams } from "../../../../../components/Flash.tsx";
 import { statusLabel } from "../../../../../components/format.ts";
 import { adminDate, utcInput, type AdminEventDetails } from "../../../../../lib/admin-overview.ts";
@@ -7,7 +8,7 @@ import { parseUuid } from "../../../../../lib/ids.ts";
 import { money } from "../../../../../lib/org-payouts.ts";
 import { load, requireViewer } from "../../../../../server/staff.ts";
 import { AdminHead, AdminSection, Counts, MoneySection, StatusTag } from "../../AdminParts.tsx";
-import { saveAdminEvent } from "./actions.ts";
+import { saveAdminEvent, setEventHidden } from "./actions.ts";
 
 const km = (m: number) => `${m / 1000} km`;
 
@@ -94,6 +95,22 @@ export default async function AdminEventPage({ params, searchParams }: {
           </details>
         </div>
         <div className="hm-ad-rv__side">
+          <section className="hm-ad-side" aria-labelledby="hm-ad-vis">
+            <h2 id="hm-ad-vis">{event.hidden ? "Hidden from runners" : "Hide this event"}</h2>
+            <p>{event.hidden
+              ? "Runners can’t find it, open its page, sign in or download photos. Nothing was deleted."
+              : "Takes it off the home page and search, and closes its page, runner sign-in and downloads until you show it again. Nothing is deleted."}</p>
+            <form action={setEventHidden}>
+              <input type="hidden" name="eventId" value={id} />
+              <input type="hidden" name="hidden" value={event.hidden ? "no" : "yes"} />
+              {event.hidden ? (
+                <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small">Show again</button>
+              ) : (
+                <ConfirmDialog label="Hide event" title="Hide this event?" className="hm-btn hm-btn--secondary hm-btn--small"
+                  body="Runners lose access at once, including those who have already paid. The organizer sees that fotosho has hidden it. You can show it again at any time." />
+              )}
+            </form>
+          </section>
           <section className="hm-ad-side" aria-labelledby="hm-ad-in-ev">
             <h2 id="hm-ad-in-ev">In this event</h2>
             <Counts data={overview} scope="event" />

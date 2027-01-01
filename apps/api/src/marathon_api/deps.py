@@ -46,5 +46,7 @@ def event_scope(
             member = membership(session, actor, organization_id)
             if session.get(Event, event_id) is not None:
                 event = authorize_event(session, member, event_id, capability)
-                return organization_id, event_view(session, event)
+                return organization_id, event_view(
+                    session, event, manager=member.role in {"owner", "admin"}
+                )
     raise denied(404)

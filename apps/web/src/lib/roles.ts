@@ -52,6 +52,8 @@ export interface NavItem {
   label: string;
   /** Other pages that count as this entry, such as every Event settings tab. */
   also?: string[];
+  /** How many things wait there; shown only above zero. */
+  waiting?: number;
 }
 
 export interface NavGroup {

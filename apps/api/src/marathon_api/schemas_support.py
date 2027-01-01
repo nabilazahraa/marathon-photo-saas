@@ -26,6 +26,13 @@ def _printable(char: str) -> bool:
     return char.isprintable() or char in JOINERS
 
 
+def plain_text(value: str) -> str:
+    """Printable text with its line breaks; empty when nothing visible is left."""
+    value = _plain_spaces(value.replace("\r\n", "\n").replace("\r", "\n"))
+    kept = "".join(c for c in value if c in "\n\t" or _printable(c)).strip()
+    return kept if kept.strip(JOINERS + " \n\t") else ""
+
+
 class SupportMessageRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True, str_strip_whitespace=True)
     email: str = Field(min_length=6, max_length=254, pattern=EMAIL_PATTERN)
@@ -49,9 +56,8 @@ class SupportMessageRequest(BaseModel):
 
     @field_validator("message")
     @classmethod
-    def plain_text(cls, value: str) -> str:
-        value = _plain_spaces(value.replace("\r\n", "\n").replace("\r", "\n"))
-        kept = "".join(c for c in value if c in "\n\t" or _printable(c)).strip()
-        if not kept.strip(JOINERS + " \n\t"):
+    def message_text(cls, value: str) -> str:
+        kept = plain_text(value)
+        if not kept:
             raise ValueError("must contain text")
         return kept

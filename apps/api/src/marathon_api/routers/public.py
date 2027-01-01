@@ -9,7 +9,10 @@ Gallery mode (P4-002 follow-up): v0.2 stores prepaid as a paid event plus a prep
 published events are prepaid, and P5-006's gallery_modes.derive gives the same free,
 prepaid or paid value the staff views show.
 
-Event branding (migration 0035): marathon.public_event_branding says whether each listed
+Approval (migration 0040): the directory lists approved events only, and the images are the
+approved ones. An event that waits still opens by its id. A hidden event is absent everywhere.
+
+Event branding (migration 0035): marathon.public_approved_branding says whether each listed
 event has a logo or cover and gives a short version per image (a digest, never the key).
 GET /v1/events/{id}/branding/{kind} streams a published event's image without
 authentication; a draft, archived or unknown event, an unknown kind and a missing image
@@ -141,7 +144,7 @@ def _branding(conn: Connection, rows: list[Any]) -> Versions:
     if not rows:
         return {}
     found = conn.execute(
-        text("SELECT * FROM marathon.public_event_branding(:ids)"),
+        text("SELECT * FROM marathon.public_approved_branding(:ids)"),
         {"ids": [row.id for row in rows]},
     )
     return {row.event_id: (row.logo_version, row.cover_version) for row in found}
@@ -200,7 +203,7 @@ def list_public_events(
         rows = list(
             conn.execute(
                 text(
-                    "SELECT * FROM marathon.public_list_events("
+                    "SELECT * FROM marathon.public_directory_page("
                     ":q, :starts_from, :starts_before, :after_starts, :after_id, :limit)"
                 ),
                 {
@@ -228,7 +231,7 @@ def list_public_events(
 def get_public_event(event_id: UUID, context: ContextDep) -> PublicEventView:
     with _engine(context).connect() as conn:
         row = conn.execute(
-            text("SELECT * FROM marathon.public_get_event(:id)"), {"id": event_id}
+            text("SELECT * FROM marathon.public_visible_event(:id)"), {"id": event_id}
         ).first()
         if row is None:
             raise denied(404)
@@ -252,7 +255,7 @@ def get_public_event_branding(
         raise denied(404)
     with _engine(context).connect() as conn:
         found = conn.execute(
-            text("SELECT * FROM marathon.public_event_branding_object(:id, :kind)"),
+            text("SELECT * FROM marathon.public_approved_branding_object(:id, :kind)"),
             {"id": event_id, "kind": kind},
         ).first()
     if found is None:

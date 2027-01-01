@@ -9,13 +9,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from marathon_api.database import Database
 from marathon_api.errors import denied
 from marathon_api.models import (
     Event,
+    EventReview,
     Organization,
     ParticipantChallenge,
     ParticipantSession,
@@ -125,6 +126,11 @@ def live_session(
             Registration.status == "active",
             Event.status == "published",
             Organization.status == "active",
+            # Hidden by fotosho (0040): refused like an unpublished event.
+            ~exists().where(
+                EventReview.event_id == ParticipantSession.event_id,
+                EventReview.hidden_at.is_not(None),
+            ),
         )
     )
     if found is None:

@@ -12,6 +12,8 @@ registerHooks({
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {
+  // Next.js replaces this marker module; plain Node would refuse it.
+  if (url.includes("/node_modules/server-only/")) return { shortCircuit: true, format: "module", source: "" };
   if (url.endsWith(".css")) return { shortCircuit: true, format: "module", source: "" };
   if (url.endsWith("/server/staff.ts")) return { shortCircuit: true, format: "module", source: `
     export async function requireViewer() { return globalThis.adminFixture; }
@@ -71,6 +73,16 @@ const statistics = { countingSince: "2026-12-03", firstDay: "2026-12-03", lastDa
 const noStatistics = { countingSince: null, firstDay: null, lastDay: "2027-01-01", visits: 0, eventPages: 0, signIns: 0, galleries: 0,
   ordersStarted: 0, ordersPaid: 0, days: [], sources: { unknown: 0, instagram: 0, google: 0, facebook: 0, other: 0 }, events: [], choices: [] };
 const firstDay = { ...noStatistics, countingSince: "2027-01-01", firstDay: "2027-01-01", visits: 3, days: [{ day: "2027-01-01", visits: 3 }] };
+const approvals = [
+  { eventId, organizationId: org, organizationName: "Synthetic Sports", name: "Synthetic City 10K",
+    startsAt: "2027-03-14T03:00:00Z", timezoneName: "Asia/Karachi", locationLabel: "Synthetic park",
+    listingVersion: "b".repeat(32), logoVersion: null, coverVersion: "c".repeat(16), currentLogoVersion: null,
+    currentCoverVersion: null, submittedAt: "2026-12-31T00:00:00Z", earlierEvents: 0, ownerEmail: "owner@example.invalid" },
+  { eventId: "13000000-0000-4000-8000-000000000002", organizationId: org, organizationName: "Synthetic Sports",
+    name: "Synthetic Harbour Half", startsAt: null, timezoneName: "Asia/Karachi", locationLabel: null,
+    listingVersion: null, logoVersion: "d".repeat(16), coverVersion: "e".repeat(16), currentLogoVersion: null,
+    currentCoverVersion: "f".repeat(16), submittedAt: "2026-12-31T01:00:00Z", earlierEvents: 3, ownerEmail: null },
+];
 const queries = [];
 let empty = false;
 globalThis.adminFixture = { viewer: { platformAdmin: true, organizations: [] }, client: {
@@ -78,6 +90,7 @@ globalThis.adminFixture = { viewer: { platformAdmin: true, organizations: [] }, 
     queries.push({path,query});
     if (path === "/v1/admin/organizations") return {items: organizations};
     if (path === "/v1/admin/statistics") return empty === "first day" ? firstDay : empty ? noStatistics : statistics;
+    if (path === "/v1/admin/approvals") return { items: empty ? [] : approvals };
     if (path === "/v1/admin/overview") return { ...counts, money: empty ? [] : counts.money };
     if (path === "/v1/admin/failed-jobs") return { items: empty ? [] : jobs, nextCursor: null };
     if (path.endsWith("/payouts")) return empty ? { organizationId: org, balances: [], payouts: [] } : payouts;
@@ -92,6 +105,7 @@ globalThis.adminFixture = { viewer: { platformAdmin: true, organizations: [] }, 
   },
 } };
 const pages = {
+  approvals: (await import("../../src/app/dashboard/admin/approvals/page.tsx")).default,
   events: (await import("../../src/app/dashboard/admin/events/page.tsx")).default,
   organization: (await import("../../src/app/dashboard/admin/organizations/[organizationId]/page.tsx")).default,
   event: (await import("../../src/app/dashboard/admin/events/[eventId]/page.tsx")).default,
@@ -109,9 +123,14 @@ html.payoutsPicker = renderToStaticMarkup(await pages.payouts(args));
 const asked = async (searchParams) => renderToStaticMarkup(await pages.statistics({ ...args, searchParams: Promise.resolve(searchParams) }));
 html.statisticsTable = await asked({ eventId, days: "90", view: "table" });
 html.statisticsQueries = JSON.stringify(queries.filter((q) => q.path === "/v1/admin/statistics").map((q) => q.query));
+html.approvalsImage = renderToStaticMarkup(await pages.approvals({ ...args, searchParams: Promise.resolve({ event: approvals[1].eventId }) }));
+event.hidden = true;
+html.hiddenEvent = renderToStaticMarkup(await pages.event(args));
+html.hiddenEvents = renderToStaticMarkup(await pages.events(args));
 empty = "first day";
 html.statisticsFirstDay = await asked({ days: "nonsense", eventId: "nonsense" });
 empty = true;
+html.emptyApprovals = renderToStaticMarkup(await pages.approvals(args));
 html.emptyStatistics = renderToStaticMarkup(await pages.statistics(args));
 html.emptyEvents = renderToStaticMarkup(await pages.events(args));
 html.emptyOrganization = renderToStaticMarkup(await pages.organization(args));
@@ -129,7 +148,7 @@ if (process.env.ADMIN_PREVIEW_DIR) {
   const dir = resolve(process.env.ADMIN_PREVIEW_DIR);
   mkdirSync(dir, { recursive: true });
   const web = fileURLToPath(new URL("../..", import.meta.url));
-  const css = ["src/app/globals.css", "src/app/system.css", "src/app/dashboard/o/[orgId]/(org)/payouts/payouts.css", "src/app/dashboard/admin/admin.css", "src/app/dashboard/admin/statistics/statistics.css"]
+  const css = ["src/app/globals.css", "src/app/system.css", "src/app/dashboard/o/[orgId]/(org)/payouts/payouts.css", "src/app/dashboard/admin/admin.css", "src/app/dashboard/admin/approvals/approvals.css", "src/app/dashboard/admin/statistics/statistics.css"]
     .map((file) => readFileSync(resolve(web, file), "utf8")).join("\n");
   for (const [name, body] of Object.entries(html)) writeFileSync(resolve(dir, name + ".html"),
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platform admin preview</title><style>${css}</style><body>${body}</body></html>`);

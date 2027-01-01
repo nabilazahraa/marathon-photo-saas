@@ -122,7 +122,7 @@ export async function uploadBranding(form: FormData) {
       if (error instanceof ApiError && error.status === 415) throw new FormError("image", "image_type");
       throw error;
     }
-    return "uploaded";
+    return "branding_uploaded";
   });
 }
 

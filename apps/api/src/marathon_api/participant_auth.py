@@ -259,7 +259,7 @@ class ParticipantAuth:
     def _event_organization(self, event_id: UUID) -> UUID | None:
         with Session(self.db.app) as session, session.begin():
             found = session.scalar(
-                text("SELECT marathon.participant_event_organization(:e)"), {"e": event_id}
+                text("SELECT marathon.participant_visible_event_organization(:e)"), {"e": event_id}
             )
         return found if isinstance(found, UUID) else None
 
