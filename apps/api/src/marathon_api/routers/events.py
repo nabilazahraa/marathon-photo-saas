@@ -116,7 +116,7 @@ def create_event(body: EventCreate, actor: StaffDep, context: ContextDep) -> Eve
             )
         )
         _audit(session, org, actor, "event.created", "event", body.id, body.id)
-        return event_view(session, session.get_one(Event, body.id))
+        return event_view(session, session.get_one(Event, body.id), manager=True)
 
 
 @router.patch("/events/{event_id}", response_model=EventView)
@@ -147,7 +147,7 @@ def update_event(
             event_id,
             {key: True for key in changes},
         )
-        view = event_view(session, event)
+        view = event_view(session, event, manager=True)
     # A refused event waits again once its details change (0040).
     if before == "rejected":
         background.add_task(notify_waiting, context, view, "event")
@@ -186,7 +186,7 @@ def set_event_status(
             event_id,
             {"from": previous, "to": body.status},
         )
-        view = event_view(session, event)
+        view = event_view(session, event, manager=True)
     if body.status == "published":
         background.add_task(notify_waiting, context, view)
     return view
@@ -217,7 +217,7 @@ def _save_branding(
         event = _locked_event(session, org, event_id)
         previous: str | None = getattr(event, f"{kind}_object_key")
         if previous is None and key is None:
-            return event_view(session, event), set()
+            return event_view(session, event, manager=True), set()
         public = public_image_key(session, event, kind)
         setattr(event, f"{kind}_object_key", key)
         session.flush()
@@ -232,7 +232,7 @@ def _save_branding(
             {"kind": kind},
         )
         unused = {previous, public} - {None, key, public_image_key(session, event, kind)}
-        return event_view(session, event), {k for k in unused if k is not None}
+        return event_view(session, event, manager=True), {k for k in unused if k is not None}
 
 
 def delete_branding_object(

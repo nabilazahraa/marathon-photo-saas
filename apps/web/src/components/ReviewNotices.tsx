@@ -8,26 +8,27 @@ const TITLE = {
 
 function waitingText(part: ReviewPartName): string {
   return part === "event"
-    ? "fotosho checks a company’s first event before it shows on the home page and in search. Its page already opens for anyone who has the link. We’ll email you when it’s approved. You don’t need to do anything."
-    : `fotosho checks every new ${PART_WORD[part]} before it goes public. We’ll email you when it’s approved. You don’t need to do anything.`;
+    ? "fotosho checks a company’s first event before it shows on the home page and in search. Its page already opens for anyone who has the link. We’ll email the organization’s owner when it’s approved. You don’t need to do anything."
+    : `fotosho checks every new ${PART_WORD[part]} before it goes public. We’ll email the organization’s owner when it’s approved. You don’t need to do anything.`;
 }
 
 function refusedText(part: ReviewPartName, value: ReviewPart, status: string): string {
   if (part !== "event") return `Upload another ${PART_WORD[part]} and we’ll check it again.`;
   return status === "published"
-    ? "Correct the event’s details and it comes back to us by itself. Its page still opens for anyone who has the link."
+    ? "Correct the event’s details and it comes back to us by itself, with any new banner or logo. Its page still opens for anyone who has the link."
     : "Correct the event’s details, then publish it again.";
 }
 
 /**
  * P6-067: what fotosho is checking or has refused, and whether it has hidden the event, on the
- * organizer's Overview and Branding pages. `only` keeps the Branding page to its pictures.
+ * organizer's Overview and Branding pages. `only` keeps the Branding page to its
+ * pictures, and to a refused event, which holds them back.
  */
 export function ReviewNotices({ event, only }: {
   event: { status: string; review?: EventReview | null };
   only?: "images";
 }) {
-  const notices = reviewNotices(event).filter((notice) => only !== "images" || notice.part !== "event");
+  const notices = reviewNotices(event).filter((notice) => only !== "images" || notice.part !== "event" || notice.state === "refused");
   if (event.review?.hidden) {
     return (
       <section className="hm-rev hm-rev--bad" aria-label="Hidden by fotosho">

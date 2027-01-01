@@ -82,12 +82,16 @@ export function explain(item: Approval): string {
   const parts = waitingParts(item);
   const images = parts.filter((p) => p.part !== "event").map((p) => PART_WORD[p.part]);
   if (parts[0]?.part === "event") {
-    return `This is ${owned(item.organizationName)} first event. Its link already works. Approving it adds the event to the home page${images.length ? `, with its ${wordList(images)}` : ""}.`;
+    const why = item.earlierEvents === 0 ? `This is ${owned(item.organizationName)} first event.` : `${item.organizationName} has no event on the home page.`;
+    return `${why} Its link already works. Approving it adds the event to the home page${images.length ? `, with its ${wordList(images)}` : ""}.`;
   }
-  const old = (item.coverVersion && item.currentCoverVersion) || (item.logoVersion && item.currentLogoVersion);
-  return old
-    ? "The event is already live. The old picture stays up until you approve the new one."
-    : `The event is already live. Runners don’t see the ${wordList(images)} until you approve it.`;
+  const old = images.filter((word) => (word === PART_WORD.cover ? item.currentCoverVersion : item.currentLogoVersion));
+  const added = images.filter((word) => !old.includes(word));
+  const until = [
+    ...(old.length ? [`the old ${wordList(old)} ${old.length > 1 ? "stay" : "stays"} up`] : []),
+    ...(added.length ? [`runners don’t see the ${old.length ? "new " : ""}${wordList(added)}`] : []),
+  ];
+  return `The event is already live. Until you approve, ${wordList(until)}.`;
 }
 
 const EVENT_CHECKS = ["The race is real, not a test", "The name, date and city look right", "It isn’t a copy of someone else’s race"];
@@ -155,14 +159,18 @@ export interface ReviewNotice {
   value: ReviewPart;
 }
 
-/** The parts of one organizer event that need a word: waiting (once published) or refused. */
+/**
+ * The parts of one organizer event that need a word: waiting (once published) or refused. The
+ * images of a refused event are not with fotosho until the event is sent again, so they are
+ * not called waiting.
+ */
 export function reviewNotices(event: { status: string; review?: EventReview | null }): ReviewNotice[] {
   const review = event.review;
   if (!review || review.hidden || event.status === "archived") return [];
   const parts: [ReviewPartName, ReviewPart][] = [["event", review.listing], ["cover", review.cover], ["logo", review.logo]];
   return parts.flatMap(([part, value]): ReviewNotice[] => {
     if (value.status === "rejected") return [{ part, state: "refused", value }];
-    if (value.status === "pending" && event.status === "published") return [{ part, state: "waiting", value }];
+    if (value.status === "pending" && event.status === "published" && review.listing.status !== "rejected") return [{ part, state: "waiting", value }];
     return [];
   });
 }

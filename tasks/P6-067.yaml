@@ -17,15 +17,18 @@ behaviour_changes:
   - "Hide event, on the admin's event page: runners can't find it, open it, sign in, use an open session or download until it is shown again. Publishing it again does not undo it. The organizer sees that it is hidden."
   - "Emails: to hello@fotosho.co when something starts to wait, at most one an hour for one event and 20 an hour in all; to the organization's active owners when an admin decides."
 safeguards:
-  - "marathon.event_reviews has forced RLS. Organizers can read their own rows and have no right to write one; a trigger on marathon.events and the admin functions write them. The API cannot skip the trigger."
+  - "marathon.event_reviews has forced RLS. Organizers can read their own rows and have no right to write one; owners and admins get the reason and note, other staff only the state; a trigger on marathon.events and the admin functions write them. The API cannot skip the trigger."
   - "Each admin function checks the live platform admin grant. A decision names the version the admin saw of each part and is refused (409) if that part changed or no longer waits. Several parts are approved in one transaction or not at all. Decisions and hiding are audited."
   - "Object keys stay in the API. Admin image responses are private and never cached."
   - "Emails go out after the change is saved and never fail it. The page says so when the owner could not be emailed. Addresses, notes and provider detail are not logged."
   - "Events published before this change stay as they are, with their images. The first change to such an event is what starts to wait."
 limits:
   - "A name, date or place changed after approval is not checked again; Hide is the answer to misuse."
-  - "Images already copied by a browser or the content network can still be served for up to a day after hiding or removal, as before (migration 0035)."
-  - "While the new API starts during a deployment, the old one still shows images and first events without approval, for a few minutes."
+  - "After hiding or removal the content network can still serve a copied image for up to a day, and a browser that already loaded it can keep it longer, as before (migration 0035)."
+  - "While the new API starts during a deployment, the old one still shows images and first events without approval, for a few minutes. An image replaced through it in that time is missing from the public page until the new one is approved, so check the queue after the deployment."
+  - "Going back to the older API brings hidden events and waiting images back to runners. Unpublish hidden events first. The decisions stay in the database and apply again with the newer API."
+  - "An event that was unpublished before this change has no approval: its images wait when it is published again, and so does the event if its organization has no other approved one."
+  - "Showing a hidden event again puts what waits back in the queue without an email."
   - "The queue shows at most 200 events. Images are not scanned automatically."
   - "Hiding also stops runners who have paid. The confirmation box says so."
 implementation:

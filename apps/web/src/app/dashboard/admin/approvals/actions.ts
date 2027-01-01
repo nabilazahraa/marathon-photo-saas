@@ -21,8 +21,8 @@ export async function approveEvent(form: FormData) {
       const version = form.get(`version-${part}`);
       if (typeof version === "string" && version) versions[part] = version;
     }
-    await (await staffClient()).send("POST", `/v1/admin/approvals/${id}/decisions`, { body: { versions, approve: true } });
-    return "approval_approved";
+    const answer = await (await staffClient()).send<{ ownerEmailed: boolean }>("POST", `/v1/admin/approvals/${id}/decisions`, { body: { versions, approve: true } });
+    return answer.ownerEmailed ? "approval_approved" : "approval_approved_no_email";
   }, "approval_changed");
 }
 
@@ -34,9 +34,9 @@ export async function rejectEvent(form: FormData) {
     const known = PARTS.find((name) => name === part);
     const version = known ? form.get(`version-${known}`) : null;
     if (!known || !reason || typeof version !== "string" || !version) throw new FormError("Pick a reason", "approval_reason");
-    const note = String(form.get("note") ?? "").trim();
-    // A line break travels as two characters; the API counts one.
-    if (note.replace(/\r\n/g, "\n").length > 500) throw new FormError("Note is too long", "approval_note");
+    // A form sends a line break as two characters; the box and the limit count one.
+    const note = String(form.get("note") ?? "").replace(/\r\n?/g, "\n").trim();
+    if (note.length > 500) throw new FormError("Note is too long", "approval_note");
     const answer = await (await staffClient()).send<{ ownerEmailed: boolean }>("POST", `/v1/admin/approvals/${id}/decisions`, {
       body: { versions: { [known]: version }, approve: false, reason, note: note || null },
     });

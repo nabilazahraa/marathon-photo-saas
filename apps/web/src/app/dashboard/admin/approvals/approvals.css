@@ -24,6 +24,7 @@
 .hm-ap-ini { display: flex; align-items: flex-end; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; padding: 0 var(--space-md) var(--space-xs); border-radius: var(--radius-card); background: var(--color-paper-3); color: var(--color-ink); font: var(--display-weight) var(--text-3xl)/0.85 var(--font-display); overflow: hidden; }
 
 .hm-ap-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
+.hm-ap-open { display: inline-flex; align-items: center; min-height: 44px; }
 .hm-ap-reject[open] { order: 1; flex: 1 1 100%; min-width: 0; }
 .hm-ap-reject > summary { display: inline-flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: 0 var(--space-lg); border: var(--rule-bar) solid var(--color-error); border-radius: var(--radius-card); font: var(--display-weight) var(--text-md)/1 var(--font-display); color: var(--color-error); cursor: pointer; list-style: none; }
 .hm-ap-reject > summary::-webkit-details-marker { display: none; }

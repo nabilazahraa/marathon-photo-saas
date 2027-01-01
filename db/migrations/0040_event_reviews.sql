@@ -176,7 +176,7 @@ BEGIN
         AND e.logo_object_key IS DISTINCT FROM r.rejected_logo_key) AS logo,
       (e.cover_object_key IS NOT NULL AND e.cover_object_key IS DISTINCT FROM r.approved_cover_key
         AND e.cover_object_key IS DISTINCT FROM r.rejected_cover_key) AS cover,
-      r.listing_submitted_at, r.logo_submitted_at, r.cover_submitted_at
+      r.listing_submitted_at, r.logo_submitted_at, r.cover_submitted_at, e.published_at AS live_from
     FROM marathon.event_reviews r
     JOIN marathon.events e ON e.id = r.event_id
     JOIN marathon.organizations o ON o.id = e.organization_id
@@ -189,9 +189,10 @@ BEGIN
     CASE WHEN w.logo THEN left(md5(w.logo_key), 16) END,
     CASE WHEN w.cover THEN left(md5(w.cover_key), 16) END,
     left(md5(w.approved_logo_key), 16), left(md5(w.approved_cover_key), 16),
-    least(CASE WHEN w.listing THEN w.listing_submitted_at END,
+    -- An image uploaded to a draft waits only from the moment the event is published.
+    greatest(w.live_from, least(CASE WHEN w.listing THEN w.listing_submitted_at END,
       CASE WHEN w.logo THEN w.logo_submitted_at END,
-      CASE WHEN w.cover THEN w.cover_submitted_at END),
+      CASE WHEN w.cover THEN w.cover_submitted_at END)),
     (SELECT count(*) FROM marathon.events x WHERE x.organization_id = w.org AND x.id <> w.id
       AND x.published_at IS NOT NULL),
     (SELECT u.email_normalized FROM marathon.organization_memberships m

@@ -166,6 +166,21 @@ UPDATE marathon.events SET cover_object_key=NULL WHERE id='a0400000-0000-4000-80
 SELECT pg_temp.ok((SELECT approved_cover_key IS NULL FROM marathon.event_reviews
   WHERE event_id='a0400000-0000-4000-8000-000000000031'), 'a removed cover is gone for everyone');
 
+-- The logo has its own branch: removing it takes the public one away too.
+UPDATE marathon.events SET logo_object_key='l1' WHERE id='a0400000-0000-4000-8000-000000000031';
+SELECT marathon.admin_review_event('a0400000-0000-4000-8000-000000000011',
+  'a0400000-0000-4000-8000-000000000031','logo',left(md5('l1'),16),true,NULL,NULL);
+SELECT pg_temp.ok((SELECT approved_logo_key='l1' FROM marathon.event_reviews
+  WHERE event_id='a0400000-0000-4000-8000-000000000031'), 'logo approved');
+UPDATE marathon.events SET logo_object_key=NULL WHERE id='a0400000-0000-4000-8000-000000000031';
+SELECT pg_temp.ok((SELECT approved_logo_key IS NULL FROM marathon.event_reviews
+  WHERE event_id='a0400000-0000-4000-8000-000000000031'), 'a removed logo is gone for everyone');
+-- Publishing an approved event again asks for no second approval.
+UPDATE marathon.events SET status='draft', published_at=NULL WHERE id='a0400000-0000-4000-8000-000000000031';
+UPDATE marathon.events SET status='published', published_at=now() WHERE id='a0400000-0000-4000-8000-000000000031';
+SELECT pg_temp.ok((SELECT listing_status='approved' FROM marathon.event_reviews
+  WHERE event_id='a0400000-0000-4000-8000-000000000031'), 'still approved after publishing again');
+
 -- Hidden: absent everywhere, not reviewable, and publishing again does not bring it back.
 SELECT marathon.admin_set_event_hidden('a0400000-0000-4000-8000-000000000011',
   'a0400000-0000-4000-8000-000000000031',true);
@@ -179,6 +194,17 @@ SELECT pg_temp.ok(marathon.participant_visible_event_organization(
   'a0400000-0000-4000-8000-000000000031') IS NULL, 'no sign-in to a hidden event');
 SELECT marathon.admin_set_event_hidden('a0400000-0000-4000-8000-000000000011',
   'a0400000-0000-4000-8000-000000000031',true);
+-- Its organization's only approved event is hidden, so the next one waits.
+INSERT INTO marathon.events(id,organization_id,name,slug,cover_object_key) VALUES
+  ('a0400000-0000-4000-8000-000000000033','a0400000-0000-4000-8000-000000000001','Third','th-0040','c9');
+UPDATE marathon.event_reviews SET cover_submitted_at=now()-interval '30 days'
+  WHERE event_id='a0400000-0000-4000-8000-000000000033';
+UPDATE marathon.events SET status='published', published_at=now() WHERE id='a0400000-0000-4000-8000-000000000033';
+SELECT pg_temp.ok((SELECT listing_status='pending' FROM marathon.event_reviews
+  WHERE event_id='a0400000-0000-4000-8000-000000000033'), 'a hidden event vouches for no other');
+SELECT pg_temp.ok((SELECT submitted_at >= now() FROM marathon.admin_event_review_queue(
+  'a0400000-0000-4000-8000-000000000011') WHERE event_id='a0400000-0000-4000-8000-000000000033'),
+  'an image of a draft waits from publication');
 SELECT marathon.admin_set_event_hidden('a0400000-0000-4000-8000-000000000011',
   'a0400000-0000-4000-8000-000000000031',false);
 SELECT pg_temp.ok(marathon.participant_visible_event_organization(

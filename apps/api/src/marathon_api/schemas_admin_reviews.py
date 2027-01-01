@@ -74,10 +74,11 @@ class AdminApprovalDecision(RequestModel):
     ) = None
     note: str | None = Field(default=None, max_length=500)
 
-    @field_validator("note")
+    # Before the length limit, so that a line break sent as two characters counts as one.
+    @field_validator("note", mode="before")
     @classmethod
-    def note_text(cls, value: str | None) -> str | None:
-        return plain_text(value) or None if value is not None else None
+    def note_text(cls, value: object) -> object:
+        return plain_text(value) or None if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def fits_its_parts(self) -> Self:

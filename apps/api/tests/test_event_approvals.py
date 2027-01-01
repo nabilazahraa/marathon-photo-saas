@@ -7,6 +7,7 @@ import psycopg
 import pytest
 from conftest import EVENT_A, EVENT_B, EVENT_OTHER, ORG_A, ORG_B, TestVerifier
 from fastapi.testclient import TestClient
+from test_admin import ADMIN_USER as ADMIN
 from test_events import JPEG, PNG, headers
 from test_foundation import stub_sign_in
 
@@ -14,7 +15,6 @@ from marathon_api.email_sender import InMemoryEmailSender
 from marathon_api.main import create_app
 
 SEEDED = [EVENT_A, EVENT_B, EVENT_OTHER]
-ADMIN = "11000000-0000-4000-8000-00000000a067"
 QUEUE = "/v1/admin/approvals"
 EVENT_V, IMAGE_V = "0" * 32, "0" * 16  # well-formed versions of nothing
 
@@ -51,6 +51,7 @@ def api(settings, seeded, tmp_path, mail):
     created = "SELECT id FROM marathon.events WHERE id <> ALL(%s)"
     sql("DELETE FROM marathon.participant_sessions WHERE event_id=%s", (EVENT_A,))
     sql(f"DELETE FROM marathon.audit_events WHERE event_id IN ({created})", (SEEDED,))
+    sql(f"DELETE FROM marathon.event_staff_assignments WHERE event_id IN ({created})", (SEEDED,))
     sql("DELETE FROM marathon.events WHERE id <> ALL(%s)", (SEEDED,))
     sql(
         "UPDATE marathon.events SET status='draft', published_at=NULL, "
@@ -165,6 +166,29 @@ def test_a_refused_event_says_why_and_comes_back_when_corrected(api, mail):
         "test_event",
         note,
     )
+    # The reason and the note are for managers, not for assigned photographers.
+    assigned = sql(
+        "INSERT INTO marathon.event_staff_assignments"
+        "(id,organization_id,event_id,membership_id,event_role) "
+        "SELECT %s,organization_id,%s,id,'photographer' FROM marathon.organization_memberships "
+        "WHERE role='photographer' AND organization_id=%s RETURNING id",
+        (uuid4(), event_id, ORG_A),
+    )
+    assert assigned
+    path = "/v1/organizer/events"
+    for seen in (
+        api.get(f"{path}/{event_id}", headers=headers("photographer-a")).json(),
+        next(
+            e
+            for e in api.get(
+                path, params={"organizationId": str(ORG_A)}, headers=headers("photographer-a")
+            ).json()["items"]
+            if e["id"] == event_id
+        ),
+    ):
+        assert seen["review"]["listing"]["status"] == "rejected"
+        listing = seen["review"]["listing"]
+        assert (listing["reason"], listing["note"]) == (None, None)
     assert note in mail.sent[-1].text_body and "test event" in mail.sent[-1].text_body
     assert waiting(api, event_id) is None and not listed(api, event_id)
     corrected = api.patch(
@@ -177,6 +201,19 @@ def test_a_refused_event_says_why_and_comes_back_when_corrected(api, mail):
         "earlierPublic": False,
     }
     assert waiting(api, event_id)["name"] == "City Run"
+
+
+def test_a_line_break_counts_once_in_a_note(api):
+    event_id = new_event(api)
+    version = waiting(api, event_id)["listingVersion"]
+    refuse = lambda note: (
+        decide(  # noqa: E731
+            api, event_id, "event", version, reason="test_event", note=note
+        ).status_code
+    )
+    assert refuse("x" * 501) == 422
+    assert refuse("\r\n".join(["x" * 24] * 20)) == 200  # 499 characters, 518 as sent
+    assert review(api, event_id)["listing"]["note"] == "\n".join(["x" * 24] * 20)
 
 
 def test_a_banner_is_public_only_once_approved(api, tmp_path):

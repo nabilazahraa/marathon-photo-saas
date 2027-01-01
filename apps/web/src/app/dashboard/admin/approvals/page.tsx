@@ -95,7 +95,7 @@ function Review({ item }: { item: Approval }) {
     ["Owner", item.ownerEmail ?? "No active owner"],
     ["Race date", formatDate(item.startsAt, item.timezoneName)],
     ["City", item.locationLabel ?? "Not given"],
-    ["Events before this", item.earlierEvents === 0 ? "None" : String(item.earlierEvents)],
+    ["Other published events", item.earlierEvents === 0 ? "None" : String(item.earlierEvents)],
   ];
   return (
     // The key closes the reject form when another event is picked.
@@ -134,7 +134,7 @@ function Review({ item }: { item: Approval }) {
             <div><button type="submit" className="hm-btn hm-ap-danger">Reject and email the owner</button></div>
           </form>
         </details>
-        <Link className="hm-link" href={`/events/${item.eventId}`}>Open the event page</Link>
+        <Link className="hm-link hm-ap-open" href={`/events/${item.eventId}`}>Open the event page</Link>
       </div>
       <div className="hm-ap-facts">
         <dl>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>

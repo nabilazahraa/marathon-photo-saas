@@ -85,7 +85,7 @@ def events(
             query = query.where(Event.id > cursor)
         rows = list(session.scalars(query.order_by(Event.id).limit(101)))
         return EventList(
-            items=event_views(session, rows[:100]),
+            items=event_views(session, rows[:100], manager=member.role in {"owner", "admin"}),
             next_cursor=str(rows[99].id) if len(rows) > 100 else None,
         )
 

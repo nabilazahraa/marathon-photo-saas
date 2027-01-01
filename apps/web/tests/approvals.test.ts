@@ -26,8 +26,10 @@ describe("P6-067 approvals: what the admin reads", () => {
     assert.equal(kindLabel({ ...base, listingVersion: "a" }), "First event, no banner or logo");
     const images = { ...base, coverVersion: "b", logoVersion: "c" };
     assert.equal(kindLabel(images), "New banner and logo");
-    assert.match(explain(images), /Runners don’t see the banner and logo until you approve it/);
-    assert.match(explain({ ...images, currentCoverVersion: "x" }), /old picture stays up/);
+    assert.match(explain(images), /Until you approve, runners don’t see the banner and logo\.$/);
+    assert.match(explain({ ...images, currentCoverVersion: "x" }), /Until you approve, the old banner stays up and runners don’t see the new logo\.$/);
+    assert.match(explain({ ...images, currentCoverVersion: "x", currentLogoVersion: "y" }), /the old banner and logo stay up\.$/);
+    assert.match(explain({ ...first, earlierEvents: 1 }), /^Synthetic Sports has no event on the home page\. Its link/);
     assert.equal(checks({ ...base, listingVersion: "a" }).length, 3);
     assert.equal(checks(first).length, 6);
   });
@@ -58,9 +60,21 @@ describe("P6-067 approvals: what the organizer is told", () => {
     assert.deepEqual(told("published", review("pending", "pending")), [["event", "waiting"], ["cover", "waiting"]]);
     assert.deepEqual(told("draft", review("none", "pending")), []);
     assert.deepEqual(told("draft", review("rejected", "rejected")), [["event", "refused"], ["cover", "refused"]]);
+    // A refused event holds its images back, so nothing says they are being checked.
+    assert.deepEqual(told("published", review("rejected", "pending")), [["event", "refused"]]);
     assert.deepEqual(told("published", review("approved", "approved")), []);
     assert.deepEqual(told("published", review("pending", "rejected", true)), []); // the hidden notice alone
     assert.deepEqual(told("published", null), []);
+  });
+  it("says so when the owner could not be emailed, and sends a line break as one character", () => {
+    const actions = read("src/app/dashboard/admin/approvals/actions.ts");
+    for (const code of ["approval_approved_no_email", "approval_rejected_no_email"]) {
+      assert.match(actions, new RegExp(`ownerEmailed \\? "[a-z_]+" : "${code}"`));
+      assert.match(read("src/lib/notices.ts"), new RegExp(`${code}: ".*could not be sent`));
+    }
+    assert.match(actions, /const note = .*replace\(\/\\r\\n\?\/g, "\\n"\)\.trim\(\)/);
+    assert.doesNotMatch(read("src/components/ReviewNotices.tsx"), /email you/);
+    assert.match(read("src/components/ReviewNotices.tsx"), /notice\.part !== "event" \|\| notice\.state === "refused"/);
   });
   it("no longer promises that a saved image shows at once", () => {
     const dir = "src/app/dashboard/o/[orgId]/events/[eventId]";

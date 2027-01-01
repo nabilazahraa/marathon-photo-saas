@@ -93,8 +93,10 @@ def _image(event: Event, row: Any | None, kind: str) -> ReviewPart:
 
 
 def review_views(
-    session: Session, organization_id: UUID, events: Sequence[Event]
+    session: Session, organization_id: UUID, events: Sequence[Event], *, manager: bool
 ) -> dict[UUID, EventReviewView]:
+    """The reasons and the admin's notes are for the organization's managers; other staff
+    see only the state."""
     rows = {
         row.event_id: row
         for row in session.execute(
@@ -119,6 +121,10 @@ def review_views(
             cover=_image(event, row, "cover"),
             hidden=row is not None and row.hidden_at is not None,
         )
+    if not manager:
+        for view in views.values():
+            for part in (view.listing, view.logo, view.cover):
+                part.reason = part.note = None
     return views
 
 

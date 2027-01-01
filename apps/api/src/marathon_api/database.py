@@ -593,6 +593,10 @@ class Database:
                 "admin_activity(uuid,uuid,uuid,integer,timestamptz,uuid)",
                 "admin_update_event_details(uuid,uuid,text,text,timestamptz,text,text)",
                 "admin_statistics(uuid,integer,uuid)",  # P6-065
+                # P6-067
+                "admin_event_review_queue(uuid)",
+                "admin_review_event(uuid,uuid,text,text,boolean,text,text)",
+                "admin_set_event_hidden(uuid,uuid,boolean)",
             )
             for signature in overview_functions:
                 if not conn.scalar(
@@ -630,10 +634,10 @@ class Database:
                 if not conn.scalar(
                     text(
                         """SELECT pg_catalog.to_regprocedure(
-                  'marathon.public_get_event(uuid)')
+                  'marathon.public_visible_event(uuid)')
                   IS NOT NULL
                       AND pg_catalog.has_function_privilege(current_user,
-                      'marathon.public_get_event(uuid)', 'EXECUTE')
+                      'marathon.public_visible_event(uuid)', 'EXECUTE')
                       AND """
                         + _no_direct_read("marathon.organizations")
                     )

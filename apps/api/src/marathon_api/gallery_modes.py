@@ -46,7 +46,7 @@ def derived_modes(
     return {event_id: derive(gallery, event_id in prepaid) for event_id, gallery in pairs.items()}
 
 
-def event_views(session: Session, events: Sequence[Event]) -> list[EventView]:
+def event_views(session: Session, events: Sequence[Event], *, manager: bool) -> list[EventView]:
     """EventView for each event with its derived gallery mode and review (two queries per
     organization; callers today pass one organization's events)."""
     by_org: dict[UUID, list[Event]] = {}
@@ -56,7 +56,7 @@ def event_views(session: Session, events: Sequence[Event]) -> list[EventView]:
     reviews: dict[UUID, EventReviewView] = {}
     for org, group in by_org.items():
         modes.update(derived_modes(session, org, ((e.id, e.gallery_mode) for e in group)))
-        reviews.update(review_views(session, org, group))
+        reviews.update(review_views(session, org, group, manager=manager))
     return [
         EventView.model_validate(event).model_copy(
             update={"gallery_mode": modes[event.id], "review": reviews[event.id]}
@@ -65,5 +65,5 @@ def event_views(session: Session, events: Sequence[Event]) -> list[EventView]:
     ]
 
 
-def event_view(session: Session, event: Event) -> EventView:
-    return event_views(session, [event])[0]
+def event_view(session: Session, event: Event, *, manager: bool) -> EventView:
+    return event_views(session, [event], manager=manager)[0]

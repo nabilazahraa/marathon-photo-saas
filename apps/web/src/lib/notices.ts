@@ -14,6 +14,7 @@ export const NOTICES = {
   uploaded: "Uploaded.",
   branding_uploaded: "Uploaded. Runners see it once fotosho has checked it.",
   approval_approved: "Approved. Runners can see it on fotosho now.",
+  approval_approved_no_email: "Approved. Runners can see it on fotosho now, but the email to the owner could not be sent.",
   approval_rejected: "Rejected. The owner has been emailed the reason.",
   approval_rejected_no_email: "Rejected, but the email to the owner could not be sent. They see the reason in their dashboard.",
   event_hidden: "Event hidden. Runners can’t open it until you show it again.",
