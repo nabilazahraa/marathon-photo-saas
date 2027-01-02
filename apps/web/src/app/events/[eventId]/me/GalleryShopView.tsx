@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DownloadAll, type DownloadAllProps } from "../../../../components/DownloadAll.tsx";
 import { formatMinor } from "../../../../components/format.ts";
+import { PhotoDownload, type PhotoDownloadProps } from "../../../../components/PhotoDownload.tsx";
 import {
   canHide,
   forgetSelection,
@@ -16,7 +16,6 @@ import {
   toggleSelection,
   type GalleryShop,
 } from "../../../../lib/gallery-shop.ts";
-import { DOWNLOAD_ALL_MIN } from "../../../../lib/download-all.ts";
 import { couponDiscount, type CouponQuote } from "../../../../lib/orders.ts";
 import type { CouponCheck } from "../../../participant/orders/actions.ts";
 import { opensInPlace, shownIndex } from "../../../../lib/gallery-lightbox.ts";
@@ -49,11 +48,7 @@ export interface GalleryShopViewProps {
   buyNow: FormAction;
   startCheckout: FormAction;
   getFreeAccess: FormAction;
-  downloadPhoto: FormAction;
-  /** P6-068: "Download all" over every gallery page, shown from two owned photos. */
-  downloadAll?: Pick<DownloadAllProps, "list" | "link">;
-  /** How many photos the runner owns here, on all pages. */
-  ownedCount?: number;
+  downloadLink: PhotoDownloadProps["link"];
   /** P4-011: "This isn't me" on a photo shown without staff approval (face, or P4-012 bib on a person). */
   hidePhoto?: FormAction;
   /** P5-013: "Apply" for a coupon code in the buy bar. */
@@ -225,9 +220,6 @@ export function GalleryShopView(props: GalleryShopViewProps) {
       {shop.ownsAll && shop.downloadsOpen ? (
         <p className={classes.offer} role="status">You own all your photos from this event, including any added later.</p>
       ) : null}
-      {props.downloadAll && shop.downloadsOpen && (props.ownedCount ?? 0) >= DOWNLOAD_ALL_MIN ? (
-        <DownloadAll label={shop.ownsAll ? "Download all" : "Download all you own"} eventId={props.eventId} {...props.downloadAll} />
-      ) : null}
       {showForm ? (
         <p className={classes.offer}>
           {showSingles && single ? `${formatMinor(single.priceMinor, single.currency)} each` : null}
@@ -323,11 +315,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                 </label>
               ) : null}
               {state === "owned" ? (
-                <form action={props.downloadPhoto} className={classes.pick}>
-                  <input type="hidden" name="from" value="gallery" />
-                  <input type="hidden" name="photoId" value={photo.photoId} />
-                  <button type="submit" aria-label={`Download photo ${position}`}>Download</button>
-                </form>
+                <PhotoDownload photoId={photo.photoId} label={`Download photo ${position}`} link={props.downloadLink} boxClassName={classes.pick} />
               ) : null}
               {state === "paying" ? <p className={classes.pickNote}>Payment started</p> : null}
               {props.hidePhoto && canHide(shop, photo) ? (

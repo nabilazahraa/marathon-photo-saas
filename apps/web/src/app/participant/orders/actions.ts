@@ -166,24 +166,7 @@ export async function payTestOrder(formData: FormData): Promise<void> {
   done(notice, page);
 }
 
-/** P5-003: fetch a fresh short-lived link to the clean original and send the browser there.
- * The link is never stored or shown; each click asks the API again. */
-export async function downloadPhoto(formData: FormData): Promise<void> {
-  const photoId = parseUuidValue(formData.get("photoId"));
-  if (!photoId) failed("invalid", await resultPage(formData));
-  const orders = await client();
-  let url: string | null = null;
-  try {
-    url = safeDownloadUrl(await orders.download(photoId));
-  } catch (error) {
-    unstable_rethrow(error);
-    failed(failureFor(error), await resultPage(formData));
-  }
-  if (!url) failed("failed", await resultPage(formData));
-  redirect(url);
-}
-
-/** P6-068: why a download was refused, for "Download all". Nothing from the API's body is kept. */
+/** P6-068: why a download was refused. Nothing from the API's body is kept. */
 function refusalFor(error: unknown): DownloadRefusal {
   if (!(error instanceof OrderApiError)) return "failed";
   if (error.status === 401) return "ended";
@@ -217,8 +200,9 @@ export async function listDownloads(event: string | null): Promise<ListResult> {
   }
 }
 
-/** P6-068: one photo's link for "Download all". The same API call as downloadPhoto, so the same
- * ownership check and the same record; the link goes only to the runner's own page. */
+/** P5-003: a fresh short-lived link to one clean original, for that photo's Download button and for
+ * "Download all". The API checks ownership and records each link; it goes only to the runner's own
+ * page, which opens it. Never redirect to it instead: see components/PhotoDownload.tsx. */
 export async function downloadLink(photoId: string): Promise<LinkResult> {
   const id = parseUuidValue(photoId);
   if (!id) return { ok: false, why: "gone" };

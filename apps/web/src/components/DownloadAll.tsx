@@ -5,6 +5,7 @@ import {
   carryOnLabel,
   describeListFailure,
   describeRun,
+  DOWNLOAD_AGAIN,
   oneAtATime,
   runDownloads,
   unfinished,
@@ -13,6 +14,7 @@ import {
   type ListResult,
   type RunResult,
 } from "../lib/download-all.ts";
+import { dropWaiting, savePhoto } from "../lib/save-photo.ts";
 import { useScriptReady } from "../lib/script-ready.ts";
 
 export interface DownloadAllProps {
@@ -25,28 +27,6 @@ export interface DownloadAllProps {
   link: (photoId: string) => Promise<LinkResult>;
 }
 
-/**
- * One hidden frame per photo. A link opened in the page itself would be dropped when the next
- * one starts, and an expired link would replace the page with an error. In a frame each download
- * stands alone. S3 sends the photo as an attachment, so the frame stays empty; if it shows a
- * page from elsewhere instead, that page is an error and the photo did not download. The frame
- * stays until the page is left: on a slow connection a photo can wait in the browser's queue
- * for longer than its link lives, and only its frame can tell that it failed.
- */
-function saveInFrame(url: string, onError: () => void): HTMLIFrameElement {
-  const frame = document.createElement("iframe");
-  frame.hidden = true;
-  frame.title = "Photo download";
-  frame.tabIndex = -1;
-  frame.referrerPolicy = "no-referrer";
-  frame.addEventListener("load", () => {
-    if (frame.contentDocument === null) onError();
-  });
-  frame.src = url;
-  document.body.append(frame);
-  return frame;
-}
-
 type Phase = { at: "idle" } | { at: "listing" } | { at: "running"; position: number; total: number } | { at: "refused"; text: string } | { at: "done"; result: RunResult };
 
 export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
@@ -57,20 +37,14 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
   const busy = useRef(false);
   const stop = useRef(false);
   const wake = useRef<(() => void) | null>(null);
-  const frames = useRef<HTMLIFrameElement[]>([]);
   const main = useRef<HTMLButtonElement>(null);
+  const halt = useRef<HTMLButtonElement>(null);
 
-  /** Drops what still waits in the browser's queue; a download already running carries on. */
-  function clearFrames() {
-    for (const frame of frames.current.splice(0)) frame.remove();
-  }
-
-  // Leaving the page ends the run.
+  // Leaving the page ends the run. Photos the browser already has the link of still arrive.
   useEffect(() => {
     stop.current = false;
     return () => {
       stop.current = true;
-      clearFrames();
     };
   }, []);
 
@@ -78,7 +52,6 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
     if (busy.current) return;
     busy.current = true;
     stop.current = false;
-    setLate([]);
     try {
       let photoIds = only;
       if (!photoIds) {
@@ -88,17 +61,17 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
           setPhase({ at: "refused", text: describeListFailure(found.why) });
           return;
         }
+        if (stop.current) return;
         photoIds = found.photoIds;
-        // All of them again, so nothing from an earlier run needs to wait any longer.
-        clearFrames();
+        // All of them again, so nothing from earlier needs to wait, or to fail, any longer.
+        dropWaiting();
       }
+      setLate([]);
       const total = photoIds.length;
       const result = await runDownloads({
         photoIds,
         link,
-        save: (photoId, url) => {
-          frames.current.push(saveInFrame(url, () => setLate((ids) => [...ids, photoId])));
-        },
+        save: (photoId, url) => savePhoto(url, () => setLate((ids) => [...ids, photoId])),
         wait: (ms) =>
           new Promise((resolve) => {
             wake.current = resolve;
@@ -107,6 +80,8 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
         stopped: () => stop.current,
         progress: (position) => setPhase({ at: "running", position, total }),
       });
+      // The Stop button goes away now; do not take the keyboard's place on the page with it.
+      if (document.activeElement === halt.current) main.current?.focus();
       setPhase({ at: "done", result });
     } finally {
       busy.current = false;
@@ -136,10 +111,11 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
           aria-disabled={working || undefined}
           onClick={() => void run(result && carryOn ? unfinished(result) : null)}
         >
-          {working ? "Downloading…" : (carryOn ?? label)}
+          {working ? "Downloading…" : (carryOn ?? (result ? DOWNLOAD_AGAIN : label))}
         </button>
         {phase.at === "running" ? (
           <button
+            ref={halt}
             type="button"
             className="hm-btn hm-btn--secondary"
             onClick={() => {
@@ -149,6 +125,18 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
             }}
           >
             Stop
+          </button>
+        ) : null}
+        {carryOn ? (
+          <button
+            type="button"
+            className="hm-btn hm-btn--secondary"
+            onClick={() => {
+              main.current?.focus();
+              void run(null);
+            }}
+          >
+            {DOWNLOAD_AGAIN}
           </button>
         ) : null}
         {working ? (

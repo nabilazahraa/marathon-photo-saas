@@ -4,7 +4,8 @@
  * The browser saves the photos one after another. Each photo gets its own link from the API
  * just before it is saved (the API checks ownership and records each one, and a link lives two
  * minutes), so nothing is asked for in bulk and one refusal does not stop the others. A browser
- * never says that a file was saved, so the words here only claim that downloads started.
+ * never says that a file was saved, or even that it took the link, so the words here only say
+ * that photos are on their way and ask the runner to keep the page open.
  */
 
 /** Why there is no link: signed out, gallery closed, not the runner's any more, or no answer. */
@@ -37,7 +38,7 @@ export const DOWNLOAD_ALL_MIN = 2;
 export function oneAtATime({ userAgent, maxTouchPoints }: { userAgent: string; maxTouchPoints: number }): boolean {
   return /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes("Macintosh") && maxTouchPoints > 1);
 }
-/** This many links in a row without an answer means the connection is down. */
+/** After this many links in a row without an answer, a run stops asking. */
 const OFFLINE_AFTER = 3;
 
 /** A browser takes about six files at a time from one place and queues the rest, and a queued
@@ -104,30 +105,35 @@ function photos(count: number): string {
   return count === 1 ? "1 photo" : `${count} photos`;
 }
 
+// The API answers the same (401) when a sign-in runs out and when the organizer closes the gallery.
+const ENDED = "Your sign-in has ended. Reload the page to sign in again. If you can’t, the organizer has closed the gallery.";
+const CLOSED = "This gallery has closed, so no more photos can be downloaded.";
+
+/** The button that starts from the first photo again, offered after every run. */
+export const DOWNLOAD_AGAIN = "Download all again";
+
 /** What happened, in plain words. */
 export function describeRun(result: RunResult): { text: string; error: boolean } {
-  const started = result.started.length;
-  const total = started + result.failed.length + result.gone.length + result.left.length;
+  const { started: { length: started }, failed: { length: failed }, gone: { length: gone }, left, early } = result;
+  const total = started + failed + gone + left.length;
   const said: string[] = [];
-  if (result.early === "ended") said.push(`Your sign-in ended after ${started} of ${total}. Sign in again to get the rest.`);
-  else if (result.early === "closed") said.push(`This gallery closed after ${started} of ${total}, so the rest can no longer be downloaded.`);
-  else if (result.early === "stopped") said.push(`Stopped. ${started} of ${total} downloads started.`);
-  else if (result.early === "offline") said.push(`We lost the connection. ${started} of ${total} downloads started.`);
-  else if (result.failed.length + result.gone.length > 0) said.push(`${started} of ${total} downloads started.`);
+  if (early === "stopped") said.push("Stopped.");
+  if (started === 0) said.push("No photos were downloaded.");
   else {
-    said.push(
-      total === 1
-        ? "The download has started. Look in your downloads folder."
-        : `All the downloads have started (${total}). Look in your downloads folder; large photos can take a few minutes.`,
-    );
+    const which = started < total ? `${started} of ${photos(total)} ${started === 1 ? "is" : "are"}` : started === 1 ? "Your photo is" : `All ${total} photos are`;
+    said.push(`${which} on ${started === 1 ? "its" : "their"} way to your downloads folder. Keep this page open until ${started === 1 ? "it is" : "they are"} there.`);
   }
-  if (result.failed.length > 0 && result.early !== "offline") said.push(`${photos(result.failed.length)} didn’t download.`);
-  if (result.gone.length > 0) said.push(`${photos(result.gone.length)} ${result.gone.length === 1 ? "is" : "are"} no longer available to you.`);
+  if (early === "ended") said.push(ENDED);
+  else if (early === "closed") said.push(CLOSED);
+  else if (early === "offline") said.push("fotosho didn’t answer. Check your internet connection, then try again.");
+  else if (failed > 0 && failed < total) said.push(`${photos(failed)} didn’t download.`);
+  if (gone > 0) said.push(`${photos(gone)} ${gone === 1 ? "is" : "are"} no longer available to you.`);
   // Chrome lets the first file through and holds the others until the person allows them, and
   // the page is never told, so it has to say this whenever several were started.
-  if (started > 1) said.push("If only the first photo arrived, your browser held the others back. Allow multiple downloads for this site, then press the button again.");
-  const error = result.failed.length + result.gone.length > 0 || (result.early !== null && result.early !== "stopped");
-  return { text: said.join(" "), error };
+  if (started > 1 && early !== "ended" && early !== "closed") {
+    said.push(`If only the first one arrives, your browser held the others back: allow multiple downloads for this site, then press “${DOWNLOAD_AGAIN}”.`);
+  }
+  return { text: said.join(" "), error: failed + gone > 0 || (early !== null && early !== "stopped") };
 }
 
 /** The button that carries on, or null when there is nothing it could do. */
@@ -138,9 +144,17 @@ export function carryOnLabel(result: RunResult): string | null {
   return result.early === null ? `Try again (${count})` : `Download the rest (${count})`;
 }
 
+/** Why there was no run at all. */
 export function describeListFailure(why: Extract<ListResult, { ok: false }>["why"]): string {
-  if (why === "ended") return "Your sign-in has ended. Sign in again to download your photos.";
-  if (why === "closed") return "This gallery is closed, so downloads are no longer available.";
-  if (why === "other_event") return "You are now signed in to a different event. Reload the page to see its photos.";
+  if (why === "ended") return ENDED;
+  if (why === "closed") return CLOSED;
+  if (why === "other_event") return "This browser is now signed in to a different event. To download these photos, reload the page and sign in again.";
   return "We couldn’t get the full list of your photos just now. Nothing was downloaded. Try again.";
+}
+
+/** Why one photo's own Download button brought nothing. */
+export function describeRefusal(why: DownloadRefusal): string {
+  if (why === "ended") return ENDED;
+  if (why === "closed") return CLOSED;
+  return why === "gone" ? "This photo is no longer available to you." : "This photo didn’t download. Try again.";
 }

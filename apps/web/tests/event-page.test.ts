@@ -129,7 +129,7 @@ describe("the runner's gallery (P6-018 keeps P4-002, P5-011 and the selfie searc
   });
 
   it("keeps the buying view's wiring and the pager's addresses", () => {
-    assert.match(squash(page), /photos=\{page\.items\.map\(\(\{ photoId, previewUrl, thumbnailUrl, foundByFace \}\) => \(\{ photoId, previewUrl, thumbnailUrl, foundByFace \}\)\)\} shop=\{shop\} eventId=\{eventId\} morePages=\{cursor !== undefined \|\| page\.nextCursor !== null\} storageKey=\{storageKey\} newOrderId=\{orderId\} packageOrderId=\{newOrderId\(\)\} buyNow=\{buyNow\} startCheckout=\{startCheckout\} getFreeAccess=\{buyPackage\} downloadPhoto=\{downloadPhoto\} hidePhoto=\{hidePhoto\} checkCoupon=\{checkCoupon\} classes=\{styles\}/);
+    assert.match(squash(page), /photos=\{page\.items\.map\(\(\{ photoId, previewUrl, thumbnailUrl, foundByFace \}\) => \(\{ photoId, previewUrl, thumbnailUrl, foundByFace \}\)\)\} shop=\{shop\} eventId=\{eventId\} morePages=\{cursor !== undefined \|\| page\.nextCursor !== null\} storageKey=\{storageKey\} newOrderId=\{orderId\} packageOrderId=\{newOrderId\(\)\} buyNow=\{buyNow\} startCheckout=\{startCheckout\} getFreeAccess=\{buyPackage\} downloadLink=\{downloadLink\} hidePhoto=\{hidePhoto\} checkCoupon=\{checkCoupon\} classes=\{styles\}/);
     assert.match(page, /key=\{orderId\}/);
     assert.match(page, /\{cursor \? <Link className="hm-btn hm-btn--secondary" href=\{base\}>First page<\/Link> : null\}/);
     assert.match(page, /<Link className="hm-btn hm-btn--secondary" href=\{`\$\{base\}\?cursor=\$\{encodeURIComponent\(page\.nextCursor\)\}`\}>/);

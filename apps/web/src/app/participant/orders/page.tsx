@@ -19,7 +19,7 @@ import {
 import { noticeTone } from "../../../lib/checkout.ts";
 import { signedInEventId } from "../../../server/participant.ts";
 import { allGalleryPhotos, participantOrdersClient } from "../../../server/participant-orders.ts";
-import { buyPackage, downloadLink, downloadPhoto, listDownloads, startCheckout } from "./actions.ts";
+import { buyPackage, downloadLink, listDownloads, startCheckout } from "./actions.ts";
 import { OrdersView } from "./OrdersView.tsx";
 import "../../../components/download-all.css";
 import "./checkout.css";
@@ -86,8 +86,7 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           entitlements={entitlements}
           downloads={downloads.photos}
           downloadsIncomplete={downloads.incomplete}
-          downloadPhoto={downloadPhoto}
-          downloadAll={{ list: listDownloads, link: downloadLink }}
+          download={{ list: listDownloads, link: downloadLink }}
           galleryHref={galleryHref}
         />
       ) : (
