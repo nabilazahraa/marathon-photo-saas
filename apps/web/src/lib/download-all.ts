@@ -18,7 +18,8 @@ export type ListResult =
 export type EarlyEnd = "ended" | "closed" | "stopped" | "offline";
 
 export interface RunResult {
-  started: number;
+  /** Handed to the browser. */
+  started: string[];
   /** No link, or the link did not work: worth another try. */
   failed: string[];
   /** Refused as not the runner's (refunded, deleted or no longer matched): retrying cannot help. */
@@ -30,11 +31,18 @@ export interface RunResult {
 
 /** Fewer than this and the photo's own Download button is enough. */
 export const DOWNLOAD_ALL_MIN = 2;
+
+/** iPhone and iPad, where every browser is Safari underneath. Several downloads in a row are not
+ * known to work there, so they keep one Download button per photo. An iPad calls itself a Mac. */
+export function oneAtATime({ userAgent, maxTouchPoints }: { userAgent: string; maxTouchPoints: number }): boolean {
+  return /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes("Macintosh") && maxTouchPoints > 1);
+}
 /** This many links in a row without an answer means the connection is down. */
 const OFFLINE_AFTER = 3;
 
 /** A browser takes about six files at a time from one place and queues the rest, and a queued
- * link can run out: start six quickly, then slow down. */
+ * link can run out on a slow connection (it then counts as failed): start six quickly, then
+ * slow down. */
 export function gapBefore(index: number): number {
   if (index === 0) return 0;
   return index < 6 ? 1_000 : 3_000;
@@ -52,7 +60,7 @@ export interface RunOptions {
 }
 
 export async function runDownloads({ photoIds, link, save, wait, stopped, progress }: RunOptions): Promise<RunResult> {
-  const result: RunResult = { started: 0, failed: [], gone: [], left: [], early: null };
+  const result: RunResult = { started: [], failed: [], gone: [], left: [], early: null };
   let silent = 0;
   const end = (early: EarlyEnd, from: number): RunResult => ({ ...result, early, left: photoIds.slice(from) });
   for (const [index, photoId] of photoIds.entries()) {
@@ -64,7 +72,7 @@ export async function runDownloads({ photoIds, link, save, wait, stopped, progre
     if (got.ok) {
       silent = 0;
       save(photoId, got.url);
-      result.started += 1;
+      result.started.push(photoId);
     } else if (got.why === "ended" || got.why === "closed") {
       return end(got.why, index);
     } else if (got.why === "gone") {
@@ -79,10 +87,12 @@ export async function runDownloads({ photoIds, link, save, wait, stopped, progre
   return result;
 }
 
-/** A download that started and then turned out to be an error page counts as failed. */
+/** A download that started and then turned out to be an error page counts as failed, also when
+ * an earlier run started it. */
 export function withLateFailures(result: RunResult, late: readonly string[]): RunResult {
   const extra = [...new Set(late)].filter((id) => !result.failed.includes(id));
-  return extra.length === 0 ? result : { ...result, started: result.started - extra.length, failed: [...result.failed, ...extra] };
+  if (extra.length === 0) return result;
+  return { ...result, started: result.started.filter((id) => !extra.includes(id)), failed: [...result.failed, ...extra] };
 }
 
 /** What "Try again" and "Download the rest" run over. */
@@ -96,13 +106,14 @@ function photos(count: number): string {
 
 /** What happened, in plain words. */
 export function describeRun(result: RunResult): { text: string; error: boolean } {
-  const total = result.started + result.failed.length + result.gone.length + result.left.length;
+  const started = result.started.length;
+  const total = started + result.failed.length + result.gone.length + result.left.length;
   const said: string[] = [];
-  if (result.early === "ended") said.push(`Your sign-in ended after ${result.started} of ${total}. Sign in again to get the rest.`);
-  else if (result.early === "closed") said.push(`This gallery closed after ${result.started} of ${total}, so the rest can no longer be downloaded.`);
-  else if (result.early === "stopped") said.push(`Stopped. ${result.started} of ${total} downloads started.`);
-  else if (result.early === "offline") said.push(`We lost the connection. ${result.started} of ${total} downloads started.`);
-  else if (result.failed.length + result.gone.length > 0) said.push(`${result.started} of ${total} downloads started.`);
+  if (result.early === "ended") said.push(`Your sign-in ended after ${started} of ${total}. Sign in again to get the rest.`);
+  else if (result.early === "closed") said.push(`This gallery closed after ${started} of ${total}, so the rest can no longer be downloaded.`);
+  else if (result.early === "stopped") said.push(`Stopped. ${started} of ${total} downloads started.`);
+  else if (result.early === "offline") said.push(`We lost the connection. ${started} of ${total} downloads started.`);
+  else if (result.failed.length + result.gone.length > 0) said.push(`${started} of ${total} downloads started.`);
   else {
     said.push(
       total === 1
@@ -114,7 +125,7 @@ export function describeRun(result: RunResult): { text: string; error: boolean }
   if (result.gone.length > 0) said.push(`${photos(result.gone.length)} ${result.gone.length === 1 ? "is" : "are"} no longer available to you.`);
   // Chrome lets the first file through and holds the others until the person allows them, and
   // the page is never told, so it has to say this whenever several were started.
-  if (result.started > 1) said.push("If only the first photo arrived, your browser held back the others: allow several downloads for this site, then try again.");
+  if (started > 1) said.push("If only the first photo arrived, your browser held the others back. Allow multiple downloads for this site, then press the button again.");
   const error = result.failed.length + result.gone.length > 0 || (result.early !== null && result.early !== "stopped");
   return { text: said.join(" "), error };
 }

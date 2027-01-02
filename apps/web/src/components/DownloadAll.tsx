@@ -5,6 +5,7 @@ import {
   carryOnLabel,
   describeListFailure,
   describeRun,
+  oneAtATime,
   runDownloads,
   unfinished,
   withLateFailures,
@@ -24,14 +25,13 @@ export interface DownloadAllProps {
   link: (photoId: string) => Promise<LinkResult>;
 }
 
-/** Longer than a link lives, so a frame is gone only once its link can no longer be used. */
-const FRAME_LIFE_MS = 180_000;
-
 /**
  * One hidden frame per photo. A link opened in the page itself would be dropped when the next
  * one starts, and an expired link would replace the page with an error. In a frame each download
  * stands alone. S3 sends the photo as an attachment, so the frame stays empty; if it shows a
- * page from elsewhere instead, that page is an error and the photo did not download.
+ * page from elsewhere instead, that page is an error and the photo did not download. The frame
+ * stays until the page is left: on a slow connection a photo can wait in the browser's queue
+ * for longer than its link lives, and only its frame can tell that it failed.
  */
 function saveInFrame(url: string, onError: () => void): HTMLIFrameElement {
   const frame = document.createElement("iframe");
@@ -57,17 +57,20 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
   const busy = useRef(false);
   const stop = useRef(false);
   const wake = useRef<(() => void) | null>(null);
-  const frames = useRef(new Set<HTMLIFrameElement>());
+  const frames = useRef<HTMLIFrameElement[]>([]);
   const main = useRef<HTMLButtonElement>(null);
+
+  /** Drops what still waits in the browser's queue; a download already running carries on. */
+  function clearFrames() {
+    for (const frame of frames.current.splice(0)) frame.remove();
+  }
 
   // Leaving the page ends the run.
   useEffect(() => {
-    const open = frames.current;
     stop.current = false;
     return () => {
       stop.current = true;
-      for (const frame of open) frame.remove();
-      open.clear();
+      clearFrames();
     };
   }, []);
 
@@ -86,18 +89,15 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
           return;
         }
         photoIds = found.photoIds;
+        // All of them again, so nothing from an earlier run needs to wait any longer.
+        clearFrames();
       }
       const total = photoIds.length;
       const result = await runDownloads({
         photoIds,
         link,
         save: (photoId, url) => {
-          const frame = saveInFrame(url, () => setLate((ids) => [...ids, photoId]));
-          frames.current.add(frame);
-          window.setTimeout(() => {
-            frame.remove();
-            frames.current.delete(frame);
-          }, FRAME_LIFE_MS);
+          frames.current.push(saveInFrame(url, () => setLate((ids) => [...ids, photoId])));
         },
         wait: (ms) =>
           new Promise((resolve) => {
@@ -121,6 +121,9 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
   const spoken =
     phase.at === "running" ? `Downloading photo ${phase.position - ((phase.position - 1) % 5)} of ${phase.total}.` : phase.at === "listing" ? "Getting your photos." : "";
 
+  if (ready && oneAtATime(navigator)) {
+    return <p className="hm-dlall hm-dlall__note">On an iPhone or iPad, save your photos one at a time with each photo&rsquo;s Download button.</p>;
+  }
   return (
     <div className="hm-dlall">
       <div className="hm-dlall__row">
@@ -154,7 +157,7 @@ export function DownloadAll({ label, eventId, list, link }: DownloadAllProps) {
           </p>
         ) : null}
       </div>
-      {working ? <p className="hm-dlall__note"><strong>If your browser asks to download several files, choose Allow.</strong> Keep this page open until it finishes.</p> : null}
+      {working ? <p className="hm-dlall__note"><strong>If your browser asks to download multiple files, choose Allow.</strong> Keep this page open until it finishes.</p> : null}
       <div role="status">
         {outcome ? <p className={outcome.error ? "hm-dlall__said hm-dlall__said--error" : "hm-dlall__said"}>{outcome.text}</p> : null}
         {spoken ? <span className="visually-hidden">{spoken}</span> : null}

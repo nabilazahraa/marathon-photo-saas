@@ -8,6 +8,7 @@ import {
   describeListFailure,
   describeRun,
   gapBefore,
+  oneAtATime,
   runDownloads,
   unfinished,
   withLateFailures,
@@ -39,7 +40,7 @@ async function run(photoIds: string[], answer: (id: string) => LinkResult | Erro
   return { result, asked, saved, waits, places };
 }
 const fine = (id: string): LinkResult => ({ ok: true, url: `https://photos.invalid/${id}` });
-const HELD = "If only the first photo arrived, your browser held back the others: allow several downloads for this site, then try again.";
+const HELD = "If only the first photo arrived, your browser held the others back. Allow multiple downloads for this site, then press the button again.";
 const no = (why: "ended" | "closed" | "gone" | "failed"): LinkResult => ({ ok: false, why });
 
 describe("P6-068 download all: the run", () => {
@@ -49,11 +50,11 @@ describe("P6-068 download all: the run", () => {
     assert.deepEqual(saved, ids(8).map((id) => `${id}=https://photos.invalid/${id}`));
     assert.deepEqual(waits, [1000, 1000, 1000, 1000, 1000, 3000, 3000]);
     assert.deepEqual(places, [1, 2, 3, 4, 5, 6, 7, 8]);
-    assert.deepEqual(result, { started: 8, failed: [], gone: [], left: [], early: null });
+    assert.deepEqual(result, { started: ids(8), failed: [], gone: [], left: [], early: null });
     assert.equal(gapBefore(0), 0);
     const said = describeRun(result);
     assert.equal(said.error, false);
-    assert.match(said.text, /^All the downloads have started \(8\)\. Look in your downloads folder.* If only the first photo arrived, your browser held back the others/);
+    assert.match(said.text, /^All the downloads have started \(8\)\. Look in your downloads folder.* If only the first photo arrived, your browser held the others back/);
     assert.doesNotMatch(said.text, /saved/);
     assert.equal(carryOnLabel(result), null);
   });
@@ -105,9 +106,34 @@ describe("P6-068 download all: the run", () => {
   it("counts a download that turned into an error page as failed, once", async () => {
     const { result } = await run(ids(3), fine);
     const late = withLateFailures(result, ["p3", "p3"]);
-    assert.equal(late.started, 2);
+    assert.deepEqual(late.started, ["p1", "p2"]);
     assert.deepEqual(unfinished(late), ["p3"]);
     assert.equal(withLateFailures(result, []), result);
+  });
+
+  it("offers a photo of an earlier run whose link ran out during a retry, without miscounting", async () => {
+    const { result } = await run(["p9"], fine);
+    const late = withLateFailures(result, ["p4"]);
+    assert.deepEqual(late.started, ["p9"]);
+    assert.equal(describeRun(late).text, "1 of 2 downloads started. 1 photo didn’t download.");
+    assert.equal(carryOnLabel(late), "Try again (1)");
+    assert.deepEqual(unfinished(late), ["p4"]);
+  });
+
+  it("keeps a frame until the page is left, so a link that runs out in the queue is noticed", () => {
+    const view = read("src/components/DownloadAll.tsx");
+    assert.doesNotMatch(view, /FRAME_LIFE|frames\.current\.delete/);
+    assert.equal((view.match(/clearFrames\(\);/g) ?? []).length, 2);
+  });
+
+  it("leaves iPhone and iPad with one button per photo", () => {
+    const phone = (userAgent: string, maxTouchPoints = 5) => oneAtATime({ userAgent, maxTouchPoints });
+    assert.equal(phone("Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1"), true);
+    assert.equal(phone("Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 CriOS/143.0 Mobile/15E148 Safari/604.1"), true);
+    assert.equal(phone("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.6 Safari/605.1.15"), true);
+    assert.equal(phone("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.6 Safari/605.1.15", 0), false);
+    assert.equal(phone("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36"), false);
+    assert.equal(phone("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36", 10), false);
   });
 
   it("has fixed words for a list that could not be read", () => {

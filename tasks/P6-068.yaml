@@ -18,9 +18,11 @@ security:
   - "The list is built on the web server from the signed-in session at each press. The gallery's event is only compared with the session's. A list that could not be read in full is refused."
   - "The browser's script now receives each signed link (before, it arrived as a redirect). It is used once in a hidden frame with no referrer, and never stored, shown or logged."
 limits:
-  - "Chrome lets the first file through and then asks whether to allow several downloads. Until the runner allows it, the others do not arrive and the page cannot tell. The page says so during and after the run."
+  - "Chrome lets the first file through and then asks 'Download multiple files: Allow or Block'. Until the runner allows it, the others wait and the page cannot tell. The page says so during and after the run."
+  - "On a slow connection a photo can wait in the browser's queue for longer than its two-minute link lives. It then counts as failed and 'Try again' covers it."
   - "A browser does not report that a file was saved, so the words say 'started'. An error page instead of a photo is noticed and counted as failed."
-  - "Not tested on iPhone, Android, Safari or Firefox. iPhone Safari may ask for each photo or keep only some. The single Download buttons stay, and work without script."
+  - "iPhone and iPad keep the single Download buttons and show a line that says so: several downloads in a row are not known to work in Safari there, and it could not be tried."
+  - "Not tested on Android, desktop Safari or Firefox. The single Download buttons stay, and work without script."
   - "No ZIP file: that needs infrastructure work (a job and temporary storage, or a CORS rule for reading originals)."
 implementation:
   branch: task/P6-068-download-all
@@ -32,7 +34,7 @@ verification:
   local:
     - "Typecheck, all web tests and the production build."
     - "The built site in headless Chrome against a stand-in API and a photo server on another origin (12 synthetic 3 MB files over three gallery pages, compared by hash): all 12 arrived with several downloads allowed, a double press asked for 12 links, one 503, one 404 and one 403 from storage among 12, retry of only the failed photos, session ended after four, stop, slow storage, single purchases, no script, and 390 px width."
-    - "With Chrome's default setting and nobody to press Allow, one of the 12 arrived."
+    - "With Chrome's default setting and nobody to press Allow, one of the 12 arrived. In a visible Chrome window with the same kind of frames, its question appeared after the first photo; pressing Allow 15 seconds later let all 8 through, the held ones too."
     - "Refused photos (another runner's, refunded, revoked, deleted, closed gallery) are covered by the existing API tests in tests/test_entitlements.py and tests/test_orders.py; the API is unchanged and they were not rerun."
   remaining:
-    - "Independent security review and QA at the final head, hosted CI, a try on a real iPhone and Android phone, exact-head approval, merge and deployment."
+    - "Independent security review and QA at the final head, hosted CI, a try on a real Android phone, exact-head approval, merge and deployment."
