@@ -1,0 +1,11 @@
+/* P6-068: "Download all" over the runner's photos, on the gallery and on "Your downloads", and
+   what one photo's own Download button says when it brought nothing. */
+.hm-dlone { flex: none; width: 100%; margin: 0; font-size: var(--text-sm); color: var(--color-error); }
+.hm-dlall { display: flex; flex-direction: column; gap: var(--space-sm); margin-block: var(--space-sm); }
+.hm-dlall__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
+.hm-dlall__row .hm-btn { min-height: 44px; }
+.hm-dlall__row .hm-btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+.hm-dlall__count { font-variant-numeric: tabular-nums; }
+.hm-dlall__note { color: var(--color-ink); }
+.hm-dlall__said { max-width: 62ch; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-left: calc(var(--rule-bar) * 2) solid var(--color-ink); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); }
+.hm-dlall__said--error { border-color: var(--color-error); background: color-mix(in oklab, var(--color-error) 7%, var(--color-paper)); }

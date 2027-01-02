@@ -258,10 +258,10 @@ describe("downloads section (P5-008)", () => {
   const owned = { ...base, ownsAllEventPhotos: true, orders: [] };
 
   it("shows a thumbnail and a Download button for each owned photo", () => {
-    const html = render(owned, { entitlements: entitled(true, "event_all"), downloads: gallery, downloadPhoto: "/download" });
+    const html = render(owned, { entitlements: entitled(true, "event_all"), downloads: gallery, download: {} });
     assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 3);
-    assert.equal((html.match(/<form action="\/download">/g) ?? []).length, 3);
-    for (const n of [1, 2, 3]) assert.match(html, new RegExp(`name="photoId" value="${GPHOTO(n)}"`));
+    // Opened by the page's script (components/PhotoDownload.tsx), never by a form.
+    assert.doesNotMatch(html, /<form|name="photoId"/);
     assert.match(html, /reload the page if one\s+stops showing/);
     assert.doesNotMatch(html, /couldn&#x27;t load|couldn't load/);
     assert.match(html, /aria-label="Download photo 2 of 3"/);
@@ -272,14 +272,14 @@ describe("downloads section (P5-008)", () => {
   });
 
   it("explains an empty or closed download list without buttons", () => {
-    const empty = render(owned, { entitlements: entitled(true, "event_all"), downloads: [], downloadPhoto: "/download" });
+    const empty = render(owned, { entitlements: entitled(true, "event_all"), downloads: [], download: {} });
     assert.match(empty, /appear here as soon as they are in your gallery/);
     assert.doesNotMatch(empty, /<button/);
     const failed = render(owned, {
       entitlements: entitled(true, "event_all"),
       downloads: [],
       downloadsIncomplete: true,
-      downloadPhoto: "/download",
+      download: {},
     });
     assert.match(failed, /role="alert">We couldn(&#x27;|')t load all your photos just now\. Reload the page/);
     assert.doesNotMatch(failed, /appear here as soon as/);
@@ -287,11 +287,11 @@ describe("downloads section (P5-008)", () => {
       entitlements: entitled(true, "event_all"),
       downloads: gallery.slice(0, 1),
       downloadsIncomplete: true,
-      downloadPhoto: "/download",
+      download: {},
     });
     assert.equal((partial.match(/>Download<\/button>/g) ?? []).length, 1);
     assert.match(partial, /Reload the page to try again/);
-    const closed = render(owned, { entitlements: entitled(false, "event_all"), downloads: gallery, downloadPhoto: "/download" });
+    const closed = render(owned, { entitlements: entitled(false, "event_all"), downloads: gallery, download: {} });
     assert.match(closed, /gallery is closed/);
     assert.doesNotMatch(closed, /<button/);
   });
@@ -300,7 +300,7 @@ describe("downloads section (P5-008)", () => {
     const html = render(base, {
       entitlements: entitled(true, GPHOTO(1)),
       downloads: [{ photoId: GPHOTO(1), thumbnailUrl: null }],
-      downloadPhoto: "/download",
+      download: {},
     });
     assert.match(html, /<span class="hm-co-thumb hm-co-thumb--none">Photo 1<\/span>/);
     assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 1);

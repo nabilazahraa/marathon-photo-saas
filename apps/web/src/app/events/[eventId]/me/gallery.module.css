@@ -19,6 +19,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  /* A line more under one photo must not move the photos beside it. */
+  align-content: flex-start;
   justify-content: space-between;
   gap: 0 var(--space-xs);
   min-width: 0;
@@ -354,8 +356,9 @@
   }
 
   .item {
-    flex-direction: column;
+    flex-flow: column nowrap;
     align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .tile {

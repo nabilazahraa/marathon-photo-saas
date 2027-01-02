@@ -1,4 +1,8 @@
+import Link from "next/link";
+import { DownloadAll, type DownloadAllProps } from "../../../components/DownloadAll.tsx";
 import { formatMinor } from "../../../components/format.ts";
+import { PhotoDownload } from "../../../components/PhotoDownload.tsx";
+import { DOWNLOAD_ALL_MIN } from "../../../lib/download-all.ts";
 import { orderLabel, overlapsOpenPayment } from "../../../lib/gallery-shop.ts";
 import { stateTone, type NoticeTone } from "../../../lib/checkout.ts";
 import {
@@ -29,7 +33,8 @@ export interface OrdersViewProps {
   downloads?: DownloadablePhoto[];
   /** P5-008: the gallery could not be read in full; ask the runner to reload. */
   downloadsIncomplete?: boolean;
-  downloadPhoto?: FormAction;
+  /** P6-068: the list for "Download all", shown from two photos, and one photo's link. */
+  download?: Pick<DownloadAllProps, "list" | "link">;
   /** P5-011: the runner's own gallery, where photos are chosen and bought. */
   galleryHref?: string | null;
 }
@@ -88,7 +93,7 @@ function Offer({ list, newOrderId, buyPackage, galleryHref, level }: OrdersViewP
           {pkg && !single ? <p>All your photos cost {formatMinor(pkg.priceMinor, pkg.currency)}. Buy them in your gallery.</p> : null}
           {!pkg && !single ? <p>Nothing is on sale right now.</p> : null}
           {galleryHref && (pkg || single) ? (
-            <a className="hm-btn hm-btn--secondary" href={galleryHref}>Choose photos in your gallery</a>
+            <Link className="hm-btn hm-btn--secondary" href={galleryHref}>Choose photos in your gallery</Link>
           ) : null}
         </>
       )}
@@ -105,13 +110,13 @@ function OfferBox({ level, ...props }: OrdersViewProps & { level: OfferHeadingLe
   );
 }
 
-function hasDownloads({ entitlements, downloadPhoto }: OrdersViewProps): boolean {
-  return Boolean(entitlements && entitlements.entitlements.length > 0 && downloadPhoto);
+function hasDownloads({ entitlements, download }: OrdersViewProps): boolean {
+  return Boolean(entitlements && entitlements.entitlements.length > 0 && download);
 }
 
 function Downloads(props: OrdersViewProps) {
-  const { entitlements, downloads, downloadsIncomplete, downloadPhoto } = props;
-  if (!entitlements || !hasDownloads(props) || !downloadPhoto) return null;
+  const { entitlements, downloads, downloadsIncomplete, download } = props;
+  if (!entitlements || !hasDownloads(props) || !download) return null;
   const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
   const photos = downloads ?? [];
   return (
@@ -132,6 +137,7 @@ function Downloads(props: OrdersViewProps) {
                   We couldn&apos;t load all your photos just now. Reload the page to try again.
                 </p>
               ) : null}
+              {photos.length >= DOWNLOAD_ALL_MIN ? <DownloadAll label="Download all" eventId={null} {...download} /> : null}
               {photos.length > 0 ? (
                 <ul className="hm-co-owns">
                   {photos.map((photo, index) => (
@@ -151,12 +157,12 @@ function Downloads(props: OrdersViewProps) {
                       ) : (
                         <span className="hm-co-thumb hm-co-thumb--none">Photo {index + 1}</span>
                       )}
-                      <form action={downloadPhoto}>
-                        <input type="hidden" name="photoId" value={photo.photoId} />
-                        <button type="submit" className="hm-btn hm-btn--secondary hm-btn--small" aria-label={`Download photo ${index + 1} of ${photos.length}`}>
-                          Download
-                        </button>
-                      </form>
+                      <PhotoDownload
+                        photoId={photo.photoId}
+                        label={`Download photo ${index + 1} of ${photos.length}`}
+                        link={download.link}
+                        className="hm-btn hm-btn--secondary hm-btn--small"
+                      />
                     </li>
                   ))}
                 </ul>
@@ -241,7 +247,7 @@ export function OrdersView(props: OrdersViewProps) {
       <div className="hm-container hm-co-ord">
         <div className="hm-co-ord__head">
           <h1 className="hm-co__h">Your photo orders</h1>
-          {galleryHref ? <a className="hm-link hm-co-back" href={galleryHref}>Back to your photos</a> : null}
+          {galleryHref ? <Link className="hm-link hm-co-back" href={galleryHref}>Back to your photos</Link> : null}
         </div>
         {notice ? <Notice notice={notice} tone={tone} /> : null}
         {error ? <p className="hm-co-flash hm-co-flash--error" role="alert">{error}</p> : null}

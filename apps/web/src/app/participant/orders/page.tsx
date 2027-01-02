@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 import type { SearchParams } from "../../../components/Flash.tsx";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
@@ -18,24 +17,15 @@ import {
   type OrderList,
 } from "../../../lib/orders.ts";
 import { noticeTone } from "../../../lib/checkout.ts";
-import { participantCookiePolicy } from "../../../lib/participant-auth.ts";
-import { loadAllGalleryPhotos, type AllGalleryPhotos } from "../../../lib/participant-gallery.ts";
-import { participantApi, signedInEventId } from "../../../server/participant.ts";
-import { participantOrdersClient } from "../../../server/participant-orders.ts";
-import { buyPackage, downloadPhoto, startCheckout } from "./actions.ts";
+import { signedInEventId } from "../../../server/participant.ts";
+import { allGalleryPhotos, participantOrdersClient } from "../../../server/participant-orders.ts";
+import { buyPackage, downloadLink, listDownloads, startCheckout } from "./actions.ts";
 import { OrdersView } from "./OrdersView.tsx";
+import "../../../components/download-all.css";
 import "./checkout.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Your photo orders · Fotosho", robots: { index: false } };
-
-/** The runner's gallery photos (for thumbnails and "all my photos"), or null on failure. */
-async function galleryPhotos(): Promise<AllGalleryPhotos | null> {
-  const api = await participantApi();
-  if (!api) return null;
-  const session = (await cookies()).get(participantCookiePolicy().sessionName)?.value;
-  return loadAllGalleryPhotos(api, session).catch(() => null);
-}
 
 /** P5-008: what gets a Download button; the gallery is read only when something is owned.
  * `incomplete` tells the runner to reload when the gallery could not be read in full. */
@@ -43,7 +33,7 @@ async function downloadsFor(
   entitlements: EntitlementList | null,
 ): Promise<{ photos: DownloadablePhoto[]; incomplete: boolean }> {
   if (!entitlements?.galleryOpen || entitlements.entitlements.length === 0) return { photos: [], incomplete: false };
-  const gallery = await galleryPhotos();
+  const gallery = await allGalleryPhotos().catch(() => null);
   return {
     photos: downloadablePhotos(entitlements, gallery?.photos ?? []),
     incomplete: !gallery?.complete,
@@ -96,7 +86,7 @@ export default async function ParticipantOrdersPage({ searchParams }: { searchPa
           entitlements={entitlements}
           downloads={downloads.photos}
           downloadsIncomplete={downloads.incomplete}
-          downloadPhoto={downloadPhoto}
+          download={{ list: listDownloads, link: downloadLink }}
           galleryHref={galleryHref}
         />
       ) : (

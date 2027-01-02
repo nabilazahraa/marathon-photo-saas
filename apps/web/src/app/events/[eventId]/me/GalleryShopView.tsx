@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatMinor } from "../../../../components/format.ts";
+import { PhotoDownload, type PhotoDownloadProps } from "../../../../components/PhotoDownload.tsx";
 import {
   canHide,
   forgetSelection,
@@ -47,7 +48,7 @@ export interface GalleryShopViewProps {
   buyNow: FormAction;
   startCheckout: FormAction;
   getFreeAccess: FormAction;
-  downloadPhoto: FormAction;
+  downloadLink: PhotoDownloadProps["link"];
   /** P4-011: "This isn't me" on a photo shown without staff approval (face, or P4-012 bib on a person). */
   hidePhoto?: FormAction;
   /** P5-013: "Apply" for a coupon code in the buy bar. */
@@ -314,11 +315,7 @@ export function GalleryShopView(props: GalleryShopViewProps) {
                 </label>
               ) : null}
               {state === "owned" ? (
-                <form action={props.downloadPhoto} className={classes.pick}>
-                  <input type="hidden" name="from" value="gallery" />
-                  <input type="hidden" name="photoId" value={photo.photoId} />
-                  <button type="submit" aria-label={`Download photo ${position}`}>Download</button>
-                </form>
+                <PhotoDownload photoId={photo.photoId} label={`Download photo ${position}`} link={props.downloadLink} boxClassName={classes.pick} />
               ) : null}
               {state === "paying" ? <p className={classes.pickNote}>Payment started</p> : null}
               {props.hidePhoto && canHide(shop, photo) ? (
