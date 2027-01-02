@@ -2,8 +2,10 @@
 
 import { redirect, unstable_rethrow } from "next/navigation";
 import { buyOutcome, overlapsOpenPayment, purchaseFrom, sameEvent, type BuyOutcome } from "../../../lib/gallery-shop.ts";
+import type { DownloadRefusal, LinkResult, ListResult } from "../../../lib/download-all.ts";
 import {
   describeOrderError,
+  downloadablePhotos,
   failureFor,
   newOrderId,
   OrderApiError,
@@ -15,7 +17,7 @@ import {
   type OrderFailure,
   type OrderNotice,
 } from "../../../lib/orders.ts";
-import { participantOrdersClient } from "../../../server/participant-orders.ts";
+import { allGalleryPhotos, participantOrdersClient } from "../../../server/participant-orders.ts";
 import { signedInEventId } from "../../../server/participant.ts";
 
 const PAGE = "/participant/orders";
@@ -179,6 +181,56 @@ export async function downloadPhoto(formData: FormData): Promise<void> {
   }
   if (!url) failed("failed", await resultPage(formData));
   redirect(url);
+}
+
+/** P6-068: why a download was refused, for "Download all". Nothing from the API's body is kept. */
+function refusalFor(error: unknown): DownloadRefusal {
+  if (!(error instanceof OrderApiError)) return "failed";
+  if (error.status === 401) return "ended";
+  if (error.reason === "gallery_closed") return "closed";
+  return error.status === 404 ? "gone" : "failed";
+}
+
+/**
+ * P6-068: every photo the signed-in runner may download now, over all gallery pages. The list
+ * comes from the session, never from the browser; `event` is only compared, as in buyNow. A
+ * list that could not be read in full is refused, so no photo is left out without a word.
+ */
+export async function listDownloads(event: string | null): Promise<ListResult> {
+  try {
+    if (event !== null) {
+      const current = await signedInEventId();
+      if (!current) return { ok: false, why: "ended" };
+      if (!sameEvent(event, current)) return { ok: false, why: "other_event" };
+    }
+    const orders = await participantOrdersClient();
+    if (!orders) return { ok: false, why: "ended" };
+    const [entitlements, gallery] = await Promise.all([orders.entitlements(), allGalleryPhotos()]);
+    if (!entitlements.galleryOpen) return { ok: false, why: "closed" };
+    if (!gallery) return { ok: false, why: "ended" };
+    const photoIds = downloadablePhotos(entitlements, gallery.photos).map((photo) => photo.photoId);
+    return gallery.complete && photoIds.length > 0 ? { ok: true, photoIds } : { ok: false, why: "failed" };
+  } catch (error) {
+    unstable_rethrow(error);
+    const why = refusalFor(error);
+    return { ok: false, why: why === "gone" ? "failed" : why };
+  }
+}
+
+/** P6-068: one photo's link for "Download all". The same API call as downloadPhoto, so the same
+ * ownership check and the same record; the link goes only to the runner's own page. */
+export async function downloadLink(photoId: string): Promise<LinkResult> {
+  const id = parseUuidValue(photoId);
+  if (!id) return { ok: false, why: "gone" };
+  try {
+    const orders = await participantOrdersClient();
+    if (!orders) return { ok: false, why: "ended" };
+    const url = safeDownloadUrl(await orders.download(id));
+    return url ? { ok: true, url } : { ok: false, why: "failed" };
+  } catch (error) {
+    unstable_rethrow(error);
+    return { ok: false, why: refusalFor(error) };
+  }
 }
 
 /** P4-011: "This isn't me" on a photo shown without staff approval (found by face, or since

@@ -1,0 +1,38 @@
+id: P6-068
+phase: P6
+title: Download all button for a runner's own photos
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-003, P5-008, P5-011, P6-054, P6-056]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 2 January 2027: 'nvm. you build it', then side by side with the photos-ready email."
+behaviour_changes:
+  - "A runner with two or more photos to download gets one button, on 'Your downloads' and above the gallery. It covers every gallery page, single purchases, packages (with photos a package still covers while the gallery hides them) and free access."
+  - "The browser saves the photos one after another. It shows the place in the run, can be stopped, and says what failed; 'Try again' takes only those photos."
+  - "The run ends with a plain message when the sign-in ends, the gallery closes or the connection is lost."
+security:
+  - "No new API route, permission or storage rule. Each photo uses the existing POST /v1/participant/photos/{photoId}/download, so ownership, the open gallery, the two-minute link, download_events and the audit record are unchanged."
+  - "The list is built on the web server from the signed-in session at each press. The gallery's event is only compared with the session's. A list that could not be read in full is refused."
+  - "The browser's script now receives each signed link (before, it arrived as a redirect). It is used once in a hidden frame with no referrer, and never stored, shown or logged."
+limits:
+  - "Chrome lets the first file through and then asks whether to allow several downloads. Until the runner allows it, the others do not arrive and the page cannot tell. The page says so during and after the run."
+  - "A browser does not report that a file was saved, so the words say 'started'. An error page instead of a photo is noticed and counted as failed."
+  - "Not tested on iPhone, Android, Safari or Firefox. iPhone Safari may ask for each photo or keep only some. The single Download buttons stay, and work without script."
+  - "No ZIP file: that needs infrastructure work (a job and temporary storage, or a CORS rule for reading originals)."
+implementation:
+  branch: task/P6-068-download-all
+  base: c151843
+  changes:
+    - "apps/web: lib/download-all.ts, components/DownloadAll.tsx and download-all.css, listDownloads and downloadLink in participant/orders/actions.ts, allGalleryPhotos in server/participant-orders.ts, the orders and gallery views and pages, tests/download-all.test.ts"
+deployment: "Hosted development stack through the normal pipeline; website only. No migration, API or infrastructure change."
+verification:
+  local:
+    - "Typecheck, all web tests and the production build."
+    - "The built site in headless Chrome against a stand-in API and a photo server on another origin (12 synthetic 3 MB files over three gallery pages, compared by hash): all 12 arrived with several downloads allowed, a double press asked for 12 links, one 503, one 404 and one 403 from storage among 12, retry of only the failed photos, session ended after four, stop, slow storage, single purchases, no script, and 390 px width."
+    - "With Chrome's default setting and nobody to press Allow, one of the 12 arrived."
+    - "Refused photos (another runner's, refunded, revoked, deleted, closed gallery) are covered by the existing API tests in tests/test_entitlements.py and tests/test_orders.py; the API is unchanged and they were not rerun."
+  remaining:
+    - "Independent security review and QA at the final head, hosted CI, a try on a real iPhone and Android phone, exact-head approval, merge and deployment."

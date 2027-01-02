@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DownloadAll, type DownloadAllProps } from "../../../../components/DownloadAll.tsx";
 import { formatMinor } from "../../../../components/format.ts";
 import {
   canHide,
@@ -15,6 +16,7 @@ import {
   toggleSelection,
   type GalleryShop,
 } from "../../../../lib/gallery-shop.ts";
+import { DOWNLOAD_ALL_MIN } from "../../../../lib/download-all.ts";
 import { couponDiscount, type CouponQuote } from "../../../../lib/orders.ts";
 import type { CouponCheck } from "../../../participant/orders/actions.ts";
 import { opensInPlace, shownIndex } from "../../../../lib/gallery-lightbox.ts";
@@ -48,6 +50,10 @@ export interface GalleryShopViewProps {
   startCheckout: FormAction;
   getFreeAccess: FormAction;
   downloadPhoto: FormAction;
+  /** P6-068: "Download all" over every gallery page, shown from two owned photos. */
+  downloadAll?: Pick<DownloadAllProps, "list" | "link">;
+  /** How many photos the runner owns here, on all pages. */
+  ownedCount?: number;
   /** P4-011: "This isn't me" on a photo shown without staff approval (face, or P4-012 bib on a person). */
   hidePhoto?: FormAction;
   /** P5-013: "Apply" for a coupon code in the buy bar. */
@@ -218,6 +224,9 @@ export function GalleryShopView(props: GalleryShopViewProps) {
     <>
       {shop.ownsAll && shop.downloadsOpen ? (
         <p className={classes.offer} role="status">You own all your photos from this event, including any added later.</p>
+      ) : null}
+      {props.downloadAll && shop.downloadsOpen && (props.ownedCount ?? 0) >= DOWNLOAD_ALL_MIN ? (
+        <DownloadAll label={shop.ownsAll ? "Download all" : "Download all you own"} eventId={props.eventId} {...props.downloadAll} />
       ) : null}
       {showForm ? (
         <p className={classes.offer}>

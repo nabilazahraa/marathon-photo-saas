@@ -23,7 +23,7 @@ import { faceState } from "../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 import { helpOrders } from "../../../lib/help-orders.ts";
 import { publicClient } from "../../../server/public-api.ts";
-import { buyNow, buyPackage, checkCoupon, downloadPhoto, hidePhoto, startCheckout } from "../../participant/orders/actions.ts";
+import { buyNow, buyPackage, checkCoupon, downloadLink, downloadPhoto, hidePhoto, listDownloads, startCheckout } from "../../participant/orders/actions.ts";
 import { sendMessage } from "../../contact/actions.ts";
 import { SelfiePanel } from "./me/face/SelfiePanel.tsx";
 import { EmailSuggestion } from "../../../components/EmailSuggestion.tsx";
@@ -31,6 +31,7 @@ import { HelpPanel } from "../../../components/HelpPanel.tsx";
 import { GallerySignOut, GalleryShopView } from "./me/GalleryShopView.tsx";
 import styles from "./me/gallery.module.css";
 import { requestCode, signOut, verifyCode } from "./sign-in/actions.ts";
+import "../../../components/download-all.css";
 import "./event.css";
 
 export const dynamic = "force-dynamic";
@@ -308,6 +309,8 @@ async function RunnerGallery({
             hidePhoto={hidePhoto}
             checkCoupon={checkCoupon}
             classes={styles}
+            downloadAll={{ list: listDownloads, link: downloadLink }}
+            ownedCount={shop.ownsAll ? page.totalCount : shop.owned.length}
           />
           <p className={styles.note}>
             Previews are watermarked. Links expire after a few minutes; reload the page if one stops working.

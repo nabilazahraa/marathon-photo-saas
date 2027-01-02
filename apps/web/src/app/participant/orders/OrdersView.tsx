@@ -1,4 +1,6 @@
+import { DownloadAll, type DownloadAllProps } from "../../../components/DownloadAll.tsx";
 import { formatMinor } from "../../../components/format.ts";
+import { DOWNLOAD_ALL_MIN } from "../../../lib/download-all.ts";
 import { orderLabel, overlapsOpenPayment } from "../../../lib/gallery-shop.ts";
 import { stateTone, type NoticeTone } from "../../../lib/checkout.ts";
 import {
@@ -30,6 +32,8 @@ export interface OrdersViewProps {
   /** P5-008: the gallery could not be read in full; ask the runner to reload. */
   downloadsIncomplete?: boolean;
   downloadPhoto?: FormAction;
+  /** P6-068: "Download all", shown from two photos. */
+  downloadAll?: Pick<DownloadAllProps, "list" | "link">;
   /** P5-011: the runner's own gallery, where photos are chosen and bought. */
   galleryHref?: string | null;
 }
@@ -110,7 +114,7 @@ function hasDownloads({ entitlements, downloadPhoto }: OrdersViewProps): boolean
 }
 
 function Downloads(props: OrdersViewProps) {
-  const { entitlements, downloads, downloadsIncomplete, downloadPhoto } = props;
+  const { entitlements, downloads, downloadsIncomplete, downloadPhoto, downloadAll } = props;
   if (!entitlements || !hasDownloads(props) || !downloadPhoto) return null;
   const all = entitlements.entitlements.some((entry) => entry.accessKind === "event_all");
   const photos = downloads ?? [];
@@ -132,6 +136,7 @@ function Downloads(props: OrdersViewProps) {
                   We couldn&apos;t load all your photos just now. Reload the page to try again.
                 </p>
               ) : null}
+              {downloadAll && photos.length >= DOWNLOAD_ALL_MIN ? <DownloadAll label="Download all" eventId={null} {...downloadAll} /> : null}
               {photos.length > 0 ? (
                 <ul className="hm-co-owns">
                   {photos.map((photo, index) => (
