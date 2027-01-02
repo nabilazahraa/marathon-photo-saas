@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DownloadAll, type DownloadAllProps } from "../../../components/DownloadAll.tsx";
 import { formatMinor } from "../../../components/format.ts";
 import { PhotoDownload } from "../../../components/PhotoDownload.tsx";
@@ -92,7 +93,7 @@ function Offer({ list, newOrderId, buyPackage, galleryHref, level }: OrdersViewP
           {pkg && !single ? <p>All your photos cost {formatMinor(pkg.priceMinor, pkg.currency)}. Buy them in your gallery.</p> : null}
           {!pkg && !single ? <p>Nothing is on sale right now.</p> : null}
           {galleryHref && (pkg || single) ? (
-            <a className="hm-btn hm-btn--secondary" href={galleryHref}>Choose photos in your gallery</a>
+            <Link className="hm-btn hm-btn--secondary" href={galleryHref}>Choose photos in your gallery</Link>
           ) : null}
         </>
       )}
@@ -246,7 +247,7 @@ export function OrdersView(props: OrdersViewProps) {
       <div className="hm-container hm-co-ord">
         <div className="hm-co-ord__head">
           <h1 className="hm-co__h">Your photo orders</h1>
-          {galleryHref ? <a className="hm-link hm-co-back" href={galleryHref}>Back to your photos</a> : null}
+          {galleryHref ? <Link className="hm-link hm-co-back" href={galleryHref}>Back to your photos</Link> : null}
         </div>
         {notice ? <Notice notice={notice} tone={tone} /> : null}
         {error ? <p className="hm-co-flash hm-co-flash--error" role="alert">{error}</p> : null}

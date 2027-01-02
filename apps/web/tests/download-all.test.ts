@@ -95,7 +95,7 @@ describe("P6-068 download all: the run", () => {
     const { result, asked } = await run(ids(9), (id) => (id === "p1" ? fine(id) : no("failed")));
     assert.deepEqual(asked, ["p1", "p2", "p3", "p4"]);
     assert.deepEqual(unfinished(result), ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"]);
-    assert.equal(describeRun(result).text, "1 of 9 photos is on its way to your downloads folder. Keep this page open until it is there. fotosho didn’t answer. Check your internet connection, then try again.");
+    assert.equal(describeRun(result).text, "1 of 9 photos is on its way to your downloads folder. Keep this page open until it is there. fotosho didn’t answer. Check your internet connection, then try again. If that doesn’t help, reload the page.");
     assert.equal(carryOnLabel(result), "Download the rest (8)");
     const nothing = await run(ids(3), () => no("failed"));
     assert.deepEqual(describeRun(nothing.result), { text: "No photos were downloaded.", error: true });
@@ -136,7 +136,8 @@ describe("P6-068 download all: the run", () => {
   });
 
   it("has fixed words for a list or a single photo that could not be read", () => {
-    assert.match(describeListFailure("failed"), /Nothing was downloaded\. Try again\.$/);
+    // A page that was open during an update of the site only works again after a reload.
+    assert.match(describeListFailure("failed"), /Nothing was downloaded\. Try again\. If that doesn’t help, reload the page\.$/);
     assert.equal(describeListFailure("ended"), ENDED);
     assert.match(describeListFailure("closed"), /has closed/);
     assert.match(describeListFailure("other_event"), /different event\. To download these photos, reload the page and sign in again\.$/);
@@ -144,7 +145,7 @@ describe("P6-068 download all: the run", () => {
       ENDED,
       describeListFailure("closed"),
       "This photo is no longer available to you.",
-      "This photo didn’t download. Try again.",
+      "This photo didn’t download. Try again. If that doesn’t help, reload the page.",
     ]);
   });
 });
@@ -259,6 +260,16 @@ describe("P6-068 download all: the pages", () => {
     const view = read("src/components/DownloadAll.tsx");
     assert.doesNotMatch(view, /console\.|localStorage|sessionStorage/);
     assert.match(view, /if \(busy\.current\) return;\n\s*busy\.current = true;/);
+  });
+
+  it("moves between the two pages without loading them anew, which would drop photos that still wait", () => {
+    // Only the links to a payment leave the page; the runner is going to the payment page then.
+    const orders = read("src/app/participant/orders/OrdersView.tsx");
+    assert.equal((orders.match(/<Link [^>]*href=\{galleryHref\}/g) ?? []).length, 2);
+    assert.deepEqual(orders.match(/<a [^>]*>/g), ['<a className="hm-link hm-co-tap" href={`/participant/orders/${order.id}/pay`}>']);
+    const page = read("src/app/events/[eventId]/page.tsx");
+    assert.match(page, /<Link [^>]*href="\/participant\/orders"/);
+    assert.doesNotMatch(page, /<a /);
   });
 
   it("counts the gallery's owned photos over every page", () => {

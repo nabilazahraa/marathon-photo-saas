@@ -108,6 +108,8 @@ function photos(count: number): string {
 // The API answers the same (401) when a sign-in runs out and when the organizer closes the gallery.
 const ENDED = "Your sign-in has ended. Reload the page to sign in again. If you can’t, the organizer has closed the gallery.";
 const CLOSED = "This gallery has closed, so no more photos can be downloaded.";
+// A page that was open while fotosho was updated can ask for nothing until it is loaded again.
+const RELOAD = "If that doesn’t help, reload the page.";
 
 /** The button that starts from the first photo again, offered after every run. */
 export const DOWNLOAD_AGAIN = "Download all again";
@@ -125,7 +127,7 @@ export function describeRun(result: RunResult): { text: string; error: boolean }
   }
   if (early === "ended") said.push(ENDED);
   else if (early === "closed") said.push(CLOSED);
-  else if (early === "offline") said.push("fotosho didn’t answer. Check your internet connection, then try again.");
+  else if (early === "offline") said.push(`fotosho didn’t answer. Check your internet connection, then try again. ${RELOAD}`);
   else if (failed > 0 && failed < total) said.push(`${photos(failed)} didn’t download.`);
   if (gone > 0) said.push(`${photos(gone)} ${gone === 1 ? "is" : "are"} no longer available to you.`);
   // Chrome lets the first file through and holds the others until the person allows them, and
@@ -149,12 +151,12 @@ export function describeListFailure(why: Extract<ListResult, { ok: false }>["why
   if (why === "ended") return ENDED;
   if (why === "closed") return CLOSED;
   if (why === "other_event") return "This browser is now signed in to a different event. To download these photos, reload the page and sign in again.";
-  return "We couldn’t get the full list of your photos just now. Nothing was downloaded. Try again.";
+  return `We couldn’t get the full list of your photos just now. Nothing was downloaded. Try again. ${RELOAD}`;
 }
 
 /** Why one photo's own Download button brought nothing. */
 export function describeRefusal(why: DownloadRefusal): string {
   if (why === "ended") return ENDED;
   if (why === "closed") return CLOSED;
-  return why === "gone" ? "This photo is no longer available to you." : "This photo didn’t download. Try again.";
+  return why === "gone" ? "This photo is no longer available to you." : `This photo didn’t download. Try again. ${RELOAD}`;
 }

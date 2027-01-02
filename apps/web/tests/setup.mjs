@@ -6,6 +6,10 @@ import { registerHooks } from "node:module";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 registerHooks({
+  // Next finds this module by its short name; Node needs the file.
+  resolve(specifier, context, nextResolve) {
+    return nextResolve(specifier === "next/link" ? "next/link.js" : specifier, context);
+  },
   load(url, context, nextLoad) {
     if (!url.endsWith(".tsx")) return nextLoad(url, context);
     return {
