@@ -44,12 +44,13 @@ const busy: BatchResult = { ok: false, why: "busy" };
 const full: BatchResult = { ok: false, why: "full" };
 
 /** Runs over the given answers, then fails the test if it asks for one more. */
-async function runOver(answers: (BatchResult | Error)[], { stopAfter = Infinity, toldBefore = 0 } = {}) {
+async function runOver(answers: (BatchResult | Error)[], { stopAfter = Infinity, before = 0, count = 1000 } = {}) {
   const waits: number[] = [];
   const totals: string[] = [];
   let asked = 0;
   const result = await runBatches({
-    toldBefore,
+    before,
+    count,
     send: async () => {
       const answer = answers[asked++];
       assert.ok(answer, "asked for more than the test gave");
@@ -64,8 +65,8 @@ async function runOver(answers: (BatchResult | Error)[], { stopAfter = Infinity,
 }
 
 describe("a run of batches", () => {
-  it("asks until nobody is left, and counts from what was told before", async () => {
-    const { result, totals, waits } = await runOver([batch(140), batch(176, { sent: 36, failed: 2, unsure: 2 }), batch(181, { sent: 5, unsure: 1, finished: true })], { toldBefore: 100 });
+  it("asks until nobody is left, and counts what went wrong too", async () => {
+    const { result, totals, waits } = await runOver([batch(140), batch(176, { sent: 36, failed: 2, unsure: 2 }), batch(181, { sent: 5, unsure: 1, finished: true })], { before: 100 });
     assert.deepEqual(result, { sent: 81, failed: 2, unsure: 3, end: "finished" });
     assert.deepEqual(totals, ["40/0/0", "76/2/2", "81/2/3"]);
     assert.deepEqual(waits, []);
@@ -91,6 +92,21 @@ describe("a run of batches", () => {
     // An answer in between starts the count again.
     const again = await runOver([...Array<BatchResult>(5).fill(busy), batch(40), ...Array<BatchResult>(5).fill(busy), batch(80, { finished: true })]);
     assert.equal(again.result.end, "finished");
+  });
+
+  it("counts what it sent itself, not what a colleague told at the same time", async () => {
+    // A page that was open while a colleague told all 92.
+    const old = await runOver([batch(92, { sent: 0, finished: true })], { count: 92 });
+    assert.deepEqual(old.result, { sent: 0, failed: 0, unsure: 0, end: "finished" });
+    assert.equal(describeRun(old.result).text, "Nobody was left to tell.");
+    const both = await runOver([batch(72), batch(92, { sent: 12, finished: true })], { count: 92 });
+    assert.equal(both.result.sent, 52);
+    // An answer that got lost: the two can't be told apart, so it claims no more than was asked.
+    const lost = await runOver([batch(40), busy, batch(250, { sent: 12, finished: true })], { count: 92 });
+    assert.equal(lost.result.sent, 92);
+    // The first answer lost, while the emails of an earlier run were still going out.
+    const first = await runOver([busy, batch(92, { sent: 2, finished: true })], { before: 80, count: 12 });
+    assert.equal(first.result.sent, 12);
   });
 
   it("waits for its turn for about five minutes while others are sending", async () => {
@@ -175,7 +191,7 @@ describe("what the panel says", () => {
       "Each runner is told only once, even if more photos come later.",
       "It takes about 20 minutes. Keep this page open until it’s done.",
     ]);
-    assert.deepEqual([ask.count, ask.retryBefore], [5000, null]);
+    assert.deepEqual([ask.before, ask.count, ask.retryBefore], [0, 5000, null]);
     assert.equal(askFirst(status({ waiting: 1 }))!.label, "Email 1 runner");
     assert.match(askFirst(status())!.points[2]!, /about 2 minutes/);
     assert.match(askFirst(status({ waiting: 9 }))!.points[2]!, /about a minute/);
@@ -205,6 +221,12 @@ describe("what the panel says", () => {
     // Said only where it holds somebody back.
     assert.doesNotMatch(linesOf(status({ waiting: 10, leftToday: 10 }), 0).join(" "), /today/);
     assert.doesNotMatch(linesOf(status({ state: "daily_limit" }), 0).join(" "), /today/);
+  });
+
+  it("counts on top of those whose emails are still going out, as after leaving the page", () => {
+    const back = status({ sent: 45, sending: 35, waiting: 12, unsure: 3, canRetry: 3 });
+    assert.deepEqual([askFirst(back)!.before, askFirst(back)!.count], [80, 12]);
+    assert.deepEqual([askAgain(back)!.before, askAgain(back)!.count], [80, 3]);
   });
 
   it("warns of a second email only when an earlier one may have gone out", () => {
@@ -238,8 +260,9 @@ describe("what the panel says", () => {
     assert.match(WAITING.full, /Yours go out as soon as it’s your turn\./);
   });
 
-  it("keeps what the run said where the page could not read its figures again", () => {
-    assert.deepEqual([...LOST].sort(), ["busy", "ended", "refused"]);
+  it("keeps what the run said where the page could not show its figures again", () => {
+    // not_open: an event that is not published any more has no panel.
+    assert.deepEqual([...LOST].sort(), ["busy", "ended", "not_open", "refused"]);
     const panel = read(`${DIR}/TellRunnersPanel.tsx`);
     assert.match(panel, /if \(LOST\.includes\(done\.end\)\) return show\(\);/);
     // Everywhere else the message and the new figures appear together.
@@ -249,9 +272,10 @@ describe("what the panel says", () => {
 
   it("runs for as many as the question said, on top of those told before", () => {
     const panel = read(`${DIR}/TellRunnersPanel.tsx`);
-    assert.match(panel, /async function start\(\{ count: total, retryBefore \}: Question\)/);
-    assert.match(panel, /toldBefore: status\.sent,/);
-    assert.match(panel, /send: \(\) => send\(eventId, status\.sent \+ total, retryBefore\),/);
+    assert.match(panel, /async function start\(\{ before, count: total, retryBefore \}: Question\)/);
+    assert.match(panel, /runBatches\(\{\n\s+before,\n\s+count: total,\n/);
+    assert.match(panel, /send: \(\) => send\(eventId, before \+ total, retryBefore\),/);
+    assert.doesNotMatch(panel, /status\.sent/);
   });
 });
 

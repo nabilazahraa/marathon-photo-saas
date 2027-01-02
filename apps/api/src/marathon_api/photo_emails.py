@@ -118,15 +118,23 @@ class Letter:
 
 _KEY = """pg_catalog.sha256(pg_catalog.convert_to(
         'fotosho photo emails:' || x.email_normalized, 'UTF8'))"""
-# Nobody knows whether it went out: the answer got lost, or the process died before it wrote how
-# the send ended. No batch runs for a minute, so after five nothing more will be written.
-_UNSURE = """(m.status='unsure'
-        OR (m.status='sending' AND m.updated_at < now() - interval '5 minutes'))"""
+
+
+def _unsure(at: str) -> str:
+    """Nobody knew then whether it went out: the answer got lost, or the process died before it
+    wrote how the send ended. No batch runs for a minute, so after five nothing more is written."""
+    return f"""(m.status='unsure'
+        OR (m.status='sending' AND m.updated_at < {at} - interval '5 minutes'))"""
+
+
+_UNSURE = _unsure("now()")
 # Rows a batch may claim: the first send, or the retry the organizer asked for. That yes was for
-# what the page showed (`before`), so nobody is tried twice in one run.
+# what the page showed then (`before`, never later than now): nobody is tried twice in one run,
+# and an email that became unsure since waits for a yes that warns of it.
 _FIRST = "(m.address_key IS NULL OR m.status='released')"
-_RETRY = f"""((m.status='failed' OR {_UNSURE}) AND m.attempts < {ATTEMPTS}
-        AND m.updated_at < coalesce(CAST(:before AS timestamptz), now()))"""
+_ASKED = "least(CAST(:before AS timestamptz), now())"
+_RETRY = f"""((m.status='failed' OR {_unsure(_ASKED)}) AND m.attempts < {ATTEMPTS}
+        AND m.updated_at < {_ASKED})"""
 
 # Every runner of an event with photos they can see. What a runner sees is the gallery's rule
 # (_ELIGIBLE in routers/participant_gallery.py, which asks it for one runner), here for all of

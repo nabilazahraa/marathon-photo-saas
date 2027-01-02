@@ -77,15 +77,14 @@ const TRIES = { busy: 6, full: 100 };
 /** Answers in a row in which nothing was sent and yet somebody is left. */
 const IDLE_ANSWERS = 3;
 
-export async function runBatches({ toldBefore, send, wait, stopped, progress }: {
-  /** Runners of the event told before this run. */
-  toldBefore: number;
+export async function runBatches({ before, count, send, wait, stopped, progress }: Pick<Question, "before" | "count"> & {
   send: () => Promise<BatchResult>;
   wait: (ms: number) => Promise<void>;
   stopped: () => boolean;
   progress: (progress: RunProgress) => void;
 }): Promise<RunResult> {
   const totals: RunTotals = { sent: 0, failed: 0, unsure: 0 };
+  let told = before;
   let idle = 0;
   let tries = { busy: 0, full: 0 };
   while (!stopped()) {
@@ -99,10 +98,13 @@ export async function runBatches({ toldBefore, send, wait, stopped, progress }: 
       await wait(WAIT_MS[why]);
       continue;
     }
-    tries = { busy: 0, full: 0 };
     const { batch } = got;
-    // Not added up here: the emails of an answer that got lost are in the next one's count.
-    totals.sent = Math.max(0, batch.told - toldBefore);
+    // The emails of an answer that got lost are only in the event's own count. So that one is used
+    // then, and not otherwise: what a colleague sends at the same time is in it too.
+    const more = Math.min(batch.told - told, count - totals.sent);
+    totals.sent += tries.busy > 0 ? Math.max(batch.sent, more) : batch.sent;
+    told = batch.told;
+    tries = { busy: 0, full: 0 };
     totals.failed += batch.failed;
     totals.unsure += batch.unsure;
     progress({ ...totals, waiting: null });
@@ -178,9 +180,11 @@ export function blockedText({ state, counts }: PhotoEmailStatus, platformAdmin: 
   }
 }
 
-/** `count`: how many runners a yes is for. `retryBefore`: of those whose email went wrong by then;
- * null for runners who were not told yet. */
-export interface Question { count: number; retryBefore: string | null; label: string; title: string; body: string; points: string[] }
+/** `count`: how many runners a yes is for, on top of the ones told `before` or whose email was going
+ * out: the API counts those too. `retryBefore`: of those whose email went wrong by then; null for
+ * runners who were not told yet. */
+export interface Question { before: number; count: number; retryBefore: string | null; label: string; title: string; body: string; points: string[] }
+const toldOrGoing = ({ sent, counts }: PhotoEmailStatus) => sent + (counts?.sending ?? 0);
 
 /** The box before the first emails, if somebody can be told now. */
 export function askFirst(status: PhotoEmailStatus): Question | null {
@@ -188,6 +192,7 @@ export function askFirst(status: PhotoEmailStatus): Question | null {
   const count = today(waiting, status);
   if (count === 0) return null;
   return {
+    before: toldOrGoing(status),
     count,
     retryBefore: null,
     label: `Email ${runners(count)}`,
@@ -209,6 +214,7 @@ export function askAgain(status: PhotoEmailStatus): Question | null {
   if (!counts || count === 0) return null;
   const { unsure } = counts;
   return {
+    before: toldOrGoing(status),
     count,
     retryBefore: counts.asOf,
     label: `Try again (${n(count)})`,
@@ -224,9 +230,10 @@ export const WAITING: Record<NonNullable<RunProgress["waiting"]>, string> = {
   full: "Other organizers are sending emails now. Yours go out as soon as it’s your turn.",
 };
 
-/** After these the page can’t read its figures again: it would only replace what the run says
- * with a sign-in or an error page. So the old figures go, and the next step is a button. */
-export const LOST: readonly RunEnd[] = ["busy", "refused", "ended"];
+/** After these the page can’t show its figures again: a sign-in or an error page would take the
+ * place of what the run says, or the whole panel would go, as for an event that is not published
+ * any more. So the old figures go, and the next step is a button. */
+export const LOST: readonly RunEnd[] = ["busy", "refused", "ended", "not_open"];
 
 const REASON: Record<Exclude<RunEnd, "finished">, string> = {
   stopped: "You stopped. The rest are still waiting.",

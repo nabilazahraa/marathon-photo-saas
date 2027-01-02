@@ -45,8 +45,9 @@ class PhotoEmailStatus(ResponseModel):
 class PhotoEmailBatchRequest(RequestModel):
     """One batch: runners not told yet, or with `retry_before` the `failed` and `unsure` ones."""
 
-    # Nobody else once this many runners of the event were told: `sent` in the status, and the
-    # number the organizer was asked about. Runners whose photos came later wait for another yes.
+    # Nobody else once this many runners of the event were told: `sent` and `sending` in the
+    # status, and the number the organizer was asked about. Runners whose photos came later wait
+    # for another yes.
     up_to: int = Field(ge=1, le=1_000_000)
     # `as_of` of the counts the organizer saw. An email that fails again after it waits too.
     retry_before: AwareDatetime | None = None

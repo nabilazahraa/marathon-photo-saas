@@ -58,7 +58,7 @@ export function TellRunnersPanel({ eventId, status, lastSent, processing, platfo
   useEffect(() => { if (running) stopButton.current?.focus(); }, [running]);
   useEffect(() => { if (result) said.current?.focus(); }, [result]);
 
-  async function start({ count: total, retryBefore }: Question) {
+  async function start({ before, count: total, retryBefore }: Question) {
     if (busy.current) return;
     busy.current = true;
     stop.current = false;
@@ -66,9 +66,10 @@ export function TellRunnersPanel({ eventId, status, lastSent, processing, platfo
     setStopping(false);
     setRun({ sent: 0, failed: 0, unsure: 0, waiting: null, total });
     const done = await runBatches({
-      toldBefore: status.sent,
+      before,
+      count: total,
       // The yes was for `total` runners: whoever gets photos meanwhile waits for another one.
-      send: () => send(eventId, status.sent + total, retryBefore),
+      send: () => send(eventId, before + total, retryBefore),
       wait: (ms) =>
         new Promise((resolve) => {
           wake.current = resolve;

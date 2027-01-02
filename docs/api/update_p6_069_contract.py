@@ -66,8 +66,9 @@ def build():
             staff,
             "Emails the next runners (at most 40, for at most about ten seconds) and says whether "
             "anybody is left. Ask again until `finished` or `stopped`. A runner is told once per "
-            "event and address. It finishes once `upTo` runners of the event were told in all: what "
-            "was told before, and the number the organizer said yes to. With `retryBefore`, the "
+            "event and address. It finishes once `upTo` runners of the event were told in all: "
+            "`sent` and `sending` of the status, and the number the organizer said yes to. With "
+            "`retryBefore`, the "
             "`asOf` of the counts, those whose email had failed by then, or may not have gone out, "
             "are tried once more; after three tries an address is left alone. 429 while two other "
             "batches run: nothing was sent.",

@@ -12,7 +12,7 @@ requested_by: "The user (Shaheer Tariq), 2 January 2027, after reading what the 
 behaviour_changes:
   - "An event's Overview has a 'Tell runners' panel for the organization's owners and admins, once the event is published and has photos. It says how many runners have photos and were not told yet, and has one button, which asks before anything is sent. Nothing is ever sent by itself."
   - "Each runner gets one email for an event: how many photos we found, a link to the event's gallery, how to sign in, why they get it, and a link to stop these emails. A runner is told once, even if more photos come later. Runners whose first photos come later can be told then."
-  - "The page sends while it is open, about 250 emails a minute, and shows how far it is. It stops at the number the question named, also when more runners get photos meanwhile. Stop, leaving the page or a lost connection is safe: whoever was not reached still waits. Emails that failed can be tried again, once for each yes and three times at most."
+  - "The page sends while it is open, about 250 emails a minute, and shows how far it is. It stops at the number the question named, on top of those whose emails were still going out, also when more runners get photos meanwhile. Stop, leaving the page or a lost connection is safe: whoever was not reached still waits. Emails that failed can be tried again, once for each yes and three times at most."
   - "'Stop these emails' needs no sign-in, works for every organizer, and never affects sign-in codes. Mail apps show their own unsubscribe button for it."
   - "Platform admin has a 'Photo emails' panel: the most of these emails a day for all organizers together. It starts at 0, which is off, and the organizer's panel then says so and has no button."
 safeguards:
@@ -34,6 +34,7 @@ limits:
   - "The page must stay open while it sends. There is no schedule and no automatic email."
   - "Once it is switched on, the Overview of the largest events (10,000 runners) takes about a second longer, because Amplify does not stream pages."
   - "A mail provider can accept an email and bounce it later. That counts as told."
+  - "If the API goes away in the moment after a run, while the page reads its new figures, the error page takes the place of what the run said. The figures are there once the page opens again."
   - "The same person can send again within ten minutes without a new line in the activity log. Trying again always gets one, and each email's row names who asked for it."
 implementation:
   branch: task/P6-069-photos-ready-email
@@ -53,14 +54,17 @@ reviews:
   qa:
     - "MEDIUM: the page replaced what a run did when the sign-in had ended or the API was away; it asked about 3 runners and then told 60; switching off during a batch read as used up. Fixed."
     - "LOW: nine points about what the page says, when, and where a link lands. Fixed."
+  second_head: 7520840014d92b87c24f5271cbd052293a9787c6
+  second_security: "APPROVE, with one LOW: an email that became five minutes old between the question and the yes was tried again although the question had not warned of it. Fixed: the five minutes end when the organizer was asked."
+  second_qa: "CHANGES REQUESTED. MEDIUM: whoever left the page during a run and carried on was cut short, because the emails still going out used up the new number. Fixed: they are on top of it. LOW: a run counted what a colleague told at the same time, and its message went when the event was unpublished. Fixed. LOW: the error page after a run, see the limits."
 verification:
   local:
-    - "PostgreSQL 17, a new database for each run: all 36 SQL suites (410_photo_emails.sql is new) and the tests of these emails, the contract and the tenants on the final code. The complete API suite ran on the first head: 2,423 passed, 4 skipped, and ten did not pass. Nine are in test_bib_benchmark.py, which needs a file mode that Windows lacks; one admin test timed out while four parts ran at once and passes alone. Hosted CI runs the complete suite on the final head."
-    - "49 API test cases over the API on a real database, and 28 web tests. Twenty deliberate breakages of the rules, the limits, the key and the answers were each caught by a test."
+    - "PostgreSQL 17, a new database for each run: all 36 SQL suites (410_photo_emails.sql is new) and the tests of these emails, the contract and the tenants on the final code. The complete API suite ran on the API code of the second head, in four parts at once: 2,450 passed, 4 skipped, and ten did not pass. Nine are in test_bib_benchmark.py, which needs a file mode that Windows lacks; test_migration_0008.py compares every role of the server while the other parts create some, and passes alone. Hosted CI runs the complete suite on the final head."
+    - "52 API test cases over the API on a real database, and 30 web tests. Twenty-seven deliberate breakages of the rules, the limits, the key, the answers and the sums were each caught by a test."
     - "An event with 10,000 runners and 90,000 matches: counted in 0.6 to 0.8 seconds, whether or not PostgreSQL has analysed it (before: 2 seconds, and over 30 when not). All 10,000 told through the API in 250 batches: 10,000 emails to 10,000 addresses, no batch over 1 second besides the pace."
     - "scripts/stage3/pipeline_migration.py, as the deployment runs it, on a new cluster brought from 0024 to 0040 and then to 0041: catalog_verified and authority_restored true, and nothing to do when run again. A broken copy of 0041 left everything at 0040."
-    - "ruff, mypy --strict, scripts/check_repo.py, web type check, 1,227 of 1,227 web tests on Node 24 and Node 22, and the production build."
-    - "The built site in Chrome against the real local API and database, with a stand-in mailbox. 92 runners asked about while 30 more got photos: 92 told, 30 on the next yes. During a run: signed out, the API away for a moment and for longer, switched off, Stop, a second tab, leaving the page. Ten left today; two lost answers and two refusals, tried again; exactly 40; waiting for a turn behind two other organizers; figures that load slowly; the stop page with and without script and a mail app's own POST; keyboard only; 390, 1024 and 1440 px without sideways scroll in the panel's pages or console errors."
+    - "ruff, mypy --strict, scripts/check_repo.py, web type check, 1,229 of 1,229 web tests on Node 24 and Node 22, and the production build."
+    - "The built site in Chrome against the real local API and database, with a stand-in mailbox. 92 runners asked about while 30 more got photos: 92 told, 30 on the next yes. During a run: signed out, the API away for a moment and for longer, switched off, unpublished, Stop, a second tab, leaving the page and carrying on while the last emails were going out. Ten left today; two lost answers and two refusals, tried again; exactly 40; waiting for a turn behind two other organizers; figures that load slowly; the stop page with and without script and a mail app's own POST; keyboard only; 390, 1024 and 1440 px without sideways scroll in the panel's pages or console errors."
   not_checked:
     - "A real email through Amazon SES, and how mail apps show it and its unsubscribe button."
     - "The pages against the hosted API with a signed-in organizer and admin."

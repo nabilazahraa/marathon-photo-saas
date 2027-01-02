@@ -417,6 +417,28 @@ def test_runners_whose_photos_came_after_the_question_wait_for_another_yes(api, 
     assert len(set(mail.told())) == len(mail) == 60
 
 
+def test_a_yes_while_emails_are_going_out_is_for_everyone_it_named(api, race, mail):
+    """Somebody leaves the page during a run, comes back and carries on for the rest."""
+    race.runners(f"first{n}@example.invalid" for n in range(6))
+    assert send(api, race)["sent"] == 6
+    sql(
+        "UPDATE marathon.photo_emails SET status='sending', updated_at=now() WHERE address_key IN "
+        "(SELECT address_key FROM marathon.photo_emails WHERE event_id=%s LIMIT 4)",
+        (race.id,),
+    )
+    race.runners(f"rest{n}@example.invalid" for n in range(5))
+    seen = status(api, race)
+    assert (seen["sent"], seen["sending"], seen["waiting"]) == (2, 4, 5)
+    race.runner("late@example.invalid")
+    mail.clear()
+    yes = seen["sent"] + seen["sending"] + seen["waiting"]
+    assert send(api, race, up_to=yes) == answer(5, told=7)
+    # Five of those six; the last one's photos came after the question.
+    assert len(set(mail.told())) == len(mail) == 5
+    assert not any(address.startswith("first") for address in mail.told())
+    assert status(api, race)["waiting"] == 1
+
+
 def test_two_runs_together_keep_to_what_was_agreed(api, race, mail):
     race.runners(f"r{n}@example.invalid" for n in range(30))
     mail.delay = 0.002
@@ -918,6 +940,39 @@ def test_one_yes_is_for_one_more_try_of_each(api, race, mail, monkeypatch):
     assert (seen["sent"], seen["canRetry"]) == (45, 5)
     mail.lose = set()
     assert send(api, race, retry=seen["asOf"]) == answer(5, told=50)
+
+
+def test_an_email_that_became_unsure_after_the_question_waits_for_another_yes(api, race, mail):
+    """The question warned of no second email, so the yes to it must not send one."""
+    race.runner("died@example.invalid")
+    race.runner("refused@example.invalid")
+    mail.refuse = {"refused@example.invalid"}
+    assert send(api, race) == answer(1, 1, told=1)
+    # One has been going out for a little over five minutes. The organizer was asked ten seconds
+    # ago, when it had not been that long yet.
+    since = """UPDATE marathon.photo_emails SET status=%s, updated_at=now()-make_interval(secs=>%s)
+        WHERE event_id=%s AND status=%s"""
+    sql(since, ("sending", 305, race.id, "sent"))
+    sql(since, ("failed", 240, race.id, "failed"))
+    asked = sql("SELECT now()-interval '10 seconds'")[0][0].isoformat()
+    mail.clear()
+    mail.refuse = set()
+    assert send(api, race, retry=asked) == answer(1, told=1)
+    assert mail.told() == ["refused@example.invalid"]
+    seen = status(api, race)
+    assert (seen["unsure"], seen["canRetry"]) == (1, 1)
+    assert send(api, race, retry=seen["asOf"]) == answer(1, told=2)
+    assert mail.told() == ["died@example.invalid", "refused@example.invalid"]
+
+
+def test_a_moment_that_has_not_come_reaches_no_email_that_is_going_out(api, race, mail):
+    race.runner("one@example.invalid")
+    send(api, race)
+    sql(
+        "UPDATE marathon.photo_emails SET status='sending', updated_at=now() WHERE event_id=%s",
+        (race.id,),
+    )
+    assert send(api, race, retry="2999-01-01T00:00:00Z") == answer(told=0) and len(mail) == 1
 
 
 def test_whoever_changed_while_we_were_looking_gets_no_email(api, race, mail, monkeypatch):
