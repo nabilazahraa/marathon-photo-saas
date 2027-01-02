@@ -6434,16 +6434,20 @@ paths:
       - organization_admin
       x-scope-source: Verified Cognito subject, live membership and the event's organization.
       x-runtime-status: implemented
-      description: How many runners can be told, and how earlier emails went. Counts only. `state` says
-        whether emails can go out now; `waiting` runners have a photo they can see and were not told yet.
+      description: 'How many runners can be told, and how earlier emails went. Numbers only. `state` says
+        whether emails can go out now. `counts` is null unless they can, today or tomorrow: `waiting`
+        runners have a photo they can see and were not told yet, and `leftToday` of them and of those
+        to try again can be told today. 503 while too many events are being counted.'
   /organizer/events/{eventId}/photo-emails/batches:
     post:
       tags: *id030
       summary: Send Photo Emails
-      description: Emails the next runners (at most 40, for at most about ten seconds) and says whether
+      description: 'Emails the next runners (at most 40, for at most about ten seconds) and says whether
         anybody is left. Ask again until `finished` or `stopped`. A runner is told once per event and
-        address. With `retry`, those whose email failed, or whose outcome was never written, are tried
-        again, at most three times. 503 while two other batches run.
+        address. It finishes once `upTo` runners of the event were told in all: what was told before,
+        and the number the organizer said yes to. With `retryBefore`, the `asOf` of the counts, those
+        whose email had failed by then, or may not have gone out, are tried once more; after three tries
+        an address is left alone. 429 while two other batches run: nothing was sent.'
       operationId: send_photo_emails_v1_organizer_events__event_id__photo_emails_batches_post
       security: *id031
       parameters:
@@ -6477,6 +6481,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '503':
           $ref: '#/components/responses/FeatureUnavailable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
       x-required-roles: *id032
       x-scope-source: Verified Cognito subject, live membership and the event's organization.
       x-runtime-status: implemented
@@ -12904,6 +12910,12 @@ components:
         failed:
           type: integer
           title: Failed
+        unsure:
+          type: integer
+          title: Unsure
+        told:
+          type: integer
+          title: Told
         finished:
           type: boolean
           title: Finished
@@ -12921,32 +12933,36 @@ components:
       required:
       - sent
       - failed
+      - unsure
+      - told
       - finished
       title: PhotoEmailBatch
+      description: '`sent`, `failed` and `unsure` are this batch''s own.'
     PhotoEmailBatchRequest:
       properties:
-        retry:
-          type: boolean
-          title: Retry
-          default: false
+        upTo:
+          type: integer
+          maximum: 1000000.0
+          minimum: 1.0
+          title: Upto
+        retryBefore:
+          title: Retrybefore
+          nullable: true
+          type: string
+          format: date-time
       additionalProperties: false
       type: object
+      required:
+      - upTo
       title: PhotoEmailBatchRequest
-      description: 'One batch: runners not told yet, or with `retry` those whose email failed.'
-    PhotoEmailStatus:
+      description: 'One batch: runners not told yet, or with `retry_before` the `failed` and `unsure`
+        ones.'
+    PhotoEmailCounts:
       properties:
-        state:
+        asOf:
           type: string
-          enum:
-          - ready
-          - 'off'
-          - daily_limit
-          - not_open
-          - not_approved
-          title: State
-        runners:
-          type: integer
-          title: Runners
+          format: date-time
+          title: Asof
         withPhotos:
           type: integer
           title: Withphotos
@@ -12956,9 +12972,6 @@ components:
         sending:
           type: integer
           title: Sending
-        sent:
-          type: integer
-          title: Sent
         failed:
           type: integer
           title: Failed
@@ -12971,29 +12984,51 @@ components:
         leftOut:
           type: integer
           title: Leftout
+      type: object
+      required:
+      - asOf
+      - withPhotos
+      - waiting
+      - sending
+      - failed
+      - unsure
+      - canRetry
+      - leftOut
+      title: PhotoEmailCounts
+      description: 'Runners with a photo they can see now. Numbers only: never who.'
+    PhotoEmailStatus:
+      properties:
+        state:
+          type: string
+          enum:
+          - ready
+          - 'off'
+          - daily_limit
+          - not_open
+          - not_approved
+          title: State
+        sent:
+          type: integer
+          title: Sent
         lastSentAt:
           title: Lastsentat
           nullable: true
           type: string
           format: date-time
+        leftToday:
+          type: integer
+          title: Lefttoday
+        counts:
+          nullable: true
+          $ref: '#/components/schemas/PhotoEmailCounts'
       type: object
       required:
       - state
-      - runners
-      - withPhotos
-      - waiting
-      - sending
       - sent
-      - failed
-      - unsure
-      - canRetry
-      - leftOut
       - lastSentAt
+      - leftToday
+      - counts
       title: PhotoEmailStatus
-      description: 'Counts only: never who. `waiting`, `sending`, `failed`, `unsure` and `left_out` are
-        about
-
-        runners with a photo they can see now; `sent` counts every address told so far.'
     PhotoEmailStopRequest:
       properties:
         token:

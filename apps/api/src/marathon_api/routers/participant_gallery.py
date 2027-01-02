@@ -64,10 +64,12 @@ MAX_CURSOR_LENGTH = 200
 # watermark version, so totalCount counts exactly the photos that can be shown. Restrictive
 # RLS hides deleted photos from the API role. Inlined rather than calling photo_purchasable
 # per row; test_face_gallery_p4_003 and test_bib_auto_show_p4_012 check the two agree.
-# The two parts of the rule are named because the "photos ready" email (P6-069) asks them for
-# every runner of an event at once: what makes a match `c` show its photo, and what makes a
-# photo `p` ready to be shown.
-MATCH_SHOWN = """(c.decision='approved' OR (c.decision='candidate' AND EXISTS (
+_ELIGIBLE = """FROM marathon.photos p
+    WHERE p.organization_id=:org AND p.event_id=:event AND p.publication_status='published'
+      AND EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches c
+        WHERE (c.organization_id,c.event_id,c.photo_id)=(p.organization_id,p.event_id,p.id)
+          AND c.registration_id=:registration
+          AND (c.decision='approved' OR (c.decision='candidate' AND EXISTS (
             SELECT 1 FROM marathon.photo_match_evidence e
             WHERE (e.organization_id,e.event_id,e.match_id)=(c.organization_id,c.event_id,c.id)
               AND e.is_active AND e.evaluated_revision=c.evaluated_revision
@@ -75,23 +77,16 @@ MATCH_SHOWN = """(c.decision='approved' OR (c.decision='candidate' AND EXISTS (
                 SELECT 1 FROM marathon.detected_bib_placements b
                 WHERE (b.organization_id,b.event_id,b.photo_id,b.detected_bib_id)
                   =(e.organization_id,e.event_id,e.photo_id,e.detected_bib_id)
-                  AND b.on_person))))))"""
-PHOTO_READY = """EXISTS (SELECT 1 FROM marathon.photo_processing_jobs j
+                  AND b.on_person)))))))
+      AND NOT EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches r
+        WHERE (r.organization_id,r.event_id,r.photo_id)=(p.organization_id,p.event_id,p.id)
+          AND r.registration_id=:registration AND r.decision='rejected')
+      AND EXISTS (SELECT 1 FROM marathon.photo_processing_jobs j
         WHERE (j.organization_id,j.event_id,j.photo_id)=(p.organization_id,p.event_id,p.id)
           AND j.job_kind='preview' AND j.status='completed')
       AND (SELECT count(*) FROM marathon.photo_variants v
         WHERE (v.organization_id,v.event_id,v.photo_id)=(p.organization_id,p.event_id,p.id)
           AND v.watermark_version=:watermark) = 2"""
-ELIGIBLE = f"""FROM marathon.photos p
-    WHERE p.organization_id=:org AND p.event_id=:event AND p.publication_status='published'
-      AND EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches c
-        WHERE (c.organization_id,c.event_id,c.photo_id)=(p.organization_id,p.event_id,p.id)
-          AND c.registration_id=:registration
-          AND {MATCH_SHOWN})
-      AND NOT EXISTS (SELECT 1 FROM marathon.current_photo_registration_matches r
-        WHERE (r.organization_id,r.event_id,r.photo_id)=(p.organization_id,p.event_id,p.id)
-          AND r.registration_id=:registration AND r.decision='rejected')
-      AND {PHOTO_READY}"""
 
 _VARIANT_COLUMNS = ("private_object_key", "width_px", "height_px", "watermark_version")
 
@@ -122,7 +117,7 @@ _SELECT = (
     + ","
     + _variant_columns("watermarked_preview", "preview")
     + " "
-    + ELIGIBLE
+    + _ELIGIBLE
 )
 _ORDER = " ORDER BY p.created_at DESC, p.id DESC LIMIT :limit"
 _AFTER = " AND (p.created_at, p.id) < (:after_created, :after_id)"
@@ -194,7 +189,7 @@ def list_my_photos(
             query += _AFTER
             params.update(after_created=after[0], after_id=after[1])
         rows = session.execute(text(query + _ORDER), params).mappings().all()
-        total = session.scalar(text("SELECT count(*) " + ELIGIBLE), params) or 0
+        total = session.scalar(text("SELECT count(*) " + _ELIGIBLE), params) or 0
     page, more = rows[:limit], len(rows) > limit
     items: list[PhotoPreview] = []
     if page:

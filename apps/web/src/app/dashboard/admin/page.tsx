@@ -151,7 +151,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <p>
                   {photoEmails.dailyLimit === 0
                     ? <><strong>Off.</strong> Organizers can’t email runners that their photos are ready.</>
-                    : <><strong>On.</strong> {photoEmails.usedToday.toLocaleString("en-GB")} of {photoEmails.dailyLimit.toLocaleString("en-GB")} sent today, for all organizers together.</>}
+                    : <><strong>On.</strong> {photoEmails.usedToday.toLocaleString("en-GB")} of {photoEmails.dailyLimit.toLocaleString("en-GB")} used today, for all organizers together. An email that couldn’t be sent counts too.</>}
                 </p>
                 <form className="hm-ad-form" action={setPhotoEmailLimit}>
                   <label className="hm-ad-field"><span>Most emails a day</span>

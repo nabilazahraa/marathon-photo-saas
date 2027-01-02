@@ -522,7 +522,13 @@ def attacks(victim: Tenant):
         ),
         # Telling runners their photos are ready (P6-069).
         ("GET", f"{et}/photo-emails", f"{e}/photo-emails", {}, 404),
-        ("POST", f"{et}/photo-emails/batches", f"{e}/photo-emails/batches", {"json": {}}, 404),
+        (
+            "POST",
+            f"{et}/photo-emails/batches",
+            f"{e}/photo-emails/batches",
+            {"json": {"upTo": 1}},
+            404,
+        ),
         # Platform admin (P2-007): a tenant owner is not a platform admin.
         # P6-039: cross-organization inspection/editing is a separate admin capability.
         ("GET", "/v1/admin/overview", "/v1/admin/overview", {}, 403),

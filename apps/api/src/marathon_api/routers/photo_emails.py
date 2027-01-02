@@ -33,7 +33,9 @@ def send_photo_emails(
     event_id: UUID, body: PhotoEmailBatchRequest, actor: StaffDep, context: ContextDep
 ) -> PhotoEmailBatch:
     """Emails the next runners who have not been told; takes up to about ten seconds."""
-    return photo_emails.send_batch(context, actor, event_id, retry=body.retry)
+    return photo_emails.send_batch(
+        context, actor, event_id, up_to=body.up_to, retry_before=body.retry_before
+    )
 
 
 @router.post("/photo-emails/stop", status_code=204)

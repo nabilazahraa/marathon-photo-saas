@@ -49,10 +49,13 @@ BEGIN
     THEN RAISE EXCEPTION 'unsafe photo email function %', f.proname; END IF;
   END LOOP;
   IF (SELECT count(*) FROM pg_proc WHERE pronamespace = 'marathon'::regnamespace
-      AND proname LIKE '%photo_email%') <> 6 THEN
+      AND proname LIKE '%photo_email%') <> 7 THEN
     RAISE EXCEPTION 'unexpected photo email functions'; END IF;
   IF (SELECT daily_limit FROM marathon.photo_email_settings) <> 0 THEN
     RAISE EXCEPTION 'these emails must start switched off'; END IF;
+  IF (SELECT octet_length(link_key) FROM marathon.photo_email_settings) <> 32
+    OR marathon.photo_email_link_key() <> (SELECT link_key FROM marathon.photo_email_settings) THEN
+    RAISE EXCEPTION 'the link key is wrong'; END IF;
 END; $test$;
 
 INSERT INTO marathon.app_users (id, auth_subject, email_normalized) VALUES
@@ -189,6 +192,11 @@ BEGIN
       'a6900000-0000-4000-8000-000000000002');
     RAISE EXCEPTION 'wrote for another tenant';
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+  UPDATE marathon.photo_emails SET status = 'unsure';
+  BEGIN
+    UPDATE marathon.photo_emails SET status = 'maybe';
+    RAISE EXCEPTION 'accepted an unknown status';
+  EXCEPTION WHEN check_violation THEN NULL; END;
 END; $test$;
 SELECT set_config('marathon.organization_id', 'a6910000-0000-4000-8000-000000000002', true);
 DO $test$

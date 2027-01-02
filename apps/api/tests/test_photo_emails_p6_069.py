@@ -7,15 +7,21 @@ compared with the gallery's own query.
 
 import logging
 import os
+import random
 import re
+import socket
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime
 from uuid import UUID, uuid4
 
+import boto3
 import psycopg
 import pytest
+from botocore import exceptions as aws
 from conftest import ORG_A, ORG_B, TestVerifier, approve_events
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -23,12 +29,17 @@ from sqlalchemy import text
 from test_admin import ADMIN_USER
 from test_events import headers
 
-from marathon_api import photo_emails
-from marathon_api.email_sender import EmailDeliveryError, EmailMessage, SesEmailSender
+from marathon_api import email_sender, photo_emails
+from marathon_api.email_sender import (
+    EmailDeliveryError,
+    EmailMessage,
+    EmailOutcomeUnknown,
+    SesEmailSender,
+)
 from marathon_api.main import create_app
 from marathon_api.participant import Credentials
 from marathon_api.participant_auth import ParticipantAuth
-from marathon_api.routers.participant_gallery import ELIGIBLE
+from marathon_api.routers.participant_gallery import _ELIGIBLE
 from marathon_api.worker.previews import WATERMARK_VERSION
 
 ORIGIN = {"Origin": "http://localhost:3000"}
@@ -42,6 +53,7 @@ TABLES = (
     "photo_registration_matches",
     "photo_variants",
     "photo_processing_jobs",
+    "photo_deletions",
     "photos",
     "registrations",
     "audit_events",
@@ -65,18 +77,25 @@ def plain():
 
 
 class Outbox(list):
-    """Keeps messages, refusing the addresses in `refuse`."""
+    """Keeps messages, refusing the addresses in `refuse`. For those in `lose` the message is
+    kept and the answer gets lost."""
 
     def __init__(self):
         super().__init__()
         self.refuse: set[str] = set()
+        self.lose: set[str] = set()
         self.delay = 0.0
+        self.during = None
 
     def send(self, message: EmailMessage) -> None:
         time.sleep(self.delay)
+        if self.during:
+            self.during(len(self))
         if message.to in self.refuse or "*" in self.refuse:
             raise EmailDeliveryError()
         self.append(message)
+        if message.to in self.lose:
+            raise EmailOutcomeUnknown()
 
     def told(self):
         return sorted(message.to for message in self)
@@ -120,12 +139,14 @@ class Race:
         *,
         decision="approved",
         evidence=None,
+        evidence_revision=0,
         on_person=True,
         revision=0,
         active=True,
         published=True,
         preview="completed",
         watermark=WATERMARK_VERSION,
+        deleted=False,
     ):
         """One photo and its match to the runner, in any state the gallery tells apart."""
         photo, match, bib = uuid4(), uuid4(), uuid4()
@@ -155,6 +176,12 @@ class Race:
                 "VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
                 (*scope, kind, f"synthetic/{kind}/{photo}", width, height, watermark),
             )
+        if deleted:
+            write(
+                "INSERT INTO marathon.photo_deletions(organization_id,event_id,photo_id,source,"
+                "deleted_by_user_id) VALUES (%s,%s,%s,'organizer',%s)",
+                (*scope, uuid4()),
+            )
         write(
             "INSERT INTO marathon.photo_registration_matches(organization_id,event_id,photo_id,id,"
             "registration_id,source_kind,decision,reviewed_by_membership_id,reviewed_at,is_active,"
@@ -168,8 +195,17 @@ class Race:
         write(
             "INSERT INTO marathon.photo_match_evidence(organization_id,event_id,photo_id,match_id,"
             "registration_id,source_kind,detected_bib_id,detected_face_id,face_enrollment_id,"
-            "is_active) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,true)",
-            (*scope, match, registration, evidence, None if face else bib, face, face),
+            "evaluated_revision,is_active) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,true)",
+            (
+                *scope,
+                match,
+                registration,
+                evidence,
+                None if face else bib,
+                face,
+                face,
+                evidence_revision,
+            ),
         )
         if face is None:
             write(
@@ -246,15 +282,27 @@ def url(race):
 
 
 def status(api, race):
+    """The counts beside the rest, so that a test can name them directly."""
     response = api.get(url(race), headers=headers(race.token))
     assert response.status_code == 200, response.text
-    return response.json()
+    view = response.json()
+    return {**view, **(view["counts"] or {})}
 
 
-def send(api, race, *, retry=False, token=None):
-    response = api.post(
-        f"{url(race)}/batches", json={"retry": retry}, headers=headers(token or race.token)
-    )
+# More than any event here has, for the tests that are not about what was agreed.
+EVERYBODY = 1000
+
+
+def press(api, race, *, retry=None, up_to=EVERYBODY, token=None):
+    """`retry`: the moment that was seen, or True for whatever has failed by now."""
+    if retry is True:
+        retry = sql("SELECT clock_timestamp()")[0][0].isoformat()
+    body = {"upTo": up_to, "retryBefore": retry}
+    return api.post(f"{url(race)}/batches", json=body, headers=headers(token or race.token))
+
+
+def send(api, race, **given):
+    response = press(api, race, **given)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -271,7 +319,16 @@ def stop_link(message):
     return re.search(r"/emails/stop\?t=([A-Za-z0-9._-]+)", message.text_body).group(1)
 
 
-DONE = {"sent": 0, "failed": 0, "finished": True, "stopped": None}
+def answer(sent=0, failed=0, unsure=0, *, told, finished=True, stopped=None):
+    """What one batch answers. `told` is for the whole event, in all."""
+    return {
+        "sent": sent,
+        "failed": failed,
+        "unsure": unsure,
+        "told": told,
+        "finished": finished,
+        "stopped": stopped,
+    }
 
 
 # The switch -------------------------------------------------------------------------------
@@ -281,15 +338,16 @@ def test_nothing_goes_out_until_a_platform_admin_sets_a_number(api, races, mail)
     race = races()
     race.runner("one@example.invalid")
     assert status(api, race)["state"] == "off"
-    assert send(api, race) == {"sent": 0, "failed": 0, "finished": False, "stopped": "off"}
+    assert status(api, race)["leftToday"] == 0
+    assert send(api, race) == answer(told=0, finished=False, stopped="off")
     for token in ("owner-a", "photographer-a", "stranger"):
         assert limit(api, 5, token).status_code == 403
         assert api.get(SETTING, headers=headers(token)).status_code == 403
     for bad in (-1, 20001, "5x", None):
         assert limit(api, bad).status_code == 422
     assert mail == [] and rows(race) == []
-    answer = limit(api, 5)
-    assert (answer.status_code, answer.json()) == (200, {"dailyLimit": 5, "usedToday": 0})
+    saved = limit(api, 5)
+    assert (saved.status_code, saved.json()) == (200, {"dailyLimit": 5, "usedToday": 0})
     assert status(api, race)["state"] == "ready"
     assert send(api, race)["sent"] == 1
     assert api.get(SETTING, headers=headers("platform-admin")).json() == {
@@ -307,14 +365,97 @@ def test_the_daily_limit_holds_across_organizers(api, races, mail):
         first.runner(f"a{n}@example.invalid")
         second.runner(f"b{n}@example.invalid")
     limit(api, 3)
-    assert send(api, first) == {"sent": 2, "failed": 0, "finished": True, "stopped": None}
+    # As many as this event can use, and not how many others could still send.
+    assert status(api, first)["leftToday"] == 2
+    assert send(api, first) == answer(2, told=2)
     # One is left today: one runner is told, the other waits for tomorrow.
-    assert send(api, second) == {"sent": 1, "failed": 0, "finished": False, "stopped": None}
-    assert send(api, second)["stopped"] == "daily_limit"
+    assert status(api, second)["leftToday"] == 1
+    assert send(api, second) == answer(1, told=1, finished=False)
+    assert send(api, second) == answer(told=1, finished=False, stopped="daily_limit")
     view = status(api, second)
     assert (view["state"], view["sent"], view["waiting"]) == ("daily_limit", 1, 1)
+    assert view["leftToday"] == 0
+    # Where everybody was told, the limit stops nothing.
+    assert send(api, first) == answer(told=2)
     sql("UPDATE marathon.photo_email_settings SET used_on = used_on - 1")
     assert send(api, second)["sent"] == 1 and len(mail) == 4
+
+
+@pytest.mark.parametrize(("number", "stopped"), [(0, "off"), (3, "daily_limit")])
+def test_a_change_of_the_limit_counts_at_once_and_is_named(api, race, mail, number, stopped):
+    race.runners(f"r{n}@example.invalid" for n in range(6))
+
+    def change(sent):
+        if sent == 2:  # while the third email goes out
+            sql("UPDATE marathon.photo_email_settings SET daily_limit=%s", (number,))
+
+    mail.during = change
+    assert send(api, race) == answer(3, told=3, finished=False, stopped=stopped)
+    view = status(api, race)
+    assert (view["state"], view["sent"]) == (stopped, 3)
+    # Once emails are on again, the other three are waiting as before.
+    limit(api, 1000)
+    view = status(api, race)
+    assert (view["waiting"], view["sending"], view["sent"]) == (3, 0, 3)
+
+
+# What the organizer said yes to ------------------------------------------------------------
+
+
+def test_runners_whose_photos_came_after_the_question_wait_for_another_yes(api, race, mail):
+    race.runners(f"early{n}@example.invalid" for n in range(3))
+    seen = status(api, race)
+    race.runners(f"late{n}@example.invalid" for n in range(57))
+    assert send(api, race, up_to=seen["sent"] + seen["waiting"]) == answer(3, told=3)
+    # Asking again with the same yes, as after an answer that got lost, tells nobody else.
+    assert send(api, race, up_to=3) == answer(told=3)
+    seen = status(api, race)
+    assert (seen["sent"], seen["waiting"], len(mail)) == (3, 57, 3)
+    yes = seen["sent"] + seen["waiting"]
+    assert send(api, race, up_to=yes) == answer(40, told=43, finished=False)
+    assert send(api, race, up_to=yes) == answer(17, told=60)
+    assert len(set(mail.told())) == len(mail) == 60
+
+
+def test_two_runs_together_keep_to_what_was_agreed(api, race, mail):
+    race.runners(f"r{n}@example.invalid" for n in range(30))
+    mail.delay = 0.002
+
+    def run(_):
+        codes = set()
+        for _ in range(60):
+            response = press(api, race, up_to=10)
+            codes.add(response.status_code)
+            if response.status_code == 200 and response.json()["finished"]:
+                break
+        return codes
+
+    with ThreadPoolExecutor(2) as pool:
+        assert set().union(*pool.map(run, range(2))) == {200}
+    assert len(set(mail.told())) == len(mail) == 10
+    assert (status(api, race)["sent"], status(api, race)["waiting"]) == (10, 20)
+
+
+def test_a_yes_is_a_number(api, race, mail):
+    race.runner("one@example.invalid")
+    for body in (
+        {},
+        {"upTo": 0},
+        {"upTo": -1},
+        {"upTo": None},
+        {"upTo": 10**9},
+        {"upTo": 1, "retry": True},
+        {"upTo": 1, "retryBefore": "yesterday"},
+        {"upTo": 1, "retryBefore": "2027-01-02T10:00:00"},  # whose ten o'clock?
+    ):
+        response = api.post(f"{url(race)}/batches", json=body, headers=headers())
+        assert response.status_code == 422, body
+    assert mail == [] and rows(race) == []
+
+
+def test_the_last_batch_says_that_nobody_is_left(api, race, mail):
+    race.runners(f"r{n}@example.invalid" for n in range(photo_emails.BATCH))
+    assert send(api, race) == answer(40, told=40)
 
 
 # Who is told ------------------------------------------------------------------------------
@@ -325,20 +466,24 @@ def test_each_runner_with_photos_is_told_once(api, race, mail):
     three = race.runner("three@example.invalid", photos=3)
     race.runner("none@example.invalid", photos=0)
     race.runner("left@example.invalid", status="withdrawn")
-    assert status(api, race) == {
+    view = api.get(url(race), headers=headers()).json()
+    assert datetime.fromisoformat(view["counts"].pop("asOf")).utcoffset() is not None
+    assert view == {
         "state": "ready",
-        "runners": 3,
-        "withPhotos": 2,
-        "waiting": 2,
-        "sending": 0,
         "sent": 0,
-        "failed": 0,
-        "unsure": 0,
-        "canRetry": 0,
-        "leftOut": 0,
         "lastSentAt": None,
+        "leftToday": 2,
+        "counts": {
+            "withPhotos": 2,
+            "waiting": 2,
+            "sending": 0,
+            "failed": 0,
+            "unsure": 0,
+            "canRetry": 0,
+            "leftOut": 0,
+        },
     }
-    assert send(api, race) == {"sent": 2, "failed": 0, "finished": True, "stopped": None}
+    assert send(api, race) == answer(2, told=2)
     assert mail.told() == ["one@example.invalid", "three@example.invalid"]
     after = status(api, race)
     assert (after["waiting"], after["sent"]) == (0, 2) and after["lastSentAt"]
@@ -346,11 +491,12 @@ def test_each_runner_with_photos_is_told_once(api, race, mail):
     # Not again: not on a second press, for more photos, or when the runner is added again.
     # (`plain`: a real roster change also has the photos matched again, and no worker runs here.)
     race.photo(one)
-    assert send(api, race) == DONE and send(api, race, retry=True) == DONE
+    nobody = answer(told=2)
+    assert send(api, race) == nobody and send(api, race, retry=True) == nobody
     with plain() as write:
         write("UPDATE marathon.registrations SET status='deleted' WHERE id=%s", (one,))
     race.runner("one@example.invalid")
-    assert status(api, race)["waiting"] == 0 and send(api, race) == DONE
+    assert status(api, race)["waiting"] == 0 and send(api, race) == nobody
     assert len(mail) == 2
 
     # A corrected address belongs to someone who has not been told.
@@ -373,30 +519,176 @@ CASES = {
     "found by face": ({"decision": "candidate", "evidence": "face"}, True),
     "bib on a person": ({"decision": "candidate", "evidence": "bib"}, True),
     "bib on a banner": ({"decision": "candidate", "evidence": "bib", "on_person": False}, False),
+    "old evidence": ({"decision": "candidate", "evidence": "bib", "evidence_revision": 1}, False),
+    "deleted photo": ({"deleted": True}, False),
 }
 
 
+def gallery_counts(api, race, registrations):
+    """What the gallery itself shows each of them."""
+    with api.app.state.db.tenant(race.org) as session:
+        params = {"org": race.org, "event": race.id, "watermark": WATERMARK_VERSION}
+        return {
+            one: session.scalar(
+                text("SELECT count(*) " + _ELIGIBLE), {**params, "registration": one}
+            )
+            for one in registrations
+        }
+
+
 def test_having_photos_means_what_it_means_in_the_gallery(api, race, mail):
-    db = api.app.state.db
     runners = {}
     for number, (name, (state, _)) in enumerate(CASES.items()):
         runners[name] = race.runner(f"case{number}@example.invalid", photos=0)
         race.photo(runners[name], **state)
-    with db.tenant(race.org) as session:
-        for name, registration in runners.items():
-            shown = session.scalar(
-                text("SELECT count(*) " + ELIGIBLE),
-                {
-                    "org": race.org,
-                    "event": race.id,
-                    "registration": registration,
-                    "watermark": WATERMARK_VERSION,
-                },
-            )
-            assert shown == int(CASES[name][1]), name
+    shown = gallery_counts(api, race, runners.values())
+    for name, registration in runners.items():
+        assert shown[registration] == int(CASES[name][1]), name
     told = {f"case{n}@example.invalid" for n, case in enumerate(CASES.values()) if case[1]}
     assert status(api, race)["withPhotos"] == status(api, race)["waiting"] == len(told) == 3
     assert send(api, race)["sent"] == 3 and set(mail.told()) == told
+
+
+def test_every_mix_of_photos_counts_as_it_does_in_the_gallery(api, race, mail):
+    """Each runner has several photos in random states, and some photos show two runners."""
+    chance = random.Random(6069)
+    runners = race.runners((f"mix{n}@example.invalid" for n in range(40)), photos=0)
+    with plain() as write:
+        for registration in runners:
+            for _ in range(chance.randrange(6)):
+                race._photo(
+                    write,
+                    registration,
+                    decision=chance.choice(["approved", "candidate", "candidate", "rejected"]),
+                    evidence=chance.choice([None, "bib", "bib", "face"]),
+                    evidence_revision=int(chance.random() < 0.1),
+                    on_person=chance.random() < 0.6,
+                    revision=int(chance.random() < 0.1),
+                    active=chance.random() < 0.95,
+                    published=chance.random() < 0.95,
+                    preview=chance.choice(["completed"] * 9 + ["queued"]),
+                    watermark=WATERMARK_VERSION + int(chance.random() < 0.1),
+                    deleted=chance.random() < 0.05,
+                )
+        # Photos of two runners, and matches that a bib number and a selfie both support.
+        write(
+            "INSERT INTO marathon.photo_registration_matches(organization_id,event_id,photo_id,id,"
+            "registration_id,source_kind,decision,reviewed_by_membership_id,reviewed_at,is_active,"
+            "evaluated_revision,validity_reason) "
+            "SELECT organization_id,event_id,photo_id,gen_random_uuid(),%s,source_kind,decision,"
+            "reviewed_by_membership_id,reviewed_at,is_active,evaluated_revision,validity_reason "
+            "FROM marathon.photo_registration_matches WHERE event_id=%s AND registration_id=%s",
+            (runners[0], race.id, runners[1]),
+        )
+        write(
+            "INSERT INTO marathon.photo_match_evidence(organization_id,event_id,photo_id,match_id,"
+            "registration_id,source_kind,detected_face_id,face_enrollment_id,is_active) "
+            "SELECT organization_id,event_id,photo_id,id,registration_id,'face',gen_random_uuid(),"
+            "gen_random_uuid(),true FROM marathon.photo_registration_matches "
+            "WHERE event_id=%s AND registration_id=ANY(%s)",
+            (race.id, runners[:5]),
+        )
+    shown = {one: count for one, count in gallery_counts(api, race, runners).items() if count}
+    found = photo_emails._find(api.app.state.context, race.org, race.id, None)
+    assert {letter.registration_id: letter.photos for letter in found} == shown
+    assert 10 < len(shown) < 40 and max(shown.values()) > 1
+    assert status(api, race)["withPhotos"] == len(shown)
+
+
+CROWD = """
+CREATE TEMP TABLE runner ON COMMIT DROP AS
+  SELECT gen_random_uuid() AS id, n FROM generate_series(0,499) n;
+CREATE TEMP TABLE photo ON COMMIT DROP AS
+  SELECT gen_random_uuid() AS id, gen_random_uuid() AS match, gen_random_uuid() AS bib, n
+  FROM generate_series(0,1999) n;
+INSERT INTO marathon.registrations(id,organization_id,event_id,bib_number,email_normalized)
+  SELECT id,%(org)s,%(event)s,n::text,'crowd' || n || '@example.invalid' FROM runner;
+INSERT INTO marathon.photos(id,organization_id,event_id,upload_batch_id,original_object_key,
+    original_sha256,byte_size,mime_type,width_px,height_px,publication_status,published_at)
+  SELECT id,%(org)s,%(event)s,gen_random_uuid(),'synthetic/' || id,sha256(uuid_send(id)),1000,
+    'image/jpeg',6000,4000,'published',now() FROM photo;
+INSERT INTO marathon.photo_processing_jobs(organization_id,event_id,photo_id,job_kind,status,
+    started_at,finished_at)
+  SELECT %(org)s,%(event)s,id,'preview','completed',now(),now() FROM photo;
+INSERT INTO marathon.photo_variants(organization_id,event_id,photo_id,variant_kind,
+    private_object_key,width_px,height_px,watermark_version)
+  SELECT %(org)s,%(event)s,id,kind,'synthetic/' || kind || id,960,640,%(watermark)s
+  FROM photo CROSS JOIN (VALUES ('thumbnail'),('watermarked_preview')) AS kinds(kind);
+INSERT INTO marathon.photo_registration_matches(organization_id,event_id,photo_id,id,
+    registration_id,source_kind,decision,reviewed_by_membership_id,reviewed_at,is_active,
+    evaluated_revision,validity_reason)
+  SELECT %(org)s,%(event)s,p.id,p.match,r.id,'manual','candidate',gen_random_uuid(),now(),true,0,
+    'evidence_valid'
+  FROM photo p JOIN runner r ON r.n = p.n %% 500;
+INSERT INTO marathon.photo_match_evidence(organization_id,event_id,photo_id,match_id,
+    registration_id,source_kind,detected_bib_id,is_active)
+  SELECT %(org)s,%(event)s,p.id,p.match,r.id,'bib',p.bib,true
+  FROM photo p JOIN runner r ON r.n = p.n %% 500;
+INSERT INTO marathon.detected_bib_placements(organization_id,event_id,photo_id,detected_bib_id,
+    on_person)
+  SELECT %(org)s,%(event)s,id,bib,true FROM photo
+"""
+
+
+def test_a_new_event_that_postgresql_has_not_analysed_is_counted_quickly(
+    api, race, mail, monkeypatch
+):
+    """Right after an upload. Plans made without statistics once took 22 seconds here."""
+    monkeypatch.setattr(photo_emails, "READ_SECONDS", 2)
+    params = {"org": race.org, "event": race.id, "watermark": WATERMARK_VERSION}
+    with plain() as write:
+        for statement in CROWD.split(";\n"):
+            write(statement, params)
+    view = status(api, race)
+    assert (view["withPhotos"], view["waiting"]) == (500, 500)
+    assert send(api, race) == answer(40, told=40, finished=False)
+    assert "We found 4 photos of you" in mail[0].text_body
+
+
+def test_nothing_is_counted_while_no_email_can_go_out(api, races, mail, monkeypatch):
+    """The event's page asks for the status whenever it is opened."""
+    monkeypatch.setattr(photo_emails, "_whole_event", None)  # calling it would fail
+    race = races()
+    race.runner("one@example.invalid")
+    for change, state in (
+        (None, "off"),
+        ("UPDATE marathon.event_reviews SET hidden_at=now() WHERE event_id=%s", "not_open"),
+    ):
+        if change:
+            sql(change, (race.id,))
+        assert api.get(url(race), headers=headers()).json() == {
+            "state": state,
+            "sent": 0,
+            "lastSentAt": None,
+            "leftToday": 0,
+            "counts": None,
+        }
+        assert send(api, race) == answer(told=0, finished=False, stopped=state)
+
+
+def test_switched_on_just_now_is_not_finished(api, race, mail, monkeypatch):
+    """Off when we looked and on a moment later: nobody was looked up, so ask again."""
+    race.runner("one@example.invalid")
+    with monkeypatch.context() as patch:
+        patch.setattr(photo_emails, "_reads", lambda state: False)
+        assert send(api, race) == answer(told=0, finished=False)
+    assert send(api, race) == answer(1, told=1)
+
+
+def test_few_events_are_counted_at_once(api, race, mail, monkeypatch):
+    """Each count holds a database connection, and sign-in needs those."""
+    race.runner("one@example.invalid")
+    monkeypatch.setattr(photo_emails, "READ_WAIT_SECONDS", 0.01)
+    assert photo_emails.READING.acquire(blocking=False)
+    assert photo_emails.READING.acquire(blocking=False)
+    try:
+        assert api.get(url(race), headers=headers()).status_code == 503
+        assert press(api, race).status_code == 503
+        assert api.get("/health/ready").status_code == 200
+    finally:
+        photo_emails.READING.release()
+        photo_emails.READING.release()
+    assert status(api, race)["waiting"] == 1 and mail == [] and rows(race) == []
 
 
 def test_shared_and_stopped_addresses_are_left_out(api, race, races, mail):
@@ -456,10 +748,16 @@ def test_only_the_events_own_managers(api, race, mail):
     try:
         for token, expected in (("photographer-a", 403), ("owner-b", 404), ("stranger", 404)):
             assert api.get(url(race), headers=headers(token)).status_code == expected
-            body = {"retry": False}
-            answer = api.post(f"{url(race)}/batches", json=body, headers=headers(token))
-            assert answer.status_code == expected
+            assert press(api, race, token=token).status_code == expected
         assert api.get(url(race)).status_code == 401
+        membership = "UPDATE marathon.organization_memberships SET status=%s WHERE user_id=%s"
+        owner = UUID("11000000-0000-4000-8000-000000000001")
+        with plain() as write:
+            write(membership, ("revoked", owner))
+        assert api.get(url(race), headers=headers()).status_code in {403, 404}
+        assert press(api, race).status_code in {403, 404}
+        with plain() as write:
+            write(membership, ("active", owner))
     finally:
         sql("DELETE FROM marathon.event_staff_assignments WHERE event_id=%s", (race.id,))
     assert mail == [] and rows(race) == []
@@ -473,18 +771,18 @@ def test_a_failed_address_does_not_stop_the_others_and_can_be_tried_again(api, r
         race.runner(f"{name}@example.invalid")
     mail.refuse = {"bad@example.invalid"}
     with caplog.at_level(logging.DEBUG):
-        assert send(api, race) == {"sent": 2, "failed": 1, "finished": True, "stopped": None}
+        assert send(api, race) == answer(2, 1, told=2)
     assert "example.invalid" not in caplog.text and "Lahore" not in caplog.text
     view = status(api, race)
     assert (view["failed"], view["canRetry"], view["waiting"]) == (1, 1, 0)
-    assert send(api, race) == DONE  # only when asked
+    assert send(api, race) == answer(told=2)  # only when asked
     for attempt in (2, 3):
         assert send(api, race, retry=True)["failed"] == 1
         assert rows(race)[0][:2] == ("failed", attempt)
     view = status(api, race)
     assert (view["failed"], view["canRetry"]) == (1, 0)
     mail.refuse = set()
-    assert send(api, race, retry=True) == DONE and len(mail) == 2
+    assert send(api, race, retry=True) == answer(told=2) and len(mail) == 2
 
     race.runner("late@example.invalid")
     mail.refuse = {"late@example.invalid"}
@@ -503,7 +801,7 @@ def test_a_failed_address_does_not_stop_the_others_and_can_be_tried_again(api, r
 def test_three_failures_in_a_row_stop_the_run_and_the_rest_still_wait(api, race, mail):
     race.runners(f"r{n}@example.invalid" for n in range(10))
     mail.refuse = {"*"}
-    assert send(api, race) == {"sent": 0, "failed": 3, "finished": False, "stopped": "trouble"}
+    assert send(api, race) == answer(0, 3, told=0, finished=False, stopped="trouble")
     view = status(api, race)
     assert (view["waiting"], view["failed"], view["canRetry"]) == (7, 3, 3)
     # Only what was tried counts against the day.
@@ -522,7 +820,7 @@ def test_a_batch_stops_in_time_and_the_next_one_carries_on(api, race, mail, monk
     assert status(api, race)["waiting"] == 8 - first["sent"]
     mail.delay = 0
     monkeypatch.setattr(photo_emails, "SEND_SECONDS", 8)
-    assert send(api, race) == {**DONE, "sent": 8 - first["sent"]}
+    assert send(api, race) == answer(8 - first["sent"], told=8)
     assert len(set(mail.told())) == len(mail) == 8
 
 
@@ -532,55 +830,152 @@ def test_an_email_whose_outcome_is_unknown_is_sent_again_only_when_asked(
     race.runner("one@example.invalid")
     race.runner("two@example.invalid")
     write = photo_emails._write
-    monkeypatch.setattr(
-        photo_emails, "_write", lambda *a, tried: False if tried else write(*a, tried=tried)
-    )
-    assert send(api, race) == {"sent": 1, "failed": 0, "finished": False, "stopped": "trouble"}
+    monkeypatch.setattr(photo_emails, "_write", lambda *given: False)
+    assert send(api, race) == answer(1, told=1, finished=False, stopped="trouble")
     monkeypatch.setattr(photo_emails, "_write", write)
     view = status(api, race)
     assert (view["sending"], view["unsure"], view["waiting"]) == (1, 0, 1)
+    # That email counts towards what was agreed: it may have gone out.
+    assert send(api, race, up_to=1) == answer(told=0)
     assert send(api, race)["sent"] == 1  # the other runner
-    assert send(api, race) == DONE and send(api, race, retry=True) == DONE
+    nobody = answer(told=1)
+    assert send(api, race) == nobody and send(api, race, retry=True) == nobody
     sql(
         "UPDATE marathon.photo_emails SET updated_at=now()-interval '6 minutes' WHERE event_id=%s",
         (race.id,),
     )
     view = status(api, race)
     assert (view["sending"], view["unsure"], view["canRetry"]) == (0, 1, 1)
-    assert send(api, race) == DONE
-    assert send(api, race, retry=True)["sent"] == 1 and len(mail) == 3
+    assert send(api, race) == nobody
+    assert send(api, race, retry=True, up_to=2) == answer(1, told=2) and len(mail) == 3
+
+
+def test_a_lost_answer_is_unsure_and_is_sent_again_only_when_asked(api, race, mail):
+    for name in ("lost", "fine"):
+        race.runner(f"{name}@example.invalid")
+    mail.lose = {"lost@example.invalid"}
+    assert send(api, race) == answer(1, 0, 1, told=1)
+    view = status(api, race)
+    assert (view["sent"], view["unsure"], view["failed"], view["canRetry"]) == (1, 1, 0, 1)
+    assert rows(race) == [("sent", 1, 1), ("unsure", 1, 1)]
+    assert send(api, race) == answer(told=1) and len(mail) == 2
+    mail.lose = set()
+    assert send(api, race, retry=True) == answer(1, told=2)
+    assert mail.told().count("lost@example.invalid") == 2
+
+
+def test_trying_again_leaves_whoever_it_did_not_reach_as_they_were(api, race, mail, monkeypatch):
+    for n in range(4):
+        race.runner(f"lost{n}@example.invalid")
+        race.runner(f"bad{n}@example.invalid")
+    mail.lose = {f"lost{n}@example.invalid" for n in range(4)}
+    mail.refuse = {f"bad{n}@example.invalid" for n in range(4)}
+    monkeypatch.setattr(photo_emails, "FAILURES_IN_A_ROW", 100)
+    assert send(api, race) == answer(0, 4, 4, told=0)
+    mail.lose = mail.refuse = set()
+    limit(api, 8 + 3)  # eight were used above
+    view = status(api, race)
+    assert (view["canRetry"], view["leftToday"]) == (8, 3)
+    again = send(api, race, retry=True)
+    assert again == answer(3, told=3, finished=False)
+    view = status(api, race)
+    assert view["sent"] == 3 and view["unsure"] + view["failed"] == 5
+    # The five are still told apart, so the page warns of a second email for the right number.
+    kept = {address for address in mail.told() if mail.told().count(address) > 1}
+    assert view["unsure"] == 4 - len(kept) and view["sending"] == 0
+    # And when a batch ends before the first email, all of them. The same yes still covers them.
+    limit(api, 1000)
+    seen = status(api, race)["asOf"]
+    monkeypatch.setattr(photo_emails, "SEND_SECONDS", 0)
+    assert send(api, race, retry=seen) == answer(told=3, finished=False, stopped="trouble")
+    after = status(api, race)
+    assert (after["unsure"], after["failed"]) == (view["unsure"], view["failed"])
+    monkeypatch.setattr(photo_emails, "SEND_SECONDS", 8)
+    assert send(api, race, retry=seen) == answer(5, told=8)
+
+
+def test_one_yes_is_for_one_more_try_of_each(api, race, mail, monkeypatch):
+    """Also when there are more of them than a batch holds, and some go wrong again."""
+    monkeypatch.setattr(photo_emails, "FAILURES_IN_A_ROW", 100)
+    race.runners(f"r{n}@example.invalid" for n in range(50))
+    mail.lose = {f"r{n}@example.invalid" for n in range(50)}
+    assert send(api, race) == answer(0, 0, 40, told=0, finished=False)
+    assert send(api, race) == answer(0, 0, 10, told=0)
+    seen = status(api, race)
+    assert (seen["unsure"], seen["canRetry"]) == (50, 50)
+    mail.clear()
+    mail.lose = {f"r{n}@example.invalid" for n in range(0, 50, 10)}
+    batches = [send(api, race, retry=seen["asOf"], up_to=50) for _ in range(3)]
+    assert [batch["finished"] for batch in batches] == [False, True, True]
+    assert [sum(batch[key] for batch in batches) for key in ("sent", "failed", "unsure")] == [
+        45,
+        0,
+        5,
+    ]
+    assert len(set(mail.told())) == len(mail) == 50
+    # Another yes, for the five that are left.
+    seen = status(api, race)
+    assert (seen["sent"], seen["canRetry"]) == (45, 5)
+    mail.lose = set()
+    assert send(api, race, retry=seen["asOf"]) == answer(5, told=50)
+
+
+def test_whoever_changed_while_we_were_looking_gets_no_email(api, race, mail, monkeypatch):
+    """Looking through a big event takes a moment, and the rest of the site goes on meanwhile."""
+    left, moved, _, _ = race.runners(
+        f"{name}@example.invalid" for name in ("left", "moved", "stopped", "fine")
+    )
+    find = photo_emails._find
+
+    def look(*args, **given):
+        found = find(*args, **given)
+        with plain() as write:
+            write("UPDATE marathon.registrations SET status='withdrawn' WHERE id=%s", (left,))
+            write(
+                "UPDATE marathon.registrations SET email_normalized='new@example.invalid' "
+                "WHERE id=%s",
+                (moved,),
+            )
+            write(
+                "SELECT marathon.stop_photo_emails(sha256("
+                "'fotosho photo emails:stopped@example.invalid'))"
+            )
+        return found
+
+    monkeypatch.setattr(photo_emails, "_find", look)
+    assert send(api, race) == answer(1, told=1)
+    assert mail.told() == ["fine@example.invalid"] and len(rows(race)) == 1
+    assert status(api, race)["waiting"] == 1  # the corrected address
 
 
 def test_two_admins_at_once_never_tell_a_runner_twice(api, race, mail):
     race.runners(f"r{n}@example.invalid" for n in range(60))
     mail.delay = 0.002
 
-    def press(_):
-        answers = []
+    def run(_):
+        codes = []
         for _ in range(12):
-            body = {"retry": False}
-            answer = api.post(f"{url(race)}/batches", json=body, headers=headers())
-            answers.append(answer.status_code)
-            if answer.status_code == 200 and answer.json()["finished"]:
+            response = press(api, race)
+            codes.append(response.status_code)
+            if response.status_code == 200 and response.json()["finished"]:
                 break
-        return answers
+        return codes
 
     with ThreadPoolExecutor(3) as pool:
-        codes = {code for answers in pool.map(press, range(3)) for code in answers}
+        codes = {code for got in pool.map(run, range(3)) for code in got}
     while not send(api, race)["finished"]:
         pass
-    assert codes <= {200, 503}  # a third press at the same moment is asked to wait
+    assert codes <= {200, 429}  # a third press at the same moment is asked to wait
     assert len(mail) == 60 and len(set(mail.told())) == 60
     assert rows(race) == [("sent", 1, 1)] * 60
 
 
-def test_a_busy_sender_is_a_503(api, race, mail):
+def test_a_third_run_at_once_is_asked_to_wait(api, race, mail):
     race.runner("one@example.invalid")
     assert photo_emails.SENDING.acquire(blocking=False)
     assert photo_emails.SENDING.acquire(blocking=False)
     try:
-        answer = api.post(f"{url(race)}/batches", json={}, headers=headers())
-        assert answer.status_code == 503
+        assert press(api, race).status_code == 429
     finally:
         photo_emails.SENDING.release()
         photo_emails.SENDING.release()
@@ -616,9 +1011,15 @@ def test_the_email_says_what_it_should(api, races, mail):
     (message,) = mail
     name = "Lahore <b>Night</b> Run & Ride"
     assert message.subject == f"Your {name} photos are ready"
-    assert message.reply_to == "hello@fotosho.co"
+    assert message.reply_to == "hello@fotosho.co" and message.once
     link = f"http://localhost:3000/events/{race.id}"
-    for part in (f"We found 2 photos of you from {name}.", link, "6-digit code", "Synthetic A"):
+    for part in (
+        f"We found 2 photos of you from {name}.",
+        link,
+        "6-digit code",
+        "Synthetic A",
+        "open this link and press the button",
+    ):
         assert part in message.text_body
     assert "<b>" not in message.html_body and "&lt;b&gt;Night&lt;/b&gt;" in message.html_body
     assert f'href="{link}"' in message.html_body and "<img" not in message.html_body
@@ -645,7 +1046,8 @@ def test_only_a_link_we_signed_stops_emails(api, race, mail, settings):
     race.runner("one@example.invalid")
     send(api, race)
     token = stop_link(mail[0])
-    version, kid, key, signature = token.split(".")
+    version, key, signature = token.split(".")
+    guessed = photo_emails.stop_token(b"", photo_emails.decode(key))
     credentials = Credentials(settings)
     session, _ = credentials.issue(ORG_A, race.id, uuid4())
     auth = ParticipantAuth(api.app.state.db, credentials)
@@ -655,11 +1057,13 @@ def test_only_a_link_we_signed_stops_emails(api, race, mail, settings):
         "x",
         "a.b.c",
         "....",
-        f"{version}.{kid}.{key}",
-        f"{version}.{kid}.{key}.{flipped}",
+        f"{version}.{key}",
+        f"{version}.{key}.{flipped}",
+        f"{version}.{key}.",
         f"{version}.other.{key}.{signature}",
-        f"v1.{kid}.{key}.{signature}",
-        f"{version}.{kid}.{key[:-4]}.{signature}",
+        f"v1.{key}.{signature}",
+        f"{version}.{key[:-4]}.{signature}",
+        guessed,
         session,
         handle,
     ):
@@ -673,16 +1077,92 @@ def test_only_a_link_we_signed_stops_emails(api, race, mail, settings):
     api.cookies.clear()
 
 
-def test_a_link_signed_with_an_earlier_key_still_works(settings, seeded, api, race, mail):
+def test_changing_the_signing_key_breaks_no_link_already_sent(settings, seeded, api, race, mail):
     race.runner("one@example.invalid")
     send(api, race)
-    token = stop_link(mail[0])
-    keys = {**settings.locator_keys, "next": SecretStr("n" * 48)}
-    rotated = settings.model_copy(update={"locator_keys": keys, "locator_active_kid": "next"})
-    app = create_app(rotated, verifier=TestVerifier(), email_sender=mail)
+    keys = {"another": SecretStr("n" * 48)}
+    changed = settings.model_copy(update={"locator_keys": keys, "locator_active_kid": "another"})
+    app = create_app(changed, verifier=TestVerifier(), email_sender=mail)
     with TestClient(app, base_url="https://testserver") as client:
-        assert client.post(STOP, json={"token": token}, headers=ORIGIN).status_code == 204
+        body = {"token": stop_link(mail[0])}
+        assert client.post(STOP, json=body, headers=ORIGIN).status_code == 204
     assert sql("SELECT count(*) FROM marathon.photo_email_stops")[0][0] == 1
+
+
+def ses(settings, client=None):
+    config = settings.model_copy(update={"email_sender_address": "no-reply@example.invalid"})
+    return SesEmailSender(config, client)
+
+
+def test_ses_is_handed_such_an_email_once_even_when_its_answer_gets_lost(settings, monkeypatch):
+    """A real client against a provider that takes each request and hangs up without an answer."""
+    taken = []
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        address = f"http://127.0.0.1:{server.getsockname()[1]}"
+
+        def provider():
+            while True:
+                try:
+                    connection, _ = server.accept()
+                except OSError:
+                    return
+                with connection:
+                    taken.append(connection.recv(65536))
+
+        threading.Thread(target=provider, daemon=True).start()
+        client = boto3.client
+        monkeypatch.setattr(
+            boto3,
+            "client",
+            lambda *a, **given: client(
+                *a,
+                **given,
+                endpoint_url=address,
+                aws_access_key_id="synthetic",
+                aws_secret_access_key="synthetic",
+            ),
+        )
+        email_sender._ses_client.cache_clear()
+        try:
+            with pytest.raises(EmailOutcomeUnknown):
+                ses(settings).send(EmailMessage("a@example.invalid", "S", "t", once=True))
+        finally:
+            email_sender._ses_client.cache_clear()
+    assert len(taken) == 1
+
+
+def refusal(code):
+    return aws.ClientError({"ResponseMetadata": {"HTTPStatusCode": code}}, "SendEmail")
+
+
+@pytest.mark.parametrize(
+    ("error", "unknown"),
+    [
+        (refusal(400), False),
+        (refusal(429), False),
+        (refusal(500), True),
+        (refusal(503), True),
+        (aws.EndpointConnectionError(endpoint_url="x"), False),
+        (aws.ConnectTimeoutError(endpoint_url="x"), False),
+        (aws.NoCredentialsError(), False),
+        (aws.ReadTimeoutError(endpoint_url="x"), True),
+        (aws.ConnectionClosedError(endpoint_url="x"), True),
+        (aws.SSLError(endpoint_url="x", error="x"), True),
+        (RuntimeError("a@example.invalid"), True),
+    ],
+)
+def test_only_an_email_that_certainly_was_not_accepted_counts_as_failed(settings, error, unknown):
+    class Ses:
+        def send_email(self, **request):
+            raise error
+
+    with pytest.raises(EmailDeliveryError) as caught:
+        ses(settings, Ses()).send(EmailMessage("a@example.invalid", "S", "t", once=True))
+    assert (caught.type is EmailOutcomeUnknown) == unknown and "invalid" not in str(caught.value)
+    # Sign-in codes keep their one kind of failure.
+    with pytest.raises(EmailDeliveryError) as caught:
+        ses(settings, Ses()).send(EmailMessage("a@example.invalid", "S", "t"))
+    assert caught.type is EmailDeliveryError
 
 
 def test_ses_gets_the_html_and_headers_only_when_given(settings):
@@ -692,8 +1172,7 @@ def test_ses_gets_the_html_and_headers_only_when_given(settings):
         def send_email(self, **request):
             self.requests.append(request)
 
-    config = settings.model_copy(update={"email_sender_address": "no-reply@example.invalid"})
-    sender = SesEmailSender(config, Ses())
+    sender = ses(settings, Ses())
     extra = (("List-Unsubscribe", "<https://example.invalid/x>"),)
     sender.send(EmailMessage("a@example.invalid", "S", "t", html_body="<p>t</p>", headers=extra))
     sender.send(EmailMessage("a@example.invalid", "S", "t"))

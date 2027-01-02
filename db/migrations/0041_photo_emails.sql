@@ -6,10 +6,12 @@
 --    person still gets the email. Rows go with their registration. There is no message text,
 --    link or provider reply.
 -- 2. photo_email_stops: addresses that asked for no more of these emails, from any organizer.
---    Keys only. The key is a plain hash, so a change of the signing keys never forgets a stop.
+--    Keys only.
 -- 3. photo_email_settings: one row with the most of these emails the platform sends in a day.
 --    It starts at 0, so nothing is sent until a platform admin sets a number, and it keeps
 --    room in the email provider's daily quota for sign-in codes. Days are Pakistan days.
+--    It also holds the key that signs the stop links, made here and used for nothing else: the
+--    API's own signing key can then be changed without breaking links in emails already sent.
 -- No runtime role can read or write tables 2 and 3: the API reaches them only through the
 -- functions below. Sign-in codes are not affected by any of this.
 
@@ -18,9 +20,10 @@ CREATE TABLE marathon.photo_emails (
   event_id uuid NOT NULL,
   address_key bytea NOT NULL CHECK (octet_length(address_key) = 32),
   registration_id uuid NOT NULL,
-  -- sending: handed to a send whose outcome is not known yet, or never will be.
+  -- sending: taken by a send that has not written how it ended, and never will if it died.
+  -- unsure: the provider's answer got lost, so the email may or may not have gone out.
   -- released: taken by a send that ended early; this one was not sent.
-  status text NOT NULL CHECK (status IN ('sending','sent','failed','released')),
+  status text NOT NULL CHECK (status IN ('sending','sent','failed','unsure','released')),
   -- Sends whose outcome was written, so a released one has none.
   attempts integer NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 3),
   photo_count integer NOT NULL CHECK (photo_count > 0),
@@ -55,6 +58,8 @@ CREATE TABLE marathon.photo_email_settings (
   daily_limit integer NOT NULL DEFAULT 0 CHECK (daily_limit BETWEEN 0 AND 20000),
   used_on date NOT NULL DEFAULT '2027-01-01',
   used integer NOT NULL DEFAULT 0 CHECK (used >= 0),
+  link_key bytea NOT NULL CHECK (octet_length(link_key) = 32) DEFAULT sha256(
+    uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid()) || uuid_send(gen_random_uuid())),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 INSERT INTO marathon.photo_email_settings DEFAULT VALUES;
@@ -89,6 +94,13 @@ CREATE FUNCTION marathon.stopped_photo_emails(p_keys bytea[])
 RETURNS SETOF bytea LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, marathon, pg_temp AS $fn$
   SELECT s.address_key FROM marathon.photo_email_stops s WHERE s.address_key = ANY (p_keys);
+$fn$;
+
+-- Whoever has this key can make links that stop these emails, and nothing else.
+CREATE FUNCTION marathon.photo_email_link_key()
+RETURNS bytea LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, marathon, pg_temp AS $fn$
+  SELECT s.link_key FROM marathon.photo_email_settings s;
 $fn$;
 
 -- For the organizer's page: whether these emails are on, and whether today's are used up.
@@ -155,7 +167,7 @@ DECLARE f text;
 BEGIN
   GRANT CREATE ON SCHEMA marathon TO marathon_platform_admin_resolver;
   FOREACH f IN ARRAY ARRAY['stop_photo_emails(bytea)', 'stopped_photo_emails(bytea[])',
-    'photo_email_allowance()', 'take_photo_email()',
+    'photo_email_link_key()', 'photo_email_allowance()', 'take_photo_email()',
     'admin_photo_email_settings(uuid)', 'admin_set_photo_email_limit(uuid,integer)'] LOOP
     EXECUTE 'REVOKE ALL ON FUNCTION marathon.' || f || ' FROM PUBLIC';
     EXECUTE 'GRANT EXECUTE ON FUNCTION marathon.' || f || ' TO ' || CASE

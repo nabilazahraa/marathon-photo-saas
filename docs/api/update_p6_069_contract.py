@@ -56,16 +56,21 @@ def build():
     described = {
         (event, "get"): (
             staff,
-            "How many runners can be told, and how earlier emails went. Counts only. `state` says "
-            "whether emails can go out now; `waiting` runners have a photo they can see and were "
-            "not told yet.",
+            "How many runners can be told, and how earlier emails went. Numbers only. `state` says "
+            "whether emails can go out now. `counts` is null unless they can, today or tomorrow: "
+            "`waiting` runners have a photo they can see and were not told yet, and `leftToday` "
+            "of them and of those to try again can be told today. 503 while too many events are "
+            "being counted.",
         ),
         (f"{event}/batches", "post"): (
             staff,
             "Emails the next runners (at most 40, for at most about ten seconds) and says whether "
             "anybody is left. Ask again until `finished` or `stopped`. A runner is told once per "
-            "event and address. With `retry`, those whose email failed, or whose outcome was never "
-            "written, are tried again, at most three times. 503 while two other batches run.",
+            "event and address. It finishes once `upTo` runners of the event were told in all: what "
+            "was told before, and the number the organizer said yes to. With `retryBefore`, the "
+            "`asOf` of the counts, those whose email had failed by then, or may not have gone out, "
+            "are tried once more; after three tries an address is left alone. 429 while two other "
+            "batches run: nothing was sent.",
         ),
         ("/photo-emails/stop", "post"): (
             {"security": [], "tags": ["Photo emails"]},
@@ -102,6 +107,8 @@ def build():
                 if code == "401" and not operation["security"]:
                     continue
                 operation["responses"][code] = {"$ref": "#/components/responses/" + response}
+            if target.endswith("/batches"):
+                operation["responses"]["429"] = {"$ref": "#/components/responses/RateLimited"}
         document["paths"][target] = methods
     assert not described
     if not any(tag["name"] == "Photo emails" for tag in document.get("tags", [])):

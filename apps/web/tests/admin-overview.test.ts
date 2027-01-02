@@ -60,7 +60,7 @@ describe("actual platform administrator pages", () => {
     assert.match(overview, /<strong>Off\.<\/strong> Organizers can’t email runners/);
     const field = /<input(?=[^>]* name="dailyLimit")[^>]*>/.exec(overview)?.[0] ?? "";
     for (const part of ['type="number"', 'required=""', 'min="0"', 'max="20000"', 'value="0"']) assert.ok(field.includes(part), part);
-    assert.match(photoEmailsOn, /<strong>On\.<\/strong> 40 of 1,500 sent today, for all organizers together\./);
+    assert.match(photoEmailsOn, /<strong>On\.<\/strong> 40 of 1,500 used today, for all organizers together\. An email that couldn’t be sent counts too\./);
     // Without an answer the rest of the page still opens, and no form could overwrite the number.
     assert.match(emptyOverview, /Photo emails<\/h2><p>Not loaded\. Reload to try again\./);
     assert.doesNotMatch(emptyOverview, /name="dailyLimit"/);

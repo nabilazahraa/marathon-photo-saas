@@ -7,14 +7,17 @@ and see at least one photo in it, by the gallery's own rule (routers/participant
 Nobody is told twice:
 - an address is claimed (`sending`) before its email is handed to the provider, in a transaction
   that holds the organization's lock, so two admins pressing at once get different runners;
-- emails go out after that transaction, and each outcome is written on its own;
-- a claim whose outcome was never written, because the process died, is not sent again unless
-  the organizer asks for it, knowing that some may get a second email.
+- emails go out after that transaction, each is handed over once, and each outcome is written on
+  its own;
+- an email whose outcome nobody knows, because the provider's answer got lost or the process
+  died, is not sent again unless the organizer asks for it, knowing that some may get a second.
+  One yes is for one more try of each: what ends badly after it waits for another yes.
 
 Left out: an address two active runners share (it gets no sign-in code either, P4-010) and an
 address whose owner used the stop link, which works for every organizer and needs no sign-in.
 
-Limits: the platform's daily limit starts at 0, which is off; fotosho must have approved the
+Limits: no more runners than the organizer was asked about, also when others get photos during
+the run; the platform's daily limit, which starts at 0 (off); fotosho must have approved the
 event; a pace that leaves the provider's per-second limit to sign-in codes; and no more after
 three failures in a row. No address, name, link or provider detail is logged.
 """
@@ -25,8 +28,11 @@ import logging
 import threading
 import time
 from collections import deque
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime
+from functools import lru_cache
 from typing import Any, Literal
 from uuid import UUID
 
@@ -37,24 +43,25 @@ from sqlalchemy.orm import Session
 from marathon_api.audit import record_audit
 from marathon_api.auth import Staff, authorize_event
 from marathon_api.context import AppContext
+from marathon_api.database import Database
 from marathon_api.deps import event_scope
-from marathon_api.email_sender import EmailMessage, EmailSender
+from marathon_api.email_sender import EmailMessage, EmailOutcomeUnknown, EmailSender
 from marathon_api.errors import denied, unavailable
 from marathon_api.models import Event, EventReview, Organization
 from marathon_api.onboarding import staff_transaction
-from marathon_api.participant import Credentials, decode, encode
-from marathon_api.participant_auth import KEY_LABEL
-from marathon_api.routers.participant_gallery import ELIGIBLE, MATCH_SHOWN, PHOTO_READY
-from marathon_api.schemas_photo_emails import PhotoEmailBatch, PhotoEmailState, PhotoEmailStatus
+from marathon_api.participant import decode, encode
+from marathon_api.schemas_photo_emails import (
+    PhotoEmailBatch,
+    PhotoEmailCounts,
+    PhotoEmailState,
+    PhotoEmailStatus,
+)
 from marathon_api.worker.previews import WATERMARK_VERSION
 
 log = logging.getLogger("marathon.photo_emails")
 
 REPLY_ADDRESS = "hello@fotosho.co"
 BATCH = 40
-# Runners looked at together. Each step then has a small bound whatever plan is chosen: asked
-# for the first 40 of a whole race at once, PostgreSQL may check everybody's photos first.
-PAGE = 200
 # The provider allows 14 a second for the whole account (P6-011). Sign-in codes need the rest,
 # also when a second API server runs.
 EMAILS_PER_SECOND = 6.0
@@ -65,7 +72,14 @@ ATTEMPTS = 3
 RECORD_TRIES = 3
 # Batches at one moment in this process, so that they never take every worker thread.
 SENDING = threading.BoundedSemaphore(2)
+# Whole events read at one moment in this process, and for how long. Each reader holds a database
+# connection, and sign-in needs those too.
+READING = threading.BoundedSemaphore(2)
+READ_WAIT_SECONDS = 3.0
+READ_SECONDS = 6
 STOP_VERSION = "s1"
+# Why a batch ended early, once it had begun.
+Stop = Literal["off", "daily_limit", "trouble"]
 
 
 class Pace:
@@ -94,118 +108,131 @@ class Letter:
     email: str = field(repr=False)
     registration_id: UUID = field(repr=False)
     photos: int = field(repr=False)
+    # What its row goes back to when the batch ends before this one is sent, and how long it has
+    # been that; a yes to trying again still covers it then.
+    otherwise: str = field(repr=False)
+    since: datetime | None = field(repr=False)
 
 
 # Who --------------------------------------------------------------------------------------
 
 _KEY = """pg_catalog.sha256(pg_catalog.convert_to(
-      'fotosho photo emails:' || x.email_normalized, 'UTF8'))"""
-_SHARED = """EXISTS (SELECT 1 FROM marathon.registrations o
-      WHERE (o.organization_id,o.event_id,o.email_normalized)
-        =(x.organization_id,x.event_id,x.email_normalized)
-        AND o.status='active' AND o.id<>x.id)"""
-# A claim with no outcome after this long never gets one: no batch runs for a minute.
-_UNSURE = "(m.status='sending' AND m.updated_at < now() - interval '5 minutes')"
-# Rows a batch may claim: the first send, or the retry the organizer asked for.
+        'fotosho photo emails:' || x.email_normalized, 'UTF8'))"""
+# Nobody knows whether it went out: the answer got lost, or the process died before it wrote how
+# the send ended. No batch runs for a minute, so after five nothing more will be written.
+_UNSURE = """(m.status='unsure'
+        OR (m.status='sending' AND m.updated_at < now() - interval '5 minutes'))"""
+# Rows a batch may claim: the first send, or the retry the organizer asked for. That yes was for
+# what the page showed (`before`), so nobody is tried twice in one run.
 _FIRST = "(m.address_key IS NULL OR m.status='released')"
-_RETRY = f"((m.status='failed' OR {_UNSURE}) AND m.attempts < {ATTEMPTS})"
+_RETRY = f"""((m.status='failed' OR {_UNSURE}) AND m.attempts < {ATTEMPTS}
+        AND m.updated_at < coalesce(CAST(:before AS timestamptz), now()))"""
 
-# The cheap question first: whom a run may still be about, whether they have photos or not.
-# OFFSET 0 makes the key a computed column. Written into the look-up by key itself, row security
-# would keep PostgreSQL from using the index, and each runner would read every email.
-_RUNNERS = f"""SELECT x.id, x.email_normalized AS email, {_KEY} AS key
-      FROM marathon.registrations x
-      WHERE x.organization_id=:org AND x.event_id=:event AND x.status='active'"""
-_EMAIL = "m.organization_id=:org AND m.event_id=:event AND m.address_key=g.key"
-_UNTOLD = f"""SELECT g.id FROM ({_RUNNERS} AND x.id > :after ORDER BY x.id OFFSET 0) g
-    WHERE coalesce((SELECT m.status FROM marathon.photo_emails m WHERE {_EMAIL}),
-      'released')='released'
-    ORDER BY g.id LIMIT {PAGE}"""
-_FAILED = f"""SELECT g.id FROM ({_RUNNERS} OFFSET 0) g JOIN marathon.photo_emails m ON {_EMAIL}
-    WHERE {_RETRY} ORDER BY m.updated_at, g.id LIMIT {PAGE} OFFSET :skip"""
-# Then which of a page have photos to see, one address of their own, and not stopped. `g` is the
-# registration: no alias inside ELIGIBLE has that name. The stop list is asked last.
-_TELLABLE = f"""SELECT g.id, g.email, g.key, seen.photos FROM ({_RUNNERS}
-        AND x.id = ANY(CAST(:ids AS uuid[])) AND NOT {_SHARED} OFFSET 0) g
-    LEFT JOIN marathon.photo_emails m ON {_EMAIL}
-    CROSS JOIN LATERAL (SELECT count(*) AS photos {ELIGIBLE.replace(":registration", "g.id")}) seen
-    WHERE %(claimable)s AND CASE WHEN seen.photos > 0 THEN NOT EXISTS (
-      SELECT 1 FROM marathon.stopped_photo_emails(ARRAY[g.key])) ELSE false END
-    ORDER BY %(order)s LIMIT {BATCH}"""
-
-
-def _tellable(
-    session: Session, org: UUID, event: UUID, ids: Sequence[UUID], *, retry: bool
-) -> list[Letter]:
-    """Which of these runners may be told now, at most BATCH of them."""
-    statement = _TELLABLE % {
-        "claimable": _RETRY if retry else _FIRST,
-        "order": "m.updated_at, g.id" if retry else "g.id",
-    }
-    params = {"org": org, "event": event, "watermark": WATERMARK_VERSION, "ids": list(ids)}
-    return [
-        Letter(key=bytes(row.key), email=row.email, registration_id=row.id, photos=row.photos)
-        for row in session.execute(text(statement), params)
-    ]
-
-
-def _pages(session: Session, org: UUID, event: UUID, *, retry: bool) -> Iterator[Sequence[UUID]]:
-    params: dict[str, Any] = {"org": org, "event": event}
-    after, skip = UUID(int=0), 0
-    while True:
-        if retry:
-            ids = session.scalars(text(_FAILED), {**params, "skip": skip}).all()
-        else:
-            ids = session.scalars(text(_UNTOLD), {**params, "after": after}).all()
-        if not ids:
-            return
-        yield ids
-        after, skip = ids[-1], skip + len(ids)
-
-
-def _find(session: Session, org: UUID, event: UUID, *, retry: bool) -> list[Letter]:
-    """The next runners to tell: at most BATCH, and fewer only when there are no more."""
-    found: list[Letter] = []
-    for ids in _pages(session, org, event, retry=retry):
-        found += _tellable(session, org, event, ids, retry=retry)
-        if len(found) >= BATCH:
-            break
-    return found[:BATCH]
-
-
-# For every runner of the event at once: one match per photo and runner, so a match that shows
-# its photo is enough here (the gallery's check for a rejected one cannot apply to it too).
-_COUNTS = f"""WITH seen AS MATERIALIZED (
-      SELECT DISTINCT c.registration_id AS id
-      FROM marathon.current_photo_registration_matches c
-      JOIN marathon.photos p
-        ON (p.organization_id,p.event_id,p.id)=(c.organization_id,c.event_id,c.photo_id)
-      WHERE c.organization_id=:org AND c.event_id=:event AND p.publication_status='published'
-        AND {MATCH_SHOWN}
-        AND {PHOTO_READY}
-    ), people AS MATERIALIZED (
-      SELECT x.id, {_KEY} AS key, {_SHARED} AS shared, x.id IN (SELECT id FROM seen) AS has
+# Every runner of an event with photos they can see. What a runner sees is the gallery's rule
+# (_ELIGIBLE in routers/participant_gallery.py, which asks it for one runner), here for all of
+# them at once; the tests hold the two against each other. A photo has one match for a runner, so
+# the gallery's check for a rejected one has nothing to add. Every table is read once for the
+# event, and never once for every runner: see _whole_event.
+_PEOPLE = f"""WITH runner AS MATERIALIZED (
+      SELECT x.id, x.email_normalized AS email, {_KEY} AS key,
+        count(*) OVER (PARTITION BY x.email_normalized) > 1 AS shared
       FROM marathon.registrations x
       WHERE x.organization_id=:org AND x.event_id=:event AND x.status='active'
+    ), shown AS (
+      SELECT c.registration_id, c.photo_id
+      FROM marathon.current_photo_registration_matches c
+      WHERE c.organization_id=:org AND c.event_id=:event AND c.decision='approved'
+      UNION ALL
+      SELECT c.registration_id, c.photo_id
+      FROM marathon.current_photo_registration_matches c
+      WHERE c.organization_id=:org AND c.event_id=:event AND c.decision='candidate'
+        AND EXISTS (SELECT 1 FROM marathon.photo_match_evidence e
+          LEFT JOIN marathon.detected_bib_placements b
+            ON (b.organization_id,b.event_id,b.photo_id,b.detected_bib_id)
+              =(e.organization_id,e.event_id,e.photo_id,e.detected_bib_id)
+          WHERE (e.organization_id,e.event_id,e.match_id)=(c.organization_id,c.event_id,c.id)
+            AND e.is_active AND e.evaluated_revision=c.evaluated_revision
+            AND (e.source_kind='face' OR (e.source_kind='bib' AND b.on_person)))
+    ), ready AS (
+      SELECT p.id FROM marathon.photos p
+      WHERE p.organization_id=:org AND p.event_id=:event AND p.publication_status='published'
+        AND EXISTS (SELECT 1 FROM marathon.photo_processing_jobs j
+          WHERE (j.organization_id,j.event_id,j.photo_id)=(p.organization_id,p.event_id,p.id)
+            AND j.job_kind='preview' AND j.status='completed')
+        AND p.id IN (SELECT v.photo_id FROM marathon.photo_variants v
+          WHERE v.organization_id=:org AND v.event_id=:event AND v.watermark_version=:watermark
+          GROUP BY v.photo_id HAVING count(*)=2)
+    ), seen AS MATERIALIZED (
+      SELECT shown.registration_id AS id, count(*) AS photos
+      FROM shown JOIN ready ON ready.id=shown.photo_id GROUP BY shown.registration_id
     ), stopped AS MATERIALIZED (
       SELECT key FROM marathon.stopped_photo_emails(
-        ARRAY(SELECT key FROM people WHERE has)) AS s(key)
-    ), told AS (
-      SELECT p.has, p.shared OR p.key IN (SELECT key FROM stopped) AS out, m.status, m.attempts,
-        {_UNSURE} AS unsure
-      FROM people p LEFT JOIN marathon.photo_emails m
-        ON m.organization_id=:org AND m.event_id=:event AND m.address_key=p.key
-    )
-    SELECT count(*) AS runners, count(*) FILTER (WHERE has) AS with_photos,
-      count(*) FILTER (WHERE has AND NOT out AND (status IS NULL OR status='released')) AS waiting,
-      count(*) FILTER (WHERE has AND status='sending' AND NOT unsure) AS sending,
-      count(*) FILTER (WHERE has AND NOT out AND status='failed') AS failed,
-      count(*) FILTER (WHERE has AND NOT out AND unsure) AS unsure,
-      count(*) FILTER (WHERE has AND NOT out AND (status='failed' OR unsure)
-        AND attempts < {ATTEMPTS}) AS can_retry,
-      count(*) FILTER (WHERE has AND out AND status IS DISTINCT FROM 'sent'
-        AND NOT coalesce(status='sending' AND NOT unsure, false)) AS left_out
-    FROM told"""
+        ARRAY(SELECT r.key FROM runner r WHERE r.id IN (SELECT id FROM seen))) AS s(key)
+    ), people AS (
+      SELECT r.id, r.email, r.key, seen.photos, m.status, m.updated_at,
+        r.shared OR r.key IN (SELECT key FROM stopped) AS left_out,
+        {_FIRST} AS untold, {_RETRY} AS again, coalesce({_UNSURE}, false) AS unsure
+      FROM runner r JOIN seen ON seen.id=r.id LEFT JOIN marathon.photo_emails m
+        ON m.organization_id=:org AND m.event_id=:event AND m.address_key=r.key
+    )"""
+
+_COUNTS = f"""{_PEOPLE}
+    SELECT now() AS as_of, count(*) AS with_photos,
+      count(*) FILTER (WHERE NOT left_out AND untold) AS waiting,
+      count(*) FILTER (WHERE status='sending' AND NOT unsure) AS sending,
+      count(*) FILTER (WHERE NOT left_out AND status='failed') AS failed,
+      count(*) FILTER (WHERE NOT left_out AND unsure) AS unsure,
+      count(*) FILTER (WHERE NOT left_out AND again) AS can_retry,
+      count(*) FILTER (WHERE left_out AND status IS DISTINCT FROM 'sent'
+        AND (unsure OR status IS DISTINCT FROM 'sending')) AS left_out
+    FROM people"""
+_NEXT = f"""{_PEOPLE}
+    SELECT id, email, key, photos, 'released' AS otherwise, NULL AS since FROM people
+    WHERE NOT left_out AND untold ORDER BY id LIMIT {BATCH + 1}"""
+_NEXT_AGAIN = f"""{_PEOPLE}
+    SELECT id, email, key, photos, CASE WHEN unsure THEN 'unsure' ELSE 'failed' END AS otherwise,
+      updated_at AS since
+    FROM people WHERE NOT left_out AND again ORDER BY updated_at, id LIMIT {BATCH + 1}"""
+
+
+@contextmanager
+def _whole_event(context: AppContext, org: UUID) -> Iterator[Session]:
+    """A session for the statements above, which read everything an event has.
+
+    PostgreSQL knows nothing about a new event until it has analysed it. It then expects one row
+    where there are thousands, and plans loops that read the event again for every runner, which
+    takes minutes. Joins that are not loops read it once, whatever PostgreSQL knows.
+    """
+    if not READING.acquire(timeout=READ_WAIT_SECONDS):
+        raise unavailable()
+    try:
+        with context.db.tenant(org) as session:
+            session.execute(
+                text("""SELECT pg_catalog.set_config('enable_nestloop','off',true),
+                    pg_catalog.set_config('jit','off',true),
+                    pg_catalog.set_config('statement_timeout',:limit,true)"""),
+                {"limit": f"{READ_SECONDS}s"},
+            )
+            yield session
+    finally:
+        READING.release()
+
+
+def _find(context: AppContext, org: UUID, event: UUID, before: datetime | None) -> list[Letter]:
+    """The next runners to tell: a batch, and one more if there are more."""
+    params = {"org": org, "event": event, "watermark": WATERMARK_VERSION, "before": before}
+    with _whole_event(context, org) as session:
+        return [
+            Letter(
+                key=bytes(row.key),
+                email=row.email,
+                registration_id=row.id,
+                photos=row.photos,
+                otherwise=row.otherwise,
+                since=row.since,
+            )
+            for row in session.execute(text(_NEXT_AGAIN if before else _NEXT), params)
+        ]
 
 
 def _state(context: AppContext, session: Session, event: Event) -> tuple[PhotoEmailState, int]:
@@ -228,6 +255,12 @@ def _state(context: AppContext, session: Session, event: Event) -> tuple[PhotoEm
     return ("ready" if allowed.left_today > 0 else "daily_limit"), allowed.left_today
 
 
+def _reads(state: PhotoEmailState) -> bool:
+    """Who has photos is looked up only where emails can go out, today or tomorrow. The event's
+    page asks for the status each time it is opened, also while these emails are off."""
+    return state in ("ready", "daily_limit")
+
+
 def status(context: AppContext, actor: Staff, event_id: UUID) -> PhotoEmailStatus:
     org, _ = event_scope(context, actor, event_id, "manage")
     params = {"org": org, "event": event_id}
@@ -235,21 +268,28 @@ def status(context: AppContext, actor: Staff, event_id: UUID) -> PhotoEmailStatu
         event = session.get(Event, event_id)
         if event is None:
             raise denied(404)
-        state, _ = _state(context, session, event)
-        counts = (
-            session.execute(text(_COUNTS), {**params, "watermark": WATERMARK_VERSION})
-            .mappings()
-            .one()
-        )
-        sent = session.execute(
+        state, left = _state(context, session, event)
+        # Before the counts: a runner told in between is then in neither, and a yes that is given
+        # for the two together is never for more runners than the page shows.
+        told = session.execute(
             text("""SELECT count(*) AS sent, max(updated_at) AS last_sent_at
                 FROM marathon.photo_emails
                 WHERE organization_id=:org AND event_id=:event AND status='sent'"""),
             params,
         ).one()
-        return PhotoEmailStatus(
-            state=state, **counts, sent=sent.sent, last_sent_at=sent.last_sent_at
-        )
+    counts = None
+    if _reads(state):
+        with _whole_event(context, org) as session:
+            given = {**params, "watermark": WATERMARK_VERSION, "before": None}
+            counts = PhotoEmailCounts.model_validate(session.execute(text(_COUNTS), given).one())
+    return PhotoEmailStatus(
+        state=state,
+        sent=told.sent,
+        last_sent_at=told.last_sent_at,
+        # Never more than this event can use: the rest is other organizers' business.
+        left_today=min(left, counts.waiting + counts.can_retry) if counts else 0,
+        counts=counts,
+    )
 
 
 # Sending ----------------------------------------------------------------------------------
@@ -266,14 +306,45 @@ _CLAIM = """INSERT INTO marathon.photo_emails AS m
     RETURNING address_key"""
 
 
+def _still(session: Session, org: UUID, event: UUID, letters: list[Letter]) -> list[Letter]:
+    """Finding them took a moment: whoever is still a runner, has the same address and has not
+    stopped these emails since."""
+    addresses = {
+        row.id: row.email
+        for row in session.execute(
+            text("""SELECT x.id, x.email_normalized AS email FROM marathon.registrations x
+                WHERE x.organization_id=:org AND x.event_id=:event AND x.status='active'
+                  AND x.id = ANY(CAST(:ids AS uuid[]))"""),
+            {"org": org, "event": event, "ids": [letter.registration_id for letter in letters]},
+        )
+    }
+    stopped = {
+        bytes(key)
+        for key in session.scalars(
+            text("SELECT key FROM marathon.stopped_photo_emails(CAST(:keys AS bytea[])) s(key)"),
+            {"keys": [letter.key for letter in letters]},
+        )
+    }
+    return [
+        letter
+        for letter in letters
+        if addresses.get(letter.registration_id) == letter.email and letter.key not in stopped
+    ]
+
+
 def _claim(
-    session: Session, actor: Staff, org: UUID, event: UUID, letters: list[Letter], *, retry: bool
+    session: Session,
+    actor: Staff,
+    org: UUID,
+    event: UUID,
+    letters: list[Letter],
+    before: datetime | None,
 ) -> list[Letter]:
     params = {"org": org, "event": event, "actor": actor.user_id}
     # One audit row for a run, not one for each of its batches: a run that this person has going
     # (an email in the last ten minutes) has its row. Trying again always gets one, because it can
     # mean a second email. Who asked for each email is in the email's own row.
-    running = not retry and session.scalar(
+    running = before is None and session.scalar(
         text("""SELECT EXISTS (SELECT 1 FROM marathon.photo_emails
             WHERE organization_id=:org AND event_id=:event AND requested_by=:actor
               AND updated_at > now() - interval '10 minutes')"""),
@@ -282,9 +353,10 @@ def _claim(
     taken = {
         bytes(key)
         for key in session.scalars(
-            text(_CLAIM.format(claimable=_RETRY if retry else _FIRST)),
+            text(_CLAIM.format(claimable=_RETRY if before else _FIRST)),
             {
                 **params,
+                "before": before,
                 "keys": [letter.key for letter in letters],
                 "registrations": [letter.registration_id for letter in letters],
                 "counts": [letter.photos for letter in letters],
@@ -300,53 +372,85 @@ def _claim(
             resource_type="event",
             resource_id=event,
             event_id=event,
-            metadata={"retry": retry},
+            metadata={"retry": before is not None},
         )
     return [letter for letter in letters if letter.key in taken]
 
 
+def _told(session: Session, org: UUID, event: UUID) -> tuple[int, int]:
+    """Runners of the event told so far, and those whose email is going out now."""
+    row = session.execute(
+        text(f"""SELECT count(*) FILTER (WHERE m.status='sent') AS told,
+              count(*) FILTER (WHERE m.status='sending' AND NOT {_UNSURE}) AS going
+            FROM marathon.photo_emails m WHERE m.organization_id=:org AND m.event_id=:event"""),
+        {"org": org, "event": event},
+    ).one()
+    return row.told, row.going
+
+
 def send_batch(
-    context: AppContext, actor: Staff, event_id: UUID, *, retry: bool
+    context: AppContext, actor: Staff, event_id: UUID, *, up_to: int, retry_before: datetime | None
 ) -> PhotoEmailBatch:
+    """The next runners, until `up_to` of the event were told in all. With `retry_before`, those
+    whose email had failed or may not have gone out by then."""
     org, _ = event_scope(context, actor, event_id, "manage")
     if not SENDING.acquire(blocking=False):
-        raise unavailable()
+        raise denied(429)
     try:
-        return _send_batch(context, actor, org, event_id, retry=retry)
+        return _send_batch(context, actor, org, event_id, up_to, retry_before)
     finally:
         SENDING.release()
 
 
 def _send_batch(
-    context: AppContext, actor: Staff, org: UUID, event_id: UUID, *, retry: bool
+    context: AppContext,
+    actor: Staff,
+    org: UUID,
+    event_id: UUID,
+    up_to: int,
+    before: datetime | None,
 ) -> PhotoEmailBatch:
-    # Looking for runners needs no lock. Each one found is checked again under it, below.
+    # Looking for runners needs no lock, and nothing is looked up for an email that can't go out.
     with context.db.tenant(org) as session:
-        found = _find(session, org, event_id, retry=retry)
+        event = session.get(Event, event_id)
+        look = event is not None and _reads(_state(context, session, event)[0])
+    found = _find(context, org, event_id, before) if look else []
+    link_key = _link_key(context.db)
     with staff_transaction(context.db, actor, org) as (session, member):
         event = authorize_event(session, member, event_id, "manage")
         state, left = _state(context, session, event)
-        if state != "ready":
-            return PhotoEmailBatch(sent=0, failed=0, finished=False, stopped=state)
-        ids = [letter.registration_id for letter in found[:left]]
-        letters = _tellable(session, org, event_id, ids, retry=retry) if ids else []
+        told, going = _told(session, org, event_id)
+        # With nobody left to tell, it does not matter that today's emails are used up.
+        if state != "ready" and (found or state != "daily_limit"):
+            return PhotoEmailBatch(
+                sent=0, failed=0, unsure=0, told=told, finished=False, stopped=state
+            )
+        # Under the organization's lock, so two runs together keep to it too.
+        room = max(0, min(BATCH, left, up_to - told - going))
+        letters = _still(session, org, event_id, found[:room]) if found[:room] else []
         if letters:
-            letters = _claim(session, actor, org, event_id, letters, retry=retry)
+            letters = _claim(session, actor, org, event_id, letters, before)
         event_name = _one_line(event.name)
         organization = session.scalar(select(Organization.name).where(Organization.id == org))
     sender = context.email_sender
     assert sender is not None and organization is not None  # as _state and staff_transaction saw
     messages = {
-        letter.key: _message(context, letter, event_id, event_name, _one_line(organization))
+        letter.key: _message(
+            context, letter, event_id, event_name, _one_line(organization), link_key
+        )
         for letter in letters
     }
-    sent, failed, waiting, stopped = _deliver(context, sender, org, event_id, letters, messages)
+    ended, waiting, stopped = _deliver(context, sender, org, event_id, letters, messages)
     if waiting:
-        _write(context, org, event_id, waiting, "failed" if retry else "released", tried=False)
+        _put_back(context, org, event_id, waiting)
+    reached = told + going + ended["sent"] >= up_to
     return PhotoEmailBatch(
-        sent=sent,
-        failed=failed,
-        finished=len(found) < BATCH and len(found) <= left and not waiting and stopped is None,
+        sent=ended["sent"],
+        failed=ended["failed"],
+        unsure=ended["unsure"],
+        told=told + ended["sent"],
+        # Where nobody was looked up (emails were switched on just now), somebody may be left.
+        finished=look and stopped is None and not waiting and (reached or len(found) <= room),
         stopped=stopped,
     )
 
@@ -358,65 +462,97 @@ def _deliver(
     event_id: UUID,
     letters: list[Letter],
     messages: dict[bytes, EmailMessage],
-) -> tuple[int, int, list[bytes], Literal["daily_limit", "trouble"] | None]:
-    """Sends until the time is up, and returns the keys it did not get to."""
-    sent = failed = in_a_row = 0
-    left = deque(letter.key for letter in letters)
-    stopped: Literal["daily_limit", "trouble"] | None = None
+) -> tuple[dict[str, int], list[Letter], Stop | None]:
+    """Sends until the time is up: how many ended how, and those it did not get to."""
+    ended = {"sent": 0, "failed": 0, "unsure": 0}
+    in_a_row = 0
+    left = deque(letters)
+    stopped: Stop | None = None
     deadline = time.monotonic() + SEND_SECONDS
     while left and stopped is None and time.monotonic() < deadline:
-        allowed = _take(context)
-        if not allowed:
-            stopped = "trouble" if allowed is None else "daily_limit"
+        stopped = _take(context)
+        if stopped is not None:
             break
         PACE.wait()
-        key = left.popleft()
-        try:
-            sender.send(messages[key])
-            outcome = "sent"
-            sent, in_a_row = sent + 1, 0
-        except Exception:  # noqa: BLE001 - never log the recipient or provider detail
-            log.warning("photo email delivery failed")
-            outcome = "failed"
-            failed, in_a_row = failed + 1, in_a_row + 1
-        if not _write(context, org, event_id, [key], outcome, tried=True):
+        key = left.popleft().key
+        outcome = _hand_over(sender, messages[key])
+        ended[outcome] += 1
+        in_a_row = 0 if outcome == "sent" else in_a_row + 1
+        written = _write(context, org, event_id, key, outcome)
+        if not written or in_a_row >= FAILURES_IN_A_ROW:
             stopped = "trouble"
-        elif in_a_row >= FAILURES_IN_A_ROW:
-            stopped = "trouble"
-    return sent, failed, list(left), stopped
+    if left and stopped is None and ended["sent"] == 0:
+        # The time was up before a single one went out.
+        stopped = "trouble"
+    return ended, list(left), stopped
 
 
-def _take(context: AppContext) -> bool | None:
-    """One of today's emails, or None when the database does not answer."""
+def _take(context: AppContext) -> Stop | None:
+    """Takes one of today's emails, or says why there is none."""
     try:
         with Session(context.db.app) as session, session.begin():
-            return bool(session.scalar(text("SELECT marathon.take_photo_email()")))
+            if session.scalar(text("SELECT marathon.take_photo_email()")):
+                return None
+            limit = session.scalar(text("SELECT daily_limit FROM marathon.photo_email_allowance()"))
+            return "off" if limit == 0 else "daily_limit"
     except SQLAlchemyError:
         log.warning("photo email allowance failed")
-        return None
+        return "trouble"
 
 
-def _write(
-    context: AppContext, org: UUID, event_id: UUID, keys: list[bytes], outcome: str, *, tried: bool
-) -> bool:
-    """How a claim ended. Tried again before giving up: an outcome that is never written
-    leaves the organizer unsure whether that runner was told."""
+def _hand_over(sender: EmailSender, message: EmailMessage) -> Literal["sent", "failed", "unsure"]:
+    try:
+        sender.send(message)
+        return "sent"
+    except EmailOutcomeUnknown:
+        log.warning("photo email delivery unknown")
+        return "unsure"
+    except Exception:  # noqa: BLE001 - never log the recipient or provider detail
+        log.warning("photo email delivery failed")
+        return "failed"
+
+
+def _write(context: AppContext, org: UUID, event_id: UUID, key: bytes, outcome: str) -> bool:
+    """How one send ended."""
+    return _record(
+        context,
+        org,
+        """UPDATE marathon.photo_emails
+            SET status=:outcome, attempts=attempts+1, updated_at=now()
+            WHERE organization_id=:org AND event_id=:event AND address_key=:key
+              AND status='sending'""",
+        {"org": org, "event": event_id, "key": key, "outcome": outcome},
+    )
+
+
+def _put_back(context: AppContext, org: UUID, event_id: UUID, letters: list[Letter]) -> None:
+    """The batch ended before these were sent, so they are what they were before it."""
+    _record(
+        context,
+        org,
+        """UPDATE marathon.photo_emails m
+            SET status=t.status, updated_at=coalesce(t.since,now())
+            FROM unnest(CAST(:keys AS bytea[]),CAST(:statuses AS text[]),
+              CAST(:sinces AS timestamptz[])) AS t(key,status,since)
+            WHERE m.organization_id=:org AND m.event_id=:event AND m.address_key=t.key
+              AND m.status='sending'""",
+        {
+            "org": org,
+            "event": event_id,
+            "keys": [letter.key for letter in letters],
+            "statuses": [letter.otherwise for letter in letters],
+            "sinces": [letter.since for letter in letters],
+        },
+    )
+
+
+def _record(context: AppContext, org: UUID, statement: str, params: dict[str, Any]) -> bool:
+    """Tried again before giving up: an outcome that is never written leaves the organizer
+    unsure whether that runner was told."""
     for attempt in range(RECORD_TRIES):
         try:
             with context.db.tenant(org) as session:
-                session.execute(
-                    text("""UPDATE marathon.photo_emails
-                        SET status=:outcome, attempts=attempts+:tried, updated_at=now()
-                        WHERE organization_id=:org AND event_id=:event AND status='sending'
-                          AND address_key = ANY(CAST(:keys AS bytea[]))"""),
-                    {
-                        "outcome": outcome,
-                        "tried": int(tried),
-                        "org": org,
-                        "event": event_id,
-                        "keys": keys,
-                    },
-                )
+                session.execute(text(statement), params)
             return True
         except SQLAlchemyError:
             time.sleep(0.2 * (attempt + 1))
@@ -432,11 +568,16 @@ def _one_line(value: str) -> str:
 
 
 def _message(
-    context: AppContext, letter: Letter, event_id: UUID, event_name: str, organization: str
+    context: AppContext,
+    letter: Letter,
+    event_id: UUID,
+    event_name: str,
+    organization: str,
+    link_key: bytes,
 ) -> EmailMessage:
     origin = context.config.allowed_origin
     gallery = f"{origin}/events/{event_id}"
-    token = stop_token(context.credentials, letter.key)
+    token = stop_token(link_key, letter.key)
     stop = f"{origin}/emails/stop?t={token}"
     photos = "1 photo" if letter.photos == 1 else f"{letter.photos} photos"
     found = f"We found {photos} of you from {event_name}."
@@ -459,7 +600,9 @@ def _message(
                 "",
                 sign_in,
                 "",
-                f"{why} To stop these emails, open this link. {codes}",
+                why,
+                "",
+                f"To stop these emails, open this link and press the button. {codes}",
                 stop,
                 "",
                 "Questions? Reply to this email.",
@@ -473,6 +616,7 @@ def _message(
             ("List-Unsubscribe", f"<{origin}/api/email-stop?t={token}>"),
             ("List-Unsubscribe-Post", "List-Unsubscribe=One-Click"),
         ),
+        once=True,
     )
 
 
@@ -509,31 +653,34 @@ border-radius:4px">See my photos</a></p>
 # The stop link ----------------------------------------------------------------------------
 
 
-def _stop_signature(credentials: Credentials, kid: str, fields: str) -> bytes:
-    key = hmac.digest(credentials.keys[kid], KEY_LABEL + b"photo-email-stop", "sha256")
-    return hmac.digest(key, fields.encode(), "sha256")
+@lru_cache(maxsize=4)
+def _link_key(db: Database) -> bytes:
+    """Signs the stop links. It is the database's own and never changes, so it is read once."""
+    with Session(db.app) as session, session.begin():
+        return bytes(session.execute(text("SELECT marathon.photo_email_link_key()")).scalar_one())
 
 
-def stop_token(credentials: Credentials, address_key: bytes) -> str:
+def _signature(link_key: bytes, fields: str) -> bytes:
+    return hmac.digest(link_key, fields.encode(), "sha256")
+
+
+def stop_token(link_key: bytes, address_key: bytes) -> str:
     """Names a hashed address and nothing else, and can only stop these emails to it. It does
     not run out: people open an old email to stop the next one."""
-    fields = f"{STOP_VERSION}.{credentials.kid}.{encode(address_key)}"
-    return f"{fields}.{encode(_stop_signature(credentials, credentials.kid, fields))}"
+    fields = f"{STOP_VERSION}.{encode(address_key)}"
+    return f"{fields}.{encode(_signature(link_key, fields))}"
 
 
 def stop(context: AppContext, token: str) -> None:
-    credentials = context.credentials
     try:
         fields, signature = token.rsplit(".", 1)
-        version, kid, key = fields.split(".")
-        if version != STOP_VERSION or kid not in credentials.keys:
-            raise ValueError
-        if not hmac.compare_digest(_stop_signature(credentials, kid, fields), decode(signature)):
-            raise ValueError
-        address_key = decode(key)
-        if len(address_key) != 32:
-            raise ValueError
+        version, key = fields.split(".")
+        address_key, signed = decode(key), decode(signature)
     except ValueError:
         raise denied(404) from None
+    if not hmac.compare_digest(_signature(_link_key(context.db), fields), signed) or (
+        version != STOP_VERSION or len(address_key) != 32
+    ):
+        raise denied(404)
     with Session(context.db.app) as session, session.begin():
         session.execute(text("SELECT marathon.stop_photo_emails(:key)"), {"key": address_key})

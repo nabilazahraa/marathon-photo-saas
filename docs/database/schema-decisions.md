@@ -399,9 +399,16 @@ no review.
 Migration 0041 adds three tables. `marathon.photo_emails` has one row per event and address, so a
 runner is told once even if the registration is added again. Its key is a SHA-256 of the address,
 never the address; row security is forced, and the API role may read, insert and update its tenant's
-rows but not delete them. A row goes with its registration. `marathon.photo_email_stops` holds hashed
-addresses whose owners used the stop link; it belongs to no organization, and the API can only add to
-it and ask about keys it already has, through two functions. `marathon.photo_email_settings` is one row
-with the platform's daily limit and today's count. The limit starts at 0, which is off, and only an
-active platform admin can change it, through an audited function. A daily limit, rather than a switch,
+rows but not delete them. A row goes with its registration. Its status `unsure` is an email that was
+handed to the provider and whose answer got lost; like a row that a dead server left at `sending`, it
+is sent again only when the organizer asks for it. `marathon.photo_email_stops` holds hashed addresses
+whose owners used the stop link; it belongs to no organization, and the API can only add to it and ask
+about keys it already has, through two functions. `marathon.photo_email_settings` is one row with the
+platform's daily limit and today's count. The limit starts at 0, which is off, and only an active
+platform admin can change it, through an audited function. A daily limit, rather than a switch,
 protects the email account that also sends the sign-in codes.
+
+That row also holds the key that signs the stop links. The migration makes it, and the API reads it
+through a function. It is not the API's signing key for sessions, because that one is meant to be
+changed from time to time, and a stop link has to work for as long as somebody keeps the email. Whoever
+reads it can only make links that stop these emails for an address they already know.

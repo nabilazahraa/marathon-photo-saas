@@ -83,17 +83,18 @@ export async function changeEventStatus(form: FormData) {
 const EMAIL_TIMEOUT_MS = 28_000;
 
 /**
- * P6-069: tells the next runners that their photos are ready. The Overview calls it again and
- * again until the API says that nobody is left, so it answers instead of redirecting.
+ * P6-069: tells the next runners that their photos are ready, until `upTo` of the event were told.
+ * The Overview calls it again and again until the API says that the run is done, so it answers
+ * instead of redirecting. The API checks every value.
  */
-export async function sendPhotoEmails(eventId: string, retry: boolean): Promise<BatchResult> {
+export async function sendPhotoEmails(eventId: string, upTo: number, retryBefore: string | null): Promise<BatchResult> {
   const id = parseUuid(eventId);
   if (!id) return { ok: false, why: "refused" };
   try {
     const current = await currentSession();
     if (!current) return { ok: false, why: "ended" };
     const client = createApiClient({ baseUrl: apiBaseUrl(), token: current.session.accessToken, timeoutMs: EMAIL_TIMEOUT_MS });
-    const batch = await client.send<PhotoEmailBatch>("POST", `/v1/organizer/events/${id}/photo-emails/batches`, { body: { retry: retry === true } });
+    const batch = await client.send<PhotoEmailBatch>("POST", `/v1/organizer/events/${id}/photo-emails/batches`, { body: { upTo, retryBefore } });
     return { ok: true, batch };
   } catch (error) {
     return { ok: false, why: refusalFor(error instanceof ApiError ? error.status : null) };
