@@ -18,13 +18,17 @@ SENDER_DISPLAY_NAME = "Fotosho"
 
 @dataclass(frozen=True)
 class EmailMessage:
-    """One plain-text message. Recipient and body stay out of repr (and so out of logs)."""
+    """One message with a plain-text body, and an HTML one when it is given. Recipient, bodies
+    and extra headers stay out of repr (and so out of logs)."""
 
     to: str = field(repr=False)
     subject: str
     text_body: str = field(repr=False)
     # P6-063: where a reply goes, for a help message sent on through our own address.
     reply_to: str | None = field(default=None, repr=False)
+    # P6-069: an HTML version, and headers such as List-Unsubscribe.
+    html_body: str | None = field(default=None, repr=False)
+    headers: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
     def __post_init__(self) -> None:
         # Header fields never carry line breaks, whichever SES API P4-001 uses.
@@ -32,6 +36,12 @@ class EmailMessage:
             c in value for value in (self.to, self.subject, self.reply_to or "") for c in "\r\n"
         ):
             raise ValueError("Email header fields must be single-line")
+        if any(
+            not value or not value.isascii() or not value.isprintable()
+            for header in self.headers
+            for value in header
+        ):
+            raise ValueError("Extra email headers must be printable ASCII")
 
 
 class EmailDeliveryError(Exception):
@@ -96,6 +106,13 @@ class SesEmailSender:
                     }
                 },
             }
+            simple = request["Content"]["Simple"]
+            if message.html_body is not None:
+                simple["Body"]["Html"] = {"Data": message.html_body, "Charset": "UTF-8"}
+            if message.headers:
+                simple["Headers"] = [
+                    {"Name": name, "Value": value} for name, value in message.headers
+                ]
             if message.reply_to:
                 request["ReplyToAddresses"] = [message.reply_to]
             if self.configuration_set:

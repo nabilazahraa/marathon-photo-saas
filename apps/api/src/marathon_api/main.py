@@ -25,6 +25,7 @@ from marathon_api.routers import (
     participant,
     participant_gallery,
     payment_webhooks,
+    photo_emails,
     pricing,
     privacy_staff,
     public,
@@ -96,4 +97,5 @@ def create_app(
     app.include_router(merchant_accounts.router)  # P5-005
     app.include_router(support.router)  # P6-063
     app.include_router(statistics.router)  # P6-065
+    app.include_router(photo_emails.router)  # P6-069
     return app

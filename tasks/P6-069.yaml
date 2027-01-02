@@ -1,0 +1,56 @@
+id: P6-069
+phase: P6
+title: One email to each runner when their photos are ready, sent by the organizer and switched off until fotosho turns it on
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-001, P4-010, P4-012, P6-011, P6-063, P6-067]
+approvals_required: [product_scope, schema_or_security_invariant, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 2 January 2027, after reading what the email is and how it would be sent: 'can you do both of these side by side?', then 'i want you to do these both tasks, implement the changes, open and merge pr and then deploy.'"
+behaviour_changes:
+  - "An event's Overview has a 'Tell runners' panel for the organization's owners and admins, once the event is published and has photos. It says how many runners have photos and were not told yet, and has one button, which asks before anything is sent. Nothing is ever sent by itself."
+  - "Each runner gets one email for an event: how many photos we found, a link to the event's gallery, how to sign in, why they get it, and a link to stop these emails. A runner is told once, even if more photos come later. Runners whose first photos come later can be told then."
+  - "The page sends while it is open, about 250 emails a minute, and shows how far it is. Stop, leaving the page or a lost connection is safe: whoever was not reached still waits. Emails that failed can be tried again, three times at most."
+  - "'Stop these emails' needs no sign-in, works for every organizer, and never affects sign-in codes. Mail apps show their own unsubscribe button for it."
+  - "Platform admin has a 'Photo emails' panel: the most of these emails a day for all organizers together. It starts at 0, which is off, and the organizer's panel then says so and has no button."
+safeguards:
+  - "Who is told follows the gallery's own rule for which photos a runner may see. The two parts of that rule are now named in participant_gallery.py and used by both, so they cannot drift apart; the gallery's query is the same as before."
+  - "An address is claimed in the database before its email is handed to the provider, under the organization's lock. Two admins, two tabs or two servers get different runners. If a server dies in between, that runner is never emailed again unless the organizer asks, after being told that some may get a second one."
+  - "Not told: a runner without a photo they can see, an address two active runners share (it gets no sign-in code either), and an address whose owner stopped these emails."
+  - "Only an owner or admin of the event's organization can send or see the counts, checked by the API each time. The event must be published, not hidden, and approved by fotosho (P6-067)."
+  - "marathon.photo_emails has forced RLS and holds a SHA-256 key of the address, never the address. Stopped addresses and the daily limit are in two tables that no runtime role can read or write; the API has six narrow functions for them. The two admin functions check the live platform admin grant, and a changed limit is audited."
+  - "The stop link carries a signed, hashed address and can only stop these emails. Opening it changes nothing, because mail programs open links to check them; the button, or the mail app's own POST (RFC 8058), does."
+  - "These emails use at most 6 a second of the provider's 14, so sign-in codes keep the rest. A run ends after three failures in a row. Addresses, names, links and provider detail are not logged."
+  - "The email has no images and nothing loaded from elsewhere, so it does not report that it was opened."
+limits:
+  - "Sending is off after the deployment. Emailing real runners needs nabilazahraa's decision first (real_participant_data); P4-005 allows login codes only."
+  - "AWS was told that this account sends one-time sign-in codes only (P6-011). Tell them about these emails before the first large send. Many wrong addresses or complaints can get the account blocked, and with it the sign-in codes, so start with a small daily number."
+  - "The privacy page does not mention these emails yet. That wording waits for nabilazahraa."
+  - "The email does not say until when the photos stay online, because an event has no closing date."
+  - "The page must stay open while it sends. There is no schedule and no automatic email."
+  - "On the largest events (10,000 runners) the Overview takes about half a second longer, because Amplify does not stream pages."
+  - "A mail provider can accept an email and bounce it later. That counts as told."
+  - "The same person can send again within ten minutes without a new line in the activity log. Trying again always gets one, and each email's row names who asked for it."
+implementation:
+  branch: task/P6-069-photos-ready-email
+  changes:
+    - "db/migrations/0041_photo_emails.sql, its Alembic revision and spec, db/tests/410_photo_emails.sql; schema-decisions.md"
+    - "apps/api: photo_emails.py, schemas_photo_emails.py, routers/photo_emails.py; email_sender.py takes an HTML part and extra headers; participant_gallery.py names the two parts of its rule; startup checks the two new admin functions"
+    - "docs/api/marathon_photo_openapi_v0_44.yaml, from update_p6_069_contract.py"
+    - "apps/web: TellRunners and its panel on the event's Overview, lib/photo-emails.ts, 'Photo emails' in Platform admin, /emails/stop, /api/email-stop"
+deployment: "Hosted development stack through the normal pipeline, with additive migration 0041. The running API keeps working on the new schema. No infrastructure change. Nothing is sent after it: the daily limit starts at 0."
+verification:
+  local:
+    - "PostgreSQL 17, a new database for each run: all 36 SQL suites (410_photo_emails.sql is new), and the complete API suite: 2,423 passed, 4 skipped. Ten did not pass. Nine are in test_bib_benchmark.py, which needs a file mode that Windows lacks. One admin test timed out while four parts ran at once; its file passes alone (20 of 20)."
+    - "22 new API tests, over the API on a real database: off at 0; the daily limit across organizers; each runner once, in many batches, for two admins at once and after a server died; the gallery's rule for bibs, selfie matches, hidden, deleted and unfinished photos; shared and stopped addresses; who may send; failures, three in a row and trying again; the words of the email; forged, cut and old stop links."
+    - "scripts/stage3/pipeline_migration.py, as the deployment runs it, on a new cluster brought from 0024 to 0040 and then to 0041: catalog_verified and authority_restored true, and nothing to do when run again. A broken copy of 0041 left everything at 0040."
+    - "An event with 10,000 runners: the counts take 0.4 to 0.65 seconds."
+    - "ruff, mypy --strict, scripts/check_repo.py, web type check, 1,204 of 1,204 web tests and the production build."
+    - "The built site in Chrome against the real local API and database, with a stand-in mailbox: 92 runners, 90 told and 2 refused by it, then those 2 again; Stop and carry on; leaving in the middle; two tabs at once (no runner twice); the daily limit; switched off; the stop page with and without script; a mail app's own POST; keyboard only; 390, 1024 and 1440 px without sideways scroll or console errors."
+  not_checked:
+    - "A real email through Amazon SES, and how mail apps show it and its unsubscribe button."
+    - "The pages against the hosted API with a signed-in organizer and admin."
+  remaining:
+    - "Security review and QA by fresh subagents at the final head, hosted CI, exact-head approval, deployment and read-back. Then, before sending is switched on: nabilazahraa's decision on real runners, the privacy wording, and telling AWS."

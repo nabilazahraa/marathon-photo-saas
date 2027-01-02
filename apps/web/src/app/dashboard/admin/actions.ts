@@ -1,7 +1,8 @@
 "use server";
 
-import { FormError, oneOf, slug, text } from "../../../lib/forms.ts";
+import { FormError, integer, oneOf, slug, text } from "../../../lib/forms.ts";
 import { parseUuid } from "../../../lib/ids.ts";
+import { PHOTO_EMAIL_LIMIT_MAX } from "../../../lib/photo-emails.ts";
 import { act, staffClient } from "../../../server/staff.ts";
 
 const PATH = "/dashboard/admin";
@@ -43,5 +44,14 @@ export async function inviteOwner(form: FormData) {
       body: { email },
     });
     return "invited";
+  });
+}
+
+/** P6-069: how many "your photos are ready" emails may go out a day, for all organizers. 0 is off. */
+export async function setPhotoEmailLimit(form: FormData) {
+  await act(PATH, async () => {
+    const dailyLimit = integer(form, "dailyLimit", 0, PHOTO_EMAIL_LIMIT_MAX);
+    await (await staffClient()).send("PUT", "/v1/admin/photo-emails", { body: { dailyLimit } });
+    return dailyLimit === 0 ? "photo_emails_off" : "photo_emails_on";
   });
 }

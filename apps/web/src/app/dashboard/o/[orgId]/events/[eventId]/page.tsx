@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect, unstable_rethrow } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { ConfirmDialog } from "../../../../../../components/ConfirmDialog.tsx";
 import { Flash, type SearchParams } from "../../../../../../components/Flash.tsx";
 import { LinkPending } from "../../../../../../components/LinkPending.tsx";
@@ -15,6 +15,7 @@ import type { Page, Price, Race, StaffAssignment, Usage } from "../../../../../.
 import { load, requireEvent } from "../../../../../../server/staff.ts";
 import { ReviewNotices } from "../../../../../../components/ReviewNotices.tsx";
 import { changeEventStatus } from "./actions.ts";
+import { TellRunners, TellRunnersLoading } from "./TellRunners.tsx";
 import "./overview.css";
 
 interface Transition {
@@ -90,7 +91,7 @@ export default async function EventOverview({
   searchParams: Promise<SearchParams>;
 }) {
   const { orgId, eventId } = await params;
-  const { client, org, event } = await requireEvent(orgId, eventId);
+  const { client, viewer, org, event } = await requireEvent(orgId, eventId);
   const api = `/v1/organizer/events/${event.id}`;
   const can = {
     manage: roleAllows(org.role, "manage"),
@@ -551,6 +552,14 @@ export default async function EventOverview({
           {photos}
           {fee}
         </div>
+      ) : null}
+
+      {/* P6-069: once there are photos. It loads its own figures, after the page. */}
+      {can.manage && event.status === "published" && !noPhotos ? (
+        <Suspense fallback={<TellRunnersLoading />}>
+          <TellRunners client={client} event={event} platformAdmin={viewer.platformAdmin}
+            processing={progress ? Math.max(0, progress.validationPendingCount) + Math.max(0, progress.processingCount) : 0} />
+        </Suspense>
       ) : null}
 
       {small.length > 0 ? (

@@ -55,6 +55,18 @@ describe("actual platform administrator pages", () => {
     assert.match(data.html.emptyOrganization, /No staff memberships/);
     assert.match(data.html.emptyActivity, /No activity matches/);
   });
+  it("P6-069: the daily limit of photo emails, off until a number is set", () => {
+    const { overview, photoEmailsOn, emptyOverview } = data.html;
+    assert.match(overview, /<strong>Off\.<\/strong> Organizers can’t email runners/);
+    const field = /<input(?=[^>]* name="dailyLimit")[^>]*>/.exec(overview)?.[0] ?? "";
+    for (const part of ['type="number"', 'required=""', 'min="0"', 'max="20000"', 'value="0"']) assert.ok(field.includes(part), part);
+    assert.match(photoEmailsOn, /<strong>On\.<\/strong> 40 of 1,500 sent today, for all organizers together\./);
+    // Without an answer the rest of the page still opens, and no form could overwrite the number.
+    assert.match(emptyOverview, /Photo emails<\/h2><p>Not loaded\. Reload to try again\./);
+    assert.doesNotMatch(emptyOverview, /name="dailyLimit"/);
+    // One lime button on the page: New organization.
+    assert.equal(overview.match(/hm-btn--primary/g)?.length, 1);
+  });
   it("P6-065: the statistics, their table view for one event, and the first days", () => {
     const { statistics, statisticsTable, statisticsFirstDay, emptyStatistics, statisticsQueries } = data.html;
     assert.match(statistics, /4,820<\/span><span class="hm-ad-stand__what">Visits/);

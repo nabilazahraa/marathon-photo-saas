@@ -393,3 +393,15 @@ the API that is still running during a deployment and are not used after it. An 
 last changed before 0040 and keeps what it showed, so nothing was backfilled. The public resolver's
 policy on the table lets every row through on purpose: a filtered row would read as an event that needs
 no review.
+
+## P6-069: emails that tell runners their photos are ready (2 January 2027)
+
+Migration 0041 adds three tables. `marathon.photo_emails` has one row per event and address, so a
+runner is told once even if the registration is added again. Its key is a SHA-256 of the address,
+never the address; row security is forced, and the API role may read, insert and update its tenant's
+rows but not delete them. A row goes with its registration. `marathon.photo_email_stops` holds hashed
+addresses whose owners used the stop link; it belongs to no organization, and the API can only add to
+it and ask about keys it already has, through two functions. `marathon.photo_email_settings` is one row
+with the platform's daily limit and today's count. The limit starts at 0, which is off, and only an
+active platform admin can change it, through an audited function. A daily limit, rather than a switch,
+protects the email account that also sends the sign-in codes.

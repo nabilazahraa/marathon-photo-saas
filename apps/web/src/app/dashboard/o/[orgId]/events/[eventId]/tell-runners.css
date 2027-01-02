@@ -1,0 +1,19 @@
+/* P6-069: "Tell runners" on the event overview, in the overview's own panel. Tokens only. */
+.hm-tell { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md) var(--space-xl); align-items: center; }
+.hm-tell__what { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.hm-tell__what .hm-ov-lead span { max-width: none; }
+.hm-tell__what .hm-ov-quiet strong { font-weight: 500; color: var(--color-ink); }
+.hm-tell__acts { display: flex; flex-direction: column; gap: var(--space-xs); }
+.hm-tell form { margin: 0; }
+.hm-tell__acts form > button { width: 100%; }
+.hm-tell__why { max-width: 60ch; font-size: var(--text-sm); color: var(--color-ink); }
+.hm-tell__bar { max-width: 40rem; height: var(--space-md); border-radius: var(--space-3xs); background: var(--color-paper-3); overflow: hidden; }
+.hm-tell__bar span { display: block; height: 100%; background: var(--color-ink); transition: width var(--dur-short) var(--ease-out); }
+.hm-tell__said { max-width: 62ch; padding: var(--space-sm) var(--space-md); border-left: calc(var(--rule-bar) * 2) solid var(--color-success); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-sm); }
+.hm-tell__said--error { border-left-color: var(--color-error); }
+.hm-tell .hm-btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+@media (max-width: 60rem) {
+  .hm-tell { grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .hm-tell > button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .hm-tell__bar span { transition: none; } }

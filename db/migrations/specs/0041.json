@@ -1,0 +1,14 @@
+{
+  "revision": "0041",
+  "newRoles": [],
+  "definers": ["marathon_platform_admin_resolver"],
+  "newTables": ["photo_emails", "photo_email_stops", "photo_email_settings"],
+  "definerFunctions": {
+    "marathon.stop_photo_emails(bytea)": "marathon_platform_admin_resolver",
+    "marathon.stopped_photo_emails(bytea[])": "marathon_platform_admin_resolver",
+    "marathon.photo_email_allowance()": "marathon_platform_admin_resolver",
+    "marathon.take_photo_email()": "marathon_platform_admin_resolver",
+    "marathon.admin_photo_email_settings(uuid)": "marathon_platform_admin_resolver",
+    "marathon.admin_set_photo_email_limit(uuid,integer)": "marathon_platform_admin_resolver"
+  }
+}

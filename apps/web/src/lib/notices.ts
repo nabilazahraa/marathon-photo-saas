@@ -70,6 +70,8 @@ export const NOTICES = {
   coupon_off: "Coupon turned off. Runners can no longer use it; orders already placed keep their discount.",
   refund_requested: "Refund requested. The order and the runner's access change once the payment provider confirms it.",
   payout_recorded: "Payout recorded. The organizer's balance is reduced by this amount.",
+  photo_emails_on: "Saved. Organizers can email runners that their photos are ready, up to this many a day.",
+  photo_emails_off: "Photo emails are off. No more go out until you set a number.",
   next_refund_declined: "The payment simulation will decline the next refund request.",
   next_refund_approved: "The payment simulation will approve the next refund request.",
 } as const;

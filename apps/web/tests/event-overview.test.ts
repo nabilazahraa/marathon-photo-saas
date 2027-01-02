@@ -40,7 +40,7 @@ function rule(source: string, selector: string): string {
 
 describe("event overview data and roles (P6-020 keeps P6-008)", () => {
   it("loads the same figures the same way, each one optional", () => {
-    assert.match(page, /const \{ client, org, event \} = await requireEvent\(orgId, eventId\);/);
+    assert.match(page, /const \{ client, viewer, org, event \} = await requireEvent\(orgId, eventId\);/);
     assert.match(squash(page), /const \[races, progress, usage, sales, prices, staff, face\] = await Promise\.all\(\[ load\(client\.get<Page<Race>>\(`\$\{api\}\/races`\)\), can\.review \? optional\(client\.get<PipelineProgress>\(`\$\{api\}\/pipeline-progress`\)\) : skip, can\.billing \? optional\(client\.get<Usage>\(`\$\{api\}\/usage`\)\) : skip, can\.billing \? optional\(client\.get<SalesTotals>\(`\$\{api\}\/orders`\)\) : skip, can\.billing && can\.manage \? optional\(client\.get<Page<Price>>\(`\$\{api\}\/pricing`\)\) : skip, can\.staff \? optional\(client\.get<Page<StaffAssignment>>\(`\$\{api\}\/staff`\)\) : skip, can\.manage \? optional\(client\.get<FaceSettings>\(`\$\{api\}\/face-settings`\)\) : skip, \]\);/);
     assert.match(page, /if \(error instanceof ApiError && error\.status === 401\) redirect\("\/auth\/expired"\);/);
     assert.match(page, /unstable_rethrow\(error\);/);
@@ -48,7 +48,7 @@ describe("event overview data and roles (P6-020 keeps P6-008)", () => {
       assert.ok(page.includes(`${capability}: roleAllows(org.role, "${capability}"),`), capability);
     }
     assert.match(page, /const transitions = can\.manage \? \(NEXT_STATUS\[event\.status\] \?\? \[\]\) : \[\];/);
-    // No new API calls: only the seven reads above.
+    // No new API calls: only the seven reads above. "Tell runners" loads its own (P6-069).
     assert.equal((page.match(/client\.get</g) ?? []).length, 7);
   });
 
