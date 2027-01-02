@@ -84,7 +84,8 @@ export async function runBatches({ before, count, send, wait, stopped, progress 
   progress: (progress: RunProgress) => void;
 }): Promise<RunResult> {
   const totals: RunTotals = { sent: 0, failed: 0, unsure: 0 };
-  let told = before;
+  let answered = 0;
+  let lost = false;
   let idle = 0;
   let tries = { busy: 0, full: 0 };
   while (!stopped()) {
@@ -92,19 +93,20 @@ export async function runBatches({ before, count, send, wait, stopped, progress 
     if (!got.ok) {
       const { why } = got;
       if (why === "refused" || why === "ended") return { ...totals, end: why };
+      if (why === "busy") lost = true;
       tries[why] += 1;
       if (tries[why] >= TRIES[why]) return { ...totals, end: why };
       progress({ ...totals, waiting: why });
       await wait(WAIT_MS[why]);
       continue;
     }
-    const { batch } = got;
-    // The emails of an answer that got lost are only in the event's own count. So that one is used
-    // then, and not otherwise: what a colleague sends at the same time is in it too.
-    const more = Math.min(batch.told - told, count - totals.sent);
-    totals.sent += tries.busy > 0 ? Math.max(batch.sent, more) : batch.sent;
-    told = batch.told;
     tries = { busy: 0, full: 0 };
+    const { batch } = got;
+    // The emails of an answer that got lost, which can still be going out after the next one, are
+    // only in the event's own count. So from then on that one is used, for no more than the
+    // question named: what a colleague sends at the same time is in it too.
+    answered += batch.sent;
+    totals.sent = lost ? Math.max(answered, Math.min(batch.told - before, count)) : answered;
     totals.failed += batch.failed;
     totals.unsure += batch.unsure;
     progress({ ...totals, waiting: null });

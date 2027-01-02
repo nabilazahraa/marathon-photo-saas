@@ -104,6 +104,9 @@ describe("a run of batches", () => {
     // An answer that got lost: the two can't be told apart, so it claims no more than was asked.
     const lost = await runOver([batch(40), busy, batch(250, { sent: 12, finished: true })], { count: 92 });
     assert.equal(lost.result.sent, 92);
+    // The batch whose answer got lost was still sending when the next one answered.
+    const going = await runOver([busy, batch(72), batch(92, { sent: 12, finished: true })], { count: 92 });
+    assert.deepEqual([going.result.sent, going.totals], [92, ["0/0/0 busy", "72/0/0", "92/0/0"]]);
     // The first answer lost, while the emails of an earlier run were still going out.
     const first = await runOver([busy, batch(92, { sent: 2, finished: true })], { before: 80, count: 12 });
     assert.equal(first.result.sent, 12);

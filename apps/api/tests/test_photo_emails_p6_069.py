@@ -439,6 +439,24 @@ def test_a_yes_while_emails_are_going_out_is_for_everyone_it_named(api, race, ma
     assert status(api, race)["waiting"] == 1
 
 
+def test_the_figures_are_all_of_one_moment(api, race, mail, monkeypatch):
+    """The page adds them up, and counting takes a moment in which emails go out."""
+    race.runners(f"r{n}@example.invalid" for n in range(9))
+    assert send(api, race, up_to=6)["sent"] == 6
+    going = """UPDATE marathon.photo_emails SET status=%s, updated_at=now() WHERE address_key IN
+        (SELECT address_key FROM marathon.photo_emails WHERE event_id=%s AND status=%s LIMIT %s)"""
+    sql(going, ("sending", race.id, "sent", 4))
+    whole_event = photo_emails._whole_event
+
+    def meanwhile(context, org):
+        sql(going, ("sent", race.id, "sending", 3))
+        return whole_event(context, org)
+
+    monkeypatch.setattr(photo_emails, "_whole_event", meanwhile)
+    seen = status(api, race)
+    assert (seen["sent"], seen["sending"], seen["waiting"]) == (5, 1, 3)
+
+
 def test_two_runs_together_keep_to_what_was_agreed(api, race, mail):
     race.runners(f"r{n}@example.invalid" for n in range(30))
     mail.delay = 0.002
@@ -884,6 +902,22 @@ def test_a_lost_answer_is_unsure_and_is_sent_again_only_when_asked(api, race, ma
     mail.lose = set()
     assert send(api, race, retry=True) == answer(1, told=2)
     assert mail.told().count("lost@example.invalid") == 2
+
+
+def test_a_refused_retry_does_not_settle_what_became_of_the_first_email(api, race, mail):
+    """The first may have arrived, so the next question has to warn of a second one again."""
+    race.runner("one@example.invalid")
+    mail.lose = {"one@example.invalid"}
+    assert send(api, race) == answer(0, 0, 1, told=0)
+    mail.lose, mail.refuse = set(), {"one@example.invalid"}
+    assert send(api, race, retry=True) == answer(0, 0, 1, told=0)
+    view = status(api, race)
+    assert (view["unsure"], view["failed"], view["canRetry"]) == (1, 0, 1)
+    # A first email that was refused is settled: it did not go out.
+    race.runner("two@example.invalid")
+    mail.refuse = {"two@example.invalid"}
+    assert send(api, race) == answer(0, 1, 0, told=0)
+    assert send(api, race, retry=status(api, race)["asOf"]) == answer(1, 1, 0, told=1)
 
 
 def test_trying_again_leaves_whoever_it_did_not_reach_as_they_were(api, race, mail, monkeypatch):

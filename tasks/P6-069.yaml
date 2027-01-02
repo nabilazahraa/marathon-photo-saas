@@ -32,7 +32,7 @@ limits:
   - "The privacy page does not mention these emails yet. That wording waits for nabilazahraa."
   - "The email does not say until when the photos stay online, because an event has no closing date."
   - "The page must stay open while it sends. There is no schedule and no automatic email."
-  - "Once it is switched on, the Overview of the largest events (10,000 runners) takes about a second longer, because Amplify does not stream pages."
+  - "Once it is switched on, the Overview of the largest events (10,000 runners) takes about a second longer, because Amplify does not stream pages. After a long pause the first count comes from disk and can pass its six seconds. The panel then says 'Not loaded. Reload to try again', and the reload is quick."
   - "A mail provider can accept an email and bounce it later. That counts as told."
   - "If the API goes away in the moment after a run, while the page reads its new figures, the error page takes the place of what the run said. The figures are there once the page opens again."
   - "The same person can send again within ten minutes without a new line in the activity log. Trying again always gets one, and each email's row names who asked for it."
@@ -53,14 +53,17 @@ reviews:
     - "LOW: a retry that ended early turned unsure emails into failed ones; changing the API's signing key broke stop links; some cases had no test. Fixed."
   qa:
     - "MEDIUM: the page replaced what a run did when the sign-in had ended or the API was away; it asked about 3 runners and then told 60; switching off during a batch read as used up. Fixed."
-    - "LOW: nine points about what the page says, when, and where a link lands. Fixed."
+    - "LOW: ten points about what the page says, when, and where a link lands. Fixed."
   second_head: 7520840014d92b87c24f5271cbd052293a9787c6
   second_security: "APPROVE, with one LOW: an email that became five minutes old between the question and the yes was tried again although the question had not warned of it. Fixed: the five minutes end when the organizer was asked."
   second_qa: "CHANGES REQUESTED. MEDIUM: whoever left the page during a run and carried on was cut short, because the emails still going out used up the new number. Fixed: they are on top of it. LOW: a run counted what a colleague told at the same time, and its message went when the event was unpublished. Fixed. LOW: the error page after a run, see the limits."
+  third_head: e0905dda3e9da84a9ef13dae2aeba4e45fb35333
+  third_security: "APPROVE, with one LOW: when an email that may have arrived was tried again and refused, it was recorded as failed, so the next question gave no warning. Fixed: it stays unsure. Also made exact here: the three figures that the page adds up are read in one statement."
+  third_qa: "APPROVE, with two LOW. After an answer that got lost, a run could say that it told fewer than it did (84 for 92). An email sent between the reading of two figures was in neither, so a yes for 12 could tell 11. Both fixed."
 verification:
   local:
     - "PostgreSQL 17, a new database for each run: all 36 SQL suites (410_photo_emails.sql is new) and the tests of these emails, the contract and the tenants on the final code. The complete API suite ran on the API code of the second head, in four parts at once: 2,450 passed, 4 skipped, and ten did not pass. Nine are in test_bib_benchmark.py, which needs a file mode that Windows lacks; test_migration_0008.py compares every role of the server while the other parts create some, and passes alone. Hosted CI runs the complete suite on the final head."
-    - "52 API test cases over the API on a real database, and 30 web tests. Twenty-seven deliberate breakages of the rules, the limits, the key, the answers and the sums were each caught by a test."
+    - "54 API test cases over the API on a real database, and 30 web tests. Thirty deliberate breakages of the rules, the limits, the key, the answers and the sums were each caught by a test."
     - "An event with 10,000 runners and 90,000 matches: counted in 0.6 to 0.8 seconds, whether or not PostgreSQL has analysed it (before: 2 seconds, and over 30 when not). All 10,000 told through the API in 250 batches: 10,000 emails to 10,000 addresses, no batch over 1 second besides the pace."
     - "scripts/stage3/pipeline_migration.py, as the deployment runs it, on a new cluster brought from 0024 to 0040 and then to 0041: catalog_verified and authority_restored true, and nothing to do when run again. A broken copy of 0041 left everything at 0040."
     - "ruff, mypy --strict, scripts/check_repo.py, web type check, 1,229 of 1,229 web tests on Node 24 and Node 22, and the production build."

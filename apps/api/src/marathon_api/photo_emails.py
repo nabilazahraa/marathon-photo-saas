@@ -184,10 +184,18 @@ _PEOPLE = f"""WITH runner AS MATERIALIZED (
         ON m.organization_id=:org AND m.event_id=:event AND m.address_key=r.key
     )"""
 
-_COUNTS = f"""{_PEOPLE}
+# How the event's emails went, whatever became of the runners and their photos since.
+_EMAILS = f"""SELECT count(*) FILTER (WHERE m.status='sent') AS sent,
+      max(m.updated_at) FILTER (WHERE m.status='sent') AS last_sent_at,
+      count(*) FILTER (WHERE m.status='sending' AND NOT {_UNSURE}) AS sending
+    FROM marathon.photo_emails m WHERE m.organization_id=:org AND m.event_id=:event"""
+# In one statement with `sent` and `sending`, so that all are of the same moment: a yes is for the
+# ones who wait, on top of those two.
+_COUNTS = f"""{_PEOPLE}, emails AS MATERIALIZED ({_EMAILS})
     SELECT now() AS as_of, count(*) AS with_photos,
+      (SELECT sent FROM emails) AS sent, (SELECT last_sent_at FROM emails) AS last_sent_at,
+      (SELECT sending FROM emails) AS sending,
       count(*) FILTER (WHERE NOT left_out AND untold) AS waiting,
-      count(*) FILTER (WHERE status='sending' AND NOT unsure) AS sending,
       count(*) FILTER (WHERE NOT left_out AND status='failed') AS failed,
       count(*) FILTER (WHERE NOT left_out AND unsure) AS unsure,
       count(*) FILTER (WHERE NOT left_out AND again) AS can_retry,
@@ -277,23 +285,17 @@ def status(context: AppContext, actor: Staff, event_id: UUID) -> PhotoEmailStatu
         if event is None:
             raise denied(404)
         state, left = _state(context, session, event)
-        # Before the counts: a runner told in between is then in neither, and a yes that is given
-        # for the two together is never for more runners than the page shows.
-        told = session.execute(
-            text("""SELECT count(*) AS sent, max(updated_at) AS last_sent_at
-                FROM marathon.photo_emails
-                WHERE organization_id=:org AND event_id=:event AND status='sent'"""),
-            params,
-        ).one()
+        emails = session.execute(text(_EMAILS), params).one()
     counts = None
     if _reads(state):
         with _whole_event(context, org) as session:
             given = {**params, "watermark": WATERMARK_VERSION, "before": None}
-            counts = PhotoEmailCounts.model_validate(session.execute(text(_COUNTS), given).one())
+            emails = session.execute(text(_COUNTS), given).one()
+            counts = PhotoEmailCounts.model_validate(emails)
     return PhotoEmailStatus(
         state=state,
-        sent=told.sent,
-        last_sent_at=told.last_sent_at,
+        sent=emails.sent,
+        last_sent_at=emails.last_sent_at,
         # Never more than this event can use: the rest is other organizers' business.
         left_today=min(left, counts.waiting + counts.can_retry) if counts else 0,
         counts=counts,
@@ -387,13 +389,8 @@ def _claim(
 
 def _told(session: Session, org: UUID, event: UUID) -> tuple[int, int]:
     """Runners of the event told so far, and those whose email is going out now."""
-    row = session.execute(
-        text(f"""SELECT count(*) FILTER (WHERE m.status='sent') AS told,
-              count(*) FILTER (WHERE m.status='sending' AND NOT {_UNSURE}) AS going
-            FROM marathon.photo_emails m WHERE m.organization_id=:org AND m.event_id=:event"""),
-        {"org": org, "event": event},
-    ).one()
-    return row.told, row.going
+    emails = session.execute(text(_EMAILS), {"org": org, "event": event}).one()
+    return emails.sent, emails.sending
 
 
 def send_batch(
@@ -482,11 +479,15 @@ def _deliver(
         if stopped is not None:
             break
         PACE.wait()
-        key = left.popleft().key
-        outcome = _hand_over(sender, messages[key])
+        letter = left.popleft()
+        outcome = _hand_over(sender, messages[letter.key])
+        if outcome == "failed" and letter.otherwise == "unsure":
+            # Refused this time, and the first one may still have arrived: the next question has to
+            # warn of a second email again.
+            outcome = "unsure"
         ended[outcome] += 1
         in_a_row = 0 if outcome == "sent" else in_a_row + 1
-        written = _write(context, org, event_id, key, outcome)
+        written = _write(context, org, event_id, letter.key, outcome)
         if not written or in_a_row >= FAILURES_IN_A_ROW:
             stopped = "trouble"
     if left and stopped is None and ended["sent"] == 0:
