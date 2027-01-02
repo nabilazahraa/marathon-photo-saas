@@ -1,0 +1,48 @@
+id: P6-068
+phase: P6
+title: Download all button for a runner's own photos, and single downloads that work more than once
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P5-003, P5-008, P5-011, P6-054, P6-056]
+approvals_required: [product_scope, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 2 January 2027: 'nvm. you build it', then side by side with the photos-ready email."
+behaviour_changes:
+  - "A runner with two or more photos to download gets one button, on 'Your downloads' and above the gallery. It covers every gallery page, single purchases, packages (with photos a package still covers while the gallery hides them) and free access."
+  - "The browser saves the photos one after another. It shows the place in the run, can be stopped, and says what failed. 'Try again' takes only those photos; 'Download all again' starts from the first one. A run goes on while the runner turns gallery pages."
+  - "The run ends with a plain message when the sign-in ends or fotosho stops answering. The API answers the same (401) when the organizer closes the gallery, so that message covers both."
+  - "Fixed, and live since P5-008: after one photo's own Download, every later button on the page (another Download, Hide, Buy, Sign out) did nothing until the page was reloaded. The button was a form whose server action redirected to the storage link; Next then takes that link for the page's own address and sends later actions there. Now the page asks for the link and opens it itself, and a refusal is said under the button."
+security:
+  - "No new API route, permission or storage rule. Each photo uses the existing POST /v1/participant/photos/{photoId}/download, so ownership, the open gallery, the two-minute link, download_events and the audit record are unchanged."
+  - "The list is built on the web server from the signed-in session at each press. The gallery's event is only compared with the session's. A list that could not be read in full is refused."
+  - "The browser's script now receives each signed link (before, it arrived as a redirect). It is used once, in a hidden frame with no referrer (on an iPhone or iPad by the page itself), and never stored, shown or logged."
+limits:
+  - "Chrome lets the first file through and then asks 'Download multiple files: Allow or Block'. Until the runner allows it, the others wait and the page cannot tell. The page says so during and after the run."
+  - "The same question can come after two single downloads close together. After 'Block', only the first download of a page load arrives, and the page does not say why. An ordinary link does the same."
+  - "A page that was open while the website was updated can download nothing until it is reloaded. The messages say to reload if trying again does not help."
+  - "On a slow connection a photo can wait in the browser's queue for longer than its two-minute link lives. It then counts as failed and 'Try again' covers it."
+  - "A browser does not report that a file was saved, or that a queued one started, so the words say 'on their way' and ask the runner to keep the page open. Turning gallery pages and going between the gallery and 'Your orders' no longer loses waiting photos. Closing or reloading the page still does, and so do the links that load a new page: to a payment and back from it, 'All events' after signing out, and 'Check again' in the selfie search. An error page instead of a photo is noticed and counted as failed."
+  - "iPhone and iPad keep the single Download buttons and show a line that says so: several downloads in a row are not known to work in Safari there, and it could not be tried."
+  - "Not tested on Android, desktop Safari or Firefox."
+  - "Downloads need the page's script, and the buttons wait for it. That loses nothing in Chrome: the site's form-action rule already blocked the old form's redirect when the script was off or not ready."
+  - "No ZIP file: that needs infrastructure work (a job and temporary storage, or a CORS rule for reading originals)."
+implementation:
+  branch: task/P6-068-download-all
+  base: c151843
+  changes:
+    - "apps/web: lib/download-all.ts (the run and its words), lib/save-photo.ts (hands a link to the browser), components/DownloadAll.tsx, components/PhotoDownload.tsx and download-all.css, listDownloads and downloadLink (instead of downloadPhoto) in participant/orders/actions.ts, allGalleryPhotos in server/participant-orders.ts, the orders and gallery views and pages, tests"
+deployment: "Hosted development stack through the normal pipeline; website only. No migration, API or infrastructure change."
+verification:
+  local:
+    - "Typecheck, 1,198 of 1,198 web tests, the production build and scripts/check_repo.py."
+    - "The built site in headless Chrome against a stand-in API and a photo server on another origin, 69 checks: single downloads one after another, pressed twice, on slow storage, then 'Download all' (both pages); another button after a download; each refusal under its button at 390, 768 and 1440 px; an iPhone's path; a run with 503 and 403 answers and 'Try again'; session ended; Stop; keyboard place; turning gallery pages during a run; a late failure of an earlier run; another event in the same browser; going from the gallery to 'Your orders' and back while photos wait; a page older than the site."
+    - "The same scripts on the first version of this pull request showed both faults: one of three single downloads arrived, and without script the download was blocked."
+    - "In a visible Chrome window with the same kind of frames, its question appeared after the first photo; pressing Allow 15 seconds later let all 8 through, the held ones too."
+  review:
+    - "First review at 8225de3 (security review and QA by a fresh agent): no security finding, changes requested. Its nine findings are fixed here. It also ran the API tests for entitlements, orders and paid downloads on its own PostgreSQL 17: 85 passed; the API is unchanged."
+    - "Second review at c012ee1, by the same agent with its own build and browser runs: APPROVE, no security finding, none of the nine left. With Chrome's own rule on, 1 of 8 photos arrived; after the site was allowed, 'Download all again' brought all 8. (An earlier version of this file said our own scripts showed that. They did not: the way they collect downloads switches the rule off.) Its three low findings are fixed after it: 'Back to your photos' and 'Choose photos in your gallery' no longer load the page anew, the messages say when to reload, and this record."
+    - "Third review at 32910af, same agent: APPROVE, no security finding, one low finding: a sentence in this file about links claimed too much. It is corrected; nothing else changed after that head."
+  remaining:
+    - "A try on a real Android phone and iPhone; exact-head approval, merge and deployment."

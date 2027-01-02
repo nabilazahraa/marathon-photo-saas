@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { createOrdersClient, participantTokenFrom, type OrdersClient } from "../lib/orders.ts";
 import { participantCookiePolicy } from "../lib/participant-auth.ts";
+import { loadAllGalleryPhotos, type AllGalleryPhotos } from "../lib/participant-gallery.ts";
 import { participantApi } from "./participant.ts";
 
 /**
@@ -11,6 +12,13 @@ import { participantApi } from "./participant.ts";
  */
 export async function participantToken(): Promise<string | null> {
   return participantTokenFrom((await cookies()).get(participantCookiePolicy().sessionName)?.value);
+}
+
+/** All the signed-in runner's gallery photos, over every page; null when nobody is signed in. */
+export async function allGalleryPhotos(): Promise<AllGalleryPhotos | null> {
+  const api = await participantApi();
+  if (!api) return null;
+  return loadAllGalleryPhotos(api, (await cookies()).get(participantCookiePolicy().sessionName)?.value);
 }
 
 /** Orders client for the signed-in participant, or null when nobody is signed in or the

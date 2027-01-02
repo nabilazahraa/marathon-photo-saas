@@ -369,7 +369,7 @@ function renderShop(shop: GalleryShop, extra: Record<string, unknown> = {}): str
     import { renderToStaticMarkup } from "react-dom/server";
     import { GalleryShopView } from "./src/app/events/[eventId]/me/GalleryShopView.tsx";
     const props = JSON.parse(process.argv[1]);
-    process.stdout.write(renderToStaticMarkup(createElement(GalleryShopView, { ...props, buyNow: "/buy", startCheckout: "/checkout", getFreeAccess: "/free", downloadPhoto: "/download" })));
+    process.stdout.write(renderToStaticMarkup(createElement(GalleryShopView, { ...props, buyNow: "/buy", startCheckout: "/checkout", getFreeAccess: "/free" })));
   `, JSON.stringify({ photos, shop, eventId: EVENT, storageKey: `marathon-photo:selection:${EVENT}:8999`, newOrderId: "50000000-0000-4000-8000-000000000001", packageOrderId: "50000000-0000-4000-8000-000000000002", classes: CLASSES, ...extra })], { cwd, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   return result.stdout;
@@ -408,8 +408,8 @@ describe("gallery shop view (P5-011)", () => {
   it("shows Download on owned photos, a note on photos being paid for and tick boxes on the rest", () => {
     const shop = galleryShop(list({ orders: [order(1, "awaiting_payment", [2]), order(2, "pending", [3])] }), owns(true, 1), 5);
     const html = renderShop(shop);
-    assert.equal((html.match(/<button type="submit" aria-label="Download photo \d of 5">Download<\/button>/g) ?? []).length, 1);
-    assert.match(html, new RegExp(`<form class="pick" action="/download"><input type="hidden" name="from" value="gallery"/><input type="hidden" name="photoId" value="${PHOTO(1)}"/>`));
+    assert.equal((html.match(/<div class="pick"><button type="button" disabled="" aria-label="Download photo 1 of 5">Download<\/button><\/div>/g) ?? []).length, 1);
+    assert.equal((html.match(/>Download<\/button>/g) ?? []).length, 1);
     assert.equal((html.match(/Payment started/g) ?? []).length, 1);
     assert.equal((html.match(/type="checkbox"/g) ?? []).length, 3);
     assert.match(html, new RegExp(`href="/participant/orders/${ORDER(1)}/pay" aria-label="Finish paying for order MP-0001"`));
@@ -540,10 +540,10 @@ describe("gallery buying actions (P5-011)", () => {
     // The only form value that steers a redirect is the fixed word "gallery".
     assert.match(actions, /formData\.get\("from"\) !== "gallery"\) return PAGE;/);
     assert.doesNotMatch(actions, /redirect\(\s*String\(|formData\.get\("(next|return|redirect|url|eventId)"\)/);
-    // Every redirect is a fixed page plus a fixed code, the payment address the outcome
-    // function vetted, or the https download link.
+    // Every redirect is a fixed page plus a fixed code or the payment address the outcome function
+    // vetted. Never a download link: the page opens that itself (components/PhotoDownload.tsx).
     const redirects = [...actions.matchAll(/redirect\(([^)]*)\)/g)].map((match) => match[1]);
-    assert.deepEqual(redirects.sort(), ["`${page}?e=${failure}`", "`${page}?n=${notice}`", "next", "outcome.url", "url"]);
+    assert.deepEqual(redirects.sort(), ["`${page}?e=${failure}`", "`${page}?n=${notice}`", "next", "outcome.url"]);
   });
 
   it("reads only ids, fixed words and the event to compare from a form, and never a price", () => {

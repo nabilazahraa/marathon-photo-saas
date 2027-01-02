@@ -38,7 +38,7 @@ const list: OrderList = {
   ],
 };
 const orders = (extra: Record<string, unknown> = {}) =>
-  render("./src/app/participant/orders/OrdersView.tsx", "OrdersView", { list, newOrderId: "50000000-0000-4000-8000-000000000001", __actions: ["buyPackage", "startCheckout", "downloadPhoto"], ...extra });
+  render("./src/app/participant/orders/OrdersView.tsx", "OrdersView", { list, newOrderId: "50000000-0000-4000-8000-000000000001", download: {}, __actions: ["buyPackage", "startCheckout"], ...extra });
 
 describe("checkout display helpers (P6-037)", () => {
   it("walks the trip rail from checking the order to coming back", () => {
@@ -160,7 +160,7 @@ describe("your photo orders (P6-037)", () => {
     assert.match(html, /<p>Full quality, no watermark, until the gallery closes\.<\/p>/);
     assert.match(html, /<div class="hm-co-owns-row"><div class="hm-co-owns-main">/);
     assert.match(html, /<aside class="hm-co-more" aria-labelledby="offer-title"><h3 id="offer-title">Buy your photos<\/h3>/);
-    assert.match(html, /<input type="hidden" name="photoId" value="40000000-0000-4000-8000-000000000001"\/><button type="submit" class="hm-btn hm-btn--secondary hm-btn--small" aria-label="Download photo 1 of 1">Download<\/button>/);
+    assert.match(html, /<button type="button" class="hm-btn hm-btn--secondary hm-btn--small" disabled="" aria-label="Download photo 1 of 1">Download<\/button>/);
     assert.match(html, /A download link works for two minutes; click Download again for a new one\./);
     // No lime on this screen: Download and Choose photos are ink.
     assert.doesNotMatch(html, /hm-btn--primary/);
@@ -169,7 +169,7 @@ describe("your photo orders (P6-037)", () => {
   it("drops the expiry note when the gallery has closed", () => {
     const html = orders({ entitlements: { galleryOpen: false, entitlements: [{ id: "e1", accessKind: "event_all", photoId: null, grantReason: "purchase", validUntil: null }] }, downloads: [] });
     assert.match(html, /This gallery is closed, so downloads are no longer available\./);
-    assert.doesNotMatch(html, /Full quality|two minutes|<form action="\/downloadPhoto"/);
+    assert.doesNotMatch(html, /Full quality|two minutes|>Download<\/button>/);
   });
 
   it("keeps the free gallery's one lime button and its order id field", () => {

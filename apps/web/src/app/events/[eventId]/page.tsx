@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { SearchParams } from "../../../components/Flash.tsx";
 import { ApiError } from "../../../lib/api-client.ts";
 import { readFaceFlash } from "../../../lib/face.ts";
+import { DOWNLOAD_ALL_MIN } from "../../../lib/download-all.ts";
 import { galleryShop } from "../../../lib/gallery-shop.ts";
 import { parseUuid } from "../../../lib/ids.ts";
 import { downloadablePhotos, newOrderId, readOrderFlash, type EntitlementList, type OrderList } from "../../../lib/orders.ts";
@@ -15,6 +16,7 @@ import {
 } from "../../../lib/participant-auth.ts";
 import { galleryCursor, loadGallery } from "../../../lib/participant-gallery.ts";
 import type { PublicEvent } from "../../../lib/types.ts";
+import { DownloadAll } from "../../../components/DownloadAll.tsx";
 import { EventHero, EventStrip } from "../../../components/EventHeader.tsx";
 import { PublicFooter, PublicHeader } from "../../../components/PublicChrome.tsx";
 import { EventCounter } from "../../../components/VisitCounter.tsx";
@@ -23,7 +25,7 @@ import { faceState } from "../../../server/participant-face.ts";
 import { participantOrdersClient } from "../../../server/participant-orders.ts";
 import { helpOrders } from "../../../lib/help-orders.ts";
 import { publicClient } from "../../../server/public-api.ts";
-import { buyNow, buyPackage, checkCoupon, downloadPhoto, hidePhoto, startCheckout } from "../../participant/orders/actions.ts";
+import { buyNow, buyPackage, checkCoupon, downloadLink, hidePhoto, listDownloads, startCheckout } from "../../participant/orders/actions.ts";
 import { sendMessage } from "../../contact/actions.ts";
 import { SelfiePanel } from "./me/face/SelfiePanel.tsx";
 import { EmailSuggestion } from "../../../components/EmailSuggestion.tsx";
@@ -31,6 +33,7 @@ import { HelpPanel } from "../../../components/HelpPanel.tsx";
 import { GallerySignOut, GalleryShopView } from "./me/GalleryShopView.tsx";
 import styles from "./me/gallery.module.css";
 import { requestCode, signOut, verifyCode } from "./sign-in/actions.ts";
+import "../../../components/download-all.css";
 import "./event.css";
 
 export const dynamic = "force-dynamic";
@@ -262,6 +265,7 @@ async function RunnerGallery({
   const base = `/events/${eventId}`;
   const countText = `${page.totalCount} ${page.totalCount === 1 ? "photo" : "photos"} found`;
   const shop = galleryShop(offer?.list, offer?.entitlements, page.totalCount);
+  const ownedCount = shop.ownsAll ? page.totalCount : shop.owned.length;
   const paidElsewhere = downloadablePhotos(offer?.entitlements ?? null, []).length > 0;
   const flash = readOrderFlash(query);
   const faceFlash = readFaceFlash({ n: first(query.fn), e: first(query.fe), c: first(query.fc), a: first(query.fa) });
@@ -287,6 +291,11 @@ async function RunnerGallery({
           storageKey={panelKey}
         />
       ) : null}
+      {page.totalCount > 0 && shop.downloadsOpen && ownedCount >= DOWNLOAD_ALL_MIN ? (
+        // Here and not in GalleryShopView, which starts afresh on every gallery page: a run of
+        // downloads goes on while the runner turns the pages.
+        <DownloadAll label={shop.ownsAll ? "Download all" : "Download all you own"} eventId={eventId} list={listDownloads} link={downloadLink} />
+      ) : null}
       {page.items.length > 0 ? (
         <>
           <GalleryShopView
@@ -304,7 +313,7 @@ async function RunnerGallery({
             buyNow={buyNow}
             startCheckout={startCheckout}
             getFreeAccess={buyPackage}
-            downloadPhoto={downloadPhoto}
+            downloadLink={downloadLink}
             hidePhoto={hidePhoto}
             checkCoupon={checkCoupon}
             classes={styles}
