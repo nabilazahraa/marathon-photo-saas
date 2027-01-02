@@ -14,13 +14,15 @@ import {
   slug,
   text,
 } from "../../../../../../lib/forms.ts";
-import { ApiError } from "../../../../../../lib/api-client.ts";
+import { ApiError, createApiClient } from "../../../../../../lib/api-client.ts";
 import { parseUuid } from "../../../../../../lib/ids.ts";
 import { nextSortOrder } from "../../../../../../lib/races.ts";
 import { STAFF_EVENT_ROLES, parsePerson, type StaffEventRole } from "../../../../../../lib/event-staff.ts";
+import { refusalFor, type BatchResult, type PhotoEmailBatch } from "../../../../../../lib/photo-emails.ts";
 import { impactToken, importDecision, rosterPath } from "../../../../../../lib/roster.ts";
 import type { ImportBatch, Page, Race, Registration } from "../../../../../../lib/types.ts";
-import { act, staffClient } from "../../../../../../server/staff.ts";
+import { currentSession } from "../../../../../../server/session.ts";
+import { act, apiBaseUrl, staffClient } from "../../../../../../server/staff.ts";
 
 const MAX_CSV_BYTES = 5 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -75,6 +77,28 @@ export async function changeEventStatus(form: FormData) {
     },
     "transition",
   );
+}
+
+/** Longer than one request for emails takes (about ten seconds), shorter than the gateway waits. */
+const EMAIL_TIMEOUT_MS = 28_000;
+
+/**
+ * P6-069: tells the next runners that their photos are ready, until `upTo` of the event were told.
+ * The Overview calls it again and again until the API says that the run is done, so it answers
+ * instead of redirecting. The API checks every value.
+ */
+export async function sendPhotoEmails(eventId: string, upTo: number, retryBefore: string | null): Promise<BatchResult> {
+  const id = parseUuid(eventId);
+  if (!id) return { ok: false, why: "refused" };
+  try {
+    const current = await currentSession();
+    if (!current) return { ok: false, why: "ended" };
+    const client = createApiClient({ baseUrl: apiBaseUrl(), token: current.session.accessToken, timeoutMs: EMAIL_TIMEOUT_MS });
+    const batch = await client.send<PhotoEmailBatch>("POST", `/v1/organizer/events/${id}/photo-emails/batches`, { body: { upTo, retryBefore } });
+    return { ok: true, batch };
+  } catch (error) {
+    return { ok: false, why: refusalFor(error instanceof ApiError ? error.status : null) };
+  }
 }
 
 const BRAND_COLOR = /^#[0-9A-Fa-f]{6}$/;

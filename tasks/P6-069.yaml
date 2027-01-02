@@ -1,0 +1,75 @@
+id: P6-069
+phase: P6
+title: One email to each runner when their photos are ready, sent by the organizer and switched off until fotosho turns it on
+status: in_review
+assignee: Claude
+human_owner: nabilazahraa
+risk: protected
+depends_on: [P4-001, P4-010, P4-012, P6-011, P6-063, P6-067]
+approvals_required: [product_scope, schema_or_security_invariant, production_aws]
+process: docs/exec-plans/p4-p6-fast-track.md
+requested_by: "The user (Shaheer Tariq), 2 January 2027, after reading what the email is and how it would be sent: 'can you do both of these side by side?', then 'i want you to do these both tasks, implement the changes, open and merge pr and then deploy.'"
+behaviour_changes:
+  - "An event's Overview has a 'Tell runners' panel for the organization's owners and admins, once the event is published and has photos. It says how many runners have photos and were not told yet, and has one button, which asks before anything is sent. Nothing is ever sent by itself."
+  - "Each runner gets one email for an event: how many photos we found, a link to the event's gallery, how to sign in, why they get it, and a link to stop these emails. A runner is told once, even if more photos come later. Runners whose first photos come later can be told then."
+  - "The page sends while it is open, about 250 emails a minute, and shows how far it is. It stops at the number the question named, on top of those whose emails were still going out, also when more runners get photos meanwhile. Stop, leaving the page or a lost connection is safe: whoever was not reached still waits. Emails that failed can be tried again, once for each yes and three times at most."
+  - "'Stop these emails' needs no sign-in, works for every organizer, and never affects sign-in codes. Mail apps show their own unsubscribe button for it."
+  - "Platform admin has a 'Photo emails' panel: the most of these emails a day for all organizers together. It starts at 0, which is off, and the organizer's panel then says so and has no button."
+safeguards:
+  - "Who is told follows the gallery's own rule for which photos a runner may see. photo_emails.py has it for a whole event at once, and the tests compare it with the gallery's own query: 13 named cases and 40 runners with random photos."
+  - "An address is claimed in the database before its email is handed to the provider, under the organization's lock, and it is handed over once: the provider's client does not repeat these. Two admins, two tabs or two servers get different runners. If a server dies in between, or the provider's answer gets lost, that runner is not emailed again unless the organizer asks, after being told that some may get a second one."
+  - "Counting reads a whole event, so at most two are counted at a time on each server, for six seconds, and none while nothing can be sent. Sign-in keeps its database connections. The statement reads each table once, also for a new event that PostgreSQL has not analysed yet."
+  - "Not told: a runner without a photo they can see, an address two active runners share (it gets no sign-in code either), and an address whose owner stopped these emails."
+  - "Only an owner or admin of the event's organization can send or see the counts, checked by the API each time. The event must be published, not hidden, and approved by fotosho (P6-067)."
+  - "marathon.photo_emails has forced RLS and holds a SHA-256 key of the address, never the address. Stopped addresses and the daily limit are in two tables that no runtime role can read or write; seven narrow functions reach them. The two admin functions check the live platform admin grant, and a changed limit is audited."
+  - "The stop link carries a signed, hashed address and can only stop these emails. Its key is made by the migration and used for nothing else, so changing the API's signing key does not break links already sent. Opening it changes nothing, because mail programs open links to check them; the button, or the mail app's own POST (RFC 8058), does."
+  - "These emails use at most 6 a second of the provider's 14, so sign-in codes keep the rest. A run ends after three in a row that failed or got no answer. Addresses, names, links and provider detail are not logged."
+  - "The email has no images and nothing loaded from elsewhere, so it does not report that it was opened."
+limits:
+  - "Sending is off after the deployment. Emailing real runners needs nabilazahraa's decision first (real_participant_data); P4-005 allows login codes only."
+  - "AWS was told that this account sends one-time sign-in codes only (P6-011). Tell them about these emails before the first large send. Many wrong addresses or complaints can get the account blocked, and with it the sign-in codes, so start with a small daily number."
+  - "An approved organizer chooses the addresses on the roster and the event's name, which is in the subject. A dishonest one could send up to the daily number to people who never ran. One organizer can also use up the day's emails for the others."
+  - "The privacy page does not mention these emails yet. That wording waits for nabilazahraa."
+  - "The email does not say until when the photos stay online, because an event has no closing date."
+  - "The page must stay open while it sends. There is no schedule and no automatic email."
+  - "Once it is switched on, the Overview of the largest events (10,000 runners) takes about a second longer, because Amplify does not stream pages. After a long pause the first count comes from disk and can pass its six seconds. The panel then says 'Not loaded. Reload to try again', and the reload is quick."
+  - "A mail provider can accept an email and bounce it later. That counts as told."
+  - "If the API goes away in the moment after a run, while the page reads its new figures, the error page takes the place of what the run said. The figures are there once the page opens again."
+  - "The same person can send again within ten minutes without a new line in the activity log. Trying again always gets one, and each email's row names who asked for it."
+implementation:
+  branch: task/P6-069-photos-ready-email
+  changes:
+    - "db/migrations/0041_photo_emails.sql, its Alembic revision and spec, db/tests/410_photo_emails.sql; schema-decisions.md"
+    - "apps/api: photo_emails.py, schemas_photo_emails.py, routers/photo_emails.py; email_sender.py takes an HTML part, extra headers, and messages that are handed over once; startup checks the two new admin functions"
+    - "docs/api/marathon_photo_openapi_v0_44.yaml, from update_p6_069_contract.py"
+    - "apps/web: TellRunners and its panel on the event's Overview, lib/photo-emails.ts, 'Photo emails' in Platform admin and LandHere for the link to it, /emails/stop, /api/email-stop"
+deployment: "Hosted development stack through the normal pipeline, with additive migration 0041. The running API keeps working on the new schema. No infrastructure change. Nothing is sent after it: the daily limit starts at 0."
+reviews:
+  first_head: 49e9736523bf825d7789fba402d3b68eb4937c23
+  asked_for_changes: "Both, on 2 January 2027, by fresh subagents that wrote none of it. Nobody was told twice in any of their runs."
+  security:
+    - "HIGH: counting had no time or concurrency limit, and on a new event that PostgreSQL had not analysed it took minutes, so it could use up the connections that sign-in needs. Fixed: see the safeguards."
+    - "MEDIUM: the provider's client repeated a request whose answer got lost, so one runner could get three copies and be recorded as failed. Fixed: handed over once, and recorded as unsure."
+    - "LOW: a retry that ended early turned unsure emails into failed ones; changing the API's signing key broke stop links; some cases had no test. Fixed."
+  qa:
+    - "MEDIUM: the page replaced what a run did when the sign-in had ended or the API was away; it asked about 3 runners and then told 60; switching off during a batch read as used up. Fixed."
+    - "LOW: ten points about what the page says, when, and where a link lands. Fixed."
+  second_head: 7520840014d92b87c24f5271cbd052293a9787c6
+  second_security: "APPROVE, with one LOW: an email that became five minutes old between the question and the yes was tried again although the question had not warned of it. Fixed: the five minutes end when the organizer was asked."
+  second_qa: "CHANGES REQUESTED. MEDIUM: whoever left the page during a run and carried on was cut short, because the emails still going out used up the new number. Fixed: they are on top of it. LOW: a run counted what a colleague told at the same time, and its message went when the event was unpublished. Fixed. LOW: the error page after a run, see the limits."
+  third_head: e0905dda3e9da84a9ef13dae2aeba4e45fb35333
+  third_security: "APPROVE, with one LOW: when an email that may have arrived was tried again and refused, it was recorded as failed, so the next question gave no warning. Fixed: it stays unsure. Also made exact here: the three figures that the page adds up are read in one statement."
+  third_qa: "APPROVE, with two LOW. After an answer that got lost, a run could say that it told fewer than it did (84 for 92). An email sent between the reading of two figures was in neither, so a yes for 12 could tell 11. Both fixed."
+verification:
+  local:
+    - "PostgreSQL 17, a new database for each run: all 36 SQL suites (410_photo_emails.sql is new) and the tests of these emails, the contract and the tenants on the final code. The complete API suite ran on the API code of the second head, in four parts at once: 2,450 passed, 4 skipped, and ten did not pass. Nine are in test_bib_benchmark.py, which needs a file mode that Windows lacks; test_migration_0008.py compares every role of the server while the other parts create some, and passes alone. Hosted CI runs the complete suite on the final head."
+    - "54 API test cases over the API on a real database, and 30 web tests. Thirty deliberate breakages of the rules, the limits, the key, the answers and the sums were each caught by a test."
+    - "An event with 10,000 runners and 90,000 matches: counted in 0.6 to 0.8 seconds, whether or not PostgreSQL has analysed it (before: 2 seconds, and over 30 when not). All 10,000 told through the API in 250 batches: 10,000 emails to 10,000 addresses, no batch over 1 second besides the pace."
+    - "scripts/stage3/pipeline_migration.py, as the deployment runs it, on a new cluster brought from 0024 to 0040 and then to 0041: catalog_verified and authority_restored true, and nothing to do when run again. A broken copy of 0041 left everything at 0040."
+    - "ruff, mypy --strict, scripts/check_repo.py, web type check, 1,229 of 1,229 web tests on Node 24 and Node 22, and the production build."
+    - "The built site in Chrome against the real local API and database, with a stand-in mailbox. 92 runners asked about while 30 more got photos: 92 told, 30 on the next yes. During a run: signed out, the API away for a moment and for longer, switched off, unpublished, Stop, a second tab, leaving the page and carrying on while the last emails were going out. Ten left today; two lost answers and two refusals, tried again; exactly 40; waiting for a turn behind two other organizers; figures that load slowly; the stop page with and without script and a mail app's own POST; keyboard only; 390, 1024 and 1440 px without sideways scroll in the panel's pages or console errors."
+  not_checked:
+    - "A real email through Amazon SES, and how mail apps show it and its unsubscribe button."
+    - "The pages against the hosted API with a signed-in organizer and admin."
+  remaining:
+    - "Security review and QA by fresh subagents at the final head, hosted CI, exact-head approval, deployment and read-back. Then, before sending is switched on: nabilazahraa's decision on real runners, the privacy wording, and telling AWS."

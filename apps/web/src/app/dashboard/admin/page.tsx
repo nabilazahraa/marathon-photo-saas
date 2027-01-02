@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flash, type SearchParams } from "../../../components/Flash.tsx";
+import { LandHere } from "../../../components/LandHere.tsx";
 import { formatDate } from "../../../components/format.ts";
 import { first, type AdminOverview } from "../../../lib/admin-overview.ts";
 import { ownerInvite, owedSummary, transitions, waitingForApproval } from "../../../lib/admin-portal.ts";
 import type { AdminOrganization, Page } from "../../../lib/types.ts";
 import { load, requireViewer } from "../../../server/staff.ts";
-import { changeOrganizationStatus, createOrganization, inviteOwner } from "./actions.ts";
+import { PHOTO_EMAIL_LIMIT_MAX, type PhotoEmailSettings } from "../../../lib/photo-emails.ts";
+import { changeOrganizationStatus, createOrganization, inviteOwner, setPhotoEmailLimit } from "./actions.ts";
 import { AdminHead, AdminSection, Counts, MoneySection, StatusTag } from "./AdminParts.tsx";
 
 /**
@@ -22,6 +24,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const q = first(params.q).trim().slice(0, 100);
   const orgs = await load(client.get<Page<AdminOrganization>>("/v1/admin/organizations"));
   const overview = await load(client.get<AdminOverview>("/v1/admin/overview"));
+  // An extra: without it the page still opens, and its panel says so.
+  const photoEmails = await client.get<PhotoEmailSettings>("/v1/admin/photo-emails").catch(() => null);
   const shown = orgs.items.filter((org) => !q || `${org.name} ${org.slug}`.toLowerCase().includes(q.toLowerCase()));
   const owed = owedSummary(overview.money);
   return (
@@ -140,6 +144,27 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <div><button type="submit" className="hm-btn hm-btn--primary">Create as pending</button></div>
             </form>
             <p className="hm-ad-side__foot">Then approve it in the list and invite its owner by email.</p>
+          </section>
+          <section className="hm-ad-side" id="hm-ad-mail" aria-labelledby="hm-ad-mail-t">
+            <LandHere id="hm-ad-mail" />
+            <h2 id="hm-ad-mail-t">Photo emails</h2>
+            {photoEmails === null ? <p>Not loaded. Reload to try again.</p> : (
+              <>
+                <p>
+                  {photoEmails.dailyLimit === 0
+                    ? <><strong>Off.</strong> Organizers can’t email runners that their photos are ready.</>
+                    : <><strong>On.</strong> {photoEmails.usedToday.toLocaleString("en-GB")} of {photoEmails.dailyLimit.toLocaleString("en-GB")} used today, for all organizers together. An email that couldn’t be sent counts too.</>}
+                </p>
+                <form className="hm-ad-form" action={setPhotoEmailLimit}>
+                  <label className="hm-ad-field"><span>Most emails a day</span>
+                    <input name="dailyLimit" type="number" required min={0} max={PHOTO_EMAIL_LIMIT_MAX} step={1} defaultValue={photoEmails.dailyLimit} aria-describedby="hm-ad-mail-hint" />
+                    <span className="hm-ad-hint" id="hm-ad-mail-hint">0 switches them off. At most {PHOTO_EMAIL_LIMIT_MAX.toLocaleString("en-GB")}.</span>
+                  </label>
+                  <div><button type="submit" className="hm-btn hm-btn--secondary">Save</button></div>
+                </form>
+                <p className="hm-ad-side__foot">Start with a small number. Sign-in codes go out from the same email account, and many wrong addresses can get it blocked.</p>
+              </>
+            )}
           </section>
         </div>
       </div>

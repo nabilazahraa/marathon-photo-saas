@@ -597,6 +597,9 @@ class Database:
                 "admin_event_review_queue(uuid)",
                 "admin_review_event(uuid,uuid,text,text,boolean,text,text)",
                 "admin_set_event_hidden(uuid,uuid,boolean)",
+                # P6-069
+                "admin_photo_email_settings(uuid)",
+                "admin_set_photo_email_limit(uuid,integer)",
             )
             for signature in overview_functions:
                 if not conn.scalar(

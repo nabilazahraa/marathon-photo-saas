@@ -18,13 +18,20 @@ SENDER_DISPLAY_NAME = "Fotosho"
 
 @dataclass(frozen=True)
 class EmailMessage:
-    """One plain-text message. Recipient and body stay out of repr (and so out of logs)."""
+    """One message with a plain-text body, and an HTML one when it is given. Recipient, bodies
+    and extra headers stay out of repr (and so out of logs)."""
 
     to: str = field(repr=False)
     subject: str
     text_body: str = field(repr=False)
     # P6-063: where a reply goes, for a help message sent on through our own address.
     reply_to: str | None = field(default=None, repr=False)
+    # P6-069: an HTML version, and headers such as List-Unsubscribe.
+    html_body: str | None = field(default=None, repr=False)
+    headers: tuple[tuple[str, str], ...] = field(default=(), repr=False)
+    # P6-069: handed to the provider one time at most. Any other message is handed over again when
+    # the answer gets lost. Somebody may then get two copies, which is harmless for a sign-in code.
+    once: bool = False
 
     def __post_init__(self) -> None:
         # Header fields never carry line breaks, whichever SES API P4-001 uses.
@@ -32,10 +39,20 @@ class EmailMessage:
             c in value for value in (self.to, self.subject, self.reply_to or "") for c in "\r\n"
         ):
             raise ValueError("Email header fields must be single-line")
+        if any(
+            not value or not value.isascii() or not value.isprintable()
+            for header in self.headers
+            for value in header
+        ):
+            raise ValueError("Extra email headers must be printable ASCII")
 
 
 class EmailDeliveryError(Exception):
     """Generic delivery failure. Never carries the recipient, body or provider response."""
+
+
+class EmailOutcomeUnknown(EmailDeliveryError):
+    """The provider may have the message, because its answer got lost. For `once` messages."""
 
 
 class EmailSender(Protocol):
@@ -55,7 +72,7 @@ class InMemoryEmailSender:
 
 
 @lru_cache(maxsize=4)
-def _ses_client(region: str) -> Any:
+def _ses_client(region: str, once: bool) -> Any:
     import boto3  # type: ignore[import-untyped]
     from botocore.config import Config  # type: ignore[import-untyped]
 
@@ -65,8 +82,27 @@ def _ses_client(region: str) -> Any:
         config=Config(
             connect_timeout=3,
             read_timeout=10,
-            retries={"max_attempts": 2, "mode": "standard"},
+            retries={"max_attempts": 0 if once else 2, "mode": "standard"},
             ignore_configured_endpoint_urls=True,
+        ),
+    )
+
+
+def _never_accepted(error: Exception) -> bool:
+    """Whether the provider refused the message or never had it. After anything else, such as a
+    lost connection or a fault on its side, it may have been sent."""
+    from botocore import exceptions as aws  # type: ignore[import-untyped]
+
+    if isinstance(error, aws.ClientError):
+        return bool(error.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 500) < 500)
+    return isinstance(
+        error,
+        (
+            aws.ConnectTimeoutError,
+            aws.CredentialRetrievalError,
+            aws.EndpointConnectionError,
+            aws.NoCredentialsError,
+            aws.ParamValidationError,
         ),
     )
 
@@ -96,13 +132,27 @@ class SesEmailSender:
                     }
                 },
             }
+            simple = request["Content"]["Simple"]
+            if message.html_body is not None:
+                simple["Body"]["Html"] = {"Data": message.html_body, "Charset": "UTF-8"}
+            if message.headers:
+                simple["Headers"] = [
+                    {"Name": name, "Value": value} for name, value in message.headers
+                ]
             if message.reply_to:
                 request["ReplyToAddresses"] = [message.reply_to]
             if self.configuration_set:
                 request["ConfigurationSetName"] = self.configuration_set
-            client = self._client if self._client is not None else _ses_client(self.region)
+            client = self._client
+            if client is None:
+                client = _ses_client(self.region, message.once)
+        except Exception:  # noqa: BLE001 - an error can echo request fields
+            raise EmailDeliveryError() from None
+        try:
             client.send_email(**request)
-        except Exception:  # noqa: BLE001 - botocore errors can echo request fields
+        except Exception as error:  # noqa: BLE001 - botocore errors can echo request fields
+            if message.once and not _never_accepted(error):
+                raise EmailOutcomeUnknown() from None
             raise EmailDeliveryError() from None
 
 

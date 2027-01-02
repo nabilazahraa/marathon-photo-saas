@@ -62,6 +62,9 @@ WRITABLE = [
     "photo_deletions",
     "event_ai_configs",
     "event_face_attestations",
+    "photo_emails",
+    "photo_email_stops",
+    "photo_email_settings",
 ]
 
 # Routes that take no tenant-owned identifier, so there is nothing to attack across tenants.
@@ -517,6 +520,15 @@ def attacks(victim: Tenant):
             },
             403,
         ),
+        # Telling runners their photos are ready (P6-069).
+        ("GET", f"{et}/photo-emails", f"{e}/photo-emails", {}, 404),
+        (
+            "POST",
+            f"{et}/photo-emails/batches",
+            f"{e}/photo-emails/batches",
+            {"json": {"upTo": 1}},
+            404,
+        ),
         # Platform admin (P2-007): a tenant owner is not a platform admin.
         # P6-039: cross-organization inspection/editing is a separate admin capability.
         ("GET", "/v1/admin/overview", "/v1/admin/overview", {}, 403),
@@ -524,6 +536,14 @@ def attacks(victim: Tenant):
         ("GET", "/v1/admin/activity", "/v1/admin/activity", {}, 403),
         ("GET", "/v1/admin/statistics", "/v1/admin/statistics", {}, 403),
         ("GET", "/v1/admin/approvals", "/v1/admin/approvals", {}, 403),
+        ("GET", "/v1/admin/photo-emails", "/v1/admin/photo-emails", {}, 403),
+        (
+            "PUT",
+            "/v1/admin/photo-emails",
+            "/v1/admin/photo-emails",
+            {"json": {"dailyLimit": 9}},
+            403,
+        ),
         (
             "POST",
             "/v1/admin/approvals/{event_id}/decisions",

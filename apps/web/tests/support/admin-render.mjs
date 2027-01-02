@@ -91,6 +91,7 @@ globalThis.adminFixture = { viewer: { platformAdmin: true, organizations: [] }, 
     if (path === "/v1/admin/organizations") return {items: organizations};
     if (path === "/v1/admin/statistics") return empty === "first day" ? firstDay : empty ? noStatistics : statistics;
     if (path === "/v1/admin/approvals") return { items: empty ? [] : approvals };
+    if (path === "/v1/admin/photo-emails") return empty ? Promise.reject(new Error("not now")) : { dailyLimit: globalThis.photoEmailLimit ?? 0, usedToday: 40 };
     if (path === "/v1/admin/overview") return { ...counts, money: empty ? [] : counts.money };
     if (path === "/v1/admin/failed-jobs") return { items: empty ? [] : jobs, nextCursor: null };
     if (path.endsWith("/payouts")) return empty ? { organizationId: org, balances: [], payouts: [] } : payouts;
@@ -124,6 +125,8 @@ const asked = async (searchParams) => renderToStaticMarkup(await pages.statistic
 html.statisticsTable = await asked({ eventId, days: "90", view: "table" });
 html.statisticsQueries = JSON.stringify(queries.filter((q) => q.path === "/v1/admin/statistics").map((q) => q.query));
 html.approvalsImage = renderToStaticMarkup(await pages.approvals({ ...args, searchParams: Promise.resolve({ event: approvals[1].eventId }) }));
+globalThis.photoEmailLimit = 1500;
+html.photoEmailsOn = renderToStaticMarkup(await pages.overview(args));
 event.hidden = true;
 html.hiddenEvent = renderToStaticMarkup(await pages.event(args));
 html.hiddenEvents = renderToStaticMarkup(await pages.events(args));
